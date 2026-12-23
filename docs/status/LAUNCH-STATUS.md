@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 23 Dec 2026, 22:53 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:52.
+**Last updated: 23 Dec 2026, 23:09 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:52.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -26,13 +26,14 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | All launch repositories and their live status files read | List below |
 | Repository started | `main`, first commit `f8493e2`, 23 Dec |
 | Rules, public-safety check with tests, reader for the other teams' status | [PR 1](https://github.com/WB-DevWorld/Complicated-Storefront/pull/1), `9793bfa`. Merged with green checks; 3 of 3 tests pass; the reader reached all seven repositories |
-| Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. No round has run by itself yet |
+| The purpose recorded in the README, the rules and here | [PR 2](https://github.com/WB-DevWorld/Complicated-Storefront/pull/2), `8f21806`. Merged 23:02 with green checks |
+| Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Assessment and step-by-step plan for the store | Being reworked around the many-brands purpose; then the owner decides |
+| Assessment and step-by-step plan for the store | Reworked around the many-brands purpose, by its author's note of 22:52. Waits for the owner's approval |
 
 ## Outstanding
 
@@ -85,6 +86,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 23 Dec 23:09 | PR 2 (purpose) merged at 23:02. The plan is reworked and waits for the owner |
 | 23 Dec 22:53 | Other teams read (22:52). ERPNext's production was not updated tonight. The hosting update is moved to 24 Dec. Production Medusa does not answer at its address during its move. Delivery HQ added as a later dependency. Our PR 2 (purpose) waits for GitHub to start its check |
 | 23 Dec 22:48 | The owner set the purpose: a storefront platform for many brands and addresses. Purpose, dependencies and rules updated; the plan is being reworked |
 | 23 Dec 22:36 | PR 1 merged with green checks. Update routine set up |
