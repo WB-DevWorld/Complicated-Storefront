@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 23 Dec 2026, 22:36 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:33.
+**Last updated: 23 Dec 2026, 22:48 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -12,12 +12,12 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| CETECH's own web store | **Planned, not started.** Not part of this launch |
+| The storefront platform | **Planned, not started.** Not part of this launch |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
 
 ## What this repository owns
 
-CETECH's own web store, **if the owner confirms that purpose**. It would be the shop behind Medusa's sales channel "CETECH Next.js shop". It does not own Matlao's shop, Medusa, ERPNext, the PIM, the Bridge or AccessLobby.
+A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that serves many brands on their own domains, subdomains or paths, set up from an operator dashboard without code changes. The first shop is meant to be hosted at `intl.cetechbpa.com` and reached at `cetechbpa.com/intl`; we expect it to use Medusa's sales channel "CETECH Next.js shop". This repository does not own Matlao's shop, Medusa, ERPNext, the PIM, the Bridge or AccessLobby.
 
 ## Completed
 
@@ -32,7 +32,7 @@ CETECH's own web store, **if the owner confirms that purpose**. It would be the 
 
 | What | State |
 |---|---|
-| Assessment and step-by-step plan for the store | Written as a proposal, with the owner for a decision |
+| Assessment and step-by-step plan for the store | Being reworked around the many-brands purpose; then the owner decides |
 
 ## Outstanding
 
@@ -43,15 +43,15 @@ Nothing here is due by 26 December.
 
 ## Blocked: needs the owner
 
-1. Confirm what this repository is for.
-2. Approve the plan, or change it. No store code is written before that.
+1. Approve the plan, or change it. No store code is written before that.
+2. Agree to the protection of `main` (above).
 
 ## Dependencies
 
 | Team | What we need | When | State |
 |---|---|---|---|
-| **AccessLobby** | **Sign-in for the store** (the owner, 23 Dec: this project uses AccessLobby). A staging registration first, production later | After the plan is approved. **Nothing needed before the launch** | Not requested yet. We must first have a web address with exact sign-in and sign-out return addresses, a DNS TXT record to prove it, and a choice between "any signed-in person" and "by invitation". Their team then reviews and activates it ([their guide](https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/consumer-onboarding.md)) |
-| Medusa | A staging key for the channel "CETECH Next.js shop" | After the plan is approved | Channel and key exist, by its documents. Not used by us |
+| **AccessLobby** | **Sign-in for the store** (the owner, 23 Dec: this project uses AccessLobby). A staging registration first, production later | After the plan is approved. **Nothing needed before the launch** | Not requested yet. We must first have a web address with exact sign-in and sign-out return addresses, a DNS TXT record to prove it, and a choice between "any signed-in person" and "by invitation". Return addresses are registered exactly, so how many brand domains share sign-in must be settled in the plan. Their team then reviews and activates it ([their guide](https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/consumer-onboarding.md)) |
+| Medusa | A staging key for the channel "CETECH Next.js shop"; later, a channel and key for each brand | After the plan is approved | Channel and key exist, by its documents. Not used by us |
 | Medusa | A payment return address and label for each shop. Today there is one return address, for Matlao, and every shop payment is labelled `matlao-shop` | Before this store takes payment | Read in its code. Not requested yet; not a launch matter |
 | Bridge | Categories, specifications and search titles sent on to Medusa | Before a public catalogue | The PIM holds them; the Bridge does not send them (read in the code). Not requested yet |
 
@@ -84,5 +84,6 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 23 Dec 22:48 | The owner set the purpose: a storefront platform for many brands and addresses. Purpose, dependencies and rules updated; the plan is being reworked |
 | 23 Dec 22:36 | PR 1 merged with green checks. Update routine set up |
 | 23 Dec 22:36 | First version. Five live status files and seven repositories read. AccessLobby added as a dependency on the owner's word |
