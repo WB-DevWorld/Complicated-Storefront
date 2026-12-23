@@ -1,0 +1,86 @@
+# Launch status: storefront, for 26 December 2026
+
+**Last updated: 23 Dec 2026, 22:36 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:33.
+
+**Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
+
+Status words: planned, built, merged, deployed, tested, accepted, production-ready.
+
+## Readiness
+
+**There is no store here to launch on 26 December, and the launch does not need one.** The launch is Matlao's shop, selling through Medusa. No other team's status file lists anything it needs from this repository, so nothing here holds the launch up.
+
+| Part | State |
+|---|---|
+| CETECH's own web store | **Planned, not started.** Not part of this launch |
+| Repository basics: rules, checks, this status file | **Built**, being merged |
+
+## What this repository owns
+
+CETECH's own web store, **if the owner confirms that purpose**. It would be the shop behind Medusa's sales channel "CETECH Next.js shop". It does not own Matlao's shop, Medusa, ERPNext, the PIM, the Bridge or AccessLobby.
+
+## Completed
+
+| What | Evidence |
+|---|---|
+| All launch repositories and their live status files read | List below |
+| Repository started | `main`, first commit 23 Dec |
+
+## In progress
+
+| What | State |
+|---|---|
+| Rules, public-safety check with tests, reader for the other teams' status | Built. 3 of 3 tests pass locally. Pull request next |
+| Assessment and step-by-step plan for the store | Written as a proposal, with the owner for a decision |
+
+## Outstanding
+
+Nothing here is due by 26 December.
+
+1. The store itself: no app, design, Medusa client or hosting exists.
+2. Protection for `main`, so that a change cannot go in without green checks. Proposed; it is a repository setting for the owner to agree.
+
+## Blocked: needs the owner
+
+1. Confirm what this repository is for.
+2. Approve the plan, or change it. No store code is written before that.
+
+## Dependencies
+
+| Team | What we need | When | State |
+|---|---|---|---|
+| **AccessLobby** | **Sign-in for the store** (the owner, 23 Dec: this project uses AccessLobby). A staging registration first, production later | After the plan is approved. **Nothing needed before the launch** | Not requested yet. We must first have a web address with exact sign-in and sign-out return addresses, a DNS TXT record to prove it, and a choice between "any signed-in person" and "by invitation". Their team then reviews and activates it ([their guide](https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/consumer-onboarding.md)) |
+| Medusa | A staging key for the channel "CETECH Next.js shop" | After the plan is approved | Channel and key exist, by its documents. Not used by us |
+| Medusa | A payment return address and label for each shop. Today there is one return address, for Matlao, and every shop payment is labelled `matlao-shop` | Before this store takes payment | Read in its code. Not requested yet; not a launch matter |
+| Bridge | Categories, specifications and search titles sent on to Medusa | Before a public catalogue | The PIM holds them; the Bridge does not send them (read in the code). Not requested yet |
+
+## What other teams need from us
+
+Nothing found in their status files. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
+
+## The other teams, as their files say
+
+We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
+
+| Team | State, 23 Dec 22:33 | Effect on us |
+|---|---|---|
+| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`e1feced`) | **Not ready.** Staging runs the launch version. Three new production servers are created, not set up. The opening waits for them, even past 26 December | None now |
+| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release is on hold for the hosting update and a sign-in change. No signed-in test order on staging yet | None |
+| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`739db7b`) | **Not ready.** Production is paused for its update and waits for the owner's two Deploys. Without them by 22:44, the old versions go back on. Launch stock is not booked | None |
+| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`c26600f`) | **Not fully ready.** Sign-in works. Matlao's client secret step and the hosting update have not started | None now |
+| [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is merged in Medusa and on staging, not yet tested there. The plugin is not part of the launch | None |
+
+## Risks to the launch, seen from here
+
+1. **Everything waits in one line.** ERPNext's update, the hosting update, AccessLobby's secret step and Matlao's release share one production hosting tool and must take turns.
+2. **No order has gone from end to end** on the launch versions, by the teams' own files.
+3. **New servers over a public holiday.** They must be set up, tested and moved to before the shop opens.
+4. **For us:** starting a second shop now would take attention from the launch. We hold it until the owner decides.
+
+## Update log
+
+Newest first. Times are Ghana time (UTC).
+
+| Time | What changed |
+|---|---|
+| 23 Dec 22:36 | First version. Five live status files and seven repositories read. AccessLobby added as a dependency on the owner's word |
