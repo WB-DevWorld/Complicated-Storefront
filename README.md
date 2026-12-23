@@ -15,3 +15,7 @@ python3 -m unittest discover -s tests   # proves the safety check stops keys and
 python3 scripts/check_public_safe.py    # nothing private in tracked files
 scripts/team-status.sh "35 minutes ago" # reads the other launch repositories, never writes
 ```
+
+## Lessons from other teams
+
+Advice for the plan, not decisions: [lessons from Tool Tracker](docs/lessons/from-tool-tracker.md).
