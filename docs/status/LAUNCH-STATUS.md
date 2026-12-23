@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 23 Dec 2026, 23:41 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 23:25.
+**Last updated: 23 Dec 2026, 23:57 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 23:57.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -66,19 +66,19 @@ Nothing found in their status files. If you need something, write it in your own
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 23 Dec 23:25 | Effect on us |
+| Team | State, 23 Dec 23:57 | Effect on us |
 |---|---|---|
-| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`e1feced`) | **Not ready.** Staging runs the launch version. The set-up is running on the three new production servers; the certificate, the data copy and every test are still to come. Production's public name points at them since 22:45, so production Medusa does not answer at its address until they run; the shop is closed, so no customer is affected. The opening waits for them, even past 26 December | None now |
-| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** AccessLobby says since 23:22 that its release no longer waits for them; Matlao's own page (23:13) still shows it on hold. It needs the owner's approval. No signed-in test order on staging yet | None |
+| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`1dfe477`) | **Not ready.** Medusa runs on the three new production servers and answers at its address again, with the old production data copied at 23:44. Still to do there: takeover tests, a restore test, products and the practice order. The opening waits for them, even past 26 December | None now |
+| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release is no longer on hold and goes first. It waits for a signed-in check on staging and the owner's typed approval | None |
 | [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`c383400`) | **Not ready.** Production was not updated: the two Deploys did not come, and the old versions went back on at 22:44. Next try planned for 24 Dec, before 18:45. Launch stock is not booked | None |
-| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`c26600f`) | **Not fully ready.** Sign-in works. Matlao's client secret step is moved to 24 Dec, after Matlao's release. The hosting update is proposed for 24 Dec from 18:45 with the owner's yes | None now |
+| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`5cacb18`) | **Not fully ready.** Sign-in works. Matlao's client secret step comes on 24 Dec after Matlao's release, then the hosting update, proposed from 18:45 with the owner's yes | None now |
 | [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is merged in Medusa and on staging, not yet tested there. The plugin is not part of the launch | None |
 
 ## Risks to the launch, seen from here
 
 1. **Everything waits in one line.** ERPNext's update, the hosting update, AccessLobby's secret step and Matlao's release share one production hosting tool and must take turns.
 2. **No order has gone from end to end** on the launch versions, by the teams' own files.
-3. **New servers over a public holiday.** They must be set up, tested and moved to before the shop opens.
+3. **New servers over a public holiday.** Medusa runs on them, but the takeover and restore tests are not done.
 4. **For us:** starting a second shop now would take attention from the launch. We hold it until the owner decides.
 
 ## Update log
@@ -87,6 +87,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 23 Dec 23:57 | Other teams read (23:57). Medusa runs on its new servers with the copied data; tests remain. Matlao's production release is free to go, first in line. Nothing changes for us |
 | 23 Dec 23:41 | The owner confirmed the public address `cetechbpa.com/intl`. The Bridge's shop contract is added as a dependency. The plan still waits for approval. Other teams not read this round |
 | 23 Dec 23:25 | Other teams read (23:25). Medusa's new servers are being set up. AccessLobby moved its secret step to after Matlao's release, so that release no longer waits for it. Nothing changes for us |
 | 23 Dec 23:09 | PR 2 (purpose) merged at 23:02. The plan is reworked and waits for the owner |
