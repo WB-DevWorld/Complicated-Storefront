@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 23 Dec 2026, 23:25 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 23:25.
+**Last updated: 23 Dec 2026, 23:41 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 23:25.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -17,7 +17,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 ## What this repository owns
 
-A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that serves many brands on their own domains, subdomains or paths, set up from an operator dashboard without code changes. The first shop is meant to be hosted at `intl.cetechbpa.com` and reached at `cetechbpa.com/intl`; we expect it to use Medusa's sales channel "CETECH Next.js shop". This repository does not own Matlao's shop, Medusa, ERPNext, the PIM, the Bridge or AccessLobby.
+A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that serves many brands on their own domains, subdomains or paths, set up from an operator dashboard without code changes. The first shop is meant to be hosted at `intl.cetechbpa.com` (closed to the public) and reached by shoppers at `cetechbpa.com/intl`; we expect it to use Medusa's sales channel "CETECH Next.js shop". This repository does not own Matlao's shop, Medusa, ERPNext, the PIM, the Bridge or AccessLobby.
 
 ## Completed
 
@@ -33,7 +33,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 
 | What | State |
 |---|---|
-| Assessment and step-by-step plan for the store | Reworked around the many-brands purpose, by its author's note of 22:52. Waits for the owner's approval |
+| Assessment and step-by-step plan for the store | Reworked for many brands, the `/intl` address and selling to many countries. Waits for the owner's approval; nothing is built before it |
 
 ## Outstanding
 
@@ -55,6 +55,7 @@ Nothing here is due by 26 December.
 | Medusa | A staging key for the channel "CETECH Next.js shop"; later, a channel and key for each brand | After the plan is approved | Channel and key exist, by its documents. Not used by us |
 | Medusa | A payment return address and label for each shop. Today there is one return address, for Matlao, and every shop payment is labelled `matlao-shop` | Before this store takes payment | Read in its code. Not requested yet; not a launch matter |
 | Delivery HQ (Delivery Engine and ERPNext teams) | One place for delivery prices and promises, for every shop. Its decision (ADR-0012) and a proposed contract, 0.1, were merged in CETECH-ERPNext on 23 Dec | Before this store sells with delivery | Planned by those teams, after the launch. Our plan should use it through Medusa and hold no delivery prices of its own |
+| Bridge | Its shop contract for any Medusa shop ([Bridge PR 74](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/74)). **For that team:** the owner confirmed on 23 Dec that shoppers use the `/intl` path, not a subdomain of its own | Before we connect to Medusa | We have not checked our plan against it yet |
 | Bridge | Categories, specifications and search titles sent on to Medusa | Before a public catalogue | The PIM holds them; the Bridge does not send them (read in the code). Not requested yet |
 
 ## What other teams need from us
@@ -86,6 +87,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 23 Dec 23:41 | The owner confirmed the public address `cetechbpa.com/intl`. The Bridge's shop contract is added as a dependency. The plan still waits for approval. Other teams not read this round |
 | 23 Dec 23:25 | Other teams read (23:25). Medusa's new servers are being set up. AccessLobby moved its secret step to after Matlao's release, so that release no longer waits for it. Nothing changes for us |
 | 23 Dec 23:09 | PR 2 (purpose) merged at 23:02. The plan is reworked and waits for the owner |
 | 23 Dec 22:53 | Other teams read (22:52). ERPNext's production was not updated tonight. The hosting update is moved to 24 Dec. Production Medusa does not answer at its address during its move. Delivery HQ added as a later dependency. Our PR 2 (purpose) waits for GitHub to start its check |
