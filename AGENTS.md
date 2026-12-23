@@ -2,10 +2,11 @@
 
 Read [the status file](docs/status/LAUNCH-STATUS.md) first.
 
-1. **No store code yet.** Building starts when the owner has confirmed what this repository is for and approved the plan. Until then: status, checks and documentation only.
+1. **No store code yet.** Building starts when the owner has approved the plan. Until then: status, checks and documentation only.
 2. **The other repositories belong to other teams.** Read them; never edit them. Write what we need from a team in our status file.
 3. **This repository is public.** No keys, server addresses, personal names or business figures. In documents, say "the owner".
 4. **One owner for each fact.** The PIM owns product content; ERPNext owns prices, stock and the books; Medusa owns baskets, checkout and orders; AccessLobby owns who a person is. The storefront keeps no second copy of any of them.
-5. **Status words:** planned, built, merged, deployed, tested, accepted, production-ready. Never use a later word than the evidence supports, and say what was not checked.
-6. **Merge only with green checks.** Never skip or weaken a check. Money, sign-in, customer data and anything in production wait for the owner.
-7. The live status is on the branch `claude/project-thread-y0ladg`. Each update carries its date and time.
+5. **No brand in the code.** Brand names, domains, URL paths and brand assets are configuration, found at run time from the address the visitor used. One brand's data never reaches another's.
+6. **Status words:** planned, built, merged, deployed, tested, accepted, production-ready. Never use a later word than the evidence supports, and say what was not checked.
+7. **Merge only with green checks.** Never skip or weaken a check. Money, sign-in, customer data and anything in production wait for the owner.
+8. The live status is on the branch `claude/project-thread-y0ladg`. Each update carries its date and time.
