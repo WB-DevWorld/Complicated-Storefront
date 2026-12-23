@@ -4,6 +4,8 @@ Planned: one installable Next.js storefront (PWA) that serves many brands. An op
 
 **There is no store code here yet.** The owner set this purpose on 23 December 2026; building waits for the owner's approval of the plan.
 
+To read before planning: [lessons from POII](docs/lessons/from-poii.md), on AccessLobby sign-in, settings, page speed and releases.
+
 **Status:** [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), renewed about every 15 minutes until the 26 December 2026 launch. The copy on `main` is only as new as the last merge.
 
 This repository is public. No secrets, server addresses, personal names or business figures belong in it. Rules for working here: [AGENTS.md](AGENTS.md).
