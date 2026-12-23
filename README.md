@@ -6,6 +6,8 @@ Planned: one installable Next.js storefront (PWA) that serves many brands. An op
 
 **Status:** [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), renewed about every 15 minutes until the 26 December 2026 launch. The copy on `main` is only as new as the last merge.
 
+**Lessons from the Medusa team**, to read before building: [docs/lessons](docs/lessons/README.md).
+
 This repository is public. No secrets, server addresses, personal names or business figures belong in it. Rules for working here: [AGENTS.md](AGENTS.md).
 
 ## Checks
