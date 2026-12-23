@@ -13,7 +13,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 | Part | State |
 |---|---|
 | CETECH's own web store | **Planned, not started.** Not part of this launch |
-| Repository basics: rules, checks, this status file | **Built**, being merged |
+| Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
 
 ## What this repository owns
 
@@ -24,13 +24,14 @@ CETECH's own web store, **if the owner confirms that purpose**. It would be the 
 | What | Evidence |
 |---|---|
 | All launch repositories and their live status files read | List below |
-| Repository started | `main`, first commit 23 Dec |
+| Repository started | `main`, first commit `f8493e2`, 23 Dec |
+| Rules, public-safety check with tests, reader for the other teams' status | [PR 1](https://github.com/WB-DevWorld/Complicated-Storefront/pull/1), `9793bfa`. Merged with green checks; 3 of 3 tests pass; the reader reached all seven repositories |
+| Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. No round has run by itself yet |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Rules, public-safety check with tests, reader for the other teams' status | Built. 3 of 3 tests pass locally. Pull request next |
 | Assessment and step-by-step plan for the store | Written as a proposal, with the owner for a decision |
 
 ## Outstanding
@@ -83,4 +84,5 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 23 Dec 22:36 | PR 1 merged with green checks. Update routine set up |
 | 23 Dec 22:36 | First version. Five live status files and seven repositories read. AccessLobby added as a dependency on the owner's word |
