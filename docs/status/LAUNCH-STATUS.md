@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 23 Dec 2026, 22:48 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:33.
+**Last updated: 23 Dec 2026, 22:53 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 22:52.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -53,6 +53,7 @@ Nothing here is due by 26 December.
 | **AccessLobby** | **Sign-in for the store** (the owner, 23 Dec: this project uses AccessLobby). A staging registration first, production later | After the plan is approved. **Nothing needed before the launch** | Not requested yet. We must first have a web address with exact sign-in and sign-out return addresses, a DNS TXT record to prove it, and a choice between "any signed-in person" and "by invitation". Return addresses are registered exactly, so how many brand domains share sign-in must be settled in the plan. Their team then reviews and activates it ([their guide](https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/consumer-onboarding.md)) |
 | Medusa | A staging key for the channel "CETECH Next.js shop"; later, a channel and key for each brand | After the plan is approved | Channel and key exist, by its documents. Not used by us |
 | Medusa | A payment return address and label for each shop. Today there is one return address, for Matlao, and every shop payment is labelled `matlao-shop` | Before this store takes payment | Read in its code. Not requested yet; not a launch matter |
+| Delivery HQ (Delivery Engine and ERPNext teams) | One place for delivery prices and promises, for every shop. Its decision (ADR-0012) and a proposed contract, 0.1, were merged in CETECH-ERPNext on 23 Dec | Before this store sells with delivery | Planned by those teams, after the launch. Our plan should use it through Medusa and hold no delivery prices of its own |
 | Bridge | Categories, specifications and search titles sent on to Medusa | Before a public catalogue | The PIM holds them; the Bridge does not send them (read in the code). Not requested yet |
 
 ## What other teams need from us
@@ -63,12 +64,12 @@ Nothing found in their status files. If you need something, write it in your own
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 23 Dec 22:33 | Effect on us |
+| Team | State, 23 Dec 22:52 | Effect on us |
 |---|---|---|
-| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`e1feced`) | **Not ready.** Staging runs the launch version. Three new production servers are created, not set up. The opening waits for them, even past 26 December | None now |
-| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release is on hold for the hosting update and a sign-in change. No signed-in test order on staging yet | None |
-| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`739db7b`) | **Not ready.** Production is paused for its update and waits for the owner's two Deploys. Without them by 22:44, the old versions go back on. Launch stock is not booked | None |
-| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`c26600f`) | **Not fully ready.** Sign-in works. Matlao's client secret step and the hosting update have not started | None now |
+| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`e1feced`) | **Not ready.** Staging runs the launch version. Three new production servers are created, not set up. Production's public name points at them since 22:45, so production Medusa does not answer at its address until they run; the shop is closed, so no customer is affected. The opening waits for them, even past 26 December | None now |
+| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release waits for AccessLobby's client secret step and the owner's approval. No signed-in test order on staging yet | None |
+| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`a7ee8e0`) | **Not ready.** Production was not updated: the two Deploys did not come, and the old versions went back on at 22:44. Next try planned for 24 Dec, before 18:45. Launch stock is not booked | None |
+| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`c26600f`) | **Not fully ready.** Sign-in works. Matlao's client secret step has not started. The hosting update is moved, proposed for 24 Dec from 18:45 with the owner's yes | None now |
 | [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is merged in Medusa and on staging, not yet tested there. The plugin is not part of the launch | None |
 
 ## Risks to the launch, seen from here
@@ -84,6 +85,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 23 Dec 22:53 | Other teams read (22:52). ERPNext's production was not updated tonight. The hosting update is moved to 24 Dec. Production Medusa does not answer at its address during its move. Delivery HQ added as a later dependency. Our PR 2 (purpose) waits for GitHub to start its check |
 | 23 Dec 22:48 | The owner set the purpose: a storefront platform for many brands and addresses. Purpose, dependencies and rules updated; the plan is being reworked |
 | 23 Dec 22:36 | PR 1 merged with green checks. Update routine set up |
 | 23 Dec 22:36 | First version. Five live status files and seven repositories read. AccessLobby added as a dependency on the owner's word |
