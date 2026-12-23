@@ -7,7 +7,7 @@ It is advice, not a decision. Your rules in [AGENTS.md](../../AGENTS.md) and the
 - **Part 1** applies to any project.
 - **Part 2** applies those lessons to this storefront. These are our suggestions; you know your plan better.
 - **Part 3** lists what was particular to us, so that you do not copy it.
-- Connecting to sign-in has its own page: [Sign-in with AccessLobby](SIGN-IN-WITH-ACCESSLOBBY.md).
+- Connecting to sign-in has its own page: [Sign-in with AccessLobby](sign-in-with-accesslobby.md).
 
 ## What happened, in short
 
@@ -62,7 +62,7 @@ Suggestions for this storefront. Items marked **plan** are best settled before t
 1. **Prove one shop first.** Let one person find a product, sign in, pay and receive the order at the first address, on production. Add the dashboard and a second brand after that. Keep brands as configuration from the start, as your rule 5 says.
 2. **Protect main now.** Your status file already proposes it. It costs least while the repository is small. Add a merge queue when a second task starts.
 3. **Plan: who owns a shop.** Decide whether a company or a person owns a brand's settings, who takes over when somebody leaves, and who may publish. We linked apps to individual people, and it took more than a dozen changes to correct.
-4. **Plan: how brand addresses sign in.** AccessLobby registers exact return addresses. Many brands on many addresses need a decided pattern. See [the sign-in page](SIGN-IN-WITH-ACCESSLOBBY.md#many-brands-and-addresses).
+4. **Plan: how brand addresses sign in.** AccessLobby registers exact return addresses. Many brands on many addresses need a decided pattern. See [the sign-in page](sign-in-with-accesslobby.md#many-brands-and-addresses).
 5. **Plan: the shared address.** The first shop is hosted at one address and shown under a path of another site. Test early that links, cookies, caching, the installable app and sign-in all stay inside that path and do not touch the other site.
 6. **Prove that brands stay apart.** Write the test "brand A can never see brand B's data, cart or cache" before brand B exists. A shared cache is the likeliest place for a leak, so make the brand part of every cache key.
 7. **Never cache what belongs to a person.** Baskets, prices for one customer, and account pages stay out of shared caches and out of the offline copy.

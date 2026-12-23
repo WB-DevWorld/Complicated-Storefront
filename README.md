@@ -8,7 +8,7 @@ Planned: one installable Next.js storefront (PWA) that serves many brands. An op
 
 This repository is public. No secrets, server addresses, personal names or business figures belong in it. Rules for working here: [AGENTS.md](AGENTS.md).
 
-**Lessons from a sister project:** [what AccessLobby learned](docs/lessons/FROM-ACCESSLOBBY.md), and [what to know before planning sign-in](docs/lessons/SIGN-IN-WITH-ACCESSLOBBY.md). Advice, not decisions.
+**Lessons from a sister project:** [what AccessLobby learned](docs/lessons/from-accesslobby.md), and [what to know before planning sign-in](docs/lessons/sign-in-with-accesslobby.md). Advice, not decisions.
 
 ## Checks
 

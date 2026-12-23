@@ -18,7 +18,7 @@
 4. **Register exact addresses.** No wildcards and no query strings. The callback, sign-out and session-ending addresses of one registration share one origin.
 5. **Staging and production are separate.** Separate registrations, secrets and accounts. Nothing carries across.
 6. **Token work happens on the server.** Use the code flow with PKCE, `state` and `nonce`, and check both tokens.
-7. **Renew carefully.** A renewal token works once. Save the new one before you use it, and never renew the same sign-in twice at once, also across several servers.
+7. **Renew carefully, and only after review.** Agree it with AccessLobby first. A renewal token works once: store the new one at each renewal, allow one renewal at a time per sign-in across all your servers, and never retry with a used one. A used token ends the sign-in. Keep them encrypted on the server ([rules](https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/integration-contract-v0.1.md#refresh-tokens)).
 8. **An outage is not a sign-out, and not permission either.** Allow a short, fixed grace for reading. Refuse anything that spends money or changes an account until the check works again.
 9. **Know every state.** For an app that asks about organizations, the answer can be *not chosen*, *chosen*, *none* or *ended*. Treating them alike tells people something untrue.
 10. **Clear the previous person's data when somebody else signs in** on the same device: basket, addresses, saved pages.
