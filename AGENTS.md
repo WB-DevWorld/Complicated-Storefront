@@ -1,6 +1,6 @@
 # Rules for agents working here
 
-Read [the status file](docs/status/LAUNCH-STATUS.md) first.
+Read [the status file](docs/status/LAUNCH-STATUS.md) first. Before planning or building, read the [lessons from Matlao](docs/lessons/README.md); they are advice, and the rules below come first.
 
 1. **No store code yet.** Building starts when the owner has approved the plan. Until then: status, checks and documentation only.
 2. **The other repositories belong to other teams.** Read them; never edit them. Write what we need from a team in our status file.

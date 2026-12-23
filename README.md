@@ -8,6 +8,8 @@ Planned: one installable Next.js storefront (PWA) that serves many brands. An op
 
 This repository is public. No secrets, server addresses, personal names or business figures belong in it. Rules for working here: [AGENTS.md](AGENTS.md).
 
+**Before planning or building,** read the [lessons from Matlao](docs/lessons/README.md): what an earlier shop on the same Medusa and sign-in taught us, the questions the plan must answer, and how to work with AI agents.
+
 ## Checks
 
 ```sh
