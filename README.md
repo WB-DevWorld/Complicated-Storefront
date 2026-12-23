@@ -8,6 +8,8 @@ Planned: one installable Next.js storefront (PWA) that serves many brands. An op
 
 This repository is public. No secrets, server addresses, personal names or business figures belong in it. Rules for working here: [AGENTS.md](AGENTS.md).
 
+Advice for the plan from a team that has built part of this road: [lessons from DonLoft](docs/lessons/from-donloft.md).
+
 ## Checks
 
 ```sh
