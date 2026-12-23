@@ -8,6 +8,8 @@ Planned: one installable Next.js storefront (PWA) that serves many brands. An op
 
 This repository is public. No secrets, server addresses, personal names or business figures belong in it. Rules for working here: [AGENTS.md](AGENTS.md).
 
+**Lessons from the ERPNext, PIM and Commerce Bridge project**, and what a storefront should know about its data: [docs/from-erpnext-team](docs/from-erpnext-team/README.md).
+
 ## Checks
 
 ```sh
