@@ -7,6 +7,7 @@ import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
 import { Banner, Banners, ShopLinks, ShopNotice } from "../content"
+import { SearchForm } from "../header"
 import { Menu } from "../menu"
 import type { CategoriesProps, LeadProps } from "./home"
 
@@ -34,14 +35,14 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
         <div className="places">{places}</div>
         {shop.signIn && <a className="wide" href={`${path}/account`}><Icon name="person" /><span>{t.account}</span></a>}
         <button type="button" popoverTarget="find"><Icon name="search" /><span>{t.go}</span></button>
+        <Link className="wide" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><Pending /></Link>
         <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div>
     </div></header>
-    <div id="find" className="find" popover="auto"><form className="wrap" action={`${path}/search`} role="search">
-      <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} autoFocus />
-      <button type="submit">{t.go}</button>
+    <div id="find" className="find" popover="auto"><div className="wrap">
+      <SearchForm w={w} ready />
       <button type="button" className="quiet" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
-    </form></div>
+    </div></div>
     <Menu label={t.allCategories}>
       <ul>
         <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>

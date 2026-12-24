@@ -42,9 +42,11 @@
   .ways button span, .tools-top button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .find { border: 0; border-bottom: var(--rule); margin: 0; padding: 0; inset: 0 0 auto; width: 100%; max-width: none; background: var(--card); color: var(--ink); }
   .find::backdrop, .menu::backdrop, .filters::backdrop { background: rgb(35 32 29 / 0.5); }
-  .find form { display: flex; gap: 0.5rem; padding-block: 1rem; }
+  .find { overflow: visible; }
+  .find > .wrap { display: flex; gap: 0.5rem; padding-block: 1rem; }
+  .find form { position: relative; flex: 1; min-width: 0; display: flex; gap: 0.5rem; }
   .find input { flex: 1; min-width: 0; }
-  .find button { padding-inline: 0.875rem; }
+  .find > .wrap > button { padding-inline: 0.875rem; }
   .menu { inset: 0 auto 0 0; margin: 0; width: min(24rem, 88vw); height: 100dvh; max-height: none; padding: 0 0 1.5rem; border-right: var(--rule); box-shadow: none; }
   .menu > ul { columns: auto; }
   .menu > ul > li { margin: 0; padding: 0.625rem 1.5rem; border-bottom: 1px solid var(--line); }
@@ -120,6 +122,12 @@
   .card .pic { background: none; mix-blend-mode: multiply; margin-block: auto 0.75rem; padding-top: 0.75rem; transition: transform 0.3s; }
   .card span.pic { background: linear-gradient(#e9e5df, #e9e5df) content-box; }
   .card .cost { margin-top: 0; }
+  /* The heart and the eye stand beside the name. */
+  .card h3, .card .maker { padding-right: 2.25rem; }
+  .peek a, .peek button { background: none; border: 0; }
+  .act { padding: 0 1rem 1rem; }
+  .act button, .act .button { background: none; color: var(--ink); border: var(--rule); }
+  .act :is(button, .button):hover { background: var(--ink); color: #fff; }
   .bulk { background: none; padding: 0; color: var(--soft); }
   @media (hover: hover) { .card:hover .pic { transform: scale(1.04); } }
 
@@ -181,6 +189,7 @@
   }
   @media (min-width: 900px) {
     --bar: 81px;
+    .act { padding: 0 1.5rem 1.5rem; }
     .section.written:has(> h2:first-child) {
       display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem;
       > * { grid-column: 2; }
