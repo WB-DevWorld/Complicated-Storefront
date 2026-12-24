@@ -8,16 +8,16 @@ The rules that keep these documents in step with the code. They hold for everybo
 
 | When you change | Update |
 |---|---|
-| How the app fits together: a new part, a new system, another way data flows | ARCHITECTURE.md (being written) |
-| A setting of a shop's record, an environment variable, a cookie, a table, a web address, a Medusa call or field, a log event | DATA-AND-INTERFACES.md (being written), and `.env.example` for a variable |
+| How the app fits together: a new part, a new system, another way data flows | [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) |
+| A setting of a shop's record, an environment variable, a cookie, a table, a web address, a Medusa call or field, a log event | [DATA-AND-INTERFACES.md](docs/architecture/DATA-AND-INTERFACES.md), and `.env.example` for a variable |
 | Something covered by a page of its own (designs, search, sign-in, pictures, published settings, the dashboard) | That page. Its row in [the index](PROJECT_KNOWLEDGE_INDEX.md) says which it is |
 | Who owns which files or facts | [AREAS-AND-OWNERS.md](docs/architecture/AREAS-AND-OWNERS.md) |
-| A choice that would be costly to turn back, or that somebody will ask "why?" about | A record in docs/decisions (being written) |
-| How to install, run or test | DEVELOPMENT.md (being written) or TESTING.md (being written), and [README.md](README.md) if the first steps change |
-| A release, a server setting, a copy of data, a way back | [HOSTING.md](docs/runbooks/HOSTING.md) or OPERATIONS.md (being written) |
-| A protection, or what personal data is held | SECURITY-AND-PRIVACY.md (being written) |
+| A choice that would be costly to turn back, or that somebody will ask "why?" about | A record in [docs/decisions](docs/decisions/README.md) |
+| How to install, run or test | [DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md) or [TESTING.md](docs/engineering/TESTING.md), and [README.md](README.md) if the first steps change |
+| A release, a server setting, a copy of data, a way back | [HOSTING.md](docs/runbooks/HOSTING.md) or [OPERATIONS.md](docs/operations/OPERATIONS.md) |
+| A protection, or what personal data is held | [SECURITY-AND-PRIVACY.md](docs/security/SECURITY-AND-PRIVACY.md) |
 | What must pass before a shop opens | [PASS-MARKS.md](docs/plan/PASS-MARKS.md) |
-| Something that is now built, or known to be missing | ROADMAP.md (being written) or KNOWN-ISSUES.md (being written): remove or correct its line |
+| Something that is now built, or known to be missing | [ROADMAP.md](docs/plan/ROADMAP.md) or [KNOWN-ISSUES.md](docs/plan/KNOWN-ISSUES.md): remove or correct its line |
 | Something went wrong and taught us something | [LESSONS_LEARNED.md](LESSONS_LEARNED.md) |
 
 A change that touches none of these needs no document. Say "Documents: none needed" in the pull request, so that a reader knows you looked.
@@ -66,7 +66,7 @@ For the state of work, use the words of [AGENTS.md](AGENTS.md) rule 6: planned, 
 | When | What | Who |
 |---|---|---|
 | Every pull request | The table above. The reviewer asks "which document did this make wrong?" | The author, then the reviewer |
-| Every two weeks, and after each opening of a shop | Read KNOWN-ISSUES.md (being written), ROADMAP.md (being written) and STANDARDS.md (being written) against the pull requests merged since. Run the commands in DEVELOPMENT.md (being written) as written | The person or agent the owner gives it to |
+| Every two weeks, and after each opening of a shop | Read [KNOWN-ISSUES.md](docs/plan/KNOWN-ISSUES.md), [ROADMAP.md](docs/plan/ROADMAP.md) and [STANDARDS.md](docs/quality/STANDARDS.md) against the pull requests merged since. Run the commands in [DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md) as written | The person or agent the owner gives it to |
 | Every three months | Read every document in the index once. Change the date beside it, correct it, or merge it into another | Same |
 | After an incident | A lesson, and a correction of the runbook that was used | Whoever handled it |
 
@@ -102,7 +102,7 @@ The record says where things stand today. A fact that lasts goes in its own docu
 
 ## The copy on the owner's computer
 
-The owner keeps a Git copy of this repository. It must match `main`, with the living record beside it. Whoever keeps the record keeps this copy too, so that only one writes there.
+The owner keeps a Git copy of this repository. It must match `main`, with the living record beside it as `LAUNCH-STATUS-LIVE.md`, a file kept out of git. Whoever keeps the record keeps this copy too, so that only one writes there.
 
 - Change documents here, by pull request, and never in the copy. Bring it up to date with a fast-forward only (`git pull --ff-only`).
 - Before each update look at `git status`. If somebody changed the copy, keep that work on a branch first.

@@ -189,3 +189,7 @@
   .foot .wrap > div:has(a[href^="tel:"], a[href^="mailto:"], a[href^="https://wa.me/"]) :focus-visible { outline-color: currentColor; }
   .dock a { font-weight: 500; }
 }
+/* Articles */
+[data-design="volt"] .story { border: 0; background: var(--surface); }
+[data-design="volt"] .story > div { padding: 1.25rem; }
+[data-design="volt"] .story:hover a { text-decoration: none; }
