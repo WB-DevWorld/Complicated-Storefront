@@ -38,6 +38,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
 | [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
+| [Product and commerce architecture](docs/decisions/product-and-commerce-architecture.md) | How all teams debated the ideal system: every decision record with its mark, who said yes, who wasn't heard, what was tried, what is still disputed, and what only the owner can decide |
 
 ## Architecture
 
@@ -49,6 +50,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page built, the rest planned |
 | [Trust and service](docs/architecture/TRUST-AND-SERVICE.md) | Sold, viewing now, customers, same-day delivery, the store and payment marks: where each comes from. The list of product page data asked from the teams |
 | [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
+| [The product and commerce system we would build](docs/architecture/PRODUCT-AND-COMMERCE-SYSTEM.md) | The proposed target for the next 10 to 20 years: who owns which fact, the records, offers, stock, release, channels, countries, what waits for which number, and the way there from today |
 | [Product pages for every kind of product](docs/architecture/PRODUCT-KINDS.md) | What a shopper must see, choose and filter for 59 kinds of product, what our page lacks, and what we asked the other teams for |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
