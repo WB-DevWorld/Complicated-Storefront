@@ -94,6 +94,11 @@ describe("the installed app without a connection", () => {
     expect((await keptPages()).sort()).toEqual(["/shop/gh/en", "/shop/gh/en/products/paint"])
   })
 
+  it("keeps the pictures of the pages it keeps", async () => {
+    await page.goto(product); await page.waitForTimeout(1000)
+    expect(await page.evaluate(async () => (await (await caches.open("sf:north:pictures-1")).keys()).length)).toBeGreaterThan(0)
+  })
+
   it("stays out of the way when somebody comes back from signing in or paying", async () => {
     expect((await page.goto(home))?.fromServiceWorker()).toBe(true)
     for (const path of ["/payment/checking", "/account/callback?code=once"]) expect((await page.goto(`${site}/shop${path}`))?.fromServiceWorker(), path).toBe(false)
