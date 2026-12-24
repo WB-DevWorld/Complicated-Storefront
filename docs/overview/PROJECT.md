@@ -7,7 +7,7 @@
 | **Repository** | [WB-DevWorld/Complicated-Storefront](https://github.com/WB-DevWorld/Complicated-Storefront), public, no licence yet |
 | **Started** | 23 December 2026, 22:33 Ghana time (UTC) |
 | **First shop** | CETECH, planned at `cetechbpa.com/intl`, hosted at `intl.cetechbpa.com` |
-| **State on 24 December 2026** | **Online on staging** since about 10:16, with real products (**VERIFIED** 10:18: `/healthz` and product pages answer). Not on production and not open to customers. Sign-in is on for the staging shop only. Payment and trade prices are switched off for every real shop |
+| **State on 24 December 2026** | **Online on staging** since about 10:16, with real products (**VERIFIED** 10:18: `/healthz` and product pages answer). Not on production and not open to customers. Sign-in and Paystack's test payments are on for the staging shop only. Trade prices are switched off for every real shop |
 
 ## The problem and the aim
 
