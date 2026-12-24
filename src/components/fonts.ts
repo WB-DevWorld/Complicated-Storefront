@@ -1,4 +1,4 @@
-import { Albert_Sans, Cabin, Figtree, Instrument_Sans, Lora, Mulish, Urbanist, Work_Sans } from "next/font/google"
+import { Albert_Sans, Cabin, Figtree, Instrument_Sans, Inter, Mulish, Urbanist, Work_Sans } from "next/font/google"
 import type { Storefront } from "@/lib/config"
 
 // Downloaded at build time and served by this app. Not preloaded: one build serves every shop, and
@@ -11,7 +11,7 @@ const instrument = Instrument_Sans({ subsets: ["latin", "latin-ext"], display: "
 const cabin = Cabin({ subsets: ["latin", "latin-ext"], display: "swap", preload: false, variable: "--font-body" })
 const albertHeading = Albert_Sans({ subsets: ["latin", "latin-ext"], display: "swap", preload: false, variable: "--font-heading" })
 const albertBody = Albert_Sans({ subsets: ["latin", "latin-ext"], display: "swap", preload: false, variable: "--font-body" })
-const lora = Lora({ subsets: ["latin", "latin-ext"], display: "swap", preload: false, variable: "--font-heading" })
+const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap", preload: false, variable: "--font-body" })
 const body = Work_Sans({ subsets: ["latin", "latin-ext"], display: "swap", preload: false, variable: "--font-body" })
 
 const pairs: Record<Storefront["brand"]["fonts"], string> = {
@@ -19,7 +19,7 @@ const pairs: Record<Storefront["brand"]["fonts"], string> = {
   "mulish-worksans": `${heading.variable} ${body.variable}`,
   "urbanist-worksans": `${round.variable} ${body.variable}`,
   "instrument-cabin": `${instrument.variable} ${cabin.variable}`,
-  "lora-worksans": `${lora.variable} ${body.variable}`,
+  "figtree-inter": `${oneHeading.variable} ${inter.variable}`,
   "albert-sans": `${albertHeading.variable} ${albertBody.variable}`,
   figtree: `${oneHeading.variable} ${oneBody.variable}`,
 }

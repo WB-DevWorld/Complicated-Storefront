@@ -9543,7 +9543,7 @@
         "urbanist-worksans",
         "figtree",
         "instrument-cabin",
-        "lora-worksans",
+        "figtree-inter",
         "albert-sans"
       ]
     },
@@ -10898,7 +10898,7 @@
         "urbanist-worksans",
         "figtree",
         "instrument-cabin",
-        "lora-worksans",
+        "figtree-inter",
         "albert-sans"
       ]
     },
@@ -11235,6 +11235,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ecda665c-90d7-4cd6-b516-3eb6ed917b6d",
+  "id": "4278bd8c-97e8-4cbf-a4e2-cec443c1e99b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

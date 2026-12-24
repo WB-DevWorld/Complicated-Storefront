@@ -154,7 +154,7 @@ export interface Shop {
       | 'urbanist-worksans'
       | 'figtree'
       | 'instrument-cabin'
-      | 'lora-worksans'
+      | 'figtree-inter'
       | 'albert-sans';
     tagline?: string | null;
     /**

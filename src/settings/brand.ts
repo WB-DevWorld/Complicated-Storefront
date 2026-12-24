@@ -21,7 +21,7 @@ export const FONTS = {
   "urbanist-worksans": "Urbanist and Work Sans",
   figtree: "Figtree",
   "instrument-cabin": "Instrument Sans and Cabin",
-  "lora-worksans": "Lora and Work Sans",
+  "figtree-inter": "Figtree and Inter",
   "albert-sans": "Albert Sans",
 } as const
 export type Fonts = keyof typeof FONTS
