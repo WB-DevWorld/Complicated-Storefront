@@ -75,6 +75,12 @@ const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${re
 /** The whole index, to look several things up at once. */
 export const products = index
 
+/** Whether choosing among these values narrows a list. An ISBN or a serial number has nearly one value for each product, so it finds one thing, as the search does. */
+export function narrows(values: { count: number }[]) {
+  const carried = values.reduce((n, v) => n + v.count, 0)
+  return values.length > 1 && !(values.length > 5 && values.length > carried * 0.8)
+}
+
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
   if (f.inStock && !e.inStock) return false

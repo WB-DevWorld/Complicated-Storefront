@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { type Facets, inWords, listing, type Scope } from "@/lib/catalogue"
+import { type Facets, inWords, listing, narrows, type Scope } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -40,7 +40,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
-  const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && s.values.length > 1)).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
+  const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
   const last = Math.max(1, Math.ceil(count / each))
   // A page past the end doesn't exist, and must say so to search engines.
   if (query.page > last) notFound()
