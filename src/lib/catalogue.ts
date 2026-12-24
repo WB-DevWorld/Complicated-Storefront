@@ -58,21 +58,31 @@ export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "price" && f.maxPrice !== undefined && !(e.price !== null && e.price <= f.maxPrice)) return false
   return Object.entries(f.specifications ?? {}).every(([name, values]) => except === `s:${name}` || !values.length || e.specifications.some((s) => s.name === name && values.includes(specificationValue(s))))
 }
-function count(values: string[]): Count[] {
-  const n = new Map<string, number>()
-  for (const v of values) n.set(v, (n.get(v) ?? 0) + 1)
-  return [...n].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
-}
-/** Each group counts what the other filters leave, so choosing one brand still shows the others. */
+const ordered = (n: Map<string, number>): Count[] => [...n].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+/**
+ * Each group counts what the other filters leave, so choosing one brand still shows the others. One
+ * walk through the list: a product that fails no filter counts everywhere, one that fails a single
+ * filter counts in that filter's own group only.
+ */
 export function facetsOf(list: Entry[], f: Filters): Facets {
-  const names = [...new Set(list.flatMap((e) => e.specifications.map((s) => s.name)))]
-  const prices = list.filter((e) => matches(e, f, "price")).flatMap((e) => e.price ?? [])
-  return {
-    brands: count(list.filter((e) => matches(e, f, "brand")).flatMap((e) => e.brand ?? [])),
-    specifications: names.map((name) => ({ name, values: count(list.filter((e) => matches(e, f, `s:${name}`)).flatMap((e) => [...new Set(e.specifications.filter((s) => s.name === name).map(specificationValue))])) })),
-    price: prices.length ? { min: prices.reduce((a, b) => Math.min(a, b)), max: prices.reduce((a, b) => Math.max(a, b)) } : null,
-    inStock: list.filter((e) => matches(e, { ...f, inStock: true })).length,
+  const brands = new Map<string, number>(), specs = new Map<string, Map<string, number>>()
+  const add = (m: Map<string, number>, value: string) => m.set(value, (m.get(value) ?? 0) + 1)
+  let min = Infinity, max = -Infinity, inStock = 0
+  const chosen = ["brand", "price", ...Object.keys(f.specifications ?? {}).map((name) => `s:${name}`)]
+  for (const e of list) {
+    const fits = matches(e, f), only = fits ? null : chosen.find((group) => matches(e, f, group))
+    const values = new Map<string, Set<string>>()
+    for (const s of e.specifications) values.set(s.name, (values.get(s.name) ?? new Set()).add(specificationValue(s)))
+    for (const [name, own] of values) {
+      const group = specs.get(name) ?? new Map<string, number>()
+      specs.set(name, group)
+      if (fits || only === `s:${name}`) for (const v of own) add(group, v)
+    }
+    if (e.brand && (fits || only === "brand")) add(brands, e.brand)
+    if (e.price !== null && (fits || only === "price")) { min = Math.min(min, e.price); max = Math.max(max, e.price) }
+    if (fits && e.inStock) inStock++
   }
+  return { brands: ordered(brands), specifications: [...specs].map(([name, values]) => ({ name, values: ordered(values) })), price: min <= max ? { min, max } : null, inStock }
 }
 export function sorted(list: Entry[], sort: Sort): Entry[] {
   const price = (e: Entry, last: number) => e.price ?? last
