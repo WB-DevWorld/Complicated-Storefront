@@ -20,6 +20,8 @@
 .written li { margin-bottom: 0.4rem; }
 .pagelinks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; padding: 0; margin: 1rem 0 0; }
 .pagelinks a { display: inline-block; padding-block: 0.5rem; }
+/* Beside the order's sum, a list is a row for each product. This one isn't. */
+.sum .pagelinks li { display: block; padding: 0; border: 0; }
 .written img { width: auto; height: auto; border-radius: var(--radius); margin-block: 0.5rem 1rem; display: block; }
 .banner { display: grid; background: var(--primary); color: var(--on-primary); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.75rem; }
 .banner img { width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
