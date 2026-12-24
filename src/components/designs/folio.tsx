@@ -20,6 +20,7 @@ import { Menu } from "../menu"
 import { Pending } from "../pending"
 import type { CategoriesProps, LeadProps, Row, ShelvesProps } from "./home"
 import { Tabs } from "./tabs"
+import { Email } from "../email"
 
 /** "Folio": a bookshop. Black on white, everything square, covers in ruled rows, a few panels in the shop's own colours. */
 type Where = ReturnType<typeof place>
@@ -193,7 +194,7 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
       {(phone || whatsapp || email) && <Part name={t.contact}>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+        {email && <li><Email to={email} /></li>}
       </Part>}
     </div>
     <div className="wrap last"><p>© {new Date().getFullYear()} {shop.name}</p><Brand shop={shop} href={path} />{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>

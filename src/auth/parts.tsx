@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import type { place } from "@/lib/page"
 import type { OrganizationState } from "./kit/index.mjs"
 import { NoCustomer } from "./customer"
+import { Email } from "@/components/email"
 
 type Where = ReturnType<typeof place>
 type Words = Where["t"]
@@ -24,7 +25,7 @@ export async function customerPart<T>(w: Where, work: () => Promise<T>, show: (f
     const { phone, email } = w.shop.brand
     return error.reason === "email"
       ? <div className="panel"><h2>{w.t.verifyEmail}</h2><p>{w.t.verifyEmailBody}</p><p><a className="button" href={`${w.shop.signIn!.website}/verify-email`}>{w.t.verifyEmailGo}</a></p></div>
-      : <div className="panel"><h2>{w.t.emailTaken}</h2><p>{w.t.emailTakenBody}</p>{(phone || email) && <p>{phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <a href={`mailto:${email}`}>{email}</a>}</p>}</div>
+      : <div className="panel"><h2>{w.t.emailTaken}</h2><p>{w.t.emailTakenBody}</p>{(phone || email) && <p>{phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>}</div>
   }
   return show(found)
 }

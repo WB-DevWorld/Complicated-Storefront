@@ -12,6 +12,7 @@ import { SearchForm } from "../header"
 import { Menu } from "../menu"
 import type { CategoriesProps, LeadProps } from "./home"
 import { Slides } from "./slides"
+import { Email } from "../email"
 
 type Where = ReturnType<typeof place>
 /** Beside the button that opens all of them. */
@@ -86,7 +87,7 @@ export function ClayFooter({ w, categories }: { w: Where; categories: Branch[] }
       {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+        {email && <li><Email to={email} /></li>}
       </ul></div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p></div></div>

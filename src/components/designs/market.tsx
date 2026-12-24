@@ -16,6 +16,7 @@ import { Fold, Menu } from "../menu"
 import type { CategoriesProps, LeadProps, NewestProps, SceneProps, ShelvesProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
+import { Email } from "../email"
 
 /** "Market": a large store with many departments. Square, close together, everything in reach from a bar in the shop's colour. */
 type Where = ReturnType<typeof place>
@@ -198,7 +199,7 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
       {(reach || email) && <div><h2>{t.contact}</h2><ul>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+        {email && <li><Email to={email} /></li>}
       </ul></div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
