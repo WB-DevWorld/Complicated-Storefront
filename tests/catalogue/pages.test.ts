@@ -201,6 +201,13 @@ it("leads the studio design with a product and shows each category by one of its
   expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
   expect(home.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
 })
+it("opens the studio design's home page with the newest of the whole shop, and of each kind behind it", async () => {
+  const { body } = await visitor()("/gh/en", undefined, { port: 3100, host: "south.localhost:3100" }), block = body.split('aria-labelledby="newest"')[1]?.split("</section>")[0] ?? ""
+  expect(block).toMatch(/role="tab" aria-selected="true"[^>]*>All</); expect(block.match(/role="tab"/g)!.length).toBeGreaterThan(1)
+  expect(body.match(/class="card"/g)!.length).toBeGreaterThan(1)
+  // Everything stands on the page once: the row of newest products isn't there a second time.
+  expect(body.match(/id="newest"/g)).toHaveLength(1)
+})
 it("tells about the maker on a product's page in the studio design, by something else of theirs", async () => {
   const other = shop.back.state.more.find((p: { handle: string }) => p.handle === "tin-27"), before = { ...other }
   Object.assign(other, { images: [{ id: "i_27", url: "https://files.test/tin-27.webp", rank: 0 }], thumbnail: "https://files.test/tin-27.webp", created_at: "2027-01-01" })
