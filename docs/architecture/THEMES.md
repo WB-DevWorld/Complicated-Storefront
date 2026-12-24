@@ -6,7 +6,7 @@
 
 - **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
 - **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
-- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. No theme is in it yet.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. The first is `clay`, which draws its own product page and takes the rest from `components/designs` until it moves over.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
 
 Theme settings have their defaults only. Staff can't change them until the dashboard draws the form.

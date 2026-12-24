@@ -3,7 +3,9 @@ import type { Design } from "@/settings/brand"
 import type { Theme } from "./contract"
 
 /** Themes that draw whole pages of their own. Each stands in src/themes/<name>, whose index exports `theme({ … })` as its default. */
-const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {}
+const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
+  clay: () => import("./clay"),
+}
 
 /** The shop's theme with its settings, or null while its design is only a stylesheet and a few parts (src/components/designs). */
 export async function themeOf(shop: Storefront) {

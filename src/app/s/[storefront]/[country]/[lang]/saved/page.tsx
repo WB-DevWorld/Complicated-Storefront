@@ -4,6 +4,7 @@ import { ownPrices } from "@/auth/trade"
 import { FromMemory } from "@/components/catalogue/keep"
 import { idsIn } from "@/components/catalogue/keep-words"
 import { Products } from "@/components/catalogue/product-card"
+import { Icon } from "@/components"
 import { productsById } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -22,7 +23,7 @@ export default async function Saved({ params, searchParams }: { params: Params; 
   return <>
     <h1>{t.saved}</h1>
     {list.length > 0 ? <><p className="soft">{t.savedShare}</p><Products list={list} w={w} currency={m!.region.currency_code} rates={rates} first /></>
-      : <div className="nothing"><p>{t.savedNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>}
+      : <div className="nothing"><Icon name="heart" /><p>{t.savedNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>}
     {!ids.length && <FromMemory shop={shop.id} list="saved" here={`${path}/saved`} />}
   </>
 }

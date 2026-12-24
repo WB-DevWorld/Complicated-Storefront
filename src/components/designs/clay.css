@@ -9,6 +9,7 @@
   --edge: #333;
   --page: #fff;
   --tile: #f0f0f0;
+  --star: #b07c00;
   --rule: 1px solid var(--ink);
   --radius: 0px;
   --gap: 10px;
@@ -129,6 +130,23 @@
   .section.written { max-width: none; }
   .section.written > h2 { margin-top: 0; }
   .section.written p { color: var(--soft); }
+  /* A line that is nothing but a link is the button of the text. */
+  .section.written p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1.25rem; background: var(--primary); color: var(--on-primary); font: 600 0.875rem/1.2 var(--body); text-decoration: none; }
+  .section.written p > a:only-child:hover { filter: brightness(0.92); }
+
+  /* What the shop promises: a drawing, and the words under it. */
+  .promises { background: none; border: 0; border-block: 1px solid var(--line); padding: 1.5rem 0; margin-block: 2.5rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.5rem 1.25rem; }
+  .promises li { flex-direction: column; gap: 0.75rem; }
+  .promises .icon { width: 34px; height: 34px; stroke-width: 1.3; }
+  .promises strong { font: 500 1rem/1.4 var(--heading); }
+  .promises p { font-size: 0.9375rem; }
+
+  /* Reviews stand in the column of words: the stars at the end of the line with the name. */
+  #reviews { margin-block: 2.5rem 0; border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  #reviews > header a { color: var(--link); }
+  .reviews .rating { gap: 0.25rem 0.75rem; }
+  .reviews .rating .stars { order: 1; margin-left: auto; }
+  .reviews .words { color: var(--soft); }
 
   /* Cards: the product fills the tile, its name above and its price below, and what can be done at its corner. */
   .card { position: relative; display: flex; flex-direction: column; aspect-ratio: 175 / 230; min-width: 0; background: var(--tile); border: 0; }
@@ -172,12 +190,26 @@
     .card:hover .pics[data-ready] > img:first-child { opacity: 0; }
   }
 
-  /* Articles: the picture to the edges, the words on the same warm tile as a product. */
-  .story { background: var(--tile); border: 0; }
-  .story > div { padding: 1.25rem; }
+  /* Articles: the day on the picture, the words under it. On the page of all of them each is a ruled row. */
+  .story { background: none; border: 0; }
+  .story > div { padding: 1.25rem 0 0; }
+  .story img { aspect-ratio: 3 / 2; }
+  .stories .story :is(h2, h3) { font-size: 1.375rem; }
+  .story:has(> img) .when { position: absolute; top: 15px; left: 15px; margin: 0; padding: 0.375rem 0.75rem; background: var(--card); color: var(--ink); font: 500 0.875rem/1.5 var(--heading); }
+  main > .stories { grid-template-columns: 1fr; gap: 0; }
+  main > .stories > li + li { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  .reading { max-width: 64rem; }
+  .reading > :is(h1, .byline) { text-align: center; justify-content: center; }
+  .reading h1 { max-width: 48rem; margin-inline: auto; }
+  .reading .byline { margin-bottom: 1.75rem; }
+  .reading .written { margin-inline: auto; }
+
+  /* Pages that staff write. */
+  main > article.written h2 { font-size: 1.375rem; margin: 2.25rem 0 0.75rem; }
+  main > article.written :is(p, li) { color: var(--soft); }
 
   /* Lists: the title on a warm band across the page. */
-  main:has(> .breadcrumbs ~ h1, > h1 ~ .list) {
+  main:has(> h1):not(:has(> .way)) {
     display: flex; flex-direction: column; padding-top: 0;
     > * { min-width: 0; }
     > .breadcrumbs, > h1, > .intro { margin: 0; background: var(--tile); box-shadow: 0 0 0 100vmax var(--tile); clip-path: inset(0 -100vmax); }
@@ -188,7 +220,7 @@
     > .intro { order: -1; max-width: none; padding-bottom: 1.25rem; }
     > .intro > * { max-width: 48rem; margin-bottom: 0; }
     > .list { margin-top: 1.5rem; }
-    > p.soft, > nav:not(.breadcrumbs) { order: 1; }
+    > p.soft:has(~ .list), > .list ~ p.soft, > nav:not(.breadcrumbs) { order: 1; }
     > .subs + *, > :not(.breadcrumbs, h1, .intro, .subs, .list) { margin-top: 1.5rem; }
   }
   .breadcrumbs a { color: var(--soft); text-decoration: none; }
@@ -208,36 +240,58 @@
   .tools .open { border-width: 0 0 1px; }
   .filters :is(summary, .near h2) { font: 600 1rem/1.2 var(--body); }
   .pages a:hover { background: var(--tile); }
-  .nothing { background: var(--tile); border: 0; padding-block: 3rem; }
+
+  /* Quick view: the picture on the same tile. */
+  .quick .seen > * { background: var(--tile); }
+  .quick .seen .pic { background: none; mix-blend-mode: multiply; }
 
   /* Product */
   .product h1 { font-size: 1.375rem; font-weight: 600; margin-bottom: 1rem; }
-  .product > div:last-child { display: flex; flex-direction: column; }
-  /* The button comes first, the prices for more pieces under it. */
-  .steps { order: 1; }
-  .steps ~ :not(.buy, .keep) { order: 2; }
-  .product .keep { margin-block: 0.5rem; }
-  .product .keep :is(a, button) { border: 0; padding-inline: 0; margin-right: 1.25rem; font-size: 0.9375rem; }
-  .ask, .maker { align-self: flex-start; }
-  .maker { margin-bottom: 0.25rem; }
-  .maker a { color: var(--soft); text-decoration: none; }
-  .code { order: 3; margin-top: 1.25rem; }
-  .big { margin-bottom: 1.25rem; }
+  .maker { margin-bottom: 0.25rem; color: var(--soft); }
+  .maker a { color: inherit; text-decoration: none; }
+  .maker a:hover { color: var(--link); }
+  /* The price, the stars and the stock on one line, and as many lines as they need on a phone. */
+  .worth { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; margin-bottom: 1.25rem; }
+  .worth > * { margin: 0; }
+  /* The name stands right under it, so here it may be cut short. */
+  main:has(> .product) > .breadcrumbs li:last-child { flex: 0 1 auto; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .told > .soft { font-size: 0.9375rem; }
+  /* How many, the button and the heart on one line. Under them the way straight to the checkout, and the prices. */
+  .order { display: grid; grid-template-columns: minmax(0, 1fr) 88px; column-gap: 0.5rem; align-items: start; margin-bottom: 2rem; }
+  .order > :not(.buy, .hold) { grid-column: 1 / -1; }
+  .order > .buy { margin: 0; min-width: 0; }
+  .order > .hold { min-height: 48px; }
+  .hold .keep { flex-wrap: nowrap; gap: 0; margin: 0; }
+  .hold .keep button { width: 44px; height: 48px; padding: 0; display: grid; place-content: center; border: 0; background: none; }
+  .hold .keep button:hover { color: var(--link); filter: none; }
+  .told > .panel { margin-bottom: 1rem; }
+  .told > .promises { margin-block: 2rem; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+  .told > :is(.sizes, .sending) { background: none; border-width: 1px 0; padding-inline: 0; }
+  .told > .sending { border-bottom: 0; margin: 2rem 0 0; padding-block: 1.75rem 0; }
+  .told > .sending h2 { font: 500 1.375rem/1.4 var(--heading); }
+  .code { margin-top: 1.25rem; }
+  .ask { margin-top: 1.25rem; }
   .big .price { font-size: 1.55rem; line-height: 1.2; color: var(--link); }
   .slides { background: none; border: 0; }
-  .slides > * { background: var(--tile); aspect-ratio: 675 / 771; padding: 8%; display: grid; align-items: center; }
-  .slides .pic { background: none; mix-blend-mode: multiply; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
+  .slides > * { background: var(--tile); position: relative; aspect-ratio: 675 / 771; padding: 0; }
+  /* However tall a picture is, its tile keeps its shape. */
+  .slides .pic { position: absolute; inset: 8%; width: 84%; height: 84%; background: none; mix-blend-mode: multiply; aspect-ratio: auto; object-fit: contain; }
   .gallery .look { background: var(--card); border: 0; border-radius: 50% !important; }
   .gallery .thumbs { display: none; }
   .option h2 { font: 600 1rem/1.6 var(--body); }
-  .steps { border: 0; padding: 0; margin-block: 1.5rem; }
+  .steps { border: 0; padding: 0; margin: 1.5rem 0 0; }
+  .steps h2 { margin-bottom: 0.75rem; }
   .steps thead th { color: var(--ink); font: 500 1rem/1.4 var(--heading); padding: 0 0.625rem 0.9375rem; border-bottom: 2px solid var(--line); }
   .steps tbody td { padding: 0.875rem 0.625rem; color: var(--soft); }
-  .steps tbody td:last-child { color: var(--link); font-weight: 600; }
+  .steps tbody td:nth-child(2) { color: var(--link); font-weight: 600; }
+  .steps :is(th, td):nth-child(2):last-child, .steps :is(th, td):nth-child(3) { text-align: right; }
+  .steps :is(th, td):nth-child(2) { text-align: left; }
+  .steps :is(th, td) { width: 33%; }
   .steps tr[data-now] { background: var(--tile); }
   .steps tr[data-now] td { color: var(--ink); }
   .count button { border-radius: 0 !important; }
-  .facts { border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  .facts { margin-top: 2rem; }
+  .facts + .facts { border-top: 1px solid var(--line); padding-top: 1.75rem; }
   .facts h2 { font-size: 1.5rem; }
   .facts, .facts p { color: var(--soft); }
   .facts :is(h2, h3, th) { color: var(--ink); }
@@ -277,6 +331,9 @@
   .foot .last .wrap { display: block; padding: 1.25rem 1rem; max-width: 1440px; }
   .foot .last p { margin: 0; }
 
+  /* The panels of an account, side by side where there is room. */
+  main > .panel { border-color: var(--line); padding: 1.5rem; }
+
   @media (max-width: 699px) {
     main:has(> .product) { display: flex; flex-direction: column; }
     main > .product { display: contents; }
@@ -298,7 +355,7 @@
   }
   @media (min-width: 640px) {
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .tiles > li { min-width: 200px; }
+    .tiles > li, .subs.seen li { min-width: 200px; }
     .card { aspect-ratio: 333 / 380; }
     .card > a { padding: 1.4375rem 1.5625rem; }
     .card > a > .pics { margin-block: 0.75rem; }
@@ -326,11 +383,32 @@
       > .product > .gallery { grid-area: 1 / 1 / 3; }
       > .product > :not(.gallery) { grid-area: 2 / 2; }
     }
-    .gallery { position: relative; top: auto; align-self: start; }
+    /* The pictures stay in sight beside the words. A tall column of them holds on by its last one. */
+    .gallery { top: calc(var(--bar) + 20px); align-self: start; }
+    @media (min-aspect-ratio: 11/10) and (max-height: 1300px) { .product[data-pictures="staggered"] > .gallery:has(.slides > :nth-child(2)) { top: auto; bottom: 20px; align-self: end; } }
     .slides { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; overflow: visible; }
     .slides > * { flex: 0 0 100%; }
-    .slides > :nth-child(3n + 2):not(:last-child) { flex-basis: calc(59% - 10px); }
-    .slides > :nth-child(3n):not(:first-child) { flex-basis: calc(39% - 10px); }
+    [data-pictures="staggered"] .slides > :nth-child(3n + 2):not(:last-child) { flex-basis: calc(60% - 10px); }
+    [data-pictures="staggered"] .slides > :nth-child(3n) { flex-basis: calc(40% - 10px); }
+    /* Beside the words there is room for the buttons, so none hang at the foot of the screen. */
+    &:has(.buy) { --bottom-bar: calc(60px + env(safe-area-inset-bottom)); }
+    &:has(.buy) .dock { visibility: visible; }
+    .order > .buy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; }
+    .buy .go { display: contents; }
+    .buy .go button { font-size: 0.9375rem; padding-inline: 0.25rem; }
+    .buy .go .quiet { grid-column: 1 / -1; }
+    .order > .hold { margin-left: -0.25rem; }
+    main > .stories .story:has(> img) { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: center; }
+    main > .stories .story > div { padding: 0; }
+    main > .stories .story h2 { font-size: 1.625rem; }
+    /* The title on the left, a rule, and the words on the right. */
+    main > article.written {
+      display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 5rem; max-width: none; position: relative; margin-block: 2.5rem 4rem;
+      > * { grid-column: 2; }
+      > h1 { grid-area: 1 / 1 / span 40; margin: 0; align-self: start; position: sticky; top: calc(var(--bar) + 2rem); }
+      > h2:nth-child(2) { margin-top: 0; }
+      &::before { content: ""; position: absolute; inset-block: 0; left: calc((100% - 5rem) * 0.4 + 2.5rem); border-left: var(--rule); }
+    }
     .foot .columns { grid-template-columns: repeat(2, 1fr); grid-auto-flow: row; }
     .foot .columns > div { padding: 2.25rem 2.5rem 2rem; }
     .foot .columns > div:nth-child(even) { border-left: var(--rule); }
@@ -339,6 +417,8 @@
   }
   @media (min-width: 900px) {
     --bar: 91px;
+    &:has(.buy) { --bottom-bar: 0px; }
+    &:has(.follow) { --bottom-bar: 69px; }
     :where(h1) { font-size: 2.75rem; }
     :where(h2) { font-size: 1.75rem; }
     .top > .wrap { padding-inline: 1rem; }
@@ -355,6 +435,7 @@
     .ways { margin-left: -0.625rem; }
     .tools-top { margin-right: -0.625rem; }
     .ways a, .tools-top > .wide { display: inline-flex; }
+    .tobasket .name { white-space: nowrap; }
     .ways button span { all: unset; }
     .tools-top > .kept { border-left: var(--rule); margin-left: 0.625rem; padding-left: 1.25rem; }
     .banners { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }

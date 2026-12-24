@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Listing } from "@/components/catalogue/listing"
 import { readQuery } from "@/components/catalogue/query"
 import { tree } from "@/components/catalogue/tree"
+import { partsOf } from "@/components/designs"
 import { categories } from "@/lib/catalogue"
 import { type Params, type Search, where } from "@/lib/page"
 import { searchMeta } from "@/seo/metadata"
@@ -17,10 +18,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function SearchPage({ params, searchParams }: Props) {
   const w = await where(params)
   const { shop, t, path } = w
-  const query = readQuery(await searchParams)
+  const query = readQuery(await searchParams), { Shelf } = partsOf(shop)
   if (!query.q) return <><h1>{t.search}</h1><Kinds /></>
   return <>
     <h1>{t.searchFor} “{query.q}”</h1>
+    {Shelf && <Shelf w={w} />}
     <Listing w={w} tail="/search" title={t.searchFor} query={query} nothing={<div className="nothing"><h2>{t.noneFor} “{query.q}”</h2><p>{t.tryThis}</p><Kinds /></div>} />
   </>
 
