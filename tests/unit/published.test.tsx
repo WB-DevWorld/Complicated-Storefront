@@ -78,6 +78,8 @@ describe("records from the dashboard", () => {
     const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL
     expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one" }); expect(open.refused).toEqual({})
     expect(none.refused.north).toContain("at least one way")
+    // A shop nobody changed gets no warning.
+    const plain = parseStorefronts([north]); expect(merge(plain, plain, published(north)).refused).toEqual({})
   })
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })

@@ -34,8 +34,9 @@ function rightKeys(s: Storefront, ours: Storefront | undefined) {
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).includes(id)
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 function hold(published: Storefront, ours: Storefront | undefined): { shop: Storefront; held?: string } {
+  const { mixedBy: _, ...paid } = published.delivery
   // Customers type a password at the first and business details for the second, the third writes to them and the fourth lowers what they pay, so only the file decides. The dashboard has no field for them.
-  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, orderEmails: ours?.orderEmails, discountCodes: ours?.discountCodes ?? false, delivery: { ...published.delivery, mixedBy: ours?.delivery.mixedBy } }
+  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, orderEmails: ours?.orderEmails, discountCodes: ours?.discountCodes ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
   if (mayFollow(s.id)) return { shop: s }
   const kept = guarded(ours), held = Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k)
   return { shop: { ...s, ...kept }, ...(held.length ? { held: `Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.` } : {}) }
