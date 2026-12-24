@@ -2,6 +2,7 @@ import { cache } from "react"
 import { secret, type Storefront } from "./config"
 import { PRICES, remember } from "./keep"
 import type { RawPrice } from "./money"
+import { readAnswer } from "./signs"
 
 export class Refused extends Error {
   constructor(readonly status: number, readonly type: string, message: string) { super(message) }
@@ -57,7 +58,7 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
     throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
   }
   if (answer.status >= 500) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
-  const body = text ? JSON.parse(text) : {}
+  const body = text ? readAnswer(text) : {}
   if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "")
   return body as T
 }

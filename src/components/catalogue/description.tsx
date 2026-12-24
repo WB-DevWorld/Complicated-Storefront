@@ -1,4 +1,5 @@
 import { createElement, type ReactNode } from "react"
+import { decode } from "@/lib/signs"
 
 /**
  * Descriptions arrive as plain words or as HTML. This keeps a short list of tags and drops the rest
@@ -6,16 +7,8 @@ import { createElement, type ReactNode } from "react"
  */
 const KEEP: Record<string, string> = { p: "p", ul: "ul", ol: "ol", li: "li", strong: "strong", b: "strong", em: "em", i: "em", h1: "h3", h2: "h3", h3: "h3", h4: "h4", h5: "h4", h6: "h4", table: "table", tbody: "tbody", thead: "thead", tr: "tr", td: "td", th: "th" }
 const BREAKS = new Set(["br", "div", "section", "article"])
-const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", hellip: "…", bull: "•", deg: "°", times: "×", frac12: "½", reg: "®", trade: "™", copy: "©" }
 const NO_TEXT = new Set(["table", "tbody", "thead", "tr", "ul", "ol"])
 
-function decode(s: string) {
-  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, (whole, name: string) => {
-    if (name[0] !== "#") return NAMED[name.toLowerCase()] ?? whole
-    const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1))
-    return code > 31 && code < 0x110000 && !(code >= 0xd800 && code < 0xe000) ? String.fromCodePoint(code) : ""
-  })
-}
 type Node = { tag: string; inside: ReactNode[] }
 
 export function readDescription(source: string): ReactNode[] {
