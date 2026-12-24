@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { hasCustomers, ordersOf } from "@/auth/customer"
-import { Back, CantCheck, customerPart, word } from "@/auth/parts"
+import { Back, CantCheck, customerPart, EarlierOrders, word } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -29,5 +29,6 @@ export default async function Orders({ params, searchParams }: { params: Params;
       </article>)}
       {(page > 1 || more) && <p className="row">{page > 1 && <Link href={`${here}?page=${page - 1}`} prefetch={false}>{t.prev}</Link>}{more && <Link href={`${here}?page=${page + 1}`} prefetch={false}>{t.nextPage}</Link>}</p>}
     </>)}
+    <EarlierOrders w={w} />
   </>
 }

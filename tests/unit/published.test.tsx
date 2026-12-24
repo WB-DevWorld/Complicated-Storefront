@@ -55,6 +55,11 @@ describe("records from the dashboard", () => {
     const { list, refused } = merge(file, file, { storefronts: [bad], drafts: [bad] }, "https://preview.test")
     expect(list).toEqual(file); expect(refused.west).toContain(name); expect(refused["west--draft"]).toContain(name)
   })
+  it("can't change or remove where customers type the password of an earlier shop", () => {
+    const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
+    for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
+      expect(merge(ours, ours, published({ ...north, name: "New", earlierShop })).list[0]).toMatchObject({ name: "New", earlierShop: { account: "https://old.test/account" } })
+  })
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
 
