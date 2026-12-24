@@ -1,3 +1,4 @@
+import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
 import { find, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
@@ -99,7 +100,7 @@ export async function listing(s: Storefront, region: Region, o: { q?: string; ca
   const filters = o.filters ?? {}
   const chosen = sorted(list.filter((e) => matches(e, filters)), o.sort ?? (o.q ? "relevance" : "name"))
   const ids = chosen.slice(o.offset, o.offset + o.limit).map((e) => e.id)
-  return { products: await productsById(s, region, ids), count: chosen.length, facets: facetsOf(list, filters), partly }
+  return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets: facetsOf(list, filters), partly }
 }
 
 /** These products, in this order, with price and stock. */

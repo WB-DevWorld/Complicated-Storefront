@@ -27,6 +27,7 @@ function Card({ p, first, fresh, w, currency, rates }: Selling & { p: Product; f
       {amount === undefined ? <span className="soft">{t.noPrice}</span> : <>
         {priced.at(-1)!.calculated_price!.calculated_amount > amount && <span className="soft">{t.from} </span>}
         <span className="price">{money(amount, currency, lang)}</span>
+        {low?.public_amount !== undefined && <div className="soft">{t.yourPrice}</div>}
         {local && <div className="soft">{t.about} {local}</div>}
         {step && step.amount < amount && <div><span className="bulk">{money(step.amount, currency, lang)} {t.bulkFrom} {step.from}{step.to === null ? "+" : ` – ${step.to}`}</span></div>}
       </>}
