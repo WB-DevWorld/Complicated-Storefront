@@ -80,7 +80,7 @@ export function StudioFooter({ w, categories }: { w: Where; categories: Branch[]
   const { phone, whatsapp, email, tagline } = shop.brand
   const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
   return <footer className="foot">
-    <div className="wrap ends"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}</div>
+    <div className="wrap crest"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}</div>
     <div className="wrap columns">
       <FooterLinks w={w} />
       {categories.length > 0 && <div className="twice"><h2>{t.categories}</h2><ul>
