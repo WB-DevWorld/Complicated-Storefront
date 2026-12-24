@@ -49,6 +49,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Tests that tell the truth
 
+### A test that fails now and then had found a real fault
+
+1. **Context.** A keyboard test opens the search panel of the bloom design.
+2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82)).
+3. **Root cause.** The panel opens without scripts. When the scripts arrived later, their first run closed it again. On a slow phone a customer would have seen the same.
+4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
+5. **Outcome.** A test like it failed before the repair and passed after it.
+6. **What we learned.** Running it again would have hidden a customer's problem.
+7. **Do.** When something works without scripts, test the moment when the scripts arrive.
+
 ### A saved key in the test environment took away another key
 
 1. **Context.** The sign-in test ran in a cloud container against the real staging Medusa. Medusa's shop key was saved in the container's network settings, which put it on every request to that address, so the test never saw it.
