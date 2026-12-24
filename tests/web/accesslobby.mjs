@@ -8,7 +8,7 @@ export async function accessLobby(port, clientId) {
   const base = `http://127.0.0.1:${port}`, issuer = `${base}/realms/one`, keys = generateKeyPairSync("rsa", { modulusLength: 2048 })
   const jwks = { keys: [{ ...(await exportJWK(keys.publicKey)), kid: "k", alg: "RS256", use: "sig" }] }
   const person = (name, more = {}) => ({ id: randomUUID(), name, email: `${name.split(" ")[0].toLowerCase()}@example.test`, verified: true, ...more })
-  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number }} */
+  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, people?: Record<string, any> }} */
   const state = { down: false, person: person("Ama Test"), refuse: null, organization: null, ended: new Set(), codes: new Map(), receipts: new Map(), life: 900 }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
@@ -23,6 +23,17 @@ export async function accessLobby(port, clientId) {
       const p = flow.person, at = Math.floor(Date.now() / 1000)
       const token = (o) => new SignJWT({ sub: `s-${p.id}`, sid: "sid", azp: clientId, ...o }).setProtectedHeader({ alg: "RS256", kid: "k" }).setIssuer(issuer).setIssuedAt(at).setExpirationTime(at + state.life).sign(keys.privateKey)
       return send({ id_token: await token({ aud: clientId, nonce: flow.nonce, email: p.email, email_verified: p.verified, name: p.name }), access_token: await token({ aud: "accesslobby-api", p: p.id }) })
+    }
+    // Its own pages, for the live tests to be rehearsed on. `state.people` names who has which email.
+    const html = (o) => { res.writeHead(200, { "content-type": "text/html" }); res.end(`<!doctype html><form method="post">${o}<button type="submit">Go on</button></form>`) }
+    if (url.pathname.endsWith("/auth")) {
+      const who = form.get("username") ?? /who=([^;]+)/.exec(req.headers.cookie ?? "")?.[1], person = state.people?.[who]
+      if (person) { state.person = person; res.writeHead(303, { location: approve(url.href), "set-cookie": `who=${who}; Path=/` }); return res.end() }
+      return html('<input name="username"><input name="password" type="password">')
+    }
+    if (url.pathname.endsWith("/logout")) {
+      if (req.method === "POST") { res.writeHead(303, { location: url.searchParams.get("post_logout_redirect_uri"), "set-cookie": "who=; Path=/; Max-Age=0" }); return res.end() }
+      return html("Sign out?")
     }
     const bearer = req.headers.authorization?.startsWith("Bearer ") ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null
     if (url.pathname === "/v1/application-entry") return state.refuse ? send({ error: state.refuse, requestId: "r1" }, 403) : send({ contract: "accesslobby.app-entry.v0.1", clientId, admitted: true, applicationId: randomUUID() })

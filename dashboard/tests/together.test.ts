@@ -11,7 +11,7 @@ import { KEY, LOBBY, ORIGIN, PORT, startDashboard } from "./start"
 const SHOP = 3390, BACK = 4990
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
 const pictures = process.env.PICTURES
-const look = async (name: string) => { if (pictures) await page.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
+const look = async (name: string, on = page) => { if (pictures) await on.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
 const customer = (path: string, host = "south.localhost:3100") => new Promise<{ status: number; body: string }>((done) => {
   request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
@@ -22,7 +22,8 @@ beforeAll(async () => {
   back = medusa(BACK, "http://pay.localhost:9922")
   shop = spawn("node", ["../.next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: resolve("../config/test.json"),
     MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://preview.localhost:${SHOP}` } })
-  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
+  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), // The shop was built for port 3100; its styles come from the copy running here.
+    args: ["--no-sandbox", `--host-resolver-rules=MAP north-host.localhost:3100 127.0.0.1:${SHOP}`] })
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(10_000)
   page.on("pageerror", (e) => errors.push(e.message))
@@ -125,6 +126,8 @@ it("shows a draft on the preview address, and not to customers", async () => {
     if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
   }
   expect(seen).toContain("Only a draft")
+  await preview.setViewportSize({ width: 1280, height: 900 }); await look("10-draft-shop", preview)
+  await preview.setViewportSize({ width: 390, height: 844 }); await look("11-draft-shop-phone", preview)
   expect((await customer("/gh/en")).body).not.toContain("Only a draft")
   expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
 }, 60_000)
