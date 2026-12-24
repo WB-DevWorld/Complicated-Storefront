@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 14:39 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 14:22.
+**Last updated: 24 Dec 2026, 14:46 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 14:22.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -232,8 +232,9 @@ We have not checked their live systems, except that staging Medusa's health addr
 6. **Two shops at once.** Our requests may take time from Matlao's launch. Matlao goes first.
 7. **Everything waits in one line.** ERPNext's update, the hosting update, AccessLobby's secret step and Matlao's release share one production hosting tool. The teams agree on the order: Matlao's release, AccessLobby's secret step, ERPNext's update, then the hosting update; products, stock and the practice order follow ERPNext's.
 8. **No order has gone from end to end** on the launch versions, by the teams' own files.
-9. **New servers.** Medusa's team reports their takeover and restore tests passed, but nobody is alerted yet if one is lost.
+9. **New servers.** Medusa's team reports their takeover and restore tests passed, and a test alert reached the owner at 13:08.
 10. **GitHub's shared test machines are full.** At 11:25, nineteen of our runs waited; at 12:45, seven. Waiting runs that a newer commit replaced were cancelled, and pull requests now go in turn. Staging is several merges behind `main`.
+11. **A customer can pay and get no order** when a promotion ends or runs out while they are on the payment page. Found by our build thread on Medusa's code on our own machine, not tried on staging or production; Matlao's shop shares that server. Reported as urgent in [Medusa issue 78](https://github.com/WB-DevWorld/CETECH_Medusa/issues/78) at 14:46. **Until it is solved, please make no promotion with an end date, a limit or a budget.**
 
 ## Update log
 
@@ -241,6 +242,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 14:46 | Reported an urgent fault to Medusa ([issue 78](https://github.com/WB-DevWorld/CETECH_Medusa/issues/78)): a customer who pays after a promotion ends or runs out gets no order. Asked ERPNext how discounts and the PIM's lowest prices should meet (issue 116) |
 | 24 Dec 14:39 | PR 98 merged; twelve are open. Going back to an earlier version was practised on staging and took 13 seconds. The teams discuss one plan for the shared staging server's disk (AccessLobby issue 367); a fault found in our own unused tool is passed to its thread. Staging runs `4483d62`; newer versions wait in GitHub's queue (seventeen runs). Other teams' status files not read this round |
 | 24 Dec 14:23 | Read the seven repositories. **Sign-in passed on the hosted staging shop** at 14:13, 11 of 11 checks. PRs 99, 100 and 104 merged; twelve are open. ERPNext looks into four Bridge test errors on its staging; production is not affected, by its page. Nineteen runs wait in GitHub's queue. No team asks anything new of us |
 | 24 Dec 14:13 | **Staging runs `4483d62`**, checked by us: the home page answers and the account page sends people to sign in. The sign-in test on the hosted shop started at 14:12. PR 102 merged; thirteen are open. Medusa named the field for the seller of a delivery choice. Other teams' status files not read this round |
