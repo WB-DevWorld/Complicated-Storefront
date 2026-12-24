@@ -60,6 +60,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |
+| Bloom's home page | `.strip`, `.more` | The strip under the opening repeats the titles of the shop's own promises and has a stop button; without promises there is no strip. A long text of the shop's own folds behind "Read more" and works without scripts |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |

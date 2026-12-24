@@ -16,9 +16,9 @@ export function Kinds({ links }: { links: { name: string; href: string }[] }) {
 }
 
 /** How many products this browser has saved. */
-export function SavedCount({ shop }: { shop: string }) {
+export function SavedCount({ shop, zero }: { shop: string; /** Show a nought too. */ zero?: boolean }) {
   const many = useRemembered(shop, "saved")?.length ?? 0
-  return many > 0 && <span className="badge">{many}</span>
+  return (many > 0 || zero) && <span className="badge">{many}</span>
 }
 
 /** The search panel. It opens without scripts, and closes once a chosen product or category has come. */
