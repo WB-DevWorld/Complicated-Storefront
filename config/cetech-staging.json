@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cetech",
+    "name": "CETECH",
+    "publicOrigin": "https://staging-intl.cetechbpa.com",
+    "publicPath": "/intl",
+    "hosts": [
+      "staging-intl.cetechbpa.com"
+    ],
+    "medusa": {
+      "urlEnv": "MEDUSA_URL",
+      "publishableKeyEnv": "CETECH_MEDUSA_KEY"
+    },
+    "defaultLanguage": "en",
+    "languages": [
+      "en",
+      "fr"
+    ],
+    "priceCountry": "us",
+    "checkoutCountries": [],
+    "payments": [],
+    "brand": {
+      "primary": "#1246AB",
+      "accent": "#5FAB12",
+      "header": "#0FABBB",
+      "fonts": "mulish-worksans"
+    },
+    "seo": {
+      "indexedCountries": []
+    },
+    "media": {
+      "hosts": [
+        "cetechbpa.com"
+      ],
+      "fieldPrefix": "cetech"
+    }
+  }
+]

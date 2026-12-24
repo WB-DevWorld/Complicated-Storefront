@@ -11,6 +11,8 @@ The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing a
 | The server has `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `CETECH_EDGE_KEY` and `SESSION_SECRET` | `/healthz` answers 200 and products show |
 | The owner says go after one real order and its refund | Written in the status file |
 
+How to release, switch the path on and go back: [the hosting runbook](../runbooks/HOSTING.md).
+
 Then change two lines in the record:
 
 ```json
