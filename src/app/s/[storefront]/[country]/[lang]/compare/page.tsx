@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ownPrices } from "@/auth/trade"
 import { FromMemory, TakeAway } from "@/components/catalogue/keep"
 import { idsIn } from "@/components/catalogue/keep-words"
+import { NewRow } from "@/components/catalogue/new-row"
 import { offered, sellable } from "@/components/catalogue/offer"
 import { AddOrChoose } from "@/components/catalogue/product-card"
 import { brief } from "@/components/catalogue/brief"
@@ -22,7 +23,7 @@ export default async function Compare({ params, searchParams }: { params: Params
   const list = m ? await ownPrices(shop, m.region, await productsById(shop, m.region, ids)) : []
   if (!m || !list.length) return <><h1>{t.compare}</h1>
     <div className="nothing"><p>{t.compareNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>
-    {!ids.length && <FromMemory shop={shop.id} list="compare" here={here} />}</>
+    {!ids.length && <FromMemory shop={shop.id} list="compare" here={here} />}<NewRow w={w} /></>
   const currency = m.region.currency_code
   const facts = (p: Product) => new Map(specificationLines(p, t).map((s) => [s.name, s.value]))
   const all = list.map((p) => ({ p, b: brief(w, m.region, p), facts: facts(p) }))
