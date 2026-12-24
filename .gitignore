@@ -8,3 +8,7 @@ next-env.d.ts
 *.tsbuildinfo
 !.env.example
 .medusa-code/
+# What a local Redis or Postgres leaves behind
+*.rdb
+*.aof
+*.dump

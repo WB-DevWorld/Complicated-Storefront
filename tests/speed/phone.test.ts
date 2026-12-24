@@ -71,7 +71,7 @@ describe("the installed app without a connection", () => {
     // Chrome with the one property that only Apple's browsers have.
     const apple = await browser.newContext({ ...PHONE, serviceWorkers: "block" }), at = await apple.newPage(), hint = at.locator("text=Add to Home Screen")
     await at.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false }))
-    const look = async () => { await at.goto(home); await at.waitForLoadState("networkidle"); expect(await hint.count()).toBe(0); await at.locator('main a[href*="/products/"]').first().click(); await at.waitForURL("**/products/**") }
+    const look = async () => { await at.goto(home); await at.waitForLoadState("networkidle"); expect(await hint.count()).toBe(0); await at.locator('main a[href*="/products/"]:visible').first().click(); await at.waitForURL("**/products/**") }
     await look(); await hint.waitFor()
     await at.click("text=Not now"); expect(await hint.count()).toBe(0)
     await look(); await at.waitForTimeout(500); expect(await hint.count()).toBe(0)
