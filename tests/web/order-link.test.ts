@@ -48,6 +48,12 @@ it("shows number, state, seller and products, and asks Medusa for nothing about 
   expect((await follow(placed(), "north", "/shop/tg/fr")).body).toContain("Numéro de commande")
 })
 
+it("shows a discount without its code, and never calls a delivery free that the rider is paid for", async () => {
+  const { body } = await follow(placed({ items: [{ ...line, original_total: 240, total: 216 }], total: 216, shipping_total: 0, original_shipping_total: 0, discount_total: 24, promotions: [{ code: "FOR-AMA" }], shipping_methods: [{ name: "Delivery in Greater Accra from Seller Ltd, paid to the rider", amount: 0 }] })), said = body.replace(/<!-- -->/g, "")
+  expect(said).toContain("−GH₵24.00"); expect(said).toContain("GH₵216.00"); expect(body).not.toContain("FOR-AMA")
+  expect(said).toContain("Paid to the rider"); expect(said).not.toContain("GH₵0.00"); expect(said).not.toMatch(/>Free</)
+})
+
 it("refuses a changed link, another shop's, an old one and one for no order, all with the same words", async () => {
   const id = placed(), good = sealOrder({ id: "north" }, id)
   const bad = [`${page}/order/${good.slice(0, 50)}${good[50] === "A" ? "B" : "A"}${good.slice(51)}`, `${page}/order/${id}`, `${page}/order/${sealOrder({ id: "south" }, id)}`, `${page}/order/${sealOrder({ id: "north" }, placed({ created_at: "2026-01-01T00:00:00Z" }))}`, `${page}/order/${sealOrder({ id: "north" }, "order_none")}`]

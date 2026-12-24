@@ -1,5 +1,6 @@
-import { byBus, offered, withStation } from "@/lib/delivery"
-import { deliveries, setDelivery, setSecondLine } from "@/lib/medusa"
+import { choicesFor, looked } from "@/lib/basket"
+import { byBus, withStation } from "@/lib/delivery"
+import { setDelivery, setSecondLine } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { ownCart, setAside } from "@/lib/settle"
 
@@ -13,7 +14,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const c = await ownCart(w)
     if (!c) return goTo(`${w.url}/basket`)
     // Only a choice the page offers: Medusa would also take the old, cheaper one.
-    const chosen = offered(await deliveries(w.shop, c.id)).find((o) => o.id === option)
+    const { companies } = await looked(w.shop, w.country, c)
+    const chosen = (await choicesFor(w.shop, c, companies)).find((o) => o.id === option)
     if (!chosen) return goTo(`${w.url}/checkout/delivery?error=details`)
     if (byBus(chosen) && !station) return goTo(`${w.url}/checkout/delivery?error=station`)
     const moved = await setAside(w, c)

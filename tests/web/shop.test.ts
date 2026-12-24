@@ -57,6 +57,12 @@ it("escapes what the catalogue sends", async () => {
   expect(body).not.toContain("Paint <b>"); expect(body).not.toContain("Good </script>")
 })
 
+it("opens a menu with every menu button, also before there are categories", async () => {
+  const { body } = await visitor()("/shop/gh/en")
+  expect(body).toMatch(/popovertarget="menu"/i); expect(body).toContain('id="menu"')
+  expect(body.match(/<nav[^>]*id="menu"[\s\S]*?<\/nav>/)?.[0]).toContain("/shop/gh/en/products")
+})
+
 it("shows all products where categories would be, until there are some", async () => {
   const { status, to } = await visitor()("/shop/gh/en/categories")
   expect(status).toBe(307); expect(to).toMatch(/\/gh\/en\/products$/)
@@ -291,6 +297,12 @@ it("says when there is not enough stock, and keeps the basket", async () => {
   await toPay(go)
   expect((await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "500" })).to).toContain("error=stock")
   expect((await go("/shop/gh/en/basket")).body).toContain("GH₵1,100.00")
+})
+
+it("has no box for a discount code, and takes none, until the shop switches it on", async () => {
+  const go = visitor(); await toPay(go)
+  expect((await go("/shop/gh/en/basket/code", { code: "TEN", at: "basket" })).to).toBe(`${site}/shop/gh/en/basket`)
+  const { body } = await go("/shop/gh/en/basket"); expect(body).not.toContain("Discount"); expect(body).toContain("GH₵1,100.00")
 })
 
 it("goes back to the basket when Medusa finds too little stock as the payment starts", async () => {

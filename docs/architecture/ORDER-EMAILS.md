@@ -33,7 +33,7 @@ Two limits to know:
 | | |
 |---|---|
 | The page shows | Order number, day, payment, products, totals, seller. "On its way" and the like only once Medusa has such a state: nobody sends one yet, so the page doesn't say "not sent" |
-| It never shows | Name, address, phone number, email. The shop doesn't ask Medusa for them |
+| It never shows | Name, address, phone number, email, or a discount code (only what it took off). The shop doesn't ask Medusa for them |
 | The link | Made in `src/lib/order-link.ts`, with a key from `SESSION_SECRET`. It works for one order in one shop. A changed link, another shop's and one that is too old all get the same words |
 | It ends | Half a year after the order, or when `SESSION_SECRET` changes |
 | Copies | Never kept by a browser, a CDN or the offline app, and closed to search engines |

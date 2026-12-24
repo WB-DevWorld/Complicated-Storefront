@@ -19,7 +19,7 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop({ content: await someArticles() })
+  shop = await startShop({ content: await someArticles(), record: { discountCodes: true } })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -109,19 +109,21 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault from the basket to the order, and needs no mouse", async () => {
     const found: string[] = []
-    await open("/products/paint")
+    await openWithHelper("/products/paint")
     await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.tray li"); found.push(...await faults("the basket at the side"))
     await tabTo('dialog.tray button[aria-label^="One more"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("2"))
     await page.keyboard.press("Escape"); await page.waitForSelector("dialog.tray", { state: "detached" })
     // The basket's own link opens it too, and from there it is a page.
-    await open("")
+    await openWithHelper("")
     await page.locator('header a[href$="/basket"]:visible, .dock a[href$="/basket"]:visible').first().focus(); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.tray li"); await press('dialog.tray footer a[href$="/basket"]', "**/basket")
     found.push(...await faults("basket"))
     await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
+    await tabTo('[name="code"]'); await page.keyboard.type("ten"); await press(".code button", "**/basket")
+    await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
     for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
@@ -239,6 +241,17 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
+})
+
+it.each([320, 360, 390])("keeps the shop's name clear of a long country name on a phone %i px wide", async (width) => {
+  context = await browser.newContext({ viewport: { width, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
+  await open(`${site}/shop/cf/fr`)
+  const over = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll("header.top :is(a, button)")].filter((e) => !e.closest("[popover], form") && e.checkVisibility()).map((e) => ({ name: e.textContent!.trim(), box: e.getBoundingClientRect() })).filter((e) => e.box.width > 1)
+    return seen.flatMap((a, i) => seen.slice(i + 1).filter((b) => Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1).map((b) => `${a.name} / ${b.name}`))
+  })
+  expect(over).toEqual([])
+  await context.close()
 })
 
 it("keeps the bloom design's search open for somebody who opened it before the scripts came", async () => {

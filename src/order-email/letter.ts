@@ -1,10 +1,11 @@
 import { wordsOn } from "@/components/look"
 import { publicBase, type Language, type Storefront } from "@/lib/config"
 import { countryOpen, languagesFor } from "@/lib/countries"
+import { riderPaid } from "@/lib/delivery"
+import { sums } from "@/lib/discount"
 import type { Order, PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { orderLink } from "@/lib/order-link"
-import { sellerOn } from "@/lib/seller"
 import { text } from "@/lib/text"
 
 const safe = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -21,12 +22,12 @@ function followLink(shop: Storefront, o: Placed, lang: Language) {
 type Placed = Order & Pick<PastOrder, "metadata"> & Partial<Pick<PastOrder, "shipping_address">>
 
 /** The order in words. No address or phone number: an email passes through more hands than the shop. */
-export function letter(shop: Storefront, o: Placed) {
+export function letter(shop: Storefront, o: Placed, sellers: string[]) {
   const lang = languageOf(shop, o), t = text(lang), m = (n: number) => money(n, o.currency_code, lang)
   const { primary, phone, email } = shop.brand, home = publicBase(shop), follow = followLink(shop, o, lang)
-  const lines = o.items.map((i) => ({ name: [i.product_title, i.variant_title].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.total) }))
-  const totals = [[t.subtotal, m(o.items.reduce((n, i) => n + i.total, 0))], [t.delivery, m(o.shipping_total)], [t.total, m(o.total)]] as const
-  const sellers = [...new Set(o.items.flatMap((i) => sellerOn(i) ?? []))], ask = [phone, email].filter(Boolean).join(", ")
+  const lines = o.items.map((i) => ({ name: [i.product_title, i.variant_title].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.original_total ?? i.total) })), s = sums(o, true)
+  const totals = [[t.subtotal, m(s.goods)], [t.delivery, riderPaid(o) ? `${t.toRider} ${t.riderApart}` : m(s.delivery)], ...(s.off > 0 ? [[s.codes.length ? `${t.discount} (${s.codes.join(", ")})` : t.discount, `−${m(s.off)}`] as const] : []), [t.total, m(o.total)]] as const
+  const ask = [phone, email].filter(Boolean).join(", ")
   const subject = `${shop.name}: ${t.orderNo} ${o.display_id}`
   const after = [...(sellers.length ? [`${t.soldBy} ${sellers.join(", ")}`] : []), t.mailKeep, ...(ask ? [`${t.mailAsk} ${ask}`] : [])]
   const cell = "padding:10px 0;border-bottom:1px solid #e3e6eb;vertical-align:top"

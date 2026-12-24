@@ -4,7 +4,7 @@ import { Summary } from "@/components/checkout"
 import { followedOrder } from "@/lib/medusa"
 import { openOrder, stillOpen } from "@/lib/order-link"
 import { where } from "@/lib/page"
-import { sellerOn } from "@/lib/seller"
+import { soldBy } from "@/lib/sold-by"
 
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 /**
@@ -21,7 +21,7 @@ export default async function Follow({ params }: { params: Promise<{ storefront:
   const pay = word(t, "pay", o.payment_status)
   // "Not sent yet" is left out: nobody tells the shop yet when an order leaves, so it could be untrue.
   const ship = o.fulfillment_status !== "not_fulfilled" && word(t, "ship", o.fulfillment_status)
-  const sellers = [...new Set(o.items.flatMap((i) => sellerOn(i) ?? []))]
+  const sellers = await soldBy(shop, o)
   return <div className="till">
     <div className="panel"><h1>{t.orderNo} {o.display_id}</h1>
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>

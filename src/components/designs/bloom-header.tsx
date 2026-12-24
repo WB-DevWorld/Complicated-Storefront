@@ -10,6 +10,7 @@ import { ShopLinks, ShopNotice } from "../content"
 import { Account, Places, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Find, Kinds, SavedCount } from "./bloom-live"
+import { Email } from "../email"
 
 type Where = ReturnType<typeof place>
 const LINKS = 5, LISTED = 7
@@ -96,7 +97,7 @@ export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] 
       <div className="talk">
         {(phone || whatsapp || email) && <><h2>{t.contact}</h2><ul>
           {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
-          {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+          {email && <li><Email to={email} /></li>}
         </ul>{whatsapp && <p><a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a></p>}</>}
         <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
       </div>
