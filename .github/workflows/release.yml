@@ -27,13 +27,22 @@ jobs:
       vars.STAGING_RELEASES != 'off'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions: {contents: read, packages: write}
+    permissions: {contents: read, packages: write, actions: read}
     outputs:
       staging: ${{ steps.push.outputs.staging }}
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ env.COMMIT }}", persist-credentials: false}
+        with: {ref: "${{ env.COMMIT }}", fetch-depth: 0, persist-credentials: false}
+      - name: Is there a newer commit to release instead
+        # On a busy day the checks finish out of order. Only the newest green commit is released.
+        id: newest
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          for green in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=main&event=push&status=success&per_page=20" --jq '.workflow_runs[].head_sha'); do
+            if [ "$green" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$green"; then echo "$green is newer and green."; echo "skip=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done
       - name: Build
+        if: steps.newest.outputs.skip != 'yes'
         # Each environment has its own image: the address of its scripts and styles is fixed in it.
         run: |
           for environment in staging production; do
@@ -42,10 +51,13 @@ jobs:
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$COMMIT" .
           done
       - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
+        if: steps.newest.outputs.skip != 'yes'
       - name: Rehearse a release with it
+        if: steps.newest.outputs.skip != 'yes'
         run: node tests/release/rehearse.mjs "$IMAGE:$COMMIT-production"
       - name: Publish the images
         id: push
+        if: steps.newest.outputs.skip != 'yes'
         env: {TOKEN: "${{ github.token }}"}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -55,10 +67,12 @@ jobs:
           done
           docker logout ghcr.io
       - name: The server can fetch it without signing in
+        if: steps.newest.outputs.skip != 'yes'
         run: docker manifest inspect "${{ steps.push.outputs.staging }}" > /dev/null
 
   staging:
     needs: images
+    if: needs.images.outputs.staging != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: {contents: write}
