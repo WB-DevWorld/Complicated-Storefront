@@ -22,8 +22,11 @@ beforeAll(async () => {
     thing(2, { metadata: { cetech_local_texts: [{ kind: "everywhere", locale: "fr", text: { title: "Chose 2", long_description: "Une chose pour un essai de longues listes." } }] } }),
     thing(3, { categories: [{ id: "c2" }], collection_id: "k1" }),
     ...Array.from({ length: 57 }, (_, i) => thing(i + 4, { categories: i < 4 ? [{ id: "c2", handle: "hammers" }] : [], metadata: i in MADE ? { cetech_brand: MADE[i] } : {} })),
+    // Ten tins in two sizes, for the price lists.
+    ...Array.from({ length: 10 }, (_, i) => thing(i + 101, { title: `Tin ${i}`, handle: `tin-${i}`, categories: [{ id: "c4", handle: "paint" }], variants: [variant(`s${i}`, "4L", 40 + i), variant(`b${i}`, "20 Litres", 150 - i)] })),
   ]
   shop.back.state.categories = [
+    { id: "c4", name: "Paint", handle: "paint", parent_category_id: null },
     { id: "c1", name: "Tools", handle: "tools", description: "<p>Every tool we sell.</p>", parent_category_id: null },
     { id: "c2", name: "Hammers", handle: "hammers", parent_category_id: "c1" }, { id: "c3", name: "Empty shelf", handle: "empty-shelf", parent_category_id: null },
   ]
@@ -36,8 +39,8 @@ it("finds nothing wrong in the whole shop", async () => {
   expect(result.wrong).toEqual([])
   // Two English versions with 61 products, one French version with the one product written in French, and for each
   // of the three a home page, all products, all categories and all brands. Two categories, a collection, a brand and
-  // that brand's hammers, in English only. Three articles and their list in English twice, one and the list in French.
-  expect(result).toMatchObject({ sitemaps: 3, listed: 155, read: 155 })
+  // that brand's hammers, in English only. Paint with its price list and one for each size, in English only, and all price lists in each. Three articles and their list in English twice, one and the list in French.
+  expect(result).toMatchObject({ sitemaps: 3, listed: 186, read: 186 })
   // Advice for people, which fails nothing: the pretend products have no pictures.
   expect(result.weak["Product without a picture"]!.length).toBeGreaterThan(100)
   expect(result.weak["Page no other page links to"]).toBeUndefined()
@@ -83,6 +86,24 @@ it("gives a brand its page, and one in a category where it isn't a copy of anoth
   for (const path of ["/gh/en/categories/tools/ace", "/gh/en/categories/hammers/bolt", "/gh/en/brands/none", "/gh/en/brands/ace?page=2"]) expect((await get(base + path)).status, path).toBe(404)
   const map = (await get(`${base}/sitemaps/gh-en-1.xml`)).body
   expect(map).toContain("/gh/en/brands/ace<"); expect(map).not.toContain("bolt"); expect(map).not.toContain("tools/ace")
+})
+
+it("lists today's prices by category and size, the same as on each product's page", async () => {
+  const list = await page("/gh/en/prices/paint/20-l"), body = (await get(`${base}/gh/en/prices/paint/20-l`)).body
+  expect([list.h1, list.titles]).toEqual([["Paint 20 L price list"], ["Paint 20 L price list in Ghana | North Tools"]])
+  expect(list.text).toContain("10 products from GH₵141.00 to GH₵150.00."); expect(list.text).toContain(`Prices read from the shop on ${new Date().toLocaleDateString("en-GH", { dateStyle: "long", timeZone: "UTC" })}`)
+  const rows = [...body.matchAll(/<tr><td><a href="([^"]+)">[^<]+<\/a><br\/><small class="soft">(?:<!-- -->)?([^<]+?) · (?:<!-- -->)?[^<]+<\/small><\/td><td>([^<]+)<\/td><\/tr>/g)]
+  expect(rows).toHaveLength(10)
+  for (const [, to, size, cost] of rows) { expect(size).toBe("20 Litres"); expect((await get(site + to!)).body).toContain(`<span class="price">${cost}</span>`) }
+  expect((await page("/gh/en/categories/paint")).titles).toEqual(["Buy Paint in Ghana | North Tools"])
+  expect((await page("/gh/en/categories/paint")).anchors.map((a) => a.href)).toContain("/shop/gh/en/prices/paint")
+  // Five hammers are too few, nobody has these sizes, and a closed country stays out of search.
+  for (const path of ["/gh/en/prices/hammers", "/gh/en/prices/paint/5-l", "/gh/en/prices/none", "/gh/en/prices/brands/ace", "/gh/en/prices/brands"]) expect((await get(base + path)).status, path).toBe(404)
+  expect((await page("/us/en/prices/paint")).robots).toBe("noindex, nofollow")
+  expect((await page("/tg/fr/prices/paint")).canonicals).toEqual([`${base}/tg/en/prices/paint`])
+  const map = (await get(`${base}/sitemaps/gh-en-1.xml`)).body
+  for (const x of ["prices", "prices/paint", "prices/paint/4-l", "prices/paint/20-l"]) expect(map).toContain(`/gh/en/${x}<`)
+  expect(map).not.toContain("prices/hammers")
 })
 
 it("keeps tracking parameters and chosen variants out of the address search engines keep", async () => {

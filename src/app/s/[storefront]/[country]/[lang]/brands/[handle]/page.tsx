@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Pending } from "@/components"
-import { AboutList, factsFor } from "@/components/catalogue/about-list"
+import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { brands, categories, ENOUGH } from "@/lib/catalogue"
@@ -24,7 +24,7 @@ async function find({ params, searchParams }: Props) {
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { w, brand, scope, tail, own, query } = await find(props)
-  return listingMeta(w, { tail, title: brand.name, own, page: query.page, filtered: isFiltered(query), empty: brand.count < ENOUGH, facts: await factsFor(w, scope) })
+  return listingMeta(w, { tail, title: brand.name, own, page: query.page, filtered: isFiltered(query), empty: brand.count < ENOUGH, facts: await factsFor(w, scope), as: (await pricesFor(w, `brands/${brand.handle}`)) && "shop" })
 }
 export default async function BrandPage(props: Props) {
   const { w, made, brand, scope, tail, own, query } = await find(props)
@@ -34,7 +34,7 @@ export default async function BrandPage(props: Props) {
     <Breadcrumbs where={w} items={[{ name: seoText(w.lang).brands, tail: "/brands" }, { name: brand.name, tail }]} />
     <h1>{brand.name}</h1>
     {first && own.intro && <div className="intro"><p>{own.intro}</p></div>}
-    {first && <AboutList w={w} scope={scope} />}
+    {first && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={`brands/${brand.handle}`} /></>}
     {kinds.length > 0 && <ul className="subs">{kinds.map((c) => <li key={c.id}><Link href={`${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}
     <Listing w={w} tail={tail} title={brand.name} query={query} scope={scope} />
   </>

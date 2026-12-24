@@ -14,8 +14,11 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | A missing product, or a list page past the end, answers 404. No `loading.tsx` above that lookup | the pages |
 | A category or collection with no product still opens, but is `noindex` and not in the sitemap | `src/seo/pages.ts` |
 | A brand has a page at `/brands/<name>`, and a page inside a category at `/categories/<category>/<name>`. Both need 3 products to be offered to search. The second exists only when it shows other products than the category, the brand's own page or a category below it | `brandsIn` in `src/lib/catalogue.ts` |
+| A price list exists for a category, a brand, a brand in a category and a size in a category when 8 products or more have a price, and no other list has the same prices or the same name. Otherwise its address answers 404. Its prices are read the way the product page reads them, at most a minute old, and it names the day. It doesn't say when a price last changed, because Medusa has no reliable date for that | `src/lib/price-lists.ts` |
+| Sizes come from the names of products and their variants ("20 Litres" and "20L" are one size). A range, a fraction or "600 x 600 mm" is left out, because half of it would be untrue | `src/lib/sizes.ts` |
+| A price list and the shopping page for the same products have titles of their own ("Paint price list in Ghana", "Buy Paint in Ghana"), so that they don't compete for one search | `as` in `listingMeta`, `src/seo/metadata.ts` |
 | A list says in words what it holds today: how many products, from which price to which, which brands. The page, its title and its description use the same facts | `src/seo/lists.ts` |
-| A page with a price says so in its title ("Paint prices in Ghana"), when the whole title fits in a result | `src/seo/metadata.ts` |
+| A page with a price says so in its title ("Paint prices in Ghana", where there is no price list), when the whole title fits in a result | `src/seo/metadata.ts` |
 | Staff can write a list's title, description and introduction, and take a list or a page of their own out of search (`seo.lists`, `content.pages[].hidden`). What they leave out is written from the products | `src/settings/seo.ts`, `src/settings/content.ts` |
 | A barcode is passed on only when it is a real maker's number with a right last digit | `gtinOf` in `src/seo/structured.tsx` |
 | The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
@@ -65,7 +68,7 @@ Read on 24 December 2026.
 | Seen at | Idea | Here |
 |---|---|---|
 | [Jiji](https://jiji.com.gh/17-flat-screen-tvs/43-inch) | A plain page for each kind of thing people search for, with the price and the number in its title and description, and links between them | Brand pages, brands inside a category, and today's facts on every list |
-| [Jiji's price guide](https://jiji.com.gh/cars) | Prices written as a sentence, which a machine can quote | The sentence above every list. Always from today's products |
+| [Jiji's price guide](https://jiji.com.gh/cars) | Prices written as a sentence, which a machine can quote | The sentence above every list, and the price lists at `/prices`. Always from today's products |
 | [Yoast](https://wordpress.org/plugins/wordpress-seo/) and [Rank Math](https://wordpress.org/plugins/seo-by-rank-math/) | Words and hiding for each page, advice while typing, redirects, IndexNow, barcodes, a check of links | All here, made for shops run from records |
 | [Google on filters](https://developers.google.com/crawling/docs/faceted-navigation) | A filter worth finding needs one fixed address and a 404 when empty | Brand pages have both. Every other filter stays closed |
 
