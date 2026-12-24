@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 09:17 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 09:01.
+**Last updated: 24 Dec 2026, 09:34 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 09:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -16,7 +16,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **Merged on `main`, not deployed** (`036837b`). The newest commit whose checks passed and which is prepared for staging is `e9e84d4`. The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, staging Medusa, a real server, load, screen readers. Payment is switched off |
+| The CETECH shop's code | **Merged on `main`, not deployed** (`6662a86`). The newest commit whose checks passed and which is prepared for staging is `e9e84d4`. The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, staging Medusa, a real server, load, screen readers. Payment is switched off |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. No A item is on staging yet |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -70,6 +70,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Shop: an approved business customer's own prices | PR 60 (`70b3a40`), merged 09:09. Tested on CETECH Medusa's real code. Shows nothing until sign-in is on and a group has prices |
 | Shop design: electronics | PR 55 (`93afb0d`), merged 09:09 |
 | Shop: tells customers of the earlier shop where their old orders are | PR 59 (`036837b`), merged 09:16 |
+| Shop: buying from lists, search while typing, saving and comparing | PR 57 (`6662a86`), merged 09:33 |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
@@ -77,7 +78,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | What | State |
 |---|---|
 | Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. Next, both from the owner: the address `staging-intl.cetechbpa.com`, which does not exist yet (checked 04:29), and setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
-| Buying from a product card, a quick look, and buy now | [PR 57](https://github.com/WB-DevWorld/Complicated-Storefront/pull/57), open |
+| Brand pages, search settings for staff, a fuller front page for the first design, and a steadier accessibility check | PRs [65](https://github.com/WB-DevWorld/Complicated-Storefront/pull/65), [64](https://github.com/WB-DevWorld/Complicated-Storefront/pull/64) and [63](https://github.com/WB-DevWorld/Complicated-Storefront/pull/63), open |
 | More shop designs: pottery and beauty; the bookshop's front page | PRs [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [52](https://github.com/WB-DevWorld/Complicated-Storefront/pull/52) and [61](https://github.com/WB-DevWorld/Complicated-Storefront/pull/61), open |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
 
@@ -118,7 +119,7 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 
 ## Dependencies
 
-Every item, with the reason and how we know it is done, is in [the requests](../plan/REQUESTS-TO-TEAMS.md). After the launch: trade prices for business customers (T1 to T8), asked 24 Dec 09:00 of [ERPNext](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/129), the [Bridge](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/92), [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/issues/64) and [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/issues/356). **A** is needed before Ghana can open, **B** before customers outside Ghana can pay, **C** does not hold the opening up.
+Every item, with the reason and how we know it is done, is in [the requests](../plan/REQUESTS-TO-TEAMS.md). After the launch: trade prices for business customers (T1 to T8), asked 24 Dec 09:00 of [ERPNext](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/129), the [Bridge](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/92), [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/issues/64) and [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/issues/356). ERPNext and the Bridge agreed on 24 Dec at 09:24, without a date, and gave us the fields for a business's request. Medusa and AccessLobby have not answered yet. **A** is needed before Ghana can open, **B** before customers outside Ghana can pay, **C** does not hold the opening up.
 
 | Team | A items | B and C items | Answer seen |
 |---|---|---|---|
@@ -138,7 +139,7 @@ Nothing blocking found in their status files at 02:05. Medusa needs our staging 
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 09:01 | Effect on us |
+| Team | State, 24 Dec 09:33 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`ca288fa`) | **Not ready.** Its staging runs `ca288fa` (Medusa 2.24.3) since 03:37, by its page; this is the version it means to launch. Production waits for the owner's yes. Medusa runs on the three new production servers; one server loss must be repeated there after the update. Still to do there: an alert address, products and the practice order | **M1 to M4** hold up our checkout |
 | [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`50148c1`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. It waits for the owner: a signed-in check on staging, then the approval | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
@@ -165,6 +166,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 09:34 | Read the seven repositories: no change on any production. ERPNext and the Bridge answered on trade prices (agreed, after the launch), packs (stay off) and the Google feed (held until our pages answer). PR 57 merged. The staging address still does not exist |
 | 24 Dec 09:17 | PRs 55, 58, 59 and 60 merged. The owner decided that CETECH's sales team approves trade customers, in ERPNext; ERPNext and the Bridge are told. The staging address still does not exist |
 | 24 Dec 09:01 | Read the seven repositories: no change on any production; all three production updates wait for the owner. Ours: PR 56 merged, seven more are open. No new answers; the staging address still does not exist |
 | 24 Dec 09:00 | Asked ERPNext, the Bridge, Medusa and AccessLobby for trade prices for business customers. This is for after the launch and holds nothing up |
