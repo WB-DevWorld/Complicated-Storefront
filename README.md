@@ -2,7 +2,7 @@
 
 One installable Next.js storefront (PWA) that serves many brands. An operator sets up each shop's web address, branding and content from a dashboard, with no code change and no separate deployment. It sells through the existing [Medusa backend](https://github.com/WB-DevWorld/CETECH_Medusa), with sign-in through [AccessLobby](https://github.com/WB-DevWorld/AccessLobby). The first shop is meant to be hosted at `intl.cetechbpa.com` and reached at `cetechbpa.com/intl`.
 
-**First version built, not deployed.** It covers choosing a country, products, quantity prices, basket, checkout, the return from payment and the order page. The owner asked on 24 December 2026 for the CETECH shop to open by 26 December: [what we need from each team](docs/plan/REQUESTS-TO-TEAMS.md), [how the shop is opened](docs/plan/OPENING-THE-CETECH-SHOP.md), [what must pass first](docs/plan/PASS-MARKS.md).
+**Online on staging since 24 December 2026, not open to customers.** It covers choosing a country, products, quantity prices, basket, checkout, the return from payment and the order page. The owner asked on 24 December 2026 for the CETECH shop to open by 26 December: [what we need from each team](docs/plan/REQUESTS-TO-TEAMS.md), [how the shop is opened](docs/plan/OPENING-THE-CETECH-SHOP.md), [what must pass first](docs/plan/PASS-MARKS.md).
 
 **Status:** [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), renewed about every 15 minutes until the 26 December 2026 launch. The copy on `main` is only as new as the last merge.
 
@@ -19,12 +19,11 @@ This repository is public. No secrets, server addresses, personal names or busin
 - Products, prices, baskets, delivery, tax and orders are read from Medusa on every request. The app stores none of them.
 - The basket and the order a browser made are kept in signed cookies limited to the shop's path.
 
-```sh
-pnpm install
-STOREFRONTS_FILE=config/test.json pnpm dev   # settings: .env.example
-```
+To start it on your own computer, with made-up shops and no key: [development guide](docs/engineering/DEVELOPMENT.md#start-the-shop). Before your first change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Checks
+
+What each one proves, and what nobody has tested: [testing](docs/engineering/TESTING.md).
 
 ```sh
 pnpm typecheck && pnpm test            # rules for shops, addresses, prices and cookies

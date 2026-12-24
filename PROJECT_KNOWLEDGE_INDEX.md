@@ -2,47 +2,47 @@
 
 **Start here.** Every document of this project, by subject, and where to find each decision, discovery, procedure and lesson. A document that isn't listed here fails the checks.
 
-The project in one sentence: one installable web shop that serves many brands, where a new brand is a record and not new code. Its first shop is CETECH's. **State on 24 December 2026: built and tested, not online.** The state of today is in [the status file](docs/status/LAUNCH-STATUS.md) and its [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md).
+The project in one sentence: one installable web shop that serves many brands, where a new brand is a record and not new code. Its first shop is CETECH's. **State on 24 December 2026, 10:18: online on staging with real products. Not open to customers.** The state of today, with decisions, blockers and next steps, is in the living record: [the live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), or [the one on `main`](docs/status/LAUNCH-STATUS.md), which is only as new as the last merge.
 
 ## Where do I look?
 
 | You want to | Read |
 |---|---|
-| Understand the project | The project (being written), then the architecture (being written) |
-| Work here for the first time | [AGENTS.md](AGENTS.md), CONTRIBUTING.md (being written), the development guide (being written) |
-| Know why something is as it is | Decisions (being written) |
+| Understand the project | [The project](docs/overview/PROJECT.md), then [the architecture](docs/architecture/ARCHITECTURE.md) |
+| Work here for the first time | [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [the development guide](docs/engineering/DEVELOPMENT.md) |
+| Know why something is as it is | [Decisions](docs/decisions/README.md) |
 | Put it online, or go back | [Hosting](docs/runbooks/HOSTING.md) |
-| Repair something that is broken | Operations (being written), then [hosting, "When something is wrong"](docs/runbooks/HOSTING.md#when-something-is-wrong) |
+| Repair something that is broken | [Operations](docs/operations/OPERATIONS.md), then [hosting, "When something is wrong"](docs/runbooks/HOSTING.md#when-something-is-wrong) |
 | Open a shop for customers | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md), [pass marks](docs/plan/PASS-MARKS.md) |
-| Report a security problem | SECURITY.md (being written) |
-| Take something for your own project | For other teams (being written) |
+| Report a security problem | [SECURITY.md](SECURITY.md) |
+| Take something for your own project | [For other teams](docs/lessons/FOR-OTHER-TEAMS.md) |
 
 ## The project
 
 | Document | What it holds |
 |---|---|
 | [README.md](README.md) | The short introduction and first commands |
-| The project (being written) | Purpose, vision, scope, users, systems around it, state |
-| History (being written) | What happened when, with pull requests |
-| Glossary (being written) | Words and names used here |
+| [The project](docs/overview/PROJECT.md) | Purpose, vision, scope, users, systems around it, state |
+| [History](docs/overview/HISTORY.md) | What happened when, with pull requests |
+| [Glossary](docs/overview/GLOSSARY.md) | Words and names used here |
 | [Status](docs/status/LAUNCH-STATUS.md) | The living record. On `main` it is only as new as the last merge |
 
 ## Rules and ways of working
 
 | Document | What it holds |
 |---|---|
-| [AGENTS.md](AGENTS.md) | The rules for everybody who works here |
-| CONTRIBUTING.md (being written) | From an idea to a merged pull request |
+| [AGENTS.md](AGENTS.md) | The ten rules for everybody who works here |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | From an idea to a merged pull request, which starts from [the template](.github/pull_request_template.md) |
 | [DOCUMENTATION_MAINTENANCE.md](DOCUMENTATION_MAINTENANCE.md) | Which document changes with which code, labels, reviews, merging and reporting |
 | [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) | Who owns which files, and which system owns which fact |
-| Decisions (being written) | Every significant decision, why, and what else was looked at |
+| [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 
 ## Architecture
 
 | Document | What it holds |
 |---|---|
-| Architecture (being written) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
-| Data and interfaces (being written) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
+| [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
+| [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
@@ -57,25 +57,25 @@ The project in one sentence: one installable web shop that serves many brands, w
 
 | Document | What it holds |
 |---|---|
-| Development (being written) | Set-up, settings, code style, packages, automatic checks, troubleshooting |
-| Testing (being written) | What each test proves, how to run it, what nobody has tested |
-| Standards (being written) | Standards that matter here: state, evidence, gaps |
+| [Development](docs/engineering/DEVELOPMENT.md) | Set-up, settings, code style, packages, automatic checks, troubleshooting |
+| [Testing](docs/engineering/TESTING.md) | What each test proves, how to run it, what nobody has tested |
+| [Standards](docs/quality/STANDARDS.md) | Standards that matter here: state, evidence, gaps |
 
 ## Running it
 
 | Document | What it holds |
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
-| Operations (being written) | Watching, logs, copies, recovery, incidents |
-| Security and privacy (being written) | Protections, and the personal data held |
-| SECURITY.md (being written) | How to report a weakness |
+| [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
+| [SECURITY.md](SECURITY.md) | How to report a weakness |
 
 ## Plans
 
 | Document | What it holds |
 |---|---|
-| Roadmap (being written) | What comes next, and what is recommended |
-| Known issues (being written) | Open faults, debt and risks |
+| [Roadmap](docs/plan/ROADMAP.md) | What comes next, and what is recommended |
+| [Known issues](docs/plan/KNOWN-ISSUES.md) | Open faults, debt and risks |
 | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |
@@ -87,7 +87,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [LESSONS_LEARNED.md](LESSONS_LEARNED.md) | This project's own lessons, kept up to date |
-| For other teams (being written) | What to reuse, what to avoid, how to start |
+| [For other teams](docs/lessons/FOR-OTHER-TEAMS.md) | What to reuse, what to avoid, how to start |
 | [Lessons from the other teams](docs/lessons/README.md) | The eight teams' advice, with the pages below |
 | AccessLobby | [Lessons](docs/lessons/from-accesslobby.md), [sign-in with AccessLobby](docs/lessons/sign-in-with-accesslobby.md) |
 | Delivery Engine | [Overview](docs/lessons/delivery-engine/README.md), [starting well](docs/lessons/delivery-engine/STARTING-WELL.md), [storefront lessons](docs/lessons/delivery-engine/STOREFRONT-LESSONS.md) |
@@ -118,13 +118,13 @@ Facts that cost somebody time to find. The page on the right explains each.
 
 | Procedure | Where |
 |---|---|
-| Start the shop on your own computer | Development (being written) |
+| Start the shop on your own computer | [Development](docs/engineering/DEVELOPMENT.md#start-the-shop) |
 | Release to staging and production, and go back | [Hosting](docs/runbooks/HOSTING.md#how-a-change-reaches-customers) |
 | Rehearse a release | [Hosting](docs/runbooks/HOSTING.md#rehearse-it-on-your-own-computer) |
 | Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
 | Put a copy of the dashboard's database back | [Hosting](docs/runbooks/HOSTING.md#the-operator-dashboard) |
-| Handle an incident | Operations (being written) |
+| Handle an incident | [Operations](docs/operations/OPERATIONS.md#when-there-is-an-incident) |
 | Switch sign-in on for a shop | [Sign-in](docs/architecture/SIGN-IN.md#switching-it-on-for-a-shop) |
 | Add a shop | [Dashboard](dashboard/README.md#adding-a-shop) |
 | Add a design | [Designs](docs/architecture/DESIGNS.md#adding-one) |
@@ -132,14 +132,14 @@ Facts that cost somebody time to find. The page on the right explains each.
 
 ## What we don't keep, and why
 
-- **A changelog and release notes.** Every pull request says what changed and how it was tested, and the history (being written) sums it up. One shared list would collide with about ten people writing at once. When there are versions that customers or other teams depend on, start release notes on GitHub.
-- **A disaster plan of its own.** It is a section of operations (being written), because the shop itself stores almost nothing.
+- **A changelog and release notes.** Every pull request says what changed and how it was tested, and [the history](docs/overview/HISTORY.md) sums it up. One shared list would collide with about ten people writing at once. When there are versions that customers or other teams depend on, start release notes on GitHub.
+- **A disaster plan of its own.** It is a section of [operations](docs/operations/OPERATIONS.md), because the shop itself stores almost nothing.
 - **Anything private.** This repository is public. Keys, server addresses, customer data and business figures are kept elsewhere by the owner.
 
 ## Last full review
 
 | Date | Commit | What was done |
 |---|---|---|
-| 24 December 2026 | `ea10edc` | First version of this index. Code, documents, history, pull requests and the owner's local copy were read. The documented commands were run (results (being written)) |
+| 24 December 2026 | `ea10edc` | First version of this index. Code, documents, history, pull requests and the owner's local copy were read. The documented commands were run ([results](docs/engineering/TESTING.md#last-full-run)) |
 
 How sure each document is: the [labels](DOCUMENTATION_MAINTENANCE.md#labels) say it where it matters.
