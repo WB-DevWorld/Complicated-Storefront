@@ -1,0 +1,39 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { hasCustomers, orderOf } from "@/auth/customer"
+import { Back, CantCheck, customerPart, word } from "@/auth/parts"
+import { signedIn } from "@/auth/session"
+import { money } from "@/lib/money"
+import { where } from "@/lib/page"
+
+export const metadata: Metadata = { robots: { index: false } }
+export default async function PastOrder({ params }: { params: Promise<{ storefront: string; country: string; lang: string; id: string }> }) {
+  const w = await where(params)
+  const { shop, lang, t, path } = w
+  const { id } = await params
+  if (!hasCustomers(shop) || !/^\w{1,80}$/.test(id)) notFound()
+  const here = `${path}/account/orders/${id}`
+  const s = await signedIn(w, here)
+  if (s.state !== "active") return <CantCheck w={w} path={here} />
+  return customerPart(w, () => orderOf(shop, s.person, id), (o) => {
+    if (!o) notFound()
+    const m = (n: number) => money(n, o.currency_code, lang)
+    const a = o.shipping_address
+    const pay = word(t, "pay", o.payment_status), ship = word(t, "ship", o.fulfillment_status)
+    return <>
+      <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
+      <h1>{t.orderNo} {o.display_id}</h1>
+      <div className="two">
+        <div className="panel"><table><tbody>
+          {o.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} <span className="soft">{i.variant_title}</span></td><td>{m(i.total)}</td></tr>)}
+          <tr><td>{t.delivery}</td><td>{m(o.shipping_total)}</td></tr><tr><th scope="row">{t.total}</th><td className="price">{m(o.total)}</td></tr>
+        </tbody></table></div>
+        <div className="panel">
+          <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
+          {pay && <p>{t.payment}: {pay}</p>}{ship && <p>{t.status}: {ship}</p>}
+          {a?.address_1 && <><h2>{t.deliverTo}</h2><p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</p></>}
+        </div>
+      </div>
+    </>
+  })
+}

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { attachCustomer } from "@/auth/customer"
 import { setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { read } from "@/lib/session"
@@ -17,6 +18,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
   if (!found.success) return goTo(`${w.url}/checkout?error=details`)
   const { email, ...address } = found.data
   try {
+    await attachCustomer(w.shop, id)
     // The country is the page's, never the form's: it decides the prices.
     await setAddress(w.shop, id, email, { ...address, country_code: w.country })
   } catch (error) {

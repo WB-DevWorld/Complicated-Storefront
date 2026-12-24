@@ -13,6 +13,8 @@ const same = (a: string, b: string) => {
 export function policy(shop: Storefront, nonce: string) {
   const assets = process.env.BUILT_ASSET_ORIGIN ?? ""
   const pages = [...new Set(shop.payments.flatMap((p) => p.hosts))].map((h) => `${shop.publicOrigin.startsWith("https:") ? "https" : "http"}://${h}`)
+  // Signing out everywhere is a form that ends at AccessLobby.
+  if (shop.signIn) pages.push(new URL(shop.signIn.issuer).origin)
   const dev = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
   return Object.entries({
     "default-src": "'self'", "script-src": `'self' ${assets} 'nonce-${nonce}' 'strict-dynamic' ${dev}`, "style-src": `'self' ${assets} 'unsafe-inline'`,
