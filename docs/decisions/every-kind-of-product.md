@@ -19,11 +19,13 @@ The details are in [Product pages for every kind of product](../architecture/PRO
 |---|---|---|
 | One list | The PIM's 131 kinds and its codes are the only list. Nobody else keeps one | D1, P1 |
 | Which shop gets what | Seven marks: by the piece, by length or weight, service, download, lowest age, used, ask first. The family sets them, and one product can change them. A shop says which it can sell and gets no others | D16, P12, P4 |
-| Missing details | The PIM may refuse to approve a product without its few must-have details. A person can answer "the maker doesn't say" or "doesn't apply". For condition, faults, ingredients, strength, lowest age and safety, no answer means no sale | D2 |
+| Missing details | The PIM may refuse to approve a product without its few must-have details. A person can answer "the maker doesn't say" or "doesn't apply". For condition, faults, ingredients, strength, lowest age and safety, no answer means no sale. Must-haves that make no sense for part of a family are repaired before the large entry | D2 |
 | Barcodes | A missing one is a warning, a wrong one is refused. "Has none" and "not known yet" are two answers | P2 |
 | Versions | A version carries only what differs, and wins over the product. `null` means that the detail doesn't apply, and the page leaves it out | D5, P3 |
-| Used goods | Condition and faults go with the item to the page, the basket, the order and the email. Used and new never share a product. A sold single piece stays in its channel with stock 0 until its page ends | D3, D4, D15, P5 |
-| Notices | One table in the shared part of the shop. A safety detail that the table doesn't know is shown as a notice | D7, D12 |
+| Used goods | Condition and faults go with the item to the page, the basket, the order and the email. Used and new never share a product. A single piece is sold in one place: staff put it aside when it goes on the web. Sold, it stays in its channel with stock 0 until its page ends | D3, D4, D15, P5 |
+| By length or weight | Whole small units with an even price, such as a half yard. The version says the unit sold, the usual unit, and how many make one. The unit is chosen before the first stock is booked, because ERPNext refuses a later change. A roll that may be in several pieces is sold in whole pieces only | D9, P6 |
+| Expired stock, packed weight | ERPNext takes expired stock out before it sends the figure. A missing weight never hides goods that travel at a flat price | P10, P11 |
+| Notices | One table in the shared part of the shop. A safety detail that the table doesn't know is shown as a notice. Allergens count too, though the PIM keeps them with food | D7, D12 |
 | Restricted goods | Not released until a person releases them for a shop and a country. Medusa checks this and the stock again just before payment. Signing in and ticking a box don't prove an age | D8, P7, P8 |
 | Refusals | A fixed code and a plain sentence. Each shop may use its own words | D17 |
 
@@ -46,8 +48,8 @@ After the opening, in this order. No dates are agreed yet, except where one is g
 
 | # | Step | Who | What it brings |
 |---|---|---|---|
-| 1 | Twenty real products, among them the awkward ones, entered by shop staff. Codes, types and must-have details are settled on what they show | PIM team, shop staff | Proof before the large entry begins |
-| 2 | The seven marks, and each shop's list of what it can sell | PIM and Bridge, then Medusa | Nothing reaches a shop that can't show it |
+| 1 | Repair the must-have lists (tools apart from substances; ingredients where they are missing today). Then twenty real products, among them the awkward ones, entered by shop staff | PIM team, shop staff | Proof before the large entry begins |
+| 2 | The seven marks, each shop's list of what it can sell, and the family's way of carrying | PIM and Bridge | Nothing reaches a shop that can't show it |
 | 3 | Refusal codes, and the check before payment | Medusa | No payment for goods that can't be sold |
 | 4 | Details by version, sent and shown | Bridge; storefront; Matlao | Right weight, power and size for each version |
 | 5 | Condition and faults, from the PIM to the order | PIM, Bridge, Medusa, then each shop | Used goods can be sold |
@@ -60,14 +62,15 @@ After the opening, in this order. No dates are agreed yet, except where one is g
 
 | Point | Waits for |
 |---|---|
-| Delivery that fits the goods (D13), who checks a document at the door (D8, P8), a weight estimate for each kind (P11) | Delivery Engine, asked for an answer by Friday 25 December, 18:00 Ghana time |
-| "Doesn't apply" on a safety detail: does it need a second person? | PIM |
-| The unit sold, the usual unit and how many make one (D9, P6); numbers as numbers (D6); a warning above 100 versions (D14); the order of step 1 (D11) | PIM and Bridge to confirm |
+| Delivery that fits the goods (D13), and whether the PIM's way of carrying is the same list as Delivery HQ's classes; who checks a document at the door (D8, P8), places inside a country (P7) | Delivery Engine, asked for an answer by Friday 25 December, 18:00 Ghana time |
+| Tools and substances in separate kinds, or "doesn't apply" on a safety detail with a second person's yes | PIM |
+| `touch_dry` as a number (D6), a warning above about 100 versions (D14), must-have details sent to the shop in order (D2) | PIM and Bridge to confirm |
 | A roll that is in several pieces | Nobody has an answer. Whole pieces only until then |
 
 ## For the owner
 
 - **Whether to sell** medicine, pesticide, alcohol, tobacco, adult goods, weapons or live animals at all. Until the owner and a lawyer say yes, they stay off every shop.
+- **Whether to switch on Medusa's signed message for each order,** after the opening. It needs a secret that the owner sets. It shortens the time in which the till can sell a piece that was just sold on the web.
 - **Which kind after new goods by the piece comes first.** The teams suggest used goods, then goods by length.
 
 ## What follows

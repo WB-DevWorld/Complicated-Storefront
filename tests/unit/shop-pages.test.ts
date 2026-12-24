@@ -35,6 +35,13 @@ describe("what the PIM adds", () => {
   const p = (metadata: Record<string, unknown>) => ({ id: "p", title: "Paint", handle: "paint", description: "Own", thumbnail: null, variants: [], metadata }) as Product
   it("groups specifications and leaves out broken ones", () => expect(specifications(p({ cetech_specifications: [{ group: "Size", name: "Volume", value: 4, unit: "L" }, { name: "Finish", value: "Matt" }, { name: "Empty", value: "" }, null, "x"] }), { yes: "Yes", no: "No" }))
     .toEqual([{ group: "Size", specs: [{ name: "Volume", value: "4 L" }] }, { group: "", specs: [{ name: "Finish", value: "Matt" }] }]))
+  it("says what the only version is, since there is nothing to choose", () => {
+    const one = (title: string, more = {}) => ({ ...p({}), options: [{ id: "o", title }], variants: [{ id: "v", options: [{ option_id: "o", value: "20 inch" }] }], ...more }) as unknown as Product
+    const t = { yes: "Yes", no: "No" }
+    expect(specifications(one("Length"), t)).toEqual([{ group: "", specs: [{ name: "Length", value: "20 inch" }] }])
+    expect(specifications(one("Length", { metadata: { cetech_specifications: [{ name: "Length", value: "51 cm" }] } }), t)[0]?.specs).toEqual([{ name: "Length", value: "51 cm" }])
+    for (const none of ["Default option", "Pack size"]) expect(specifications(one(none), t)).toEqual([])
+  })
   it("offers only https files", () => expect(attachments(p({ cetech_documents: [{ title: "Sheet", url: "https://a.test/s.pdf" }, { title: "Bad", url: "javascript:x" }] }), "documents")).toEqual([{ title: "Sheet", url: "https://a.test/s.pdf" }]))
 })
 
