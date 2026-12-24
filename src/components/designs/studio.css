@@ -8,6 +8,8 @@
   --page: #f3f2ee;
   --light: #fbfaf7;
   --sand: #e9e6e0;
+  /* The shop's second colour, quiet enough for a band across the page. Words in --ink read well on it whatever the colour. */
+  --calm: color-mix(in srgb, var(--accent) 32%, #dedad1);
   --tint: color-mix(in srgb, var(--accent) 16%, #f1efe9);
   --radius: 10px;
   --round: 999px;
@@ -164,6 +166,10 @@
   .talls a { position: relative; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; aspect-ratio: 258 / 395; padding: 1.25rem 1rem 0; background: var(--card); border-radius: var(--radius); color: var(--ink); text-align: center; text-decoration: none; overflow: hidden; }
   .talls strong { font: 700 1.25rem/1.25 var(--heading); overflow-wrap: anywhere; }
   .talls span:not(.pic, .pending) { font-size: 0.875rem; color: var(--soft); }
+  .squares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); list-style: none; margin: 0; padding: 0; }
+  .squares a { position: relative; display: grid; grid-template-rows: auto 1fr; aspect-ratio: 1; padding: 1rem; background: var(--sand); border-radius: var(--radius); color: var(--ink); font: 700 1.125rem/1.25 var(--heading); overflow: hidden; overflow-wrap: anywhere; text-decoration: none; }
+  .squares li:nth-child(3n + 2) a { background: var(--tint); }
+  .squares .pic { min-height: 0; height: 100%; background: none; mix-blend-mode: multiply; transition: scale 0.5s; }
   .talls .pic { align-self: center; height: auto; transition: scale 0.5s; }
 
   /* Cards. The heart is in the corner, the rest beside the button. */
@@ -194,7 +200,7 @@
   /* Lists. The name on a band across the page comes first, the way back to the start under it. */
   main:has(> .band) { display: flex; flex-direction: column; }
   main:has(> .band) > * { min-width: 0; }
-  .band { order: -1; margin: 0 var(--bleed) 0.25rem; background: var(--header); color: var(--on-header); }
+  .band { order: -1; margin: 0 var(--bleed) 0.25rem; background: var(--calm); color: var(--ink); }
   .band .wrap { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 73px; position: relative; overflow: hidden; }
   .band h1 { flex: 1; margin: 0; padding-block: 0.75rem; font-size: clamp(1.5rem, 7vw, 2.25rem); line-height: 1.2; overflow-wrap: anywhere; }
   .band .up { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; color: inherit; rotate: 180deg; }
@@ -249,9 +255,9 @@
   p.facts { background: none; padding: 0; margin: 0; }
 
   /* Basket and checkout */
-  .way { margin: 0 var(--bleed) 2rem; padding: 0.75rem max(1rem, 50vw - 685px); background: var(--header); color: var(--on-header); border-radius: 0; font-size: clamp(0.875rem, 0.6rem + 1vw, 1.375rem); }
+  .way { margin: 0 var(--bleed) 2rem; padding: 0.75rem max(1rem, 50vw - 685px); background: var(--calm); color: var(--ink); border-radius: 0; font-size: clamp(0.875rem, 0.6rem + 1vw, 1.375rem); }
   .way .count { font-size: 0.75rem; border-width: 1px; }
-  .way [aria-current] .count, .way [data-done] .count { background: var(--on-header); color: var(--header); border-color: var(--on-header); }
+  .way [aria-current] .count, .way [data-done] .count { background: var(--ink); color: #fff; border-color: var(--ink); }
   .way li + li::before { border-top-width: 1px; }
   .bag h2 { font-size: 1rem; }
   .bag .pic { border-radius: 6.7px; }
@@ -265,7 +271,7 @@
     .card:hover h3 { text-decoration: none; }
     .card h3 { transition: color 0.25s; }
     .card > a:hover h3 { color: var(--link); }
-    :is(.rounds, .talls) a:hover .pic { scale: 1.08; }
+    :is(.rounds, .talls, .squares) a:hover .pic { scale: 1.08; }
     .section > header a:hover { background: var(--ink); color: #fff; }
     .peek .beside, .peek a { position: absolute; z-index: 1; bottom: 10px; width: 36px; height: 36px; min-height: 0; }
     .peek a { right: 6px; }
@@ -278,7 +284,7 @@
 [data-design="studio"] {
   @media (min-width: 640px) {
     .rounds { grid-template-columns: repeat(4, minmax(0, 1fr)); --gap: 1.25rem; }
-    .talls { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+    .talls, .squares { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .grid:not(.kinds) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
     .grid.rail { row-gap: 0; }
     .tools select { min-width: 13.75rem; }
