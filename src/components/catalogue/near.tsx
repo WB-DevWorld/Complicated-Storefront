@@ -3,7 +3,7 @@ import { branch, categories, countOfEach, firstOfEach } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor } from "@/media/pictures"
 import { designText } from "@/text/designs"
 import { listOf } from "../designs/shared"
 import { Pending } from "../pending"
@@ -29,8 +29,8 @@ export async function Subs({ w, below }: { w: Where; below: Branch[] }) {
   const [all, m] = await Promise.all([categories(w.shop), market(w.shop, w.country)])
   const groups = below.map((c) => ({ id: c.id, categoryIds: branch(all, c.id) }))
   const [examples, counts] = m ? await Promise.all([firstOfEach(w.shop, m.region, groups, true), countOfEach(w.shop, m.region, groups)]) : [new Map(), new Map()]
-  return <ul className="subs seen">{below.map((c) => { const p = examples.get(c.id), n = counts.get(c.id)
+  return <ul className="subs seen">{below.map((c) => { const n = counts.get(c.id)
     return <li key={c.id}><Link href={`${w.path}/categories/${encodeURIComponent(c.handle)}`} prefetch={false}>
-      <Picture picture={p && picturesOf(p, null, w.shop)[0]} alt="" sizes="7rem" /><strong>{c.name}</strong>{n !== undefined && <span className="soft">{designText(w.lang).products(n)}</span>}<Pending />
+      <Picture picture={pictureFor(w.shop, w.lang, "category", c.handle, examples.get(c.id))} alt="" sizes="7rem" /><strong>{c.name}</strong>{n !== undefined && <span className="soft">{designText(w.lang).products(n)}</span>}<Pending />
     </Link></li> })}</ul>
 }

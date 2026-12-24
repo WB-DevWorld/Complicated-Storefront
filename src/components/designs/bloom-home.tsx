@@ -4,7 +4,7 @@ import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { ShopData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
@@ -16,7 +16,7 @@ import { Products, type Selling } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
 import { Recent } from "../catalogue/recent"
 import type { Branch } from "../catalogue/tree"
-import { Banner, Banners, HomeWords, said } from "../content"
+import { Banner, Banners, HomeWords, Promises, said } from "../content"
 import { Shelf } from "./home"
 import { Slides } from "./slides"
 
@@ -43,7 +43,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   const [got, many] = full ? await Promise.all([firstOfEach(shop, region!, [...ask("name ", names), ...ask("kind ", kinds)], true), countOfEach(shop, region!, ask("", kinds))]) : [new Map<string, Product>(), new Map<string, number>()]
   const faced = (at: string, list: Branch[]): Faced[] => list.map((category) => ({ category, face: got.get(at + category.id) ?? null, many: many.get(category.id) }))
   const heads = faced("name ", names), tiles = faced("kind ", kinds)
-  const promos = heads.filter((x) => x.face).slice(0, PROMOS)
+  const promos = heads.filter((x) => pictureFor(shop, lang, "category", x.category.handle, x.face)).slice(0, PROMOS)
   const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }) => full && <Shelf key={tail} selling={selling!} row={{ name, href: path + tail,
     products: async () => (await listing(shop, region!, { ...ask, filters: { inStock: true }, sort: "newest", limit: ROW, offset: 0 })).products }} />
   const shelf = (c: { id: string; name: string; handle: string }, title?: string) => row(title ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })
@@ -52,6 +52,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
     switch (part.kind) {
       case "banner": return <Banner w={w} banner={part} />
       case "banners": return <Banners w={w} part={part} />
+      case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
       case "articles": return <HomeArticles w={w} part={part} />
       case "categories": return <Kinds w={w} tiles={tiles} />
@@ -81,8 +82,8 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   </>
 }
 
-function Face({ w, of, sizes }: { w: Where; of: Product | null; sizes: string }) {
-  return <Picture picture={of && picturesOf(of, null, w.shop)[0]} alt="" sizes={sizes} />
+function Face({ w, handle, of, sizes }: { w: Where; handle: string; of: Product | null; sizes: string }) {
+  return <Picture picture={pictureFor(w.shop, w.lang, "category", handle, of)} alt="" sizes={sizes} />
 }
 /** The first categories beside staff's banners. Without a banner, the shop's name and its newest product take the place. */
 function Opening({ w, heroes, star, heads }: { w: Where; heroes: Hero[]; star?: Product; heads: Faced[] }) {
@@ -97,20 +98,20 @@ function Opening({ w, heroes, star, heads }: { w: Where; heroes: Hero[]; star?: 
         <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 24rem, 60vw" priority /><span>{productWords(star, country, lang).title}</span><Pending /></Link>}
     </div>}
     {heads.length > 0 && <nav className="names" aria-label={t.categories}><ul>{heads.map(({ category: c, face }) => <li key={c.id}>
-      <Link href={`${path}/categories/${c.handle}`} prefetch={false}><span>{c.name}</span><Face w={w} of={face} sizes="4rem" /><Pending /></Link></li>)}</ul></nav>}
+      <Link href={`${path}/categories/${c.handle}`} prefetch={false}><span>{c.name}</span><Face w={w} handle={c.handle} of={face} sizes="4rem" /><Pending /></Link></li>)}</ul></nav>}
   </div>
 }
 function Kinds({ w: { t, path, lang }, w, tiles }: { w: Where; tiles: Faced[] }) {
   return tiles.length > 0 && <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.kinds}</h2><Link className="button" href={`${path}/categories`} prefetch={false}>{t.allCategories}<Icon name="next" /></Link></header>
-    <ul className="faces">{tiles.map(({ category: c, face, many }) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Face w={w} of={face} sizes="(min-width: 900px) 17rem, 45vw" />
+    <ul className="faces">{tiles.map(({ category: c, face, many }) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Face w={w} handle={c.handle} of={face} sizes="(min-width: 900px) 17rem, 45vw" />
       <span className="name">{c.name}{Boolean(many) && <span className="many">{designText(lang).products(many!)}</span>}</span><Pending /></Link></li>)}</ul>
     <Arrows words={{ prev: t.prev, next: t.nextPage }} />
   </section>
 }
 function Promos({ w: { t, path }, w, list }: { w: Where; list: Faced[] }) {
   return <ul className="promos">{list.map(({ category: c, face }) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
-    <Face w={w} of={face} sizes="(min-width: 900px) 29rem, 80vw" /><strong>{c.name}</strong>{c.description && <span className="says">{c.description}</span>}<span className="button">{t.seeAll}</span><Pending /></Link></li>)}</ul>
+    <Face w={w} handle={c.handle} of={face} sizes="(min-width: 900px) 29rem, 80vw" /><strong>{c.name}</strong>{c.description && <span className="says">{c.description}</span>}<span className="button">{t.seeAll}</span><Pending /></Link></li>)}</ul>
 }
 function Brands({ w: { t, path }, names }: { w: Where; names: string[] }) {
   return names.length > 2 && <section aria-labelledby="brands" className="section">
