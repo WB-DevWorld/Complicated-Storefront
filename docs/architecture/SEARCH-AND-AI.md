@@ -22,6 +22,9 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | Staff can write a list's title, description and introduction, and take a list or a page of their own out of search (`seo.lists`, `content.pages[].hidden`). What they leave out is written from the products | `src/settings/seo.ts`, `src/settings/content.ts` |
 | A barcode is passed on only when it is a real maker's number with a right last digit | `gtinOf` in `src/seo/structured.tsx` |
 | The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
+| Delivery prices stay out of the structured data, though the page shows them. Ours differ inside Ghana, and Google takes regions only for the United States, Australia and Japan ([its rules](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), read 24 December 2026). Where several prices apply it shows the lowest, so everybody in Ghana would be promised a price that holds for some | `src/seo/structured.tsx` |
+| The return rule is one for the whole shop. Goods that can't come back, such as paint that can catch fire, are named only on the page it links to, because no product says it of itself yet | `src/seo/structured.tsx` |
+| Every shop on the test server lists no country, so all its pages are `noindex` and it has no sitemap. A test reads `config/cetech-staging.json` for that | `tests/unit/seo.test.tsx` |
 | Structured data says only what the page shows. No invented return rules or delivery times. The rating is the average of the approved reviews on that page | `src/seo/structured.tsx` |
 
 A new filter's parameter also goes in `ENDLESS` in `src/seo/files.ts`.
