@@ -8,13 +8,15 @@ import type { Design } from "@/settings/brand"
 export type CardLook = {
   /** The stock, a box for how many beside the button, and the product code. */
   full?: boolean
+  /** A few facts under the price while a mouse or the keyboard is on the card: its choices and its first specifications. */
+  facts?: boolean
   /** The category under the name. */
   kind?: boolean
   /** Another picture while a mouse is over the card. */
   second?: boolean
 }
 const looks: Record<Design, CardLook> = {
-  market: { full: true }, studio: { kind: true, second: true }, bloom: { kind: true, second: true },
+  market: { full: true, facts: true }, studio: { kind: true, second: true }, bloom: { kind: true, second: true },
   volt: { kind: true, second: true }, folio: {}, clay: { kind: true, second: true },
 }
 export const cardOf = (design: Design): CardLook => looks[design]
