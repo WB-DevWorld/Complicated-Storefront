@@ -39,4 +39,12 @@ export function Business({ w, organization: o }: { w: Where; organization: Organ
       : <><p>{o.state === "ended" ? t.businessEnded : t.businessNone}</p>{choose(t.businessChoose)}</>}
   </section>
 }
+/** The way to orders made in the shop customers used before this one. They are never moved or matched by email. */
+export function EarlierOrders({ w }: { w: Where }) {
+  const { t, shop: { earlierShop: old } } = w
+  return old && <section className="panel"><h2>{t.earlierOrders}</h2>
+    <p>{t.earlierOrdersBody}</p>
+    <p className="row"><a href={old.account}>{t.earlierOrdersGo}</a>{old.track && <a href={old.track}>{t.earlierTrack}</a>}</p>
+  </section>
+}
 export const Back = ({ href, children }: { href: string; children: ReactNode }) => <p><Link href={href} prefetch={false}>{children}</Link></p>

@@ -6,6 +6,7 @@
     "defaultLanguage": "en", "languages": ["en", "fr"], "checkoutCountries": ["gh"],
     "payments": [{ "provider": "pp_matlao-paystack_paystack", "label": { "en": "Card", "fr": "Carte" }, "hosts": ["pay.localhost:9922"] }],
     "brand": { "primary": "#1246AB", "accent": "#5FAB12", "header": "#0FABBB" },
-    "signIn": { "issuer": "http://127.0.0.1:4910/realms/one", "api": "http://127.0.0.1:4910", "website": "http://127.0.0.1:4911", "clientId": "east-shop", "organizations": true }
+    "signIn": { "issuer": "http://127.0.0.1:4910/realms/one", "api": "http://127.0.0.1:4910", "website": "http://127.0.0.1:4911", "clientId": "east-shop", "organizations": true },
+    "earlierShop": { "account": "https://old.example.test/my-account/", "track": "https://old.example.test/track/" }
   }
 ]

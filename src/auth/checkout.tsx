@@ -35,6 +35,6 @@ export async function keepAddress(w: Where, address: Address) {
   }))
 }
 
-/** For a guest, who can always go on without an account. */
+/** For a guest, who can always go on without an account. After an earlier shop, the sign-in page comes first: it says that the old password won't work. */
 export const SignInAtCheckout = ({ w, path }: { w: Where; path: string }) =>
-  <p className="panel">{w.t.checkoutSignIn} <a href={signInPath(w, path)}>{w.t.signIn}</a></p>
+  <p className="panel">{w.t.checkoutSignIn} <a href={w.shop.earlierShop ? `${w.path}/account/sign-in?${new URLSearchParams({ returnTo: path })}` : signInPath(w, path)}>{w.t.signIn}</a></p>
