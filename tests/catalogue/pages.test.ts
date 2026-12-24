@@ -102,3 +102,12 @@ it("searches, sorts and sells in the bloom design as everywhere", async () => {
   const { body } = await bloom("/products/tin-3")
   expect(body).toMatch(/<details class="facts"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
 })
+it("leads the studio design with a product and shows each category by one of its own", async () => {
+  const south = async (path: string) => (await visitor()(path, undefined, { port: 3100, host: "south.localhost:3100" })).body
+  const home = await south("/gh/en")
+  expect(home).toContain('data-design="studio"')
+  expect(home.match(/<h1/g)).toHaveLength(1)
+  expect(home).toMatch(/class="lead"[\s\S]*href="\/gh\/en\/products"/)
+  expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
+  expect(home.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
+})

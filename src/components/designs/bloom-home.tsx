@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { branch, faces, type listing } from "@/lib/catalogue"
+import { branch, firstOfEach, type listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
@@ -45,10 +45,11 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   const parts = arranged.length ? arranged.slice(hero ? 1 : 0) : USUAL
   // One question for every picture on the page that stands for a category. The page does without them.
   const below = top.flatMap((c) => c.children), kinds = (below.length >= 4 ? below : top).slice(0, KINDS), names = top.slice(0, NAMES)
-  const asked = [...names, ...kinds]
-  const got = full ? await faces(shop, region!, asked.map((c) => branch(all, c.id))).catch(() => []) : []
-  const faced: Faced[] = asked.map((category, i) => ({ category, face: got[i] ?? null }))
-  const heads = faced.slice(0, names.length), tiles = faced.slice(names.length)
+  // A category may stand in both lists, each time with a picture of its own.
+  const ask = (at: string, list: Branch[]) => list.map((c) => ({ id: at + c.id, categoryIds: branch(all, c.id) }))
+  const got = full ? await firstOfEach(shop, region!, [...ask("name ", names), ...ask("kind ", kinds)], true) : new Map<string, Product>()
+  const faced = (at: string, list: Branch[]): Faced[] => list.map((category) => ({ category, face: got.get(at + category.id) ?? null }))
+  const heads = faced("name ", names), tiles = faced("kind ", kinds)
   const promos = heads.filter((x) => x.face).slice(0, PROMOS)
   const row = (c: { id: string; name: string; handle: string }, title?: string) => full && <Shelf key={c.id} name={title ?? c.name} to={`/categories/${c.handle}`} ask={{ categoryIds: branch(all, c.id) }} region={region!} selling={selling!} />
 

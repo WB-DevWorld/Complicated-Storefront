@@ -67,7 +67,7 @@ export default async function ProductPage(props: Props) {
     <ProductData where={w} product={p} canPay={m.canPay} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
-      <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close }}
+      <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
         slides={shown.length ? shown.map((x, i) => <Picture key={x.src} picture={x} alt={x.alt ?? (i ? `${words.title}, ${t.picture.toLowerCase()} ${i + 1}` : words.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((x) => <Picture key={x.src} picture={x} alt="" sizes="4.5rem" />)}
         large={shown.map((x) => x.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? x.src)} />

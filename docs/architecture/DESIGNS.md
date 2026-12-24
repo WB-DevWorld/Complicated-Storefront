@@ -20,7 +20,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 1. `Shell` writes the name on the page: `<html data-design="studio">`.
 2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
-4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer and the phone's bottom bar. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does.
+4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, the top of the home page (`Lead`) and its categories (`Categories`). A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does.
 
 ## Rules for a design
 
@@ -35,4 +35,4 @@ The colours, fonts, logo, words and links of a shop work with every design.
 1. The name and its label in `DESIGNS`, in `src/settings/brand.ts`.
 2. `designs/<name>.css` and `designs/<name>.style.ts`, copied from another design, and a line in `designs/styles.tsx`.
 3. A line in `designs/index.ts`.
-4. In the dashboard, a migration, because it stores the choice as a fixed list.
+4. In the dashboard, a migration (`pnpm payload migrate:create <name>`), because it stores the choice as a fixed list. Its labels come from `DESIGNS`. A font pair works the same way, with `FONTS`.

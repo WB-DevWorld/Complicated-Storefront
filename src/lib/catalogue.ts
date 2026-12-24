@@ -133,18 +133,19 @@ export async function productsById(s: Storefront, region: Region, ids: string[])
 }
 
 /**
- * One product to stand for each group of categories: the newest in stock with a picture, and not the
- * same one twice while there is another. Null for a group without one.
+ * The newest product of each group that can be bought now, no product twice, with one question to Medusa. For their pictures, so never a reason to lose a page.
+ * With `again`, only products with a picture, and one may come back where a group has no other.
  */
-export async function faces(s: Storefront, region: Region, groups: string[][]): Promise<(Product | null)[]> {
-  const able = sorted((await index(s, region)).filter((e) => e.inStock && e.pictured), "newest"), used = new Set<string>()
-  const ids = groups.map((g) => {
-    const fit = able.filter((e) => e.categories.some((c) => g.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? fit[0]
-    if (e) used.add(e.id)
-    return e?.id
-  })
-  const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))
-  return ids.map((id) => (id && found.get(id)) || null)
+export async function firstOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[], again = false): Promise<Map<string, Product>> {
+  try {
+    const list = sorted((await index(s, region)).filter((e) => e.inStock && (!again || e.pictured)), "newest"), taken = new Map<string, string>(), used = new Set<string>()
+    for (const g of groups) {
+      const fit = list.filter((x) => x.categories.some((c) => g.categoryIds.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? (again ? fit[0] : undefined)
+      if (e) { used.add(e.id); taken.set(g.id, e.id) }
+    }
+    const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))
+    return new Map([...taken].flatMap(([group, id]) => { const p = found.get(id); return p ? [[group, p] as const] : [] }))
+  } catch { return new Map() }
 }
 
 /** The categories, with everything above them, and the collections that have a product now. */

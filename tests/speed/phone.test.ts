@@ -8,7 +8,7 @@ import { startShop } from "./start"
 /** The pass marks. The first three are Google's own for a "good" page; blocking time stands in for INP, which needs real people. */
 const MARKS = { lcp: 2500, cls: 0.1, blocking: 200, scriptKB: 200, pictureKB: 500 }
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
-const site = "http://company.localhost:4000", home = `${site}/shop/gh/en`, product = `${home}/products/paint`
+const site = "http://company.localhost:4000", home = `${site}/shop/gh/en`, product = `${home}/products/paint`, studio = "http://south.localhost:3100/gh/en"
 
 let stop: () => void, browser: Browser
 
@@ -44,7 +44,9 @@ async function measure(url: string) {
 }
 
 describe("speed on a mid-range phone", () => {
-  it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`], ["the bloom home page", "http://spring.localhost:3100/gh/en"], ["a bloom product page", "http://spring.localhost:3100/gh/en/products/paint"]])("%s passes every mark", async (name, url) => {
+  it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`],
+    ["the studio design's home page", studio], ["its product page", `${studio}/products/paint`],
+    ["the bloom home page", "http://spring.localhost:3100/gh/en"], ["a bloom product page", "http://spring.localhost:3100/gh/en/products/paint"]])("%s passes every mark", async (name, url) => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
     const runs = [await measure(url), await measure(url), await measure(url)]
     // The middle of each mark on its own, so one odd reading in one visit doesn't decide.

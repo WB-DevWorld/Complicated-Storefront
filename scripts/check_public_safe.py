@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"scripts/check_public_safe.py"}
+PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".ico", ".woff2"}
 ALLOWED_NETS = [
 	ipaddress.ip_network(net)
 	for net in (
@@ -68,6 +69,13 @@ def problems_in(text):
 	return found
 
 
+def unreadable(name):
+	"""What is wrong with a tracked file that is not text. Nothing, for a picture or a font."""
+	if Path(name).suffix.lower() in PICTURES:
+		return []
+	return ["not text, so nobody can see what is in it (a database dump?)"]
+
+
 def main():
 	listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True)
 	names = [name for name in listed.stdout.split("\0") if name and name not in SKIP]
@@ -75,11 +83,14 @@ def main():
 	for name in names:
 		try:
 			text = (ROOT / name).read_text(encoding="utf-8")
-		except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
+		except UnicodeDecodeError:
+			problems += [f"{name}: {label}" for label in unreadable(name)]
+			continue
+		except (IsADirectoryError, FileNotFoundError):
 			continue
 		problems += [f"{name}:{number}: {label}" for number, label in problems_in(text)]
 	if problems:
-		print("This repository is public. Put a placeholder in these places:", file=sys.stderr)
+		print("This repository is public. Put a placeholder in these places, or take the file out:", file=sys.stderr)
 		print("\n".join(problems), file=sys.stderr)
 		return 1
 	print(f"Public-safety check passed: {len(names)} tracked files.")
