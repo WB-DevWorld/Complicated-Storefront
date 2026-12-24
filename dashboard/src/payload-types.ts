@@ -2024,17 +2024,17 @@ export interface Page {
  */
 export interface Review {
   id: number;
+  title: string;
+  stars: number;
+  name: string;
+  lang: 'en' | 'fr';
+  words: string;
   state: 'waiting' | 'shown' | 'refused';
   reason?: ('off-topic' | 'insult' | 'private' | 'advert' | 'fake' | 'unlawful') | null;
   /**
    * Everybody can read it under the review. Leave out what you know about the customer or the order.
    */
   answer?: string | null;
-  title: string;
-  stars: number;
-  name: string;
-  lang: 'en' | 'fr';
-  words: string;
   shop: number | Shop;
   said: string;
   decidedBy?: (number | null) | Staff;
@@ -2411,14 +2411,14 @@ export interface PicturesSelect<T extends boolean = true> {
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
-  state?: T;
-  reason?: T;
-  answer?: T;
   title?: T;
   stars?: T;
   name?: T;
   lang?: T;
   words?: T;
+  state?: T;
+  reason?: T;
+  answer?: T;
   shop?: T;
   said?: T;
   decidedBy?: T;
