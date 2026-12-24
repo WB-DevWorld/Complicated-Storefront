@@ -105,7 +105,7 @@ it("sells from a card what comes in one kind, and leads to the choice for the re
   expect(body).not.toContain('name="variant"'); expect(body).toMatch(/<a [^>]*href="\/shop\/gh\/en\/products\/bucket"[^>]*>Choose</)
   expect(titles(gone)).toEqual(["Tin 29"]); expect(gone).not.toContain('class="act"')
   // The first design's fuller card: the stock, how many, and the code when there is one kind.
-  expect(tin).toMatch(/class="stock yes">In stock</); expect(tin).toMatch(/<input (?=[^>]*type="number")(?=[^>]*max="5")[^>]*name="quantity"/); expect(tin.replaceAll("<!-- -->", "")).toContain(">Product code: T12<")
+  expect(tin).toMatch(/class="stock yes">In stock</); expect(tin).toMatch(/<input (?=[^>]*type="number")(?=[^>]*max="5")[^>]*name="quantity"/); expect(tin.replaceAll("<!-- -->", "")).toContain("<b>Product code:</b> T12<")
   expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain('class="sku')
   // A country that can't pay yet: nothing to press.
   expect((await visitor()("/shop/tg/fr/search?q=T12")).body).not.toContain('class="act"')

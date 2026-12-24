@@ -4,8 +4,8 @@ import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
 import { FolioCategories, FolioLead } from "./folio"
-import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
-import { MarketCategories, MarketFooter, MarketHeader, MarketLead, MarketShelves } from "./market"
+import { type CategoriesProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps } from "./home"
+import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
 import { StudioCategories, StudioLead } from "./studio"
 import { VoltHeader, VoltLead, VoltShelves } from "./volt"
 
@@ -18,6 +18,10 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Lead: (p: LeadProps) => ReactNode; Shelves: (p: ShelvesProps) => ReactNode
   /** In place of the category tiles. */
   Categories?: (p: CategoriesProps) => ReactNode
+  /** In place of the row of newest products. It also gets the rows staff put right behind it. */
+  Newest?: (p: NewestProps) => ReactNode
+  /** In place of two banners further down, when the first leads to a category. */
+  Scene?: (p: SceneProps) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
   order: Section[]
   /** How many products a row on the home page asks for. */
@@ -28,7 +32,7 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
 const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kinds: 10 }
 
 const own: Record<Design, Partial<Parts>> = {
-  market: { Header: MarketHeader, Footer: MarketFooter, Lead: MarketLead, Categories: MarketCategories, Shelves: MarketShelves, many: 10, kinds: 12 },
+  market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
   studio: { Lead: StudioLead, Categories: StudioCategories },
   bloom: {},
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },

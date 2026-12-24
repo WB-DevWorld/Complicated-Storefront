@@ -21,6 +21,7 @@ beforeAll(async () => {
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
+  if (process.env.DESIGN === "market") shop.back.state.categories.push({ id: "c_gloss", name: "Gloss", handle: "gloss", parent_category_id: "c_paint", rank: 0 })
   shop.back.state.more = [{
     id: "prod_b", title: "Bucket", handle: "bucket", description: "<p>A bucket</p>", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: "col_1", categories: [{ id: "c_paint", name: "Paint", handle: "paint" }],
     metadata: { cetech_brand: "Odd", cetech_specifications: [{ name: "Finish", value: "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }] },
@@ -108,11 +109,11 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.keyboard.press("Enter"); await page.waitForSelector("dialog.quick h2")
     await tabTo('dialog.quick button:not([type], [name])'); await page.keyboard.press("Enter")
     await page.waitForSelector(".said p"); expect(await page.textContent('[role="status"].said')).toContain("in your basket")
-    expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator(".badge").first().textContent()).toContain("1")
+    expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
     await open("/products"); await tabTo('form[data-add] button'); await page.keyboard.press("Enter")
-    await page.waitForSelector(".said p"); expect(await page.locator(".badge").first().textContent()).toContain("2")
+    await page.waitForSelector(".said p"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
     expect(found).toEqual([])
   })
 
@@ -195,5 +196,28 @@ it.runIf(process.env.DESIGN === "volt")("changes the tabs and the opening banner
   context = await browser.newContext({ javaScriptEnabled: false }); page = await context.newPage()
   await open("")
   expect(await page.locator('[role="tab"]', { hasText: "Tools" }).getAttribute("href")).toBe("/shop/gh/en/categories/tools")
+  await context.close()
+})
+
+it.runIf(process.env.DESIGN === "market")("opens the categories under a resting mouse, folds them on a phone, and puts rows and banners together", async () => {
+  context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  await open("")
+  expect(await page.locator('.tabbed [role="tab"]').allTextContents()).toEqual(["New in the shop", "Best"])
+  expect(await page.locator(".scene h2").allTextContents()).toEqual(["Walls", "Paint", "Advice"])
+  expect(await page.locator(".scene .card").count()).toBeGreaterThan(0)
+  const button = page.locator(".finder .all"), menu = page.locator("#menu")
+  await page.waitForFunction(() => Object.keys(document.getElementById("menu")!).some((k) => k.startsWith("__reactProps")))
+  await button.hover(); await menu.waitFor({ state: "visible" })
+  await button.click(); expect(await menu.isVisible(), "a press just after it opened keeps it open").toBe(true)
+  await menu.hover(); await page.mouse.move(5, 5); await menu.waitFor({ state: "hidden" })
+  await button.focus(); await page.keyboard.press("Enter"); expect(await menu.isVisible()).toBe(true)
+  await page.keyboard.press("Escape"); expect(await menu.isVisible()).toBe(false)
+  await context.close()
+  context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  await open("")
+  await page.locator('.dock [popovertarget="menu"]').click()
+  const inside = page.locator("#menu a", { hasText: "Gloss" })
+  expect(await inside.isVisible()).toBe(false)
+  await page.locator("#menu .fold").first().click(); expect(await inside.isVisible()).toBe(true)
   await context.close()
 })

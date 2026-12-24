@@ -27,6 +27,11 @@ export type LeadProps = {
 export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product>; counts: Map<string, number> }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type ShelvesProps = { rows: Row[]; selling: Selling }
+/** `rows` are the categories and collections staff put right behind the newest products. `first`: its first picture is the page's largest. */
+export type NewestProps = { newest: Product[]; rows: Row[]; selling: Selling; first: boolean }
+type Told = Extract<Section, { kind: "banners" }>["banners"][number]
+/** Two banners, not at the top of the page, of which the first leads to a category. `row` is that category. */
+export type SceneProps = { w: Where; banners: [Told, Told]; row: Row; selling: Selling }
 
 /** The top of the page. It holds the page's only h1, and in a design's own version the only picture that may have priority. */
 export function Lead({ w, banner }: LeadProps) {

@@ -61,7 +61,7 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
   </Link>
     <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
     <AddOrChoose p={p} kinds={kinds} title={title} many={full} w={w} />
-    {full && sku && <p className="sku soft">{t.code}: {sku}</p>}
+    {full && sku && <p className="sku soft"><b>{t.code}:</b> {sku}</p>}
   </li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */

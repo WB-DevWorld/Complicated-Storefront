@@ -8,16 +8,18 @@ import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import { Products, WaitingRail } from "../catalogue/product-card"
+import { KeptCount } from "../catalogue/keep"
 import type { Branch } from "../catalogue/tree"
 import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
-import { Account, CategoryMenu, SearchForm } from "../header"
-import type { CategoriesProps, LeadProps, ShelvesProps } from "./home"
+import { Account, SearchForm } from "../header"
+import { Fold, Menu } from "../menu"
+import type { CategoriesProps, LeadProps, NewestProps, SceneProps, ShelvesProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 
 /** "Market": a large store with many departments. Square, close together, everything in reach from a bar in the shop's colour. */
 type Where = ReturnType<typeof place>
-const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8
+const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8, ROWS = 12, BESIDE = 3
 
 export function MarketHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
@@ -39,19 +41,53 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
         </div>
       </div></div>
       <div className="finder"><div className="wrap">
-        {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><span>{t.allCategories}</span></button>}
+        {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><Icon name="grid" /><span>{t.allCategories}</span><Icon name="next" /></button>}
         <nav className="desk quicklinks" aria-label={t.mainMenu}><ul>
           {shop.content.menu.length > 0 ? <ShopLinks w={w} from="menu" />
             : categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}
         </ul></nav>
         <SearchForm w={w} />
-        <Link className="desk ring" href={`${path}/compare`} prefetch={false} aria-label={t.compare}><Icon name="compare" /><Pending /></Link>
-        <Link className="desk ring" href={`${path}/saved`} prefetch={false} aria-label={t.saved}><Icon name="heart" /><Pending /></Link>
-        <Link className="desk ring" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Mine w={w} className="desk ring" />
       </div></div>
     </header>
-    <CategoryMenu w={w} categories={categories} />
+    {categories.length > 0 && <MarketMenu w={w} categories={categories} />}
   </>
+}
+/** What somebody put aside, compares and buys, each with how many. */
+function Mine({ w: { shop, t, path }, className }: { w: Where; className?: string }) {
+  return <>
+    <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
+    <Link className={className} href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span>{t.compare}</span><KeptCount shop={shop.id} list="compare" words={t.items} /><Pending /></Link>
+    <Link className={className} href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+  </>
+}
+/** On a computer the categories stand on the left, and what is in one opens beside them. On a phone it is a drawer that folds. */
+function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w, to = (c: Branch) => `${path}/categories/${c.handle}`
+  return <Menu label={t.allCategories} hover>
+    <button type="button" className="plain shut" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button>
+    <ul className="depts">
+      {categories.slice(0, ROWS).map((c) => <li key={c.id}>
+        <Link href={to(c)} prefetch={false}>{c.name}</Link>
+        {c.children.length > 0 && <><Fold label={`${t.seeAll}: ${c.name}`} /><div className="inside">
+          <p><Link href={to(c)} prefetch={false}>{c.name}</Link></p>
+          <ul>{c.children.map((x) => <li key={x.id}><Link href={to(x)} prefetch={false}>{x.name}</Link>
+            {x.children.length > 0 && <ul>{x.children.map((y) => <li key={y.id}><Link href={to(y)} prefetch={false}>{y.name}</Link></li>)}</ul>}</li>)}</ul>
+        </div></>}
+      </li>)}
+      <li><Link href={categories.length > ROWS ? `${path}/categories` : `${path}/products`} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>
+    </ul>
+    <ul className="rest"><ShopLinks w={w} from="menu" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+      <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul>
+  </Menu>
+}
+/** At the thumb on a phone: the menu, and what is one's own. */
+export function MarketDock({ w }: { w: Where }) {
+  return <nav className="dock" aria-label={w.t.mainMenu}>
+    <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.categories}</button>
+    <Mine w={w} />
+    <Account w={w} />
+  </nav>
 }
 
 /**
@@ -69,7 +105,7 @@ export function MarketLead({ w, top, banner, newest, examples, counts }: LeadPro
   return <div className="opening">
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
     <div className="large">
-      {large.length > 1 ? <Slides label={name} names={large.map((x) => x.name)}>{large.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />)}</Slides>
+      {large.length > 1 ? <Slides label={name} names={large.map((x) => x.name)} arrows={{ prev: t.prev, next: t.nextPage }}>{large.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />)}</Slides>
         : large[0] ? <Banner w={w} banner={large[0].b} first sizes={wide} />
         : <div className="hello"><div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
           {star && <Link className="show" href={`${path}/products/${encodeURIComponent(star.handle)}`} prefetch={false} aria-label={star.title}><Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 28rem, 60vw" priority /><Pending /></Link>}</div>}
@@ -89,10 +125,41 @@ export function MarketCategories({ w, top, examples, counts }: CategoriesProps) 
     <ul className="circles">{top.map((c) => {
       const p = examples.get(c.id), n = counts.get(c.id)
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
-        <Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="7rem" /><strong>{c.name}</strong>{n !== undefined && <span className="soft">{designText(lang).products(n)}</span>}<Pending />
+        <span className="round"><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="7rem" /></span><strong>{c.name}</strong>{n !== undefined && <span className="soft">{designText(lang).products(n)}</span>}<Pending />
       </Link></li>
     })}</ul>
   </section>
+}
+
+/** The newest products. Rows that staff put right behind them share their place, one tab for each. */
+export function MarketNewest({ newest, rows, selling, first }: NewestProps) {
+  const { t, path } = selling.w, label = t.newest
+  if (!rows.length) return <section className="section" aria-labelledby="newest">
+    <header><h2 id="newest">{label}</h2><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header>
+    <Products list={newest} rail first={first} {...selling} />
+  </section>
+  return <section className="section tabbed" aria-labelledby="newest">
+    <header><h2 id="newest">{t.products}</h2></header>
+    <Tabs label={t.products} tabs={[{ name: label, href: `${path}/products` }, ...rows.map(({ name, href }) => ({ name, href }))]}>{[
+      <Products key="newest" list={newest} rail first={first} {...selling} />,
+      ...rows.map((r) => <Suspense key={r.href} fallback={<WaitingRail />}><Late row={r} selling={selling} /></Suspense>)]}</Tabs>
+  </section>
+}
+async function Late({ row, selling }: { row: NewestProps["rows"][number]; selling: NewestProps["selling"] }) {
+  const list = await row.products()
+  return list.length ? <Products list={list} rail {...selling} /> : <p>{selling.w.t.empty}</p>
+}
+
+/** Two banners further down the page: a large picture beside products of the category it leads to, and the second under those. */
+export function MarketScene({ w, banners: [large, small], row, selling }: SceneProps) {
+  return <section className="scene"><div className="idea"><Banner w={w} banner={large} sizes="(min-width: 900px) 42rem, 100vw" /></div>
+    <div className="along"><header><h2>{row.name}</h2><Link href={row.href} prefetch={false}>{w.t.seeAll}<span className="unseen">: {row.name}</span><Pending /></Link></header>
+      <Suspense fallback={<WaitingRail />}><Beside row={row} selling={selling} /></Suspense>
+      <Banner w={w} banner={small} sizes="10rem" /></div>
+  </section>
+}
+async function Beside({ row, selling }: Pick<SceneProps, "row" | "selling">) {
+  return <Products list={(await row.products()).slice(0, BESIDE)} rail {...selling} />
 }
 
 /** The first categories in one place: their names on the left, a few products of the chosen one on the right. */

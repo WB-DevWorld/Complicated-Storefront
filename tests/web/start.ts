@@ -17,6 +17,8 @@ export function shopsFile() {
   const shops = JSON.parse(readFileSync(usual, "utf8")), banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
   shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
+  // This one draws rows behind the newest products as tabs, and two banners beside the products of a category.
+  if (design === "market") shops[0].content.home.splice(2, 0, { kind: "collection", handle: "best" }, { kind: "banners", banners: [{ ...banner("Walls"), button: { label: { en: "See walls" }, to: "/categories/paint" } }, banner("Advice")] })
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
   writeFileSync(file, JSON.stringify(shops))
   return file
