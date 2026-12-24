@@ -28,6 +28,7 @@ The details are in [Product pages for every kind of product](../architecture/PRO
 | Notices | One table in the shared part of the shop. A safety detail that the table doesn't know is shown as a notice. Allergens count too, though the PIM keeps them with food | D7, D12 |
 | Restricted goods | Not released until a person releases them for a shop and a country. Medusa checks this and the stock again just before payment, for collection too. Signing in and ticking a box don't prove an age | D8, P7, P8 |
 | Delivery | Delivery HQ decides which deliveries fit the goods and what they cost. Medusa asks it. The PIM alone says where goods may be *sold*. Until HQ runs, the present choices stay, and the page promises no day for bulky goods | D13, P11 |
+| "Verified" | Nobody counts as verified because of an AccessLobby account. "Verified purchase" comes from the order. A badge says what was checked | AccessLobby |
 | Refusals | A fixed code and a plain sentence. Each shop may use its own words | D17 |
 
 ## How disagreements were settled
@@ -65,13 +66,17 @@ After the opening, in this order. No dates are agreed yet, except where one is g
 
 | Point | Waits for |
 |---|---|
-| Products on sale when a must-have list changes: we asked that they stay on sale with a warning for staff, except for the lowest age. Specifications in the family's order | PIM and Bridge to confirm |
+| Points found when every team tested the plan on 24 December: P13 to P18 (AccessLobby), T1 to T5 (Tool Tracker), R1 to R6 (POII), DE1 to DE8 (Delivery Engine), all in issue 157. Among them: must-haves missing where a gap can hurt somebody, a colour family for filters, "can be returned" for each product, details for staff only, and the way of carrying set on one product | PIM and Bridge. The storefront agrees, with a counter-proposal on DE3 |
+| When may a detail become a must-have? Proposed by POII: the law asks for it, its absence can hurt somebody, or the twenty products or real returns show that buyers go wrong without it | PIM and Bridge. The storefront, Tool Tracker and the Delivery Engine accept it |
+| Pictures, documents and private papers: PF1 to PF10, [DonLoft issue 122](https://github.com/WB-DevWorld/DonLoft/issues/122). Shop pictures come from the Bridge's store alone | The teams named there. The storefront agrees |
 | A roll that is in several pieces | Nobody has an answer. Whole pieces only until then |
 
 ## For the owner
 
 | Choice | Until then | The teams suggest |
 |---|---|---|
+| Which goods can't be returned after a change of mind? | The shop's general return rule | A mark on each family: yes, no, only unopened |
+| Are goods offered to people in the EU? An online offer there must name the maker and give warnings in the buyer's language | No product has these facts. A lawyer should say whether showing goods without them is already an offer | Close the EU countries until a maker's record exists |
 | May the work begin after the opening, in the order above? | Only the PIM's lists and this page exist | Yes |
 | Are medicine, pesticide, alcohol, tobacco, adult goods, weapons or live animals sold at all? | They stay off every shop | Ask a lawyer first |
 | Do riders check a document at the door? | No goods with a lowest age | Decide it with the line above |

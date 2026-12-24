@@ -62,6 +62,8 @@ export const storefrontSchema = z.object({
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),
   brand: brandSettings,
+  /** What staff changed in each theme, by the theme's name. Each theme keeps its own, so going back to one loses nothing. The theme checks them (src/themes/settings.ts). */
+  themeSettings: z.record(z.string(), z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()]))).default({}),
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,

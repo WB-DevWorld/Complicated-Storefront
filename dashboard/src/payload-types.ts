@@ -157,6 +157,15 @@ export interface Shop {
      * The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish.
      */
     design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay' | 'atlas';
+    themeSettings?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
     primary: string;
     accent: string;
     header: string;
@@ -2706,6 +2715,7 @@ export interface ShopsSelect<T extends boolean = true> {
     | {
         words?: T;
         design?: T;
+        themeSettings?: T;
         primary?: T;
         accent?: T;
         header?: T;

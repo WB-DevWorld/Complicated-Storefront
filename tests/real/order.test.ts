@@ -168,6 +168,33 @@ it("does not sell more than there is", async () => {
   expect((await add(go, "angle-grinder", 100_000)).to).toContain("error=stock")
 })
 
+it("keeps one line for each variant, so that two can't sell more than there is", async () => {
+  // Three in stock, where the grinders are.
+  const [grinder] = (await call("/admin/products?handle=angle-grinder&fields=shipping_profile.id,variants.inventory_items.inventory.location_levels.location_id")).products
+  const handle = `last-three-${Date.now()}`, { product } = await call("/admin/products", "POST", { title: "Last three", handle, status: "published", options: [{ title: "Size", values: ["One"] }], shipping_profile_id: grinder.shipping_profile.id, sales_channels: [{ id: channelId }], metadata: { company: "cb", company_name: "Consolidated Businesses" },
+    variants: [{ title: "One", sku: handle, options: { Size: "One" }, manage_inventory: true, prices: [{ currency_code: "ghs", amount: 80 }] }] })
+  const { variants: [v] } = await call(`/admin/products/${product.id}/variants?fields=id,inventory_items.inventory_item_id`)
+  await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: grinder.variants[0].inventory_items[0].inventory.location_levels[0].location_id, stocked_quantity: 3 })
+  try {
+    const store = async (path: string, body?: object) => { const r = await fetch(`${url}/store${path}`, { method: body ? "POST" : "GET", headers: { "x-publishable-api-key": process.env.MEDUSA_KEY!, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); expect(r.status).toBe(200); return r.json() }
+    const idOf = (go: Go) => decodeURIComponent(go.jar.get("sf_north_cart_gh")!).split("~")[0]!
+    const lines = async (go: Go) => (await store(`/carts/${idOf(go)}`)).cart.items.map((i: { quantity: number }) => i.quantity)
+    // Pressed twice at the same moment, in a basket that is there already; and named twice by hand.
+    const go = visitor(); await add(go, handle, 1)
+    await Promise.all([1, 2].map(() => go(`${page}/basket/add`, { variant: v.id, handle, quantity: "1" })))
+    expect(await lines(go)).toEqual([3])
+    expect((await go(`${page}/basket/add`, { variant: v.id, handle, quantity: "1" })).to).toContain("error=stock")
+    const hand = visitor(); expect((await hand(`${page}/basket/add`, [[`q.${v.id}`, "2"], [`q.${v.id}`, "2"], ["handle", handle]])).to).toContain("error=stock")
+    // Medusa itself takes a second line with metadata. Our shop has them in one before anything else happens to the basket.
+    const odd = visitor(), email = someone(); await add(odd, handle, 1)
+    await store(`/carts/${idOf(odd)}/line-items`, { variant_id: v.id, quantity: 1, metadata: { note: "x" } }); expect(await lines(odd)).toEqual([1, 1])
+    await toPay(odd, email); expect(await lines(odd)).toEqual([2])
+    await store(`/carts/${idOf(odd)}/line-items`, { variant_id: v.id, quantity: 3, metadata: { note: "x" } })
+    const total = field((await odd(`${page}/checkout/pay`)).body, "total"), { to } = await odd(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })
+    expect(to).toMatch(/^http:\/\/[^/]+\/shop\/gh\/en\/.*error=/); expect(await lines(odd)).toEqual([])
+  } finally { await call(`/admin/products/${product.id}`, "POST", { status: "draft" }) }
+})
+
 it("takes a long list at once, and leaves out only what there is not enough of", async () => {
   const go = visitor(), handles = ["emulsion-paint", "work-gloves", "angle-grinder", "wall-plug"]
   const found = await Promise.all(handles.map(async (h) => (await call(`/admin/products?handle=${h}&fields=handle,variants.id,variants.title`)).products[0]))
