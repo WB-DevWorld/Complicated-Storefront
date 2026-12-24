@@ -19,7 +19,7 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop({ content: await someArticles() })
+  shop = await startShop({ content: await someArticles(), record: { discountCodes: true } })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -122,6 +122,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     found.push(...await faults("basket"))
     await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
+    await tabTo('[name="code"]'); await page.keyboard.type("ten"); await press(".code button", "**/basket")
+    await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
     for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {

@@ -71,6 +71,14 @@ describe("records from the dashboard", () => {
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
       expect(merge(ours, ours, published({ ...north, name: "New", earlierShop })).list[0]).toMatchObject({ name: "New", earlierShop: { account: "https://old.test/account" } })
   })
+  it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
+    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one" } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two" } })
+    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one" }); expect(kept.refused.north).toContain("delivery")
+    process.env.SETTINGS_MAY_SELL = "north"
+    const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL
+    expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one" }); expect(open.refused).toEqual({})
+    expect(none.refused.north).toContain("at least one way")
+  })
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
 
