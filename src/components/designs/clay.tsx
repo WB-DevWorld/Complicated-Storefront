@@ -5,6 +5,7 @@ import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
+import { KeptCount } from "../catalogue/keep"
 import type { Branch } from "../catalogue/tree"
 import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
 import { SearchForm } from "../header"
@@ -36,8 +37,8 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
         <div className="places">{places}</div>
         {shop.signIn && <a className="wide" href={`${path}/account`}><Icon name="person" /><span>{t.account}</span></a>}
         <button type="button" popoverTarget="find"><Icon name="search" /><span>{t.go}</span></button>
-        <Link className="wide kept" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><Pending /></Link>
-        <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="wide kept" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
+        <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
       </div>
     </div></header>
     <div id="find" className="find" popover="auto"><div className="wrap">
@@ -61,11 +62,11 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
 
 /** At the thumb on a phone. The menu holds the way home and everything else. */
 export function ClayDock({ w }: { w: Where }) {
-  const { t, path } = w
+  const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
   </nav>
 }
 
