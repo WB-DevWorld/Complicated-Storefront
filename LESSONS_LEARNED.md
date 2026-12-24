@@ -9,7 +9,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon |
 | [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
@@ -108,6 +108,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** A single odd reading no longer decides, and a real slowdown still shows.
 6. **What we learned.** An unreliable check teaches people to ignore it.
 7. **Do.** Repair the measuring before you touch the limit.
+
+### A test that ended before its last report
+
+1. **Context.** The shop answers a page-view report first, and passes it on to the statistics afterwards.
+2. **Challenge.** On GitHub a test failed because it saw a report that it had not sent. The change being checked had nothing to do with it.
+3. **Root cause.** The test before it ended without waiting for its last report. On a slow machine that report arrived after the pretend statistics were switched on again.
+4. **Action.** That test now waits until both of its reports have been tried (`tests/visitors/visitors.test.ts`).
+5. **Outcome.** The suite passes, also with the processors kept busy.
+6. **What we learned.** Work that goes on after an answer belongs to the test that started it.
+7. **Do.** Where the app uses `after()`, wait for its effect before the test ends.
 
 ## Building the app
 
