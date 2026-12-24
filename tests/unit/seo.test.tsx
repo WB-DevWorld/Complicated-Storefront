@@ -6,9 +6,13 @@ import type { Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
 import { llmsTxt, readSitemapName, robotsTxt, sitemap, sitemapNames } from "@/seo/files"
 import { chooseMeta, countryMeta, homeMeta, listingMeta, productMeta, searchMeta, writtenMeta } from "@/seo/metadata"
-import { ProductData } from "@/seo/structured"
+import { brandHandle, brandsIn, type Entry } from "@/lib/catalogue"
+import { weakWords } from "@/seo/advice"
+import { factsText, listWords } from "@/seo/lists"
+import { gtinOf, ProductData, ShopData } from "@/seo/structured"
 import { clip, plain, productWords } from "@/seo/words"
 import { mayCrawl, ofType, read } from "../../scripts/seo-audit"
+import { changed, tell } from "../../scripts/index-now"
 import { match, readCsv, slug, writeCsv } from "../../scripts/redirect-map"
 
 const [north, south] = parseStorefronts(JSON.parse(readFileSync("config/test.json", "utf8"))) as [ReturnType<typeof parseStorefronts>[0], ReturnType<typeof parseStorefronts>[0]]
@@ -53,7 +57,7 @@ describe("what a page says about itself", () => {
   })
   it("points a page without words in its language to the one it was written in", () => {
     expect(productMeta(togo, paint).alternates).toEqual({ canonical: `${base}/tg/en/products/paint` })
-    expect(productMeta(togo, translated)).toMatchObject({ title: "Peinture Togo", alternates: { canonical: `${base}/tg/fr/products/paint` } })
+    expect(productMeta(togo, translated)).toMatchObject({ title: { absolute: "Peinture Togo : prix, Togo | North Tools" }, alternates: { canonical: `${base}/tg/fr/products/paint` } })
   })
   it("never sends a country to a language it doesn't have", () => {
     const only = { ...north, countryLanguages: { tg: ["fr" as const] } }
@@ -148,4 +152,79 @@ describe("the list of redirects", () => {
     expect(left).toHaveLength(5)
   })
   it("reads what it writes", () => expect(readCsv("\uFEFF" + writeCsv([["a", "b"], ['x,"y"', "1\n2"]]))).toEqual([{ a: 'x,"y"', b: "1\n2" }]))
+})
+
+describe("lists", () => {
+  const entry = (id: string, brand: string | null, ...kinds: string[]) => ({ id, brand, categories: kinds }) as Entry
+  const all = [{ id: "tools" }, { id: "drills", parent_category_id: "tools" }, { id: "saws", parent_category_id: "tools" }]
+  it("writes a brand the same way in every address", () => {
+    expect(["Black & Decker", "Stanley®", "Crème", "3M", "漢字"].map(brandHandle)).toEqual(["black-decker", "stanley", "creme", "3m", ""])
+  })
+  it("gives a brand in a category a page only when no other page shows the same products", () => {
+    const list = [entry("1", "Ace", "drills"), entry("2", "Ace", "drills"), entry("3", "ACE", "drills"), entry("4", "Bolt", "drills"), entry("5", "Ace", "saws"), entry("6", "Cut", "saws"), entry("7", "Cut", "saws"), entry("8", "Cut", "saws"), entry("9", null)]
+    const { brands, inCategory } = brandsIn(list, all)
+    expect(brands.map((b) => [b.handle, b.name, b.names, b.count])).toEqual([["ace", "Ace", ["Ace", "ACE"], 4], ["bolt", "Bolt", ["Bolt"], 1], ["cut", "Cut", ["Cut"], 3]])
+    // All of Cut is in saws, and all of Ace is in tools: the brand's own page shows those.
+    expect([...inCategory].map(([id, b]) => [id, b.map((x) => [x.handle, x.count])])).toEqual([["drills", [["ace", 3]]]])
+  })
+  const facts = { count: 12, inStock: 9, price: { min: 5, max: 40 }, brands: ["Ace", "Bolt"] }
+  it("says today's facts in the title, the description and on the page", () => {
+    expect(factsText(facts, "ghs", "en")).toMatch(/^12 products from GH₵\s?5\.00 to GH₵\s?40\.00\. 9 in stock now\. Brands: Ace, Bolt\.$/)
+    expect(factsText({ ...facts, count: 1 }, "ghs", "en")).toBeNull()
+    const o = { tail: "/categories/paint", title: "Paint", facts: { ...facts, currency: "ghs" } }
+    expect(listingMeta(gh, o)).toMatchObject({ title: { absolute: "Paint prices in Ghana | North Tools" }, description: expect.stringContaining("12 products from") })
+    expect(listingMeta(gh, { ...o, page: 2 })).toMatchObject({ title: { absolute: "Paint prices in Ghana, page 2 | North Tools" }, description: expect.not.stringContaining("12 products") })
+    expect(listingMeta(gh, { ...o, facts: { ...o.facts, price: null } }).title).toBe("Paint")
+    expect(listingMeta(gh, { ...o, title: "A very long name of a category that would not fit in a result" }).title).toMatch(/^A very/)
+  })
+  it("lets staff write a list's words and take it out of search", () => {
+    const record = JSON.parse(readFileSync("config/test.json", "utf8"))
+    record[0].seo.lists = [{ kind: "category", handle: "paint", title: { en: "Paint for {country}" }, description: { en: "Every paint we sell, for walls, wood and metal, with delivery in {country}." } }, { kind: "brand", handle: "ace", hidden: true }]
+    const w = place(parseStorefronts(record)[0]!, "gh", "en")
+    expect(listingMeta(w, { tail: "/categories/paint", title: "Paint", own: listWords(w.shop, "category", "paint", "en") })).toMatchObject({ title: { absolute: "Paint for Ghana" }, description: "Every paint we sell, for walls, wood and metal, with delivery in Ghana.", robots: { index: true } })
+    expect(listingMeta(w, { tail: "/brands/ace", title: "Ace", own: listWords(w.shop, "brand", "ace", "en") }).robots).toEqual({ index: false, follow: true })
+    expect(listWords(w.shop, "category", "paint", "fr").title).toBeUndefined()
+    record[0].seo.lists.push({ kind: "brand", handle: "ace" })
+    expect(() => parseStorefronts(record)).toThrow("twice")
+  })
+  it("finds weak words without stopping anything", () => {
+    const long = "x".repeat(200), fine = "Every paint we sell, for walls, wood and metal, with delivery in Ghana and prices for bulk."
+    expect(weakWords({})).toEqual([])
+    expect(weakWords({ seo: { home: { en: { title: long, description: "short" } }, lists: [
+      { kind: "category", handle: "a", title: { en: "Paint for the whole house" }, description: { en: fine }, intro: { en: "Paint." } },
+      { kind: "category", handle: "b", title: { en: "paint for  the whole house" }, description: { fr: fine } },
+      { kind: "brand", handle: "c", title: { en: long }, hidden: true } ] }, content: { pages: [{ name: "returns", title: { en: "Returns" } }] } }).map((w) => `${w.where} ${w.language} ${w.problem}`).sort())
+      .toEqual(["category a en intro_short", "category a en title_same", "category b en title_same", "home en description_short", "home en title_long", "page returns en description_missing"])
+  })
+})
+
+describe("facts for shopping results", () => {
+  it("passes on only a real maker's barcode", () => {
+    const of = (more: object) => gtinOf({ sku: "S1", ...more })
+    expect(of({ ean: "4006381333931" })).toBe("4006381333931"); expect(of({ upc: "036000291452" })).toBe("036000291452"); expect(of({ barcode: "96385074" })).toBe("96385074")
+    // A wrong last digit, the shop's own number, a number for inside a shop, and words.
+    for (const wrong of [{ ean: "4006381333930" }, { barcode: "4006381333931", sku: "4006381333931" }, { ean: "2000000000008" }, { barcode: "SHOP-12" }, {}]) expect(of(wrong), JSON.stringify(wrong)).toBeUndefined()
+  })
+  it("states the return rule only where it holds, and only when the shop has one", () => {
+    const record = JSON.parse(readFileSync("config/test.json", "utf8"))
+    record[0].seo.returns = { countries: ["gh"], days: 14, paidBy: "customer", how: ["store"] }
+    const shop = parseStorefronts(record)[0]!, rule = (country: string, from = shop) => ofType(read(`<head></head>${renderToStaticMarkup(ShopData({ where: place(from, country, "en") }))}`).data, "MerchantReturnPolicy")
+    expect(rule("gh")).toMatchObject([{ applicableCountry: "GH", merchantReturnDays: 14, returnMethod: ["https://schema.org/ReturnInStore"], returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" }])
+    expect(rule("tg")).toEqual([]); expect(rule("gh", north)).toEqual([])
+  })
+})
+
+describe("news for search engines", () => {
+  const map = `<urlset><url><loc>${base}/a&#38;b</loc><lastmod>2026-12-24T10:00:00.000Z</lastmod></url><url><loc>${base}/old</loc><lastmod>2026-12-20T10:00:00.000Z</lastmod></url><url><loc>${base}/undated</loc></url></urlset>`
+  const since = Date.parse("2026-12-24T09:00:00Z")
+  it("tells only what changed", async () => {
+    expect(changed(map, since)).toEqual([`${base}/a&b`])
+    const sent: any[] = [], answers: Record<string, string> = { [`${base}/indexnow.txt`]: "abcdef123456", [`${base}/sitemap.xml`]: `<sitemap><loc>${base}/sitemaps/1.xml</loc></sitemap>`, [`${base}/sitemaps/1.xml`]: map }
+    const get = async (url: string, init?: RequestInit) => { if (init?.method) { sent.push(JSON.parse(String(init.body))); return new Response(null, { status: 202 }) } return new Response(answers[url] ?? "", { status: url in answers ? 200 : 404 }) }
+    expect(await tell(base, since, true, get)).toEqual({ urls: [`${base}/a&b`], answers: [] }); expect(sent).toEqual([])
+    expect((await tell(base, since, false, get)).answers).toEqual([202])
+    expect(sent).toEqual([{ host: "company.localhost:4000", key: "abcdef123456", keyLocation: `${base}/indexnow.txt`, urlList: [`${base}/a&b`] }])
+    delete answers[`${base}/sitemaps/1.xml`]
+    await expect(tell(base, since, false, get)).rejects.toThrow("404")
+  })
 })

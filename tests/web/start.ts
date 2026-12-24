@@ -38,7 +38,8 @@ export function visitor() {
   const jar = new Map<string, string>()
   return async (path: string, form?: Record<string, string>, more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string } = {}) => {
     const url = new URL(path, site)
-    const headers: Record<string, string> = { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }
+    // Next.js puts the title and the other metadata in the head only for a visitor that says what it is, as every browser and crawler does.
+    const headers: Record<string, string> = { "user-agent": "storefront-test", cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }
     if (more.host) headers.host = more.host
     if (more.ip) headers["x-client-ip"] = more.ip
     if (more.accept) headers.accept = more.accept

@@ -70,6 +70,7 @@ export function llmsTxt(shop: Storefront): string {
     "", "## Finding a product", "",
     `- [All countries](${base})`,
     ...(versions.length ? [`- [Sitemap of every product](${base}/sitemap.xml)`] : []),
+    ...versions.slice(0, 1).flatMap((v) => [`- [Categories](${versionUrl(shop, v, "/categories")})`]),
     "- Each product page has its price, stock and quantity prices as text and as schema.org Product data.",
     ...(contact.length ? ["", "## Contact", "", ...contact.map((c) => `- ${c}`)] : []), "",
   ].join("\n")
