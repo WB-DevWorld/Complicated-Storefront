@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 08:30 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 08:29.
+**Last updated: 24 Dec 2026, 08:45 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 08:29.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -16,7 +16,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **Merged on `main`, not deployed** (`d6b2e7e`). The newest commit whose checks passed and which is prepared for staging is `e9e84d4`. The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, staging Medusa, a real server, load, screen readers. Payment is switched off |
+| The CETECH shop's code | **Merged on `main`, not deployed** (`e4a65aa`). The newest commit whose checks passed and which is prepared for staging is `e9e84d4`. The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, staging Medusa, a real server, load, screen readers. Payment is switched off |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. No A item is on staging yet |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -59,6 +59,11 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Operator dashboard: releases to staging | PR 40 (`e9e84d4`), merged 08:22. No public address, **not online** |
 | Shop: each shop can choose its design | PR 45 (`fe4bfd1`), merged 08:28 |
 | Runbook: the order of steps when sign-in is switched on | PR 47 (`d6b2e7e`), merged 08:29 |
+| Shop: tests in the iPhone's engine, and fitting the server's memory | PR 46 (`69cf0db`), merged 08:31. Not tested on real phones |
+| Shop: search by brand, code, plurals and small slips | PR 49 (`57c152d`), merged 08:33 |
+| Dashboard: staff upload pictures and arrange a shop's front page | PR 48 (`8f9e36e`), merged 08:38. **Not online** |
+| Shop designs: bookshop and furniture, chosen in the dashboard | PR 50 (`955fccd`) and PR 53 (`e4a65aa`), merged 08:39 and 08:44. CETECH keeps its present design. Not tested with real products |
+| Repository: a test database file taken out, and a check that stops such files | PR 54 (`9571d8f`), merged 08:42 |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
@@ -67,9 +72,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 |---|---|
 | Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. Next, both from the owner: the address `staging-intl.cetechbpa.com`, which does not exist yet (checked 04:29), and setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
 | Right seller, ERPNext's own exchange rate, and selling abroad only what may be sent | [PR 44](https://github.com/WB-DevWorld/Complicated-Storefront/pull/44), open |
-| Tests in the iPhone's engine, staff pages kept offline-safe, fitting the server's memory | [PR 46](https://github.com/WB-DevWorld/Complicated-Storefront/pull/46), open |
-| Dashboard: staff upload pictures and arrange the front page | [PR 48](https://github.com/WB-DevWorld/Complicated-Storefront/pull/48), open |
-| Search by brand, code, plurals and small slips | [PR 49](https://github.com/WB-DevWorld/Complicated-Storefront/pull/49), open |
+| More shop designs: pottery, beauty, electronics | PRs [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [52](https://github.com/WB-DevWorld/Complicated-Storefront/pull/52) and [55](https://github.com/WB-DevWorld/Complicated-Storefront/pull/55), open |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
 
 ## Outstanding
@@ -156,6 +159,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 08:45 | Six more pull requests merged (46, 48, 49, 50, 53 and 54). PR 44 (right seller, exchange rate, selling abroad) is still open. No new answers; the staging address still does not exist |
 | 24 Dec 08:30 | Eight of our pull requests merged since 08:14 (37 to 43 and 45), and 47. Commit `e9e84d4` is prepared for staging; nothing is online. The Bridge team answered: we have its exact quantity price data for a local test. Asked Medusa to check a basket's pieces together before packs are switched on ([issue 63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63)). Read the seven repositories: no change on any production |
 | 24 Dec 08:13 | PRs 37 (order tests on Medusa 2.24.3, checks green), 38 (hourly check of the online shops) and 39 (approved search texts) are open. The staging address still does not exist |
 | 24 Dec 08:10 | The owner repeated the go-ahead to build, merge and deploy what does not need them. Six pieces of shop work run in parallel since about 08:07, none merged yet. Wrote to the Bridge team (can quantity prices be tried before staging gets 0.24.0?) and to the Delivery Engine team (is the second address line right for the bus station?) |
