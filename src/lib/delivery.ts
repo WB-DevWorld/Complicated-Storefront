@@ -39,16 +39,19 @@ export const byRider = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery
 export const riderPaid = (c: { shipping_methods?: { name: string; amount: number }[] }) =>
   Boolean(c.shipping_methods?.some((m) => !Number(m.amount) && /paid to the rider/i.test(m.name)))
 
-/** Medusa's words are English only. Other languages use ours, or Medusa's for a choice we don't know. */
+/**
+ * Medusa's words are English only. Other languages use ours, or Medusa's for a choice we don't know.
+ * Picking up says ours in English too: Medusa's "Collect it yourself, free" doesn't say to wait until the order is ready.
+ */
 export function wordsFor(o: Delivery, t: ReturnType<typeof text>, lang: string) {
-  const own = { name: o.name, description: o.type?.description }
+  const code = o.type?.code ?? "", pickup = code.endsWith("-pickup")
+  const own = { name: o.name, description: pickup ? t.pickupBody : o.type?.description }
   if (lang === "en") return own
-  const code = o.type?.code ?? ""
   if (code.endsWith("-delivery-same-day")) return { name: t.sameDay, description: t.sameDayBody }
   if (code.endsWith("-delivery-next-day")) return { name: t.nextDay, description: t.nextDayBody }
   if (byRider(o)) { const region = o.name.match(/^Delivery in (.+?) from /)?.[1]; return { name: region ? `${t.byRider} (${region})` : t.byRider, description: t.byRiderBody } }
   if (byBus(o)) return { name: t.byBus, description: t.byBusBody }
-  if (code.endsWith("-pickup")) return { name: t.pickup, description: t.pickupBody }
+  if (pickup) return { ...own, name: t.pickup }
   return own
 }
 

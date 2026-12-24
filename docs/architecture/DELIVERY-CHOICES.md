@@ -42,7 +42,7 @@ The product page and the basket show the same choices, with the same rules (`src
 
 ## Goods of two companies
 
-Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices.
+Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices. The words under picking up are always the shop's own (`pickupBody` in `src/text/commerce.ts`), because the customer must wait for our message.
 
 - A basket with one seller gets that seller's choices (`company` on the product). A seller without choices of its own gets all there are.
 - A basket with several gets those of `mixedBy`.

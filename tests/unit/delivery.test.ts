@@ -43,3 +43,8 @@ it("has French words for it that name no price", () => {
   expect(wordsFor({ ...one, name: "Delivery in Greater Accra from One Ltd, paid to the rider" }, text("fr"), "fr").name).toBe("Livraison payée au livreur (Greater Accra)")
   expect(name).toBe("Livraison payée au livreur"); expect(description).toContain("vous le payez à son arrivée"); expect(text("fr").toRider).toBe("Payée au livreur")
 })
+it("tells somebody who picks up to wait until the order is ready, in every language", () => {
+  const one = { ...choice("one-pickup", 0), name: "Pick up at the One Ltd store", type: { code: "one-pickup", description: "Collect it yourself, free" } }
+  expect(wordsFor(one, text("en"), "en")).toEqual({ name: "Pick up at the One Ltd store", description: "Free. Come once we have confirmed that your order is ready." })
+  expect(wordsFor(one, text("fr"), "fr").description).toContain("est prête")
+})
