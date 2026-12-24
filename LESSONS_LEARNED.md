@@ -9,7 +9,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A quiet test server hides a race · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A quiet test server hides a race · A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
 | [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
@@ -58,6 +58,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The program had failed safely, with nothing removed that shouldn't be. On a busy server it would hardly ever have finished.
 6. **What we learned.** A list is old the moment you have it. Only a busy test shows it.
 7. **Do.** Test a tool for servers while other work goes on beside it, and on the versions the servers run: on Docker 29.4.2 a cache limit that worked on 29.10.2 did nothing, without an error. Let the last check be made by the system that does the removing: Docker refuses an image that is in use.
+
+### A saved key in the test environment took away another key
+
+1. **Context.** The sign-in test ran in a cloud container against the real staging Medusa. Medusa's shop key was saved in the container's network settings, which put it on every request to that address, so the test never saw it.
+2. **Challenge.** Medusa accepted the shop's signed note, then answered 401 to every request with the customer's token. The shop told the customer that another account had their email address, which was not true.
+3. **Root cause.** The network took the `Authorization` header off requests to that address, and the token travels in it. That the saved key causes this is **INFERRED**: an address with no saved key got the header. The wrong message came from `src/auth/customer.ts`, which read every refusal as a taken email ([PR 99](https://github.com/WB-DevWorld/Complicated-Storefront/pull/99) corrected it).
+4. **Action.** We compared an oversized `Authorization` header with an oversized ordinary one, on both addresses. Where the ordinary one was refused as too large and the other was not, the other had never arrived. The order test moves to the hosted staging shop, whose server talks to Medusa directly.
+5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. A signed-in order on the real staging Medusa is not tested yet.
+6. **What we learned.** The road between two systems can change a request. We first suspected Medusa, and it was right all along.
+7. **Do.** When a good token gets a 401, first prove that it arrives. Let an error message name a cause only when the answer names it.
 
 ### The pretend Medusa was kinder than the real one
 
