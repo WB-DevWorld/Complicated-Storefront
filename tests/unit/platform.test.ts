@@ -18,8 +18,10 @@ describe("shop records", () => {
   it("refuses payment in an excluded country", () => expect(() => parseStorefronts([{ ...north, checkoutCountries: ["aq"] }])).toThrow(/excluded/))
   it("keeps every shop's name, id and address out of the code", () => {
     const words = readdirSync("config").flatMap((f) => parseStorefronts(read(join("config", f)))).flatMap((s) => [s.name, new URL(s.publicOrigin).hostname, ...s.hosts])
+    // "cetech_…" are the names of fields the Bridge sends for every shop.
+    const code = (f: string) => readFileSync(f, "utf8").toLowerCase().replaceAll("cetech_", "")
     const files = ["next.config.ts", ...readdirSync("src", { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))]
-    for (const f of files) for (const w of words) expect(readFileSync(f, "utf8").toLowerCase().includes(w.toLowerCase()), `${w} in ${f}`).toBe(false)
+    for (const f of files) for (const w of words) expect(code(f).includes(w.toLowerCase()), `${w} in ${f}`).toBe(false)
   })
 })
 
@@ -29,6 +31,11 @@ describe("addresses", () => {
   it("gives a country its main language", () => {
     expect(at("/shop/gh")).toMatchObject({ kind: "redirect", to: "http://company.localhost:4000/shop/gh/en", permanent: false })
     expect(at("/shop/tg")).toMatchObject({ to: "http://company.localhost:4000/shop/tg/fr" })
+  })
+  it("keeps the account, media and other shop-wide addresses apart from countries", () => {
+    expect(page("/shop/account/callback")).toBe("north /s/north/account/callback")
+    expect(page("/shop/sw.js")).toBe("north /s/north/worker")
+    expect(resolve([{ ...north, redirects: { "/gh/en/old": "/gh/en/new" } }], "north-host.localhost:3100", "/shop/gh/en/old")).toMatchObject({ to: "http://company.localhost:4000/shop/gh/en/new", permanent: true })
   })
   it("corrects capitals for good", () => expect(at("/shop/GH/EN/basket")).toMatchObject({ kind: "redirect", to: "http://company.localhost:4000/shop/gh/en/basket", permanent: true }))
   it.each(["/", "/shopping/gh/en", "/shop/en", "/shop/zz/en", "/shop/aq/en", "/shop/gh/fr", "/s/north/gh/en", "/shop/s/north/gh/en"])("has nothing at %s", (p) => expect(at(p).kind).toBe("none"))

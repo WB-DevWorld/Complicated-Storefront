@@ -19,7 +19,11 @@ export function fileName(source: string) {
 }
 
 export function mayResize(shop: Storefront, source: string) {
-  return URL.canParse(source) && shop.media.origins.includes(new URL(source).origin)
+  if (!URL.canParse(source)) return false
+  const { protocol, hostname, port } = new URL(source)
+  // Only a shop that is itself on plain http, on a developer's machine, may read pictures over it.
+  const safe = protocol === "https:" ? port === "" : protocol === "http:" && shop.publicOrigin.startsWith("http:")
+  return safe && shop.media.hosts.includes(hostname)
 }
 export function resizedPath(shop: Storefront, width: number, source: string) {
   return `${shop.publicPath}/media/${width}/${sign(shop, width, source)}/${Buffer.from(source).toString("base64url")}/${fileName(source)}`

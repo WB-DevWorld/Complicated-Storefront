@@ -48,7 +48,8 @@
     "brand": {
       "primary": "#1246AB",
       "accent": "#5FAB12",
-      "header": "#0FABBB"
+      "header": "#0FABBB",
+      "appName": "North"
     },
     "seo": {
       "indexedCountries": [
@@ -57,14 +58,11 @@
       ]
     },
     "media": {
-      "origins": [
-        "http://127.0.0.1:4950"
+      "hosts": [
+        "127.0.0.1"
       ],
-      "salesChannelId": "sc_north",
-      "app": {
-        "name": "North"
-      },
-      "fieldPrefix": "pim"
+      "fieldPrefix": "pim",
+      "salesChannelId": "sc_north"
     }
   },
   {

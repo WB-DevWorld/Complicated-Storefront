@@ -31,8 +31,8 @@
       ]
     },
     "media": {
-      "origins": [
-        "https://cetechbpa.com"
+      "hosts": [
+        "cetechbpa.com"
       ],
       "fieldPrefix": "cetech"
     }

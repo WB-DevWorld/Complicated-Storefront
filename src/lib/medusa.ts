@@ -10,13 +10,18 @@ export class NoAnswer extends Error {}
 
 export type Region = { id: string; currency_code: string; countries: { iso_2: string }[] }
 export type Variant = {
-  id: string; title: string; sku: string | null; inventory_quantity?: number; manage_inventory: boolean; allow_backorder: boolean
+  id: string; title: string; sku: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number
+  options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
   calculated_price?: { calculated_amount: number; currency_code: string }; prices?: RawPrice[]
 }
 export type Product = {
   id: string; title: string; handle: string; description: string | null; thumbnail: string | null
-  images?: { url: string }[]; metadata: Record<string, unknown> | null; variants: Variant[]; updated_at?: string
+  images?: { url: string }[]; metadata: Record<string, unknown> | null; variants: Variant[]; created_at?: string; updated_at?: string
+  /** The PIM's code for the product. */
+  external_id?: string | null; collection_id?: string | null; categories?: Category[]; options?: { id: string; title: string; values?: { value: string }[] }[]
 }
+export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
+export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
 export type Line = { id: string; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number }
 export type Cart = {
@@ -31,7 +36,8 @@ export type Tax = { code: string; name: string; rate: number; amount: number }
 /** Whether a variant can be bought now, by what Medusa says. */
 export const isAvailable = (v: Variant) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0
 
-async function call<T>(s: Storefront, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** The only way out to Medusa. Used by the files in src/lib. */
+export async function call<T>(s: Storefront, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   let answer: Response
   let text: string
   try {
@@ -66,13 +72,13 @@ export async function market(s: Storefront, country: string) {
   return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && s.payments.length > 0 } : null
 }
 
-const PRODUCT = "id,title,handle,description,thumbnail,updated_at,*images,+metadata,*variants,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
+export const productFields = "id,title,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
 export async function products(s: Storefront, region: Region, o: { q?: string; limit: number; offset: number }) {
-  const query = new URLSearchParams({ region_id: region.id, limit: String(o.limit), offset: String(o.offset), order: "title", fields: PRODUCT, ...(o.q ? { q: o.q } : {}) })
+  const query = new URLSearchParams({ region_id: region.id, limit: String(o.limit), offset: String(o.offset), order: "title", fields: productFields, ...(o.q ? { q: o.q } : {}) })
   return call<{ products: Product[]; count: number }>(s, `/store/products?${query}`)
 }
 export const product = cache(async (s: Storefront, regionId: string, handle: string) => {
-  const query = new URLSearchParams({ region_id: regionId, handle, limit: "1", fields: PRODUCT })
+  const query = new URLSearchParams({ region_id: regionId, handle, limit: "1", fields: productFields })
   return (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0] ?? null
 })
 export async function handles(s: Storefront, limit: number, offset: number) {

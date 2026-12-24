@@ -1,11 +1,26 @@
 import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
-import { secret, storefronts } from "./lib/config"
+import { secret, type Storefront, storefronts } from "./lib/config"
+import { allow } from "./lib/limit"
 import { resolve } from "./lib/resolve"
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b)
   return x.length === y.length && timingSafeEqual(x, y)
+}
+
+/** Only the shop's own scripts run. Forms go to the shop, or on to its payment page. */
+export function policy(shop: Storefront, nonce: string, worker = false) {
+  const assets = process.env.BUILT_ASSET_ORIGIN ?? ""
+  const pages = [...new Set(shop.payments.flatMap((p) => p.hosts))].map((h) => `${shop.publicOrigin.startsWith("https:") ? "https" : "http"}://${h}`)
+  // The offline worker's own policy: it fetches the shop's files, and follows a picture to its own site.
+  const connect = worker ? `${assets} https:` : ""
+  const dev = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
+  return Object.entries({
+    "default-src": "'self'", "script-src": `'self' ${assets} 'nonce-${nonce}' 'strict-dynamic' ${dev}`, "style-src": `'self' ${assets} 'unsafe-inline'`,
+    "img-src": "'self' https: data:", "font-src": `'self' ${assets}`, "connect-src": `'self' ${connect}`, "worker-src": "'self'", "manifest-src": "'self'",
+    "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": "'none'", "form-action": `'self' ${pages.join(" ")}`,
+  }).map(([k, v]) => `${k} ${v.replace(/\s+/g, " ").trim()}`).join("; ")
 }
 
 export function proxy(request: NextRequest) {
@@ -18,16 +33,28 @@ export function proxy(request: NextRequest) {
 
   // The hosting address is not a second public copy of the shop: people there go to the public one.
   const { edgeKeyEnv, publicOrigin } = found.storefront
-  if (edgeKeyEnv && !same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv))) {
-    return NextResponse.redirect(publicOrigin + pathname + search, 307)
+  const fromFront = Boolean(edgeKeyEnv) && same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv!))
+  if (edgeKeyEnv && !fromFront) {
+    // Permanent for search engines, but no browser may remember it, in case the set-up was wrong.
+    return NextResponse.redirect(publicOrigin + pathname + search, { status: 308, headers: { "cache-control": "no-store" } })
   }
-  // A form may only be sent from the shop's own pages.
-  if (request.method !== "GET" && request.method !== "HEAD" && request.headers.get("origin") !== publicOrigin) {
-    return new NextResponse("This form was not sent from the shop", { status: 403 })
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    // A form may only be sent from the shop's own pages.
+    if (request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
+    // The visitor's address counts only when the website in front vouches for it.
+    const visitor = fromFront ? request.headers.get("x-client-ip") : null
+    // Speed reports have their own count, so they never use up somebody's forms.
+    const kind = found.path.endsWith("/vitals") ? "vitals|" : ""
+    if (visitor && !allow(`${kind}${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
   const url = request.nextUrl.clone()
   url.pathname = found.path
-  return NextResponse.rewrite(url)
+  const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)
+  const headers = new Headers(request.headers)
+  headers.set("content-security-policy", csp)
+  const answer = NextResponse.rewrite(url, { request: { headers } })
+  answer.headers.set("content-security-policy", csp)
+  return answer
 }
 
 export const config = { matcher: ["/((?!_next/).*)"] }

@@ -70,7 +70,7 @@ describe("the installed app", () => {
     expect(workerSource(north, "")).not.toContain("sf:south:")
   })
   it("can be taken off every phone by the shop's record", () => {
-    const off = workerSource({ ...north, media: { ...north.media, app: { offline: false } } }, "")
+    const off = workerSource({ ...north, media: { ...north.media, offline: false } }, "")
     expect(() => new Function(off)).not.toThrow(); expect(off).toContain("unregister"); expect(off).not.toContain("respondWith")
   })
 })

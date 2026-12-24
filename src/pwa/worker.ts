@@ -13,7 +13,7 @@ import type { Storefront } from "@/lib/config"
  * It is text because the browser runs it on its own, outside the app's bundle.
  */
 export function workerSource(shop: Storefront, assetOrigin: string) {
-  if (!shop.media.app.offline) return removal(shop)
+  if (!shop.media.offline) return removal(shop)
   return `const S = ${JSON.stringify({ base: shop.publicPath, prefix: prefixOf(shop), assets: assetOrigin, languages: shop.languages, language: shop.defaultLanguage }).replace(/</g, "\\u003c")};\n${SOURCE}`
 }
 const prefixOf = (shop: Storefront) => `sf:${shop.id}:`

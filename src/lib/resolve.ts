@@ -9,9 +9,11 @@ export type Resolved =
 /** Pages of the whole shop, by public path, and the route that serves each. */
 const SHOP_WIDE = new Map([
   ["", "/choose"], ["/payment/return", "/payment/return"], ["/payment/checking", "/checking"],
-  ["/sitemap.xml", "/sitemap"], ["/manifest.webmanifest", "/install"],
-  ["/sw.js", "/worker"], ["/offline", "/offline"], ["/vitals", "/vitals"],
+  ["/sitemap.xml", "/sitemap"], ["/robots.txt", "/robots"], ["/llms.txt", "/llms"],
+  ["/manifest.webmanifest", "/install"], ["/sw.js", "/worker"], ["/offline", "/offline"], ["/vitals", "/vitals"], ["/account", "/account"],
 ])
+/** Shop-wide folders. None has two letters, so none can be taken for a country. */
+const SHOP_FOLDER = /^\/(account|icons|media|sitemaps)\/[^/]/
 
 /** Finds the shop and the page from the address. The longest path wins when shops share a host. */
 export function resolve(list: Storefront[], host: string, pathname: string): Resolved {
@@ -25,7 +27,9 @@ export function resolve(list: Storefront[], host: string, pathname: string): Res
   const page = (path: string): Resolved => ({ kind: "page", storefront: shop, path: `/s/${shop.id}${path}` })
   const wide = SHOP_WIDE.get(rest)
   if (wide) return page(wide)
-  if (/^\/(media|icons)\//.test(rest)) return page(rest)
+  if (SHOP_FOLDER.test(rest)) return page(rest)
+  const moved = Object.hasOwn(shop.redirects, rest) ? shop.redirects[rest] : undefined
+  if (moved) return { kind: "redirect", to: shop.publicOrigin + shop.publicPath + moved, permanent: true }
 
   const [, first = "", second = "", ...more] = rest.split("/")
   const country = first.toLowerCase()

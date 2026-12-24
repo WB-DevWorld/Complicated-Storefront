@@ -12,6 +12,8 @@ const MONTH = 30 * 86_400_000
 function remember(key: string, value?: string) {
   try { return value === undefined ? localStorage.getItem(key) : (localStorage.setItem(key, value), value) } catch { return null }
 }
+const vitals = new Map<string, number>()
+const noteVital = (metric: { name: string; value: number }) => { if (["LCP", "INP", "CLS", "FCP", "TTFB"].includes(metric.name)) vitals.set(metric.name, metric.value) }
 const whenIdle = (work: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 1500))
 
 export function AppBars({ base, id, t }: { base: string; id: string; t: AppText }) {
@@ -20,10 +22,18 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   const [offline, setOffline] = useState(false)
   const [offer, setOffer] = useState<InstallEvent | null>(null)
 
-  useReportWebVitals((metric) => {
-    if (!["LCP", "INP", "CLS", "FCP", "TTFB"].includes(metric.name)) return
-    navigator.sendBeacon?.(`${base}/vitals`, JSON.stringify({ name: metric.name, value: metric.value, path: location.pathname }))
-  })
+  useReportWebVitals(noteVital)
+  // One small report for each page load, sent as the person leaves: INP and CLS are only final then.
+  useEffect(() => {
+    const path = location.pathname
+    const send = () => {
+      if (document.visibilityState !== "hidden" || vitals.size === 0) return
+      navigator.sendBeacon?.(`${base}/vitals`, JSON.stringify({ path, values: Object.fromEntries(vitals) }))
+      vitals.clear()
+    }
+    addEventListener("visibilitychange", send)
+    return () => removeEventListener("visibilitychange", send)
+  }, [base])
 
   useEffect(() => {
     const change = () => setOffline(!navigator.onLine)

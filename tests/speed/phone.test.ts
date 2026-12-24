@@ -73,7 +73,7 @@ describe("speed on a mid-range phone", () => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
     const runs = [await measure(url), await measure(url), await measure(url)]
     const middle = runs.sort((a, b) => a.lcp - b.lcp)[1]!
-    console.log(name, JSON.stringify(middle))
+    process.stdout.write(`${name}: ${JSON.stringify(middle)}\n`)
     for (const mark of Object.keys(MARKS) as (keyof typeof MARKS)[]) expect(middle[mark], mark).toBeLessThanOrEqual(MARKS[mark])
     expect(middle.lcp).toBeGreaterThan(0)
   })
@@ -124,6 +124,12 @@ describe("the installed app without a connection", () => {
     await page.goto(product)
     expect(await page.isVisible("text=Add to basket")).toBe(true)
     expect(await page.isVisible("text=This is a saved copy")).toBe(false)
+  })
+  it("runs from its kept files alone, so a saved copy still looks right", async () => {
+    await context.setOffline(true)
+    await page.goto(product)
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector("header")!).borderBottomWidth)).toBe("4px")
+    await context.setOffline(false)
   })
   it("never answers for the website in front, and leaves its storage alone", async () => {
     await page.evaluate(() => caches.open("the-company-website"))
