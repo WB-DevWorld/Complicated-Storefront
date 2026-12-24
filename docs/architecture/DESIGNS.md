@@ -36,6 +36,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 |---|---|---|
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
+| Search while typing | `.hints`, under the search box | `<Finder>` is the search box. Use it wherever a design puts one |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 
 A design that draws its own card keeps these by using the same two attributes. `offered()` in `catalogue/offer.ts` says what can be ordered.

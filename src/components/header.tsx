@@ -5,6 +5,7 @@ import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
 import type { Branch } from "./catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "./content"
+import { Finder } from "./finder"
 import { Menu } from "./menu"
 
 type Where = ReturnType<typeof place>
@@ -30,10 +31,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
-        <form action={`${path}/search`} role="search">
-          <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
-          <button type="submit" aria-label={t.go}><Icon name="search" /></button>
-        </form>
+        <Finder action={`${path}/search`} words={{ search: t.search, searchHint: t.searchHint, go: t.go, categories: t.categories, allResults: t.allResults, suggestions: t.suggestions }} />
         <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>

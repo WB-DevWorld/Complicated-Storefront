@@ -73,6 +73,14 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
   expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
 })
+it("answers while somebody types, with the same products as the search page", async () => {
+  const hints = async (q: string) => JSON.parse((await get(`/search/suggest?q=${q}`)).body)
+  const bucket = await hints("buck")
+  expect(bucket).toMatchObject({ count: 1, products: [{ name: "Bucket", href: "/shop/gh/en/products/bucket", price: "From GH₵40.00" }] })
+  expect((await hints("pai")).categories).toEqual([{ name: "Paint", href: "/shop/gh/en/categories/paint" }])
+  expect((await hints("tin")).products).toHaveLength(6); expect(await hints("t")).toEqual({ count: 0, categories: [], products: [] })
+  expect(JSON.stringify(await hints("tin"))).not.toMatch(/price_list|calculated|metadata/)
+})
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
   const { body } = await get("/search?q=bucket"), tin = (await get("/search?q=T12")).body, gone = (await get("/search?q=T29")).body
   expect(tin).toMatch(/<form [^>]*data-add=""[^>]*><input type="hidden" name="variant" value="v_12"/); expect(tin).toContain("Add to basket<")
