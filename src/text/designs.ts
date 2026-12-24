@@ -16,6 +16,7 @@ const en = {
   offersMore: "These cost less than before.",
   until: "Until",
   readMore: "Read more",
+  best: "Best sellers",
   saving: "You save",
 }
 const fr: typeof en = {
@@ -33,6 +34,7 @@ const fr: typeof en = {
   offersMore: "Ces produits coûtent moins cher qu’avant.",
   until: "Jusqu’au",
   readMore: "Lire la suite",
+  best: "Meilleures ventes",
   saving: "Vous économisez",
 }
 const all: Record<Language, typeof en> = { en, fr }

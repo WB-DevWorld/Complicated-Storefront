@@ -4,7 +4,7 @@ import { specifications } from "@/components/catalogue/facts"
 import { byRider, termsOf } from "@/lib/delivery"
 import type { Delivery, Product, Variant } from "@/lib/medusa"
 import { text } from "@/lib/text"
-import { openingOf } from "@/themes/atlas/points"
+import { openingOf } from "@/commerce/points"
 
 const product = (metadata: object | null, subtitle?: string) => ({ id: "p", title: "x", handle: "x", description: null, thumbnail: null, variants: [], metadata, subtitle }) as Product
 

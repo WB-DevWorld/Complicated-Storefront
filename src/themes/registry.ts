@@ -6,6 +6,7 @@ import { valuesOf } from "./settings"
 /** Themes that draw whole pages of their own. Each stands in src/themes/<name>, whose index exports `theme({ … })` as its default. */
 const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
   atlas: () => import("./atlas"),
+  bloom: () => import("./bloom"),
   volt: () => import("./volt"),
   clay: () => import("./clay"),
 }
