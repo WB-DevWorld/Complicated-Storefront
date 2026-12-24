@@ -61,7 +61,7 @@ it("opens a product on a size that can be bought, and shows one that can't as so
   const { body } = await get("/products/bucket")
   expect(body).toContain("GH₵100.00"); expect(body).toContain("Left in stock: 3"); expect(body).toMatch(/name="variant" value="b20"/); expect(body).toMatch(/max="3"/)
   const four = (await get("/products/bucket?v=b4")).body
-  expect(four).toContain("Out of stock"); expect(four).not.toMatch(/name="variant"/)
+  expect(four).toContain("Out of stock"); expect(four).not.toContain('class="buy"')
 })
 it("offers several sizes in one form, without the ones that are gone", async () => {
   const { body } = await get("/products/bucket")
@@ -72,6 +72,47 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   const go = visitor()
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
   expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
+})
+it("answers while somebody types, with the same products as the search page", async () => {
+  const hints = async (q: string) => JSON.parse((await get(`/search/suggest?q=${q}`)).body)
+  const bucket = await hints("buck")
+  expect(bucket).toMatchObject({ count: 1, products: [{ name: "Bucket", href: "/shop/gh/en/products/bucket", price: "From GH₵40.00" }] })
+  expect((await hints("pai")).categories).toEqual([{ name: "Paint", href: "/shop/gh/en/categories/paint" }])
+  expect((await hints("tin")).products).toHaveLength(6); expect(await hints("t")).toEqual({ count: 0, categories: [], products: [] })
+  expect(JSON.stringify(await hints("tin"))).not.toMatch(/price_list|calculated|metadata/)
+})
+it("draws a saved list and a comparison from the address, and leaves out what isn't there", async () => {
+  const saved = (await get("/saved?p=prod_t3,none,prod_t2,%3Cscript%3E")).body
+  expect(titles(saved)).toEqual(["Tin 3", "Tin 2"]); expect(saved).toMatch(/<meta name="robots" content="noindex/); expect(saved).not.toContain("<script>,")
+  const { body } = await get("/compare?p=prod_t3,prod_t22"), table = body.match(/<table>.*?<\/table>/s)![0]
+  expect(table).toMatch(/Finish<\/th><td>Matt<\/td><td>Gloss</); expect(table).toMatch(/Brand<\/th><td>Odd<\/td><td>Even</)
+  expect(JSON.parse((await get("/search/brief?id=prod_t3&id=../x&id=none")).body).products.map((p: { name: string }) => p.name)).toEqual(["Tin 3"])
+})
+it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
+  const { body } = await get("/search?q=bucket"), tin = (await get("/search?q=T12")).body, gone = (await get("/search?q=T29")).body
+  expect(tin).toMatch(/<form [^>]*data-add=""[^>]*><input type="hidden" name="variant" value="v_12"/); expect(tin).toContain("Add to basket<")
+  expect(body).not.toContain('name="variant"'); expect(body).toMatch(/<a [^>]*href="\/shop\/gh\/en\/products\/bucket"[^>]*>Choose</)
+  expect(titles(gone)).toEqual(["Tin 29"]); expect(gone).not.toContain('class="act"')
+  // A country that can't pay yet: nothing to press.
+  expect((await visitor()("/shop/tg/fr/search?q=T12")).body).not.toContain('class="act"')
+})
+it("puts a product in the basket without leaving the page, and says why when it can't", async () => {
+  const go = visitor(), add = "/shop/gh/en/basket/add", stay = { accept: "application/json" }
+  expect((await go(add, { variant: "v_12", handle: "tin-12", quantity: "2" }, stay)).body).toBe('{"count":2}')
+  expect((await go(add, { variant: "v_13", handle: "tin-13", quantity: "1" }, stay)).body).toBe('{"count":3}')
+  expect(JSON.parse((await go(add, { variant: "v_12", handle: "tin-12", quantity: "21" }, stay)).body)).toEqual({ error: "stock", words: "There are not enough of this product in stock." })
+  expect(JSON.parse((await go(add, { variant: "v_12", handle: "tin-12", quantity: "0" }, stay)).body).error).toBe("details")
+})
+it("buys now straight to the checkout, unless something else is in the basket", async () => {
+  const go = visitor(), add = "/shop/gh/en/basket/add"
+  expect((await go(add, { variant: "v_12", handle: "tin-12", quantity: "2", now: "1" })).to).toMatch(/\/gh\/en\/checkout$/)
+  expect((await go(add, { variant: "v_13", handle: "tin-13", quantity: "1", now: "1" })).to).toMatch(/\/gh\/en\/basket$/)
+})
+it("gives the quick view its prices as words, and only the public ones", async () => {
+  const { body, headers } = await get("/products/bucket/quick"), p = JSON.parse(body)
+  expect(headers["cache-control"]).toContain("no-store"); expect(p).toMatchObject({ title: "Bucket", first: "b20", canPay: true, text: "Good tin" })
+  expect(p.kinds.map((k: { name: string; able: boolean; price: string; max: number }) => [k.name, k.able, k.price, k.max])).toEqual([["4L", false, "GH₵40.00", 0], ["20L", true, "GH₵100.00", 3], ["50L", true, "GH₵200.00", 9]])
+  expect(body).not.toMatch(/price_list|calculated|metadata/); expect((await get("/products/none/quick")).status).toBe(404)
 })
 it("keeps the catalogue's tags but not its scripts, and links only safe files", async () => {
   const { body } = await get("/products/tin-3")

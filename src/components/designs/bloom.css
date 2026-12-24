@@ -36,9 +36,9 @@
   & .bar button { background: none; color: inherit; width: 44px; padding: 0; }
   & .bar .ends { display: flex; justify-content: flex-end; align-items: center; }
   & .bar .brand { color: var(--ink); font-weight: 700; justify-content: center; text-align: center; line-height: 1.1; min-width: 0; }
-  & .find { border: 0; margin: 0 auto; inset: 0 0 auto; width: 100%; max-width: none; background: var(--card); padding: 1.25rem 1rem; box-shadow: 0 18px 50px rgb(16 24 40 / 0.18); }
+  & .find { overflow: visible; border: 0; margin: 0 auto; inset: 0 0 auto; width: 100%; max-width: none; background: var(--card); padding: 1.25rem 1rem; box-shadow: 0 18px 50px rgb(16 24 40 / 0.18); }
   & .find::backdrop { background: rgb(16 24 40 / 0.35); }
-  & .find form { display: flex; gap: 0.5rem; max-width: 46rem; margin: 0 auto; }
+  & .find form { position: relative; display: flex; gap: 0.5rem; max-width: 46rem; margin: 0 auto; }
   & .find button { padding-inline: 0.9rem; }
   & .menu { inset: 1rem 0 auto; max-height: 85vh; }
   & .dock .badge { background: var(--ink); color: #fff; }
@@ -65,27 +65,27 @@
   & .hero p { max-width: 32rem; font-size: 1.0625rem; }
   & .star { position: relative; display: grid; justify-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; text-align: center; font-size: 0.9375rem; }
   & .star:hover span { text-decoration: underline; }
-  & .star .pic { max-width: 15rem; background: none; }
-  /* A product photographed on white sits on the coloured ground without its box. */
-  & :is(.hero, .promos, .faces) .pic { mix-blend-mode: multiply; background: none; }
+  & .star .pic { max-width: 15rem; }
+  /* A white plate, filled to its edge, so that photos on white, on grey and of a whole scene all look meant. */
+  & :is(.hero, .promos, .faces) .pic { background: var(--card); border-radius: var(--radius); object-fit: cover; }
   & .names ul { list-style: none; margin: 0 -1rem; padding: 0 1rem; display: flex; gap: 1rem; overflow-x: auto; scrollbar-width: none; }
   & .names a { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.4rem; width: 5rem; color: var(--ink); text-decoration: none; text-align: center; font-size: 0.8125rem; line-height: 1.2; overflow-wrap: anywhere; }
   & .names .pic { width: 4rem; height: 4rem; border-radius: 50%; padding: 0.6rem; background: var(--card); }
   & .names a:hover span { color: var(--link); }
   & :is(.faces, .promos, .makers) { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
   & .faces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  & .faces a { position: relative; display: flex; align-items: flex-end; aspect-ratio: 3 / 2; border-radius: var(--radius); overflow: hidden; padding: 0.875rem; background: var(--wash); color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+  & .faces a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; height: 100%; border-radius: var(--radius); overflow: hidden; padding: 0.875rem; background: var(--wash); color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
   & .faces li:nth-child(3n + 2) a, & .promos li:nth-child(2) a { background: var(--wash-2); }
   & .faces li:nth-child(3n) a, & .promos li:nth-child(3) a { background: var(--wash-3); }
-  & .faces .pic { position: absolute; right: 0.5rem; top: 0.5rem; width: auto; height: 68%; border-radius: 0; }
-  & .faces a > span { position: relative; }
+  & .faces .pic { width: 5rem; align-self: flex-end; }
+  & .faces a > span { margin-top: auto; }
   & .faces a > span.pic { display: none; }
   & .promos { margin-block: 2.5rem; }
   & .promos a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; height: 100%; padding: 1.5rem 1.25rem; border-radius: var(--radius); overflow: hidden; background: var(--wash); color: var(--ink); text-decoration: none; text-align: center; }
   & .promos .pic { max-width: 13rem; }
-  & .promos strong { font: 500 1.5rem/1.2 var(--heading); margin-top: auto; }
+  & .promos strong { font: 500 1.5rem/1.2 var(--heading); }
   & .promos .says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 24rem; }
-  & .promos .button { background: var(--card); color: var(--ink); margin-top: 0.5rem; }
+  & .promos .button { background: var(--card); color: var(--ink); margin-top: auto; }
   & .makers { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
   & .makers a { position: relative; display: grid; place-content: center; text-align: center; min-height: 76px; padding: 0.75rem; background: var(--card); border-radius: var(--radius); color: var(--soft); font-weight: 600; text-decoration: none; overflow: hidden; overflow-wrap: anywhere; }
   & .makers a:hover { color: var(--link); }
@@ -105,6 +105,15 @@
   & .banners .banner img { height: auto; }
   & .banners .banner > div { text-align: center; padding: 1.5rem; }
 
+  /* Footer */
+  & .foot { background: var(--ink); color: rgb(255 255 255 / 0.8); border: 0; margin-top: 2.5rem; padding-bottom: var(--bottom-bar); }
+  &:has(.foot) body { padding-bottom: 0; }
+  & .foot h2 { color: #fff; font-size: 1.125rem; }
+  & .foot a { color: inherit; }
+  & .foot li a { text-decoration: none; }
+  & .foot a:hover { color: #fff; text-decoration: underline; }
+  & .foot :focus-visible { outline-color: #fff; }
+
   /* Product */
   & .slides { border-color: transparent; }
   & .thumbs button { border-radius: 10px; }
@@ -113,7 +122,6 @@
   & .count button:first-child { border-radius: 999px 0 0 999px; }
   & .count button:last-child { border-radius: 0 999px 999px 0; }
   & .count input[type="number"] { border-radius: 0; padding-inline: 0; }
-  & .buy > button { padding-inline: 1rem; }
   & details.facts { margin: 0; border-top: 1px solid var(--line); }
   & .files + details.facts, & .ask + details.facts { margin-top: 1.5rem; }
   & details.facts > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
@@ -129,12 +137,15 @@
   }
   @media (min-width: 640px) {
     & .faces { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    & .faces .pic { width: 6.5rem; }
     & .promos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .banners { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
     & .hero { grid-template-columns: 1.2fr 1fr; padding: 2.5rem; }
   }
   @media (min-width: 900px) {
     & .section, & .promos, & .banners { margin-block: 3.5rem; }
+    /* Four products fill their row. */
+    & .rail:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     & .grid:not(.rail) { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
     & .bar .wrap { min-height: 80px; gap: 1.5rem; }
     & .bar nav { flex-wrap: wrap; height: 44px; overflow: hidden; }

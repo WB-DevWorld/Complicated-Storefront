@@ -25,6 +25,7 @@ export function BloomHeader({ w, categories }: { w: ReturnType<typeof place>; ca
         <div className="ends">
           <Account w={w} className="desk" />
           <button type="button" popoverTarget="find" aria-label={t.go}><Icon name="search" /></button>
+          <Link className="desk" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><Pending /></Link>
           <Link className="desk" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
         </div>
       </div></div>
