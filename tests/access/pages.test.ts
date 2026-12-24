@@ -117,15 +117,17 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    await open("/categories"); await page.click('[role="combobox"]'); await page.keyboard.type("buck")
+    // Some designs keep the box in the menu on a phone.
+    const box = '[role="combobox"]:visible', reach = async () => { if (!(await page.isVisible(box))) await page.click('[popovertarget="menu"]:visible') }
+    await open("/categories"); await reach(); await page.click(box); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
-    await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]')).toBe(false)
+    await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]:visible')).toBe(false)
     await page.keyboard.type("e"); await page.waitForSelector('[role="option"].product')
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await reach(); await page.fill(box, "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
