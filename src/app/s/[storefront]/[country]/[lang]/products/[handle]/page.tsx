@@ -9,12 +9,14 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { Fold } from "@/components/catalogue/fold"
+import { partsOf } from "@/components/designs"
 import { pageOf, slides } from "@/components/designs/shared"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
+import { Sending } from "@/components/catalogue/sending"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { Reviews, Stars } from "@/components/reviews"
@@ -80,7 +82,7 @@ export default async function ProductPage(props: Props) {
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
-  const look = pageOf(shop.brand.design)
+  const look = pageOf(shop.brand.design), { Maker } = partsOf(shop)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     words.description && { id: "description", title: t.description, inside: <Description source={words.description} more={look.folded ? undefined : t.readAll} /> },
@@ -130,6 +132,7 @@ export default async function ProductPage(props: Props) {
             <tbody>{kinds.map((x) => <tr key={x.id}><td>{x.title}</td><td>{money(x.calculated_price!.calculated_amount, currency, lang)}</td>
               <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={mostOf(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        {canBuy && stock && price !== undefined && <Sending w={w} region={m.region} />}
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
@@ -137,6 +140,7 @@ export default async function ProductPage(props: Props) {
       </div>
     </article>
     {look.below && parts.length > 0 && <div className="under">{facts}</div>}
+    {Maker && maker && <Suspense><Maker w={w} region={m.region} handle={maker} product={p.id} /></Suspense>}
     <Reviews w={w} product={p.id} write={`${here}/review`} />
     {near && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related to={p} scope={near} region={m.region} selling={{ w, currency, rates }} />
