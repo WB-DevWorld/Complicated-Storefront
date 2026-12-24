@@ -65,7 +65,7 @@ it("says on the product page what delivery costs at the checkout", async () => {
     // The very first visitor may be too early for the answer.
     for (let i = 0; ; i++) { const { body } = await visitor()(`${page}/products/work-gloves`); if (i > 9 || body.includes('class="panel sending"')) return plain(body) }
   })()).match(/<section class="panel sending".*?<\/section>/s)?.[0] ?? ""
-  const shown = [...ahead.matchAll(/<li><strong>(.*?)<\/strong><span class="price">(.*?)<\/span>/g)].map((m) => [m[1], m[2]])
+  const shown = [...ahead.matchAll(/<strong>(.*?)<\/strong><span class="price">(.*?)<\/span>/g)].map((m) => [m[1], m[2]])
   const go = visitor(); await add(go, "work-gloves", 1); await toPay(go, someone())
   const checkout = plain((await go(`${page}/checkout/delivery`)).body)
   const asked = [...checkout.matchAll(/<label class="radio">.*?<strong>(.*?)<\/strong>.*?<span class="price">(.*?)<\/span>/gs)].map((m) => [m[1], m[2]])

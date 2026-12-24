@@ -3,6 +3,7 @@ import { priceOf, wordsFor } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
+import { Icon } from "../icons"
 
 /** What delivery costs and when it comes, from Medusa, before anything is in the basket. Nothing when Medusa offers no choice. */
 export async function Sending({ w: { shop, country, lang, t }, region }: { w: ReturnType<typeof place>; region: Region }) {
@@ -11,8 +12,9 @@ export async function Sending({ w: { shop, country, lang, t }, region }: { w: Re
     <h2 id="sending">{t.delivery}</h2>
     <ul>{list.map((o) => {
       const amount = priceOf(o)!, words = wordsFor(o, t, lang)
-      return <li key={o.id}><strong>{words.name}</strong><span className="price">{amount === 0 ? t.free : money(amount, region.currency_code, lang)}</span>
-        {words.description && <span className="soft">{words.description}</span>}</li>
+      const line = <><strong>{words.name}</strong><span className="price">{amount === 0 ? t.free : money(amount, region.currency_code, lang)}</span></>
+      // Medusa's words are long: until what time, where, free from how much. They open one by one.
+      return <li key={o.id}>{words.description ? <details><summary>{line}<Icon name="next" /></summary><p className="soft">{words.description}</p></details> : <div>{line}</div>}</li>
     })}</ul>
     <p className="soft">{t.deliveryAhead}</p>
   </section>
