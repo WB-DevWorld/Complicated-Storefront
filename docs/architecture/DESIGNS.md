@@ -7,7 +7,7 @@ A shop's record names its design in `brand.design`. Changing it changes the whol
 | `market` | A busy shop with many departments: a bar in the shop's colour, round category pictures with counts, and products in one joined table. A shop that names no design gets this one |
 | `studio` | Soft and rounded, with large pictures |
 | `bloom` | Light and elegant, for beauty and care |
-| `volt` | Bold and technical, for electronics |
+| `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search |
 | `folio` | Bold colour and square corners, for books |
 | `clay` | Earthy and handmade, for pottery and crafts |
 
@@ -20,7 +20,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 1. `Shell` writes the name on the page: `<html data-design="studio">`.
 2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
-4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `order` (what follows when staff arranged nothing), `many` (products in a row) and `kinds` (categories shown). A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does.
+4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, `Title` (the heading of a row), and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `Newest` (the newest products, with the categories and collections staff put right behind them, which it may show in the same place), `Scene` (two banners further down, when the first leads to a category), `order` (what follows when staff arranged nothing), `many` (products in a row), `kinds` (categories shown) and `rails` (categories `Shelves` gets); and `CategoryTop`, the top of a category's page. `Slides`, `Tabs` and `Drops` (menu rows that open) are there for every design. A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does.
 
 ## Rules for a design
 
@@ -36,12 +36,18 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Part | What a design may style | How it works |
 |---|---|---|
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
-| Fuller card | `.stock`, `.act input`, `.sku` | Only for the designs named in `designs/cards.ts`: the stock under the name, how many beside the button, the product code below it |
-| Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
+| Card | `.pics` (two pictures), `.kind` (category), `.was` and `.off` (a sale in Medusa), `.act .icon` (hidden), `.stock`, `.act .many`, `.sku` | `designs/shared.ts` says for each design which of these a card has |
+| Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.perrow` | `designs/shared.ts`: beside or above the list, folded or open, how many in a row to choose from, and whether the words about the list come after it (`after`). On phones they come in from the side |
+| A few facts on a card | `.few` | `designs/shared.ts`, `facts`: the choices and the first specifications, under the card while a mouse or the keyboard is on it. The card needs `overflow: visible` |
+| Rows that slide | `.rail.slide` with `--row`, `.arrows` with `.back` and `.on` | `designs/shared.ts` names the designs. `<Arrows>` works for anything that scrolls sideways: put it right after the row |
+| Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open, folded or in panels from the side, and a row of links to them |
+| Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
+| Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
 | Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
-| Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
+| Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
+| Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |

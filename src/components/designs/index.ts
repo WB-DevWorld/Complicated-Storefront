@@ -3,14 +3,15 @@ import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
-import { BloomHeader } from "./bloom-header"
+import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
-import { ClayCategories, ClayHeader, ClayLead } from "./clay"
-import { FolioCategories, FolioLead } from "./folio"
-import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
-import { MarketCategories, MarketFooter, MarketHeader, MarketLead, MarketShelves } from "./market"
-import { StudioCategories, StudioLead } from "./studio"
-import { VoltHeader, VoltLead, VoltShelves } from "./volt"
+import { ClayCategories, ClayDock, ClayFooter, ClayHeader, ClayLead } from "./clay"
+import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioShelves } from "./folio"
+import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
+import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
+import { StudioCategories, StudioCategoryTop, StudioLead, StudioShelves } from "./studio"
+import { StudioFooter, StudioHeader } from "./studio-frame"
+import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
  * The parts of the frame and of the home page (home.tsx) a design may draw in its own way. What it leaves out is the usual part, so
@@ -19,24 +20,34 @@ import { VoltHeader, VoltLead, VoltShelves } from "./volt"
  */
 type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Lead: (p: LeadProps) => ReactNode; Shelves: (p: ShelvesProps) => ReactNode
+  /** The heading of a row of products. */
+  Title: (p: TitleProps) => ReactNode
   /** In place of the category tiles. */
   Categories?: (p: CategoriesProps) => ReactNode
+  /** In place of the row of newest products. It also gets the rows staff put right behind it. */
+  Newest?: (p: NewestProps) => ReactNode
+  /** In place of two banners further down, when the first leads to a category. */
+  Scene?: (p: SceneProps) => ReactNode
+  /** In place of the plain name on a category's page. */
+  CategoryTop?: (p: CategoryTopProps) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
   order: Section[]
   /** How many products a row on the home page asks for. */
   many: number
   /** How many categories the home page shows. */
   kinds: number
+  /** How many of the first categories Shelves gets. */
+  rails: number
 }
-const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kinds: 10 }
+const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, order, many: 6, kinds: 10, rails: 4 }
 
 const own: Record<Design, Partial<Parts>> = {
-  market: { Header: MarketHeader, Footer: MarketFooter, Lead: MarketLead, Categories: MarketCategories, Shelves: MarketShelves, many: 10, kinds: 12 },
-  studio: { Lead: StudioLead, Categories: StudioCategories },
-  bloom: { Header: BloomHeader },
-  volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
-  folio: { Lead: FolioLead, Categories: FolioCategories },
-  clay: { Header: ClayHeader, Lead: ClayLead, Categories: ClayCategories, many: 8 },
+  market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
+  studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
+  bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
+  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
+  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
+  clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, many: 8 },
 }
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })

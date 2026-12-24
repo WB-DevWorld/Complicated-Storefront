@@ -6,14 +6,15 @@ import { picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
-import { Banner, Banners, ShopLinks, ShopNotice } from "../content"
+import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
 import { SearchForm } from "../header"
 import { Menu } from "../menu"
 import type { CategoriesProps, LeadProps } from "./home"
+import { Slides } from "./slides"
 
 type Where = ReturnType<typeof place>
 /** Beside the button that opens all of them. */
-const SHELVES = 3
+const SHELVES = 3, LISTED = 6
 
 /** One line: the ways in on the left, the name in the middle, and search and the basket on the right. */
 export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }) {
@@ -35,7 +36,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
         <div className="places">{places}</div>
         {shop.signIn && <a className="wide" href={`${path}/account`}><Icon name="person" /><span>{t.account}</span></a>}
         <button type="button" popoverTarget="find"><Icon name="search" /><span>{t.go}</span></button>
-        <Link className="wide" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><Pending /></Link>
+        <Link className="wide kept" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><Pending /></Link>
         <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div>
     </div></header>
@@ -44,6 +45,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
       <button type="button" className="quiet" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
     </div></div>
     <Menu label={t.allCategories}>
+      <SearchForm w={w} />
       <ul>
         <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
         {categories.map((c) => <li key={c.id}>
@@ -57,21 +59,55 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
   </>
 }
 
+/** At the thumb on a phone. The menu holds the way home and everything else. */
+export function ClayDock({ w }: { w: Where }) {
+  const { t, path } = w
+  return <nav className="dock" aria-label={t.mainMenu}>
+    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+  </nav>
+}
+
+/** Ruled columns, whose titles are for screen readers, and a last line. */
+export function ClayFooter({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w
+  const { phone, whatsapp, email, tagline } = shop.brand
+  return <footer className="foot">
+    <div className="wrap columns">
+      <div><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
+        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+        <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
+      {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
+        {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
+      </ul></div>}
+      <FooterLinks w={w} />
+      {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
+        {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
+        {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
+        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+      </ul></div>}
+    </div>
+    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p></div></div>
+  </footer>
+}
+
 /**
- * The first banner fills the width of the page. The name above it is then for screen readers and search engines (clay.css).
+ * What staff put first fills the width of the page, several banners as slides. The name above it is then for screen readers and search engines (clay.css).
  * With no banner, the name stands beside the newest product that has a picture.
  */
 export function ClayLead({ w, banner, newest }: LeadProps) {
   const { shop, country, lang } = w, tagline = shop.brand.tagline[lang]
-  const [first, ...rest] = banner?.kind === "banners" ? banner.banners : banner ? [banner] : []
-  const star = first ? undefined : newest.find((p) => picturesOf(p, null, shop).length)
+  const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
+  const star = told.length ? undefined : newest.find((p) => picturesOf(p, null, shop).length)
   return <>
     <div className="welcome">
       <div><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
       {star && <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 30rem, 90vw" priority />}
     </div>
-    {first && <Banner w={w} banner={first} first sizes="100vw" />}
-    {rest.length > 0 && <Banners w={w} part={{ kind: "banners", banners: rest }} />}
+    {told.length > 0 && <div className="opening">{told.length > 1
+      ? <Slides label={shop.name} names={told.map((x) => x.name)}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes="100vw" />)}</Slides>
+      : <Banner w={w} banner={told[0]!.b} first sizes="100vw" />}</div>}
   </>
 }
 
