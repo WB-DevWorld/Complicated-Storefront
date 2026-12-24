@@ -41,7 +41,7 @@ When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
 - It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
-- It has no sign-in and no Paystack: both send people back to `/intl`. Mobile Money by hand works, because it needs no page elsewhere. Its orders arrive in the same Medusa staging channel as those of `/intl`.
+- It has no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the cart and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
 - Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
 
 The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.

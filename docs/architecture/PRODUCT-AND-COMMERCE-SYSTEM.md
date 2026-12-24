@@ -172,6 +172,8 @@ Said openly, because each would otherwise be found by a customer:
 - **A sofa made to order from 720 combinations.** Nobody has built a price by rule.
 - **A stock unit that changes from box to piece** after goods have moved.
 - **A maker who shrinks the pack and keeps the barcode.** No structure notices. Weighing does.
+- **One bad batch.** Nothing records which batch left with which order, so a recall would call back the whole product. Record 0044 (AA) proposes how.
+- **A restore after the database is lost.** At ERPNext with the PIM and Bridge, at DonLoft, Matlao and AccessLobby, the list of what was ended is lost with it. A backup would bring back what was removed. Our own dashboard wasn't tested.
 - **A recall of copies that outside AI agents hold.** They can be corrected in public, not taken back.
 - **A country without postcodes, or with writing from right to left,** is a small project and not a row of data.
 

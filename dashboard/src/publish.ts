@@ -2,10 +2,11 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import { isolateObjectProperty, type Payload, type PayloadRequest } from "payload"
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
-import { previewId, previewPass } from "@/lib/preview"
-import { type ShopWords, weakWords } from "@/seo/advice"
+import { countryOpen, languagesFor } from "@/lib/countries"
+import { previewCookie, previewId, previewPass } from "@/lib/preview"
 import { MOST_ARTICLES } from "@/settings/content"
 import { idOf, isOwner, refuse } from "./access"
+import { placeOf, plainWords } from "./names"
 import { complete, ownersPart, pictureBook, toRecord } from "./record"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
@@ -35,12 +36,12 @@ export async function published(payload: Payload) {
   return { storefronts: open.map((x) => x.record), drafts: drafts.map((x) => x.record) }
 }
 
-/** What is weak about each shop's words for search engines, in its latest draft. */
-export const advice = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, weakWords(x.record as ShopWords)]))
+/** Each shop's latest draft in the shop's own form, by its number. */
+export const drafts = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, x.record]))
 
 const plainly = (error: unknown) => {
   if (!(error instanceof z.ZodError)) return (error as Error).message
-  return error.issues.slice(0, 5).map((i) => `${i.path.slice(1).join(" › ")}: ${i.message}`).join(". ")
+  return error.issues.slice(0, 5).map((i) => [placeOf(i.path.slice(1)), plainWords(i.message)].filter(Boolean).join(": ")).join(". ")
 }
 /** Before a change: what is public now, for `check` to compare with. */
 export async function remember(req: PayloadRequest, shop: unknown) {
@@ -81,8 +82,41 @@ export function fromShop(request: Request) {
 type Heard = { at?: number; refused: Record<string, string> }
 export const heard = ((globalThis as { __heard?: Heard }).__heard ??= { refused: {} })
 
-const HOURS = 8
+const HOUR = 3_600_000
+/** Good for seven to eight hours. The same within the hour, so a preview beside a form isn't opened again at every save. */
+const passFor = (key: string) => previewPass(previewId(key), (Math.floor(Date.now() / HOUR) + 8) * HOUR)
 export function previewLink(key: string, tail = "") {
   const origin = process.env.PREVIEW_ORIGIN
-  return origin && process.env.SETTINGS_KEY ? `${origin}/${key}${tail}?preview=${previewPass(previewId(key), Date.now() + HOURS * 3_600_000)}` : null
+  return origin && process.env.SETTINGS_KEY ? `${origin}/${key}${tail}?preview=${passFor(key)}` : null
+}
+
+/** The draft of a shop, or of one of its pages, as a customer would see it: in one country and in the language of the form. */
+type Where = { key?: string | null; selling?: { defaultLanguage?: string | null; languages?: string[] | null; priceCountry?: string | null; checkoutCountries?: string[] | null; indexedCountries?: string[] | null; excludedCountries?: string[] | null; countryLanguages?: { country?: string | null; languages?: string[] | null }[] | null } | null }
+export function draftLink(shop: Where, locale: string | undefined, tail = "") {
+  if (!shop.key) return null
+  const { selling: s } = shop, languages = (s?.languages ?? []) as Storefront["languages"]
+  const as = { languages, defaultLanguage: (s?.defaultLanguage ?? "en") as Storefront["defaultLanguage"], excludedCountries: s?.excludedCountries ?? [], countryLanguages: Object.fromEntries((s?.countryLanguages ?? []).map((c) => [c.country, c.languages])) } as unknown as Storefront
+  const open = [s?.priceCountry, ...(s?.checkoutCountries ?? []), ...(s?.indexedCountries ?? []), "gh", "us", "fr"].filter((c): c is string => typeof c === "string" && countryOpen(as, c))
+  const country = open.find((c) => languagesFor(as, c).some((l) => l === locale)) ?? open[0]
+  if (!country) return previewLink(shop.key)
+  const spoken = languagesFor(as, country)
+  return previewLink(shop.key, `/${country}/${spoken.find((l) => l === locale) ?? spoken[0]}${tail}`)
+}
+export async function textLink(req: PayloadRequest, kind: "pages" | "articles", doc: { id?: unknown; shop?: unknown; name?: unknown }, locale: string | undefined) {
+  const shop = idOf(doc.shop)
+  if (!doc.id || !shop || typeof doc.name !== "string" || !doc.name) return null
+  // The person may see this text, so they may see its shop.
+  const found = await req.payload.findByID({ collection: "shops", id: shop, depth: 0, draft: true, overrideAccess: true, disableErrors: true, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) })
+  return found ? draftLink(found as Where, locale, `/${kind}/${doc.name}`) : null
+}
+
+/** The names of the shop's categories, collections and brands. They are Medusa's, so the shop's server knows them, not this one. */
+const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString }>>>)
+export async function listsOf(key: string) {
+  const origin = process.env.PREVIEW_ORIGIN
+  if (!origin || !process.env.SETTINGS_KEY) return null
+  try {
+    const answer = await fetch(`${origin}/${key}/lists`, { headers: { cookie: `${previewCookie(previewId(key))}=${passFor(key)}` }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000) })
+    return answer.ok ? listsSchema.parse(await answer.json()) : null
+  } catch { return null }
 }

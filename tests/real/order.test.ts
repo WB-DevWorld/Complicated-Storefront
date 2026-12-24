@@ -73,17 +73,19 @@ it("shows the price that Medusa charges, also between two steps and after the la
   }
 })
 
-it("says on the product page what delivery costs at the checkout", async () => {
+it("says on the product page and in the basket what delivery costs at the checkout", async () => {
   const plain = (html: string) => html.replaceAll("<!-- -->", "")
   const ahead = (await (async () => {
     // The very first visitor may be too early for the answer.
     for (let i = 0; ; i++) { const { body } = await visitor()(`${page}/products/work-gloves`); if (i > 9 || body.includes('class="panel sending"')) return plain(body) }
   })()).match(/<section class="panel sending".*?<\/section>/s)?.[0] ?? ""
-  const shown = [...ahead.matchAll(/<strong>(.*?)<\/strong><span class="price">(.*?)<\/span>/g)].map((m) => [m[1], m[2]])
-  const go = visitor(); await add(go, "work-gloves", 1); await toPay(go, someone())
+  const choices = (html: string) => [...html.matchAll(/<strong>(.*?)<\/strong><span class="price">(.*?)<\/span>/g)].map((m) => [m[1], m[2]])
+  const go = visitor(); await add(go, "work-gloves", 1)
+  const basket = plain((await go(`${page}/basket`)).body).match(/<section class="sending".*?<\/section>/s)?.[0] ?? ""
+  await toPay(go, someone())
   const checkout = plain((await go(`${page}/checkout/delivery`)).body)
   const asked = [...checkout.matchAll(/<label class="radio">.*?<strong>(.*?)<\/strong>.*?<span class="price">(.*?)<\/span>/gs)].map((m) => [m[1], m[2]])
-  expect(asked.length).toBeGreaterThan(1); expect(shown).toEqual(asked)
+  expect(asked.length).toBeGreaterThan(1); expect(choices(ahead)).toEqual(asked); expect(choices(basket)).toEqual(asked)
 })
 
 it("shows packs with their pieces, the price of one, and the stock Medusa counts for them", async () => {

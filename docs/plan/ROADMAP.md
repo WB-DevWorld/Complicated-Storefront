@@ -10,7 +10,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 
 - A measured load ([how](PASS-MARKS.md)), real phones, a screen reader.
 - A test-mode payment through the real Paystack.
-- A real sign-in for staff, and for a customer on production. A customer's passed on AccessLobby staging on 24 December 2026, also in the hosted staging shop. A signed-in order there is not tested yet.
+- A real sign-in for staff, and for a customer on production. A customer's passed on AccessLobby staging on 24 December 2026, also in the hosted staging shop and with an order there.
 - An order that reaches ERPNext with the right company, tax and total.
 
 ## 2. Open Ghana
@@ -18,7 +18,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CETECH-SHOP.md), and:
 
 - Messages about an order (placed, paid, sent, cancelled). No system sends any for this shop today.
-- The public phone and email of the shop, a delivery page, a returns page and a privacy page.
+- The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The returns page is in, with 14 days (the owner's choice, 24 December 2026). Still open there: what happens when the shop sends faulty or wrong goods, and a lawyer's look. The product page, the basket and the payment page link to them once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
 - Somebody who is called when it breaks.
 
 ## 3. Being built now

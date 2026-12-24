@@ -22,15 +22,21 @@ export default buildConfig({
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },
   editor: lexicalEditor(),
   db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL }, push: false, migrationDir: resolve(here, "migrations"), prodMigrations: migrations }),
+  i18n: { translations: { en: {
+    general: { duplicate: "Make a copy", successfullyDuplicated: "This is the copy. Give it its own name.", noLabel: "None", newLabel: "New {{label}}", resetPreferences: "Forget my settings", resetPreferencesDescription: "Puts back your own settings of this dashboard, such as an open or closed menu. Nothing in a shop changes.", locale: "Language", locales: "Languages", untitled: "No name yet", payloadSettings: "Your settings", adminTheme: "Light or dark", dashboard: "Home", createNew: "New", createNewLabel: "New {{label}}", creatingNewLabel: "New {{label}}", lastModified: "Last changed", updatedAt: "Last changed", createdAt: "Made", created: "Made", noResults: "Nothing here yet, or nothing fits your search.", noResultsFound: "Nothing here yet", noResultsDescription: "When there is something, or something that fits your search, it shows here.", perPage: "On a page: {{limit}}", notFound: "Not found", nothingFound: "Not found", sorryNotFound: "This page doesn't exist, or it belongs to a shop you don't work in.", columns: "What to show", filters: "Filter", backToDashboard: "Back to Home" },
+    version: { draftHasPublishedVersion: "Changes not public yet", changed: "Changes not public yet", versions: "History", version: "Version", saveDraft: "Save draft", publishChanges: "Publish", currentDraft: "Newest draft", currentlyPublished: "Public now", currentPublishedVersion: "Public now", previouslyPublished: "Was public", previouslyDraft: "Was a draft", versionID: "Number", revertToPublished: "Undo changes" },
+    fields: { chooseFromExisting: "Choose one you have" },
+  } } },
   graphQL: { disable: true },
   telemetry: false,
   onInit: (payload) => importFile(payload),
   typescript: { outputFile: resolve(here, "payload-types.ts") },
   admin: {
     user: "staff",
+    dateFormat: "d MMM yyyy, HH:mm",
     avatar: "default", // Payload's own choice asks gravatar.com about every person
     importMap: { baseDir: here, importMapFile: resolve(here, "app/(payload)/admin/importMap.js") },
-    meta: { titleSuffix: " | Shops", robots: "noindex, nofollow" },
-    components: { views: { totals: { path: "/totals", exact: true, Component: "/components/totals#TotalsPage", meta: { title: "From visits to orders" } } }, beforeDashboard: ["/components/home#Home"], beforeLogin: ["/components/login#SignIn"], logout: { Button: "/components/sign-out#SignOut" }, actions: ["/components/renew#Renew"], graphics: { Logo: "/components/login#Logo", Icon: "/components/login#Icon" } },
+    meta: { titleSuffix: " | Storefronts", robots: "noindex, nofollow" },
+    components: { providers: ["/components/names#Names"], views: { dashboard: { Component: "/components/home#Home" }, totals: { path: "/totals", exact: true, Component: "/components/totals#TotalsPage", meta: { title: "From visits to orders" } } }, beforeNavLinks: ["/components/menu#MenuTop"], beforeLogin: ["/components/login#SignIn"], logout: { Button: "/components/sign-out#SignOut" }, actions: ["/components/renew#Renew"], graphics: { Logo: "/components/login#Logo", Icon: "/components/login#Icon" } },
   },
 })
