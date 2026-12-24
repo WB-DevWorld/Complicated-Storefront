@@ -9,7 +9,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
 | [Building the app](#building-the-app) | Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
@@ -48,6 +48,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Whenever two things for sale share a stock count, test a basket that holds both.
 
 ## Tests that tell the truth
+
+### A saved key in the test environment took away another key
+
+1. **Context.** The sign-in test ran in a cloud container against the real staging Medusa. Medusa's shop key was saved in the container's network settings, which put it on every request to that address, so the test never saw it.
+2. **Challenge.** Medusa accepted the shop's signed note, then answered 401 to every request with the customer's token. The shop told the customer that another account had their email address, which was not true.
+3. **Root cause.** The network took the `Authorization` header off requests to that address, and the token travels in it. That the saved key causes this is **INFERRED**: an address with no saved key got the header. The wrong message came from `src/auth/customer.ts`, which reads every refusal as a taken email.
+4. **Action.** We compared an oversized `Authorization` header with an oversized ordinary one, on both addresses. The one that never causes an error never arrives. The order test moves to the hosted staging shop, whose server talks to Medusa directly.
+5. **Outcome.** The real sign-in passed on 24 December 2026, 15 of 15 checks, with a stand-in for Medusa. A signed-in order on the real staging Medusa is not tested yet.
+6. **What we learned.** The road between two systems can change a request. We first suspected Medusa, and it was right all along.
+7. **Do.** When a good token gets a 401, first prove that it arrives. Let an error message name a cause only when the answer names it.
 
 ### The pretend Medusa was kinder than the real one
 

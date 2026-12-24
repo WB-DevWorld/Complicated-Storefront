@@ -60,7 +60,7 @@ Add this to the shop's record, with the values from its registration:
 
 ## Testing a real sign-in
 
-`tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks.
+`tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks. Orders on the real staging Medusa can't be tested from a cloud container that has a saved network key for Medusa's address, because the customer's token doesn't arrive ([the lesson](../../LESSONS_LEARNED.md#a-saved-key-in-the-test-environment-took-away-another-key)). Use `"hosted": true` instead.
 
 After sign-in is switched on in a hosted shop, run it again with `"hosted": true` in its settings. Then it only opens a browser and visits that shop, so the real server, Cloudflare and the shop's own Medusa are tested too.
 
