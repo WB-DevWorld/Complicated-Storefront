@@ -50,7 +50,11 @@ export async function startDashboard() {
     return { go, call, jar, upload }
   }
   const stop = async () => { await halt(); lobby.server.close(); sql(`drop database ${database}`) }
-  return { lobby, owner, signIn, stop }
+  /** What the database itself says, a line for each row. */
+  const ask = (query: string) => execFileSync("psql", [url.href, "-Atc", query], { encoding: "utf8" }).trim().split("\n")
+  /** The daily cleaning runs with the first batch after a start. */
+  const nextDay = async () => { await halt(); await start() }
+  return { lobby, owner, signIn, stop, sql: ask, nextDay }
 }
 export const published = async (headers: Record<string, string> = {}) => {
   const answer = await fetch(`${ORIGIN}/published`, { headers: { authorization: `Bearer ${KEY}`, ...headers } })

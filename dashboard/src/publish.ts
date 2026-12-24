@@ -57,7 +57,7 @@ export async function check(req: PayloadRequest, shop: unknown) {
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
   if (req.user && !isOwner(req.user) && (!before || ownersPart(before) !== ownersPart(mine)))
-    refuse(before ? "This draft also changes addresses, countries, payments, reviews or connections. Only the platform owner can publish it." : "The platform owner publishes a shop the first time.")
+    refuse(before ? "This draft also changes addresses, countries, payments, reviews, counting or connections. Only the platform owner can publish it." : "The platform owner publishes a shop the first time.")
   if (found.book.lost.size) refuse("Not published. A picture in it belongs to another shop, or is gone. Choose it again.", 400)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
   const others: Storefront[] = all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.record]) } catch { return [] } })

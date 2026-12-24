@@ -25,6 +25,11 @@ export function sorted(raw: unknown): Shown {
   }))
 }
 export const ratingOf = (shop: Storefront, product: string): Rating | null => (shop.reviews && kept.shown.get(originalId(shop.id))?.get(product)) || null
+/** All reviews of the shop together. */
+export function ratedShop(shop: Storefront): { average: number; count: number } | null {
+  const all = shop.reviews ? [...(kept.shown.get(originalId(shop.id))?.values() ?? [])].flatMap((x) => x.list) : []
+  return all.length ? { count: all.length, average: Math.round((all.reduce((n, r) => n + r.stars, 0) / all.length) * 10) / 10 } : null
+}
 
 const settings = () => ({ url: process.env.SETTINGS_URL, key: process.env.SETTINGS_KEY })
 /** Whether customers can write one here. A draft on the preview address only shows them. */

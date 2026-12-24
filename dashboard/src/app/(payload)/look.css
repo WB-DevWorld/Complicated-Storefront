@@ -150,3 +150,8 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .live-preview-toggler::after { content: "Preview"; font-size: 13px; white-space: nowrap; }
 .live-preview-toggler--active::after { content: "Hide preview"; }
 @media (max-width: 1024px) { .live-preview-toggler { display: none; } }
+
+/* ---- The settings of the chosen design ---- */
+.theme-settings { margin: 0 0 20px; padding: 0 20px 20px; border: 1px solid var(--theme-elevation-150); border-radius: 8px; }
+.theme-settings legend { padding: 0 6px; font-weight: 600; }
+.theme-settings h4 { margin: 20px 0 0; }

@@ -32,9 +32,19 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 | `CETECH_MEDUSA_KEY` | Medusa staging's publishable key "CETECH Next.js API" |
 | `CETECH_CUSTOMER_KEY` | The private half of the shop's customer key, made on this server ([how](../architecture/SIGN-IN.md#switching-it-on-for-a-shop)). Medusa has the public half |
 | `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket and ends every private order link |
+| `VISITS_URL` | Umami's https address, no slash at the end ([visitor statistics](../architecture/VISITORS.md)). Not a secret |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
 When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
+
+**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+
+- `/intl` stays first in the file: the release workflow reads the address of the first record.
+- It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
+- It has no sign-in and no Paystack: both send people back to `/intl`. Mobile Money by hand works, because it needs no page elsewhere. Its orders arrive in the same Medusa staging channel as those of `/intl`.
+- Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
+
+The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.
 
 ### Production
 

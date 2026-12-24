@@ -5,7 +5,7 @@
  */
 import { spawn } from "node:child_process"
 import { createHash } from "node:crypto"
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import http from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -49,6 +49,11 @@ const trades: Record<string, Trade> = {
     ["Cup, speckled", 65, 2, box(180, 220, 200, 230, 36, "#e9dcc6") + line("M380 270q100 0 80 80q-10 60-80 56", 24, "#e9dcc6") + [[220, 280], [270, 340], [330, 270], [300, 400], [240, 390], [350, 360]].map(([x, y]) => round(x!, y!, 6, "#8f4b2e")).join("")], ["Dinner plate", 120, 3, round(300, 300, 200, "#cdb79a") + round(300, 300, 140, "#bda685")],
     ["Rice bowl", 90, 0, shape("M150 270h300q-10 150-150 160q-140-10-150-160z", "#5f7161") + `<ellipse cx="300" cy="270" rx="150" ry="28" fill="#43524a"/>` + box(250, 428, 100, 24, 8, "#43524a")], ["Bottle vase", 210, 1, shape("M275 90h50v150q100 50 90 160q-6 100-115 104q-109-4-115-104q-10-110 90-160z", "#c98a5e")],
     ["Espresso cup", 48, 2, box(210, 260, 160, 160, 34, "#8f4b2e") + line("M370 300q70 0 56 56q-8 40-56 38", 18, "#8f4b2e") + `<ellipse cx="290" cy="450" rx="150" ry="22" fill="#b9704b"/>`], ["Small plate", 70, 3, round(300, 300, 170, "#8d9c8c") + round(300, 300, 112, "#7c8c7c") + line("M240 300q60-60 120 0", 8, "#eef0ea")] ] },
+  atlas: { name: "Harbour & Sons", line: "Equipment for workshops everywhere", title: "Built for daily work", text: "Machines and parts, with every fact beside them.", primary: "#0b3b8c", accent: "#e8a317", header: "#0b3b8c", fonts: "plex-sans", back: ["#f1f4f9", "#f7f3ea"], groups: ["Machines", "Pumps", "Safety", "Parts"], things: [
+    ["Sewing machine", 1850, 0, box(110, 420, 380, 60, 14, "#0b3b8c") + box(380, 170, 80, 260, 20, "#0b3b8c") + box(140, 170, 300, 80, 24, "#0b3b8c") + box(150, 240, 50, 110, 8, "#7f8ea6") + line("M175 350v66", 8, "#59636b") + round(465, 260, 40, "#e8a317")], ["Water pump", 1240, 1, box(150, 250, 240, 170, 60, "#0b3b8c") + round(400, 335, 90, "#e8a317") + round(400, 335, 40, "#a87208") + box(375, 150, 50, 100, 8, "#59636b") + box(130, 430, 330, 28, 8, "#333c42")],
+    ["Safety helmet", 90, 2, shape("M130 370a170 190 0 0 1 340 0z", "#e8a317") + box(100, 365, 400, 36, 18, "#c98a0c") + box(276, 176, 48, 190, 18, "#f3bf4f")], ["Ball bearing", 45, 3, round(300, 300, 190, "#8d9bb0") + round(300, 300, 150, "#dfe5ee") + [0, 1, 2, 3, 4, 5, 6, 7].map((k) => round(300 + 122 * Math.cos(k * Math.PI / 4), 300 + 122 * Math.sin(k * Math.PI / 4), 28, "#59667c")).join("") + round(300, 300, 88, "#8d9bb0") + round(300, 300, 56, "#f1f4f9")],
+    ["Power drill", 560, 0, box(130, 180, 270, 110, 36, "#0b3b8c") + box(400, 215, 50, 40, 6, "#59636b") + line("M450 235h80", 12, "#8d9bb0") + shape("M180 280h100l20 170H200z", "#e8a317") + box(180, 440, 150, 60, 12, "#333c42")], ["Garden pump", 620, 1, box(200, 180, 200, 250, 40, "#2d6e8f") + box(240, 110, 120, 80, 14, "#333c42") + line("M400 330h90v80", 34, "#59636b") + box(170, 430, 260, 34, 10, "#333c42")],
+    ["Work gloves", 38, 2, shape("M200 480V300l-60-60q-10-40 30-36l60 50V130q26-30 50 0q26-30 50 0q26-26 50 6q30-16 40 20v324z", "#e8a317") + box(196, 430, 226, 60, 10, "#0b3b8c")], ["Drive belt", 52, 3, `<rect x="110" y="190" width="380" height="220" rx="110" fill="none" stroke="#333c42" stroke-width="40"/>` + `<rect x="110" y="190" width="380" height="220" rx="110" fill="none" stroke="#8d9bb0" stroke-width="6" stroke-dasharray="14 12"/>`] ] },
 }
 
 const wanted = process.argv.slice(2), names = Object.keys(trades).filter((n) => !wanted.length || wanted.includes(n))
@@ -70,8 +75,8 @@ for (const [n, id] of names.entries()) {
   }
   back.state.more = goods
   back.state.categories = t.groups.map((name, i) => ({ id: `cat_${id}_${i}`, name, handle: name.toLowerCase().replace(/ /g, "-"), description: "", parent_category_id: null, rank: i, metadata: null }))
-  // Two designs show the middle of a wide picture, the others its right side.
-  const wide = async (thing: number, colour: string) => own(await draw(t.things[thing]![3], colour, 1600, 800, `translate(${["market", "volt"].includes(id) ? 455 : 900} 60) scale(1.15)`), 1600, 800)
+  // Two designs show the middle of a wide picture and one its left side, the others its right side.
+  const wide = async (thing: number, colour: string) => own(await draw(t.things[thing]![3], colour, 1600, 800, `translate(${{ market: 455, volt: 455, atlas: 180 }[id] ?? 900} 60) scale(1.15)`), 1600, 800)
   const banner = async (thing: number, colour: string, title: string, text: string) => ({ title: { en: title }, text: { en: text }, picture: { src: await wide(thing, colour), alt: { en: title } }, button: { label: { en: "See them" }, to: "/products" } })
   env[`${id.toUpperCase()}_MEDUSA_URL`] = `http://127.0.0.1:${FIRST + n}`; backs.push(back)
   shops.push({ id, name: t.name, publicOrigin: `http://${id}.localhost:${PORT}`, publicPath: "", hosts: [`${id}.localhost:${PORT}`], medusa: { urlEnv: `${id.toUpperCase()}_MEDUSA_URL`, publishableKeyEnv: "ANY_KEY" }, defaultLanguage: "en", languages: ["en"], checkoutCountries: ["gh"],
@@ -79,6 +84,8 @@ for (const [n, id] of names.entries()) {
     content: { home: [{ kind: "banners", banners: [await banner(0, t.back[0]!, t.title, t.text), await banner(3, t.back[1]!, t.groups[3]!, t.line)] }, { kind: "categories" }, { kind: "newest" }, { kind: "shelves" }] } })
 }
 const file = join(mkdtempSync(join(tmpdir(), "designs-")), "shops.json"); writeFileSync(file, JSON.stringify(shops))
+// The standalone build leaves its styles and scripts beside it.
+cpSync(join(root, ".next/static"), join(root, ".next/standalone/.next/static"), { recursive: true })
 const app = spawn("node", [".next/standalone/server.js"], { cwd: root, stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, ...env, NODE_ENV: "production", PORT: String(PORT), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file, ANY_KEY: "pk", SESSION_SECRET: "test-only" } })
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 try {

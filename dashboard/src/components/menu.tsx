@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect } from "react"
 
-/** The way back to the first page. On a computer the menu stays open, unless the person closed it. */
+/** The pages that are no list of things. On a computer the menu stays open, unless the person closed it. */
 export function MenuTop() {
   const at = usePathname(), { setNavOpen } = useNav(), { getPreference } = usePreferences()
   useEffect(() => {
@@ -17,5 +17,5 @@ export function MenuTop() {
     }, 0)
     return () => { stop = true; clearTimeout(timer) }
   }, [getPreference, setNavOpen])
-  return <Link className={`nav__link menu-home${at === "/admin" ? " active" : ""}`} aria-current={at === "/admin" ? "page" : undefined} href="/admin">Home</Link>
+  return <>{Object.entries({ "/admin": "Home", "/admin/totals": "From visits to orders" }).map(([to, name]) => <Link key={to} className={`nav__link menu-home${at === to ? " active" : ""}`} aria-current={at === to ? "page" : undefined} href={to}>{name}</Link>)}</>
 }

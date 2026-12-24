@@ -70,6 +70,7 @@ export async function Home({ payload, user }: ServerProps) {
               <Link className="desk-act" href={`/admin/collections/shops/${s.id}#look`}>Change the look</Link>
               <Link className="desk-act" href={`/admin/collections/shops/${s.id}#words:content__home`}>Arrange the home page</Link>
               {link && <a className="desk-act" href={link} target="_blank" rel="noopener">See the latest draft</a>}
+              <Link className="desk-act" href={`/admin/totals?shop=${s.key}`}>From visits to orders</Link>
             </p>
             {notYet && <p className="desk-shop__note">{notYet} not public yet.{!mayPublish(user, s.id) && " Somebody who may publish has to look at them."}</p>}
             {open_.length > 0 && <details className="desk-steps" open={shops.docs.length < 4}>

@@ -4,7 +4,7 @@ import { type ShopWords, type Weak, weakWords } from "@/seo/advice"
 type Doc = Record<string, any>
 export type Step = { say: string; done: boolean; tab?: Tab; field?: string; to?: string; locale?: string }
 /** The parts of a shop's form, by the word in a link such as /admin/collections/shops/3#words. */
-export const TABS = { look: "Look and contact", words: "Words and links", search: "Search engines", address: "Address", selling: "Countries and payment", connections: "Connections" } as const
+export const TABS = { look: "Look and contact", words: "Words and links", trust: "Trust and service", search: "Search engines", address: "Address", selling: "Countries and payment", connections: "Connections" } as const
 export type Tab = keyof typeof TABS
 export const stepLink = (shop: number | string, s: Pick<Step, "tab" | "field" | "to" | "locale">) =>
   s.to ?? `/admin/collections/shops/${shop}${s.locale ? `?locale=${s.locale}` : ""}${s.tab ? `#${s.tab}${s.field ? `:${s.field}` : ""}` : ""}`

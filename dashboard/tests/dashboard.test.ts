@@ -1,5 +1,5 @@
 // The built dashboard, end to end: who may do what, what reaches the shop, and one brand kept apart from another.
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
@@ -102,6 +102,15 @@ describe("roles", () => {
     const done = await publish(publisher, north, { look: { tagline: "Now public" } })
     expect(done.status).toBe(200); expect(done.body.doc.changedBy.name).toBe("Esi Publisher")
     expect((await live()).north.brand.tagline).toEqual({ en: "Now public" })
+  })
+  it("lets a publisher set a design's own settings, kept for each design apart and just as typed", async () => {
+    const themeSettings = { clay: { line: "", perRow: 3 }, volt: { bar: "#0F6B6B" } }
+    expect((await publish(publisher, north, { look: { themeSettings } })).status).toBe(200)
+    const { north: record } = await live()
+    expect(record.themeSettings).toEqual(themeSettings)
+    expect(parseStorefronts([record])[0]!.themeSettings).toEqual(themeSettings)
+    expect((await publish(publisher, north, { look: { themeSettings: null } })).status).toBe(200)
+    expect((await live()).north).not.toHaveProperty("themeSettings")
   })
   it("keeps addresses, countries, payments and connections for the owner", async () => {
     const before = (await live()).north
@@ -350,6 +359,70 @@ describe("reviews", () => {
   })
 })
 
+describe("totals of visits and orders", () => {
+  const day = new Date().toISOString().slice(0, 10), old = new Date(Date.now() - 100 * 86_400_000).toISOString().slice(0, 10)
+  const send = async (body: object, key = KEY) => (await fetch(`${ORIGIN}/totals`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })).status
+  const row = (more: object = {}) => ({ shop: "north", day, country: "gh", steps: { visit: 3, basket: 2, order: 1 }, sources: { search: 3 }, emptyFor: { "purple ladder": 2, "kofi mensah": 1 }, ...more })
+  const batch = (...totals: object[]) => ({ batch: randomUUID(), totals })
+  const page = async (who: Caller, query = "") => (await (await who.go(`/admin/totals?${query}`)).text()).replaceAll("<!-- -->", "").replace(/<script.*?<\/script>/gs, "")
+  const line = (html: string, name: string) => new RegExp(`<th scope="row">${name}</th><td>([^<]*)`).exec(html)?.[1]
+
+  it("adds a batch once, however often it comes, and two at the same time without losing one", async () => {
+    const one = batch(row()), others = Array.from({ length: 8 }, () => batch(row({ sources: {}, emptyFor: {} }), row({ country: null, steps: { visit: 1 }, sources: { direct: 1 }, emptyFor: {} })))
+    expect(await Promise.all([one, one, one, ...others].map((b) => send(b)))).toEqual(Array(11).fill(204))
+    const html = await page(owner, "shop=north&days=7")
+    expect(line(html, "Order made")).toBe("9"); expect(line(html, "Began a basket")).toBe("18"); expect(line(html, "Typed, saved, or not said")).toBe("8")
+    expect(html).toMatch(/Visits<\/dt><dd>35</); expect(html).toContain("50%")
+    expect(await page(owner, "shop=north&days=7&country=gh")).toMatch(/Visits<\/dt><dd>27</)
+  })
+  it("takes them only from the shop's server, and nothing that has no place", async () => {
+    expect(await send(batch(row()), "wrong")).toBe(401)
+    for (const wrong of [{ email: "ama@example.test" }, { emptyFor: { "ama@example.test": 1 } }, { steps: { visit: -1 } }, { day: "today" }]) expect(await send(batch(row(wrong)))).toBe(400)
+    expect(await send(batch(row({ shop: "nowhere" })))).toBe(204)
+    for (const who of [owner, publisher]) for (const slug of ["total-rows", "total-batches"]) expect((await who.call("GET", `/${slug}`)).status).toBe(403)
+  })
+  it("shows words only once they were searched three times, and deletes them after 90 days", async () => {
+    expect(await page(owner, "shop=north")).not.toContain("purple ladder")
+    await send(batch(row({ steps: {}, sources: {}, emptyFor: { "purple ladder": 1, constructor: 3 } })))
+    const html = await page(owner, "shop=north")
+    expect(line(html, "purple ladder")).toBe("3"); expect(line(html, "constructor")).toBe("3"); expect(html).not.toContain("kofi mensah")
+    await send(batch(row({ day: old }))); await board.nextDay(); await send(batch(row({ steps: { visit: 1 }, sources: {}, emptyFor: {} })))
+    expect(board.sql(`select distinct day, kind from total_rows where day = '${old}' order by kind`)).toEqual([`${old}|source`, `${old}|step`])
+  })
+  it("shows each person their own shops only, and nobody else anything", async () => {
+    expect(await page(editor, "shop=north")).toContain("Where baskets stop")
+    const other = await page(editor, "shop=south"); expect(other).not.toContain("South Garden"); expect(other).toContain("Where baskets stop")
+    expect(await page(stranger, "shop=north")).not.toContain("Where baskets stop")
+    expect(await (await fetch(`${ORIGIN}/admin/totals?shop=north`, { redirect: "manual" })).text()).not.toContain("Where baskets stop")
+  })
+  it("adds up the pieces sold for shops that show them, over the days staff chose", async () => {
+    const sold = async (key = KEY) => { const a = await fetch(`${ORIGIN}/sold`, { headers: { authorization: `Bearer ${key}` } }); return a.ok ? (await a.json()).shops : a.status }
+    const bare = { steps: {}, sources: {}, emptyFor: {} }, before = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10)
+    expect(await send(batch(row({ ...bare, sold: { prod_1: 4, prod_2: 1 } }), row({ ...bare, country: "ng", sold: { prod_1: 3 } }), row({ ...bare, day: before, sold: { prod_1: 50 } })))).toBe(204)
+    expect(await sold("wrong")).toBe(401); expect(await sold()).toEqual({})
+    // Staff of the brand may do this themselves.
+    expect((await publish(publisher, north, { signals: { sold: { on: true, least: 5, days: "30" } } })).status).toBe(200)
+    expect(await sold()).toEqual({ north: { prod_1: 7 } }); expect((await live()).north.signals).toEqual({ sold: { least: 5, days: 30 } })
+    await publish(publisher, north, { signals: { sold: { on: true, least: 5, days: "90" } } }); expect(await sold()).toEqual({ north: { prod_1: 57 } })
+    expect(await page(owner, "shop=north")).not.toContain("prod_1")
+  })
+  it("publishes delivery the same day, the store and customers as staff wrote them, and says what is wrong", async () => {
+    const place = (to: string) => ({ on: true, address: "1 Test Street", hours: [{ days: ["sat", "mon"], from: "07:00", to }] })
+    expect((await publish(publisher, north, { signals: { place: place("06:00") } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { sameDay: { on: true, areas: "Accra" } } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { place: place("17:30"), customers: { on: true, count: 1200 }, viewing: { on: true, least: 4 }, sameDay: { on: true, areas: "Accra", before: "12:00", days: ["mon"] }, business: false } })).status).toBe(200)
+    expect((await live()).north.signals).toMatchObject({ customers: 1200, viewing: { least: 4 }, business: false, sameDay: { areas: { en: "Accra" }, before: "12:00", days: ["mon"] }, place: { address: "1 Test Street", hours: [{ from: "07:00", to: "17:30" }] } })
+    expect((await publish(publisher, north, { signals: { google: { on: true, url: "https://maps.example.com/x", rating: 4.6 } } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { area: "Greater Accra", marks: ["visa", "mtn"], google: { on: true, url: "https://maps.example.com/x", rating: 4.6, count: 320 } }, look: { words: "cart" } })).status).toBe(200)
+    expect((await live()).north).toMatchObject({ signals: { area: { en: "Greater Accra" }, marks: ["visa", "mtn"], google: { rating: 4.6, count: 320 } }, brand: { words: "cart" } })
+    await publish(publisher, north, { signals: { customers: { on: false } } }); expect((await live()).north.signals.customers).toBeUndefined()
+  })
+  it("is switched on by the platform owner alone", async () => {
+    await publish(publisher, north, { selling: { measure: true } }); expect((await live()).north.measure).toBeUndefined()
+    expect((await publish(owner, north, { selling: { measure: true } })).status).toBe(200); expect((await live()).north.measure).toBe(true)
+  })
+})
+
 describe("articles", () => {
   let mine: number, theirs: number, photo: any
   const add = (who: Caller, shop: number, title: string, more: object = {}, how = "?draft=true") => who.call("POST", `/articles${how}`, { shop, title, body: text("Some words"), date: "2026-01-02T08:00:00.000Z", ...more })
@@ -435,12 +508,13 @@ describe("copies", () => {
   it("start a new shop with the look of another, and nothing that is the other brand's own", async () => {
     expect((await publisher.call("POST", `/shops/${north}/duplicate`, { _status: "draft" })).status).toBe(403)
     await draft(owner, north, { look: { phone: "+233 20 000 0000", tagline: "Tools", primary: "#123456" }, content: { menu: [{ label: "All", to: "/products" }], notice: "Closed" } })
+    await draft(owner, north, { signals: { place: { on: true, address: "1 Test Street", hours: [] } } })
     const made = await owner.call("POST", `/shops/${north}/duplicate`, { _status: "draft" })
     expect(made.status).toBe(200)
     const id = made.body.doc.id, copy = (await owner.call("GET", `/shops/${id}?draft=true&depth=0&locale=all`)).body, first = (await owner.call("GET", `/shops/${north}?draft=true&depth=0`)).body
     expect(copy).toMatchObject({ key: "north-2", _status: "draft", look: { primary: "#123456", design: first.look.design } }); expect(copy.name).toContain("(copy)")
     expect(copy.content.menu[0].to).toBe("/products")
-    for (const own of [copy.look.phone, copy.look.tagline?.en, copy.look.logo, copy.content.notice?.en, copy.address?.publicOrigin, copy.connection?.urlEnv, copy.connection?.publishableKeyEnv, copy.connection?.signIn?.clientId]) expect(own ?? null).toBeNull()
+    for (const own of [copy.look.phone, copy.signals?.place?.address, copy.signals?.google?.url, copy.look.tagline?.en, copy.look.logo, copy.content.notice?.en, copy.address?.publicOrigin, copy.connection?.urlEnv, copy.connection?.publishableKeyEnv, copy.connection?.signIn?.clientId]) expect(own ?? null).toBeNull()
     for (const own of [copy.address?.hosts, copy.selling?.checkoutCountries, copy.selling?.indexedCountries, copy.selling?.payments, copy.search?.lists]) expect(own ?? []).toEqual([])
     // Its short name can be chosen until customers have seen it. North's can't.
     expect((await draft(owner, id, { key: "west" })).body.doc.key).toBe("west")
