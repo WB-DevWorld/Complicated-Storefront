@@ -59,6 +59,8 @@ const homeParts: Block[] = ([
 const part = (label: string, fields: Field[], open = false): Field => ({ type: "collapsible", label, admin: { initCollapsed: !open }, fields })
 /** Nobody else can change these, so nobody else sees them in the form. */
 const forOwner = { condition: (_: unknown, __: unknown, { user }: { user: unknown }) => isOwner(user) }
+/** For a form with rows. See the component. */
+export const unstick: Field = { name: "unstick", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/unstick#Unstick" } } }
 /** The sizes to look at a draft in, beside its form. */
 export const sizes = [{ label: "Phone", name: "phone", width: 390, height: 780 }, { label: "Tablet", name: "tablet", width: 820, height: 1100 }, { label: "Computer", name: "computer", width: 1440, height: 900 }]
 const owners = (group: { disableDuplicate?: true; name: string; label: false; fields: Field[] }): GroupField => ({ ...group, type: "group", access: { create: ownerField, update: ownerEdits } })
@@ -97,6 +99,7 @@ export const Shops: CollectionConfig = {
     ] },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { hidden: true } },
     { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
+    unstick,
     { name: "jump", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/jump#Jump" } } },
     { type: "tabs", tabs: [
       { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [

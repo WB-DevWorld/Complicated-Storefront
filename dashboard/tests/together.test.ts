@@ -198,6 +198,29 @@ it("shows the draft beside its form, new at every save, and offers the shop's ow
   expect(errors).toEqual([])
 }, 90_000)
 
+it("fills a part that was added while an answer was on its way", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "North Tools" }).first().click()
+  await page.getByRole("button", { name: "Words and links" }).click()
+  await page.locator("form[data-form-ready=true]").first().waitFor()
+  // Holds the answer to the first part until the second one has just been added.
+  let caught = () => {}, letGo = () => {}, first = true
+  const held = new Promise<void>((done) => { caught = done }), added = new Promise<void>((done) => { letGo = done })
+  await page.route("**/admin/**", async (route) => {
+    if (!first || route.request().method() !== "POST" || !route.request().postData()?.includes('"blockType":"newest"')) return route.fallback()
+    first = false
+    const answer = await route.fetch(); caught(); await added; await route.fulfill({ response: answer })
+  })
+  const add = async (part: string) => { await page.getByRole("button", { name: "Add Part" }).click(); await page.getByRole("button", { name: part }).click() }
+  await add("New products"); await held
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "Short promises" }).click().then(letGo)
+  await page.getByRole("button", { name: "Add Promise" }).click()
+  await page.locator("#field-content__home__1__promises__0__title").waitFor()
+  await page.unroute("**/admin/**")
+  expect(errors).toEqual([])
+}, 60_000)
+
 it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {
   await page.goto(`${ORIGIN}/admin`)
   await page.getByRole("link", { name: "South Garden" }).first().click()

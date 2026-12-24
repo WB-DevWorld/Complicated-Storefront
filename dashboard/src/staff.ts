@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload"
 import { isOwner, ownerField, ownerOnly } from "./access"
 import { strategy } from "./auth"
+import { unstick } from "./shops"
 
 export const Staff: CollectionConfig = {
   slug: "staff",
@@ -13,6 +14,7 @@ export const Staff: CollectionConfig = {
     create: ownerOnly, update: ownerOnly, delete: ({ req, id }) => isOwner(req.user) && id !== req.user?.id, unlock: ownerOnly,
   },
   fields: [
+    unstick,
     { name: "name", type: "text", required: true },
     { name: "email", type: "email", admin: { description: "Only a note for you. It gives no access." } },
     { name: "person", label: "AccessLobby number", type: "text", required: true, unique: true, index: true, access: { update: ownerField },
