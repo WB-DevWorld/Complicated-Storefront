@@ -194,6 +194,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | Event | Written when |
 |---|---|
 | `complete_failed` | A basket could not be turned into an order now |
+| `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
