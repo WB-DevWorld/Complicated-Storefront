@@ -279,3 +279,27 @@ it("shows staff the visits and baskets the shop counted", async () => {
   await page.setViewportSize({ width: 1280, height: 900 })
   expect(errors).toEqual([])
 }, 90_000)
+
+it("takes a theme's own setting from its form to the customer's page", async () => {
+  back.state.facts = { cetech_specifications: Array.from({ length: 14 }, (_, n) => ({ name: `Detail ${n + 1}`, value: `Value ${n + 1}` })) }
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Look and contact" }).click()
+  await page.getByRole("radio", { name: /^Atlas/ }).check()
+  const publish = async () => { await page.getByRole("button", { name: "Publish", exact: true }).click(); await page.getByText(/successfully/i).first().waitFor() }
+  /** How many specifications stand before "See all" on the customer's page, once the shop has what was published. */
+  const shown = async (wanted: number) => {
+    let n = 0
+    for (let i = 0; i < 150 && n !== wanted; i++) {
+      await new Promise((r) => setTimeout(r, 200))
+      const { body } = await customer("/gh/en/products/paint")
+      n = /<section class="atlas-card facts"[^>]*>.*?<\/table>/s.exec(body)?.[0].match(/<tr>/g)?.length ?? 0
+    }
+    return n
+  }
+  await publish(); expect(await shown(8)).toBe(8)
+  await page.getByLabel(/^Specifications shown/).fill("5")
+  await look("18-theme-settings")
+  await publish(); expect(await shown(5)).toBe(5)
+  expect(errors).toEqual([])
+}, 90_000)

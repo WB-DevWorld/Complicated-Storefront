@@ -48,6 +48,9 @@ it.each(themes)("keeps the theme %s to itself, with its facts from the foundatio
     expect(far, f).toEqual([])
   }
 })
+it("gives the home page its search-engine data once, from the route", () => {
+  expect(files("src").filter((f) => /<ShopData\b/.test(read(f)))).toEqual(["src/app/s/[storefront]/[country]/[lang]/page.tsx"])
+})
 it("says how much lower a price for more pieces is, and nothing when it isn't", () => {
   expect([85, 83.73, 82.88, 82.45, 90].map((now) => lower(85, now, "en"))).toEqual([undefined, "1.5%", "2.5%", "3%", undefined])
 })
