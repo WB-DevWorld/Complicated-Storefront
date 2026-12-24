@@ -50,7 +50,7 @@ async function tabTo(selector: string) {
 }
 const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }
 
-describe.each(Object.entries(SCREENS))("on a %s", (_, viewport) => {
+describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   beforeEach(async () => {
     shop.back.state.paid = false
     context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
@@ -118,6 +118,15 @@ describe.each(Object.entries(SCREENS))("on a %s", (_, viewport) => {
     expect(found).toEqual([])
     // Enter alone still opens the search page.
     await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+  })
+
+  it("brings the buttons along on a long page, and remembers what was looked at", async () => {
+    await open("/products/bucket"); await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith("_seen"))); await open("/products/paint"); await page.waitForSelector(".recent a")
+    expect(await page.locator(".recent a").evaluateAll((l) => l.map((a) => a.getAttribute("href")))).toEqual(["/shop/gh/en/products/bucket"])
+    await page.evaluate(() => { document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px"; scrollTo(0, 2000) })
+    if (screen === "desktop") await page.waitForSelector(".follow button"); else expect(await page.isVisible(".buy .go")).toBe(true)
+    expect(await faults("far down the product page")).toEqual([])
+    if (screen === "desktop") { await Promise.all([page.waitForURL("**/checkout"), page.click('.follow button[name="now"]')]) }
   })
 
   it("shows mistakes in a form in a way everybody can find", async () => {

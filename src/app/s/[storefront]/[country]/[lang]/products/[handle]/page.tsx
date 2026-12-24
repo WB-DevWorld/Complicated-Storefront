@@ -9,6 +9,8 @@ import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { Gallery } from "@/components/catalogue/gallery"
 import { mostOf, sellable } from "@/components/catalogue/offer"
+import { Recent } from "@/components/catalogue/recent"
+import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
 import { brandOf, listing } from "@/lib/catalogue"
@@ -88,10 +90,11 @@ export default async function ProductPage(props: Props) {
         {choices(p, v).map((g, i) => <div className="option" key={i}>
           <h2>{isPackChoice(g.title) ? t.packSize : g.title ?? t.choices}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
+            <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.title) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
         <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
+          bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
           words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
         {canBuy && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>
@@ -113,6 +116,7 @@ export default async function ProductPage(props: Props) {
     {way.length > 0 && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related to={p} category={way.at(-1)!.id} region={m.region} selling={{ w, currency, rates }} />
     </Suspense>}
+    <Recent key={p.id} shop={shop.id} path={path} now={p.id} title={t.recent} />
   </>
 }
 

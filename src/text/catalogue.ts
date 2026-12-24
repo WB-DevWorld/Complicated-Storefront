@@ -99,6 +99,8 @@ const en = {
   wholePage: "See everything about it",
   loading: "Loading…",
   allResults: "See all results",
+  recent: "You looked at",
+  colours: "colours",
   suggestions: "Suggestions",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
@@ -202,6 +204,8 @@ const fr: Record<keyof typeof en, string> = {
   wholePage: "Voir tous les détails",
   loading: "Chargement…",
   allResults: "Voir tous les résultats",
+  recent: "Vus récemment",
+  colours: "couleurs",
   suggestions: "Suggestions",
 }
 export default { en, fr }

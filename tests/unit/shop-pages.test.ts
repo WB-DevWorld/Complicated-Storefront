@@ -5,6 +5,7 @@ import { choices, pick, type Choosable } from "@/components/catalogue/choices"
 import { readDescription } from "@/components/catalogue/description"
 import { attachments, piecesIn, specifications } from "@/components/catalogue/facts"
 import { inUse, pageNumbers, readQuery, writeQuery } from "@/components/catalogue/query"
+import { isColour, plainColour } from "@/components/catalogue/swatch"
 import { trail, tree } from "@/components/catalogue/tree"
 import { asWords, contrast, wordsOn } from "@/components/look"
 import type { Product } from "@/lib/medusa"
@@ -90,4 +91,9 @@ describe("what a list offers", () => {
   it("offers abroad only what may be sent", () => {
     expect(ids("us", null, [kind("a")])).toEqual([]); expect(ids("us", { cetech_handling: { sent_abroad: "yes" } }, [kind("a")])).toEqual(["a"])
   })
+})
+
+it("gives a dot to plain colours only, never to a maker's own shade", () => {
+  expect(plainColour(" White ")).toBe("#ffffff"); expect(plainColour("Bleu")).toBeDefined(); expect(plainColour("Sand Dune")).toBeUndefined(); expect(plainColour("Off White")).toBeUndefined()
+  expect([isColour("Color"), isColour("Emulsion Paint Colour"), isColour("Couleur"), isColour("Size"), isColour(null)]).toEqual([true, true, true, false, false])
 })

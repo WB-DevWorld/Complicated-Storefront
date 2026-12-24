@@ -2,10 +2,10 @@
 import { useRouter } from "next/navigation"
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
 import { Picture } from "@/media/picture"
-import type { Shown } from "@/media/pictures"
+import type { Brief } from "./catalogue/brief"
 import { Icon } from "./icons"
 
-type Found = { count: number; categories: { name: string; href: string }[]; products: { name: string; href: string; price: string; picture?: Shown }[] }
+type Found = { count: number; categories: { name: string; href: string }[]; products: Brief[] }
 type Words = Record<"search" | "searchHint" | "go" | "categories" | "allResults" | "suggestions", string>
 const PAUSE = 180, SHORTEST = 2
 

@@ -10,9 +10,11 @@ import { productWords } from "@/seo/words"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
 import { offered } from "./offer"
+import { isColour, plainColour, Swatch } from "./swatch"
 
 export type Selling = { w: ReturnType<typeof place>; currency: string; rates: Rates | null }
 
+const DOTS = 5
 function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; canPay: boolean }) {
   const { country, lang, t, path } = w
   const priced = p.variants.filter((v) => v.calculated_price).sort((a, b) => a.calculated_price!.calculated_amount - b.calculated_price!.calculated_amount)
@@ -22,10 +24,14 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
   const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
   const brand = brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
+  // Only the colours somebody can have now.
+  const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])
+  const dots = colours.filter(plainColour).slice(0, DOTS)
   return <li className="card"><Link href={here} prefetch={false}>
     <Picture picture={picturesOf(p, null, w.shop)[0]} alt="" sizes="(min-width: 640px) 15rem, 50vw" priority={first} />
     {brand && <span className="soft maker">{brand}</span>}
     <h3>{title}</h3>
+    {dots.length > 1 && <span className="dots soft">{dots.map((c) => <Swatch key={c} value={c} />)}{colours.length > dots.length && <span aria-hidden>+{colours.length - dots.length}</span>}<span className="unseen">{colours.length} {t.colours}</span></span>}
     <div className="cost">
       {amount === undefined ? <span className="soft">{t.noPrice}</span> : <>
         {priced.at(-1)!.calculated_price!.calculated_amount > amount && <span className="soft">{t.from} </span>}
