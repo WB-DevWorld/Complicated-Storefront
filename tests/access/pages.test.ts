@@ -242,6 +242,17 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 })
 
+it.each([320, 360, 390])("keeps the shop's name clear of a long country name on a phone %i px wide", async (width) => {
+  context = await browser.newContext({ viewport: { width, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
+  await open(`${site}/shop/cf/fr`)
+  const over = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll("header.top :is(a, button)")].filter((e) => !e.closest("[popover], form") && e.checkVisibility()).map((e) => ({ name: e.textContent!.trim(), box: e.getBoundingClientRect() })).filter((e) => e.box.width > 1)
+    return seen.flatMap((a, i) => seen.slice(i + 1).filter((b) => Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1).map((b) => `${a.name} / ${b.name}`))
+  })
+  expect(over).toEqual([])
+  await context.close()
+})
+
 it("keeps the bloom design's search open for somebody who opened it before the scripts came", async () => {
   context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   let come = () => {}; const wait = new Promise<void>((r) => { come = r })
