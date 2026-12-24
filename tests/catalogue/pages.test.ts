@@ -170,7 +170,7 @@ it("searches, sorts and sells in the bloom design as everywhere", async () => {
   expect((await bloom()).body).toMatch(/id="find"[^>]*popover.*?<form role="search" action="\/gh\/en\/search"/s)
   expect(titles((await bloom("/categories/paint?sort=price-asc")).body).slice(0, 2)).toEqual(["Tin 1", "Tin 2"])
   const { body } = await bloom("/products/tin-3")
-  expect(body).toMatch(/<details class="facts"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
+  expect(body).toMatch(/<details class="facts" id="specs"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" id="description" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
 })
 it("leads the studio design with a product and shows each category by one of its own", async () => {
   const south = async (path: string) => (await visitor()(path, undefined, { port: 3100, host: "south.localhost:3100" })).body
