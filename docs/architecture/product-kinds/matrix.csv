@@ -1,0 +1,906 @@
+kind,kind_name,fact,pim_codes,label,level,when,customer_chooses,filter,may_differ_by_version,value,unit,example,schema_org,google_feed
+fastener,"Screws, bolts, nails, anchors",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+fastener,"Screws, bolts, nails, anchors",material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+fastener,"Screws, bolts, nails, anchors",size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+fastener,"Screws, bolts, nails, anchors",finish,finish coating,Finish or coating,must,,yes,yes,yes,choice,,Zinc plated,,product_detail
+fastener,"Screws, bolts, nails, anchors",soldby,sold_by,Sold by,must,,,,yes,choice,,The metre,,unit_pricing_measure
+fastener,"Screws, bolts, nails, anchors",pieces,pieces_in_pack,How many pieces,if,sold in a pack,yes,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+fastener,"Screws, bolts, nails, anchors",thread,thread_or_gauge,Thread and pitch,if,"bolts, nuts and machine screws",,,yes,text,,"M8, 1.25 mm",,product_detail
+fastener,"Screws, bolts, nails, anchors",drive,tool_shank,Drive,if,turned with a bit,,,yes,choice,,PZ2,,product_detail
+fastener,"Screws, bolts, nails, anchors",grade,material_grade strength_class,Grade or class,if,carries a load,,,yes,choice,,8.8,,product_detail
+fastener,"Screws, bolts, nails, anchors",rating,rated_current load_limit,Current or load rating,if,anchors and load-bearing parts,,,yes,measure,"A, kg",32 A,,product_detail
+fastener,"Screws, bolts, nails, anchors",head,,Head,should,,,yes,yes,choice,,Hexagon,,product_detail
+fastener,"Screws, bolts, nails, anchors",basemat,works_on,Works on,should,,,,,several,,"Wood, masonry",,product_detail
+fastener,"Screws, bolts, nails, anchors",standard,standards_mark,Standard it meets,should,,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+fastener,"Screws, bolts, nails, anchors",diameter,diameter,Diameter,should,,,,yes,measure,"mm, inch",8 mm,,product_detail
+fastener,"Screws, bolts, nails, anchors",length,length,Length,should,,,,yes,measure,"mm, cm, m",50 mm,depth,product_length
+fastener,"Screws, bolts, nails, anchors",inout,where_used,Indoor or outdoor,should,,,,,choice,,Outdoor,,product_detail
+hand_tool,Hand tools,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+hand_tool,Hand tools,size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+hand_tool,Hand tools,material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+hand_tool,Hand tools,box,in_the_box not_in_the_box,What is in the box,if,a set,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+hand_tool,Hand tools,standard,standards_mark,Standard it meets,if,insulated or safety-rated tools,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+hand_tool,Hand tools,pieces,pieces_in_pack,How many pieces,if,a set,yes,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+hand_tool,Hand tools,hazard,hazards safety_words,Hazard signs and words,if,sharp blades,,,,text,,As on the label,,product_detail
+hand_tool,Hand tools,length,length,Length,should,,,,yes,measure,"mm, cm, m",50 mm,depth,product_length
+hand_tool,Hand tools,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+hand_tool,Hand tools,grade,material_grade strength_class,Grade or class,should,,,,yes,choice,,8.8,,product_detail
+hand_tool,Hand tools,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+hand_tool,Hand tools,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+hand_tool,Hand tools,phaseuse,work_grade,Home or heavy use,should,,,,,choice,,Heavy use,,product_detail
+power_tool,Power tools,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+power_tool,Power tools,model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+power_tool,Power tools,power,power,Power,must,,yes,yes,yes,measure,"W, kW, HP","1,500 W",,product_detail
+power_tool,Power tools,voltage,mains_voltage mains_frequency,Voltage and frequency,must,,,yes,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+power_tool,Power tools,plug,plug_type,Plug,must,,,,yes,choice,,"Type G, three pins",,product_detail
+power_tool,Power tools,speed,no_load_speed,Speed,must,,,,yes,text,"rpm, bpm","0-3,000 rpm",,product_detail
+power_tool,Power tools,box,in_the_box not_in_the_box,What is in the box,must,,yes,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+power_tool,Power tools,warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+power_tool,Power tools,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,works without a cable,yes,yes,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+power_tool,Power tools,batteryin,battery_included,Batteries and charger included,if,works without a cable,,,yes,yes or no,,Yes,,product_detail
+power_tool,Power tools,torque,torque impact_energy,Torque or force,if,"drills, drivers, wrenches",,,yes,measure,"Nm, bar",60 Nm,,product_detail
+power_tool,Power tools,size,model_size size_label,Size,if,"disc, chuck or blade",,yes,yes,choice,,M8 x 50 mm,size,size
+power_tool,Power tools,pressure,pressure pipe_class,Pressure,if,washers and sprayers,,,yes,measure,bar,10 bar,,product_detail
+power_tool,Power tools,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+power_tool,Power tools,noise,noise_level,Noise,should,,,,,measure,dB(A),68 dB(A),,product_detail
+power_tool,Power tools,phaseuse,work_grade,Home or heavy use,should,,,yes,,choice,,Heavy use,,product_detail
+power_tool,Power tools,servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+power_tool,Power tools,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+power_tool,Power tools,protection,protection_class,"What it protects against, and class",should,,,,,text,,EN or ISO number on the label,,product_detail
+machine,Machines and engines,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+machine,Machines and engines,model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+machine,Machines and engines,output,rated_output peak_output current_range,Output,must,,yes,yes,yes,text,"kVA, A, bar, l/min",5.5 kVA,,product_detail
+machine,Machines and engines,voltage,mains_voltage mains_frequency,Voltage and frequency,must,,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+machine,Machines and engines,weight,net_weight_each,Weight of the product itself,must,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+machine,Machines and engines,boxdims,,Size and weight packed,must,,,,yes,measure,"cm, kg","One box, 28 kg",,shipping_weight
+machine,Machines and engines,warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+machine,Machines and engines,box,in_the_box not_in_the_box,What is in the box,must,,yes,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+machine,Machines and engines,phase,,Single or three phase,if,electric,yes,yes,yes,choice,,Single phase,,product_detail
+machine,Machines and engines,fuel,fuel_type,Fuel,if,has an engine,,yes,yes,choice,,Petrol,,product_detail
+machine,Machines and engines,engine,engine_size,Engine,if,has an engine,yes,,yes,text,"cc, HP","7 HP, 210 cc",,product_detail
+machine,Machines and engines,runtime,runtime_hours,Running time,if,generators,,,yes,measure,"h, min",8 h at half load,,product_detail
+machine,Machines and engines,capacity,capacity_litres,Capacity,if,"tanks, drums and bowls",,yes,yes,measure,"l, kg",70 l,,product_detail
+machine,Machines and engines,pressure,pressure pipe_class,Pressure,if,compressors and pumps,,,yes,measure,bar,10 bar,,product_detail
+machine,Machines and engines,stitch,,Stitches and threads,if,sewing machines,,,yes,text,per min,"5,000 a minute, 4 threads",,product_detail
+machine,Machines and engines,plug,plug_type,Plug,if,ends in a plug,,,yes,choice,,"Type G, three pins",,product_detail
+machine,Machines and engines,install,,"Needs installing, and by whom",if,must be fixed or wired,,,,text,,Needs a technician. Kit not included,,product_detail
+machine,Machines and engines,noise,noise_level,Noise,should,,,,,measure,dB(A),68 dB(A),,product_detail
+machine,Machines and engines,servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+machine,Machines and engines,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+machine,Machines and engines,phaseuse,work_grade,Home or heavy use,should,,,yes,,choice,,Heavy use,,product_detail
+machine,Machines and engines,dims,length width height assembled_size,Size: length x width x height,should,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+machine,Machines and engines,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+accessory_tool,"Blades, bits, discs and abrasives",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+accessory_tool,"Blades, bits, discs and abrasives",size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+accessory_tool,"Blades, bits, discs and abrasives",basemat,works_on,Works on,must,,,yes,,several,,"Wood, masonry",,product_detail
+accessory_tool,"Blades, bits, discs and abrasives",fits,fits works_with cordless_platform,Fits or works with,must,,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+accessory_tool,"Blades, bits, discs and abrasives",speed,no_load_speed,Speed,if,turns in a machine (the highest speed is a safety fact),,,yes,text,"rpm, bpm","0-3,000 rpm",,product_detail
+accessory_tool,"Blades, bits, discs and abrasives",pieces,pieces_in_pack,How many pieces,if,sold in a pack,yes,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+accessory_tool,"Blades, bits, discs and abrasives",diameter,diameter,Diameter,if,round,,,yes,measure,"mm, inch",8 mm,,product_detail
+accessory_tool,"Blades, bits, discs and abrasives",grade,material_grade strength_class,Grade or class,if,grit or number of teeth,yes,yes,yes,choice,,8.8,,product_detail
+accessory_tool,"Blades, bits, discs and abrasives",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+accessory_tool,"Blades, bits, discs and abrasives",thickness,thickness gauge_thickness,Thickness or gauge,should,,,,yes,measure,mm,0.5 mm,,product_detail
+accessory_tool,"Blades, bits, discs and abrasives",standard,standards_mark,Standard it meets,should,,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+accessory_tool,"Blades, bits, discs and abrasives",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+building_sheet,"Boards, sheets, tiles, timber and metal bars",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+building_sheet,"Boards, sheets, tiles, timber and metal bars",material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+building_sheet,"Boards, sheets, tiles, timber and metal bars",dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+building_sheet,"Boards, sheets, tiles, timber and metal bars",thickness,thickness gauge_thickness,Thickness or gauge,must,,yes,yes,yes,measure,mm,0.5 mm,,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",soldby,sold_by,Sold by,must,,,,yes,choice,,The metre,,unit_pricing_measure
+building_sheet,"Boards, sheets, tiles, timber and metal bars",coverage,coverage,Coverage,if,covers an area,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",grade,material_grade strength_class,Grade or class,if,carries a load or takes wear,,yes,yes,choice,,8.8,,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",standard,standards_mark,Standard it meets,if,structural,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+building_sheet,"Boards, sheets, tiles, timber and metal bars",length,length,Length,if,cut to length,,,yes,measure,"mm, cm, m",50 mm,depth,product_length
+building_sheet,"Boards, sheets, tiles, timber and metal bars",boxdims,,Size and weight packed,if,longer than a car,,,yes,measure,"cm, kg","One box, 28 kg",,shipping_weight
+building_sheet,"Boards, sheets, tiles, timber and metal bars",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+building_sheet,"Boards, sheets, tiles, timber and metal bars",colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+building_sheet,"Boards, sheets, tiles, timber and metal bars",finish,finish coating,Finish or coating,should,,yes,,yes,choice,,Zinc plated,,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+building_sheet,"Boards, sheets, tiles, timber and metal bars",inout,where_used,Indoor or outdoor,should,,,,,choice,,Outdoor,,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",surface,works_on,For which surfaces,should,,,,,several,,"Wood, plaster",,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+building_sheet,"Boards, sheets, tiles, timber and metal bars",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+building_mix,"Cement, plaster, grout and fillers",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+building_mix,"Cement, plaster, grout and fillers",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+building_mix,"Cement, plaster, grout and fillers",use,used_for,What it is for,must,,,yes,,text,,Cutting and grinding metal,,product_highlight
+building_mix,"Cement, plaster, grout and fillers",coverage,coverage,Coverage,must,,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+building_mix,"Cement, plaster, grout and fillers",mix,thin_with,Mixing,must,,,,,text,,1 part to 4 parts sand,,product_detail
+building_mix,"Cement, plaster, grout and fillers",standard,standards_mark,Standard it meets,if,structural,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+building_mix,"Cement, plaster, grout and fillers",drying,touch_dry recoat_after full_cure setting_time,Drying time and time to the next coat,if,a coat or a fill,,,,text,"h, min","1 h, next coat after 4 h",,product_detail
+building_mix,"Cement, plaster, grout and fillers",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,hardens in the bag,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+building_mix,"Cement, plaster, grout and fillers",hazard,hazards safety_words,Hazard signs and words,if,burns skin or eyes,,,,text,,As on the label,,product_detail
+building_mix,"Cement, plaster, grout and fillers",colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+building_mix,"Cement, plaster, grout and fillers",surface,works_on,For which surfaces,should,,,,,several,,"Wood, plaster",,product_detail
+building_mix,"Cement, plaster, grout and fillers",inout,where_used,Indoor or outdoor,should,,,,,choice,,Outdoor,,product_detail
+building_mix,"Cement, plaster, grout and fillers",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+building_mix,"Cement, plaster, grout and fillers",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+paint,"Paint, stain and varnish",type,,Type,must,,,,,choice,,Angle grinder,category,product_type
+paint,"Paint, stain and varnish",base,paint_base,Base,must,,,yes,,choice,,Water,,product_detail
+paint,"Paint, stain and varnish",colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+paint,"Paint, stain and varnish",finish,finish coating,Finish or coating,must,,yes,yes,yes,choice,,Zinc plated,,product_detail
+paint,"Paint, stain and varnish",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+paint,"Paint, stain and varnish",coverage,coverage,Coverage,must,,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+paint,"Paint, stain and varnish",drying,touch_dry recoat_after full_cure setting_time,Drying time and time to the next coat,must,,,,,text,"h, min","1 h, next coat after 4 h",,product_detail
+paint,"Paint, stain and varnish",surface,works_on,For which surfaces,if,not for every wall,,yes,,several,,"Wood, plaster",,product_detail
+paint,"Paint, stain and varnish",mix,thin_with,Mixing,if,must be thinned,,,,text,,1 part to 4 parts sand,,product_detail
+paint,"Paint, stain and varnish",hazard,hazards safety_words,Hazard signs and words,if,solvent or spray can,,,,text,,As on the label,,product_detail
+paint,"Paint, stain and varnish",inout,where_used,Indoor or outdoor,if,weather matters,,yes,,choice,,Outdoor,,product_detail
+paint,"Paint, stain and varnish",standard,standards_mark,Standard it meets,if,lead-free or other claim is made,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+paint,"Paint, stain and varnish",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+paint,"Paint, stain and varnish",basemat,works_on,Works on,should,,,,,several,,"Wood, masonry",,product_detail
+paint,"Paint, stain and varnish",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+adhesive,"Glue, sealant, tape and solder",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+adhesive,"Glue, sealant, tape and solder",basemat,works_on,Works on,must,,,yes,,several,,"Wood, masonry",,product_detail
+adhesive,"Glue, sealant, tape and solder",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+adhesive,"Glue, sealant, tape and solder",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
+adhesive,"Glue, sealant, tape and solder",drying,touch_dry recoat_after full_cure setting_time,Drying time and time to the next coat,if,sets with time,,,,text,"h, min","1 h, next coat after 4 h",,product_detail
+adhesive,"Glue, sealant, tape and solder",temp,,Temperature it stands,if,heat or cold matters,,,,text,°C,up to 95 °C,,product_detail
+adhesive,"Glue, sealant, tape and solder",width,width,Width,if,tape,,,yes,measure,"mm, cm, m",900 mm,width,product_width
+adhesive,"Glue, sealant, tape and solder",length,length,Length,if,tape,,,yes,measure,"mm, cm, m",50 mm,depth,product_length
+adhesive,"Glue, sealant, tape and solder",hazard,hazards safety_words,Hazard signs and words,if,"solvent, isocyanate or spray",,,,text,,As on the label,,product_detail
+adhesive,"Glue, sealant, tape and solder",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,goes off,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+adhesive,"Glue, sealant, tape and solder",colour,colour,Colour,should,,yes,yes,yes,choice,,Navy blue,color,color
+adhesive,"Glue, sealant, tape and solder",inout,where_used,Indoor or outdoor,should,,,,,choice,,Outdoor,,product_detail
+adhesive,"Glue, sealant, tape and solder",coverage,coverage,Coverage,should,,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+adhesive,"Glue, sealant, tape and solder",mix,thin_with,Mixing,should,,,,,text,,1 part to 4 parts sand,,product_detail
+chemical,"Cleaners, solvents and other chemicals",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+chemical,"Cleaners, solvents and other chemicals",use,used_for,What it is for,must,,,yes,,text,,Cutting and grinding metal,,product_highlight
+chemical,"Cleaners, solvents and other chemicals",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+chemical,"Cleaners, solvents and other chemicals",hazard,hazards safety_words,Hazard signs and words,must,,,,,text,,As on the label,,product_detail
+chemical,"Cleaners, solvents and other chemicals",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
+chemical,"Cleaners, solvents and other chemicals",active,active_ingredient,Active ingredient and strength,if,its strength matters,,,,text,%,"Named on the label, with %",,product_detail
+chemical,"Cleaners, solvents and other chemicals",surface,works_on,For which surfaces,if,may harm some,,,,several,,"Wood, plaster",,product_detail
+chemical,"Cleaners, solvents and other chemicals",regno,regulator_number,Registration number of the authority,if,the authority registers it,,,,text,,As printed on the label,,product_detail
+chemical,"Cleaners, solvents and other chemicals",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,loses strength,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+chemical,"Cleaners, solvents and other chemicals",scent,scent flavour,Scent,should,,yes,,yes,choice,,Rose,,product_detail
+chemical,"Cleaners, solvents and other chemicals",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+chemical,"Cleaners, solvents and other chemicals",coverage,coverage,Coverage,should,,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+pesticide,"Pest, weed and farm chemicals",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+pesticide,"Pest, weed and farm chemicals",target,target,Works against,must,,,yes,,several,,Mosquitoes,,product_detail
+pesticide,"Pest, weed and farm chemicals",active,active_ingredient,Active ingredient and strength,must,,,,,text,%,"Named on the label, with %",,product_detail
+pesticide,"Pest, weed and farm chemicals",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+pesticide,"Pest, weed and farm chemicals",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
+pesticide,"Pest, weed and farm chemicals",hazard,hazards safety_words,Hazard signs and words,must,,,,,text,,As on the label,,product_detail
+pesticide,"Pest, weed and farm chemicals",regno,regulator_number,Registration number of the authority,must,,,,,text,,As printed on the label,,product_detail
+pesticide,"Pest, weed and farm chemicals",who_not,safety_words,Who should not use it,if,"food crops, children or pets nearby",,,,long text,,As on the leaflet,,none
+pesticide,"Pest, weed and farm chemicals",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,dated,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+pesticide,"Pest, weed and farm chemicals",coverage,coverage,Coverage,if,spread over land,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+pesticide,"Pest, weed and farm chemicals",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+pesticide,"Pest, weed and farm chemicals",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+pesticide,"Pest, weed and farm chemicals",inout,where_used,Indoor or outdoor,should,,,,,choice,,Outdoor,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+plumbing,"Pipes, fittings, taps and pumps",material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+plumbing,"Pipes, fittings, taps and pumps",connection,connection inlet_outlet pipe_size,Connection,must,,yes,yes,yes,text,"inch, mm","1/2 inch BSP, male",,product_detail
+plumbing,"Pipes, fittings, taps and pumps",size,model_size size_label,Size,if,pipes and fittings,yes,yes,yes,choice,,M8 x 50 mm,size,size
+plumbing,"Pipes, fittings, taps and pumps",pressure,pressure pipe_class,Pressure,if,under pressure,,,yes,measure,bar,10 bar,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",temp,,Temperature it stands,if,hot water,,,,text,°C,up to 95 °C,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",flow,flow_rate,Flow,if,pumps and taps,,,yes,measure,"l/min, m³/h",60 l/min,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",lift,head_height,How high it pumps,if,pumps,,,yes,measure,m,40 m,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",voltage,mains_voltage mains_frequency,Voltage and frequency,if,electric,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+plumbing,"Pipes, fittings, taps and pumps",capacity,capacity_litres,Capacity,if,tanks,,,yes,measure,"l, kg",70 l,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",dims,length width height assembled_size,Size: length x width x height,if,"basins, toilets and tanks",,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+plumbing,"Pipes, fittings, taps and pumps",standard,standards_mark,Standard it meets,if,drinking water,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+plumbing,"Pipes, fittings, taps and pumps",box,in_the_box not_in_the_box,What is in the box,if,fixing parts matter,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+plumbing,"Pipes, fittings, taps and pumps",finish,finish coating,Finish or coating,should,,yes,yes,yes,choice,,Zinc plated,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+plumbing,"Pipes, fittings, taps and pumps",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+plumbing,"Pipes, fittings, taps and pumps",soldby,sold_by,Sold by,should,,,,yes,choice,,The metre,,unit_pricing_measure
+electrical,"Cables, sockets, switches and breakers",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+electrical,"Cables, sockets, switches and breakers",rating,rated_current load_limit,Current or load rating,must,,yes,yes,yes,measure,"A, kg",32 A,,product_detail
+electrical,"Cables, sockets, switches and breakers",voltage,mains_voltage mains_frequency,Voltage and frequency,must,,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+electrical,"Cables, sockets, switches and breakers",standard,standards_mark,Standard it meets,must,,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+electrical,"Cables, sockets, switches and breakers",cable,wire_cores wire_section,Cores and thickness,if,cables,,yes,yes,text,mm²,"3 cores, 2.5 mm²",,product_detail
+electrical,"Cables, sockets, switches and breakers",plug,plug_type,Plug,if,"sockets, plugs and extension leads",,,yes,choice,,"Type G, three pins",,product_detail
+electrical,"Cables, sockets, switches and breakers",length,length,Length,if,cables and leads,yes,,yes,measure,"mm, cm, m",50 mm,depth,product_length
+electrical,"Cables, sockets, switches and breakers",ip,ip_rating,Protection against dust and water,if,used outdoors or in wet rooms,,yes,,choice,,IP65,,product_detail
+electrical,"Cables, sockets, switches and breakers",phase,,Single or three phase,if,breakers and meters,,,yes,choice,,Single phase,,product_detail
+electrical,"Cables, sockets, switches and breakers",soldby,sold_by,Sold by,if,cable by the metre,,,yes,choice,,The metre,,unit_pricing_measure
+electrical,"Cables, sockets, switches and breakers",size,model_size size_label,Size,if,comes in more than one,yes,,yes,choice,,M8 x 50 mm,size,size
+electrical,"Cables, sockets, switches and breakers",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+electrical,"Cables, sockets, switches and breakers",colour,colour,Colour,should,,yes,yes,yes,choice,,Navy blue,color,color
+electrical,"Cables, sockets, switches and breakers",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+electrical,"Cables, sockets, switches and breakers",fits,fits works_with cordless_platform,Fits or works with,should,,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+electrical,"Cables, sockets, switches and breakers",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+power_supply,"Solar, inverters, batteries and power supplies",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+power_supply,"Solar, inverters, batteries and power supplies",model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+power_supply,"Solar, inverters, batteries and power supplies",output,rated_output peak_output current_range,Output,must,,yes,yes,yes,text,"kVA, A, bar, l/min",5.5 kVA,,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",voltage,mains_voltage mains_frequency,Voltage and frequency,must,,yes,yes,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+power_supply,"Solar, inverters, batteries and power supplies",box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",wattpeak,solar_watts,Peak power,if,panels,,yes,yes,measure,W,450 W,,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",storagewh,battery_energy,Energy stored,if,batteries and power stations,yes,yes,yes,measure,"Wh, kWh","1,024 Wh",,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,holds or needs one,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",backup,,"What it can run, and for how long",if,backup power,,,,text,,"Fridge and lights, 6 h",,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",fits,fits works_with cordless_platform,Fits or works with,if,works only with some parts,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+power_supply,"Solar, inverters, batteries and power supplies",install,,"Needs installing, and by whom",if,fixed systems,,,,text,,Needs a technician. Kit not included,,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",phase,,Single or three phase,if,inverters and stabilisers,,,yes,choice,,Single phase,,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",dims,length width height assembled_size,Size: length x width x height,if,panels and large batteries,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+power_supply,"Solar, inverters, batteries and power supplies",plug,plug_type,Plug,should,,,,yes,choice,,"Type G, three pins",,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+power_supply,"Solar, inverters, batteries and power supplies",temp,,Temperature it stands,should,,,,,text,°C,up to 95 °C,,product_detail
+power_supply,"Solar, inverters, batteries and power supplies",servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+power_supply,"Solar, inverters, batteries and power supplies",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+lock,"Locks, hinges and fittings for doors and furniture",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+lock,"Locks, hinges and fittings for doors and furniture",size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+lock,"Locks, hinges and fittings for doors and furniture",material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+lock,"Locks, hinges and fittings for doors and furniture",finish,finish coating,Finish or coating,must,,yes,yes,yes,choice,,Zinc plated,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",keys,keys_supplied,"Keys: how many, how they are copied",if,locks,,,yes,text,,3 keys,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",hand,hand_side opening_side,Left or right hand,if,opens one way,yes,,yes,choice,,Right,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",security,,Security level,if,a claim is made,,,,text,,As on the certificate,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",rating,rated_current load_limit,Current or load rating,if,carries a load,,,yes,measure,"A, kg",32 A,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,electronic,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",pieces,pieces_in_pack,How many pieces,if,sold in pairs or packs,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+lock,"Locks, hinges and fittings for doors and furniture",opening,,Size of the opening it fits,if,door thickness matters,,,yes,text,cm,For a window of 120 cm,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+lock,"Locks, hinges and fittings for doors and furniture",fits,fits works_with cordless_platform,Fits or works with,should,,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+lock,"Locks, hinges and fittings for doors and furniture",warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+safety,Protective gear and fire safety,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+safety,Protective gear and fire safety,protection,protection_class,"What it protects against, and class",must,,,yes,,text,,EN or ISO number on the label,,product_detail
+safety,Protective gear and fire safety,standard,standards_mark,Standard it meets,must,,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+safety,Protective gear and fire safety,size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+safety,Protective gear and fire safety,shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,"helmets, harnesses, masks, extinguishers",,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+safety,Protective gear and fire safety,pieces,pieces_in_pack,How many pieces,if,sold in a pack,,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+safety,Protective gear and fire safety,capacity,capacity_litres,Capacity,if,extinguishers,,,yes,measure,"l, kg",70 l,,product_detail
+safety,Protective gear and fire safety,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,alarms,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+safety,Protective gear and fire safety,sizesystem,size_system,Size system,if,worn,,,yes,choice,,EU,size (sizeSystem),size_system
+safety,Protective gear and fire safety,netcontent,net_volume net_weight,Amount in one pack,if,extinguishers,,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+safety,Protective gear and fire safety,colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+safety,Protective gear and fire safety,material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+safety,Protective gear and fire safety,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+safety,Protective gear and fire safety,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+lighting,Lamps and light fittings,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+lighting,Lamps and light fittings,lumens,brightness_lumens,Light,must,,,yes,yes,measure,lm,806 lm,,product_detail
+lighting,Lamps and light fittings,power,power,Power,must,,yes,yes,yes,measure,"W, kW, HP","1,500 W",,product_detail
+lighting,Lamps and light fittings,kelvin,light_colour,Colour of the light,must,,yes,yes,yes,measure,K,"2,700 K, warm",,product_detail
+lighting,Lamps and light fittings,voltage,mains_voltage mains_frequency,Voltage and frequency,must,,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+lighting,Lamps and light fittings,fitting,bulb_base,Lamp fitting,if,bulbs and lamps with a bulb,yes,yes,yes,choice,,E27,,product_detail
+lighting,Lamps and light fittings,ip,ip_rating,Protection against dust and water,if,outdoors and bathrooms,,yes,,choice,,IP65,,product_detail
+lighting,Lamps and light fittings,energy,energy_stars energy_per_year,Energy label,if,a label is required,,,yes,choice,,Stars on the label,hasCertification,"certification (EU, EFTA and UK only)"
+lighting,Lamps and light fittings,dims,length width height assembled_size,Size: length x width x height,if,fittings,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+lighting,Lamps and light fittings,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,rechargeable or solar,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+lighting,Lamps and light fittings,box,in_the_box not_in_the_box,What is in the box,if,bulb may not be included,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+lighting,Lamps and light fittings,dimmable,dimmable,Can be dimmed,if,used with a dimmer,,,,yes or no,,No,,product_detail
+lighting,Lamps and light fittings,runtime,runtime_hours,Running time,should,,,,yes,measure,"h, min",8 h at half load,,product_detail
+lighting,Lamps and light fittings,material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+lighting,Lamps and light fittings,colour,colour,Colour,should,,,,yes,choice,,Navy blue,color,color
+lighting,Lamps and light fittings,install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+lighting,Lamps and light fittings,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+appliance_large,Large appliances,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+appliance_large,Large appliances,model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+appliance_large,Large appliances,capacity,capacity_litres,Capacity,must,,yes,yes,yes,measure,"l, kg",70 l,,product_detail
+appliance_large,Large appliances,dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+appliance_large,Large appliances,voltage,mains_voltage mains_frequency,Voltage and frequency,must,,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+appliance_large,Large appliances,plug,plug_type,Plug,must,,,,yes,choice,,"Type G, three pins",,product_detail
+appliance_large,Large appliances,energy,energy_stars energy_per_year,Energy label,must,,,yes,yes,choice,,Stars on the label,hasCertification,"certification (EU, EFTA and UK only)"
+appliance_large,Large appliances,warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+appliance_large,Large appliances,install,,"Needs installing, and by whom",must,,,,,text,,Needs a technician. Kit not included,,product_detail
+appliance_large,Large appliances,boxdims,,Size and weight packed,must,,,,yes,measure,"cm, kg","One box, 28 kg",,shipping_weight
+appliance_large,Large appliances,inverter,inverter_motor,Inverter,if,cooling and washing,,yes,,yes or no,,Yes,,product_detail
+appliance_large,Large appliances,gas,refrigerant,Refrigerant,if,cooling,,,,choice,,R32,,product_detail
+appliance_large,Large appliances,power,power,Power,if,"heating, cooling and cooking",yes,yes,yes,measure,"W, kW, HP","1,500 W",,product_detail
+appliance_large,Large appliances,fuel,fuel_type,Fuel,if,gas cookers,,,yes,choice,,Petrol,,product_detail
+appliance_large,Large appliances,box,in_the_box not_in_the_box,What is in the box,if,kits and pipes may be missing,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+appliance_large,Large appliances,noise,noise_level,Noise,if,runs in a living space,,,,measure,dB(A),68 dB(A),,product_detail
+appliance_large,Large appliances,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+appliance_large,Large appliances,colour,colour,Colour,should,,yes,yes,yes,choice,,Navy blue,color,color
+appliance_large,Large appliances,servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+appliance_large,Large appliances,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+appliance_large,Large appliances,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+appliance_small,Small appliances,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+appliance_small,Small appliances,model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+appliance_small,Small appliances,power,power,Power,must,,yes,yes,yes,measure,"W, kW, HP","1,500 W",,product_detail
+appliance_small,Small appliances,voltage,mains_voltage mains_frequency,Voltage and frequency,must,,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+appliance_small,Small appliances,plug,plug_type,Plug,must,,,,yes,choice,,"Type G, three pins",,product_detail
+appliance_small,Small appliances,box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+appliance_small,Small appliances,warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+appliance_small,Small appliances,capacity,capacity_litres,Capacity,if,holds something,yes,yes,yes,measure,"l, kg",70 l,,product_detail
+appliance_small,Small appliances,energy,energy_stars energy_per_year,Energy label,if,a label is required,,,yes,choice,,Stars on the label,hasCertification,"certification (EU, EFTA and UK only)"
+appliance_small,Small appliances,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,works without a cable,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+appliance_small,Small appliances,foodsafe,food_safe dishwasher_safe,"Safe for food, oven, dishwasher",if,touches food,,,,several,,"Oven, dishwasher",,product_detail
+appliance_small,Small appliances,ip,ip_rating,Protection against dust and water,if,used in wet places,,,,choice,,IP65,,product_detail
+appliance_small,Small appliances,colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+appliance_small,Small appliances,dims,length width height assembled_size,Size: length x width x height,should,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+appliance_small,Small appliances,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+appliance_small,Small appliances,material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+appliance_small,Small appliances,noise,noise_level,Noise,should,,,,,measure,dB(A),68 dB(A),,product_detail
+appliance_small,Small appliances,servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+phone,Phones and tablets,model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+phone,Phones and tablets,storagegb,storage_memory,Storage,must,,yes,yes,yes,measure,"GB, TB",256 GB,size,size
+phone,Phones and tablets,ram,ram,Memory (RAM),must,,yes,yes,yes,measure,GB,8 GB,,product_detail
+phone,Phones and tablets,screen,screen_size,Screen size,must,,,yes,yes,measure,inch,6.7 inch,,product_detail
+phone,Phones and tablets,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",must,,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+phone,Phones and tablets,sim,sim_type,SIM,must,,,yes,yes,choice,,Two SIM cards,,product_detail
+phone,Phones and tablets,network,network_generation,Networks,must,,,yes,yes,several,,"4G, 5G",,product_detail
+phone,Phones and tablets,os,operating_system,System,must,,,yes,yes,text,,Android 15,,product_detail
+phone,Phones and tablets,condition,condition condition_grade,Condition,must,,,yes,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+phone,Phones and tablets,box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+phone,Phones and tablets,warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+phone,Phones and tablets,lock,network_lock account_lock,Locked to a network or account,if,always for a used one,,,yes,yes or no,,No,,product_detail
+phone,Phones and tablets,batteryhealth,battery_health,Battery health,if,used,,,yes,measure,%,87 %,,product_detail
+phone,Phones and tablets,usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",if,used,,,yes,long text,,"Screen replaced, small dent",,description
+phone,Phones and tablets,region,region_lock,Region it works in,if,made for another market,,,yes,choice,,Worldwide,,product_detail
+phone,Phones and tablets,plug,plug_type,Plug,if,a charger is included,,,yes,choice,,"Type G, three pins",,product_detail
+phone,Phones and tablets,colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+phone,Phones and tablets,camera,camera,Cameras,should,,,,,text,MP,"50 MP main, 12 MP front",,product_detail
+phone,Phones and tablets,cpu,processor,Processor,should,,,,yes,text,,Model and generation,,product_detail
+phone,Phones and tablets,dims,length width height assembled_size,Size: length x width x height,should,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+phone,Phones and tablets,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+phone,Phones and tablets,waterproof,water_resistance,Water resistance,should,,,,,text,"m, ATM",5 ATM,,product_detail
+phone,Phones and tablets,wireless,wireless,Wireless,should,,,,,several,,"Wi-Fi 6, Bluetooth 5.3",,product_detail
+computer,"Computers, parts and networking",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+computer,"Computers, parts and networking",model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+computer,"Computers, parts and networking",condition,condition condition_grade,Condition,must,,,yes,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+computer,"Computers, parts and networking",box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+computer,"Computers, parts and networking",warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+computer,"Computers, parts and networking",cpu,processor,Processor,if,computers,yes,yes,yes,text,,Model and generation,,product_detail
+computer,"Computers, parts and networking",ram,ram,Memory (RAM),if,computers and memory,yes,yes,yes,measure,GB,8 GB,,product_detail
+computer,"Computers, parts and networking",storagegb,storage_memory,Storage,if,computers and drives,yes,yes,yes,measure,"GB, TB",256 GB,size,size
+computer,"Computers, parts and networking",screen,screen_size,Screen size,if,laptops and monitors,,yes,yes,measure,inch,6.7 inch,,product_detail
+computer,"Computers, parts and networking",graphics,graphics,Graphics,if,computers,,,yes,text,,Model and memory,,product_detail
+computer,"Computers, parts and networking",os,operating_system,System,if,computers,,yes,yes,text,,Android 15,,product_detail
+computer,"Computers, parts and networking",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,laptops,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+computer,"Computers, parts and networking",batteryhealth,battery_health,Battery health,if,used laptops,,,yes,measure,%,87 %,,product_detail
+computer,"Computers, parts and networking",usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",if,used,,,yes,long text,,"Screen replaced, small dent",,description
+computer,"Computers, parts and networking",keyboard,keyboard_layout,Keyboard layout,if,laptops and keyboards,,,yes,choice,,English (UK),,product_detail
+computer,"Computers, parts and networking",fits,fits works_with cordless_platform,Fits or works with,if,"parts, ink and toner",,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+computer,"Computers, parts and networking",wireless,wireless,Wireless,if,networking,,,,several,,"Wi-Fi 6, Bluetooth 5.3",,product_detail
+computer,"Computers, parts and networking",resolution,resolution,Resolution,if,screens and printers,,,yes,text,,1920 x 1080,,product_detail
+computer,"Computers, parts and networking",colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+computer,"Computers, parts and networking",ports,ports,Ports,should,,,,,several,,"HDMI, USB-C",,product_detail
+computer,"Computers, parts and networking",plug,plug_type,Plug,should,,,,yes,choice,,"Type G, three pins",,product_detail
+computer,"Computers, parts and networking",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+computer,"Computers, parts and networking",dims,length width height assembled_size,Size: length x width x height,should,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+computer,"Computers, parts and networking",power,power,Power,should,,,,yes,measure,"W, kW, HP","1,500 W",,product_detail
+tv_audio,"Televisions, sound and electronics",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+tv_audio,"Televisions, sound and electronics",model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+tv_audio,"Televisions, sound and electronics",box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+tv_audio,"Televisions, sound and electronics",warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+tv_audio,"Televisions, sound and electronics",screen,screen_size,Screen size,if,TVs and monitors,yes,yes,yes,measure,inch,6.7 inch,,product_detail
+tv_audio,"Televisions, sound and electronics",resolution,resolution,Resolution,if,screens,,yes,yes,text,,1920 x 1080,,product_detail
+tv_audio,"Televisions, sound and electronics",smart,,Smart TV system,if,TVs,,yes,,choice,,Google TV,,product_detail
+tv_audio,"Televisions, sound and electronics",panel,panel_type,Kind of screen,if,TVs,,,,choice,,LED,,product_detail
+tv_audio,"Televisions, sound and electronics",ports,ports,Ports,if,connects to others,,,,several,,"HDMI, USB-C",,product_detail
+tv_audio,"Televisions, sound and electronics",energy,energy_stars energy_per_year,Energy label,if,a label is required,,yes,yes,choice,,Stars on the label,hasCertification,"certification (EU, EFTA and UK only)"
+tv_audio,"Televisions, sound and electronics",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,portable,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+tv_audio,"Televisions, sound and electronics",wireless,wireless,Wireless,if,wireless sound,,yes,,several,,"Wi-Fi 6, Bluetooth 5.3",,product_detail
+tv_audio,"Televisions, sound and electronics",power,power,Power,if,sound,,,yes,measure,"W, kW, HP","1,500 W",,product_detail
+tv_audio,"Televisions, sound and electronics",dims,length width height assembled_size,Size: length x width x height,if,TVs and speakers,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+tv_audio,"Televisions, sound and electronics",condition,condition condition_grade,Condition,if,not new,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+tv_audio,"Televisions, sound and electronics",voltage,mains_voltage mains_frequency,Voltage and frequency,if,runs from the mains,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+tv_audio,"Televisions, sound and electronics",plug,plug_type,Plug,if,runs from the mains,,,yes,choice,,"Type G, three pins",,product_detail
+tv_audio,"Televisions, sound and electronics",colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+tv_audio,"Televisions, sound and electronics",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+tv_audio,"Televisions, sound and electronics",region,region_lock,Region it works in,should,,,,yes,choice,,Worldwide,,product_detail
+tv_audio,"Televisions, sound and electronics",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+camera,"Cameras, optics and security cameras",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+camera,"Cameras, optics and security cameras",model,,Model,must,,,,,text,,C70,"model, mpn",mpn
+camera,"Cameras, optics and security cameras",resolution,resolution,Resolution,must,,,yes,yes,text,,1920 x 1080,,product_detail
+camera,"Cameras, optics and security cameras",box,in_the_box not_in_the_box,What is in the box,must,,yes,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+camera,"Cameras, optics and security cameras",warranty,warranty warranty_covers,Warranty: how long and who honours it,must,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+camera,"Cameras, optics and security cameras",fits,fits works_with cordless_platform,Fits or works with,if,lenses and accessories,,yes,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+camera,"Cameras, optics and security cameras",storagegb,storage_memory,Storage,if,records,,,yes,measure,"GB, TB",256 GB,size,size
+camera,"Cameras, optics and security cameras",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,portable,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+camera,"Cameras, optics and security cameras",wireless,wireless,Wireless,if,network cameras,,yes,,several,,"Wi-Fi 6, Bluetooth 5.3",,product_detail
+camera,"Cameras, optics and security cameras",ip,ip_rating,Protection against dust and water,if,outdoors,,,,choice,,IP65,,product_detail
+camera,"Cameras, optics and security cameras",install,,"Needs installing, and by whom",if,fixed cameras,,,,text,,Needs a technician. Kit not included,,product_detail
+camera,"Cameras, optics and security cameras",condition,condition condition_grade,Condition,if,not new,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+camera,"Cameras, optics and security cameras",usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",if,used,,,yes,long text,,"Screen replaced, small dent",,description
+camera,"Cameras, optics and security cameras",colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+camera,"Cameras, optics and security cameras",camera,camera,Cameras,should,,,,,text,MP,"50 MP main, 12 MP front",,product_detail
+camera,"Cameras, optics and security cameras",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+camera,"Cameras, optics and security cameras",ports,ports,Ports,should,,,,,several,,"HDMI, USB-C",,product_detail
+camera,"Cameras, optics and security cameras",waterproof,water_resistance,Water resistance,should,,,,,text,"m, ATM",5 ATM,,product_detail
+accessory_device,"Cables, chargers, cases and spare parts for devices",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+accessory_device,"Cables, chargers, cases and spare parts for devices",fits,fits works_with cordless_platform,Fits or works with,must,,yes,yes,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+accessory_device,"Cables, chargers, cases and spare parts for devices",length,length,Length,if,cables,yes,yes,yes,measure,"mm, cm, m",50 mm,depth,product_length
+accessory_device,"Cables, chargers, cases and spare parts for devices",output,rated_output peak_output current_range,Output,if,chargers and power banks,,,yes,text,"kVA, A, bar, l/min",5.5 kVA,,product_detail
+accessory_device,"Cables, chargers, cases and spare parts for devices",plug,plug_type,Plug,if,goes in a wall socket,,,yes,choice,,"Type G, three pins",,product_detail
+accessory_device,"Cables, chargers, cases and spare parts for devices",storagewh,battery_energy,Energy stored,if,power banks,,,yes,measure,"Wh, kWh","1,024 Wh",,product_detail
+accessory_device,"Cables, chargers, cases and spare parts for devices",connection,connection inlet_outlet pipe_size,Connection,if,cables and adapters,,,yes,text,"inch, mm","1/2 inch BSP, male",,product_detail
+accessory_device,"Cables, chargers, cases and spare parts for devices",pieces,pieces_in_pack,How many pieces,if,sold in a pack,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+accessory_device,"Cables, chargers, cases and spare parts for devices",partkind,part_kind,"Original, other maker or used",if,spare parts,,,yes,choice,,Other maker,,product_detail
+accessory_device,"Cables, chargers, cases and spare parts for devices",colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+accessory_device,"Cables, chargers, cases and spare parts for devices",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+accessory_device,"Cables, chargers, cases and spare parts for devices",warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+accessory_device,"Cables, chargers, cases and spare parts for devices",box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+software,"Software, digital goods and vouchers",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+software,"Software, digital goods and vouchers",licence,licence_length licence_devices,"Licence: for how long, how many devices",must,,yes,yes,yes,text,,"1 year, 3 devices",,product_detail
+software,"Software, digital goods and vouchers",delivery_digital,delivered_how,How it arrives,must,,,,,choice,,Code by email,,none
+software,"Software, digital goods and vouchers",region,region_lock,Region it works in,must,,yes,yes,yes,choice,,Worldwide,,product_detail
+software,"Software, digital goods and vouchers",requires,platform,What it needs to run,must,,,,,text,,"Windows 11, 8 GB",,product_detail
+software,"Software, digital goods and vouchers",edition,edition publisher,"Edition, publisher and year",if,sold in several,yes,,,text,,"2nd edition, 2026","bookEdition, publisher",product_detail
+software,"Software, digital goods and vouchers",agelimit,age_limit,Minimum age to buy,if,rated for adults,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+software,"Software, digital goods and vouchers",author,author,Author or artist,should,,,,,text,,As on the cover,author,product_detail
+software,"Software, digital goods and vouchers",language,language,Language,should,,,,,choice,,English,inLanguage,product_detail
+clothing,Clothing and clothing accessories,gender,gender,For whom,must,,,yes,,choice,,Women,audience,gender
+clothing,Clothing and clothing accessories,agegroup,age_group,Age group,must,,,,,choice,,Adult,audience,age_group
+clothing,Clothing and clothing accessories,size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+clothing,Clothing and clothing accessories,sizesystem,size_system,Size system,must,,,,yes,choice,,EU,size (sizeSystem),size_system
+clothing,Clothing and clothing accessories,colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+clothing,Clothing and clothing accessories,measures,size_chart,Body or item measurements for each size,must,,,,,table,cm,"Chest, waist, length",hasMeasurement,none
+clothing,Clothing and clothing accessories,fabric,fabric_make_up,"Fabric, with %",must,,,yes,,text,%,"95 % cotton, 5 % elastane",material,material
+clothing,Clothing and clothing accessories,pieces,pieces_in_pack,How many pieces,if,a pack or set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+clothing,Clothing and clothing accessories,sizetype,size_type,Cut of the size,if,"plus, petite, tall or maternity",,,,choice,,Plus,,size_type
+clothing,Clothing and clothing accessories,condition,condition condition_grade,Condition,if,second-hand,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+clothing,Clothing and clothing accessories,usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",if,second-hand,,,yes,long text,,"Screen replaced, small dent",,description
+clothing,Clothing and clothing accessories,pattern,pattern,Pattern,if,patterned,yes,,yes,choice,,Striped,pattern,pattern
+clothing,Clothing and clothing accessories,print,custom_made,Made with your text or logo,if,made with a name or logo,,,,yes or no,,Yes,,none
+clothing,Clothing and clothing accessories,type,,Type,if,known,,yes,,choice,,Angle grinder,category,product_type
+clothing,Clothing and clothing accessories,fit,fit_type,How it fits,should,,,yes,,choice,,Regular,,product_detail
+clothing,Clothing and clothing accessories,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+clothing,Clothing and clothing accessories,model_size,model_wears,Size the model wears,should,,,,,text,,"Model is 1.75 m, wears M",,none
+clothing,Clothing and clothing accessories,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+shoes,Shoes and their parts,gender,gender,For whom,must,,,yes,,choice,,Women,audience,gender
+shoes,Shoes and their parts,agegroup,age_group,Age group,must,,,,,choice,,Adult,audience,age_group
+shoes,Shoes and their parts,size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+shoes,Shoes and their parts,sizesystem,size_system,Size system,must,,,,yes,choice,,EU,size (sizeSystem),size_system
+shoes,Shoes and their parts,insole,size_chart,Inside length for each size,must,,,,,table,cm,EU 42 = 26.5 cm,,none
+shoes,Shoes and their parts,upper,material sole_material,"Upper, lining and sole",must,,,yes,,text,,"Leather, textile, rubber",material,material
+shoes,Shoes and their parts,colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+shoes,Shoes and their parts,heel,heel_height,Heel height,if,has one,,,yes,measure,cm,7 cm,,product_detail
+shoes,Shoes and their parts,protection,protection_class,"What it protects against, and class",if,safety shoes,,,,text,,EN or ISO number on the label,,product_detail
+shoes,Shoes and their parts,condition,condition condition_grade,Condition,if,second-hand,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+shoes,Shoes and their parts,usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",if,second-hand,,,yes,long text,,"Screen replaced, small dent",,description
+shoes,Shoes and their parts,type,,Type,if,known,,yes,,choice,,Angle grinder,category,product_type
+shoes,Shoes and their parts,fit,fit_type,How it fits,should,,,,,choice,,Regular,,product_detail
+shoes,Shoes and their parts,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+shoes,Shoes and their parts,waterproof,water_resistance,Water resistance,should,,,,,text,"m, ATM",5 ATM,,product_detail
+shoes,Shoes and their parts,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+bags,Bags and luggage,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+bags,Bags and luggage,dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+bags,Bags and luggage,material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+bags,Bags and luggage,colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+bags,Bags and luggage,capacity,capacity_litres,Capacity,if,backpacks and suitcases,,,yes,measure,"l, kg",70 l,,product_detail
+bags,Bags and luggage,weight,net_weight_each,Weight of the product itself,if,suitcases,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+bags,Bags and luggage,pieces,pieces_in_pack,How many pieces,if,a set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+bags,Bags and luggage,authentic,authenticity,Genuine or a style of its own,if,a known brand,,,,text,,Sold by the maker's dealer,,none
+bags,Bags and luggage,gender,gender,For whom,if,worn as fashion,,,,choice,,Women,audience,gender
+bags,Bags and luggage,size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+bags,Bags and luggage,fits,fits works_with cordless_platform,Fits or works with,should,,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+bags,Bags and luggage,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+bags,Bags and luggage,waterproof,water_resistance,Water resistance,should,,,,,text,"m, ATM",5 ATM,,product_detail
+bags,Bags and luggage,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+bags,Bags and luggage,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+jewellery,Jewellery and watches,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+jewellery,Jewellery and watches,metal,metal_purity,Metal and purity,must,,yes,yes,,text,,Gold plated on brass,material,material
+jewellery,Jewellery and watches,dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+jewellery,Jewellery and watches,size,model_size size_label,Size,if,"rings, bracelets and chains",yes,,yes,choice,,M8 x 50 mm,size,size
+jewellery,Jewellery and watches,stone,gemstone,Stones,if,has stones,,,,text,,Cubic zirconia,,product_detail
+jewellery,Jewellery and watches,movement,movement,Movement,if,watches,,,,choice,,Quartz,,product_detail
+jewellery,Jewellery and watches,waterproof,water_resistance,Water resistance,if,watches,,,,text,"m, ATM",5 ATM,,product_detail
+jewellery,Jewellery and watches,authentic,authenticity,Genuine or a style of its own,if,a known brand,,,,text,,Sold by the maker's dealer,,none
+jewellery,Jewellery and watches,pieces,pieces_in_pack,How many pieces,if,a set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+jewellery,Jewellery and watches,gender,gender,For whom,if,watches,,yes,,choice,,Women,audience,gender
+jewellery,Jewellery and watches,length,length,Length,if,chains,,,yes,measure,"mm, cm, m",50 mm,depth,product_length
+jewellery,Jewellery and watches,colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+jewellery,Jewellery and watches,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+jewellery,Jewellery and watches,box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+jewellery,Jewellery and watches,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+jewellery,Jewellery and watches,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+hair,"Wigs, extensions and hair tools for them",hairtype,hair_material,Human or synthetic hair,must,,,yes,yes,choice,,Human hair,,product_detail
+hair,"Wigs, extensions and hair tools for them",hairlength,hair_length,Hair length,must,,yes,yes,yes,measure,inch,20 inch,size,size
+hair,"Wigs, extensions and hair tools for them",texture,,Texture,must,,,yes,yes,choice,,Kinky curl,,product_detail
+hair,"Wigs, extensions and hair tools for them",colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+hair,"Wigs, extensions and hair tools for them",density,hair_density,Density,if,wigs and closures,yes,,yes,measure,%,150 %,,product_detail
+hair,"Wigs, extensions and hair tools for them",cap,cap_type,Cap size and lace,if,wigs,yes,yes,yes,text,,"Average cap, 13 x 4 lace",,product_detail
+hair,"Wigs, extensions and hair tools for them",heat,,Heat it stands,if,may be styled,,,,text,°C,up to 180 °C,,product_detail
+hair,"Wigs, extensions and hair tools for them",pieces,pieces_in_pack,How many pieces,if,braiding hair and bundles,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+hair,"Wigs, extensions and hair tools for them",weight,net_weight_each,Weight of the product itself,if,sold by weight,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+hair,"Wigs, extensions and hair tools for them",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+hair,"Wigs, extensions and hair tools for them",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+hair,"Wigs, extensions and hair tools for them",runtime,runtime_hours,Running time,should,,,,yes,measure,"h, min",8 h at half load,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+cosmetic,"Skin, hair and body care, make-up and perfume",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+cosmetic,"Skin, hair and body care, make-up and perfume",ingredients,ingredients,"Ingredients, in full",must,,,,,long text,,In the order of the label,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",skin,skin_type hair_type,Skin or hair type,if,made for some types,,yes,,several,,Dry skin,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",shade,shade,Shade,if,make-up and hair colour,yes,yes,yes,choice,,Warm ivory,color,color
+cosmetic,"Skin, hair and body care, make-up and perfume",spf,spf,Sun protection,if,sun care,,,,whole number,SPF,SPF 50,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,dated,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+cosmetic,"Skin, hair and body care, make-up and perfume",regno,regulator_number,Registration number of the authority,if,the country registers it,,,,text,,As printed on the label,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",scent,scent flavour,Scent,if,perfume,yes,yes,yes,choice,,Rose,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",who_not,safety_words,Who should not use it,if,strong actives,,,,long text,,As on the leaflet,,none
+cosmetic,"Skin, hair and body care, make-up and perfume",allergens,allergens,Allergens,if,the label names them,,,,several,,"Milk, peanut",,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",pieces,pieces_in_pack,How many pieces,if,a pack,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+cosmetic,"Skin, hair and body care, make-up and perfume",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+cosmetic,"Skin, hair and body care, make-up and perfume",authentic,authenticity,Genuine or a style of its own,should,,,,,text,,Sold by the maker's dealer,,none
+cosmetic,"Skin, hair and body care, make-up and perfume",hazard,hazards safety_words,Hazard signs and words,should,,,,,text,,As on the label,,product_detail
+cosmetic,"Skin, hair and body care, make-up and perfume",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+medicine,"Medicines, supplements and sexual health",dosage,strength_each dose product_form,"Strength, form and pack",must,,yes,yes,yes,text,mg,As on the label,,product_detail
+medicine,"Medicines, supplements and sexual health",active,active_ingredient,Active ingredient and strength,must,,,,,text,%,"Named on the label, with %",,product_detail
+medicine,"Medicines, supplements and sexual health",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
+medicine,"Medicines, supplements and sexual health",who_not,safety_words,Who should not use it,must,,,,,long text,,As on the leaflet,,none
+medicine,"Medicines, supplements and sexual health",regno,regulator_number,Registration number of the authority,must,,,,,text,,As printed on the label,,product_detail
+medicine,"Medicines, supplements and sexual health",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",must,,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+medicine,"Medicines, supplements and sexual health",prescription,prescription,Needs a prescription,must,,,,,yes or no,,No,,none
+medicine,"Medicines, supplements and sexual health",agelimit,age_limit,Minimum age to buy,if,the law sets one,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+medicine,"Medicines, supplements and sexual health",allergens,allergens,Allergens,if,named on the label,,,,several,,"Milk, peanut",,product_detail
+medicine,"Medicines, supplements and sexual health",storage,storage storage_temperature,How to store it,if,must be cool,,,,choice,,"Frozen, below -18 °C",,product_detail
+medicine,"Medicines, supplements and sexual health",pieces,pieces_in_pack,How many pieces,if,counted,yes,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+medicine,"Medicines, supplements and sexual health",type,,Type,if,known,,yes,,choice,,Angle grinder,category,product_type
+medicine,"Medicines, supplements and sexual health",ingredients,ingredients,"Ingredients, in full",should,,,,,long text,,In the order of the label,,product_detail
+medicine,"Medicines, supplements and sexual health",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+medical,"Medical devices, mobility and first aid",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+medical,"Medical devices, mobility and first aid",medclass,device_class,Medical device class or certificate,must,,,,,text,,As on the certificate,,product_detail
+medical,"Medical devices, mobility and first aid",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
+medical,"Medical devices, mobility and first aid",use,used_for,What it is for,must,,,yes,,text,,Cutting and grinding metal,,product_highlight
+medical,"Medical devices, mobility and first aid",size,model_size size_label,Size,if,worn or sat on,yes,yes,yes,choice,,M8 x 50 mm,size,size
+medical,"Medical devices, mobility and first aid",load,load_limit maximum_user_weight,Weight it carries,if,carries a person,,,yes,measure,kg,120 kg,,product_detail
+medical,"Medical devices, mobility and first aid",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,electric,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+medical,"Medical devices, mobility and first aid",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,sterile,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+medical,"Medical devices, mobility and first aid",pieces,pieces_in_pack,How many pieces,if,used up,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+medical,"Medical devices, mobility and first aid",prescription,prescription,Needs a prescription,if,needs one,,,,yes or no,,No,,none
+medical,"Medical devices, mobility and first aid",dims,length width height assembled_size,Size: length x width x height,if,furniture and wheelchairs,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+medical,"Medical devices, mobility and first aid",colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+medical,"Medical devices, mobility and first aid",warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+medical,"Medical devices, mobility and first aid",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+medical,"Medical devices, mobility and first aid",servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+medical,"Medical devices, mobility and first aid",box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+food,Food and drink,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+food,Food and drink,netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+food,Food and drink,ingredients,ingredients,"Ingredients, in full",must,,,,,long text,,In the order of the label,,product_detail
+food,Food and drink,allergens,allergens,Allergens,must,,,,,several,,"Milk, peanut",,product_detail
+food,Food and drink,origin,country_of_origin,Country of origin,must,,,,,choice,,Ghana,countryOfOrigin,none
+food,Food and drink,storage,storage storage_temperature,How to store it,must,,,yes,,choice,,"Frozen, below -18 °C",,product_detail
+food,Food and drink,shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",must,,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+food,Food and drink,nutrition,nutrition,Nutrition facts,if,"the label has it, or a health claim is made",,,,table,per 100 g or ml,"Energy, fat, sugar, salt",,product_detail
+food,Food and drink,diet,diet,Suits,if,a claim is made,,yes,,several,,"Halal, vegan",,product_detail
+food,Food and drink,directions,how_to_use how_to_apply,How to use it,if,must be prepared,,,,long text,,As on the label,,product_detail
+food,Food and drink,childage,age_from_months,Age it is for,if,for babies,,,,text,"months, years",From 3 years,audience (suggestedMinAge),age_group
+food,Food and drink,regno,regulator_number,Registration number of the authority,if,the country registers it,,,,text,,As printed on the label,,product_detail
+food,Food and drink,pieces,pieces_in_pack,How many pieces,if,a multipack,yes,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+food,Food and drink,scent,scent flavour,Scent,if,comes in more than one,yes,,yes,choice,,Rose,,product_detail
+food,Food and drink,who_not,safety_words,Who should not use it,should,,,,,long text,,As on the leaflet,,none
+food,Food and drink,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",agelimit,age_limit,Minimum age to buy,must,,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",origin,country_of_origin,Country of origin,must,,,yes,,choice,,Ghana,countryOfOrigin,none
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",alcohol,alcohol_percent,Alcohol,if,drinks,,,,measure,% vol,5 % vol,,product_detail
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",year,vehicle_year,Year,if,wine,,,,text,,2013,vehicleModelDate,year
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,beer,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",regno,regulator_number,Registration number of the authority,if,the country registers it,,,,text,,As printed on the label,,product_detail
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",hazard,hazards safety_words,Hazard signs and words,if,tobacco,,,,text,,As on the label,,product_detail
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",pieces,pieces_in_pack,How many pieces,if,comes in more than one,yes,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",scent,scent flavour,Scent,should,,,,yes,choice,,Rose,,product_detail
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",ingredients,ingredients,"Ingredients, in full",should,,,,,long text,,In the order of the label,,product_detail
+furniture,Furniture,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+furniture,Furniture,dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+furniture,Furniture,material,material,Material,must,,yes,yes,yes,choice,,Galvanised steel,material,material
+furniture,Furniture,colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+furniture,Furniture,assembly,assembly,Needs assembling,must,,,,,text,,"Yes, about 30 minutes, tools included",,product_detail
+furniture,Furniture,boxdims,,Size and weight packed,must,,,,yes,measure,"cm, kg","One box, 28 kg",,shipping_weight
+furniture,Furniture,load,load_limit maximum_user_weight,Weight it carries,if,"sat, stood or stored on",,,yes,measure,kg,120 kg,,product_detail
+furniture,Furniture,filling,upholstery,Frame and filling,if,padded,,,,text,,"Hardwood, foam",,product_detail
+furniture,Furniture,seats,seats,Seats or places,if,seats people,,yes,yes,whole number,,3,,product_detail
+furniture,Furniture,inout,where_used,Indoor or outdoor,if,may stand outside,,,,choice,,Outdoor,,product_detail
+furniture,Furniture,pieces,pieces_in_pack,How many pieces,if,a set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+furniture,Furniture,warranty,warranty warranty_covers,Warranty: how long and who honours it,if,given,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+furniture,Furniture,size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+furniture,Furniture,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+furniture,Furniture,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+furniture,Furniture,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+furniture,Furniture,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+homeware,"Kitchenware, decoration and household goods",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+homeware,"Kitchenware, decoration and household goods",dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+homeware,"Kitchenware, decoration and household goods",material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+homeware,"Kitchenware, decoration and household goods",capacity,capacity_litres,Capacity,if,holds something,,,yes,measure,"l, kg",70 l,,product_detail
+homeware,"Kitchenware, decoration and household goods",foodsafe,food_safe dishwasher_safe,"Safe for food, oven, dishwasher",if,touches food,,,,several,,"Oven, dishwasher",,product_detail
+homeware,"Kitchenware, decoration and household goods",pieces,pieces_in_pack,How many pieces,if,a set,yes,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+homeware,"Kitchenware, decoration and household goods",load,load_limit maximum_user_weight,Weight it carries,if,carries weight,,,yes,measure,kg,120 kg,,product_detail
+homeware,"Kitchenware, decoration and household goods",install,,"Needs installing, and by whom",if,hangs on a wall,,,,text,,Needs a technician. Kit not included,,product_detail
+homeware,"Kitchenware, decoration and household goods",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,runs on one,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+homeware,"Kitchenware, decoration and household goods",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+homeware,"Kitchenware, decoration and household goods",colour,colour,Colour,should,,yes,yes,yes,choice,,Navy blue,color,color
+homeware,"Kitchenware, decoration and household goods",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+homeware,"Kitchenware, decoration and household goods",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+homeware,"Kitchenware, decoration and household goods",inout,where_used,Indoor or outdoor,should,,,,,choice,,Outdoor,,product_detail
+homeware,"Kitchenware, decoration and household goods",finish,finish coating,Finish or coating,should,,,,yes,choice,,Zinc plated,,product_detail
+textile,"Bedding, curtains, rugs and cloth",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+textile,"Bedding, curtains, rugs and cloth",dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+textile,"Bedding, curtains, rugs and cloth",fabric,fabric_make_up,"Fabric, with %",must,,,yes,,text,%,"95 % cotton, 5 % elastane",material,material
+textile,"Bedding, curtains, rugs and cloth",colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
+textile,"Bedding, curtains, rugs and cloth",soldby,sold_by,Sold by,if,cut from a roll,,,yes,choice,,The metre,,unit_pricing_measure
+textile,"Bedding, curtains, rugs and cloth",rollwidth,width,Width of the roll or cloth,if,cut from a roll,,,yes,measure,"cm, inch",150 cm,width,product_width
+textile,"Bedding, curtains, rugs and cloth",opening,,Size of the opening it fits,if,curtains and blinds,,,yes,text,cm,For a window of 120 cm,,product_detail
+textile,"Bedding, curtains, rugs and cloth",pieces,pieces_in_pack,How many pieces,if,a set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+textile,"Bedding, curtains, rugs and cloth",gsm,,Weight of the fabric,if,towels and cloth,,,,measure,g/m²,180 g/m²,,product_detail
+textile,"Bedding, curtains, rugs and cloth",pattern,pattern,Pattern,if,patterned,yes,yes,yes,choice,,Striped,pattern,pattern
+textile,"Bedding, curtains, rugs and cloth",box,in_the_box not_in_the_box,What is in the box,if,a set,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+textile,"Bedding, curtains, rugs and cloth",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+textile,"Bedding, curtains, rugs and cloth",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+textile,"Bedding, curtains, rugs and cloth",thickness,thickness gauge_thickness,Thickness or gauge,should,,,,yes,measure,mm,0.5 mm,,product_detail
+textile,"Bedding, curtains, rugs and cloth",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+textile,"Bedding, curtains, rugs and cloth",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+plant,"Plants, seeds and soil",plantname,seed_variety,Plant and variety,must,,,yes,,text,,"Tomato, variety on the pack",,product_detail
+plant,"Plants, seeds and soil",netcontent,net_volume net_weight,Amount in one pack,must,,yes,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+plant,"Plants, seeds and soil",germination,germination,Germination and test date,if,seeds,,,,text,%,"85 %, month of test",,product_detail
+plant,"Plants, seeds and soil",sowing,planting_time,When and how to plant,if,seeds and young plants,,,,text,,At the start of the rains,,product_detail
+plant,"Plants, seeds and soil",light,sun_need,Sun and water,if,living plants,,yes,,text,,Full sun,,product_detail
+plant,"Plants, seeds and soil",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,seeds,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+plant,"Plants, seeds and soil",height,height,Height,if,trees and pot plants,,,yes,measure,"mm, cm, m",2.1 m,height,product_height
+plant,"Plants, seeds and soil",active,active_ingredient,Active ingredient and strength,if,fertiliser,,,,text,%,"Named on the label, with %",,product_detail
+plant,"Plants, seeds and soil",regno,regulator_number,Registration number of the authority,if,the country registers it,,,,text,,As printed on the label,,product_detail
+plant,"Plants, seeds and soil",coverage,coverage,Coverage,if,spread over land,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+plant,"Plants, seeds and soil",pieces,pieces_in_pack,How many pieces,if,comes in more than one,yes,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+plant,"Plants, seeds and soil",type,,Type,if,known,,yes,,choice,,Angle grinder,category,product_type
+plant,"Plants, seeds and soil",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+plant,"Plants, seeds and soil",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+plant,"Plants, seeds and soil",directions,how_to_use how_to_apply,How to use it,should,,,,,long text,,As on the label,,product_detail
+pet,Pet food and supplies,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+pet,Pet food and supplies,species,animal,Animal,must,,,yes,,choice,,Dog,,product_detail
+pet,Pet food and supplies,petsize,life_stage,Size or weight of the animal,if,"worn, slept in or carried",,yes,yes,text,kg,10 to 25 kg,,product_detail
+pet,Pet food and supplies,lifestage,life_stage,Life stage,if,food,,yes,,choice,,Puppy,,product_detail
+pet,Pet food and supplies,ingredients,ingredients,"Ingredients, in full",if,food,,,,long text,,In the order of the label,,product_detail
+pet,Pet food and supplies,nutrition,nutrition,Nutrition facts,if,food,,,,table,per 100 g or ml,"Energy, fat, sugar, salt",,product_detail
+pet,Pet food and supplies,netcontent,net_volume net_weight,Amount in one pack,if,food and litter,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+pet,Pet food and supplies,shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,food,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+pet,Pet food and supplies,dims,length width height assembled_size,Size: length x width x height,if,"cages, beds and tanks",,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+pet,Pet food and supplies,prescription,prescription,Needs a prescription,if,pet medicine,,,,yes or no,,No,,none
+pet,Pet food and supplies,regno,regulator_number,Registration number of the authority,if,pet medicine,,,,text,,As printed on the label,,product_detail
+pet,Pet food and supplies,size,model_size size_label,Size,if,comes in more than one,yes,,yes,choice,,M8 x 50 mm,size,size
+pet,Pet food and supplies,scent,scent flavour,Scent,if,comes in more than one,yes,,yes,choice,,Rose,,product_detail
+pet,Pet food and supplies,material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+pet,Pet food and supplies,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+pet,Pet food and supplies,directions,how_to_use how_to_apply,How to use it,should,,,,,long text,,As on the label,,product_detail
+live_animal,Live animals,species,animal,Animal,must,,,yes,,choice,,Dog,,product_detail
+live_animal,Live animals,breed,breed sex,"Breed, sex and age",must,,yes,yes,,text,,As recorded by the seller,,not allowed in Shopping
+live_animal,Live animals,health,vaccinations,Vaccinations and papers,must,,,,,text,,As on the card,,not allowed in Shopping
+live_animal,Live animals,origin,country_of_origin,Country of origin,if,crosses a border,,,,choice,,Ghana,countryOfOrigin,none
+live_animal,Live animals,agelimit,age_limit,Minimum age to buy,if,the law sets one,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+live_animal,Live animals,storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+live_animal,Live animals,provenance,authenticity,Where it comes from,should,,,,,text,,Papers of the seller,,none
+baby,Baby and toddler goods,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+baby,Baby and toddler goods,childage,age_from_months,Age it is for,must,,,yes,,text,"months, years",From 3 years,audience (suggestedMinAge),age_group
+baby,Baby and toddler goods,standard,standards_mark,Standard it meets,must,,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+baby,Baby and toddler goods,material,material,Material,must,,,,yes,choice,,Galvanised steel,material,material
+baby,Baby and toddler goods,childweight,child_weight,Weight or height of the child,if,carries or fits a child,,yes,yes,text,"kg, cm",9 to 18 kg,,product_detail
+baby,Baby and toddler goods,load,load_limit maximum_user_weight,Weight it carries,if,carries a child,,,yes,measure,kg,120 kg,,product_detail
+baby,Baby and toddler goods,dims,length width height assembled_size,Size: length x width x height,if,"prams, cots and seats",,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+baby,Baby and toddler goods,pieces,pieces_in_pack,How many pieces,if,nappies and packs,yes,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+baby,Baby and toddler goods,smallparts,small_parts,Warning about small parts,if,has them,,,,text,,Not for children under 3,,product_detail
+baby,Baby and toddler goods,foodsafe,food_safe dishwasher_safe,"Safe for food, oven, dishwasher",if,touches food,,,,several,,"Oven, dishwasher",,product_detail
+baby,Baby and toddler goods,assembly,assembly,Needs assembling,if,must be built,,,,text,,"Yes, about 30 minutes, tools included",,product_detail
+baby,Baby and toddler goods,ingredients,ingredients,"Ingredients, in full",if,touches skin,,,,long text,,In the order of the label,,product_detail
+baby,Baby and toddler goods,size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+baby,Baby and toddler goods,colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+baby,Baby and toddler goods,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+baby,Baby and toddler goods,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+baby,Baby and toddler goods,box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+baby,Baby and toddler goods,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+toy,"Toys, games and party goods",type,,Type,must,,yes,yes,,choice,,Angle grinder,category,product_type
+toy,"Toys, games and party goods",childage,age_from_months,Age it is for,must,,,yes,,text,"months, years",From 3 years,audience (suggestedMinAge),age_group
+toy,"Toys, games and party goods",smallparts,small_parts,Warning about small parts,must,,,,,text,,Not for children under 3,,product_detail
+toy,"Toys, games and party goods",box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+toy,"Toys, games and party goods",players,players,Players,if,games,,yes,,text,,2 to 6,,product_detail
+toy,"Toys, games and party goods",runtime,runtime_hours,Running time,if,games,,,yes,measure,"h, min",8 h at half load,,product_detail
+toy,"Toys, games and party goods",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,needs them,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+toy,"Toys, games and party goods",batteryin,battery_included,Batteries and charger included,if,needs them,,,yes,yes or no,,Yes,,product_detail
+toy,"Toys, games and party goods",assembly,assembly,Needs assembling,if,must be built,,,,text,,"Yes, about 30 minutes, tools included",,product_detail
+toy,"Toys, games and party goods",dims,length width height assembled_size,Size: length x width x height,if,large,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+toy,"Toys, games and party goods",load,load_limit maximum_user_weight,Weight it carries,if,ridden or climbed on,,,yes,measure,kg,120 kg,,product_detail
+toy,"Toys, games and party goods",language,language,Language,if,has words,,,,choice,,English,inLanguage,product_detail
+toy,"Toys, games and party goods",pieces,pieces_in_pack,How many pieces,if,counted,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+toy,"Toys, games and party goods",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+toy,"Toys, games and party goods",standard,standards_mark,Standard it meets,should,,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+toy,"Toys, games and party goods",colour,colour,Colour,should,,yes,,yes,choice,,Navy blue,color,color
+sport,"Sports, fitness, camping and cycling",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+sport,"Sports, fitness, camping and cycling",size,model_size size_label,Size,must,,yes,yes,yes,choice,,M8 x 50 mm,size,size
+sport,"Sports, fitness, camping and cycling",material,material,Material,must,,,,yes,choice,,Galvanised steel,material,material
+sport,"Sports, fitness, camping and cycling",fits,fits works_with cordless_platform,Fits or works with,if,a part or an accessory,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+sport,"Sports, fitness, camping and cycling",load,load_limit maximum_user_weight,Weight it carries,if,carries a person,,,yes,measure,kg,120 kg,,product_detail
+sport,"Sports, fitness, camping and cycling",skill,subject_level,Level,if,made for a level,,yes,,choice,,Beginner,,product_detail
+sport,"Sports, fitness, camping and cycling",hand,hand_side opening_side,Left or right hand,if,made for one hand,,,yes,choice,,Right,,product_detail
+sport,"Sports, fitness, camping and cycling",dims,length width height assembled_size,Size: length x width x height,if,machines and tents,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+sport,"Sports, fitness, camping and cycling",assembly,assembly,Needs assembling,if,must be built,,,,text,,"Yes, about 30 minutes, tools included",,product_detail
+sport,"Sports, fitness, camping and cycling",voltage,mains_voltage mains_frequency,Voltage and frequency,if,runs from the mains,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+sport,"Sports, fitness, camping and cycling",protection,protection_class,"What it protects against, and class",if,helmets and guards,,,,text,,EN or ISO number on the label,,product_detail
+sport,"Sports, fitness, camping and cycling",seats,seats,Seats or places,if,tents and boats,,,yes,whole number,,3,,product_detail
+sport,"Sports, fitness, camping and cycling",pieces,pieces_in_pack,How many pieces,if,a set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+sport,"Sports, fitness, camping and cycling",gender,gender,For whom,if,worn or sized,,,,choice,,Women,audience,gender
+sport,"Sports, fitness, camping and cycling",colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+sport,"Sports, fitness, camping and cycling",weight,net_weight_each,Weight of the product itself,should,,yes,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+sport,"Sports, fitness, camping and cycling",warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+sport,"Sports, fitness, camping and cycling",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+sport,"Sports, fitness, camping and cycling",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+sport,"Sports, fitness, camping and cycling",waterproof,water_resistance,Water resistance,should,,,,,text,"m, ATM",5 ATM,,product_detail
+book_media,"Books, music and films",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+book_media,"Books, music and films",author,author,Author or artist,must,,,yes,,text,,As on the cover,author,product_detail
+book_media,"Books, music and films",format,book_format,Format,must,,yes,yes,yes,choice,,Paperback,bookFormat,product_detail
+book_media,"Books, music and films",language,language,Language,must,,,yes,,choice,,English,inLanguage,product_detail
+book_media,"Books, music and films",isbn,isbn,ISBN,if,books,,,yes,text,,978-...,isbn (Book),gtin
+book_media,"Books, music and films",pages,pages,Pages or running time,if,books and recordings,,,,whole number,"pages, min",320 pages,numberOfPages,product_detail
+book_media,"Books, music and films",edition,edition publisher,"Edition, publisher and year",if,books,yes,,,text,,"2nd edition, 2026","bookEdition, publisher",product_detail
+book_media,"Books, music and films",gradeyear,subject_level,School year and syllabus,if,school books,,yes,,text,,JHS 2,,product_detail
+book_media,"Books, music and films",region,region_lock,Region it works in,if,discs,,,yes,choice,,Worldwide,,product_detail
+book_media,"Books, music and films",condition,condition condition_grade,Condition,if,not new,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+book_media,"Books, music and films",delivery_digital,delivered_how,How it arrives,if,a file,,,,choice,,Code by email,,none
+book_media,"Books, music and films",agelimit,age_limit,Minimum age to buy,if,rated for adults,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+book_media,"Books, music and films",dims,length width height assembled_size,Size: length x width x height,should,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+book_media,"Books, music and films",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+stationery,"Office, school and craft supplies",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+stationery,"Office, school and craft supplies",pieces,pieces_in_pack,How many pieces,must,,yes,yes,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+stationery,"Office, school and craft supplies",paper,paper_size paper_weight_gsm sheets,"Paper: size, weight, sheets",if,paper,,,yes,text,g/m²,"A4, 80 g/m², 500 sheets",,product_detail
+stationery,"Office, school and craft supplies",size,model_size size_label,Size,if,comes in sizes,yes,yes,yes,choice,,M8 x 50 mm,size,size
+stationery,"Office, school and craft supplies",fits,fits works_with cordless_platform,Fits or works with,if,refills and labels,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+stationery,"Office, school and craft supplies",netcontent,net_volume net_weight,Amount in one pack,if,"paint, ink and glue",,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+stationery,"Office, school and craft supplies",childage,age_from_months,Age it is for,if,for children,,,,text,"months, years",From 3 years,audience (suggestedMinAge),age_group
+stationery,"Office, school and craft supplies",hazard,hazards safety_words,Hazard signs and words,if,solvent or blade,,,,text,,As on the label,,product_detail
+stationery,"Office, school and craft supplies",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,runs on one,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+stationery,"Office, school and craft supplies",soldby,sold_by,Sold by,if,"ribbon, wire and cloth by length",,,yes,choice,,The metre,,unit_pricing_measure
+stationery,"Office, school and craft supplies",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+stationery,"Office, school and craft supplies",colour,colour,Colour,should,,yes,yes,yes,choice,,Navy blue,color,color
+stationery,"Office, school and craft supplies",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+instrument,Musical instruments,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+instrument,Musical instruments,material,material,Material,must,,,,yes,choice,,Galvanised steel,material,material
+instrument,Musical instruments,box,in_the_box not_in_the_box,What is in the box,must,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+instrument,Musical instruments,skill,subject_level,Level,must,,,yes,,choice,,Beginner,,product_detail
+instrument,Musical instruments,tuning,,"Key, scale or tuning",if,tuned,,,,text,,C major,,product_detail
+instrument,Musical instruments,size,model_size size_label,Size,if,comes in sizes,yes,yes,yes,choice,,M8 x 50 mm,size,size
+instrument,Musical instruments,voltage,mains_voltage mains_frequency,Voltage and frequency,if,electric,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+instrument,Musical instruments,hand,hand_side opening_side,Left or right hand,if,played one way,yes,,yes,choice,,Right,,product_detail
+instrument,Musical instruments,condition,condition condition_grade,Condition,if,not new,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+instrument,Musical instruments,colour,colour,Colour,if,comes in more than one,yes,yes,yes,choice,,Navy blue,color,color
+instrument,Musical instruments,dims,length width height assembled_size,Size: length x width x height,should,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+instrument,Musical instruments,weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+instrument,Musical instruments,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+instrument,Musical instruments,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+vehicle,Vehicles,make,vehicle_make,Make,must,,,yes,,choice,,Toyota,brand,brand
+vehicle,Vehicles,vmodel,vehicle_model,Model and trim,must,,yes,yes,,text,,RAV4 LE,"model, vehicleConfiguration",model
+vehicle,Vehicles,year,vehicle_year,Year,must,,,yes,,text,,2013,vehicleModelDate,year
+vehicle,Vehicles,condition,condition condition_grade,Condition,must,,,yes,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+vehicle,Vehicles,mileage,mileage,Kilometres driven,must,,,yes,,measure,km,"84,000 km",mileageFromOdometer,mileage
+vehicle,Vehicles,gearbox,gearbox,Gearbox,must,,,yes,,choice,,Automatic,vehicleTransmission,none
+vehicle,Vehicles,fuel,fuel_type,Fuel,must,,,yes,yes,choice,,Petrol,,product_detail
+vehicle,Vehicles,duty,duty_paid,Import duty paid,must,,,,,yes or no,,Yes,,none
+vehicle,Vehicles,registered,registered,Registered here,must,,,,,yes or no,,Yes,,none
+vehicle,Vehicles,usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",must,,,,yes,long text,,"Screen replaced, small dent",,description
+vehicle,Vehicles,engine,engine_size,Engine,if,has one,,,yes,text,"cc, HP","7 HP, 210 cc",,product_detail
+vehicle,Vehicles,vin,vin,"Vehicle number, last digits only",if,shown before payment,,,,text,,Last 6,vehicleIdentificationNumber,vin
+vehicle,Vehicles,seats,seats,Seats or places,if,carries people,,,yes,whole number,,3,,product_detail
+vehicle,Vehicles,load,load_limit maximum_user_weight,Weight it carries,if,carries goods,,,yes,measure,kg,120 kg,,product_detail
+vehicle,Vehicles,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,electric,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+vehicle,Vehicles,origin,country_of_origin,Country of origin,if,imported,,,,choice,,Ghana,countryOfOrigin,none
+vehicle,Vehicles,colour,colour,Colour,should,,yes,,yes,choice,,Navy blue,color,color
+vehicle,Vehicles,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+vehicle,Vehicles,servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+vehicle_part,Vehicle parts,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+vehicle_part,Vehicle parts,fitment,fits,"Fits: make, model, years, engine",must,,,yes,yes,table,,"Toyota RAV4, 2013 to 2018, 2.5 l",isAccessoryOrSparePartFor,none
+vehicle_part,Vehicle parts,partkind,part_kind,"Original, other maker or used",must,,yes,yes,yes,choice,,Other maker,,product_detail
+vehicle_part,Vehicle parts,condition,condition condition_grade,Condition,must,,,yes,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+vehicle_part,Vehicle parts,partno,part_number replaces_numbers,Maker's part number and those it replaces,if,the maker gives one,,,yes,text,,As stamped on the part,mpn,mpn
+vehicle_part,Vehicle parts,position,position,Position on the vehicle,if,goes in one place,yes,yes,yes,choice,,"Front, lower left",,product_detail
+vehicle_part,Vehicle parts,pieces,pieces_in_pack,How many pieces,if,sold in pairs or sets,yes,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+vehicle_part,Vehicle parts,usedstate,known_faults parts_changed,"State of a used item, faults and changed parts",if,used,,,yes,long text,,"Screen replaced, small dent",,description
+vehicle_part,Vehicle parts,voltage,mains_voltage mains_frequency,Voltage and frequency,if,electric,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+vehicle_part,Vehicle parts,colour,colour,Colour,if,painted or trimmed,,,yes,choice,,Navy blue,color,color
+vehicle_part,Vehicle parts,dims,length width height assembled_size,Size: length x width x height,if,has no part number,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+vehicle_part,Vehicle parts,warranty,warranty warranty_covers,Warranty: how long and who honours it,if,given,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+vehicle_part,Vehicle parts,material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+vehicle_part,Vehicle parts,install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+vehicle_part,Vehicle parts,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+tyre,"Tyres, wheels and vehicle batteries",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+tyre,"Tyres, wheels and vehicle batteries",condition,condition condition_grade,Condition,must,,,yes,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+tyre,"Tyres, wheels and vehicle batteries",tyresize,tyre_size tyre_load_speed,"Tyre size, load and speed",if,tyres and rims,yes,yes,yes,text,,205/55 R16 91V,size,size
+tyre,"Tyres, wheels and vehicle batteries",dot,tyre_made,Week and year made,if,tyres,,,yes,text,,Week 12 of 2026,,none
+tyre,"Tyres, wheels and vehicle batteries",output,rated_output peak_output current_range,Output,if,batteries (Ah and starting current),yes,yes,yes,text,"kVA, A, bar, l/min",5.5 kVA,,product_detail
+tyre,"Tyres, wheels and vehicle batteries",voltage,mains_voltage mains_frequency,Voltage and frequency,if,batteries,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+tyre,"Tyres, wheels and vehicle batteries",fitment,fits,"Fits: make, model, years, engine",if,batteries and rims,,,yes,table,,"Toyota RAV4, 2013 to 2018, 2.5 l",isAccessoryOrSparePartFor,none
+tyre,"Tyres, wheels and vehicle batteries",dims,length width height assembled_size,Size: length x width x height,if,batteries and rims,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+tyre,"Tyres, wheels and vehicle batteries",position,position,Position on the vehicle,if,tyres made for one axle,,,yes,choice,,"Front, lower left",,product_detail
+tyre,"Tyres, wheels and vehicle batteries",warranty,warranty warranty_covers,Warranty: how long and who honours it,if,given,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+tyre,"Tyres, wheels and vehicle batteries",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+tyre,"Tyres, wheels and vehicle batteries",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+tyre,"Tyres, wheels and vehicle batteries",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+tyre,"Tyres, wheels and vehicle batteries",partkind,part_kind,"Original, other maker or used",should,,,,yes,choice,,Other maker,,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+vehicle_care,"Oils, fluids, car paint and car care",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+vehicle_care,"Oils, fluids, car paint and car care",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
+vehicle_care,"Oils, fluids, car paint and car care",viscosity,oil_grade,Thickness of the oil,if,oils,yes,yes,yes,choice,,5W-30,,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",spec_oil,oil_standard,Approvals,if,oils and brake fluid,,yes,,several,,API SP,,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",colour,colour,Colour,if,paint,yes,yes,yes,choice,,Navy blue,color,color
+vehicle_care,"Oils, fluids, car paint and car care",fitment,fits,"Fits: make, model, years, engine",if,made for some engines,,,yes,table,,"Toyota RAV4, 2013 to 2018, 2.5 l",isAccessoryOrSparePartFor,none
+vehicle_care,"Oils, fluids, car paint and car care",hazard,hazards safety_words,Hazard signs and words,if,flammable or harmful,,,,text,,As on the label,,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",coverage,coverage,Coverage,if,paint and polish,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",drying,touch_dry recoat_after full_cure setting_time,Drying time and time to the next coat,if,paint and filler,,,,text,"h, min","1 h, next coat after 4 h",,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",directions,how_to_use how_to_apply,How to use it,should,,,,,long text,,As on the label,,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+vehicle_care,"Oils, fluids, car paint and car care",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+art,"Art, collectables and memorials",artist,author,"Artist or maker, and year",must,,,yes,,text,,As signed,,product_detail
+art,"Art, collectables and memorials",edition_no,edition_size,"Original or copy, number of the edition",must,,,,,text,,"Print, 12 of 50",,product_detail
+art,"Art, collectables and memorials",dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+art,"Art, collectables and memorials",material,material,Material,must,,,,yes,choice,,Galvanised steel,material,material
+art,"Art, collectables and memorials",condition,condition condition_grade,Condition,if,not new,,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+art,"Art, collectables and memorials",provenance,authenticity,Where it comes from,if,worth much,,,,text,,Papers of the seller,,none
+art,"Art, collectables and memorials",install,,"Needs installing, and by whom",if,hangs,,,,text,,Needs a technician. Kit not included,,product_detail
+art,"Art, collectables and memorials",authentic,authenticity,Genuine or a style of its own,if,signed or certified,,,,text,,Sold by the maker's dealer,,none
+art,"Art, collectables and memorials",origin,country_of_origin,Country of origin,if,heritage goods need papers to leave a country,,,,choice,,Ghana,countryOfOrigin,none
+art,"Art, collectables and memorials",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+art,"Art, collectables and memorials",type,,Type,if,known,,yes,,choice,,Angle grinder,category,product_type
+art,"Art, collectables and memorials",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+art,"Art, collectables and memorials",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+art,"Art, collectables and memorials",finish,finish coating,Finish or coating,should,,,,yes,choice,,Zinc plated,,product_detail
+ceremonial,Religious and ceremonial goods,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+ceremonial,Religious and ceremonial goods,material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+ceremonial,Religious and ceremonial goods,dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+ceremonial,Religious and ceremonial goods,pieces,pieces_in_pack,How many pieces,if,a set,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+ceremonial,Religious and ceremonial goods,print,custom_made,Made with your text or logo,if,made with names,,,,yes or no,,Yes,,none
+ceremonial,Religious and ceremonial goods,language,language,Language,if,has words,,,,choice,,English,inLanguage,product_detail
+ceremonial,Religious and ceremonial goods,size,model_size size_label,Size,if,comes in more than one,yes,,yes,choice,,M8 x 50 mm,size,size
+ceremonial,Religious and ceremonial goods,colour,colour,Colour,should,,yes,yes,yes,choice,,Navy blue,color,color
+ceremonial,Religious and ceremonial goods,origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+ceremonial,Religious and ceremonial goods,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+ceremonial,Religious and ceremonial goods,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+ticket,Tickets,event,event_date event_place,"Event, place, date and seat",must,,yes,yes,yes,text,,"Name, hall, date, seat",Event,not allowed in Shopping
+ticket,Tickets,delivery_digital,delivered_how,How it arrives,must,,,,,choice,,Code by email,,none
+ticket,Tickets,agelimit,age_limit,Minimum age to buy,if,the event sets one,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+ticket,Tickets,box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+restricted,Adult goods and weapons,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+restricted,Adult goods and weapons,agelimit,age_limit,Minimum age to buy,must,,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
+restricted,Adult goods and weapons,material,material,Material,must,,,,yes,choice,,Galvanised steel,material,material
+restricted,Adult goods and weapons,regno,regulator_number,Registration number of the authority,if,a licence is needed,,,,text,,As printed on the label,,product_detail
+restricted,Adult goods and weapons,dims,length width height assembled_size,Size: length x width x height,if,matters,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+restricted,Adult goods and weapons,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,runs on one,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
+restricted,Adult goods and weapons,size,model_size size_label,Size,if,comes in more than one,yes,,yes,choice,,M8 x 50 mm,size,size
+restricted,Adult goods and weapons,colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+restricted,Adult goods and weapons,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
+restricted,Adult goods and weapons,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
+fuel,"Gas, fuel and lamp oil",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+fuel,"Gas, fuel and lamp oil",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+fuel,"Gas, fuel and lamp oil",hazard,hazards safety_words,Hazard signs and words,must,,,,,text,,As on the label,,product_detail
+fuel,"Gas, fuel and lamp oil",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
+fuel,"Gas, fuel and lamp oil",connection,connection inlet_outlet pipe_size,Connection,if,gas cylinders,,,yes,text,"inch, mm","1/2 inch BSP, male",,product_detail
+fuel,"Gas, fuel and lamp oil",regno,regulator_number,Registration number of the authority,if,a licence is needed,,,,text,,As printed on the label,,product_detail
+fuel,"Gas, fuel and lamp oil",condition,condition condition_grade,Condition,if,"cylinder new, refilled or exchanged",,,,choice,,New,itemCondition,"condition: new, refurbished or used. Opened goods are used"
+fuel,"Gas, fuel and lamp oil",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+fuel,"Gas, fuel and lamp oil",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+business,"Shop, office, hotel and factory equipment",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+business,"Shop, office, hotel and factory equipment",dims,length width height assembled_size,Size: length x width x height,must,,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+business,"Shop, office, hotel and factory equipment",material,material,Material,must,,,yes,yes,choice,,Galvanised steel,material,material
+business,"Shop, office, hotel and factory equipment",load,load_limit maximum_user_weight,Weight it carries,if,carries or lifts,,yes,yes,measure,kg,120 kg,,product_detail
+business,"Shop, office, hotel and factory equipment",voltage,mains_voltage mains_frequency,Voltage and frequency,if,electric,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+business,"Shop, office, hotel and factory equipment",capacity,capacity_litres,Capacity,if,holds,,,yes,measure,"l, kg",70 l,,product_detail
+business,"Shop, office, hotel and factory equipment",pieces,pieces_in_pack,How many pieces,if,used up in number,yes,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+business,"Shop, office, hotel and factory equipment",print,custom_made,Made with your text or logo,if,made with a logo,,,,yes or no,,Yes,,none
+business,"Shop, office, hotel and factory equipment",install,,"Needs installing, and by whom",if,fixed,,,,text,,Needs a technician. Kit not included,,product_detail
+business,"Shop, office, hotel and factory equipment",standard,standards_mark,Standard it meets,if,safety signs and lifting gear,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+business,"Shop, office, hotel and factory equipment",boxdims,,Size and weight packed,if,goes by truck,,,yes,measure,"cm, kg","One box, 28 kg",,shipping_weight
+business,"Shop, office, hotel and factory equipment",foodsafe,food_safe dishwasher_safe,"Safe for food, oven, dishwasher",if,touches food,,,,several,,"Oven, dishwasher",,product_detail
+business,"Shop, office, hotel and factory equipment",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+business,"Shop, office, hotel and factory equipment",colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
+business,"Shop, office, hotel and factory equipment",warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
+business,"Shop, office, hotel and factory equipment",servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
+business,"Shop, office, hotel and factory equipment",weight,net_weight_each,Weight of the product itself,should,,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
+business,"Shop, office, hotel and factory equipment",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
+laboratory,"Laboratory, science and medical supplies for professionals",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+laboratory,"Laboratory, science and medical supplies for professionals",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
+laboratory,"Laboratory, science and medical supplies for professionals",purity,purity,Purity and grade,if,chemicals,yes,yes,yes,text,%,"Lab grade, 99 %",,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",hazard,hazards safety_words,Hazard signs and words,if,chemicals,,,,text,,As on the label,,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",capacity,capacity_litres,Capacity,if,glassware,,,yes,measure,"l, kg",70 l,,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",voltage,mains_voltage mains_frequency,Voltage and frequency,if,electric,,,yes,text,"V, Hz","220-240 V, 50 Hz",,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",standard,standards_mark,Standard it meets,if,calibrated or sterile,,,,text,,"GS, ISO or SON number",hasCertification,"certification (EU, EFTA and UK only)"
+laboratory,"Laboratory, science and medical supplies for professionals",shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,reagents,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+laboratory,"Laboratory, science and medical supplies for professionals",pieces,pieces_in_pack,How many pieces,if,used up,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+laboratory,"Laboratory, science and medical supplies for professionals",medclass,device_class,Medical device class or certificate,if,used on people,,,,text,,As on the certificate,,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",regno,regulator_number,Registration number of the authority,if,a licence is needed,,,,text,,As printed on the label,,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+laboratory,"Laboratory, science and medical supplies for professionals",netcontent,net_volume net_weight,Amount in one pack,if,comes in more than one,yes,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+laboratory,"Laboratory, science and medical supplies for professionals",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
+laboratory,"Laboratory, science and medical supplies for professionals",temp,,Temperature it stands,should,,,,,text,°C,up to 95 °C,,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
+laboratory,"Laboratory, science and medical supplies for professionals",box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
+spare_home,Spare parts and accessories for appliances and machines at home,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
+spare_home,Spare parts and accessories for appliances and machines at home,fits,fits works_with cordless_platform,Fits or works with,must,,yes,yes,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
+spare_home,Spare parts and accessories for appliances and machines at home,partno,part_number replaces_numbers,Maker's part number and those it replaces,if,the maker gives one,,,yes,text,,As stamped on the part,mpn,mpn
+spare_home,Spare parts and accessories for appliances and machines at home,partkind,part_kind,"Original, other maker or used",if,spare parts,,,yes,choice,,Other maker,,product_detail
+spare_home,Spare parts and accessories for appliances and machines at home,dims,length width height assembled_size,Size: length x width x height,if,chosen by size,,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
+spare_home,Spare parts and accessories for appliances and machines at home,pieces,pieces_in_pack,How many pieces,if,sold in a pack,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
+spare_home,Spare parts and accessories for appliances and machines at home,pressure,pressure pipe_class,Pressure,if,gas and water,,,yes,measure,bar,10 bar,,product_detail
+spare_home,Spare parts and accessories for appliances and machines at home,shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,gas hoses and filters,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
+spare_home,Spare parts and accessories for appliances and machines at home,material,material,Material,if,"touches food, gas or heat",,,yes,choice,,Galvanised steel,material,material
+spare_home,Spare parts and accessories for appliances and machines at home,size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
+spare_home,Spare parts and accessories for appliances and machines at home,install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
+spare_home,Spare parts and accessories for appliances and machines at home,colour,colour,Colour,should,,,,yes,choice,,Navy blue,color,color
+spare_home,Spare parts and accessories for appliances and machines at home,warranty,warranty warranty_covers,Warranty: how long and who honours it,should,,,,,text,,"12 months, by the shop",hasWarrantyPromise,warranty (where a local law asks for it)
