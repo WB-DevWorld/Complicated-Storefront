@@ -15,8 +15,8 @@ export type Sort = "relevance" | "newest" | "price-asc" | "price-desc" | "name"
 export type Filters = { brands?: string[]; inStock?: boolean; /** Only what costs less than before. */ sale?: boolean; minPrice?: number; maxPrice?: number; specifications?: Record<string, string[]> }
 export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number; sale: number }
 export type Count = { value: string; count: number }
-export type Specification = { group?: string; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
+export type Specification = { code?: string; group?: string; group_order?: number; name: string; value: string; unit?: string }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; code?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -55,7 +55,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
       words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)),
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
       kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
   })
 }
@@ -189,6 +189,12 @@ export async function listing(s: Storefront, region: Region, o: Scope & { q?: st
   return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets: facetsOf(list, filters), partly }
 }
 
+/** Of these products, in this order, the ones people can buy now, at the shopper's own prices. */
+export async function forSale(s: Storefront, region: Region, ids: string[], most: number): Promise<Product[]> {
+  const all = ids.length ? await ownPrices(s, region, await productsById(s, region, ids)) : []
+  return all.filter((p) => p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v))).slice(0, most)
+}
+
 /** These products, in this order, with price and stock. */
 export async function productsById(s: Storefront, region: Region, ids: string[]): Promise<Product[]> {
   return rememberEach(`product|${s.id}|${region.id}|`, PRICES, ids, (some) => readProducts(s, region, some))
@@ -198,6 +204,15 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
   return products.map(inOrder)
+}
+
+/** The products with these codes of the PIM that can be bought here, in the order of the codes. Never a reason to lose a page. */
+export async function byCode(s: Storefront, region: Region, codes: string[], most: number): Promise<Product[]> {
+  try {
+    const known = new Map((await index(s, region)).flatMap((e) => (e.code && e.inStock ? [[e.code, e.id] as const] : [])))
+    const ids = [...new Set(codes)].flatMap((c) => known.get(c) ?? []).slice(0, most)
+    return ids.length ? await ownPrices(s, region, await productsById(s, region, ids)) : []
+  } catch { return [] }
 }
 
 /**

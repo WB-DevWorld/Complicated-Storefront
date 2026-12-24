@@ -106,7 +106,7 @@ sequenceDiagram
 - **Medusa makes one order for one basket,** however often it is asked.
 - If the customer never returns, Paystack's own message to Medusa makes the order.
 
-The basket's number is in a signed cookie for that shop and country. Prices, stock and totals are always Medusa's.
+The basket's number is in a signed cookie for that shop and country. Prices, stock and totals are always Medusa's. Where people stop on this way can be counted without personal data: [measuring](MEASURING.md).
 
 ## The way of a setting
 

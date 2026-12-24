@@ -26,6 +26,6 @@ export function asWords(colour: string, page = "#f4f5f7") {
 export function colours({ brand }: Storefront) {
   return {
     "--primary": brand.primary, "--on-primary": wordsOn(brand.primary), "--link": asWords(brand.primary),
-    "--accent": brand.accent, "--on-accent": wordsOn(brand.accent), "--header": brand.header, "--on-header": wordsOn(brand.header),
+    "--accent": brand.accent, "--on-accent": wordsOn(brand.accent), "--header": brand.header, "--on-header": wordsOn(brand.header), "--header-deep": asWords(brand.header, "#ffffff"),
   } as CSSProperties
 }
