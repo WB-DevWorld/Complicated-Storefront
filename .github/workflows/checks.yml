@@ -1,17 +1,21 @@
 name: Checks
 
+# A pull request that only changes documents gets documents.yml instead, which takes seconds.
 on:
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-# A new push to a pull request stops the checks of the commit it replaces. Every commit on main is
-# in a group of its own, so its checks always finish: a release needs them.
+# GitHub runs only a few jobs at once for us, so nothing runs that a newer commit replaces.
+# A new push to a pull request stops the checks of the commit before it. On main a run that has
+# started always finishes, and of those waiting only the newest stays: it holds the others' changes,
+# and a release takes the newest green commit.
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.sha }}
+  group: checks-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
