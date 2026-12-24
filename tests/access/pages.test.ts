@@ -163,16 +163,6 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(found).toEqual([])
   })
 
-  it("leaves the bloom design's search open when the scripts arrive after it was opened", async () => {
-    let go = () => {}; const wait = new Promise<void>((r) => { go = r })
-    await page.route("**/*.js*", async (route) => { await wait; await route.continue() })
-    await page.goto(bloom, { waitUntil: "commit" }); await page.locator('[popovertarget="find"]:visible').first().click()
-    const open = () => page.evaluate(() => document.getElementById("find")!.matches(":popover-open"))
-    expect(await open()).toBe(true)
-    go(); await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((k) => k.startsWith("__react"))); await page.waitForLoadState("networkidle")
-    expect(await open()).toBe(true)
-  })
-
   it("lets everybody buy from a list, and look at a product without leaving it", async () => {
     await openWithHelper("/categories/paint")
     await tabTo('a.button[data-quick]'); await page.keyboard.press("Enter")

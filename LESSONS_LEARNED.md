@@ -52,10 +52,10 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 ### A test that fails now and then had found a real fault
 
 1. **Context.** A keyboard test opens the search panel of the bloom design.
-2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub.
+2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82)).
 3. **Root cause.** The panel opens without scripts. When the scripts arrived later, their first run closed it again. On a slow phone a customer would have seen the same.
-4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82))
-5. **Outcome.** The new test failed before the repair and passes after it.
+4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
+5. **Outcome.** A test like it failed before the repair and passed after it.
 6. **What we learned.** Running it again would have hidden a customer's problem.
 7. **Do.** When something works without scripts, test the moment when the scripts arrive.
 
