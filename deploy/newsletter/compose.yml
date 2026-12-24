@@ -113,7 +113,8 @@ services:
       timeout: 5s
       retries: 20
 
-  # A copy when it starts and every 24 hours, kept 14 days, on the same server.
+  # A copy when it starts and every 24 hours, on the same server. Kept 14 days,
+  # and at least the newest 7.
   backup:
     <<: *safe
     image: postgres:17-bookworm
@@ -135,8 +136,9 @@ services:
         while true; do
           name=/backups/newsletter-$$(date -u +%Y%m%dT%H%M%SZ)
           if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; pause=86400
+            # Only after a good copy, and never the newest 7, however old they are.
+            ls -r /backups/newsletter-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
           else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
-          find /backups -name 'newsletter-*.dump' -mtime +14 -delete
           sleep $$pause
         done
     healthcheck:
