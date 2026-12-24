@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
+import { ownPrices } from "@/auth/trade"
 import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
@@ -49,7 +50,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function ProductPage(props: Props) {
   const w = await find(props)
-  const { shop, country, lang, t, path, m, p, handle } = w
+  const { shop, country, lang, t, path, m, handle } = w
+  const p = (await ownPrices(shop, m.region, [w.p]))[0]!
   const s = await props.searchParams
   const [rates, all] = await Promise.all([ratesFor(shop), menuCategories(shop)])
   const v = pick(p.variants, one(s.v))
@@ -72,7 +74,7 @@ export default async function ProductPage(props: Props) {
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   return <>
-    <ProductData where={w} product={p} canPay={canBuy} />
+    <ProductData where={w} product={w.p} canPay={canBuy} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
@@ -85,6 +87,7 @@ export default async function ProductPage(props: Props) {
         <h1>{words.title}</h1>
         <div className="big">
           {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
+          {v?.public_amount !== undefined && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {money(v.public_amount, currency, lang)}. {t.yourPriceMore}</span></p>}
           {pieces && price !== undefined && <p>{pieces} {t.piecesInPack}, {money(price / pieces, currency, lang)} {t.forOne}</p>}
           {local && rates && <p className="soft">{t.about} {local}. {t.rateAt} {dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</p>}
         </div>

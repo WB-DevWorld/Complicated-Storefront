@@ -1,3 +1,4 @@
+import { ownPrices } from "@/auth/trade"
 import { mostOf, sellable } from "@/components/catalogue/offer"
 import { pick } from "@/components/catalogue/choices"
 import { brandOf } from "@/lib/catalogue"
@@ -13,13 +14,14 @@ import { clip, plain, productWords } from "@/seo/words"
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }> }
 const TEXT = 220
 
-/** What the quick view shows, ready to read: prices arrive as words, and only the prices everybody gets. */
+/** What the quick view shows, ready to read: prices arrive as words, and never one meant for somebody else. */
 async function quick({ params }: Props) {
   const w = await where(params), { shop, country, lang, t, path } = w
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
   const handle = decodeURIComponent((await params).handle)
-  const p = m && (await product(shop, m.region.id, handle))
-  if (!m || !p) return null
+  const found = m && (await product(shop, m.region.id, handle))
+  if (!m || !found) return null
+  const p = (await ownPrices(shop, m.region, [found]))[0]!
   const currency = m.region.currency_code, words = productWords(p, country, lang)
   const able = new Set(sellable(shop, currency, p).map((v) => v.id)), goes = m.canPay ? sendTo(shop, country, p) : "yes"
   const { inStock, outOfStock, noPrice, choices, quantity, fewer, more, add, buyNow, wholePage } = t

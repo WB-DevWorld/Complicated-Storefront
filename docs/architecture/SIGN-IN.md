@@ -38,6 +38,10 @@ Add this to the shop's record, with the values from its registration:
 - **Order matters.** `customerKeyEnv` makes a release ask for that variable, and refuse to start without it. So: type the key into the server's settings, have Medusa set the public half, then add `customerKeyEnv` to the record.
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
+## Customers of an earlier shop
+
+`earlierShop` in the shop's record holds the address of the old shop's account page, and of its page for tracking an order. With it, the sign-in page says that the old password won't work here, and the account pages link to the old orders. Nothing is copied, and nobody is matched by email. Remove it when the old shop's account pages close. Only the server's file sets it, never the dashboard, because customers type a password there.
+
 ## Testing a real sign-in
 
 `tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks.

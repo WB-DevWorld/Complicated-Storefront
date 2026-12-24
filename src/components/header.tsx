@@ -31,7 +31,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
-        <Finder action={`${path}/search`} words={{ search: t.search, searchHint: t.searchHint, go: t.go, categories: t.categories, allResults: t.allResults, suggestions: t.suggestions }} />
+        <SearchForm w={w} />
         <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
@@ -41,19 +41,30 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
         {categories.slice(0, SHELVES).map((c) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link>)}
       </div></nav>}
     </header>
-    {categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
-      <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
-      {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-    </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>}
+    <CategoryMenu w={w} categories={categories} />
   </>
+}
+
+/** Everything the shop sells, by kind. A button with popoverTarget="menu" opens it. */
+export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { t, path } = w
+  return categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
+    <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
+    {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
+  </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>
 }
 
 /**
  * The same for everybody: it never says who is signed in, so that pages can be kept for all.
  * A plain link, because the account page may go on to another site to sign in.
  */
-function Account({ w, className }: { w: Where; className?: string }) {
+export function Account({ w, className }: { w: Where; className?: string }) {
   return w.shop.signIn ? <a className={className} href={`${w.path}/account`}><Icon name="person" />{w.t.account}</a> : null
+}
+
+/** The search box, with products while somebody types. `ready` is for one that people open: they type at once. */
+export function SearchForm({ w: { t, path }, ready }: { w: Where; ready?: boolean }) {
+  return <Finder action={`${path}/search`} words={{ search: t.search, searchHint: t.searchHint, go: t.go, categories: t.categories, allResults: t.allResults, suggestions: t.suggestions }} ready={ready} />
 }
 
 /** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */

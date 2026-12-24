@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { ownPrices } from "@/auth/trade"
 import { FromMemory, TakeAway } from "@/components/catalogue/keep"
 import { idsIn } from "@/components/catalogue/keep-words"
 import { offered, sellable } from "@/components/catalogue/offer"
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function Compare({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params), { shop, country, t, path } = w, here = `${path}/compare`
   const ids = idsIn(one((await searchParams).p), MOST), m = await market(shop, country)
-  const list = m ? await productsById(shop, m.region, ids) : []
+  const list = m ? await ownPrices(shop, m.region, await productsById(shop, m.region, ids)) : []
   if (!m || !list.length) return <><h1>{t.compare}</h1>
     <div className="nothing"><p>{t.compareNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>
     {!ids.length && <FromMemory shop={shop.id} list="compare" here={here} />}</>

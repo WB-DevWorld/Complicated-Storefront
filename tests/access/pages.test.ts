@@ -26,6 +26,12 @@ beforeAll(async () => {
     metadata: { cetech_brand: "Odd", cetech_specifications: [{ name: "Finish", value: "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }] },
     options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }] }], variants: [size("b4", "4L", 0), size("b20", "20L", 3)],
   }]
+  // A design other than the first shows more on its home page, so there is more to look at.
+  if (process.env.DESIGN) {
+    const [one] = shop.back.state.more
+    shop.back.state.categories.push({ id: "c_tools", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 })
+    shop.back.state.more.push(...["Odd", "Even", "Prime", "Whole", "Half"].flatMap((maker, n) => ["paint", "tools"].map((kind) => ({ ...one, id: `${kind}${n}`, title: `${kind} ${n}`, handle: `${kind}-${n}`, metadata: { cetech_brand: maker }, collection_id: null, categories: [{ id: `c_${kind}`, name: kind, handle: kind }] }))))
+  }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
@@ -161,4 +167,21 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   }
   await context.close()
   expect(wide).toEqual([])
+})
+
+it.runIf(process.env.DESIGN === "volt")("changes the tabs and the opening banner by keyboard, and shows both without scripts", async () => {
+  context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  await open("")
+  const shown = () => page.locator('[role="tabpanel"]:not([hidden]) h3').allTextContents()
+  expect((await shown()).some((x) => x.startsWith("tools"))).toBe(false)
+  await tabTo('[role="tab"][aria-selected="true"]'); await page.keyboard.press("ArrowRight")
+  expect(await page.locator('[role="tab"]:focus').textContent()).toBe("Tools")
+  expect((await shown()).every((x) => x.startsWith("tools"))).toBe(true)
+  await page.locator(".names button", { hasText: "Tools" }).press("Enter")
+  await page.waitForFunction(() => document.querySelector(".frames")!.scrollLeft > 0)
+  await context.close()
+  context = await browser.newContext({ javaScriptEnabled: false }); page = await context.newPage()
+  await open("")
+  expect(await page.locator('[role="tab"]', { hasText: "Tools" }).getAttribute("href")).toBe("/shop/gh/en/categories/tools")
+  await context.close()
 })

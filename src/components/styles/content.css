@@ -17,3 +17,9 @@
   .banner:has(img) { grid-template-columns: 3fr 2fr; }
   .banner > div { padding: 2rem; }
 }
+.banners { display: grid; gap: var(--gap); margin-bottom: 1.75rem; }
+.banners .banner { margin: 0; }
+@media (min-width: 760px) {
+  .banners { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .banners .banner { grid-template-columns: 1fr; align-content: start; }
+}

@@ -4,7 +4,7 @@ import type { place } from "@/lib/page"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 
-/** A product in one line, for lists that a script draws. The price is in words, and one everybody gets. */
+/** A product in one line, for lists that a script draws. The price is in words. */
 export function brief({ shop, country, lang, t, path }: ReturnType<typeof place>, region: Region, p: Product) {
   const prices = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []), low = Math.min(...prices)
   return {

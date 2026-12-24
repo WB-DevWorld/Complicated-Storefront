@@ -20,7 +20,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 1. `Shell` writes the name on the page: `<html data-design="studio">`.
 2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
-4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, the top of the home page (`Lead`) and its categories (`Categories`). A part it doesn't list is the usual one.
+4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `order` (what follows when staff arranged nothing) and `many` (products in a row). A part it doesn't list is the usual one.
 
 ## Rules for a design
 
@@ -36,7 +36,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 |---|---|---|
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
-| Search while typing | `.hints`, under the search box | `<Finder>` is the search box. Use it wherever a design puts one |
+| Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |

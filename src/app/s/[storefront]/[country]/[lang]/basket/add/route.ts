@@ -1,4 +1,5 @@
-import { addLine, cart, makeCart, market } from "@/lib/medusa"
+import { newCart } from "@/auth/trade"
+import { addLine, cart, market } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
@@ -33,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const moved = usable && (await setAside(w, usable))
     id = moved === "order" ? null : (moved ?? usable?.id)
     if (!id) {
-      id = (await makeCart(w.shop, m.region.id, w.country)).id
+      id = (await newCart(w.shop, m.region.id, w.country)).id
       await keep(w.shop, "cart", id, w.country)
     }
     for (const [i, x] of list.entries()) {
