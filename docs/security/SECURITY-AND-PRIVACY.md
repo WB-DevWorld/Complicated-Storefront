@@ -11,7 +11,7 @@ This page is public, so it describes protections and not the state of any runnin
 | Paying for one thing and getting another, or paying with no order | Medusa checks the amount. A basket at payment never changes. Prices are looked up again before payment | `src/lib/settle.ts`, `tests/real/order.test.ts` |
 | A faked return from payment | The return proves nothing; Medusa is asked | `src/app/s/[storefront]/payment/return/route.ts` |
 | A customer sent to a false payment page | Only hosts in the shop's record are allowed, by the code and by the browser's policy | `src/proxy.ts` |
-| Seeing another person's basket or order | Signed cookies for one shop, purpose and country. No page takes a basket's number from the address | `src/lib/session.ts` |
+| Seeing another person's basket or order | Signed cookies for one shop, purpose and country. No page takes a basket's or an order's number from the address. A guest's private link is encrypted for one order in one shop, ends after half a year, and opens a page without name, address, phone or email | `src/lib/session.ts`, `src/lib/order-link.ts` |
 | Scripts put into a page | A content security policy with a new nonce for each page. Staff's text is stored as parts, never as HTML | `src/proxy.ts`, `src/settings/content.ts` |
 | Forms sent from another site | Refused unless they come from the shop's own address. SameSite cookies | `src/proxy.ts` |
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
@@ -46,10 +46,11 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Email address for the newsletter (off) | To send it, after the person confirmed | Our list software, with the country, language and day | Passes through; encrypted in the link for 3 days |
 | Visitor's internet address | To limit floods of forms | Memory | A minute or somewhat more |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
+| A page view (off): page, country, region, city, device, language, the website somebody came from | To know what people look at and where they come from | The company's own Umami, without a name, cookie or internet address ([what exactly](../architecture/VISITORS.md#what-umami-is-told)) | 25 months; the visitor's number changes every day |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
-There is no advertising, no visitor statistics and no tracking by others in the code today. So no cookie banner was built. **When somebody adds statistics or advertising,** that changes: ask first about consent and the law of each country.
+There is no advertising and no tracking by others in the code today. The [visitor statistics](../architecture/VISITORS.md) are our own, use no cookie and are off; the privacy page must name them first. So no cookie banner was built. **When somebody adds advertising or another counter,** that changes: ask first about consent and the law of each country.
 
 ## Secrets
 

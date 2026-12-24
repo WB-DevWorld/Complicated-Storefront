@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { Picture } from "@/media/picture"
+import { tellBasket } from "../basket-count"
 import { Icon } from "../icons"
 import { LineQuantity, LineRemove } from "./lines"
 import type { Panel } from "./panel-data"
@@ -14,7 +15,7 @@ export default function BasketPanel({ basket, close, words }: { basket: string; 
     dialog.current?.showModal()
     const stop = new AbortController()
     fetch(`${basket}/panel`, { signal: stop.signal, cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((x: Panel) => { setP(x); dispatchEvent(new CustomEvent("basket", { detail: x.count })) }, () => { if (!stop.signal.aborted) location.href = basket })
+      .then((x: Panel) => { setP(x); tellBasket(x) }, () => { if (!stop.signal.aborted) location.href = basket })
     // Coming back with the browser's button finds the page as it was before.
     const shut = (e: PageTransitionEvent) => { if (e.persisted) dialog.current?.close() }
     // The page's own message lies under this panel, so what is refused here is said here.

@@ -1,6 +1,6 @@
 # Every theme is its own design system, on one shared commerce foundation
 
-**Decided** by the owner, 24 December 2026. How it is built is **RECOMMENDED** and not built yet: [themes](../architecture/THEMES.md).
+**Decided** by the owner, 24 December 2026. How it is built is **RECOMMENDED**, and has begun with the product page: [themes](../architecture/THEMES.md).
 
 **Context.** The owner wants themes that differ in how people shop, not only in colour. We measured the six designs with the same products: the headers share 56% of their page structure on average, but product pages share 92%, lists 96% and baskets 100%. The shared pages read tables of options for each design (`src/components/designs/shared.ts`), so each new design adds conditions to pages that belong to all of them.
 
