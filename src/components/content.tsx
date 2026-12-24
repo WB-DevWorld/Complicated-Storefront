@@ -41,7 +41,7 @@ export const pageOf = (w: Where, name: string) => {
   const title = page && said(w.shop, page.title, w.lang), body = page && said(w.shop, page.body, w.lang)
   // One language for the whole page: a French title over an English text reads as a mistake.
   if (!page || !title || !body) return null
-  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), languages: w.shop.languages.filter((l) => page.body[l]), opening: body.words.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ") }
+  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), hidden: page.hidden, languages: w.shop.languages.filter((l) => page.body[l]), opening: body.words.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ") }
 }
 function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { src: string; alt: Words<string> }; sizes: string; main?: boolean; beside?: boolean }) {
   // Beside a title that says it already, a screen reader needn't hear it twice.

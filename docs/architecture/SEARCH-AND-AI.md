@@ -13,13 +13,32 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | Only `?page=` makes a new page for search. Filters, sorting and search results are `noindex`, their links say `nofollow`, and robots.txt closes them | `src/seo/files.ts` |
 | A missing product, or a list page past the end, answers 404. No `loading.tsx` above that lookup | the pages |
 | A category or collection with no product still opens, but is `noindex` and not in the sitemap | `src/seo/pages.ts` |
+| A brand has a page at `/brands/<name>`, and a page inside a category at `/categories/<category>/<name>`. Both need 3 products to be offered to search. The second exists only when it shows other products than the category, the brand's own page or a category below it | `brandsIn` in `src/lib/catalogue.ts` |
+| A list says in words what it holds today: how many products, from which price to which, which brands. The page, its title and its description use the same facts | `src/seo/lists.ts` |
+| A page with a price says so in its title ("Paint prices in Ghana"), when the whole title fits in a result | `src/seo/metadata.ts` |
+| Staff can write a list's title, description and introduction, and take a list or a page of their own out of search (`seo.lists`, `content.pages[].hidden`). What they leave out is written from the products | `src/settings/seo.ts`, `src/settings/content.ts` |
+| A barcode is passed on only when it is a real maker's number with a right last digit | `gtinOf` in `src/seo/structured.tsx` |
+| The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
 | Structured data says only what the page shows. No invented ratings, return rules or delivery times | `src/seo/structured.tsx` |
 
 A new filter's parameter also goes in `ENDLESS` in `src/seo/files.ts`.
 
 ## Checking a running shop
 
-`pnpm seo https://example.com/shop` reads robots.txt, the sitemaps and 60 pages, and lists what is wrong. The same checks run on every change (`pnpm test:seo`).
+`pnpm seo https://example.com/shop` reads robots.txt, the sitemaps and 60 pages, and lists what is wrong. The same checks run on every change (`pnpm test:seo`). `all` in place of a number reads every page, and `--json report.json` writes the whole report.
+
+It finds two kinds of things:
+
+- **Wrong**, and the run fails: broken links, two pages of one country with the same text or title, a listed page that says `noindex`, a wrong canonical or language link, unreadable product data, endless addresses.
+- **Worth improving**, for people: titles and descriptions of the wrong length, pages no other page links to, and products without a picture, a brand, specifications, a category, a barcode or enough words.
+
+`src/seo/advice.ts` gives the same kind of advice on the words staff type, before they are published. It never stops a publish.
+
+`.github/workflows/search-engines.yml` runs the reading every night once the shop is online, and keeps the report with the run.
+
+## Telling search engines what changed
+
+Every hour the same workflow runs `pnpm seo:news`, which tells Bing and the other engines of [IndexNow](https://www.indexnow.org/documentation) which products changed. Google doesn't take part and reads the sitemaps. The key in `seo.indexNowKey` isn't a secret: it is served at `<shop>/indexnow.txt`, and is only good for addresses under the shop.
 
 ## When a shop opens under a path of another website
 
@@ -38,3 +57,23 @@ Crawlers read robots.txt only at the top of a host name, so the website's owner 
 3. Go straight from the old address to the last one, never through a second redirect.
 4. Keep the redirects for at least a year. Never send a missing product to the home page: Google treats that as a missing page.
 5. A product whose address changes inside this shop goes in the shop's `redirects`.
+
+## What we learned from others, and what we left out
+
+Read on 24 December 2026.
+
+| Seen at | Idea | Here |
+|---|---|---|
+| [Jiji](https://jiji.com.gh/17-flat-screen-tvs/43-inch) | A plain page for each kind of thing people search for, with the price and the number in its title and description, and links between them | Brand pages, brands inside a category, and today's facts on every list |
+| [Jiji's price guide](https://jiji.com.gh/cars) | Prices written as a sentence, which a machine can quote | The sentence above every list. Always from today's products |
+| [Yoast](https://wordpress.org/plugins/wordpress-seo/) and [Rank Math](https://wordpress.org/plugins/seo-by-rank-math/) | Words and hiding for each page, advice while typing, redirects, IndexNow, barcodes, a check of links | All here, made for shops run from records |
+| [Google on filters](https://developers.google.com/crawling/docs/faceted-navigation) | A filter worth finding needs one fixed address and a 404 when empty | Brand pages have both. Every other filter stays closed |
+
+Left out on purpose:
+
+- **Question-and-answer markup.** [Google stopped showing it](https://www.seroundtable.com/google-drops-faq-rich-results-41298.html). Answers belong in the page's text.
+- **Ratings.** The shop has no reviews yet, and made-up ones break Google's rules.
+- **A page for each seller.** With two sellers, each page would repeat most of the catalogue. The seller is named on the product and in its data.
+- **Pages for each town.** Near copies of one page count as spam.
+- **A product feed for ChatGPT.** [OpenAI's feed](https://developers.openai.com/commerce/specs/file-upload/products) shows products in the United States only for now. ChatGPT's search reads the ordinary pages.
+- **Special files for AI.** Studies of [nearly 300,000 sites](https://seranking.com/blog/llms-txt/) and [1,885 pages](https://ahrefs.com/blog/schema-ai-citations/) found no clear gain from `llms.txt` or from markup alone. What goes with being named by AI is being [mentioned by others](https://ahrefs.com/blog/ai-overview-brand-correlation/) and ranking well.

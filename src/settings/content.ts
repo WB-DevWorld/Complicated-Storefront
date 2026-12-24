@@ -56,6 +56,8 @@ export const contentSettings = z.object({
   pages: z.array(z.object({
     name: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(60),
     title: words(120), description: words(300).default({}),
+    /** The page still works, but search engines are told to leave it out. */
+    hidden: z.boolean().default(false),
     body,
   })).max(100).default([]),
 }).prefault({}).superRefine((c, ctx) => {
