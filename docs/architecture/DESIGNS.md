@@ -2,6 +2,8 @@
 
 A shop's record names its design in `brand.design`. Changing it changes the whole shop: no code, no release, no restart when the record comes from the dashboard.
 
+**This is how it works today.** The owner decided on 24 December 2026 that each theme becomes its own design system with its own settings: [themes](THEMES.md). Until then, build designs as below, and add no new option to `designs/shared.ts` that a part of the design's own could carry.
+
 | Name | Look |
 |---|---|
 | `market` | A busy shop with many departments: a bar in the shop's colour, round category pictures with counts, and products in one joined table. A shop that names no design gets this one |
