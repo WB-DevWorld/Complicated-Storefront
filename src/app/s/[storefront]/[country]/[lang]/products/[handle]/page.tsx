@@ -8,6 +8,7 @@ import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
+import { Fold } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
@@ -16,7 +17,7 @@ import { Recent } from "@/components/catalogue/recent"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
-import { brandOf, listing } from "@/lib/catalogue"
+import { brandHandle, brandOf, listing, type Scope } from "@/lib/catalogue"
 import { isAvailable, market, type Product, product, type Region } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { countryName, localCurrency } from "@/lib/countries"
@@ -73,8 +74,10 @@ export default async function ProductPage(props: Props) {
   // The longest way down the tree says most about the product.
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
+  // Others of its kind, or of its brand while it is in no category.
+  const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
   return <>
-    <ProductData where={w} product={w.p} canPay={canBuy} />
+    <ProductData where={w} product={w.p} canPay={canBuy} kinds={way.map((c) => c.name)} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
@@ -83,7 +86,7 @@ export default async function ProductPage(props: Props) {
         large={shown.map((x) => x.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? x.src)} />
       <div>
         <Notice t={t} code={one(s.error)} />
-        {brand && <p className="soft maker">{brand}</p>}
+        {brand && <p className="soft maker">{maker ? <Link href={`${path}/brands/${maker}`} prefetch={false}>{brand}</Link> : brand}</p>}
         <h1>{words.title}</h1>
         <div className="big">
           {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
@@ -111,24 +114,24 @@ export default async function ProductPage(props: Props) {
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
-        {specs.length > 0 && <section className="facts"><h2>{t.specs}</h2>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-          <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</section>}
-        {words.description && <section className="facts"><h2>{t.description}</h2><Description source={words.description} more={t.readAll} /></section>}
-        {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <section className="facts" key={name}><h2>{name}</h2>
-          <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></section>)}
+        {specs.length > 0 && <Fold shop={shop} title={t.specs}>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
+          <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</Fold>}
+        {words.description && <Fold shop={shop} title={t.description} open><Description source={words.description} more={t.readAll} /></Fold>}
+        {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <Fold shop={shop} title={name} key={name}>
+          <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></Fold>)}
         {v?.sku && <p className="soft facts">{t.code}: {v.sku}</p>}
       </div>
     </article>
-    {way.length > 0 && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
-      <Related to={p} category={way.at(-1)!.id} region={m.region} selling={{ w, currency, rates }} />
+    {near && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
+      <Related to={p} scope={near} region={m.region} selling={{ w, currency, rates }} />
     </Suspense>}
     <Recent key={p.id} shop={shop.id} path={path} now={p.id} title={t.recent} />
   </>
 }
 
-async function Related({ to, category, region, selling }: { to: Product; category: string; region: Region; selling: Selling }) {
+async function Related({ to, scope, region, selling }: { to: Product; scope: Scope; region: Region; selling: Selling }) {
   // Never a reason to lose the page.
-  const found = await listing(selling.w.shop, region, { categoryIds: [category], filters: { inStock: true }, sort: "newest", limit: 7, offset: 0 }).catch(() => null)
+  const found = await listing(selling.w.shop, region, { ...scope, filters: { inStock: true }, sort: "newest", limit: 7, offset: 0 }).catch(() => null)
   const list = found?.products.filter((p) => p.id !== to.id).slice(0, 6) ?? []
   return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : null
 }

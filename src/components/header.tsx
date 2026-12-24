@@ -12,22 +12,14 @@ type Where = ReturnType<typeof place>
 const SHELVES = 7
 
 export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
-  const { phone, whatsapp } = shop.brand
+  const { shop, t, path } = w
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
         <Brand shop={shop} href={path} />
-        <div className="places calls">
-          {phone && <a href={`tel:${phone}`}>{phone}</a>}
-          {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
-        </div>
-        <div className="places">
-          <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
-          {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
-        </div>
+        <Places w={w} />
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
@@ -45,13 +37,27 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
   </>
 }
 
+/** How to reach the shop, and which country and language this is. */
+export function Places({ w: { shop, country, lang, t } }: { w: Where }) {
+  const { phone, whatsapp } = shop.brand
+  return <>
+    <div className="places calls">
+      {phone && <a href={`tel:${phone}`}>{phone}</a>}
+      {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
+    </div>
+    <div className="places">
+      <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+      {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+    </div>
+  </>
+}
 /** Everything the shop sells, by kind. A button with popoverTarget="menu" opens it. */
 export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { t, path } = w
   return categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
     <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
     {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-  </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>
+  </li>)}<li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="menu" /></ul></Menu>
 }
 
 /**
@@ -84,7 +90,8 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
   const { phone, whatsapp, email, tagline } = shop.brand
   return <footer className="foot"><div className="wrap">
     <div><h2>{shop.name}</h2>{tagline[lang] && <p>{tagline[lang]}</p>}
-      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
+      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+      <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
     {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
     </ul></div>}

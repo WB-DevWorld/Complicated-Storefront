@@ -31,7 +31,8 @@
     "seo": {
       "indexedCountries": [
         "gh"
-      ]
+      ],
+      "indexNowKey": "45d66eda1dd99770608090420d8fb8ff"
     },
     "media": {
       "hosts": [

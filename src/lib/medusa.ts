@@ -11,7 +11,7 @@ export class NoAnswer extends Error {}
 
 export type Region = { id: string; currency_code: string; countries: { iso_2: string }[]; metadata?: Record<string, unknown> | null }
 export type Variant = {
-  id: string; title: string; sku: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
+  id: string; title: string; sku: string | null; ean?: string | null; upc?: string | null; barcode?: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
   options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
   calculated_price?: { calculated_amount: number; currency_code: string }; prices?: RawPrice[]
   /** What everybody pays, when the signed-in customer has a price of their own. See src/auth/trade.ts. */

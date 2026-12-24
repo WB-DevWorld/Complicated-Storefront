@@ -11,7 +11,7 @@ type Props = { params: Promise<Awaited<Params> & { name: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const w = await where(params), { name } = await params, page = pageOf(w, name)
   if (!page) notFound()
-  return writtenMeta(w, { tail: `/pages/${name}`, title: page.title, description: page.description ?? page.opening, languages: page.languages })
+  return writtenMeta(w, { tail: `/pages/${name}`, title: page.title, description: page.description ?? page.opening, languages: page.languages, hidden: page.hidden })
 }
 export default async function ShopPage({ params }: Props) {
   const w = await where(params), { name } = await params, page = pageOf(w, name)

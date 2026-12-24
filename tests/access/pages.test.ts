@@ -11,6 +11,8 @@ import { site, startShop } from "../web/start"
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }
 const home = `${site}/shop/gh/en`
+/** The same goods in the bloom design. */
+const bloom = "http://spring.localhost:3100/gh/en"
 let shop: Awaited<ReturnType<typeof startShop>>, payPage: http.Server, browser: Browser, context: BrowserContext, page: Page
 
 const size = (id: string, value: string, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } })
@@ -98,6 +100,17 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(found).toEqual([])
   })
 
+  it("has no fault in the bloom design either, with its menu and search open too", async () => {
+    const found: string[] = []
+    for (const path of ["", "/products", "/categories/paint", "/products/paint", "/products/bucket"]) { await open(bloom + path); found.push(...await faults(`bloom ${path || "home"}`)) }
+    for (const id of ["find", "menu"]) {
+      await open(bloom); await tabTo(`[popovertarget="${id}"]`); await page.keyboard.press("Enter")
+      expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
+      found.push(...await faults(`bloom ${id}`))
+    }
+    expect(found).toEqual([])
+  })
+
   it("lets everybody buy from a list, and look at a product without leaving it", async () => {
     await open("/categories/paint")
     await tabTo('a.button[data-quick]'); await page.keyboard.press("Enter")
@@ -117,9 +130,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    // Some designs keep the box behind a button.
-    const box = async () => { if (!await page.isVisible('[role="combobox"]')) await page.click('[popovertarget="find"]'); await page.click('[role="combobox"]') }
-    await open("/categories"); await box(); await page.keyboard.type("buck")
+    await open("/categories"); await page.click('[role="combobox"]'); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
     await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]')).toBe(false)
@@ -127,7 +138,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await box(); await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
@@ -155,6 +166,14 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(found).toEqual([])
   })
 
+  it("orders many products at once", async () => {
+    await open("/quick-order"); const found = await faults("quick order")
+    await page.fill("textarea", "P4, 2\nbucket\nno-such-thing"); await Promise.all([page.waitForURL(/list=/), page.click(".lines button")])
+    found.push(...await faults("the lines found"))
+    await Promise.all([page.waitForURL("**/basket"), page.click(".sizes > button")])
+    expect(found).toEqual([])
+  })
+
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
@@ -164,7 +183,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

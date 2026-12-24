@@ -45,7 +45,7 @@ export function Finder({ action, words: t, ready }: { action: string; words: Wor
     { kind: "all" as const, name: `${t.allResults} (${found.count})`, href: `${action}?${new URLSearchParams({ q: found.q })}` },
   ] : []
   const at = rows.findIndex((r) => (r.kind === "all" ? "all" : r.href) === chosen)
-  const go = (href: string) => { setOpen(false); form.current?.closest<HTMLElement>("[popover]")?.hidePopover(); router.push(href) }
+  const go = (href: string) => { setOpen(false); router.push(href) }
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Escape" && show) { e.preventDefault(); setOpen(false) }
     if (!rows.length || e.nativeEvent.isComposing) return

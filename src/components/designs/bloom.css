@@ -1,2 +1,176 @@
-/* The bloom design. Every rule stands under [data-design="bloom"]. */
-[data-design="bloom"] { --design: bloom; }
+/* The bloom design: airy, rounded, large pictures, few lines. Every rule stands under [data-design="bloom"]. */
+[data-design="bloom"]:root {
+  --ink: #26282c;
+  --soft: #63676f;
+  --line: #e6e8ec;
+  --page: #f6f7f9;
+  --radius: 12px;
+  --wash: color-mix(in srgb, var(--primary) 16%, white);
+  --wash-2: color-mix(in srgb, var(--accent) 18%, white);
+  --wash-3: color-mix(in srgb, var(--primary) 5%, #f6e7e3);
+  scroll-padding-top: 6rem;
+
+  /* No more weight than plain tags, so a smaller heading inside a part keeps its size. */
+  :where(&) :is(h1, h2, h3, h4) { font-weight: 500; }
+  :where(&) h1 { font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.375rem); }
+  :where(&) h2 { font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem); }
+
+  & .wrap { max-width: 1320px; }
+  & .price { font-weight: 600; color: var(--link); }
+  & .panel, & .nothing, & .filters[popover] { border-color: transparent; }
+  & :is(button, .button) { border-radius: 999px; font-weight: 600; padding-inline: 1.4rem; }
+  & button.plain { border-radius: 8px; padding-inline: 0.5rem; }
+  & :is(input:not([type="checkbox"], [type="radio"]), select) { border-radius: 999px; padding-inline: 1.1rem; }
+  & textarea { border-radius: 16px; }
+  & .button .icon { width: 16px; height: 16px; }
+
+  /* Header */
+  & .masthead { background: var(--header); color: var(--on-header); border: 0; }
+  & .masthead .wrap { min-height: 40px; padding-block: 0; }
+  & .masthead a { color: inherit; font-size: 0.875rem; }
+  & .top { display: contents; }
+  & .bar { position: sticky; top: 0; z-index: 20; background: var(--card); box-shadow: 0 1px 0 var(--line); }
+  & .bar .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; min-height: 60px; }
+  & .bar nav { display: flex; min-width: 0; }
+  & .bar nav a, & .bar .desk { display: none; }
+  & .bar button { background: none; color: inherit; width: 44px; padding: 0; }
+  & .bar .ends { display: flex; justify-content: flex-end; align-items: center; }
+  & .bar .brand { color: var(--ink); font-weight: 700; justify-content: center; text-align: center; line-height: 1.1; min-width: 0; }
+  & .find { overflow: visible; border: 0; margin: 0 auto; inset: 0 0 auto; width: 100%; max-width: none; background: var(--card); padding: 1.25rem 1rem; box-shadow: 0 18px 50px rgb(16 24 40 / 0.18); }
+  & .find::backdrop { background: rgb(16 24 40 / 0.35); }
+  & .find form { position: relative; display: flex; gap: 0.5rem; max-width: 46rem; margin: 0 auto; }
+  & .find button { padding-inline: 0.9rem; }
+  & .menu { inset: 1rem 0 auto; max-height: 85vh; }
+  & .dock .badge { background: var(--ink); color: #fff; }
+
+  /* Cards */
+  & .card { border-color: transparent; }
+  & .card > a { padding: 0.75rem; }
+  & .card .pic { padding: 8%; }
+  & .card h3 { order: 1; margin: 0.5rem 0 0.125rem; -webkit-line-clamp: 2; }
+  & .card .maker { order: 2; margin: 0 0 0.375rem; font-weight: 400; }
+  & .card .cost { order: 3; }
+  & .gone, & .fresh { display: block; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: 999px; padding: 0.125rem 0.7rem; font-size: 0.75rem; font-weight: 700; }
+  & .fresh { background: var(--wash-2); color: var(--ink); }
+  & .gone + .fresh { display: none; }
+  & .bulk { border-radius: 999px; padding-inline: 0.6rem; }
+
+  /* Home */
+  & .section { margin-block: 2.5rem; }
+  & .section > header { align-items: center; margin-bottom: 1rem; }
+  & .opening { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  & .opening .welcome { margin: 0; }
+  & .opening .banner { margin: 0; }
+  & .hero { display: grid; align-items: center; gap: 1rem; background: var(--wash); border-radius: var(--radius); padding: 2rem 1.25rem 1.25rem; overflow: hidden; }
+  & .hero p { max-width: 32rem; font-size: 1.0625rem; }
+  & .star { position: relative; display: grid; justify-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; text-align: center; font-size: 0.9375rem; }
+  & .star:hover span { text-decoration: underline; }
+  & .star .pic { max-width: 15rem; }
+  /* A white plate, filled to its edge, so that photos on white, on grey and of a whole scene all look meant. */
+  & :is(.hero, .promos, .faces) .pic { background: var(--card); border-radius: var(--radius); object-fit: cover; }
+  & .names ul { list-style: none; margin: 0 -1rem; padding: 0 1rem; display: flex; gap: 1rem; overflow-x: auto; scrollbar-width: none; }
+  & .names a { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.4rem; width: 5rem; color: var(--ink); text-decoration: none; text-align: center; font-size: 0.8125rem; line-height: 1.2; overflow-wrap: anywhere; }
+  & .names .pic { width: 4rem; height: 4rem; border-radius: 50%; padding: 0.6rem; background: var(--card); }
+  & .names a:hover span { color: var(--link); }
+  & :is(.faces, .promos, .makers) { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
+  & .faces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & .faces a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; height: 100%; border-radius: var(--radius); overflow: hidden; padding: 0.875rem; background: var(--wash); color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+  & .faces li:nth-child(3n + 2) a, & .promos li:nth-child(2) a { background: var(--wash-2); }
+  & .faces li:nth-child(3n) a, & .promos li:nth-child(3) a { background: var(--wash-3); }
+  & .faces .pic { width: 5rem; align-self: flex-end; }
+  & .faces a > span { margin-top: auto; }
+  & .faces a > span.pic { display: none; }
+  & .promos { margin-block: 2.5rem; }
+  & .promos a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; height: 100%; padding: 1.5rem 1.25rem; border-radius: var(--radius); overflow: hidden; background: var(--wash); color: var(--ink); text-decoration: none; text-align: center; }
+  & .promos .pic { max-width: 13rem; }
+  & .promos strong { font: 500 1.5rem/1.2 var(--heading); }
+  & .promos .says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 24rem; }
+  & .promos .button { background: var(--card); color: var(--ink); margin-top: auto; }
+  & .makers { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+  & .makers a { position: relative; display: grid; place-content: center; text-align: center; min-height: 76px; padding: 0.75rem; background: var(--card); border-radius: var(--radius); color: var(--soft); font-weight: 600; text-decoration: none; overflow: hidden; overflow-wrap: anywhere; }
+  & .makers a:hover { color: var(--link); }
+  & .banners { display: grid; gap: var(--gap); margin-block: 2.5rem; }
+  /* Staff's own picture fills the opening. The shade keeps white words readable on any picture. */
+  & .opening .banner:has(img) { position: relative; display: grid; grid-template-columns: 1fr; min-height: 24rem; background: #23262b; color: #fff; }
+  & .opening .banner img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+  & .opening .banner:has(img)::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); }
+  & .opening .banner:has(img) > div { position: relative; z-index: 1; max-width: 30rem; }
+  & .opening .banner h2 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem); }
+  & .opening .banner:has(img) .button { background: var(--primary); color: var(--on-primary); }
+  & .banners .banner { background: var(--wash); color: var(--ink); }
+  & .banners .banner:nth-child(3n + 2) { background: var(--wash-2); }
+  & .banners .banner:nth-child(3n) { background: var(--wash-3); }
+  & .banners .button { background: var(--card); color: var(--ink); }
+  & .banners .banner { margin: 0; display: flex; flex-direction: column; }
+  & .banners .banner img { height: auto; }
+  & .banners .banner > div { text-align: center; padding: 1.5rem; }
+
+  /* Footer */
+  & .foot { background: var(--ink); color: rgb(255 255 255 / 0.8); border: 0; margin-top: 2.5rem; padding-bottom: var(--bottom-bar); }
+  &:has(.foot) body { padding-bottom: 0; }
+  & .foot h2 { color: #fff; font-size: 1.125rem; }
+  & .foot a { color: inherit; }
+  & .foot li a { text-decoration: none; }
+  & .foot a:hover { color: #fff; text-decoration: underline; }
+  & .foot :focus-visible { outline-color: #fff; }
+
+  /* Product */
+  & .slides { border-color: transparent; }
+  & .thumbs button { border-radius: 10px; }
+  & .choices a { border-radius: 999px; }
+  & .count button { width: 44px; border-color: var(--edge); }
+  & .count button:first-child { border-radius: 999px 0 0 999px; }
+  & .count button:last-child { border-radius: 0 999px 999px 0; }
+  & .count input[type="number"] { border-radius: 0; padding-inline: 0; }
+  & details.facts { margin: 0; border-top: 1px solid var(--line); }
+  & .files + details.facts, & .ask + details.facts { margin-top: 1.5rem; }
+  & details.facts > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
+  & details.facts > summary::-webkit-details-marker { display: none; }
+  & details.facts > summary h2 { margin: 0; font-size: 1.0625rem; }
+  & details.facts > summary .icon { width: 18px; height: 18px; color: var(--soft); transition: transform 0.15s; }
+  & details.facts[open] > summary .icon { transform: rotate(90deg); }
+  & details.facts[open] { padding-bottom: 1rem; }
+
+  @media (max-width: 639px) {
+    & .promos { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
+    & .promos li { flex: 0 0 78%; scroll-snap-align: start; }
+  }
+  @media (min-width: 640px) {
+    & .faces { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    & .faces .pic { width: 6.5rem; }
+    & .promos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    & .banners { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    & .hero { grid-template-columns: 1.2fr 1fr; padding: 2.5rem; }
+  }
+  @media (min-width: 900px) {
+    & .section, & .promos, & .banners { margin-block: 3.5rem; }
+    /* Four products fill their row. */
+    & .rail:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    & .grid:not(.rail) { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+    & .bar .wrap { min-height: 80px; gap: 1.5rem; }
+    & .bar nav { flex-wrap: wrap; height: 44px; overflow: hidden; }
+    & .bar nav a, & .bar .ends a { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding-inline: 0.7rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+    & .bar :is(nav, .ends) a:hover { color: var(--link); }
+    & .bar .brand { font-size: 1.75rem; }
+    & .find { padding-block: 2rem; }
+    & .menu { inset: 7.5rem 0 auto; max-height: 75vh; }
+    & .opening.with { grid-template-columns: 17rem minmax(0, 1fr); align-items: stretch; column-gap: 1.5rem; }
+    & .opening .welcome { grid-column: 1 / -1; }
+    & .opening .names { order: -1; align-self: center; }
+    & .opening .welcome + .banner + .names { grid-row: 2; grid-column: 1; }
+    & .names ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; overflow: visible; }
+    & .names a { flex-direction: row; justify-content: flex-start; gap: 0.75rem; width: auto; text-align: left; font: 500 1.375rem/1.2 var(--heading); padding-block: 0.35rem; }
+    & .names .pic { width: 3.25rem; height: 3.25rem; flex: none; padding: 0.45rem; }
+    & .hero { min-height: 27rem; padding: 3rem; }
+    & .hero h1 { font-size: clamp(2.25rem, 1.2rem + 2.4vw, 3.25rem); line-height: 1.12; }
+    & .star .pic { max-width: 21rem; }
+    & .opening .banner { min-height: 27rem; }
+    & .opening .banner:has(img)::after { background: linear-gradient(90deg, rgb(0 0 0 / 0.64) 50%, rgb(0 0 0 / 0.45) 68%, rgb(0 0 0 / 0.08)); }
+    & .promos a { padding: 2rem; }
+    & .gallery { top: 6.5rem; }
+    & .product { gap: 1.25rem; }
+    & .product .panel { background: var(--page); }
+    & .product > div:last-child { background: var(--card); border-radius: var(--radius); padding: 2rem; align-self: start; }
+    & .foot .wrap { padding-block: 3rem; }
+  }
+}

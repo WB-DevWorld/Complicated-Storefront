@@ -15,7 +15,7 @@ export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number;
 export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number }
 export type Count = { value: string; count: number }
 export type Specification = { group?: string; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words; pictured?: boolean }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -29,7 +29,7 @@ export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${
 const PAGE = 200, AT_ONCE = 4
 
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
-  const fields = "id,title,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
+  const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
@@ -42,12 +42,14 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
       words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.map((f) => f.value), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)) }
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)), pictured: Boolean(p.thumbnail) }
   })
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
 const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
+/** The whole index, to look several things up at once. */
+export const products = index
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
@@ -83,8 +85,67 @@ export function sorted(list: Entry[], sort: Sort): Entry[] {
   return [...list].sort((a, b) => Number(b.inStock) - Number(a.inStock) || (how ? how(a, b) || a.id.localeCompare(b.id) : 0))
 }
 
+/** What a list is about, before any filter. `brands` holds every spelling of one brand. */
+export type Scope = { categoryIds?: string[]; collectionId?: string; brands?: string[] }
+function within(list: Entry[], o: Scope): Entry[] {
+  const kinds = o.categoryIds && new Set(o.categoryIds)
+  return list.filter((e) => (!kinds || e.categories.some((c) => kinds.has(c))) && (!o.collectionId || e.collection === o.collectionId) && (!o.brands || (e.brand !== null && o.brands.includes(e.brand))))
+}
+
+/** A brand's name in an address. Two spellings of one brand meet here. Empty when nothing of the name can stand in one. */
+export const brandHandle = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+export type Brand = { handle: string; name: string; names: string[]; count: number }
+/** Fewer products than this don't make a list worth a page of its own in search. */
+export const ENOUGH = 3
+
+/**
+ * Every brand, and for each category the brands worth a page there. A page for one brand in one
+ * category is left out when it would show the same products as another page: the whole category, the
+ * whole brand, or a category below it.
+ */
+export function brandsIn(list: Entry[], all: Pick<Category, "id" | "parent_category_id">[]): { brands: Brand[]; inCategory: Map<string, Brand[]> } {
+  const spelled = new Map<string, Map<string, number>>(), pairs = new Map<string, Map<string, number>>(), sizes = new Map<string, number>()
+  const above = new Map(all.map((c) => [c.id, c.parent_category_id ?? null]))
+  const add = (m: Map<string, number>, key: string) => m.set(key, (m.get(key) ?? 0) + 1)
+  const inner = (m: Map<string, Map<string, number>>, key: string) => { const found = m.get(key) ?? new Map<string, number>(); m.set(key, found); return found }
+  for (const e of list) {
+    const handle = e.brand ? brandHandle(e.brand) : ""
+    if (handle) add(inner(spelled, handle), e.brand!)
+    const kinds = new Set(e.categories)
+    for (const id of kinds) { const parent = above.get(id); if (parent) kinds.add(parent) }
+    for (const id of kinds) { add(sizes, id); if (handle) add(inner(pairs, id), handle) }
+  }
+  const brands = [...spelled].map(([handle, names]) => {
+    const by = [...names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    return { handle, name: by[0]![0], names: by.map(([n]) => n), count: by.reduce((n, [, c]) => n + c, 0) }
+  }).sort((a, b) => a.name.localeCompare(b.name))
+  const known = new Map(brands.map((b) => [b.handle, b])), inCategory = new Map<string, Brand[]>()
+  for (const [id, counts] of pairs) {
+    const below = all.filter((c) => c.parent_category_id === id)
+    const own = [...counts].filter(([handle, n]) => n >= ENOUGH && n < sizes.get(id)! && n < known.get(handle)!.count && !below.some((c) => pairs.get(c.id)?.get(handle) === n))
+    if (own.length) inCategory.set(id, own.map(([handle, count]) => ({ ...known.get(handle)!, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)))
+  }
+  return { brands, inCategory }
+}
+const worked = new WeakMap<Entry[], ReturnType<typeof brandsIn>>()
+/** The brands in the shop. Worked out once for each reading of the products. */
+export async function brands(s: Storefront, region: Region) {
+  const [list, all] = await Promise.all([index(s, region), categories(s)])
+  const found = worked.get(list) ?? brandsIn(list, all)
+  worked.set(list, found)
+  return found
+}
+
+export type ListFacts = { count: number; inStock: number; price: { min: number; max: number } | null; brands: string[] }
+/** What can truly be said about a list today: how many products, their prices, and the brands most of them carry. */
+export function factsIn(list: Entry[]): ListFacts {
+  const { price, inStock, brands } = facetsOf(list, {})
+  return { count: list.length, inStock, price, brands: [...new Map([...brands].reverse().map((b) => [brandHandle(b.value) || b.value, b.value])).values()].reverse() }
+}
+export const listFacts = async (s: Storefront, region: Region, scope: Scope) => factsIn(within(await index(s, region), scope))
+
 const MOST_FOUND = 500
-export async function listing(s: Storefront, region: Region, o: { q?: string; categoryIds?: string[]; collectionId?: string; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean }> {
+export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean }> {
   const [all, found] = await Promise.all([
     index(s, region),
     // Medusa also reads the descriptions, which the index leaves out.
@@ -95,8 +156,7 @@ export async function listing(s: Storefront, region: Region, o: { q?: string; ca
   // Something Medusa found has every word, so it comes before a product that only has some.
   const partly = Boolean(ours?.partly && !theirs.length)
   let list = ours ? [...new Set(ours.partly && theirs.length ? theirs : [...ours.list, ...theirs])] : all
-  if (o.categoryIds) { const wanted = new Set(o.categoryIds); list = list.filter((e) => e.categories.some((c) => wanted.has(c))) }
-  if (o.collectionId) list = list.filter((e) => e.collection === o.collectionId)
+  list = within(list, o)
   const filters = o.filters ?? {}
   const chosen = sorted(list.filter((e) => matches(e, filters)), o.sort ?? (o.q ? "relevance" : "name"))
   const ids = chosen.slice(o.offset, o.offset + o.limit).map((e) => e.id)
@@ -114,12 +174,27 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   return products.map(inOrder)
 }
 
-/** The newest product of each group that can be bought now, no product twice, with one question to Medusa. For their pictures, so never a reason to lose a page. */
-export async function firstOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[]): Promise<Map<string, Product>> {
+/**
+ * The newest product of each group that can be bought now, no product twice, with one question to Medusa. For their pictures, so never a reason to lose a page.
+ * With `again`, only products with a picture, and one may come back where a group has no other.
+ */
+export async function firstOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[], again = false): Promise<Map<string, Product>> {
   try {
-    const list = sorted((await index(s, region)).filter((e) => e.inStock), "newest"), taken = new Map<string, string>()
-    for (const g of groups) { const e = list.find((x) => !taken.has(x.id) && x.categories.some((c) => g.categoryIds.includes(c))); if (e) taken.set(e.id, g.id) }
-    return new Map((await productsById(s, region, [...taken.keys()])).map((p) => [taken.get(p.id)!, p]))
+    const list = sorted((await index(s, region)).filter((e) => e.inStock && (!again || e.pictured)), "newest"), taken = new Map<string, string>(), used = new Set<string>()
+    for (const g of groups) {
+      const fit = list.filter((x) => x.categories.some((c) => g.categoryIds.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? (again ? fit[0] : undefined)
+      if (e) { used.add(e.id); taken.set(g.id, e.id) }
+    }
+    const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))
+    return new Map([...taken].flatMap(([group, id]) => { const p = found.get(id); return p ? [[group, p] as const] : [] }))
+  } catch { return new Map() }
+}
+
+/** How many products each group has here. For a word under its name, so never a reason to lose a page. */
+export async function countOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[]): Promise<Map<string, number>> {
+  try {
+    const list = await index(s, region)
+    return new Map(groups.map((g) => [g.id, list.filter((e) => e.categories.some((c) => g.categoryIds.includes(c))).length]))
   } catch { return new Map() }
 }
 
