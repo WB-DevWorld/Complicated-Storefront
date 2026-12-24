@@ -3,7 +3,7 @@ import { publicBase, type Language, type Storefront } from "@/lib/config"
 import { countryOpen, languagesFor } from "@/lib/countries"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
-import type { Order, PastOrder } from "@/lib/medusa"
+import { kindOf, type Order, type PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { orderLink } from "@/lib/order-link"
 import { text } from "@/lib/text"
@@ -25,7 +25,7 @@ type Placed = Order & Pick<PastOrder, "metadata"> & Partial<Pick<PastOrder, "shi
 export function letter(shop: Storefront, o: Placed, sellers: string[]) {
   const lang = languageOf(shop, o), t = text(lang), m = (n: number) => money(n, o.currency_code, lang)
   const { primary, phone, email } = shop.brand, home = publicBase(shop), follow = followLink(shop, o, lang)
-  const lines = o.items.map((i) => ({ name: [i.product_title, i.variant_title].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.original_total ?? i.total) })), s = sums(o, true)
+  const lines = o.items.map((i) => ({ name: [i.product_title, kindOf(i)].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.original_total ?? i.total) })), s = sums(o, true)
   const totals = [[t.subtotal, m(s.goods)], [t.delivery, riderPaid(o) ? `${t.toRider} ${t.riderApart}` : m(s.delivery)], ...(s.off > 0 ? [[s.codes.length ? `${t.discount} (${s.codes.join(", ")})` : t.discount, `−${m(s.off)}`] as const] : []), [t.total, m(o.total)]] as const
   const ask = [phone, email].filter(Boolean).join(", ")
   const subject = `${shop.name}: ${t.orderNo} ${o.display_id}`
