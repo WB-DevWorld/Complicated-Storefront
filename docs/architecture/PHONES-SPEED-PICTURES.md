@@ -5,7 +5,7 @@
 `picturesOf(product, variant, shop)` gives a product's pictures in order, and `<Picture>` shows one. Where the sizes come from, best first:
 
 1. **The Commerce Bridge's picture store** (`PREFIX_pictures` in Medusa's metadata, with `media.fieldPrefix` as the prefix). The files are ready-made, so this app does no work. The store was still off on 24 December 2026.
-2. **Our own resizer**, `/media/...`, for pictures on a site named in `media.hosts`. Each address is signed for one shop with `SESSION_SECRET`, so nobody else can use it. A new secret means new addresses. The answer may be cached for a year: let the CDN do so, because each server remembers only 64 MB.
+2. **Our own resizer**, `/media/...`, for pictures on a site named in `media.hosts`. Each address is signed for one shop with `SESSION_SECRET`, so nobody else can use it. A new secret means new addresses. The answer may be cached for a year: let the CDN do so, because each server remembers only 64 MB. A copy keeps one thing of a photo's hidden data: how it was made, such as "made with AI" (IPTC DigitalSourceType), because Google wants that kept. Places and names are dropped.
 3. **The picture as it is**, from any other site.
 
 This shop's own choice (`media.salesChannelId`) and a colour's own pictures come before the product's. A picture that can't be resized is loaded from its own site.

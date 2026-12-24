@@ -36,12 +36,23 @@ async function download(source: string): Promise<Buffer> {
   return Buffer.concat(parts)
 }
 
+/**
+ * What a picture says about how it was made, such as "made with AI". Google wants shops to keep it. Only that one word
+ * from the trade's own list is taken over: the rest of a photo's hidden data can hold a place or a name.
+ */
+export function madeHow(xmp: Buffer | undefined) {
+  const word = xmp && /DigitalSourceType(?:\s+rdf:resource)?(?:\s*=\s*["']|>)\s*https?:\/\/cv\.iptc\.org\/newscodes\/digitalsourcetype\/([A-Za-z]{1,60})\s*["'<]/.exec(xmp.toString("utf8"))?.[1]
+  return word && `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/${word}"/></rdf:RDF></x:xmpmeta>`
+}
+
 async function make(source: string, width: number) {
   const image = sharp(await download(source), { limitInputPixels: 60_000_000, autoOrient: true })
-  const { format } = await image.metadata()
+  const { format, xmp } = await image.metadata()
   // An SVG can hold links and scripts. Only photographs and drawings made of pixels are read.
   if (!format || !["jpeg", "png", "webp", "gif", "heif", "tiff"].includes(format)) throw new Error("Not a picture we resize")
   // A clear background becomes white, as in the Bridge's own copies.
+  const made = madeHow(xmp)
+  if (made) image.withXmp(made)
   return image.flatten({ background: "#ffffff" }).resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).timeout({ seconds: 10 }).toBuffer()
 }
 
