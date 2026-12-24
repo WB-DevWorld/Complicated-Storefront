@@ -107,11 +107,14 @@ it("takes a person from sign-in to a page that customers read", async () => {
   expect(errors).toEqual([])
 }, 90_000)
 
-it("shows a draft on the preview address, and not to customers", async () => {
+it("shows a draft and its new design on the preview address, and to customers once it is published", async () => {
   await page.goto(`${ORIGIN}/admin`)
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.fill("#field-look__tagline", "Only a draft")
+  await page.locator("#field-look__design .rs__control").click()
+  await look("12-designs")
+  await page.getByRole("option", { name: /^Market/ }).click()
   await page.getByRole("button", { name: "Save Draft" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   await page.goto(`${ORIGIN}/admin`)
@@ -125,9 +128,17 @@ it("shows a draft on the preview address, and not to customers", async () => {
     seen = await preview.content()
     if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
   }
-  expect(seen).toContain("Only a draft")
+  expect(seen).toContain("Only a draft"); expect(seen).toContain('data-design="market"')
   await preview.setViewportSize({ width: 1280, height: 900 }); await look("10-draft-shop", preview)
   await preview.setViewportSize({ width: 390, height: 844 }); await look("11-draft-shop-phone", preview)
-  expect((await customer("/gh/en")).body).not.toContain("Only a draft")
+  const before = (await customer("/gh/en")).body
+  expect(before).not.toContain("Only a draft"); expect(before).toContain('data-design="studio"')
   expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
-}, 60_000)
+
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  let after = ""
+  for (let i = 0; i < 100 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
+  expect(after).toContain('data-design="market"'); expect(after).toContain("Only a draft"); expect(after).toContain("Planting season is here")
+}, 90_000)
