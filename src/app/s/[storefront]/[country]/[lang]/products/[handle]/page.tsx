@@ -7,6 +7,7 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
+import { picturesOf } from "@/media/pictures"
 import { productMeta } from "@/seo/metadata"
 import { Breadcrumbs, ProductData } from "@/seo/structured"
 import { plain, productWords } from "@/seo/words"
@@ -43,7 +44,7 @@ export default async function ProductPage(props: Props) {
   return <article className="two">
     <Breadcrumbs where={w} items={[{ name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <ProductData where={w} product={p} canPay={m.canPay} />
-    <div><Picture src={p.thumbnail} alt={words.title} first /></div>
+    <div><Picture picture={picturesOf(p, v, shop)[0]} alt={words.title} sizes="(min-width: 800px) 50vw, 100vw" priority /></div>
     <div className="big">
       <Notice t={t} code={one(s.error)} />
       <h1>{words.title}</h1>

@@ -1,0 +1,38 @@
+# Phones, speed and pictures
+
+## Pictures
+
+`picturesOf(product, variant, shop)` gives a product's pictures in order, and `<Picture>` shows one. Where the sizes come from, best first:
+
+1. **The Commerce Bridge's picture store** (`PREFIX_pictures` in Medusa's metadata, with `media.fieldPrefix` as the prefix). The files are ready-made, so this app does no work. The store was still off on 24 December 2026.
+2. **Our own resizer**, `/media/...`, for pictures on a site named in `media.hosts`. Each address is signed for one shop with `SESSION_SECRET`, so nobody else can use it. A new secret means new addresses. The answer may be cached for a year: let the CDN do so, because each server remembers only 64 MB.
+3. **The picture as it is**, from any other site.
+
+This shop's own choice (`media.salesChannelId`) and a colour's own pictures come before the product's. A picture that can't be resized is loaded from its own site.
+
+## What may be kept, and where
+
+| What | Phone, by the offline worker | CDN |
+|---|---|---|
+| Scripts, styles, fonts (`/_next/static/`) | Yes, kept first | A year |
+| Resized pictures | Yes, the last 80 | A year |
+| Home, category, collection and product pages | A copy fetched without cookies, at most 40, renewed after a day. Shown only when there is no connection, marked as a copy, with no order button | No: prices and stock must be fresh |
+| Search results, basket, checkout, payment, order, account | Never | Never |
+
+The worker lives at `<shop's path>/sw.js`, so a browser never gives it the rest of the website. Its caches begin with `sf:<shop id>:`, and it deletes no others. To take it off every phone, set `media.offline` to `false` in the shop's record.
+
+The installed app's identity is the shop's path, with `brand.appName` and `brand.icons` from the record. Without icons, they are drawn from the name and main colour. **Don't change a shop's path after people have installed it:** it would become a second app.
+
+## Pass marks, checked on every pull request
+
+`pnpm test:speed` opens the built app in Chrome, slowed to a mid-range phone (processor 4 times slower, 1.6 Mbit/s, 150 ms). The middle of three visits must pass:
+
+| Mark | Limit |
+|---|---|
+| Main content visible (LCP) | 2.5 s |
+| Layout shift (CLS) | 0.1 |
+| Blocking time, in place of INP | 200 ms |
+| Scripts, as downloaded | 200 KB |
+| Pictures, as downloaded | 500 KB |
+
+It runs against a pretend Medusa on the same machine, so it finds our own mistakes, not a slow server. Real visits report LCP, INP, CLS, FCP and TTFB to `/vitals`, which writes one log line with the shop and the kind of page, and nothing about the person. Those numbers decide whether the shop is fast. INP can only be judged there.

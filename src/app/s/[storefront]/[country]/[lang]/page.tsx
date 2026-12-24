@@ -7,6 +7,7 @@ import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
+import { picturesOf } from "@/media/pictures"
 import { homeMeta, listingMeta, searchMeta } from "@/seo/metadata"
 import { ListingData, ShopData } from "@/seo/structured"
 
@@ -43,7 +44,7 @@ export default async function Catalogue({ params, searchParams }: Props) {
       const low = amounts.length ? Math.min(...amounts) : null
       const local = low === null ? null : about(rates, low, m.region.currency_code, country, lang)
       return <li className="card" key={p.id}><Link href={`${path}/products/${p.handle}`}>
-        <Picture src={p.thumbnail} alt="" />
+        <Picture picture={picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 800px) 200px, 50vw" />
         <h2>{p.title}</h2>
         {low === null ? <span className="soft">{t.noPrice}</span> : <>
           <span className="price">{new Set(amounts).size > 1 && `${t.from} `}{money(low, m.region.currency_code, lang)}</span>
