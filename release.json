@@ -3,5 +3,10 @@
     "commit": "e9e84d4099cc384a6f66a98efd5f768ac705820f",
     "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:71d4d983416231974252850cabf89d32323748210eb166fa26e2c76430fc58c8",
     "order": 1
+  },
+  "b": {
+    "commit": "fe4bfd164717e5011352d56fc1366f9eac88e2f2",
+    "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:9eb9f99cf255c3bbbc82a86a4040158d51ab6a6e2d6561e6a7db092a2f26900f",
+    "order": 2
   }
 }
