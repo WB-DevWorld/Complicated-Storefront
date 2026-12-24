@@ -1,5 +1,7 @@
 # Opening the CETECH shop
 
+This page is about our own switches. Who does what on the day, across all teams, is in [the opening day](OPENING-DAY.md).
+
 The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing about CETECH is in the code. As it stands, it shows products everywhere and lets nobody pay.
 
 ## Before Ghana can pay
