@@ -1,0 +1,43 @@
+import { z } from "zod"
+import type { Storefront } from "@/lib/config"
+import { mayResize, resizedPath, WIDTHS } from "./address"
+
+/** A picture ready for a page: every size it comes in. */
+export type Shown = { src: string; srcSet?: string; width?: number; height?: number; alt?: string }
+type Held = { thumbnail?: string | null; images?: { url: string }[] | null; metadata?: Record<string, unknown> | null }
+
+const web = z.url({ protocol: /^https?$/ })
+// What the Commerce Bridge writes when its picture store is on (docs/PICTURE_STORE.md there).
+const size = z.object({ url: web, width: z.number().positive(), height: z.number().positive() })
+const stored = z.object({ url: web, sizes: z.array(size).catch([]), alt: z.string().optional().catch(undefined) })
+type Stored = z.infer<typeof stored>
+const list = <T,>(of: z.ZodType<T>, value: unknown): T[] | undefined =>
+  Array.isArray(value) ? value.flatMap((v) => { const r = of.safeParse(v); return r.success ? [r.data] : [] }) : undefined
+
+export function show(shop: Storefront, picture: string | Stored): Shown {
+  const p: Stored = typeof picture === "string" ? { url: picture, sizes: [] } : picture
+  const last = p.sizes.at(-1)
+  if (last) return { src: last.url, srcSet: p.sizes.map((s) => `${s.url} ${s.width}w`).join(", "), width: last.width, height: last.height, alt: p.alt }
+  if (!mayResize(shop, p.url)) return { src: p.url, alt: p.alt }
+  return { src: resizedPath(shop, 960, p.url), srcSet: WIDTHS.map((w) => `${resizedPath(shop, w, p.url)} ${w}w`).join(", "), alt: p.alt }
+}
+
+/**
+ * The pictures to show, first one first: this shop's own choice when the PIM made one, and the
+ * chosen colour's or size's own when it has some. Empty when there are none.
+ */
+export function picturesOf(product: Held, variant: { id?: string; metadata?: Record<string, unknown> | null } | null | undefined, shop: Storefront): Shown[] {
+  const { fieldPrefix, salesChannelId } = shop.media
+  const field = (from: Record<string, unknown> | null | undefined, name: string) => (fieldPrefix ? from?.[`${fieldPrefix}_${name}`] : undefined)
+  const channels = field(product.metadata, "media_by_channel") as Record<string, Record<string, unknown>> | null | undefined
+  const chosen = salesChannelId ? list(stored, field(channels?.[salesChannelId], "pictures")) : undefined
+  const sizes = new Map((list(stored, field(product.metadata, "pictures")) ?? []).map((p) => [p.url, p]))
+  const images = (product.images ?? []).map((i) => i.url)
+  const plain = images.length ? images : product.thumbnail ? [product.thumbnail] : []
+  // The first picture is Medusa's thumbnail, whatever order the others came in.
+  if (product.thumbnail && plain.includes(product.thumbnail)) plain.unshift(...plain.splice(plain.indexOf(product.thumbnail), 1))
+  const all = chosen ?? plain.filter((u) => web.safeParse(u).success).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [] })
+  const own = list(web, field(variant?.metadata, "variant_pictures")) ?? []
+  const ofVariant = own.flatMap((u) => all.find((p) => p.url === u) ?? [])
+  return (ofVariant.length ? ofVariant : all).map((p) => show(shop, p))
+}
