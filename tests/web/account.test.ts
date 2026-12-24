@@ -72,6 +72,20 @@ it("signs a person in and brings them back to the page they left", async () => {
   expect(page).toContain(lobby.state.person.name); expect(page).toContain(lobby.state.person.email); expect(page).toContain("noindex")
 })
 
+it("says that an old password won't work, and where earlier orders are", async () => {
+  const b = browser(), old = "https://old.example.test/my-account/", notice = "The password from our earlier shop does not work here"
+  const page = (await b.go("/shop/gh/en/account/sign-in")).body
+  expect(page).toContain(notice); expect(page).toContain(old); expect(page).toContain("https://old.example.test/track/")
+  expect((await b.go("/shop/tg/fr/account/sign-in")).body).toContain("ancienne boutique ne fonctionne pas ici")
+  // From checkout too, and back to checkout after signing in.
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+  const to = (await b.go("/shop/gh/en/checkout")).body.match(/href="([^"]*account\/sign-in\?returnTo=[^"]*)"/)![1]!
+  const asked = (await b.go(to)).body
+  expect(asked).toContain(notice); expect(asked).toContain("returnTo=%2Fshop%2Fgh%2Fen%2Fcheckout")
+  await signIn(b)
+  for (const p of ["/shop/gh/en/account", "/shop/gh/en/account/orders"]) expect((await b.go(p)).body, p).toContain(old)
+})
+
 it("links to the account from every page, with nothing about the person", async () => {
   const b = browser(); await signIn(b)
   const { body } = await b.go("/shop/gh/en")
