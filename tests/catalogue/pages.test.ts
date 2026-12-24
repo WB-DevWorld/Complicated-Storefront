@@ -74,3 +74,13 @@ it("says when a price is missing instead of showing nought", async () => {
   const { body } = await get("/products/tin-28")
   expect(body).toContain("Price on request"); expect(body).not.toContain("GH₵0")
 })
+
+it("leads the studio design with a product and shows each category by one of its own", async () => {
+  const south = async (path: string) => (await visitor()(path, undefined, { port: 3100, host: "south.localhost:3100" })).body
+  const home = await south("/gh/en")
+  expect(home).toContain('data-design="studio"')
+  expect(home.match(/<h1/g)).toHaveLength(1)
+  expect(home).toMatch(/class="lead"[\s\S]*href="\/gh\/en\/products"/)
+  expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
+  expect((home.match(/fetchPriority="high"/gi) ?? []).length).toBeLessThanOrEqual(1)
+})
