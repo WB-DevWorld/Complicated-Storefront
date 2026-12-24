@@ -75,6 +75,10 @@ it("takes no payment for two lines that are more than the stock together", async
   await start(go, 170); expect(kept().sessions).toHaveLength(1)
   // Also when the payment page of the same basket is open already.
   spoil(15, 15); const total = 15 * 110 * 2 + 50
+  const sent = kept(), as = JSON.stringify([sent.lines, sent.sessions]), before = shop.back.state.calls.length
   const { to } = await start(go, total)
   expect(to).toContain(page); expect(to).toContain("error="); expect(kept().sessions).toEqual([]); expect(kept().lines).toEqual([])
+  // The basket that was sent to be paid stays as it is: Medusa would drop its payment, and money paid on the open page would belong to no order.
+  expect(kept().id).not.toBe(sent.id); expect(JSON.stringify([sent.lines, sent.sessions])).toBe(as)
+  expect(shop.back.state.calls.slice(before).filter((c) => c.method !== "GET" && c.path.includes(sent.id) && !c.path.endsWith("/complete"))).toEqual([])
 })

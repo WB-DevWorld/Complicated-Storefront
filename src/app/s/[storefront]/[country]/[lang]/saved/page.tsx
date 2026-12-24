@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ownPrices } from "@/auth/trade"
 import { FromMemory } from "@/components/catalogue/keep"
 import { idsIn } from "@/components/catalogue/keep-words"
+import { NewRow } from "@/components/catalogue/new-row"
 import { Products } from "@/components/catalogue/product-card"
 import { productsById } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
@@ -24,5 +25,6 @@ export default async function Saved({ params, searchParams }: { params: Params; 
     {list.length > 0 ? <><p className="soft">{t.savedShare}</p><Products list={list} w={w} currency={m!.region.currency_code} rates={rates} first /></>
       : <div className="nothing"><p>{t.savedNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>}
     {!ids.length && <FromMemory shop={shop.id} list="saved" here={`${path}/saved`} />}
+    {!list.length && <NewRow w={w} />}
   </>
 }

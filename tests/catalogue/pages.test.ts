@@ -47,7 +47,16 @@ it("says yes and no in the page's language, and several values in one line", asy
 })
 it("tells crawlers to leave filtered and sorted links alone", async () => {
   const { body } = await get("/categories/paint?brand=Even")
-  for (const [a] of body.matchAll(/<a [^>]*href="[^"]*\?[^"]*"[^>]*>/g)) if (/[?;&](brand|sort|stock|min|max|s\.)/.test(a)) expect(a).toContain("nofollow")
+  for (const [a] of body.matchAll(/<a [^>]*href="[^"]*\?[^"]*"[^>]*>/g)) if (/[?;&](brand|sort|stock|sale|min|max|s\.)/.test(a)) expect(a).toContain("nofollow")
+})
+it("offers the filter for sales only where something is on sale", async () => {
+  expect((await get("/products")).body).not.toContain('name="sale"')
+  // The list of products is kept for a while, so this needs a shop that starts with the sale.
+  expect((await get("/products?sale=1")).body).toContain("Nothing matches these filters.")
+})
+it("groups many brands by letter, with a box to find one", async () => {
+  const few = (await get("/brands")).body
+  expect(few).toContain("Odd"); expect(few).not.toContain('class="letters"')
 })
 it("helps when nothing is left, and when nothing is found", async () => {
   const { status, body } = await get("/categories/paint?min=9000000")
@@ -200,6 +209,13 @@ it("leads the studio design with a product and shows each category by one of its
   expect(list).toMatch(/class="band">[\s\S]*?href="\/gh\/en\/categories"[\s\S]*?<h1>[^<]+<\/h1>/)
   expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
   expect(home.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
+})
+it("opens the studio design's home page with the newest of the whole shop, and of each kind behind it", async () => {
+  const { body } = await visitor()("/gh/en", undefined, { port: 3100, host: "south.localhost:3100" }), block = body.split('aria-labelledby="newest"')[1]?.split("</section>")[0] ?? ""
+  expect(block).toMatch(/role="tab" aria-selected="true"[^>]*>All</); expect(block.match(/role="tab"/g)!.length).toBeGreaterThan(1)
+  expect(body.match(/class="card"/g)!.length).toBeGreaterThan(1)
+  // Everything stands on the page once: the row of newest products isn't there a second time.
+  expect(body.match(/id="newest"/g)).toHaveLength(1)
 })
 it("tells about the maker on a product's page in the studio design, by something else of theirs", async () => {
   const other = shop.back.state.more.find((p: { handle: string }) => p.handle === "tin-27"), before = { ...other }

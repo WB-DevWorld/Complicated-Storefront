@@ -1,4 +1,4 @@
-import { WithEmail } from "@/components/email"
+import { Email, WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { riderPaid } from "@/lib/delivery"
@@ -79,4 +79,10 @@ export function Code({ w, codes, at }: { w: Where; codes: string[]; at: "basket"
     {codes.length ? <><p>{t.discountCode}: <strong>{codes.join(", ")}</strong></p><button className="quiet" name="remove" value="1">{t.codeRemove}</button></>
       : <><label><span>{t.discountCode}</span><input name="code" required maxLength={64} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" /></label><button className="quiet">{t.codeUse}</button></>}
   </form>
+}
+
+/** How to reach the shop's people, for a customer who has paid and sees no order. */
+export function AskUs({ shop }: Pick<Where, "shop">) {
+  const { phone, whatsapp, email } = shop.brand
+  return (phone || whatsapp || email) && <p className="row">{whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}{phone && <a href={`tel:${phone}`}>{phone}</a>}{email && <Email to={email} />}</p>
 }

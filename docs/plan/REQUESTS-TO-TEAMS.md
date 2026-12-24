@@ -1,21 +1,14 @@
-# What the CETECH shop needs from each team, for 26 December 2026
+# What the CETECH shop needs from each team, for 28 December 2026
 
-**Written 24 December 2026, Ghana time (UTC).** The owner decided on 24 December that the CETECH shop at `cetechbpa.com/intl` opens with full retail: quantity (bulk) prices, online checkout and orders, by 26 December, and that customers outside Ghana see dollar prices.
+**Written 24 December 2026, Ghana time (UTC).** The owner decided on 24 December that the CETECH shop at `cetechbpa.com/intl` opens with full retail: quantity (bulk) prices, online checkout and orders, and that customers outside Ghana see dollar prices. **The opening moved from 26 to Monday 28 December** (24 December, 17:22). What is answered and what is still open stands in the [status page](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md#what-we-need-from-each-team-for-monday); this page keeps each need with its reason.
 
 How to read it: **A** is needed before the shop can open in Ghana. **B** is needed before customers outside Ghana can pay. **C** improves the shop and does not hold it up.
 
-**Order of work.** Matlao's release and the production queue keep their place. Please do staging first. What we need by when:
-
-| When | What |
-|---|---|
-| 24 Dec, 18:00 | The A items on staging, or the reason they can't be |
-| 25 Dec, 12:00 | The A items on production, after your own checks and the owner's approval |
-| 25 Dec, 18:00 | One real, small order from end to end, then refunded |
-| 25 Dec, 20:00 | The owner's go or no-go. Anything unproven stays switched off, country by country |
+**Order of work.** Matlao's release and the production queue keep their place. Please do staging first. The days and the order of steps across all teams are in [the opening day](OPENING-DAY.md).
 
 Every shop change below must leave the Matlao shop as it is.
 
-**Data for the product page** is in one shared table, [issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121), with an owner for each gap. Medusa has answered (24 December 2026); ERPNext, the PIM and the Bridge have not yet.
+**Data for the product page** is in one shared table, [issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121), with an owner for each gap. Medusa, ERPNext, the PIM and the Bridge have answered (24 December 2026).
 
 ## 1. ERPNext
 

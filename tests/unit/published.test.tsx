@@ -3,6 +3,7 @@ import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 import { Blocks, FooterLinks, pageOf, ShopNotice } from "@/components/content"
+import { ContactList, PageLinks } from "@/components/page-links"
 import { partsOf } from "@/components/designs"
 import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
@@ -150,6 +151,17 @@ describe("a shop's own words", () => {
     const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
     expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
+  })
+  it("are linked where customers need them, by their own titles, and only when they are there", () => {
+    const links = (w: typeof en) => renderToStaticMarkup(<PageLinks w={w} of={["delivery", "returns"]} />)
+    expect(links(en)).toBe('<ul class="pagelinks"><li><a href="/shop/gh/en/pages/returns">Returns</a></li></ul>')
+    expect(links(fr)).toContain('lang="en"')
+    expect(links(place(file[0]!, "gh", "en"))).toBe("")
+  })
+  it("say how to reach the shop from its record, and nothing it doesn't hold", () => {
+    const reach = (brand: object) => renderToStaticMarkup(<ContactList w={place({ ...shop, brand: { ...shop.brand, phone: undefined, whatsapp: undefined, email: undefined, ...brand } }, "gh", "en")} />)
+    expect(reach({ phone: "+233 20 000 0000", whatsapp: "233200000000" })).toBe('<ul class="reach"><li>Phone: <a href="tel:+233200000000">+233 20 000 0000</a></li><li>WhatsApp: <a href="https://wa.me/233200000000" rel="noopener">+233200000000</a></li></ul>')
+    expect(reach({})).toBe("")
   })
   it("give a category staff's own picture, and one of its products without it", () => {
     const own = `own:///${"b".repeat(64)}/1200x800/paint.webp`, [shop] = parseStorefronts([{ ...north, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own, alt: { en: "Tins of paint" } } }] } }]), tin = { thumbnail: "https://files.test/tin.png" }

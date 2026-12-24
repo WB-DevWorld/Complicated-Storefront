@@ -6,6 +6,7 @@ import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { Products, type Selling } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, LinePicture, Off, Way } from "@/components/checkout"
+import { PageLinks } from "@/components/page-links"
 import { listing, productsById } from "@/lib/catalogue"
 import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
@@ -55,6 +56,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
         <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p><p><Link href={path}>{t.keepShopping}</Link></p>
         <SendingBasket w={w} list={sending} currency={c.currency_code} />
+        <PageLinks w={w} of={["delivery", "returns"]} />
       </section>
     </div>
     <Suspense><AlsoLike w={w} c={c} rates={rates} /></Suspense>

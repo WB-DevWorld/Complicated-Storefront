@@ -7,12 +7,19 @@
 .promises strong { font-family: var(--heading); }
 .promises p { margin: 0.125rem 0 0; color: var(--soft); font-size: 0.9375rem; }
 .promises a { color: inherit; display: inline-block; min-height: 24px; }
-@media (min-width: 600px) { .promises { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); padding: 1.25rem; } }
+.promises.small { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; margin: 1.5rem 0 0; padding: 0; background: none; border: 0; }
+.promises.small li { flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+.promises.small .icon { color: var(--soft); width: 32px; height: 32px; stroke-width: 1.4; }
+.promises.small strong { font-size: 0.9375rem; }
+.promises.small p { font-size: 0.875rem; }
+@media (min-width: 600px) { .promises:not(.small) { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); padding: 1.25rem; } }
 .written { max-width: 44rem; overflow-wrap: anywhere; }
 .written h2 { margin-top: 2rem; }
 .written h3 { margin-top: 1.5rem; }
 .written p { white-space: pre-line; }
 .written li { margin-bottom: 0.4rem; }
+.pagelinks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; padding: 0; margin: 1rem 0 0; }
+.pagelinks a { display: inline-block; padding-block: 0.5rem; }
 .written img { width: auto; height: auto; border-radius: var(--radius); margin-block: 0.5rem 1rem; display: block; }
 .banner { display: grid; background: var(--primary); color: var(--on-primary); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.75rem; }
 .banner img { width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }

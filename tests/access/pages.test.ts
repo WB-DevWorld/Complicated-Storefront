@@ -19,7 +19,8 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop({ content: await someArticles(), record: { discountCodes: true } })
+  const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
+  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true } })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -121,6 +122,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await openWithHelper("")
     await page.locator('header a[href$="/basket"]:visible, .dock a[href$="/basket"]:visible').first().focus(); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.tray li"); await press('dialog.tray footer a[href$="/basket"]', "**/basket")
+    expect(await page.locator("main .pagelinks a").allTextContents()).toEqual(["About delivery", "About returns"])
     found.push(...await faults("basket"))
     await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
@@ -135,6 +137,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     found.push(...await faults("delivery"))
     await tabTo('[name="option"]'); await page.keyboard.press("Space")
     await press('form[action$="/checkout/save-delivery"] button', "**/checkout/pay")
+    expect(await page.locator("main .pagelinks a").allTextContents()).toEqual(["About returns", "About privacy", "About contact"])
     found.push(...await faults("pay"))
     await press('form[action$="/checkout/start"] button', "http://pay.localhost:9922/**")
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/waiting`)
@@ -155,6 +158,14 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       await page.waitForFunction((x) => document.getElementById(x)!.matches(":popover-open"), id, { timeout: 5000 })
       found.push(...await faults(`bloom ${id}`))
     }
+    // Somebody quick opens the search before the page's scripts have come. It stays open when they do.
+    let arrive = () => {}; const held = new Promise<void>((done) => { arrive = done })
+    await page.route("**/*.js*", async (route) => { await held; await route.continue() })
+    await page.goto(bloom, { waitUntil: "commit" }); await tabTo('[popovertarget="find"]'); await page.keyboard.press("Enter")
+    await page.waitForSelector("#find:popover-open"); arrive()
+    await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
+    expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
+    await page.unroute("**/*.js*")
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
@@ -210,7 +221,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
     await open("/products/bucket"); await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith("_seen"))); await open("/products/paint"); await page.waitForSelector(".recent a")
     expect(await page.locator(".recent a").evaluateAll((l) => l.map((a) => a.getAttribute("href")))).toEqual(["/shop/gh/en/products/bucket"])
-    await page.evaluate(() => { document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px"; scrollTo(0, 2000) })
+    // Past the last product, so that the bar is judged and not a card that is half under it on the way down.
+    await page.evaluate(() => { const main = document.querySelector<HTMLElement>("main")!, end = main.offsetTop + main.offsetHeight; main.style.minHeight = `${end + 3000}px`; scrollTo(0, end + 1000) })
     if (screen === "desktop") await page.waitForSelector(".follow button"); else expect(await page.isVisible(".buy .go")).toBe(true)
     expect(await faults("far down the product page")).toEqual([])
     if (screen === "desktop") { await Promise.all([page.waitForURL("**/checkout"), page.click('.follow button[name="now"]')]) }

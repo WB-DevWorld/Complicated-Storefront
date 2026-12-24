@@ -67,3 +67,18 @@ it("says the same on the product page and in the basket, before and after there 
   }
   await go(`${page}/checkout/save-address`, address("Ashanti")); expect(list((await go(`${page}/basket`)).body)).not.toContain("rider")
 })
+
+it("sends nobody in another region a delivery that stays inside Greater Accra, not even a choice made before", async () => {
+  shop.back.state.near = true
+  try {
+    const go = visitor(), near = "Next-day delivery in Greater Accra"; await start(go)
+    expect(plain((await go(`${page}/checkout/delivery`)).body)).toContain(near)
+    expect((await go(`${page}/checkout/save-delivery`, { option: "so_1" })).to).toBe(`${site}${page}/checkout/pay`)
+    await go(`${page}/checkout/save-address`, address("Volta"))
+    const { body } = await go(`${page}/checkout/delivery`)
+    expect(body).toContain('value="so_bus"'); expect(body).not.toContain('value="so_1"')
+    expect((await go(`${page}/checkout/pay`)).to).toContain("error=delivery_again")
+    expect((await go(`${page}/checkout/save-delivery`, { option: "so_1" })).to).toContain("error=details")
+    expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "170" })).to).toContain("error=delivery_again")
+  } finally { shop.back.state.near = false }
+})

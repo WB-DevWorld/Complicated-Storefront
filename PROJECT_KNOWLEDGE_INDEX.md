@@ -79,6 +79,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
 
@@ -88,6 +89,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Roadmap](docs/plan/ROADMAP.md) | What comes next, and what is recommended |
 | [Known issues](docs/plan/KNOWN-ISSUES.md) | Open faults, debt and risks |
+| [The opening day](docs/plan/OPENING-DAY.md) | Every step to Monday's opening, across all teams: who, what first, how to check, how to go back |
 | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |

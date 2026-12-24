@@ -16,8 +16,8 @@ const themes = readdirSync("src/themes").filter((n) => statSync(join("src/themes
  * (docs/architecture/THEMES.md). A new place, or one more question in an old one, belongs in a theme instead.
  */
 const ASKING: Record<string, number> = {
-  "src/app/s/[storefront]/[country]/[lang]/categories/[handle]/page.tsx": 1,
   "src/components/catalogue/fold.tsx": 1,
+  "src/components/catalogue/list-page.tsx": 1,
   "src/components/catalogue/listing.tsx": 1,
   "src/components/catalogue/near.tsx": 1,
   "src/components/catalogue/product-card.tsx": 2,
@@ -47,6 +47,9 @@ it.each(themes)("keeps the theme %s to itself, with its facts from the foundatio
     const far = imports(f).filter((i) => /components\/designs/.test(i) || (/themes\//.test(i) && !/themes\/contract$/.test(i) && !i.includes(`themes/${name}`)) || /lib\/medusa$/.test(i))
     expect(far, f).toEqual([])
   }
+})
+it("gives the home page its search-engine data once, from the route", () => {
+  expect(files("src").filter((f) => /<ShopData\b/.test(read(f)))).toEqual(["src/app/s/[storefront]/[country]/[lang]/page.tsx"])
 })
 it("says how much lower a price for more pieces is, and nothing when it isn't", () => {
   expect([85, 83.73, 82.88, 82.45, 90].map((now) => lower(85, now, "en"))).toEqual([undefined, "1.5%", "2.5%", "3%", undefined])

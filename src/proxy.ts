@@ -45,7 +45,8 @@ export async function proxy(request: NextRequest) {
 
   const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
   let found = look()
-  if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } })
+  // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.
+  if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
   if (found.kind === "redirect") return NextResponse.redirect(found.to + search, found.permanent ? 308 : 307)
 
   if (found.storefront.preview) {

@@ -65,8 +65,10 @@ it("shows new settings, pages and previews without a restart", async () => {
   expect((await get("south.localhost:3100", "/gh/en/pages/returns")).body).toContain("Bring it back.")
   expect((await get("south.localhost:3100", "/gh/en/pages/nothing")).status).toBe(404)
   expect((await get("south.localhost:3100", "/sitemaps/gh-en-1.xml")).body).toContain("/gh/en/pages/returns")
+  expect((await get("south.localhost:3100", "/gh/en/products/paint")).body).toMatch(/<ul class="pagelinks"><li><a href="\/gh\/en\/pages\/returns">Returns<\/a><\/li><\/ul>/)
   // The other brand has neither the page nor the notice, and its broken record changed nothing.
   expect((await get("north-host.localhost:3100", "/shop/gh/en/pages/returns")).status).toBe(404)
+  expect((await get("north-host.localhost:3100", "/shop/gh/en/products/paint")).body).not.toContain("pagelinks")
   expect((await get("north-host.localhost:3100", "/shop/gh/en")).body).toContain("North Tools")
   await nextRound()
   expect(JSON.parse(board.refused).north).toContain("publicPath")
