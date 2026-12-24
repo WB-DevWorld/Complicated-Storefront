@@ -44,6 +44,15 @@ it("helps when nothing is left, and when nothing is found", async () => {
   const { status, body } = await get("/categories/paint?min=9000000")
   expect(status).toBe(200); expect(body).toContain("Nothing matches these filters."); expect(body).toContain("Clear all filters")
 })
+it("finds a product by its brand, its code and a slip of the pen, and says when it is only close", async () => {
+  expect(titles((await get("/search?q=odd&stock=1")).body)).toContain("Tin 1")
+  expect(titles((await get("/search?q=T12")).body)).toEqual(["Tin 12"])
+  expect(titles((await get("/search?q=bukcet")).body)).toEqual(["Bucket"])
+  const close = (await get("/search?q=yellow+bucket")).body
+  expect(titles(close)).toEqual(["Bucket"]); expect(close).toContain("These are the closest.")
+  expect((await get("/search?q=zzzzzz")).body).toContain("Nothing matches")
+})
+
 it("shows a collection, and sends old search addresses to the search page", async () => {
   expect(titles((await get("/collections/best")).body).sort()).toEqual(["Tin 1", "Tin 2"])
   expect((await get("?q=a%20b")).to).toBe("http://company.localhost:4000/shop/gh/en/search?q=a+b")
