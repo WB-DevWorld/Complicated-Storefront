@@ -10,7 +10,8 @@ import { createRequire } from "node:module"
 import https from "node:https"
 import { tmpdir } from "node:os"
 import { check } from "../../deploy/check-live.mjs"
-import { back as goBack, byAge, publish } from "../../deploy/release.mjs"
+import { opened } from "../../deploy/opening.mjs"
+import { back as goBack, byAge, payments, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 import { medusa } from "../web/medusa.mjs"
 
@@ -56,8 +57,10 @@ const get = async (url, init = {}) => {
 }
 const image = {}, sha = { one: "1".repeat(40), two: "2".repeat(40), broken: "3".repeat(40) }
 const release = (name, dockerfile) => { execFileSync("docker", ["build", "-q", "-t", `shop-rehearsal:${name}`, "-"], { input: `FROM ${built}\n${dockerfile}\n`, stdio: ["pipe", "ignore", "inherit"] }); return `shop-rehearsal:${name}` }
-// The real record keeps payment closed, so nobody can fill a basket. Here Ghana is open.
-const open = `RUN node -e 'const fs = require("fs"), f = "config/cetech.json", r = JSON.parse(fs.readFileSync(f)); r[0].checkoutCountries = ["gh"]; r[0].payments = [{ provider: "test", label: { en: "Test", fr: "Test" } }]; fs.writeFileSync(f, JSON.stringify(r))'`
+// The live record keeps the shop closed, so nobody can fill a basket. Here it is opened with the same
+// steps as on the day itself. Sign-in stays out: it needs AccessLobby.
+const [tried] = JSON.parse(readFileSync(`${root}config/cetech-staging.json`, "utf8"))
+const open = `RUN echo ${Buffer.from(JSON.stringify([opened(shop, tried, "front", "payment")])).toString("base64")} | base64 -d > config/cetech.json`
 let copies = {}
 const write = () => writeFileSync(`${dir}/compose.yml`, render("production", copies))
 const put = (name) => { copies = publish(copies, sha[name], image[name]); write() }
@@ -81,6 +84,8 @@ try {
   let began = Date.now(); compose("up", "-d", "--remove-orphans"); console.log(`up in ${Math.round((Date.now() - began) / 1000)} s`)
   assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60 }), [])
   assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 5, key: KEY, log: () => {} }), [], "asked directly, with the key")
+
+  const contact = await get(`${base}/gh/en/pages/contact`); assert.equal(contact.status, 200); assert.match(await contact.text(), /Ashaley Botwe/)
 
   step("Only the shop's path reaches the shop")
   for (const path of ["/", "/gh/", "/gh/buy/paint?x=1", "/international", "/intl-old/x"]) {
@@ -131,6 +136,22 @@ try {
   step("The newest copy dies, and the one before it takes over by itself")
   docker("kill", `shop-rehearsal-storefront-production-${byAge(copies)[0][0]}-1`)
   assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 30, log: () => {} }), [])
+
+  step("Closing payment, and opening it again")
+  for (const closed of [true, false]) {
+    copies = payments(copies, closed); write(); began = Date.now()
+    assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+    // Both copies start again, so for a moment there may be no shop. Both must answer the same afterwards.
+    let row = 0
+    while (row < 6) {
+      const r = await get(`https://${hosting}/healthz`).catch(() => null), says = r?.status === 200 ? (await r.json()).payments : "away"
+      row = says === (closed ? "closed" : undefined) ? row + 1 : 0
+      assert.ok(Date.now() - began < 60_000, `payment is ${says} after a minute`); await new Promise((d) => setTimeout(d, 300))
+    }
+    console.log(`${closed ? "closed" : "open again"} in ${Math.round((Date.now() - began) / 1000)} s`)
+    const page = await (await get(`${base}/gh/en/basket`, { headers: { cookie } })).text()
+    assert.match(page, /Paint/); assert.equal(/can’t pay here for a short while/.test(page), closed)
+  }
 
   step("The whole shop is down")
   compose("stop"); await new Promise((d) => setTimeout(d, 3000))

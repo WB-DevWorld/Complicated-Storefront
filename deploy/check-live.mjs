@@ -4,12 +4,10 @@
 // With a commit it first waits, up to WAIT_SECONDS, until the shop reports it.
 import { shopsOf } from "./render.mjs"
 
-/** `get` is fetch, or a stand-in with the same shape. Returns the failures, in words. */
-export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_000, website = true, key, log = console.log } = {}) {
-  const failed = []
-  const say = (ok, what, more = "") => { log(`${ok ? "pass" : "FAIL"}  ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) failed.push(what); return ok }
-  const answer = (r) => `${r.status} ${r.why ?? ""}`.trim()
-  const read = async (url) => {
+/** Reads one address of a shop and never throws. With `key` it asks the shop's own server directly. */
+export function reader(shop, { get = fetch, asked = 30_000, key } = {}) {
+  const host = `https://${shop.hosts[0]}`, base = shop.publicOrigin + shop.publicPath
+  return async (url) => {
     try {
       const direct = key && url.startsWith(base)
       const r = await get(direct ? url.replace(shop.publicOrigin, host) : url, { redirect: "manual", signal: AbortSignal.timeout(asked), headers: { "user-agent": "storefront-release-check", ...(direct ? { "x-edge-key": key } : {}) } })
@@ -18,6 +16,14 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
       return { status: r.status, headers: r.headers, body: await r.text(), why }
     } catch (error) { return { status: 0, headers: new Headers(), body: "", why: error?.cause?.code ?? error?.message } }
   }
+}
+
+/** `get` is fetch, or a stand-in with the same shape. Returns the failures, in words. */
+export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_000, website = true, key, log = console.log } = {}) {
+  const failed = []
+  const say = (ok, what, more = "") => { log(`${ok ? "pass" : "FAIL"}  ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) failed.push(what); return ok }
+  const answer = (r) => `${r.status} ${r.why ?? ""}`.trim()
+  const read = reader(shop, { get, asked, key })
   const host = `https://${shop.hosts[0]}`, base = shop.publicOrigin + shop.publicPath, country = shop.checkoutCountries[0] ?? shop.seo?.indexedCountries?.[0] ?? "gh"
   const home = `${base}/${country}/${shop.defaultLanguage}`
 

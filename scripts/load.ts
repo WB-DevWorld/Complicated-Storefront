@@ -3,13 +3,17 @@
 //   node scripts/load.ts https://example.com/shop/gh/en          50 people for a minute
 //   node scripts/load.ts https://example.com/shop/gh/en 100 30   100 people for 30 seconds
 //
+// With EDGE_KEY it asks the server of a shop under a path of another website directly, as before an opening:
+//   EDGE_KEY=… node scripts/load.ts https://<hosting name>/shop/gh/en
+//
 // Pass mark (docs/plan/PASS-MARKS.md): 95% of pages in under a second, and no errors. Times include
 // the network between this computer and the shop. Ask whoever runs the shop before pointing it at one.
 const [address, people = "50", seconds = "60"] = process.argv.slice(2)
 if (!address) { console.error("Give the address of a shop's home page"); process.exit(2) }
+const headers: Record<string, string> = process.env.EDGE_KEY ? { "x-edge-key": process.env.EDGE_KEY } : {}
 const home = new URL(address.replace(/\/+$/, ""))
 const links = async (page: string, kind: string) => {
-  const html = await (await fetch(page)).text()
+  const html = await (await fetch(page, { headers })).text()
   return [...new Set([...html.matchAll(/href="([^"]+)"/g)].map((m) => new URL(m[1]!.replaceAll("&amp;", "&"), home).href))].filter((u) => u.startsWith(`${home.href}/${kind}/`) && !u.includes("?"))
 }
 const categories = await links(home.href, "categories"), products = new Set(await links(home.href, "products"))
@@ -25,7 +29,7 @@ await Promise.all(Array.from({ length: Number(people) }, async () => {
   while (Date.now() < end) {
     const kind = pick(names), began = performance.now()
     try {
-      const answer = await fetch(pick(kinds[kind]!), { redirect: "manual", signal: AbortSignal.timeout(30_000) }); await answer.text()
+      const answer = await fetch(pick(kinds[kind]!), { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) }); await answer.text()
       if (answer.status !== 200) wrong[`${kind} answered ${answer.status}`] = (wrong[`${kind} answered ${answer.status}`] ?? 0) + 1
     } catch (e) { wrong[`${kind}: ${(e as Error).name}`] = (wrong[`${kind}: ${(e as Error).name}`] ?? 0) + 1 }
     ;(took[kind] ??= []).push(performance.now() - began)

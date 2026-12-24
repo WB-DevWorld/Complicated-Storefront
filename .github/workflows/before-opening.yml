@@ -1,0 +1,47 @@
+name: Checks before opening
+# Started by hand, before a shop opens or payment is switched on. Both only read pages.
+#   ready  every product can be sold and the customer is told what they must know (deploy/ready-to-sell.mjs)
+#   load   many people browse at once (scripts/load.ts). Only on production's own server while the shop
+#          is still closed, and at a time that Medusa's team agreed to: their server answers for ours.
+# docs/runbooks/HOSTING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      check: {description: "ready, or load (production only, while closed)", type: choice, options: [ready, load], default: ready}
+      environment: {description: "Which shop, for ready", type: choice, options: [production, staging], default: production}
+      agreed: {description: "Only for load: link to where Medusa's team agreed to the time", type: string}
+      people: {description: "Only for load: how many at once", type: string, default: "50"}
+permissions:
+  contents: read
+concurrency:
+  group: before-opening
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: {EDGE_SECRET: "${{ secrets.CETECH_EDGE_KEY }}", AGREED: "${{ inputs.agreed }}", PEOPLE: "${{ inputs.people }}"}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Ready to sell
+        if: inputs.check == 'ready'
+        run: |
+          environment="${{ inputs.environment }}"
+          if [ "$environment" = production ] && [ "$(curl -s -o /dev/null -w '%{http_code}' https://cetechbpa.com/intl)" = 404 ]; then echo "/intl is not switched on: asking the server directly."; export EDGE_KEY="$EDGE_SECRET"; fi
+          node deploy/ready-to-sell.mjs "$environment"
+      - name: Load
+        if: inputs.check == 'load'
+        run: |
+          [[ "$AGREED" == https://* ]] || { echo "Link where Medusa's team agreed to the time."; exit 1; }
+          [[ "$PEOPLE" =~ ^[0-9]{1,3}$ ]] || { echo "How many people?"; exit 1; }
+          [ -n "$EDGE_SECRET" ] || { echo "The secret CETECH_EDGE_KEY is missing."; exit 1; }
+          # Customers would feel it.
+          [ "$(curl -s -o /dev/null -w '%{http_code}' https://cetechbpa.com/intl)" = 404 ] || { echo "The shop is open to customers. No load test now."; exit 1; }
+          export EDGE_KEY="$EDGE_SECRET"
+          WAIT_SECONDS=20 node deploy/check-live.mjs production
+          # A few first, so that a fault shows before fifty people meet it. Nobody waits for the first answers to be kept.
+          node scripts/load.ts https://intl.cetechbpa.com/intl/gh/en 5 20
+          sleep 10
+          node scripts/load.ts https://intl.cetechbpa.com/intl/gh/en "$PEOPLE" 60
+          node deploy/check-live.mjs production

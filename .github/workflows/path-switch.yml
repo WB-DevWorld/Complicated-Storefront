@@ -47,3 +47,10 @@ jobs:
         if: inputs.state == 'off' || (failure() && steps.check.conclusion == 'failure')
         working-directory: edge
         run: pnpm exec wrangler delete --name shop-path --force
+      - name: The website is as it was
+        if: inputs.state == 'off'
+        run: |
+          sleep 20
+          for path in / /gh/; do code=$(curl -s -o /dev/null -w '%{http_code}' -A storefront-release-check "https://cetechbpa.com$path"); echo "$path $code"; [ "$code" = 200 ]; done
+          # Only the shop's pages load files from _next.
+          ! curl -s -A storefront-release-check https://cetechbpa.com/intl/gh/en/basket | grep -q '_next/static'
