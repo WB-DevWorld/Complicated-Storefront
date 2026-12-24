@@ -11,16 +11,18 @@ import { medusa } from "./medusa.mjs"
 export const APP = 3100, FRONT = 4000, BACK = 4900, MAIL = 4960
 export const site = "http://company.localhost:4000"
 
-/** The shops to test with; the first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
+/** The shops to test with: the two usual ones, and one for each design they don't show. The first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
 export function shopsFile(list = 7) {
-  const shops = JSON.parse(readFileSync(`${process.cwd()}/config/test.json`, "utf8")), design = process.env.DESIGN
+  const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8")), design = process.env.DESIGN
+  const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   shops[0].newsletter = { urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY", list, from: "news@north.test", dailyLimit: 20 }
-  const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"), save = () => { writeFileSync(file, JSON.stringify(shops)); return file }
-  if (!design) return save()
-  const banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
-  Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
-  shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
-  return save()
+  if (design) {
+    Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
+    shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
+  }
+  const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
+  writeFileSync(file, JSON.stringify(shops))
+  return file
 }
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
 export async function startShop(real?: { url: string; key: string }, news?: { url: string; key: string; list: number }) {

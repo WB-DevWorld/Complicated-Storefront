@@ -45,7 +45,8 @@ async function measure(url: string) {
 
 describe("speed on a mid-range phone", () => {
   it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`],
-    ["the studio design's home page", studio], ["its product page", `${studio}/products/paint`]])("%s passes every mark", async (name, url) => {
+    ["the studio design's home page", studio], ["its product page", `${studio}/products/paint`],
+    ["the bloom home page", "http://spring.localhost:3100/gh/en"], ["a bloom product page", "http://spring.localhost:3100/gh/en/products/paint"]])("%s passes every mark", async (name, url) => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
     const runs = [await measure(url), await measure(url), await measure(url)]
     // The middle of each mark on its own, so one odd reading in one visit doesn't decide.

@@ -1,6 +1,6 @@
 # Putting the shop online, and going back
 
-**State on 24 December 2026, 08:15 UTC: built, rehearsed, and published up to the newest `main` on the branch `deploy-staging`. Nothing is online.** Staging and production wait for the owner's set-up below.
+**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Nobody can pay or sign in there yet. Production waits for the owner's set-up below and an explicit yes.
 
 ## How a change reaches customers
 
@@ -93,6 +93,7 @@ A Compose service of its own, deployed by hand. Its set-up is in [NEWSLETTER.md]
 | Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
 | Which release runs | `https://<hosting name>/healthz` |
+| A 403 with a `ray` in a check | Look it up in Cloudflare, Security, Events: it may be Cloudflare's rule, not the shop. Seen once on staging on 24 December, after several quick runs of the check; cause not found |
 | Logs | Dokploy, the service, Logs. Each error is one JSON line with an `event` |
 
 ## Rehearse it on your own computer
