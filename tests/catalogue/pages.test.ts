@@ -73,6 +73,13 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
   expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
 })
+it("offers the way to other categories, how many to show", async () => {
+  const { body } = await get("/categories/home?show=12"), panel = body.match(/<nav class="near".*?<\/nav>/s)![0]
+  expect(panel).toContain('href="/shop/gh/en/categories/paint"'); expect(panel).toMatch(/Paint<span class="soft">\d+</)
+  expect(titles(body)).toHaveLength(12); expect(body).toMatch(/<meta name="robots" content="noindex/); expect(body).toMatch(/rel="nofollow[^"]*" href="[^"]*show=12&amp;page=2"/)
+  expect(titles((await get("/categories/home?show=13")).body)).toHaveLength(24)
+  expect(body.match(/<details class="part"/g)!.length).toBe(body.match(/<details class="part" open=""/g)!.length)
+})
 it("answers while somebody types, with the same products as the search page", async () => {
   const hints = async (q: string) => JSON.parse((await get(`/search/suggest?q=${q}`)).body)
   const bucket = await hints("buck")
@@ -101,14 +108,22 @@ it("turns a pasted list into an order", async () => {
 })
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
   const { body } = await get("/search?q=bucket"), tin = (await get("/search?q=T12")).body, gone = (await get("/search?q=T29")).body
-  expect(tin).toMatch(/<form [^>]*data-add=""[^>]*><input type="hidden" name="variant" value="v_12"/); expect(tin).toContain("Add to basket<")
-  expect(body).not.toContain('name="variant"'); expect(body).toMatch(/<a [^>]*href="\/shop\/gh\/en\/products\/bucket"[^>]*>Choose</)
+  expect(tin).toMatch(/<form [^>]*data-add=""[^>]*><input type="hidden" name="variant" value="v_12"/); expect(tin).toContain("Add to basket<"); expect(tin).toMatch(/<button type="button" data-step="1"/)
+  expect(body).not.toContain('name="variant"'); expect(body).toMatch(/<a [^>]*href="\/shop\/gh\/en\/products\/bucket"[^>]*>.*?<span>Choose</)
   expect(titles(gone)).toEqual(["Tin 29"]); expect(gone).not.toContain('class="act"')
   // The first design's fuller card: the stock, how many, and the code when there is one kind.
   expect(tin).toMatch(/class="stock yes">In stock</); expect(tin).toMatch(/<input (?=[^>]*type="number")(?=[^>]*max="5")[^>]*name="quantity"/); expect(tin.replaceAll("<!-- -->", "")).toContain("<b>Product code:</b> T12<")
   expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain('class="sku')
   // A country that can't pay yet: nothing to press.
   expect((await visitor()("/shop/tg/fr/search?q=T12")).body).not.toContain('class="act"')
+})
+it("shows the price before a sale, and never one Medusa doesn't call a sale", async () => {
+  const cut = (n: number, type: string) => { const p = thing(n, {}, 80); Object.assign(p.variants[0]!, { calculated_price: { calculated_amount: 80, currency_code: "ghs", original_amount: 95, calculated_price: { price_list_type: type } } }); return p }
+  shop.back.state.more.push(cut(41, "sale"), cut(42, "override"))
+  const list = (await get("/saved?p=prod_t41")).body.replaceAll("<!-- -->", ""), page = (await get("/products/tin-41")).body.replaceAll("<!-- -->", "")
+  for (const x of [list, page]) { expect(x).toMatch(/<s class="was"><span class="unseen">Price before: <\/span>GH₵95.00<\/s>/); expect(x).toContain("−15%") }
+  expect(JSON.parse((await get("/products/tin-41/quick")).body).kinds[0]).toMatchObject({ price: "GH₵80.00", was: "GH₵95.00" })
+  expect((await get("/products/tin-42")).body).not.toContain("GH₵95"); shop.back.state.more.splice(-2)
 })
 it("puts a product in the basket without leaving the page, and says why when it can't", async () => {
   const go = visitor(), add = "/shop/gh/en/basket/add", stay = { accept: "application/json" }
@@ -155,7 +170,7 @@ it("searches, sorts and sells in the bloom design as everywhere", async () => {
   expect((await bloom()).body).toMatch(/id="find"[^>]*popover.*?<form role="search" action="\/gh\/en\/search"/s)
   expect(titles((await bloom("/categories/paint?sort=price-asc")).body).slice(0, 2)).toEqual(["Tin 1", "Tin 2"])
   const { body } = await bloom("/products/tin-3")
-  expect(body).toMatch(/<details class="facts"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
+  expect(body).toMatch(/<details class="facts" id="specs"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" id="description" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
 })
 it("leads the studio design with a product and shows each category by one of its own", async () => {
   const south = async (path: string) => (await visitor()(path, undefined, { port: 3100, host: "south.localhost:3100" })).body

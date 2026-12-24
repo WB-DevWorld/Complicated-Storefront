@@ -186,7 +186,7 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
       <div><h2>{words.help}</h2><p>{words.helpMore}</p></div>
       <div className="row">{whatsapp && <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}{phone && <a className="button" href={`tel:${phone}`}>{phone}</a>}</div>
     </div></div>}
-    <div className="wrap columns">
+    <div className="wrap parts">
       <div><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
         <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
         <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
