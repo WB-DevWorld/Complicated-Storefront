@@ -12,6 +12,7 @@ export function initials(name: string) {
   return (words.length > 1 ? words.slice(0, 2).map((w) => [...w][0]).join("") : [...name].slice(0, 2).join("")).toUpperCase()
 }
 export const appName = (shop: Storefront) => shop.brand.appName ?? shop.name
+export const tabIcon = (shop: Storefront) => (shop.brand.icon ? undefined : shop.brand.icons?.["192"]) ?? `${shop.publicPath}/icons/192.png`
 export const appleIcon = (shop: Storefront) => (shop.brand.icon ? undefined : shop.brand.icons?.["192"]) ?? `${shop.publicPath}/icons/apple-180.png`
 
 /**
