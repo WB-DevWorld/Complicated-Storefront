@@ -1,21 +1,24 @@
 import { createHash, randomUUID } from "node:crypto"
 import { APIError, type CollectionConfig, type Payload } from "payload"
 import sharp from "sharp"
+import { madeHow } from "@/media/made-how"
 import { guardPublic, idOf, inMyShops, isOwner, nobody, noteDraft, refuse, restoring, shopsOf } from "./access"
 import { check, remember, stillShown } from "./publish"
 
 /**
  * Pictures that staff upload. Every one is drawn again as a WebP file: that leaves out the place
- * and camera a phone writes into a photo, and anything hidden in the file. The bytes are in the
+ * and camera a phone writes into a photo, and anything hidden in the file, except the mark "made with AI". The bytes are in the
  * database, so there is one thing to back up. The shop fetches them with its key and serves its own copy.
  */
 const LONGEST = 2400
 async function drawnAgain(data: Buffer) {
   try {
     const image = sharp(data, { limitInputPixels: 60_000_000, autoOrient: true })
-    const { format } = await image.metadata()
+    const { format, xmp } = await image.metadata()
     // Not SVG: it can hold scripts, and it is text that somebody else's program reads.
     if (!format || !["jpeg", "png", "webp", "gif", "heif"].includes(format)) throw new Error(format)
+    const made = madeHow(xmp)
+    if (made) image.withXmp(made)
     return await image.resize({ width: LONGEST, height: LONGEST, fit: "inside", withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 100 }).timeout({ seconds: 20 }).toBuffer()
   } catch { throw new APIError("This file is not a picture we can use. Choose a JPEG, PNG, WebP or GIF file.", 400, undefined, true) }
 }
