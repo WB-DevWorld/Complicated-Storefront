@@ -10,9 +10,11 @@
     "medusa": {
       "urlEnv": "MEDUSA_URL",
       "publishableKeyEnv": "CETECH_MEDUSA_KEY",
+      "customerKeyEnv": "CETECH_CUSTOMER_KEY",
       "salesChannelId": "sc_01MA4T47TBH1ZVXBK5QG0C9VM8",
       "shipsFrom": "gh"
     },
+    "delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" },
     "defaultLanguage": "en",
     "languages": [
       "en",
@@ -32,6 +34,13 @@
         "hosts": [
           "checkout.paystack.com"
         ]
+      },
+      {
+        "provider": "pp_momo_momo",
+        "label": {
+          "en": "Mobile Money (manual)",
+          "fr": "Mobile Money (manuel)"
+        }
       }
     ],
     "content": {
@@ -40,16 +49,570 @@
           "en": "This is a test shop. Orders are not real, nothing is delivered and no real money is taken.",
           "fr": "Ceci est une boutique de test. Les commandes ne sont pas réelles, rien n'est livré et aucun argent réel n'est prélevé."
         }
-      }
+      },
+      "menu": [
+        {
+          "label": {
+            "en": "All products",
+            "fr": "Tous les produits"
+          },
+          "to": "/products"
+        },
+        {
+          "label": {
+            "en": "Quick order",
+            "fr": "Commande rapide"
+          },
+          "to": "/quick-order"
+        },
+        {
+          "label": {
+            "en": "Contact us",
+            "fr": "Nous contacter"
+          },
+          "to": "/pages/contact"
+        }
+      ],
+      "footer": [
+        {
+          "label": {
+            "en": "All products",
+            "fr": "Tous les produits"
+          },
+          "to": "/products"
+        },
+        {
+          "label": {
+            "en": "Contact us",
+            "fr": "Nous contacter"
+          },
+          "to": "/pages/contact"
+        },
+        {
+          "label": {
+            "en": "Returns and refunds"
+          },
+          "to": "/pages/returns"
+        }
+      ],
+      "home": [
+        {
+          "kind": "newest"
+        },
+        {
+          "kind": "promises",
+          "promises": [
+            {
+              "icon": "place",
+              "title": {
+                "en": "Our store in Accra",
+                "fr": "Notre magasin à Accra"
+              },
+              "text": {
+                "en": "School Junction, Ashaley Botwe",
+                "fr": "School Junction, Ashaley Botwe"
+              },
+              "to": "/pages/contact"
+            },
+            {
+              "icon": "help",
+              "title": {
+                "en": "Ask on WhatsApp",
+                "fr": "Demander sur WhatsApp"
+              },
+              "text": {
+                "en": "Write to us before you buy",
+                "fr": "Écrivez-nous avant d'acheter"
+              },
+              "to": "https://wa.me/233539003030"
+            },
+            {
+              "icon": "payment",
+              "title": {
+                "en": "Card or Mobile Money",
+                "fr": "Carte ou Mobile Money"
+              },
+              "text": {
+                "en": "You pay on Paystack's page",
+                "fr": "Vous payez sur la page de Paystack"
+              }
+            },
+            {
+              "icon": "bulk",
+              "title": {
+                "en": "A long list?",
+                "fr": "Une longue liste ?"
+              },
+              "text": {
+                "en": "Type the product codes on one page",
+                "fr": "Tapez les codes des produits sur une page"
+              },
+              "to": "/quick-order"
+            }
+          ]
+        },
+        {
+          "kind": "banners",
+          "banners": [
+            {
+              "title": {
+                "en": "Order by product code",
+                "fr": "Commandez par code produit"
+              },
+              "text": {
+                "en": "Paste your list, check the prices and put it all in the basket at once.",
+                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
+              },
+              "button": {
+                "label": {
+                  "en": "Quick order",
+                  "fr": "Commande rapide"
+                },
+                "to": "/quick-order"
+              }
+            },
+            {
+              "title": {
+                "en": "Come and see it first",
+                "fr": "Venez voir sur place"
+              },
+              "text": {
+                "en": "Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.",
+                "fr": "Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."
+              },
+              "button": {
+                "label": {
+                  "en": "Address and hours",
+                  "fr": "Adresse et horaires"
+                },
+                "to": "/pages/contact"
+              }
+            }
+          ]
+        }
+      ],
+      "pages": [
+        {
+          "name": "contact",
+          "title": {
+            "en": "Contact us",
+            "fr": "Nous contacter"
+          },
+          "description": {
+            "en": "The address and opening hours of the store.",
+            "fr": "L'adresse et les horaires du magasin."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Our store"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Open the map",
+                    "to": "https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Opening hours"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "Monday, Tuesday, Thursday, Friday and Saturday: 7:00 am to 5:30 pm"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Wednesday: 7:00 am to 4:45 pm"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We are closed on Sundays."
+                  }
+                ]
+              }
+            ],
+            "fr": [
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Notre magasin"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Ouvrir la carte",
+                    "to": "https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Horaires"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "Lundi, mardi, jeudi, vendredi et samedi : de 7 h à 17 h 30"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Mercredi : de 7 h à 16 h 45"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Fermé le dimanche."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "returns",
+          "title": {
+            "en": "Returns and refunds"
+          },
+          "description": {
+            "en": "How to send goods back, what we accept and how you get your money back."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "You can send goods back within 14 days of the day you received them."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What we ask"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "The goods are unused and as you received them."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "They are in their original packaging, with everything that came with them, such as manuals and cables."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "You have your receipt or another proof of purchase."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Please don't send goods back to the manufacturer."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What you can't send back"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "food, flowers, newspapers and other goods that spoil or go out of date"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "intimate and hygiene goods, and some health and personal care items"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "dangerous goods, and flammable liquids and gases, such as paint and thinner that can catch fire"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "gift cards and downloaded software"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When we refund only a part"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This is about goods that reached you in good order."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "books with signs of use"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "music, films, software, games and records that have been opened"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "goods that are not in their original condition, are damaged or miss parts, for reasons that are not our mistake"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When we give no refund or replacement"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This too is about goods that reached you in good order."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "The box, the packaging, the tags or the product is damaged."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Original packaging or accessories are missing."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "The serial number is missing, damaged, changed or can't be read."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When your order arrives"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Check the goods before you sign the delivery note. If something is wrong with your order, tell us at once: support@cetechbpa.com."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "How to send something back"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": true,
+                "items": [
+                  [
+                    {
+                      "text": "Write to support@cetechbpa.com with your order number and what you want to send back."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "We answer and tell you where to bring the goods."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "We check the goods and tell you by email if we accept them."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Your refund"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We refund you in the way you paid. If the goods reached you in good order, the cost of sending them back is taken off your refund."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Cancelling an order"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "You can cancel while we are still preparing your order. Write to support@cetechbpa.com. If the order has not been sent, we give your money back."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "The law may give you more rights than this page. This page does not take any of them away."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     "brand": {
       "primary": "#1246AB",
       "accent": "#5FAB12",
       "header": "#0FABBB",
-      "fonts": "mulish-worksans"
+      "fonts": "mulish-worksans",
+      "tagline": {
+        "en": "Tools and hardware from our store in Accra.",
+        "fr": "Outils et quincaillerie depuis notre magasin d'Accra."
+      },
+      "whatsapp": "233539003030",
+      "email": "support@cetechbpa.com"
     },
     "seo": {
-      "indexedCountries": []
+      "indexedCountries": [],
+      "returns": {
+        "countries": [
+          "gh"
+        ],
+        "days": 14,
+        "paidBy": "customer",
+        "how": [
+          "store"
+        ],
+        "page": "returns"
+      }
     },
     "media": {
       "hosts": [

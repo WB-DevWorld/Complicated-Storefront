@@ -18,6 +18,7 @@ import { type CategoriesProps, type LeadProps, type Row, Shelf, type ShelvesProp
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 import { Fold, HoverMenu, KeptCount } from "./volt-parts"
+import { Email } from "../email"
 
 /** "Volt": a shop for machines and electronics. Grey header, rounded panels, and a start with everything at hand. */
 type Where = ReturnType<typeof place>
@@ -123,7 +124,7 @@ export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }
     <div className="wrap">
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
         <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={shop.publicPath || "/"}>{t.changeCountry}</a></p>
-        {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><a href={`mailto:${email}`}>{email}</a></>}</p>}</div>
+        {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><Email to={email} /></>}</p>}</div>
       <Fold name={contentText(lang).information}><ul><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="footer" /></ul></Fold>
       {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}
       {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>

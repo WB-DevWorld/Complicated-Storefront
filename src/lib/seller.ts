@@ -10,17 +10,18 @@ import type { Cart, Line, Product, Variant } from "./medusa"
 const word = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 type Meta = Record<string, unknown> | null | undefined
 const named = (v: unknown) => word(typeof v === "object" && v ? (v as Meta)!.company_name ?? (v as Meta)!.company : v)
+const coded = (v: unknown) => (typeof v === "object" && v ? word((v as Meta)!.company) : null)
 const listed = (m: Meta) => { const v = m?.cetech_sellers; return typeof v === "object" && v && Object.keys(v).length ? (v as Record<string, Record<string, unknown> | undefined>) : null }
 
-export function sellerFor(s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null): { sold: boolean; name: string | null } {
+export function sellerFor(s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null): { sold: boolean; name: string | null; code?: string | null } {
   // A variant that has the field, empty or not, speaks for itself. The product's is its first variant's.
   const all = v?.metadata && "cetech_sellers" in v.metadata ? listed(v.metadata) : listed(p.metadata)
-  if (!all) return { sold: true, name: word(p.metadata?.company_name) }
+  if (!all) return { sold: true, name: word(p.metadata?.company_name), code: word(p.metadata?.company) }
   const channel = s.medusa.salesChannelId
   // Without its channel the shop can't tell which entry is its own. It names nobody, and Medusa still decides.
   if (!channel) return { sold: true, name: null }
   const entry = all[channel]?.[currency.toLowerCase()]
-  return entry ? { sold: true, name: named(entry) } : { sold: false, name: null }
+  return entry ? { sold: true, name: named(entry), code: coded(entry) } : { sold: false, name: null }
 }
 /** The seller Medusa wrote on a line of a basket or an order. */
 export const sellerOn = (l: Pick<Line, "metadata">) => named(l.metadata?.cetech_seller)
@@ -33,18 +34,20 @@ export function sendTo(s: Storefront, country: string, p: Pick<Product, "metadat
   return answer === "yes" ? "yes" : answer === "ask_first" ? "ask" : "no"
 }
 
-/** What stops this basket from being paid, and who sells what is in it. `products` are read fresh from Medusa. */
+/** What stops this basket from being paid, and who sells what is in it: names for the customer, and the short words Medusa has for them. `products` are read fresh from Medusa. */
 export function review(s: Storefront, country: string, c: Pick<Cart, "items" | "currency_code">, products: Product[]) {
-  const names = new Set<string>()
+  const names = new Set<string>(), companies = new Set<string>()
   for (const line of c.items) {
     const p = products.find((x) => x.id === line.product_id), v = p?.variants.find((x) => x.id === line.variant_id)
     // Without a price it is not sold, whoever put it in the basket and however.
-    if (!p || !v || !(line.unit_price > 0)) return { stop: "not_sold" as const, sellers: [] }
+    if (!p || !v || !(line.unit_price > 0)) return { stop: "not_sold" as const, sellers: [], companies: [] }
     const seller = sellerFor(s, c.currency_code, p, v)
-    if (!seller.sold) return { stop: "not_sold" as const, sellers: [] }
-    if (sendTo(s, country, p) !== "yes") return { stop: "not_sent" as const, sellers: [] }
+    if (!seller.sold) return { stop: "not_sold" as const, sellers: [], companies: [] }
+    if (sendTo(s, country, p) !== "yes") return { stop: "not_sent" as const, sellers: [], companies: [] }
     const name = sellerOn(line) ?? seller.name
     if (name) names.add(name)
+    const company = coded(line.metadata?.cetech_seller) ?? seller.code
+    if (company) companies.add(company)
   }
-  return { stop: null, sellers: [...names] }
+  return { stop: null, sellers: [...names], companies: [...companies] }
 }

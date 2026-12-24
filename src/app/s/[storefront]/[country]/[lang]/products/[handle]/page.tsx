@@ -69,7 +69,7 @@ export default async function ProductPage(props: Props) {
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
   const pieces = piecesIn(v)
   // On a pack, the steps count packs.
-  const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) + (pieces ? ` (${money(amount / pieces, currency, lang)} ${t.forOne})` : "") }))
+  const steps = quantitySteps(v?.prices, currency, off ? price : undefined).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) + (pieces ? ` (${money(amount / pieces, currency, lang)} ${t.forOne})` : "") }))
   const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
@@ -134,7 +134,7 @@ export default async function ProductPage(props: Props) {
             <tbody>{kinds.map((x) => <tr key={x.id}><td>{x.title}</td><td>{money(x.calculated_price!.calculated_amount, currency, lang)}</td>
               <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={mostOf(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {canBuy && stock && price !== undefined && <Sending w={w} region={m.region} />}
+        {canBuy && stock && price !== undefined && <Sending w={w} region={m.region} company={seller.code} />}
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
