@@ -9,7 +9,7 @@ import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
 import type { Branch } from "../catalogue/tree"
 import { Banner, said, ShopNotice } from "../content"
-import { Account, CategoryMenu } from "../header"
+import { Account, CategoryMenu, SearchForm } from "../header"
 import type { LeadProps, ShelvesProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
@@ -46,11 +46,9 @@ export function VoltHeader({ w, categories }: { w: Where; categories: Branch[] }
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
         {categories.length > 0 && <button type="button" className="desk all" popoverTarget="menu"><Icon name="grid" />{t.categories}</button>}
-        <form action={`${path}/search`} role="search">
-          <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
-          <button type="submit" aria-label={t.go}><Icon name="search" /></button>
-        </form>
+        <SearchForm w={w} />
         <Account w={w} className="desk round" />
+        <Link className="desk round" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><Pending /></Link>
         <Link className="desk round dark" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
     </header>

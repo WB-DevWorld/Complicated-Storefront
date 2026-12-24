@@ -98,6 +98,16 @@
   .card .maker { order: 1; margin: 0 0 0.5rem; font-weight: 400; }
   .card .cost { order: 2; }
   .bulk, .gone { border-radius: var(--round); padding: 0.2rem 0.6rem; }
+  .act { padding: 0 0.75rem 0.875rem; }
+  .act :is(button, .button) { background: var(--tint); color: var(--ink); border-color: transparent; }
+  .act :is(button, .button):hover { background: var(--primary); color: var(--on-primary); }
+  .peek :is(a, button) { border-color: transparent; box-shadow: var(--lift); }
+  .quick { border-radius: 24px; }
+  .quick .pic { border-radius: 14px; }
+  .hints { border-color: transparent; border-radius: 22px; box-shadow: var(--lift); }
+  .hints li { border-radius: 14px; }
+  .said p { border-radius: var(--round); padding-left: 1.5rem; }
+  .follow { border-top: 0; box-shadow: 0 -8px 26px rgb(50 42 30 / 0.1); }
 
   /* Lists */
   .band { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem; background: var(--tint); border-radius: 24px; margin-bottom: 1.25rem; padding: 0.75rem clamp(1.25rem, 4vw, 3rem); }

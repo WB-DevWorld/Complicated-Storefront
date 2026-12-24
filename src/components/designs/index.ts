@@ -3,6 +3,7 @@ import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
+import { FolioLead } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps, type TitleProps } from "./home"
 import { StudioCategories, StudioLead, StudioTitle } from "./studio"
 import { VoltHeader, VoltLead, VoltShelves } from "./volt"
@@ -25,6 +26,13 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
 }
 const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6 }
 
-const own: Record<Design, Partial<Parts>> = { market: {}, studio: { Lead: StudioLead, Categories: StudioCategories, Title: StudioTitle }, bloom: {}, volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] }, folio: {}, clay: {} }
+const own: Record<Design, Partial<Parts>> = {
+  market: {},
+  studio: { Lead: StudioLead, Categories: StudioCategories, Title: StudioTitle },
+  bloom: {},
+  volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
+  folio: { Lead: FolioLead },
+  clay: {},
+}
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
