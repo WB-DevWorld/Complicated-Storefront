@@ -73,7 +73,7 @@ export default async function ProductPage(props: Props) {
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
   const canBuy = m.canPay && goes === "yes"
-  const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
+  const specs = specifications(p, t), files = attachments(p, "documents"), videos = attachments(p, "videos")
   const shown = picturesOf(p, v, shop)
   const stock = v && isAvailable(v) && seller.sold
   const kinds = sellable(shop, currency, p).slice(0, KINDS)

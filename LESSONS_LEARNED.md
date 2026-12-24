@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -90,6 +90,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Repair the measuring before you touch the limit.
 
 ## Building the app
+
+### A fact left out without a word
+
+1. **Context.** Specifications come from the PIM through the Bridge as lines with a name and a value. The shop leaves out a line of an unexpected shape, so that nothing broken is ever shown.
+2. **Challenge.** Every yes-or-no fact was missing from the page, the filters and the search data, and nobody noticed.
+3. **Root cause.** The shop kept words and numbers only. The Bridge sends yes or no as `true` or `false`, "for the storefront to word", which stood in its code and in no test of ours.
+4. **Action.** Such a value is kept and printed in the page's language. A fact with several values, which arrives as several lines, is printed as one (`specificationLines` in `src/lib/catalogue.ts`).
+5. **Outcome.** Covered by unit tests and by the tests of the built app. **NOT TESTED** with the Bridge's real data, because its switch for specifications is still off.
+6. **What we learned.** "Leave out what looks wrong" also hides what we forgot to support.
+7. **Do.** Read the sender's code for every form it can send, and put one example of each into the test data.
 
 ### Loading a design lazily on the server did not split its scripts
 

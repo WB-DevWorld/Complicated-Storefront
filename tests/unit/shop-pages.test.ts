@@ -33,7 +33,7 @@ describe("a product's description", () => {
 
 describe("what the PIM adds", () => {
   const p = (metadata: Record<string, unknown>) => ({ id: "p", title: "Paint", handle: "paint", description: "Own", thumbnail: null, variants: [], metadata }) as Product
-  it("groups specifications and leaves out broken ones", () => expect(specifications(p({ cetech_specifications: [{ group: "Size", name: "Volume", value: 4, unit: "L" }, { name: "Finish", value: "Matt" }, { name: "Empty", value: "" }, null, "x"] })))
+  it("groups specifications and leaves out broken ones", () => expect(specifications(p({ cetech_specifications: [{ group: "Size", name: "Volume", value: 4, unit: "L" }, { name: "Finish", value: "Matt" }, { name: "Empty", value: "" }, null, "x"] }), { yes: "Yes", no: "No" }))
     .toEqual([{ group: "Size", specs: [{ name: "Volume", value: "4 L" }] }, { group: "", specs: [{ name: "Finish", value: "Matt" }] }]))
   it("offers only https files", () => expect(attachments(p({ cetech_documents: [{ title: "Sheet", url: "https://a.test/s.pdf" }, { title: "Bad", url: "javascript:x" }] }), "documents")).toEqual([{ title: "Sheet", url: "https://a.test/s.pdf" }]))
 })

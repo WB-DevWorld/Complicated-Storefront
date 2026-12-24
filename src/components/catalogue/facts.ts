@@ -1,4 +1,4 @@
-import { specificationsOf, specificationValue } from "@/lib/catalogue"
+import { specificationLines } from "@/lib/catalogue"
 import type { Product, Variant } from "@/lib/medusa"
 
 /** What the PIM sends beside Medusa's own fields. Anything of an unexpected shape is left out, never shown raw. */
@@ -6,9 +6,9 @@ const word = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : und
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
 const web = (v: unknown) => { const u = word(v); return u?.startsWith("https://") && URL.canParse(u) ? u : undefined }
 
-export function specifications(p: Product) {
+export function specifications(p: Product, t: { yes: string; no: string }) {
   const groups = new Map<string, { name: string; value: string }[]>()
-  for (const s of specificationsOf(p)) { const g = s.group ?? ""; groups.set(g, [...(groups.get(g) ?? []), { name: s.name, value: specificationValue(s) }]) }
+  for (const { group, name, value } of specificationLines(p, t)) groups.set(group, [...(groups.get(group) ?? []), { name, value }])
   return [...groups].map(([group, specs]) => ({ group, specs }))
 }
 

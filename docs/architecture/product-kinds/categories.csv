@@ -1,0 +1,397 @@
+google_id,path,kind
+1,Animals & Pet Supplies,pet
+3237,Animals & Pet Supplies > Live Animals,live_animal
+8050,Animals & Pet Supplies > Pet Supplies > Pet Eye Drops & Lubricants,medicine
+6248,Animals & Pet Supplies > Pet Supplies > Pet Flea & Tick Control,pesticide
+5086,Animals & Pet Supplies > Pet Supplies > Pet Medicine,medicine
+5081,Animals & Pet Supplies > Pet Supplies > Pet Vitamins & Supplements,medicine
+166,Apparel & Accessories,clothing
+4057,Apparel & Accessories > Clothing Accessories > Hair Accessories > Hair Extensions,hair
+7305,Apparel & Accessories > Clothing Accessories > Hair Accessories > Wig Accessories,hair
+181,Apparel & Accessories > Clothing Accessories > Hair Accessories > Wigs,hair
+5387,Apparel & Accessories > Costumes & Accessories > Costume Shoes,shoes
+6552,Apparel & Accessories > Handbag & Wallet Accessories,bags
+6551,"Apparel & Accessories > Handbags, Wallets & Cases",bags
+188,Apparel & Accessories > Jewelry,jewellery
+1933,Apparel & Accessories > Shoe Accessories,shoes
+187,Apparel & Accessories > Shoes,shoes
+8,Arts & Entertainment,stationery
+499969,Arts & Entertainment > Event Tickets,ticket
+505378,"Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Materials > Craft Paint, Ink & Glaze",paint
+505376,Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Materials > Crafting Adhesives & Magnets,adhesive
+505384,Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Materials > Textiles,textile
+504643,Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Tool Accessories,spare_home
+505386,Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Tools > Craft Decoration Makers,machine
+505388,Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Tools > Textile Craft Machines,machine
+216,Arts & Entertainment > Hobbies & Creative Arts > Collectibles,art
+3577,Arts & Entertainment > Hobbies & Creative Arts > Homebrewing & Winemaking Supplies,homeware
+3014,Arts & Entertainment > Hobbies & Creative Arts > Homebrewing & Winemaking Supplies > Beer Brewing Grains & Malts,food
+2579,Arts & Entertainment > Hobbies & Creative Arts > Homebrewing & Winemaking Supplies > Wine Making,food
+33,Arts & Entertainment > Hobbies & Creative Arts > Juggling,toy
+35,Arts & Entertainment > Hobbies & Creative Arts > Magic & Novelties,toy
+5999,Arts & Entertainment > Hobbies & Creative Arts > Model Making,toy
+55,Arts & Entertainment > Hobbies & Creative Arts > Musical Instrument & Orchestra Accessories,instrument
+54,Arts & Entertainment > Hobbies & Creative Arts > Musical Instruments,instrument
+5709,Arts & Entertainment > Party & Celebration,toy
+2899,Arts & Entertainment > Party & Celebration > Gift Giving > Fresh Cut Flowers,plant
+53,Arts & Entertainment > Party & Celebration > Gift Giving > Gift Cards & Certificates,ticket
+94,Arts & Entertainment > Party & Celebration > Gift Giving > Gift Wrapping,stationery
+95,Arts & Entertainment > Party & Celebration > Gift Giving > Greeting & Note Cards,stationery
+408,Arts & Entertainment > Party & Celebration > Special Effects,machine
+5868,Arts & Entertainment > Party & Celebration > Trophies & Awards,art
+537,Baby & Toddler,baby
+562,Baby & Toddler > Nursing & Feeding > Baby & Toddler Food,food
+111,Business & Industrial,business
+112,Business & Industrial > Agriculture,machine
+6991,Business & Industrial > Agriculture > Animal Husbandry,pet
+505821,Business & Industrial > Agriculture > Animal Husbandry > Livestock Feed,food
+7261,Business & Industrial > Automation Control Components,electrical
+114,Business & Industrial > Construction,machine
+8278,Business & Industrial > Construction > Traffic Cones & Barrels,safety
+7497,Business & Industrial > Dentistry,laboratory
+2155,Business & Industrial > Film & Television,tv_audio
+1813,Business & Industrial > Finance & Insurance,art
+7088,Business & Industrial > Food Service > Disposable Serveware,homeware
+4632,Business & Industrial > Food Service > Disposable Tableware,homeware
+1827,Business & Industrial > Forestry & Logging,machine
+1795,Business & Industrial > Heavy Machinery,machine
+1470,Business & Industrial > Manufacturing,machine
+6988,Business & Industrial > Material Handling > Conveyors,machine
+131,Business & Industrial > Material Handling > Lifts & Hoists,machine
+2496,Business & Industrial > Medical,medical
+6490,Business & Industrial > Medical > Medical Teaching Equipment,laboratory
+5602,Business & Industrial > Medical > Scrub Caps,clothing
+2928,Business & Industrial > Medical > Scrubs,clothing
+2187,Business & Industrial > Mining & Quarrying,machine
+1624,Business & Industrial > Science & Laboratory,laboratory
+2047,Business & Industrial > Work Safety Protective Gear,safety
+141,Cameras & Optics,camera
+222,Electronics,tv_audio
+3946,Electronics > Arcade Equipment > Pinball Machine Accessories,accessory_device
+3676,Electronics > Arcade Equipment > Video Game Arcade Cabinet Accessories,accessory_device
+1420,Electronics > Audio > Audio Accessories,accessory_device
+505797,Electronics > Audio > Audio Accessories > Headphone & Headset Accessories,tv_audio
+3702,Electronics > Circuit Boards & Components,accessory_device
+263,Electronics > Communications > Communication Radio Accessories,accessory_device
+5404,Electronics > Communications > Intercom Accessories,accessory_device
+264,Electronics > Communications > Telephony > Mobile Phone Accessories,accessory_device
+6030,Electronics > Communications > Telephony > Mobile Phone Accessories > Mobile Phone Pre-Paid Cards & SIM Cards,software
+267,Electronics > Communications > Telephony > Mobile Phones,phone
+1801,Electronics > Components,accessory_device
+278,Electronics > Computers,computer
+298,Electronics > Computers > Handheld Devices,phone
+4745,Electronics > Computers > Tablet Computers,phone
+2082,Electronics > Electronics Accessories,accessory_device
+285,Electronics > Electronics Accessories > Computer Components,computer
+4617,Electronics > Electronics Accessories > Electronics Cleaners,chemical
+288,Electronics > Electronics Accessories > Memory,computer
+276,Electronics > Electronics Accessories > Power > Batteries,power_supply
+1722,Electronics > Electronics Accessories > Power > Batteries > Camera Batteries,accessory_device
+1880,Electronics > Electronics Accessories > Power > Batteries > Cordless Phone Batteries,accessory_device
+7551,Electronics > Electronics Accessories > Power > Batteries > E-Book Reader Batteries,accessory_device
+1564,Electronics > Electronics Accessories > Power > Batteries > Laptop Batteries,accessory_device
+499810,Electronics > Electronics Accessories > Power > Batteries > MP3 Player Batteries,accessory_device
+1745,Electronics > Electronics Accessories > Power > Batteries > Mobile Phone Batteries,accessory_device
+5133,Electronics > Electronics Accessories > Power > Batteries > PDA Batteries,accessory_device
+7438,Electronics > Electronics Accessories > Power > Batteries > Tablet Computer Batteries,accessory_device
+2222,Electronics > Electronics Accessories > Power > Batteries > Video Camera Batteries,accessory_device
+500117,Electronics > Electronics Accessories > Power > Batteries > Video Game Console & Controller Batteries,accessory_device
+2978,Electronics > Electronics Accessories > Power > Fuel Cells,power_supply
+3160,Electronics > Electronics Accessories > Power > Power Strips & Surge Suppressors,electrical
+5380,Electronics > Electronics Accessories > Power > Surge Protection Devices,power_supply
+1348,Electronics > Electronics Accessories > Power > UPS,power_supply
+3895,Electronics > GPS Accessories,accessory_device
+342,Electronics > Networking,computer
+5576,Electronics > Networking > Modem Accessories,accessory_device
+345,"Electronics > Print, Copy, Scan & Fax",computer
+499682,"Electronics > Print, Copy, Scan & Fax > 3D Printer Accessories",accessory_device
+502990,"Electronics > Print, Copy, Scan & Fax > Printer, Copier & Fax Machine Accessories",accessory_device
+284,"Electronics > Print, Copy, Scan & Fax > Scanner Accessories",accessory_device
+305,Electronics > Video > Computer Monitors,computer
+2027,Electronics > Video > Video Accessories,accessory_device
+1270,Electronics > Video Game Console Accessories,accessory_device
+412,"Food, Beverages & Tobacco",food
+499676,"Food, Beverages & Tobacco > Beverages > Alcoholic Beverages",alcohol_tobacco
+435,"Food, Beverages & Tobacco > Tobacco Products",alcohol_tobacco
+436,Furniture,furniture
+554,Furniture > Baby & Toddler Furniture,baby
+632,Hardware,building_sheet
+503739,Hardware > Building Consumables,chemical
+2277,Hardware > Building Consumables > Chemicals,chemical
+503742,Hardware > Building Consumables > Hardware Glue & Adhesives,adhesive
+2212,Hardware > Building Consumables > Hardware Tape,adhesive
+1753,Hardware > Building Consumables > Lubricants,chemical
+503743,Hardware > Building Consumables > Masonry Consumables,building_mix
+3031,Hardware > Building Consumables > Masonry Consumables > Bricks & Concrete Blocks,building_sheet
+503740,Hardware > Building Consumables > Painting Consumables,paint
+505305,Hardware > Building Consumables > Plumbing Primer,chemical
+503744,Hardware > Building Consumables > Protective Coatings & Sealants,paint
+1995,Hardware > Building Consumables > Solder & Flux,adhesive
+503741,"Hardware > Building Consumables > Solvents, Strippers & Thinners",chemical
+505802,Hardware > Building Consumables > Wall Patching Compounds & Plaster,building_mix
+6343,Hardware > Building Materials > Door Hardware,lock
+499772,Hardware > Building Materials > Window Hardware,lock
+543575,Hardware > Fuel,fuel
+502975,Hardware > Fuel Containers & Tanks,fuel
+2878,Hardware > Hardware Accessories,fastener
+7092,Hardware > Hardware Accessories > Brackets & Reinforcement Braces,lock
+4696,Hardware > Hardware Accessories > Cabinet Hardware,lock
+499981,Hardware > Hardware Accessories > Casters,lock
+502977,"Hardware > Hardware Accessories > Chain, Wire & Rope",building_sheet
+7086,Hardware > Hardware Accessories > Concrete Molds,hand_tool
+8470,Hardware > Hardware Accessories > Drawer Slides,lock
+1979,Hardware > Hardware Accessories > Drop Cloths,textile
+1816,Hardware > Hardware Accessories > Filters & Screens,building_sheet
+6841,Hardware > Hardware Accessories > Gas Hoses,plumbing
+1771,Hardware > Hardware Accessories > Hinges,lock
+6770,Hardware > Hardware Accessories > Lubrication Hoses,plumbing
+503731,Hardware > Hardware Accessories > Metal Casting Molds,hand_tool
+500030,Hardware > Hardware Accessories > Moving & Soundproofing Blankets & Covers,textile
+6769,Hardware > Hardware Accessories > Pneumatic Hoses,plumbing
+8113,Hardware > Hardware Accessories > Post Base Plates,building_sheet
+4988,Hardware > Hardware Accessories > Tarps,textile
+3974,Hardware > Hardware Accessories > Tool Storage & Organization,hand_tool
+505320,Hardware > Hardware Accessories > Wall Jacks & Braces,building_sheet
+500096,Hardware > Hardware Pumps,machine
+499873,"Hardware > Heating, Ventilation & Air Conditioning",appliance_large
+1974,Hardware > Locks & Keys,lock
+133,Hardware > Plumbing,plumbing
+127,Hardware > Power & Electrical Supplies,electrical
+500049,"Hardware > Power & Electrical Supplies > Armatures, Rotors & Stators",spare_home
+499893,Hardware > Power & Electrical Supplies > Carbon Brushes,spare_home
+7275,Hardware > Power & Electrical Supplies > Electrical Motors,machine
+4709,Hardware > Power & Electrical Supplies > Generator Accessories,spare_home
+1218,Hardware > Power & Electrical Supplies > Generators,machine
+5533,Hardware > Power & Electrical Supplies > Power Converters,power_supply
+5142,Hardware > Power & Electrical Supplies > Power Inverters,power_supply
+4715,Hardware > Power & Electrical Supplies > Solar Energy Kits,power_supply
+4714,Hardware > Power & Electrical Supplies > Solar Panels,power_supply
+505318,Hardware > Power & Electrical Supplies > Voltage Transformers & Regulators,power_supply
+499982,Hardware > Small Engines,machine
+1910,Hardware > Storage Tanks,plumbing
+3650,Hardware > Tool Accessories,accessory_tool
+1167,Hardware > Tools,hand_tool
+6938,Hardware > Tools > Abrasive Blasters,power_tool
+7271,Hardware > Tools > Carpentry Jointers,power_tool
+4325,Hardware > Tools > Compactors,machine
+2015,Hardware > Tools > Compressors,machine
+1217,Hardware > Tools > Drills,power_tool
+1367,Hardware > Tools > Drills > Augers,hand_tool
+338,Hardware > Tools > Flashlights & Headlamps,lighting
+1219,Hardware > Tools > Grinders,power_tool
+505364,Hardware > Tools > Hammers > Powered Hammers,power_tool
+499887,Hardware > Tools > Handheld Power Mixers,power_tool
+1220,Hardware > Tools > Heat Guns,power_tool
+1221,Hardware > Tools > Impact Wrenches & Drivers,power_tool
+2456,Hardware > Tools > Industrial Vibrators,power_tool
+1663,Hardware > Tools > Lathes,machine
+7030,Hardware > Tools > Log Splitters,machine
+2305,Hardware > Tools > Masonry Tools > Cement Mixers,machine
+4132,Hardware > Tools > Masonry Tools > Power Trowels,machine
+5077,Hardware > Tools > Milling Machines,machine
+5587,Hardware > Tools > Multifunction Power Tools,power_tool
+1206,Hardware > Tools > Nailers & Staplers,power_tool
+2486,Hardware > Tools > Paint Tools > Airbrushes,power_tool
+2465,Hardware > Tools > Paint Tools > Paint Sprayers,power_tool
+6868,Hardware > Tools > Planers,power_tool
+1225,Hardware > Tools > Polishers & Buffers,power_tool
+1841,Hardware > Tools > Routing Tools,power_tool
+1188,Hardware > Tools > Sanders,power_tool
+1235,Hardware > Tools > Saws,power_tool
+3594,Hardware > Tools > Saws > Hand Saws,hand_tool
+1923,Hardware > Tools > Shapers,power_tool
+1236,Hardware > Tools > Soldering Irons,power_tool
+1584,Hardware > Tools > Threading Machines,machine
+1238,Hardware > Tools > Welding Guns & Plasma Cutters,machine
+5592,Hardware > Tools > Work Lights,lighting
+469,Health & Beauty,cosmetic
+491,Health & Beauty > Health Care,medical
+775,Health & Beauty > Health Care > Condoms,medicine
+2954,Health & Beauty > Health Care > First Aid > Antiseptics & Cleaning Supplies,medicine
+2890,Health & Beauty > Health Care > Fitness & Nutrition,medicine
+2984,Health & Beauty > Health Care > Fitness & Nutrition > Nutrition Bars,food
+5702,Health & Beauty > Health Care > Fitness & Nutrition > Nutrition Drinks & Shakes,food
+6871,Health & Beauty > Health Care > Fitness & Nutrition > Nutritional Food Purées,food
+505293,Health & Beauty > Health Care > Medical Tests,medicine
+518,Health & Beauty > Health Care > Medicine & Drugs,medicine
+7186,Health & Beauty > Health Care > Spermicides,medicine
+5923,Health & Beauty > Health Care > Surgical Lubricants,medicine
+5573,Health & Beauty > Jewelry Cleaning & Care,jewellery
+493,Health & Beauty > Personal Care > Back Care,medical
+506,Health & Beauty > Personal Care > Ear Care,medical
+6559,Health & Beauty > Personal Care > Ear Care > Ear Drops,medicine
+7134,Health & Beauty > Personal Care > Enema Kits & Supplies,medical
+515,Health & Beauty > Personal Care > Foot Care,medical
+6429,Health & Beauty > Personal Care > Hair Care > Hair Steamers & Heat Caps,appliance_small
+6018,Health & Beauty > Personal Care > Hair Care > Hair Styling Tool Accessories,spare_home
+6019,Health & Beauty > Personal Care > Hair Care > Hair Styling Tools,appliance_small
+487,Health & Beauty > Personal Care > Hair Care > Hair Styling Tools > Combs & Brushes,homeware
+488,Health & Beauty > Personal Care > Hair Care > Hair Styling Tools > Hair Curlers,homeware
+1442,Health & Beauty > Personal Care > Massage & Relaxation > Massage Chairs,furniture
+2074,Health & Beauty > Personal Care > Massage & Relaxation > Massage Tables,furniture
+471,Health & Beauty > Personal Care > Massage & Relaxation > Massagers,appliance_small
+5823,Health & Beauty > Personal Care > Oral Care > Dental Mouthguards,medical
+5295,Health & Beauty > Personal Care > Oral Care > Dental Water Jets,appliance_small
+2527,Health & Beauty > Personal Care > Oral Care > Dentures,medical
+6715,Health & Beauty > Personal Care > Oral Care > Power Flossers,appliance_small
+777,Health & Beauty > Personal Care > Personal Lubricants,medicine
+531,Health & Beauty > Personal Care > Shaving & Grooming > Electric Razor Accessories,spare_home
+532,Health & Beauty > Personal Care > Shaving & Grooming > Electric Razors,appliance_small
+6842,Health & Beauty > Personal Care > Shaving & Grooming > Hair Clipper & Trimmer Accessories,spare_home
+533,Health & Beauty > Personal Care > Shaving & Grooming > Hair Clippers & Trimmers,appliance_small
+4076,Health & Beauty > Personal Care > Sleeping Aids,homeware
+6017,Health & Beauty > Personal Care > Sleeping Aids > Snoring & Sleep Apnea Aids,medical
+4056,Health & Beauty > Personal Care > Sleeping Aids > White Noise Machines,appliance_small
+472,Health & Beauty > Personal Care > Tanning Beds,appliance_small
+1380,Health & Beauty > Personal Care > Vision Care,medical
+536,Home & Garden,homeware
+577,Home & Garden > Bathroom Accessories > Bath Mats & Rugs,textile
+580,Home & Garden > Bathroom Accessories > Shower Curtains,textile
+359,Home & Garden > Business & Home Security,camera
+5491,Home & Garden > Business & Home Security > Dummy Surveillance Cameras,camera
+3873,Home & Garden > Business & Home Security > Home Alarm Systems,safety
+2161,Home & Garden > Business & Home Security > Motion Sensors,safety
+500025,Home & Garden > Business & Home Security > Safety & Security Mirrors,safety
+363,Home & Garden > Business & Home Security > Security Lights,lighting
+364,Home & Garden > Business & Home Security > Security Monitors & Recorders,camera
+499865,Home & Garden > Business & Home Security > Security Safe Accessories,lock
+3819,Home & Garden > Business & Home Security > Security Safes,lock
+365,Home & Garden > Business & Home Security > Security System Sensors,safety
+9,Home & Garden > Decor > Artwork,art
+4456,Home & Garden > Decor > Backrest Pillows,textile
+4453,Home & Garden > Decor > Chair & Sofa Cushions,textile
+2675,Home & Garden > Decor > Door Mats,textile
+701,Home & Garden > Decor > Flags & Windsocks,textile
+704,Home & Garden > Decor > Garden & Stepping Stones,building_sheet
+592,Home & Garden > Decor > Home Fragrances,cosmetic
+6927,Home & Garden > Decor > Ottoman Cushions,textile
+598,Home & Garden > Decor > Rugs,textile
+599,Home & Garden > Decor > Slipcovers,textile
+4454,Home & Garden > Decor > Throw Pillows,textile
+2334,Home & Garden > Decor > Wallpaper,textile
+6254,Home & Garden > Decor > Window Treatment Accessories,textile
+603,Home & Garden > Decor > Window Treatments,textile
+5835,Home & Garden > Emergency Preparedness,safety
+5836,Home & Garden > Emergency Preparedness > Emergency Food Kits,food
+625,Home & Garden > Fireplace & Wood Stove Accessories > Firewood & Fuel,fuel
+6792,Home & Garden > Fireplaces,appliance_large
+1679,"Home & Garden > Flood, Fire & Gas Safety",safety
+3348,Home & Garden > Household Appliance Accessories,spare_home
+604,Home & Garden > Household Appliances,appliance_large
+606,Home & Garden > Household Appliances > Climate Control Appliances > Air Purifiers,appliance_small
+607,Home & Garden > Household Appliances > Climate Control Appliances > Dehumidifiers,appliance_small
+6727,Home & Garden > Household Appliances > Climate Control Appliances > Evaporative Coolers,appliance_small
+608,Home & Garden > Household Appliances > Climate Control Appliances > Fans,appliance_small
+613,Home & Garden > Household Appliances > Climate Control Appliances > Humidifiers,appliance_small
+611,Home & Garden > Household Appliances > Climate Control Appliances > Space Heaters,appliance_small
+235920,Home & Garden > Household Appliances > Floor & Carpet Dryers,appliance_small
+616,Home & Garden > Household Appliances > Floor & Steam Cleaners,appliance_small
+5294,Home & Garden > Household Appliances > Floor Polishers & Buffers,appliance_small
+4483,Home & Garden > Household Appliances > Futon Dryers,appliance_small
+6741,Home & Garden > Household Appliances > Garage Door Keypads & Remotes,lock
+609,Home & Garden > Household Appliances > Garage Door Openers,lock
+5138,Home & Garden > Household Appliances > Laundry Appliances > Garment Steamers,appliance_small
+5139,Home & Garden > Household Appliances > Laundry Appliances > Irons & Ironing Systems,appliance_small
+500081,Home & Garden > Household Appliances > Ultrasonic Cleaners,appliance_small
+619,Home & Garden > Household Appliances > Vacuums,appliance_small
+7121,Home & Garden > Household Appliances > Wallpaper Steamers,appliance_small
+6419,Home & Garden > Household Supplies > Household Cleaning Supplies > Fabric & Upholstery Protectors,chemical
+4973,Home & Garden > Household Supplies > Household Cleaning Supplies > Household Cleaning Products,chemical
+4982,Home & Garden > Household Supplies > Laundry Supplies > Bleach,chemical
+7320,Home & Garden > Household Supplies > Laundry Supplies > Dry Cleaning Kits,chemical
+6240,Home & Garden > Household Supplies > Laundry Supplies > Fabric Refreshers,chemical
+2794,Home & Garden > Household Supplies > Laundry Supplies > Fabric Softeners & Dryer Sheets,chemical
+4657,Home & Garden > Household Supplies > Laundry Supplies > Fabric Stain Removers,chemical
+6387,Home & Garden > Household Supplies > Laundry Supplies > Fabric Starch,chemical
+2754,Home & Garden > Household Supplies > Laundry Supplies > Laundry Detergent,chemical
+7502,Home & Garden > Household Supplies > Laundry Supplies > Wrinkle Releasers & Anti-Static Sprays,chemical
+7406,Home & Garden > Household Supplies > Moisture Absorbers,chemical
+728,Home & Garden > Household Supplies > Pest Control,pesticide
+4220,Home & Garden > Household Supplies > Pest Control > Fly Swatters,homeware
+2631,Home & Garden > Household Supplies > Pest Control > Pest Control Traps,homeware
+1659,Home & Garden > Household Supplies > Shoe Care & Tools > Shoe Polishes & Waxes,chemical
+5604,Home & Garden > Household Supplies > Shoe Care & Tools > Shoe Treatments & Dyes,chemical
+2901,Home & Garden > Kitchen & Dining > Kitchen Appliance Accessories,spare_home
+730,Home & Garden > Kitchen & Dining > Kitchen Appliances,appliance_small
+5287,Home & Garden > Kitchen & Dining > Kitchen Appliances > Beverage Warmers,appliance_large
+679,Home & Garden > Kitchen & Dining > Kitchen Appliances > Cooktops,appliance_large
+680,Home & Garden > Kitchen & Dining > Kitchen Appliances > Dishwashers,appliance_large
+681,Home & Garden > Kitchen & Dining > Kitchen Appliances > Freezers,appliance_large
+2985,Home & Garden > Kitchen & Dining > Kitchen Appliances > Outdoor Grills,appliance_large
+683,Home & Garden > Kitchen & Dining > Kitchen Appliances > Ovens,appliance_large
+684,Home & Garden > Kitchen & Dining > Kitchen Appliances > Range Hoods,appliance_large
+685,Home & Garden > Kitchen & Dining > Kitchen Appliances > Ranges,appliance_large
+686,Home & Garden > Kitchen & Dining > Kitchen Appliances > Refrigerators,appliance_large
+688,Home & Garden > Kitchen & Dining > Kitchen Appliances > Trash Compactors,appliance_large
+4539,Home & Garden > Kitchen & Dining > Kitchen Appliances > Wine Fridges,appliance_large
+8161,Home & Garden > Kitchen & Dining > Prefabricated Kitchens & Kitchenettes,furniture
+2962,Home & Garden > Lawn & Garden > Gardening,plant
+4085,Home & Garden > Lawn & Garden > Gardening > Composting,homeware
+691,Home & Garden > Lawn & Garden > Gardening > Disease Control,pesticide
+500033,Home & Garden > Lawn & Garden > Gardening > Garden Pot Saucers & Trays,homeware
+5632,Home & Garden > Lawn & Garden > Gardening > Gardening Accessories,hand_tool
+505326,Home & Garden > Lawn & Garden > Gardening > Gardening Tool Accessories,hand_tool
+3173,Home & Garden > Lawn & Garden > Gardening > Gardening Tools,hand_tool
+693,Home & Garden > Lawn & Garden > Gardening > Greenhouses,furniture
+3103,Home & Garden > Lawn & Garden > Gardening > Herbicides,pesticide
+6381,Home & Garden > Lawn & Garden > Gardening > Landscape Fabric,homeware
+6413,Home & Garden > Lawn & Garden > Gardening > Landscape Fabric Accessories,homeware
+499894,Home & Garden > Lawn & Garden > Gardening > Plant Cages & Supports,homeware
+6428,Home & Garden > Lawn & Garden > Gardening > Plant Stands,homeware
+499962,Home & Garden > Lawn & Garden > Gardening > Pot & Planter Liners,homeware
+721,Home & Garden > Lawn & Garden > Gardening > Pots & Planters,homeware
+6834,Home & Garden > Lawn & Garden > Gardening > Rain Barrels,homeware
+2918,Home & Garden > Lawn & Garden > Outdoor Living,furniture
+3798,Home & Garden > Lawn & Garden > Outdoor Power Equipment,power_tool
+694,Home & Garden > Lawn & Garden > Outdoor Power Equipment > Lawn Mowers,machine
+2204,Home & Garden > Lawn & Garden > Outdoor Power Equipment > Power Tillers & Cultivators,machine
+5866,Home & Garden > Lawn & Garden > Outdoor Power Equipment > Tractors,machine
+4564,Home & Garden > Lawn & Garden > Outdoor Power Equipment Accessories,spare_home
+5362,Home & Garden > Lawn & Garden > Snow Removal,hand_tool
+3568,Home & Garden > Lawn & Garden > Watering & Irrigation,plumbing
+505814,Home & Garden > Lawn & Garden > Watering & Irrigation > Watering Can Accesssories,hand_tool
+6318,Home & Garden > Lawn & Garden > Watering & Irrigation > Watering Cans,hand_tool
+230912,Home & Garden > Lawn & Garden > Watering & Irrigation > Watering Globes & Spikes,hand_tool
+594,Home & Garden > Lighting,lighting
+2956,Home & Garden > Lighting Accessories,lighting
+505312,Home & Garden > Lighting Accessories > Oil Lamp Fuel,fuel
+4171,Home & Garden > Linens & Bedding,textile
+985,Home & Garden > Plants,plant
+729,Home & Garden > Pool & Spa,appliance_large
+2832,Home & Garden > Pool & Spa > Pool & Spa Accessories,spare_home
+543687,Home & Garden > Pool & Spa > Sauna Accessories,spare_home
+600,Home & Garden > Smoking Accessories,alcohol_tobacco
+2639,Home & Garden > Wood Stoves,appliance_large
+5181,Luggage & Bags,bags
+772,Mature,restricted
+783,Media,book_media
+543542,Media > Books > E-books,software
+543529,Media > DVDs & Videos > Film & Television Digital Downloads,software
+543526,Media > Music & Sound Recordings > Digital Music Downloads,software
+922,Office Supplies,stationery
+6373,Office Supplies > Office Carts,furniture
+950,Office Supplies > Office Equipment,appliance_small
+499864,Office Supplies > Office Equipment > Calculator Accessories,stationery
+333,Office Supplies > Office Equipment > Calculators,stationery
+970,Office Supplies > Presentation Supplies > Lecterns,furniture
+5605,Religious & Ceremonial,ceremonial
+2092,Software,software
+988,Sporting Goods,sport
+3982,Sporting Goods > Outdoor Recreation > Cycling > Cycling Apparel & Accessories,clothing
+1029,Sporting Goods > Outdoor Recreation > Cycling > Cycling Apparel & Accessories > Bicycle Helmets,sport
+5594,Sporting Goods > Outdoor Recreation > Equestrian > Riding Apparel & Accessories,clothing
+3821,Sporting Goods > Outdoor Recreation > Equestrian > Riding Apparel & Accessories > Equestrian Helmets,sport
+1239,Toys & Games,toy
+888,Vehicles & Parts,vehicle_part
+8526,Vehicles & Parts > Vehicle Parts & Accessories > Motor Vehicle Electronics,tv_audio
+3020,Vehicles & Parts > Vehicle Parts & Accessories > Motor Vehicle Parts > Motor Vehicle Wheel Systems,tyre
+8534,"Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Maintenance, Care & Decor > Portable Fuel Cans",fuel
+2895,"Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Maintenance, Care & Decor > Vehicle Cleaning",vehicle_care
+2788,"Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Maintenance, Care & Decor > Vehicle Fluids",vehicle_care
+3812,"Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Maintenance, Care & Decor > Vehicle Paint",vehicle_care
+8236,"Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Maintenance, Care & Decor > Vehicle Repair & Specialty Tools",hand_tool
+5547,Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Safety & Security > Motorcycle Protective Gear,safety
+362737,Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Safety & Security > Off-Road & All-Terrain Vehicle Protective Gear,safety
+2879,Vehicles & Parts > Vehicle Parts & Accessories > Vehicle Safety & Security > Vehicle Safety Equipment,safety
+1122,Vehicles & Parts > Vehicle Parts & Accessories > Watercraft Parts & Accessories > Watercraft Care,vehicle_care
+5614,Vehicles & Parts > Vehicles,vehicle
