@@ -1,0 +1,31 @@
+import { wordsOn } from "@/components/look"
+import { publicBase, type Language, type Storefront } from "@/lib/config"
+import type { Order, PastOrder } from "@/lib/medusa"
+import { money } from "@/lib/money"
+import { sellerOn } from "@/lib/seller"
+import { text } from "@/lib/text"
+
+const safe = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+/** The language the order was made in, if this shop speaks it. */
+export const languageOf = (shop: Storefront, o: Pick<PastOrder, "metadata">): Language => shop.languages.find((l) => l === o.metadata?.locale) ?? shop.defaultLanguage
+
+/** The order in words. No address or phone number: an email passes through more hands than the shop. */
+export function letter(shop: Storefront, o: Order & Pick<PastOrder, "metadata">) {
+  const lang = languageOf(shop, o), t = text(lang), m = (n: number) => money(n, o.currency_code, lang)
+  const { primary, phone, email } = shop.brand, home = publicBase(shop)
+  const lines = o.items.map((i) => ({ name: [i.product_title, i.variant_title].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.total) }))
+  const totals = [[t.subtotal, m(o.items.reduce((n, i) => n + i.total, 0))], [t.delivery, m(o.shipping_total)], [t.total, m(o.total)]] as const
+  const sellers = [...new Set(o.items.flatMap((i) => sellerOn(i) ?? []))], ask = [phone, email].filter(Boolean).join(", ")
+  const subject = `${shop.name}: ${t.orderNo} ${o.display_id}`
+  const after = [...(sellers.length ? [`${t.soldBy} ${sellers.join(", ")}`] : []), t.mailKeep, ...(ask ? [`${t.mailAsk} ${ask}`] : [])]
+  const cell = "padding:10px 0;border-bottom:1px solid #e3e6eb;vertical-align:top"
+  return {
+    subject,
+    text: [t.thanks, `${t.orderNo}: ${o.display_id}`, "", ...lines.map((l) => `${l.name}\n${l.count} = ${l.total}`), "", ...totals.map(([k, v]) => `${k}: ${v}`), "", ...after, "", home].join("\n"),
+    html: `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(subject)}</title></head><body style="margin:0;background:#f4f5f7;font:16px/1.5 Arial,sans-serif;color:#1d2433"><div style="max-width:36rem;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:10px;padding:24px">`
+      + `<p style="margin:0 0 16px;font-weight:bold">${safe(shop.name)}</p><h1 style="font-size:22px;line-height:1.3;margin:0 0 8px">${safe(t.thanks)}</h1><p style="margin:0 0 16px">${safe(t.orderNo)}: <strong>${o.display_id}</strong></p>`
+      + `<table style="width:100%;border-collapse:collapse">${lines.map((l) => `<tr><td style="${cell}">${safe(l.name)}<br><span style="color:#566074">${safe(l.count)}</span></td><td style="${cell};text-align:right;white-space:nowrap">${safe(l.total)}</td></tr>`).join("")}`
+      + `${totals.map(([k, v]) => `<tr><th scope="row" style="${cell};text-align:left">${safe(k)}</th><td style="${cell};text-align:right;white-space:nowrap;font-weight:bold">${safe(v)}</td></tr>`).join("")}</table>`
+      + `${after.map((x) => `<p style="margin:16px 0 0;color:#566074">${safe(x)}</p>`).join("")}<p style="margin:24px 0 0"><a href="${safe(home)}" style="display:inline-block;background:${primary};color:${wordsOn(primary)};padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${safe(t.keepShopping)}</a></p></div></div></body></html>`,
+  }
+}

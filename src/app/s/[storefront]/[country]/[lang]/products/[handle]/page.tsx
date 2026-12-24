@@ -9,12 +9,14 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { Fold } from "@/components/catalogue/fold"
+import { partsOf } from "@/components/designs"
 import { pageOf, slides } from "@/components/designs/shared"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
+import { Sending } from "@/components/catalogue/sending"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { Reviews, Stars } from "@/components/reviews"
@@ -64,7 +66,9 @@ export default async function ProductPage(props: Props) {
   const price = v?.calculated_price?.calculated_amount
   const off = sale(v)
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
-  const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) }))
+  const pieces = piecesIn(v)
+  // On a pack, the steps count packs.
+  const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) + (pieces ? ` (${money(amount / pieces, currency, lang)} ${t.forOne})` : "") }))
   const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
@@ -72,7 +76,6 @@ export default async function ProductPage(props: Props) {
   const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
   const shown = picturesOf(p, v, shop)
   const stock = v && isAvailable(v) && seller.sold
-  const pieces = piecesIn(v)
   const kinds = sellable(shop, currency, p).slice(0, KINDS)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
   // The longest way down the tree says most about the product.
@@ -80,7 +83,7 @@ export default async function ProductPage(props: Props) {
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
-  const look = pageOf(shop.brand.design)
+  const look = pageOf(shop.brand.design), { Maker } = partsOf(shop)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     words.description && { id: "description", title: t.description, inside: <Description source={words.description} more={look.folded ? undefined : t.readAll} /> },
@@ -119,10 +122,10 @@ export default async function ProductPage(props: Props) {
           </li>)}</ul>
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
-        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
+        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />}
-          words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
+          words={{ bulk: t.bulk, pieces: pieces ? t.packs : t.pieces, priceEach: pieces ? t.pricePack : t.priceEach }} />
         <Keep shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />
         {canBuy && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>
@@ -130,6 +133,7 @@ export default async function ProductPage(props: Props) {
             <tbody>{kinds.map((x) => <tr key={x.id}><td>{x.title}</td><td>{money(x.calculated_price!.calculated_amount, currency, lang)}</td>
               <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={mostOf(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        {canBuy && stock && price !== undefined && <Sending w={w} region={m.region} />}
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
@@ -137,6 +141,7 @@ export default async function ProductPage(props: Props) {
       </div>
     </article>
     {look.below && parts.length > 0 && <div className="under">{facts}</div>}
+    {Maker && maker && <Suspense><Maker w={w} region={m.region} handle={maker} product={p.id} /></Suspense>}
     <Reviews w={w} product={p.id} write={`${here}/review`} />
     {near && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related to={p} scope={near} region={m.region} selling={{ w, currency, rates }} />

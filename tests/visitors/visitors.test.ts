@@ -28,7 +28,7 @@ beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   await new Promise<void>((r) => umami.listen(PORT, r))
   process.env.VISITS_URL = `http://127.0.0.1:${PORT}`
-  shop = await startShop({ visitors: { urlEnv: "VISITS_URL", websiteId } })
+  shop = await startShop({ record: { visitors: { urlEnv: "VISITS_URL", websiteId } } })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 beforeEach(() => { got.length = 0; away = false })

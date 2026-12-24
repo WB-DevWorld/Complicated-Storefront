@@ -5,6 +5,7 @@ import { brandSettings } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
+import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
 import { visitorSettings } from "@/settings/visitors"
 
@@ -70,6 +71,7 @@ export const storefrontSchema = z.object({
     keyEnv: z.string(),
   }).optional(),
   visitors: visitorSettings,
+  orderEmails: orderEmailSettings,
   content: contentSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
