@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { attachCustomer } from "@/auth/customer"
 import { setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { ownCart, setAside } from "@/lib/settle"
@@ -20,6 +21,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const moved = await setAside(w, c)
     if (moved === "order") return goTo(`${w.url}/order`)
     const id = moved ?? c.id
+    if (!moved) await attachCustomer(w.shop, id)
     // The country is the page's, never the form's: it decides the prices.
     await setAddress(w.shop, id, email, { ...address, country_code: w.country })
   } catch (error) {
