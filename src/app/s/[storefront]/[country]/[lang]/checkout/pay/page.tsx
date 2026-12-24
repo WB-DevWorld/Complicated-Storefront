@@ -3,7 +3,8 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Notice } from "@/components"
 import { addressDone, checkoutBasket } from "@/lib/basket"
-import { taxes } from "@/lib/medusa"
+import { wordsFor } from "@/lib/delivery"
+import { deliveries, taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search } from "@/lib/page"
 
@@ -12,7 +13,9 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const { shop, lang, t, path, url, c } = await checkoutBasket(params)
   if (!addressDone(c)) redirect(`${url}/checkout`)
   if (!c.shipping_methods.length) redirect(`${url}/checkout/delivery`)
-  const tax = await taxes(shop, c.id)
+  const [tax, choices] = await Promise.all([taxes(shop, c.id), lang === "en" ? [] : deliveries(shop, c.id)])
+  const chosen = choices.find((o) => o.id === c.shipping_methods[0]!.shipping_option_id)
+  const delivery = chosen ? wordsFor(chosen, t, lang).name : c.shipping_methods[0]!.name
   const m = (n: number) => money(n, c.currency_code, lang)
   const a = c.shipping_address!
   return <>
@@ -20,7 +23,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
     <div className="two">
       <div className="panel"><table><tbody>
         {c.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} <span className="soft">{i.variant_title}, {m(i.unit_price)} {t.each}</span></td><td>{m(i.total)}</td></tr>)}
-        <tr><td>{t.delivery}: {c.shipping_methods[0]!.name} <Link href={`${path}/checkout/delivery`}>{t.change}</Link></td><td>{m(c.shipping_total)}</td></tr>
+        <tr><td>{t.delivery}: {delivery} <Link href={`${path}/checkout/delivery`}>{t.change}</Link></td><td>{m(c.shipping_total)}</td></tr>
         <tr><th scope="row">{t.total}</th><td className="price">{m(c.total)}</td></tr>
         {tax.map((x) => <tr className="soft" key={x.code}><td>{t.taxIn}: {x.name} {x.rate}%</td><td>{m(x.amount)}</td></tr>)}
       </tbody></table></div>

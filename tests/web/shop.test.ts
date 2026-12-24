@@ -136,6 +136,33 @@ it("notices a paid basket before letting anybody change it", async () => {
   expect((await go("/shop/gh/en/order")).body).toContain("GH₵1,150.00")
 })
 
+it("adds a whole table of sizes at once, and leaves out the empty ones", async () => {
+  const go = visitor()
+  expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "3", "q.variant_2": "2", "q.variant_3": "", "q.variant_4": "0" })).to).toBe(`${site}/shop/gh/en/basket`)
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":5}`)
+  expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "" })).to).toContain("error=details")
+  expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "1", "q.variant_2": "500" })).to).toBe(`${site}/shop/gh/en/basket?error=stock`)
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":6}`)
+})
+
+it("offers the real delivery choices only, and takes the bus station to the order", async () => {
+  const go = visitor()
+  await toPay(go)
+  const page = (await go("/shop/gh/en/checkout/delivery")).body
+  expect(page).toContain("so_bus"); expect(page).not.toContain("so_old")
+  expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_old" })).to).toContain("error=details")
+  expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: " " })).to).toContain("error=station")
+  await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: "VIP, Circle" })
+  const sent = () => [...shop.back.state.carts.values()].at(-1).shipping_address
+  expect(sent()).toMatchObject({ first_name: "Ama", address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" })
+  // Changing the address keeps it, and choosing another delivery takes it away.
+  await go("/shop/gh/en/checkout/save-address", { ...address, address_2: "Near the market" })
+  expect(sent().address_2).toBe("Bus station: VIP, Circle; Near the market")
+  expect((await go("/shop/gh/en/checkout")).body).toContain('value="Near the market"')
+  await go("/shop/gh/en/checkout/save-delivery", { option: "so_1", station: "VIP, Circle" })
+  expect(sent().address_2).toBe("Near the market")
+})
+
 it("says when there is not enough stock, and keeps the basket", async () => {
   const go = visitor()
   await toPay(go)

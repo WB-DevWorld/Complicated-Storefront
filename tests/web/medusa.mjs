@@ -25,7 +25,7 @@ export function medusa(port, payOrigin) {
     if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
     if (path === "/store/product-categories") return send({ product_categories: state.categories, count: state.categories.length })
     if (path === "/store/collections") return send({ collections: state.collections })
-    if (path === "/store/shipping-options") return send({ shipping_options: [{ id: "so_1", name: "Next day", amount: 50, type: { code: "x", description: "Order by 5 pm" } }] })
+    if (path === "/store/shipping-options") return send({ shipping_options: [{ id: "so_1", name: "Next day", amount: 50, type: { code: "co-delivery-next-day", description: "Order by 5 pm" } }, { id: "so_old", name: "Delivery", amount: 30, type: { code: "co-delivery", description: "Old" } }, { id: "so_bus", name: "By bus", amount: 30, type: { code: "co-delivery-station", description: "The station calls" } }] })
     if (path === "/store/payment-collections") return send({ payment_collection: { id: `pay_${body.cart_id}` } })
     const pay = path.match(/^\/store\/payment-collections\/pay_(\w+)\/payment-sessions$/)
     if (pay) { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { paystackTxAuthorizationUrl: `${payOrigin}/${c.id}/${++state.source}` } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
