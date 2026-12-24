@@ -8,7 +8,7 @@ import * as migration_20261224_114420_newsletter from './20261224_114420_newslet
 import * as migration_20261224_114440_articles from './20261224_114440_articles';
 import * as migration_20261224_131606_promises_search_pictures from './20261224_131606_promises_search_pictures';
 import * as migration_20261224_141040_totals from './20261224_141040_totals';
-import * as migration_20261224_151112_atlas from './20261224_151112_atlas';
+import * as migration_20261224_161819_atlas_signals from './20261224_161819_atlas_signals';
 
 export const migrations = [
   {
@@ -62,8 +62,8 @@ export const migrations = [
     name: '20261224_141040_totals',
   },
   {
-    up: migration_20261224_151112_atlas.up,
-    down: migration_20261224_151112_atlas.down,
-    name: '20261224_151112_atlas'
+    up: migration_20261224_161819_atlas_signals.up,
+    down: migration_20261224_161819_atlas_signals.down,
+    name: '20261224_161819_atlas_signals'
   },
 ];

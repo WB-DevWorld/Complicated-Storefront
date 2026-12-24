@@ -17,7 +17,8 @@ export function said<T>(shop: Storefront, words: Words<T>, lang: Language): { wo
   for (const l of [lang, shop.defaultLanguage, ...shop.languages]) { const found = words[l]; if (found) return { words: found, lang: l } }
   return null
 }
-function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
+/** A link staff wrote: into the shop, or away from it. */
+export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
   return to.startsWith("/") ? <Link href={w.path + to} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
 }
 export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)

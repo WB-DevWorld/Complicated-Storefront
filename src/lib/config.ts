@@ -7,6 +7,7 @@ import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
+import { signalSettings } from "@/settings/signals"
 
 /**
  * Every shop is a record here, never code. The records are read from the file named by
@@ -71,6 +72,8 @@ export const storefrontSchema = z.object({
   }).optional(),
   orderEmails: orderEmailSettings,
   content: contentSettings,
+  /** Sold, viewing now, customers, delivery the same day, opening times. All off until staff fill them in. */
+  signals: signalSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
   /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */

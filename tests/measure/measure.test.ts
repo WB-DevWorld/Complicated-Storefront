@@ -25,7 +25,7 @@ async function settled() {
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  till.listen(9922); desk = board(BOARD); shop = await startShop({ env: { SETTINGS_URL: `http://127.0.0.1:${BOARD}`, SETTINGS_KEY: KEY }, first: { measure: true } })
+  till.listen(9922); desk = board(BOARD); desk.state.sold = { north: { prod_1: 126 } }; shop = await startShop({ env: { SETTINGS_URL: `http://127.0.0.1:${BOARD}`, SETTINGS_KEY: KEY }, first: { measure: true, signals: { sold: { least: 5, days: 30 }, viewing: { least: 2 } } } })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); await shop?.stop(); desk?.server.close(); till.close() })
@@ -59,5 +59,22 @@ it("counts exactly one of each step for one order, however often its pages are o
   const all = sum()
   expect(all).toEqual({ steps: { visit: 1, search: 1, empty: 1, product: 1, basket: 1, address: 1, delivery: 1, pay: 1, sent: 1, order: 1 }, sources: { chat: 1 }, emptyFor: { "purple ladder": 1 } })
   for (const b of desk.state.batches) expect(totalsSchema.safeParse(b).success).toBe(true)
+  // The pieces of that one order, once.
+  expect((desk.state.batches as Totals[]).flatMap((b) => b.totals).flatMap((r) => (r.sold ? [r.sold] : []))).toEqual([{ prod_1: 2 }])
   expect(JSON.stringify(desk.state.batches)).not.toMatch(/example\.test|Ama|Test Street|233|cart_|order_|Mozilla/)
 }, 180_000)
+
+it("shows what was sold, and how many look at a product while two people do", async () => {
+  const open = async () => { const c = await browser.newContext({ userAgent: phone }), tab = await c.newPage(); await tab.goto(`${site}/shop/gh/en/products/paint`); return tab }
+  const one = await open()
+  expect(await one.locator(".counts .sold").textContent()).toBe("126 sold in the last 30 days"); expect(await one.locator(".counts .viewing").count()).toBe(0)
+  const two = await open()
+  await one.locator(".counts .viewing").waitFor({ timeout: 75_000 }); expect(await one.locator(".counts .viewing").textContent()).toBe("2 looking at this now")
+  // Nothing is kept on the device for it, and a request from elsewhere or from a program doesn't count.
+  expect(await one.evaluate(() => Object.keys(sessionStorage).length)).toBe(0)
+  const url = "http://127.0.0.1:4000/shop/gh/en/viewing", body = new URLSearchParams({ product: "prod_1" })
+  expect((await fetch(url, { method: "POST", body })).status).toBe(403)
+  expect((await fetch(url, { method: "POST", body: new URLSearchParams({ product: "a b" }), headers: { origin: site } })).status).toBe(400)
+  await two.context().close(); await one.locator(".counts .viewing").waitFor({ state: "detached", timeout: 100_000 })
+  await one.context().close()
+}, 240_000)

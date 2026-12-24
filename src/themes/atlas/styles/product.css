@@ -31,6 +31,9 @@
   .pill .icon path { stroke: #fff; }
   .pill.yes { background: #dcf6e3; color: var(--good); }
   .pill.no { background: #fde8e8; color: #a81c22; }
+  .counts { gap: 0.5rem; margin-block: -0.5rem 1rem; }
+  .counts span { padding: 0.25rem 0.875rem; border-radius: 999px; background: var(--wash); color: var(--ink); font-size: 0.875rem; font-weight: 600; }
+  .counts .viewing::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.5rem; border-radius: 50%; background: var(--good); }
   .big { margin-bottom: 0.875rem; }
   .big p { margin: 0 0 0.25rem; }
   .big .cost { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
@@ -77,6 +80,11 @@
   .terms { display: grid; gap: 1rem; }
   :is(.atlas-side, .product .sending) { margin: 0; padding: 1rem 1.125rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-size: 0.9375rem; }
   .atlas-side > h2, .product .sending h2 { display: flex; align-items: center; gap: 0.625rem; margin: 0 0 0.625rem; font-size: 1.0625rem; }
+  .terms .nearby { gap: inherit; margin: 0; padding: 0; border: 0; background: none; }
+  .nearby > div { padding: 1rem 1.125rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+  .nearby h2 { gap: 0.625rem; margin-bottom: 0.625rem; }
+  :is(.nearby h2, .customers) .icon { flex: none; width: 22px; height: 22px; color: var(--sea); }
+  .customers { margin-block: 0.75rem; }
   .atlas-side > h2 .icon { width: 22px; height: 22px; color: var(--sea); }
   .atlas-side > p { margin: 0 0 0.5rem; }
   .atlas-side > :last-child { margin-bottom: 0; }

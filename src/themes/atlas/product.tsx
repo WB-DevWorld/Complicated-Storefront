@@ -11,6 +11,7 @@ import { keepWords } from "@/components/catalogue/keep-words"
 import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
+import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { pageOf, said } from "@/components/content"
 import { Reviews, Stars } from "@/components/reviews"
@@ -63,6 +64,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
           <Stars shop={shop} product={x.id} t={t} lang={lang} to="#reviews" />
         </div>
         {stock && <p className={`pill stock ${stock.yes ? "yes" : "no"}`}><Mark name={stock.yes ? "check" : "box"} />{!stock.yes ? t.outOfStock : stock.left ? `${t.onlyLeft} ${stock.left}` : t.inStock}</p>}
+        <Counts w={w} product={x.id} />
         <div className="big">
           {!price ? <p>{t.noPrice}</p> : <p className="cost">{price.was && <s className="was"><span className="unseen">{t.priceBefore}: </span>{price.was}</s>}<span className="price">{price.now}</span>{price.percent && <span className="saved">{words.save} {price.percent}%</span>}</p>}
           {price?.everybody && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {price.everybody}. {t.yourPriceMore}</span></p>}
@@ -96,10 +98,12 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
         <section className="atlas-side" aria-labelledby="who">
           <h2 id="who"><Mark name="building" />{stock?.yes && stock.seller ? `${t.soldBy} ${stock.seller}` : shop.name}</h2>
           {shop.brand.tagline[lang] && <p className="soft">{shop.brand.tagline[lang]}</p>}
+          <Customers w={w} />
           <Reach w={w} />
           {x.ask && <p><a className="more" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}<Icon name="next" /></a></p>}
         </section>
         {x.buy && <Suspense><Sending w={w} region={x.region} /></Suspense>}
+        <Nearby w={w} buy={!!x.buy} />
         {(promises.length > 0 || policies.length > 0) && <section className="atlas-side" aria-labelledby="know">
           <h2 id="know"><Mark name="shield" />{words.confidence}</h2>
           <ul className="ticks">{promises.map((q, i) => <li key={i} lang={q.lang === lang ? undefined : q.lang}><Mark name="check" />{q.words}</li>)}</ul>

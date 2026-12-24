@@ -371,6 +371,25 @@ describe("totals of visits and orders", () => {
     expect(await page(stranger, "shop=north")).not.toContain("Where baskets stop")
     expect(await (await fetch(`${ORIGIN}/admin/totals?shop=north`, { redirect: "manual" })).text()).not.toContain("Where baskets stop")
   })
+  it("adds up the pieces sold for shops that show them, over the days staff chose", async () => {
+    const sold = async (key = KEY) => { const a = await fetch(`${ORIGIN}/sold`, { headers: { authorization: `Bearer ${key}` } }); return a.ok ? (await a.json()).shops : a.status }
+    const bare = { steps: {}, sources: {}, emptyFor: {} }, before = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10)
+    expect(await send(batch(row({ ...bare, sold: { prod_1: 4, prod_2: 1 } }), row({ ...bare, country: "ng", sold: { prod_1: 3 } }), row({ ...bare, day: before, sold: { prod_1: 50 } })))).toBe(204)
+    expect(await sold("wrong")).toBe(401); expect(await sold()).toEqual({})
+    // Staff of the brand may do this themselves.
+    expect((await publish(publisher, north, { signals: { sold: { on: true, least: 5, days: "30" } } })).status).toBe(200)
+    expect(await sold()).toEqual({ north: { prod_1: 7 } }); expect((await live()).north.signals).toEqual({ sold: { least: 5, days: 30 } })
+    await publish(publisher, north, { signals: { sold: { on: true, least: 5, days: "90" } } }); expect(await sold()).toEqual({ north: { prod_1: 57 } })
+    expect(await page(owner, "shop=north")).not.toContain("prod_1")
+  })
+  it("publishes delivery the same day, the store and customers as staff wrote them, and says what is wrong", async () => {
+    const place = (to: string) => ({ on: true, address: "1 Test Street", hours: [{ days: ["sat", "mon"], from: "07:00", to }] })
+    expect((await publish(publisher, north, { signals: { place: place("06:00") } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { sameDay: { on: true, areas: "Accra" } } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { place: place("17:30"), customers: { on: true, count: 1200 }, viewing: { on: true, least: 4 }, sameDay: { on: true, areas: "Accra", before: "12:00", days: ["mon"] }, business: false } })).status).toBe(200)
+    expect((await live()).north.signals).toMatchObject({ customers: 1200, viewing: { least: 4 }, business: false, sameDay: { areas: { en: "Accra" }, before: "12:00", days: ["mon"] }, place: { address: "1 Test Street", hours: [{ from: "07:00", to: "17:30" }] } })
+    await publish(publisher, north, { signals: { customers: { on: false } } }); expect((await live()).north.signals.customers).toBeUndefined()
+  })
   it("is switched on by the platform owner alone", async () => {
     await publish(publisher, north, { selling: { measure: true } }); expect((await live()).north.measure).toBeUndefined()
     expect((await publish(owner, north, { selling: { measure: true } })).status).toBe(200); expect((await live()).north.measure).toBe(true)

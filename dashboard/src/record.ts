@@ -68,6 +68,22 @@ function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
   return { kind, handle: b.handle, title: b.title }
 }
 
+/** Each part is there only once somebody switched it on. A number left empty takes the shop's own. */
+function signalsRecord({ sold, viewing, customers, sameDay, place, business }: Doc) {
+  return {
+    sold: sold?.on ? { least: sold.least ?? 10, days: Number(sold.days ?? 30) } : undefined,
+    viewing: viewing?.on ? { least: viewing.least ?? 3 } : undefined,
+    customers: customers?.on ? customers.count : undefined,
+    sameDay: sameDay?.on ? { areas: sameDay.areas, before: sameDay.before, days: sameDay.days, to: sameDay.to } : undefined,
+    place: place?.on ? { address: place.address, map: place.map, hours: list(place.hours, (h) => ({ days: h.days, from: h.from, to: h.to })) } : undefined,
+    business: business === false ? false : undefined,
+  }
+}
+const signalsDraft = (x: Doc = {}, lang: "en" | "fr") => ({
+  sold: { on: Boolean(x.sold), least: x.sold?.least, days: x.sold && String(x.sold.days ?? 30) }, viewing: { on: Boolean(x.viewing), least: x.viewing?.least }, customers: { on: Boolean(x.customers), count: x.customers },
+  sameDay: { on: Boolean(x.sameDay), ...x.sameDay, areas: x.sameDay?.areas?.[lang] }, place: { on: Boolean(x.place), ...x.place }, business: x.business ?? true,
+})
+
 // ---- The shop ----
 export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([])) {
   const { look, content, search, address, selling, connection } = s
@@ -86,6 +102,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
       lists: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, title: l.title, description: l.description, intro: l.intro, hidden: l.hidden || undefined })),
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
+    signals: signalsRecord(s.signals ?? {}),
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
@@ -97,7 +114,7 @@ export const complete = (r: ReturnType<typeof toRecord>) => ({ publicPath: "", .
 
 /** What only the platform owner may change, to compare what is public with what is about to be. */
 export function ownersPart(r: Doc) {
-  const { name, brand, content, redirects, seo, ...rest } = r
+  const { name, brand, content, redirects, seo, signals, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
@@ -114,6 +131,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
       countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, reviews: r.reviews, measure: r.measure },
+    signals: signalsDraft(r.signals, lang),
     connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter },
   }
 }
