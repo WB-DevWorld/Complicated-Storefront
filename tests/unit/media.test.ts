@@ -51,10 +51,21 @@ describe("what a smaller copy keeps of a photo's hidden data", () => {
       expect(copy.xmp?.toString()).not.toContain("Private")
     } finally { server.close() }
   })
+  const none = Buffer.alloc(0)
+  it("reads the mark in single quotes, too", () =>
+    expect(madeHow(Buffer.from(`<rdf:Description Iptc4xmpExt:DigitalSourceType='${ai}'/>`), none)).toContain(`"${ai}"`))
+  it("reads the mark from a signed record when the photo has it nowhere else", () => {
+    // In such a record the next field follows at once, and its first byte can look like a letter.
+    const file = Buffer.concat([Buffer.from([0xff, 0xd8, 0x78, 0x46]), Buffer.from(`${ai}kdescription`), Buffer.from([0, 0xff])])
+    expect(madeHow(undefined, file)).toContain(`"${ai}"`)
+    expect(madeHow(Buffer.from(xmp("")), file)).toContain(`"${ai}"`)
+    expect(madeHow(undefined, Buffer.from(ai.replace("trainedA", "compositeWithTrainedA")))).toContain("compositeWithTrainedAlgorithmicMedia\"")
+  })
   it("writes nothing for other pictures, or for a word that isn't one", () => {
-    expect(madeHow(undefined)).toBeUndefined()
-    expect(madeHow(Buffer.from(xmp("")))).toBeFalsy()
-    expect(madeHow(Buffer.from(xmp(`<Iptc4xmpExt:DigitalSourceType>${ai}&quot;/&gt;</Iptc4xmpExt:DigitalSourceType>`)))).toBeFalsy()
+    expect(madeHow(undefined, none)).toBeUndefined()
+    expect(madeHow(Buffer.from(xmp("")), none)).toBeFalsy()
+    expect(madeHow(undefined, Buffer.from(ai.replace("trainedAlgorithmicMedia", "digitalCapture")))).toBeFalsy()
+    expect(madeHow(Buffer.from(xmp(`<Iptc4xmpExt:DigitalSourceType>${ai}&quot;/&gt;</Iptc4xmpExt:DigitalSourceType>`)), none)).toBeFalsy()
   })
 })
 
