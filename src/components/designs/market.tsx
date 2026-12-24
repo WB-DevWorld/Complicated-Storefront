@@ -16,6 +16,7 @@ import { Fold, Menu } from "../menu"
 import type { CategoriesProps, LeadProps, NewestProps, SceneProps, ShelvesProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
+import { Email } from "../email"
 
 /** "Market": a large store with many departments. Square, close together, everything in reach from a bar in the shop's colour. */
 type Where = ReturnType<typeof place>
@@ -44,13 +45,14 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
         {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><Icon name="grid" /><span>{t.allCategories}</span><Icon name="next" /></button>}
         <nav className="desk quicklinks" aria-label={t.mainMenu}><ul>
           {shop.content.menu.length > 0 ? <ShopLinks w={w} from="menu" />
-            : categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}
+            : categories.length > 0 ? categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)
+              : <><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link></li></>}
         </ul></nav>
         <SearchForm w={w} />
         <Mine w={w} className="desk ring" />
       </div></div>
     </header>
-    {categories.length > 0 && <MarketMenu w={w} categories={categories} />}
+    <MarketMenu w={w} categories={categories} />
   </>
 }
 /** What somebody put aside, compares and buys, each with how many. */
@@ -197,7 +199,7 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
       {(reach || email) && <div><h2>{t.contact}</h2><ul>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+        {email && <li><Email to={email} /></li>}
       </ul></div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>

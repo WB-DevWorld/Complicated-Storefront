@@ -42,6 +42,8 @@ export function errorCode(error: unknown): string {
     if (error.message.startsWith("Not sold in this shop")) return "not_sold"
     if (error.message.startsWith("The seller of an item")) return "seller"
     if (/inventory|stock/i.test(error.message)) return "stock"
+    // An offer ended between the page and the button (CETECH_Medusa issue 78). The basket already has its new total.
+    if (error.message.startsWith("An offer in this basket")) return "total"
     return "refused"
   }
   throw error

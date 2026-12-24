@@ -11,6 +11,8 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Search engines and AI search | `src/seo/`, `sitemap`, robots, `llms.txt`, `src/settings/seo.ts` | One metadata function for each kind of page, and structured data as components |
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
+| Delivery choices | `src/lib/delivery.ts`, `regions.ts`, `sold-by.ts`, `src/components/region.tsx` | Which of Medusa's choices a basket gets, how delivery may be paid, the list of regions |
+| Discounts | `src/lib/discount.ts`, `basket/code/`, `Off` and `Code` in `src/components/checkout.tsx` | The discount line and the code box. Medusa owns the promotions and every amount |
 | Order emails | `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/` | The one email about a new order, until Medusa sends its own |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
 | Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
