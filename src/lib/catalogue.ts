@@ -123,6 +123,14 @@ export async function firstOfEach(s: Storefront, region: Region, groups: { id: s
   } catch { return new Map() }
 }
 
+/** How many products each group has here. For a word under its name, so never a reason to lose a page. */
+export async function countOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[]): Promise<Map<string, number>> {
+  try {
+    const list = await index(s, region)
+    return new Map(groups.map((g) => [g.id, list.filter((e) => e.categories.some((c) => g.categoryIds.includes(c))).length]))
+  } catch { return new Map() }
+}
+
 /** The categories, with everything above them, and the collections that have a product now. */
 export async function inUse(s: Storefront, region: Region) {
   const [list, all] = await Promise.all([index(s, region), categories(s)])
