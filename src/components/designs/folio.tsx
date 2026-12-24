@@ -1,11 +1,14 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
+import { brands, listing } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
+import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
+import { listWords } from "@/seo/lists"
 import { productWords } from "@/seo/words"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
@@ -19,13 +22,13 @@ import { Banner, ShopLinks, ShopNotice } from "../content"
 import { Account, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Pending } from "../pending"
-import type { CategoriesProps, LeadProps, Row, ShelvesProps } from "./home"
+import type { CategoriesProps, LeadProps, MakerProps, Row, ShelvesProps } from "./home"
 import { Tabs } from "./tabs"
 import { Email } from "../email"
 
 /** "Folio": a bookshop. Black on white, everything square, covers in ruled rows, a few panels in the shop's own colours. */
 type Where = ReturnType<typeof place>
-const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3
+const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3, MADE = 12
 /** So many letters fill a wide screen. Half of what passes by must, or a gap shows. */
 const WIDE = 80
 
@@ -141,7 +144,9 @@ async function Filled({ rows, selling }: ShelvesProps) {
   const picked = left && right && panel ? [left, right] : []
   // With enough of them the page ends as it began, with a row of its own.
   const last = rest.length > 3 ? rest.at(-1) : undefined, more = last ? rest.slice(0, -1) : rest
-  const lines = [w.shop.brand.tagline[w.lang], rows.length > 2 && rows.map((r) => r.name).join(" / ")].filter((x): x is string => Boolean(x))
+  const names = rows.length > 2 ? rows.map((r) => r.name) : [], tagline = w.shop.brand.tagline[w.lang], half = Math.ceil(names.length / 2)
+  // Two lines that pass each other: the shop's own words and its categories, or the categories in two halves.
+  const lines = (tagline ? [[tagline], names] : names.length > 5 ? [names.slice(0, half), names.slice(half)] : [names]).filter((x) => x.length).map((x) => x.join(" / "))
   const plain = picked.length ? (more.length > 1 ? [] : more) : all.slice(1)
   return <>
     {first && <Shown row={first} selling={selling} />}
@@ -174,6 +179,23 @@ function Pick({ p, selling: { w, currency } }: { p: Product; selling: Selling })
       {amounts.length > 0 && <span>{amounts.some((a) => a !== amounts[0]) && <span className="soft">{w.t.from} </span>}<span className="price">{money(Math.min(...amounts), currency, w.lang)}</span></span>}</span>
     <Pending />
   </Link></li>
+}
+/** What else the shop has from the product's maker, first what is of another kind, and what staff say about them. */
+export async function FolioMaker({ w, region, handle, product }: MakerProps) {
+  const { shop, path, t } = w
+  // Never a reason to lose the page.
+  const brand = (await brands(shop, region).catch(() => null))?.brands.find((b) => b.handle === handle)
+  if (!brand) return null
+  const [found, rates] = await Promise.all([listing(shop, region, { brands: brand.names, filters: { inStock: true }, sort: "newest", limit: MADE, offset: 0 }).catch(() => null), ratesFor(shop)])
+  const all = found?.products ?? [], kinds = new Set(all.find((p) => p.id === product)?.categories?.map((c) => c.id))
+  const same = (p: Product) => Number(p.categories?.some((c) => kinds.has(c.id)) ?? false)
+  const list = all.filter((p) => p.id !== product).sort((a, b) => same(a) - same(b)), intro = listWords(shop, "brand", handle, w.lang).intro
+  if (!list.length && !intro) return null
+  return <section className="by" aria-labelledby="by">
+    <header><h2 id="by">{list.length ? designText(w.lang).moreFrom(brand.name) : brand.name}</h2><Link href={`${path}/brands/${handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {brand.name}</span><Pending /></Link></header>
+    {list.length > 0 && <Products list={list} rail w={w} currency={region.currency_code} rates={rates} />}
+    {intro && <p>{intro}</p>}
+  </section>
 }
 /** Large words that pass by. They say nothing that the page doesn't say elsewhere, and anybody can stop them. */
 function Band({ lines, pause }: { lines: string[]; pause: string }) {
