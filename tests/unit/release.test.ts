@@ -30,7 +30,7 @@ test("staging is production's shop at another address, and search engines may li
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
   // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
   // The same look. Ways to reach the shop may stand on staging first; one that production has too must be the same.
   const { whatsapp, email, phone, tagline, ...look } = staging.brand
@@ -39,6 +39,26 @@ test("staging is production's shop at another address, and search engines may li
   expect(staging.content.notice.text.en).toMatch(/test shop/); expect(live.content?.notice).toBeUndefined()
   for (const shop of [staging, live]) expect(shop.media.salesChannelId).toBe(shop.medusa.salesChannelId)
   expect(staging.medusa.salesChannelId).not.toBe(live.medusa.salesChannelId)
+  // Visits are counted only by a shop whose privacy page says so, and never staging's among the live ones.
+  for (const shop of [staging, live]) if (shop.visitors) expect(shop.content.pages.find((p: { name: string }) => p.name === "privacy")?.body.en).toBeTruthy()
+  if (live.visitors) expect(staging.visitors?.websiteId).not.toBe(live.visitors.websiteId)
+})
+
+test("staging's second shop only shows another design, and asks the server for nothing new", () => {
+  const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, second] = all
+  expect(parseStorefronts(all)).toHaveLength(2)
+  // The first one is what opens for customers: the release and its checks look at it.
+  expect(first.brand.design ?? "market").toBe("market"); expect(second.brand.design).toBe("atlas")
+  expect([second.publicOrigin, second.hosts]).toEqual([first.publicOrigin, first.hosts]); expect(second.publicPath).not.toBe(first.publicPath)
+  expect([second.medusa.salesChannelId, second.media]).toEqual([first.medusa.salesChannelId, first.media])
+  expect(second.seo.indexedCountries).toEqual([]); expect(second.content.notice.text.en).toMatch(/test shop/)
+  // A name the server doesn't know would stop the whole release, the first shop's too.
+  const names = (shop: unknown) => new Set(JSON.stringify(shop).match(/"\w+Env":"\w+"/g))
+  expect([...names(second)].filter((n) => !names(first).has(n))).toEqual([])
+  // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the second.
+  expect(second.payments).toEqual([]); expect(second.tryCheckout).toBe(true); expect(first.tryCheckout).toBeUndefined()
+  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy()
+  expect(second.signIn).toBeUndefined(); expect(second.visitors).toBeUndefined()
 })
 
 test("the dashboard gets no public address, and going back runs the image before", () => {
@@ -48,4 +68,16 @@ test("the dashboard gets no public address, and going back runs the image before
   expect(text).not.toMatch(/traefik|ports:|dokploy-network/)
   expect(render("dashboard-staging", back(two))).toContain(image(1))
   expect(() => render("dashboard-other", two)).toThrow(/staging or production/)
+})
+
+test("after a crash of Docker the containers come back by themselves", () => {
+  const texts = [render("staging", publish({}, c(1), image(1))), render("production", publish({}, c(1), image(1))), render("dashboard-staging", publish({}, c(1), image(1))), readFileSync("deploy/newsletter/compose.yml", "utf8")]
+  for (const text of texts) { expect(text).toContain("restart: always"); expect(text).not.toMatch(/^\s*restart: (?!always$|"no"$)/m) }
+})
+
+test("tells search engines the same return time as the shop's own page", () => {
+  for (const file of ["cetech", "cetech-staging"]) {
+    const [shop] = JSON.parse(readFileSync(`config/${file}.json`, "utf8")), page = shop.content.pages.find((p: { name: string }) => p.name === shop.seo.returns.page)
+    expect(JSON.stringify(page.body.en), file).toContain(`within ${shop.seo.returns.days} days`)
+  }
 })

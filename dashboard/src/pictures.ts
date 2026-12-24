@@ -1,21 +1,24 @@
 import { createHash, randomUUID } from "node:crypto"
 import { APIError, type CollectionConfig, type Payload } from "payload"
 import sharp from "sharp"
+import { madeHow } from "@/media/made-how"
 import { guardPublic, idOf, inMyShops, isOwner, nobody, noteDraft, refuse, restoring, shopsOf } from "./access"
 import { check, remember, stillShown } from "./publish"
 
 /**
  * Pictures that staff upload. Every one is drawn again as a WebP file: that leaves out the place
- * and camera a phone writes into a photo, and anything hidden in the file. The bytes are in the
+ * and camera a phone writes into a photo, and anything hidden in the file, except the mark "made with AI". The bytes are in the
  * database, so there is one thing to back up. The shop fetches them with its key and serves its own copy.
  */
 const LONGEST = 2400
 async function drawnAgain(data: Buffer) {
   try {
     const image = sharp(data, { limitInputPixels: 60_000_000, autoOrient: true })
-    const { format } = await image.metadata()
+    const { format, xmp } = await image.metadata()
     // Not SVG: it can hold scripts, and it is text that somebody else's program reads.
     if (!format || !["jpeg", "png", "webp", "gif", "heif"].includes(format)) throw new Error(format)
+    const made = madeHow(xmp, data)
+    if (made) image.withXmp(made)
     return await image.resize({ width: LONGEST, height: LONGEST, fit: "inside", withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 100 }).timeout({ seconds: 20 }).toBuffer()
   } catch { throw new APIError("This file is not a picture we can use. Choose a JPEG, PNG, WebP or GIF file.", 400, undefined, true) }
 }
@@ -37,7 +40,7 @@ export const PictureFiles: CollectionConfig = {
 export const Pictures: CollectionConfig = {
   slug: "pictures",
   labels: { singular: "Picture", plural: "Pictures" },
-  admin: { useAsTitle: "title", defaultColumns: ["filename", "title", "shop", "updatedAt"], description: "Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM." },
+  admin: { useAsTitle: "title", defaultColumns: ["title", "shop", "updatedAt"], group: "Words and pictures", hideAPIURL: true, description: "Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM." },
   disableDuplicate: true,
   upload: {
     disableLocalStorage: true, pasteURL: false, crop: false, focalPoint: false, bulkUpload: false,
@@ -78,8 +81,8 @@ export const Pictures: CollectionConfig = {
     beforeDelete: [async ({ req, id }) => { if (await stillShown(req, id)) refuse("The shop still shows this picture, or a draft does. Take it out there first.", 400) }],
   },
   fields: [
-    { name: "title", label: "What the picture shows", type: "text", localized: true, required: true, maxLength: 200, admin: { description: "In a few words, for people who can't see it, and for search engines." } },
-    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring }, defaultValue: ({ user }: { user: unknown }) => { const mine = shopsOf(user); return mine.length === 1 ? mine[0] : undefined } },
+    { name: "title", label: "What the picture shows", type: "text", localized: true, required: true, maxLength: 200, admin: { components: { Cell: "/components/cells#PictureCell" }, description: "In a few words, for people who can't see it, and for search engines." } },
+    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring }, defaultValue: ({ user }: { user: unknown }) => { const mine = shopsOf(user); return mine.length === 1 ? mine[0] : undefined }, admin: { allowCreate: false, allowEdit: false } },
     { name: "hash", type: "text", index: true, access: { create: () => false, update: () => false }, admin: { hidden: true } },
     { name: "slug", type: "text", access: { create: () => false, update: () => false }, admin: { hidden: true } },
   ],

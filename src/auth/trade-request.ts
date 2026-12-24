@@ -12,7 +12,7 @@ import type { Person } from "./kit/index.mjs"
  * while a request could not be sent.
  */
 export const tradeForm = ({ shop, country }: Pick<ReturnType<typeof place>, "shop" | "country">) =>
-  hasCustomers(shop) && shop.checkoutCountries.includes(country) ? shop.tradeRequests : undefined
+  hasCustomers(shop) && shop.signals.business && shop.checkoutCountries.includes(country) ? shop.tradeRequests : undefined
 
 /** The Bridge's own limits (its trade_requests.py). */
 const SHORT = 140, LONG = 2000

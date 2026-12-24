@@ -1,14 +1,19 @@
 import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
-import { secret, type Storefront, storefronts } from "./lib/config"
+import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { allow } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
+import { countVisit, measures } from "./measure/tally"
+import { isPerson, opensPage, sourceOf } from "./measure/visitor"
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b)
   return x.length === y.length && timingSafeEqual(x, y)
 }
+
+/** No website may show a shop in a frame, so none can trick its customers. The dashboard may show a draft, beside its form. A browser follows this and not X-Frame-Options when both are there. */
+const framers = (shop: Storefront) => (shop.preview && live.dashboard) || "'none'"
 
 /** Only the shop's own scripts run. Forms go to the shop, or on to its payment page. */
 export function policy(shop: Storefront, nonce: string, worker = false) {
@@ -22,21 +27,36 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
   return Object.entries({
     "default-src": "'self'", "script-src": `'self' ${assets} 'nonce-${nonce}' 'strict-dynamic' ${dev}`, "style-src": `'self' ${assets} 'unsafe-inline'`,
     "img-src": "'self' https: data:", "font-src": `'self' ${assets}`, "connect-src": `'self' ${connect}`, "worker-src": "'self'", "manifest-src": "'self'",
-    "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": "'none'", "form-action": `'self' ${pages.join(" ")}`,
+    "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": framers(shop), "form-action": `'self' ${pages.join(" ")}`,
   }).map(([k, v]) => `${k} ${v.replace(/\s+/g, " ").trim()}`).join("; ")
 }
 
-export function proxy(request: NextRequest) {
+/** A visit begins with a page opened from outside the shop. Coming back from paying is not one. */
+function visited(shop: Storefront, path: string, request: NextRequest) {
+  const [, , , country = "", , part = ""] = path.split("/"), { headers } = request
+  if (!measures(shop) || (country !== "choose" && country.length !== 2) || /^(checkout|order|waiting|account)$/.test(part) || !opensPage(headers) || !isPerson(headers)) return
+  const source = sourceOf(shop, request.nextUrl.searchParams, headers)
+  if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz") return NextResponse.next()
 
-  const found = resolve(storefronts(), request.headers.get("host") ?? "", pathname)
-  if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } })
+  const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
+  let found = look()
+  // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.
+  if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
   if (found.kind === "redirect") return NextResponse.redirect(found.to + search, found.permanent ? 308 : 307)
 
   if (found.storefront.preview) {
     const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
-    if (stop) return stop
+    if (stop) { stop.headers.set("content-security-policy", `frame-ancestors ${framers(found.storefront)}`); return stop }
+    if (!/\/media\/|\/icons\//.test(found.path)) {
+      await live.refresh?.()
+      found = look()
+      if (found.kind !== "page") return new NextResponse("This draft has changed. Open it again from the dashboard.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
+    }
   }
   // The hosting address is not a second public copy of the shop: people there go to the public one.
   const { edgeKeyEnv, publicOrigin } = found.storefront
@@ -50,10 +70,11 @@ export function proxy(request: NextRequest) {
     if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
     // The visitor's address counts only when the website in front vouches for it.
     const visitor = fromFront ? request.headers.get("x-client-ip") : null
-    // Speed reports and page views have their own counts, so they never use up somebody's forms.
-    const kind = /\/s\/[^/]+\/(vitals|visits)$/.exec(found.path)?.[1] ?? ""
+    // Speed reports, page views and open pages have their own counts, so they never use up somebody's forms.
+    const kind = /\/(vitals|visits|viewing)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
+  if (request.method === "GET") visited(found.storefront, found.path, request)
   const url = request.nextUrl.clone()
   url.pathname = found.path
   const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)

@@ -1,0 +1,52 @@
+/* The basket at the side, the basket, checkout, order and account pages, and the pages with words. */
+[data-design="atlas"] {
+  .tray { width: min(26rem, 100vw - 2.5rem); }
+  .tray header { min-height: 60px; background: var(--sea); color: #fff; }
+  .tray header button { color: #fff; }
+  .tray header button:hover { background: rgb(0 0 0 / 0.16); }
+  .tray header :focus-visible { outline-color: #fff; }
+  .tray li a { font-size: 0.9375rem; font-weight: 600; }
+  .tray li .price, .tray footer .price { color: var(--ink); }
+  .tray li .pic { height: 4rem; border: 1px solid var(--line); border-radius: 6px; }
+  .tray footer { background: var(--row); }
+
+  .way { justify-content: flex-start; gap: 0; padding: 0; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); font-size: 1rem; }
+  .way li { gap: 0; }
+  .way li + li::before { display: none; }
+  .way :is(a, span) { display: block; padding: 0.875rem 1.25rem; border: 0; }
+  .way [aria-current] { color: var(--ink); box-shadow: inset 0 -3px var(--sea); }
+  .way [aria-current] span { border: 0; }
+
+  .heads { padding: 0.625rem 0.75rem; border: 0; border-radius: 4px; background: var(--row); font-size: 0.8125rem; letter-spacing: 0.02em; }
+  .bag { padding: 0.75rem; }
+  .bag .pic, .sum .pic { height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .bag li { padding-inline: 0.25rem; }
+  .bag .price, .sum dd .price, .sum dd.price { color: var(--ink); }
+  .bag .what h2 { font-weight: 600; }
+  @media (min-width: 700px) { .bag > .heads { padding-inline: 0.25rem; } }
+  .sum { border-top: 3px solid var(--sea); }
+  .sum h2 { font-size: 1.1875rem; }
+  .sum li { font-size: 0.875rem; line-height: 1.4; }
+  .sum > .heads { margin-bottom: 0.25rem; }
+  .sum .all { border-bottom: 0; }
+  .sum .button { min-height: 50px; font-size: 1.0625rem; }
+  .phase[data-at="now"] { border-color: var(--sea); box-shadow: var(--lift); }
+  .phase .num { background: var(--wash); color: var(--sea); font-weight: 700; }
+  .phase[data-at="now"] .num { background: var(--sea); color: #fff; }
+  .phase[data-at="done"] .num { background: var(--good); color: #fff; }
+  .phase[data-at="later"] .num { background: var(--row); color: var(--soft); }
+  .form label { font-weight: 600; font-size: 0.9375rem; }
+  .form label :is(input, select, textarea, .soft) { font-weight: 400; font-size: 1rem; }
+  .radio { border-radius: 6px; }
+  .radio:has(:checked) { background: var(--wash); border-color: var(--sea); box-shadow: inset 0 0 0 1px var(--sea); }
+  .nothing { padding-block: 3rem; }
+  .nothing > .icon { box-sizing: border-box; width: 5rem; height: 5rem; padding: 1.375rem; border-radius: 50%; background: var(--wash); color: var(--sea); stroke-width: 1.5; }
+
+  /* Pages with words, the account and the lists of articles. */
+  .written h1, .reading h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); }
+  .written h2 { font-size: 1.3125rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  main > .panel { padding: 1.25rem; }
+  main > .panel > h2 { font-size: 1.125rem; }
+  /* The box for the bus station stands apart from the choice above it. */
+  .part label:has(> [name="station"]) { margin-top: 0.875rem; }
+}

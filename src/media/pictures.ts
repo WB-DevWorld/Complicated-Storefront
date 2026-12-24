@@ -51,11 +51,14 @@ export function picturesOf(product: Held, variant: { id?: string; metadata?: Rec
   const channels = field(product.metadata, "media_by_channel") as Record<string, Record<string, unknown>> | null | undefined
   const chosen = salesChannelId ? list(stored, field(channels?.[salesChannelId], "pictures")) : undefined
   const sizes = new Map((list(stored, field(product.metadata, "pictures")) ?? []).map((p) => [p.url, p]))
+  // What each picture shows, sent beside plain addresses while the Bridge's picture store is off.
+  const said = field(product.metadata, "picture_words") as Record<string, unknown> | null | undefined
+  const altOf = (u: string) => { const words = said && Object.hasOwn(said, u) ? said[u] : undefined; return typeof words === "string" && words.trim() ? words.trim() : undefined }
   const images = (product.images ?? []).map((i) => i.url)
   const plain = images.length ? images : product.thumbnail ? [product.thumbnail] : []
   // The first picture is Medusa's thumbnail, whatever order the others came in.
   if (product.thumbnail && plain.includes(product.thumbnail)) plain.unshift(...plain.splice(plain.indexOf(product.thumbnail), 1))
-  const all = chosen ?? plain.filter((u) => web.safeParse(u).success).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [] })
+  const all = chosen ?? plain.filter((u) => web.safeParse(u).success).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [], alt: altOf(u) })
   const own = list(web, field(variant?.metadata, "variant_pictures")) ?? []
   const ofVariant = own.flatMap((u) => all.find((p) => p.url === u) ?? [])
   return (ofVariant.length ? ofVariant : all).map((p) => show(shop, p))

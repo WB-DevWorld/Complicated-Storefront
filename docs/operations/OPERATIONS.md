@@ -37,6 +37,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
 | `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
+| `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
 
@@ -100,6 +101,6 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 |---|---|
 | Every day, once open | Red runs on GitHub; `complete_failed` in the log |
 | Every week | Findings of the nightly search check; updates of packages with security repairs |
-| Every month | Space on the server; that the newest copy of the dashboard's database exists |
+| Every month | Space on the server ([rules](STORAGE.md)); that the newest copy of the dashboard's database exists |
 | Every three months | Put a copy back on a test machine; who may still publish, release or sign in to the servers |
 | Before a campaign | The Worker's daily limit; `pnpm load` at a quiet time, after asking |
