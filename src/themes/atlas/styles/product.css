@@ -134,7 +134,7 @@
   .atlas-side { position: relative; }
   .info { position: absolute; top: 0.625rem; right: 0.25rem; }
   .titled { position: relative; display: flex; align-items: flex-start; gap: 0.125rem; }
-  .titled .info { position: static; margin-top: -0.25rem; }
+  .titled .info { position: static; margin-top: -0.0625rem; }
   .titled .info > div { left: 0; right: auto; }
   .seller h2 { padding-right: 0.75rem; letter-spacing: -0.01em; }
   .info > summary { display: grid; place-content: center; width: 28px; height: 28px; min-height: 0; padding: 0; margin: 0; list-style: none; cursor: pointer; border-radius: 50%; }
@@ -194,7 +194,7 @@
   .atlas-card :is(th, td) { padding: 0.25rem 0.75rem; border: 0; font-size: 0.8125rem; line-height: 1.35; }
   .atlas-card.facts :is(th, td) + td { border-left: 1px solid var(--line); }
   .atlas-card.facts tr:nth-child(odd) { background: var(--row); }
-  .atlas-card.facts th { font-weight: 400; color: var(--ink); width: 40%; }
+  .atlas-card.facts th { font-weight: 400; color: var(--ink); width: 37%; }
   .overview > .facts { margin-top: 0; }
   .atlas-card .more { text-decoration: none; }
   #reviews { margin-block: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
