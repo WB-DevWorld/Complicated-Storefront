@@ -9,7 +9,7 @@ import type { Branch } from "../catalogue/tree"
 import { ShopLinks, ShopNotice } from "../content"
 import { Account, Places, SearchForm } from "../header"
 import { Menu } from "../menu"
-import { Kinds, SavedCount } from "./bloom-live"
+import { Find, Kinds, SavedCount } from "./bloom-live"
 
 type Where = ReturnType<typeof place>
 const LINKS = 5, LISTED = 7
@@ -46,10 +46,10 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
         </div>
       </div></div>
     </header>
-    <div id="find" className="find" popover="auto">
+    <Find>
       <SearchForm w={w} ready />
       <button type="button" className="shut" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
-    </div>
+    </Find>
     <Menu label={t.allCategories}>
       <div className="sheethead"><strong>{t.allCategories}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
       <ul>

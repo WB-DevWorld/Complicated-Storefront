@@ -261,7 +261,7 @@
   & .buy ~ .keep button:hover { color: var(--link); filter: none; }
 
   /* Basket, checkout and order */
-  & .way { justify-content: flex-start; gap: 5px 15px; margin: 0 0 20px; padding: 0; background: none; color: var(--soft); font: 500 1rem/1.4 var(--heading); }
+  & .way { flex-wrap: wrap; justify-content: flex-start; gap: 5px 15px; margin: 0 0 20px; padding: 0; background: none; color: var(--soft); font: 500 1rem/1.4 var(--heading); }
   & .way li { flex: none; flex-direction: row; gap: 15px; padding-block: 5px; font-weight: 500; }
   & .way .count { display: none; }
   & .way li + li::before { content: "→"; position: static; width: auto; margin: 0; border: 0; color: var(--soft); }
