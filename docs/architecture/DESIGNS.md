@@ -31,7 +31,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 - Start with the tokens in `styles/base.css` (`--radius`, `--card`, `--line`, `--gap` and the rest), then the classes that need more. New classes then follow by themselves.
 - Take colours from the shop's record through `--primary`, `--on-primary`, `--link`, `--accent`, `--header` and `--on-header`. An operator may choose any colour, and these keep words readable.
 - The basket, checkout, account, forms, addresses and search-engine data are the same in every design. Only their look may change.
-  The step band is `.way`, the two columns `.till`, the order in short `.sum` (`src/components/checkout.tsx`, `styles/checkout.css`).
+  The step names are `.way`, the two columns `.till`, the basket's table `.bag`, the checkout's numbered parts `.part` (`data-at` says now, done or later), the order in short `.sum`, and the basket at the side `.tray` (`src/components/basket/`, `src/components/checkout.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
 
@@ -39,7 +39,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 
 | Part | What a design may style | How it works |
 |---|---|---|
-| Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
+| Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and opens the basket at the side; without scripts it goes to the basket |
 | Card | `.pics` (two pictures), `.kind` (category), `.was` and `.off` (a sale in Medusa), `.act .icon` (hidden), `.stock`, `.act .many`, `.sku` | `designs/shared.ts` says for each design which of these a card has |
 | Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.perrow` | `designs/shared.ts`: beside or above the list, folded or open, how many in a row to choose from, and whether the words about the list come after it (`after`). On phones they come in from the side |
 | A few facts on a card | `.few` | `designs/shared.ts`, `facts`: the choices and the first specifications, under the card while a mouse or the keyboard is on it. The card needs `overflow: visible` |

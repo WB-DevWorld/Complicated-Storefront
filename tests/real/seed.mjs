@@ -26,7 +26,7 @@ async function packs(call, channel, profile, store) {
   const { variants } = await call(`/admin/products/${product.id}/variants?fields=id,title,inventory_items.inventory_item_id`)
   for (const v of variants) await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 120 })
   const piece = variants.find((v) => v.title === "6 mm, Single").inventory_items[0].inventory_item_id
-  for (const units of [50, 200]) await call(`/admin/products/${product.id}/variants`, "POST", variant("6 mm", `Box of ${units}`, units * 2, { metadata: { cetech_units_in_pack: units }, inventory_items: [{ inventory_item_id: piece, required_quantity: units }] }))
+  for (const units of [50, 200]) await call(`/admin/products/${product.id}/variants`, "POST", variant("6 mm", `Box of ${units}`, units * 2, { prices: [{ currency_code: "ghs", amount: units * 2 }, { currency_code: "ghs", amount: units * 1.9, min_quantity: 2 }], metadata: { cetech_units_in_pack: units }, inventory_items: [{ inventory_item_id: piece, required_quantity: units }] }))
 }
 export async function seed(call) {
   const [channel] = (await call(`/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`)).sales_channels

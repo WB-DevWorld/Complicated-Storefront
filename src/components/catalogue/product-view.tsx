@@ -59,10 +59,10 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           </li>)}</ul>
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
-        <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
+        <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title: x.title, price: price.now, picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />}
-          words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
+          words={{ bulk: t.bulk, ...x.stepWords }} />
         <Keep shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>

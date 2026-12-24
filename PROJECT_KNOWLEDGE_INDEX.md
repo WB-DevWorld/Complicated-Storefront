@@ -51,6 +51,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
+| [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order: what it promises, switching it on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [The dashboard](dashboard/README.md) | Staff roles, publishing, adding a shop, running it |
 | [AccessLobby's kit](src/auth/kit/README.md) | Where the copied sign-in code comes from |
