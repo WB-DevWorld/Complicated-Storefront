@@ -56,13 +56,21 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
   </>
 }
 
-/** The opening banner fills the width of the page. The name above it is then for screen readers and search engines (clay.css). */
-export function ClayLead({ w, banner }: LeadProps) {
+/**
+ * The first banner fills the width of the page. The name above it is then for screen readers and search engines (clay.css).
+ * With no banner, the name stands beside the newest product that has a picture.
+ */
+export function ClayLead({ w, banner, newest }: LeadProps) {
   const { shop, country, lang } = w, tagline = shop.brand.tagline[lang]
+  const [first, ...rest] = banner?.kind === "banners" ? banner.banners : banner ? [banner] : []
+  const star = first ? undefined : newest.find((p) => picturesOf(p, null, shop).length)
   return <>
-    <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
-    {banner?.kind === "banner" && <Banner w={w} banner={banner} first sizes="100vw" />}
-    {banner?.kind === "banners" && <Banners w={w} part={banner} first />}
+    <div className="welcome">
+      <div><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
+      {star && <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 30rem, 90vw" priority />}
+    </div>
+    {first && <Banner w={w} banner={first} first sizes="100vw" />}
+    {rest.length > 0 && <Banners w={w} part={{ kind: "banners", banners: rest }} />}
   </>
 }
 
