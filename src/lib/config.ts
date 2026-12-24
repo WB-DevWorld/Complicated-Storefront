@@ -50,6 +50,8 @@ export const storefrontSchema = z.object({
   countryLanguages: z.record(country, z.array(language).min(1)).default({}),
   /** Medusa payment providers this shop may use, with the names customers see. */
   payments: z.array(z.object({ provider: z.string(), label: z.record(language, z.string()), hosts: z.array(z.string()).default([]) })).default([]),
+  /** For a test shop with no way to pay: the basket and the checkout open all the same, and the last step says that nobody can pay. Only the server's file sets it. */
+  tryCheckout: z.boolean().default(false),
   /** How customers may pay for delivery. Medusa sets the prices and where each choice is offered; this can only leave choices out. */
   delivery: z.object({
     /** The agreed fee with the order, the rider directly, or both: then the customer chooses. Picking up is always offered. */

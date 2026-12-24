@@ -34,13 +34,6 @@
         "hosts": [
           "checkout.paystack.com"
         ]
-      },
-      {
-        "provider": "pp_momo_momo",
-        "label": {
-          "en": "Mobile Money (manual)",
-          "fr": "Mobile Money (manuel)"
-        }
       }
     ],
     "content": {
@@ -757,20 +750,13 @@
     "checkoutCountries": [
       "gh"
     ],
-    "payments": [
-      {
-        "provider": "pp_momo_momo",
-        "label": {
-          "en": "Mobile Money (manual)",
-          "fr": "Mobile Money (manuel)"
-        }
-      }
-    ],
+    "payments": [],
+    "tryCheckout": true,
     "content": {
       "notice": {
         "text": {
-          "en": "This is a test shop for trying a new design. Orders are not real, nothing is delivered. Please send no money.",
-          "fr": "Ceci est une boutique de test pour essayer un nouveau design. Les commandes ne sont pas réelles, rien n'est livré. N'envoyez pas d'argent."
+          "en": "This is a test shop for trying a new design. You can try the cart and the checkout, but not pay. Nothing is delivered.",
+          "fr": "Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."
         }
       },
       "menu": [

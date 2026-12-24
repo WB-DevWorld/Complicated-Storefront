@@ -35,11 +35,11 @@ export default async function Pay({ params, searchParams }: { params: Params; se
         {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
       </Summary>
       <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : m(c.original_shipping_total ?? c.shipping_total)}</span></p>]}>
-        <form className="form" method="post" action={`${path}/checkout/start`}>
+        {!shop.payments.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
           <input type="hidden" name="total" value={c.total} />
           {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}
           <button>{t.payNow} {m(c.total)}</button>
-        </form>
+        </form>}
         <PageLinks w={w} of={["returns", "privacy", "contact"]} />
       </Parts>
     </div>

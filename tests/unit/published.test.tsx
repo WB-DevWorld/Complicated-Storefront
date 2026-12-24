@@ -87,6 +87,12 @@ describe("records from the dashboard", () => {
     // A shop nobody changed gets no warning.
     const plain = parseStorefronts([north]); expect(merge(plain, plain, published(north)).refused).toEqual({})
   })
+  it("can't open a checkout without a way to pay", () => {
+    const ours = parseStorefronts([{ ...north, payments: [], tryCheckout: true }]), more = published({ ...north, tryCheckout: true })
+    process.env.SETTINGS_MAY_SELL = "north"
+    const closed = merge(file, file, more), kept = merge(ours, ours, published(north)); delete process.env.SETTINGS_MAY_SELL
+    expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
+  })
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
 

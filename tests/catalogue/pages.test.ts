@@ -71,6 +71,11 @@ it("opens a product on a size that can be bought, and shows one that can't as so
   expect(body).toContain("GH₵100.00"); expect(body).toContain("Left in stock: 3"); expect(body).toMatch(/name="variant" value="b20"/); expect(body).toMatch(/max="3"/)
   const four = (await get("/products/bucket?v=b4")).body
   expect(four).toContain("Out of stock"); expect(four).not.toContain('class="buy"')
+  for (const page of [body, four]) expect(page).not.toContain("The version in this link was not found")
+})
+it("says so when a link names a size that is gone, instead of quietly showing another", async () => {
+  const { body } = await get("/products/bucket?v=gone")
+  expect(body).toContain("The version in this link was not found"); expect(body).toMatch(/name="variant" value="b20"/)
 })
 it("offers several sizes in one form, without the ones that are gone", async () => {
   const { body } = await get("/products/bucket")
