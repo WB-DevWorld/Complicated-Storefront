@@ -104,7 +104,7 @@ export async function productFacts(params: Params, search: Search) {
     /** Why it can't be ordered to this country, in the shop's words. */
     refused: goes === "yes" ? undefined : `${goes === "ask" ? t.askFirst : t.notSent} ${countryName(country, lang)}.`,
     ask: shop.brand.whatsapp ? `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}` : undefined,
-    specs: specifications(p), files: attachments(p, "documents"), videos: attachments(p, "videos"),
+    specs: specifications(p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
     rating: ratingOf(shop, p.id), review: mayWrite(shop) ? `${here}/review` : undefined,
     /** Others of its kind, asked for only when a page wants them. Never a reason to lose the page. */
     related: near && (async (most = NEAR): Promise<Product[]> => {
