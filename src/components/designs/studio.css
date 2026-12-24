@@ -41,7 +41,7 @@
   @media (max-width: 899px) { input, select { font-size: 1rem; } }
   textarea { border-radius: var(--radius); }
   input[type="checkbox"] { border-radius: 4px; }
-  .form :is(input, select, textarea) { border-color: var(--edge); }
+  :is(.form, .join) :is(input, select, textarea) { border-color: var(--edge); }
   .radio { border-radius: var(--radius); }
   .count button { width: 26px; border-color: rgb(0 0 0 / 0.1); font-size: 1rem; }
   .count button:first-child { border-radius: var(--round) 0 0 var(--round); }
