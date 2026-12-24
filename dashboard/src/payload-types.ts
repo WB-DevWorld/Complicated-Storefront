@@ -70,6 +70,7 @@ export interface Config {
     shops: Shop;
     pages: Page;
     pictures: Picture;
+    reviews: Review;
     staff: Staff;
     'picture-files': PictureFile;
     'payload-kv': PayloadKv;
@@ -82,6 +83,7 @@ export interface Config {
     shops: ShopsSelect<false> | ShopsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     pictures: PicturesSelect<false> | PicturesSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1890,6 +1892,10 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show.
+     */
+    reviews?: boolean | null;
     ratesUrl?: string | null;
   };
   connection: {
@@ -2011,6 +2017,34 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Only people who bought the product can send one. Show every honest review, also one with few stars: hiding bad ones misleads customers, and in many countries it is against the law. Refuse one only for a reason in the list. The customer sees that reason.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  state: 'waiting' | 'shown' | 'refused';
+  reason?: ('off-topic' | 'insult' | 'private' | 'advert' | 'fake' | 'unlawful') | null;
+  /**
+   * Everybody can read it under the review. Leave out what you know about the customer or the order.
+   */
+  answer?: string | null;
+  title: string;
+  stars: number;
+  name: string;
+  lang: 'en' | 'fr';
+  words: string;
+  shop: number | Shop;
+  said: string;
+  decidedBy?: (number | null) | Staff;
+  product: string;
+  by: string;
+  proof: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "picture-files".
  */
@@ -2056,6 +2090,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pictures';
         value: number | Picture;
+      } | null)
+    | ({
+        relationTo: 'reviews';
+        value: number | Review;
       } | null)
     | ({
         relationTo: 'staff';
@@ -2296,6 +2334,7 @@ export interface ShopsSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        reviews?: T;
         ratesUrl?: T;
       };
   connection?:
@@ -2366,6 +2405,28 @@ export interface PicturesSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  state?: T;
+  reason?: T;
+  answer?: T;
+  title?: T;
+  stars?: T;
+  name?: T;
+  lang?: T;
+  words?: T;
+  shop?: T;
+  said?: T;
+  decidedBy?: T;
+  product?: T;
+  by?: T;
+  proof?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

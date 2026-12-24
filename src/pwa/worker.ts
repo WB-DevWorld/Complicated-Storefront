@@ -53,7 +53,7 @@ self.addEventListener("activate", (event) => event.waitUntil((async () => {
 function keptName(url) {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(S.base + "/")) return null;
   const rest = url.pathname.slice(S.base.length).replace(/\/+$/, "");
-  if (!/^\/[a-z]{2}\/[a-z]{2}(\/(products|categories|collections)(\/[^/]+)*|\/pages\/[^/]+)?$/.test(rest)) return null;
+  if (!/^\/[a-z]{2}\/[a-z]{2}(\/(products|categories|collections)(\/[^/]+)*|\/pages\/[^/]+)?$/.test(rest) || /\/products\/[^/]+\/review$/.test(rest)) return null;
   const other = [...url.searchParams.keys()].filter((k) => k !== "page" && k !== "v");
   if (other.length) return null;
   const page = url.searchParams.get("page");

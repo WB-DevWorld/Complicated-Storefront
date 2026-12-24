@@ -6,6 +6,7 @@ import { buildConfig } from "payload"
 import { migrations } from "./migrations"
 import { Pages } from "./pages"
 import { PictureFiles, Pictures } from "./pictures"
+import { Reviews } from "./reviews"
 import { importFile } from "./seed"
 import { Shops } from "./shops"
 import { Staff } from "./staff"
@@ -14,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 export default buildConfig({
   secret: process.env.DASHBOARD_SECRET ?? "",
   serverURL: process.env.DASHBOARD_ORIGIN ?? "",
-  collections: [Shops, Pages, Pictures, Staff, PictureFiles],
+  collections: [Shops, Pages, Pictures, Reviews, Staff, PictureFiles],
   upload: { limits: { fileSize: 15_000_000 }, abortOnLimit: true, responseOnLimit: "This picture is larger than 15 MB. Make it smaller first." },
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },
   editor: lexicalEditor(),

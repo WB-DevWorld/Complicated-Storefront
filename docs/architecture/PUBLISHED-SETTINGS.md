@@ -26,6 +26,17 @@ A record holds the **names** of secrets, never the secrets. A new brand therefor
 
 A draft becomes one more shop at `PREVIEW_ORIGIN/<shop id>`. It has no checkout, payments or sign-in, and search engines can't list it. It opens only with a link signed with `SETTINGS_KEY`, which holds for some hours and for that one shop.
 
+## Reviews by customers
+
+**Off for every shop** until the platform owner ticks "Customers may review what they bought" (`reviews` in the record).
+
+1. A product's page links to `products/<name>/review`. The shop's server asks Medusa whether this visitor bought the product: the signed-in customer's orders, or the order this browser made without an account, for 30 days. The order counts once Medusa says it was delivered, or five days after it was paid, because Medusa isn't told about every delivery yet. Nothing typed in the form decides it.
+2. The shop sends the stars, the words, the name the customer chose and two fingerprints to `SETTINGS_URL/reviews`. The fingerprints are made with `SESSION_SECRET`. They stop a second review and tell nobody who it was. No email, phone, address, person or order number is sent. After `SESSION_SECRET` is changed, people can't change their old reviews any more and could write a second one.
+3. Every review waits until a publisher or the owner shows or refuses it. A refusal needs a reason from the list, and the customer sees it. A changed review waits again. A customer can delete their own.
+4. The shop asks for the approved reviews every 15 seconds and keeps them in memory, with a copy beside `SETTINGS_COPY`. Stars, averages and search data count only these. Without any, no stars show.
+
+So **`SETTINGS_KEY` also writes now**: whoever has it can send reviews, which still wait for staff. If the dashboard is down, the shop keeps the reviews it has, and the form says that nothing was saved. At most 500 reviews wait in one shop.
+
 ## Pictures
 
 An uploaded picture stands in a record as `own:///<fingerprint>/<width>x<height>/<name>.webp`. The shop asks `SETTINGS_URL/pictures/<fingerprint>` for it with the same key, checks it against its fingerprint, and keeps it in `shop-pictures`, beside `SETTINGS_COPY`. It fetches new ones before it uses new settings. A page shows the shop's own signed address, never the dashboard's. Without `SETTINGS_COPY` the copies are in the temporary folder and are fetched again after a restart.

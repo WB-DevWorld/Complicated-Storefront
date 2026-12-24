@@ -40,6 +40,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
+| Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 

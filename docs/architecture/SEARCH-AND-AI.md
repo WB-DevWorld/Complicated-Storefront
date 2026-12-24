@@ -19,7 +19,7 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | Staff can write a list's title, description and introduction, and take a list or a page of their own out of search (`seo.lists`, `content.pages[].hidden`). What they leave out is written from the products | `src/settings/seo.ts`, `src/settings/content.ts` |
 | A barcode is passed on only when it is a real maker's number with a right last digit | `gtinOf` in `src/seo/structured.tsx` |
 | The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
-| Structured data says only what the page shows. No invented ratings, return rules or delivery times | `src/seo/structured.tsx` |
+| Structured data says only what the page shows. No invented return rules or delivery times. The rating is the average of the approved reviews on that page | `src/seo/structured.tsx` |
 
 A new filter's parameter also goes in `ENDLESS` in `src/seo/files.ts`.
 

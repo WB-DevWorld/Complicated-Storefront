@@ -60,6 +60,8 @@ export const storefrontSchema = z.object({
     track: z.url({ protocol: /^https$/ }).optional(),
   }).optional(),
   content: contentSettings,
+  /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
+  reviews: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

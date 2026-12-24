@@ -142,3 +142,37 @@ it("shows a draft and its new design on the preview address, and to customers on
   for (let i = 0; i < 100 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
   expect(after).toContain('data-design="market"'); expect(after).toContain("Only a draft"); expect(after).toContain("Planting season is here")
 }, 90_000)
+
+it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Countries and payment" }).click()
+  await page.getByLabel("Customers may review what they bought").check()
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  const sent = (words: string) => fetch(`${ORIGIN}/reviews`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ do: "save", shop: "south", product: "prod_1", by: "b".repeat(43), proof: "p".repeat(43), title: "Paint", stars: 4, words, name: "Ama", lang: "en" }) })
+  expect((await sent("Covers well in one coat.")).status).toBe(200)
+
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "1 review waits for a look" }).click()
+  await look("13-reviews")
+  await page.locator("tbody a").first().click()
+  await page.locator("#field-words").waitFor()
+  expect(await page.locator("#field-words").isDisabled()).toBe(true)
+  const show = async () => {
+    await page.locator("#field-state .rs__control").click()
+    await page.getByRole("option", { name: "Show it" }).click()
+    await page.getByRole("button", { name: "Save", exact: true }).click()
+  }
+  // The customer changes it while it is open here: nobody approves words they never read.
+  await sent("Covers well in two coats.")
+  await show(); await page.getByText("The customer changed this review").first().waitFor()
+  await page.reload(); await page.fill("#field-answer", "Thank you, Ama.")
+  await look("14-review")
+  await show(); await page.getByText(/successfully/i).first().waitFor()
+  let body = ""
+  for (let i = 0; i < 100 && !body.includes("Covers well in two coats."); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en/products/paint")).body }
+  expect(body).toContain("Covers well in two coats."); expect(body).toContain("Thank you, Ama."); expect(body).toContain('"aggregateRating"')
+  await page.setViewportSize({ width: 390, height: 844 }); await look("15-review-phone"); await page.setViewportSize({ width: 1280, height: 900 })
+  expect(errors).toEqual([])
+}, 60_000)

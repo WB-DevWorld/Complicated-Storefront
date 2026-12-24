@@ -49,6 +49,8 @@ jobs:
         run: pnpm test:seo
       - name: Lists, filters and the product page in the built app
         run: pnpm test:catalogue
+      - name: A review, from a real order to the stars on the product page
+        run: pnpm test:reviews
       - name: Speed, pictures and the offline app in a real browser
         run: pnpm test:speed
       - name: The pages against WCAG 2.2 AA, and an order by keyboard alone, in a real browser

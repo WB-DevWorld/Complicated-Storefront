@@ -1,5 +1,7 @@
 // Whole orders through CETECH Medusa's real code. Only Paystack is pretend. Start Medusa with tests/real/medusa.sh first.
 import { afterAll, beforeAll, expect, it } from "vitest"
+import { judge } from "@/auth/bought"
+import type { Bought } from "@/lib/medusa"
 import { site, startShop, visitor } from "../web/start"
 import { paystack } from "./paystack.mjs"
 import { admin, seed } from "./seed.mjs"
@@ -86,6 +88,11 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   const orders = await ordersOf(email)
   expect(orders).toHaveLength(1)
   expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" } })
+  // What a review needs to know, asked the way the shop asks it (src/auth/bought.ts).
+  const mine = await fetch(`${url}/store/orders/${orders[0]!.id}?fields=id,created_at,payment_status,fulfillment_status,*items`, { headers: { "x-publishable-api-key": process.env.MEDUSA_KEY! } })
+  const { order } = await mine.json() as { order: Bought }
+  expect(judge([order], order.items[0]!.product_id)).toMatchObject({ state: "early" }); expect(judge([order], "prod_other")).toBeNull()
+  expect(judge([order], order.items[0]!.product_id, Date.now() + 6 * 86_400_000)).toEqual({ state: "may", order: order.id })
 })
 
 it("refuses a payment of another amount", async () => {

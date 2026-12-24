@@ -18,6 +18,7 @@
     "test:speed": "vitest run --dir tests/speed",
     "test:iphone": "vitest run --dir tests/iphone",
     "test:access": "vitest run --dir tests/access",
+    "test:reviews": "vitest run --dir tests/reviews",
     "test:seo": "vitest run --dir tests/seo",
     "test:catalogue": "vitest run --dir tests/catalogue",
     "seo": "node scripts/seo-audit.ts",

@@ -14,7 +14,10 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Publish a shop for the first time | No | No | Yes |
 | Upload a picture | Own shops | Own shops | All |
 | Change the words of a picture, or delete one no page shows | No | Own shops | All |
-| Addresses, countries, payments, sign-in, connections | No | No | Yes |
+| Read reviews by customers | Own shops | Own shops | All |
+| Show, refuse or answer a review | No | Own shops | All |
+| Addresses, countries, payments, sign-in, connections, taking reviews at all | No | No | Yes |
+| Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 
 - Signing in with AccessLobby gives no access by itself. The page shows the person's number, and the owner adds it under Staff. There are no passwords.
@@ -30,6 +33,10 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - Pictures are in the database. The shop fetches each one once, keeps its own copy and serves it in small sizes, so customers never reach the dashboard.
 - The front page is a list of parts under Words and links: banner, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
 - Product pictures are the PIM's, not here.
+
+## Reviews
+
+Customers send them from the shop, and only for what they bought. The first screen says how many wait. Show every honest one, good or bad, and refuse one only for a reason in the list. Nobody here can write a review or change a customer's stars or words. How it works: [published settings](../docs/architecture/PUBLISHED-SETTINGS.md#reviews-by-customers).
 
 ## Why Payload
 

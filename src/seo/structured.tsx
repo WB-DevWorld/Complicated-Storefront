@@ -2,6 +2,7 @@ import { publicBase } from "@/lib/config"
 import { countryName } from "@/lib/countries"
 import { brandOf, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
+import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
 import { outside } from "@/media/address"
 import { seoText } from "@/text/seo"
@@ -59,10 +60,10 @@ const choices = (p: Product, v: Variant) => (v.options ?? []).flatMap((o) => {
 
 /**
  * The product as search engines and AI search read it. It says only what the page shows: no
- * reviews, ratings, return rules or delivery times are made up. A variant without a price is left
+ * return rules or delivery times are made up, and `rating` is only what customers of this product said. A variant without a price is left
  * out. `canPay` false leaves the stock out too, because nobody can buy it here yet.
  */
-export function ProductData({ where: w, product: p, canPay = true, kinds = [] }: { where: Where; product: Product; canPay?: boolean; kinds?: string[] }) {
+export function ProductData({ where: w, product: p, canPay = true, rating = null, kinds = [] }: { where: Where; product: Product; canPay?: boolean; rating?: Rating | null; kinds?: string[] }) {
   const priced = p.variants.filter((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
@@ -74,6 +75,11 @@ export function ProductData({ where: w, product: p, canPay = true, kinds = [] }:
     ...(kinds.length ? { category: kinds.join(" > ") } : {}),
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(facts.length ? { additionalProperty: facts.map((f) => ({ "@type": "PropertyValue", name: f.name, value: f.value, unitText: f.unit })) } : {}),
+    // On the whole product, never on one kind of it: people review the product.
+    ...(rating ? {
+      aggregateRating: { "@type": "AggregateRating", ratingValue: rating.average, bestRating: 5, reviewCount: rating.count },
+      review: rating.list.slice(0, 10).map((r) => ({ "@type": "Review", author: { "@type": "Person", name: r.name }, datePublished: r.at.slice(0, 10), reviewBody: r.words, inLanguage: r.lang, reviewRating: { "@type": "Rating", ratingValue: r.stars, bestRating: 5 } })),
+    } : {}),
   }
   const offer = (v: Variant, at: string) => {
     const { sold, name: seller } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
