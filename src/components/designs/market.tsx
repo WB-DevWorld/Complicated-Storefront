@@ -91,7 +91,7 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
 /** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of comparing. */
 export function MarketDock({ w }: { w: Where }) {
   return <nav className="dock" aria-label={w.t.mainMenu}>
-    <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.categories}</button>
+    <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.menu}</button>
     <button type="button" className="plain narrowing" popoverTarget="filters"><Icon name="filter" />{w.t.filters}</button>
     <Mine w={w} />
     <Account w={w} />
