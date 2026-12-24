@@ -30,7 +30,7 @@ beforeAll(async () => {
     options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }] }], variants: [size("b4", "4L", 0), size("b20", "20L", 3)],
   }]
   // Enough of one brand for a price list.
-  shop.back.state.more.push(...Array.from({ length: 8 }, (_, n) => ({ ...shop.back.state.more[0], id: `row${n}`, title: `Row ${n}`, handle: `row-${n}`, categories: [], collection_id: null, metadata: { cetech_brand: "Row" }, variants: [size(`row${n}`, "4L", n), size(`big${n}`, "20L", 3)] })))
+  shop.back.state.more.push(...Array.from({ length: 8 }, (_, n) => ({ ...shop.back.state.more[0], id: `row${n}`, title: `Row ${n}`, handle: `row-${n}`, categories: [], collection_id: null, options: [], metadata: { cetech_brand: "Row" }, variants: [size(`row${n}`, "4L", n)] })))
   // A design other than the first shows more on its home page, so there is more to look at.
   if (process.env.DESIGN) {
     const [one] = shop.back.state.more
@@ -140,6 +140,16 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
     }
     expect(found).toEqual([])
+  })
+
+  it("leaves the bloom design's search open when the scripts arrive after it was opened", async () => {
+    let go = () => {}; const wait = new Promise<void>((r) => { go = r })
+    await page.route("**/*.js*", async (route) => { await wait; await route.continue() })
+    await page.goto(bloom, { waitUntil: "commit" }); await page.locator('[popovertarget="find"]:visible').first().click()
+    const open = () => page.evaluate(() => document.getElementById("find")!.matches(":popover-open"))
+    expect(await open()).toBe(true)
+    go(); await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((k) => k.startsWith("__react"))); await page.waitForLoadState("networkidle")
+    expect(await open()).toBe(true)
   })
 
   it("lets everybody buy from a list, and look at a product without leaving it", async () => {
