@@ -163,7 +163,7 @@ it("shows a person their own orders, and nobody else's", async () => {
   buyers.state.foreign = { ...placed, id: "order_foreign", display_id: 9977, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "north" } }
   const list = (await ama.go("/shop/gh/en/account/orders")).body
   expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toContain("9977")
-  expect((await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body).toContain("Being prepared")
+  expect((await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body).toContain("Not sent yet")
   expect((await ama.go("/shop/gh/en/account/orders/order_foreign")).status).toBe(404)
   buyers.state.foreign = null
   lobby.state.person = lobby.person("Kofi Test")
