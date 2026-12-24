@@ -11,6 +11,7 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | A product or category is offered in a second language only when its words exist in it. Otherwise that page names the main language's page as its own | `src/seo/words.ts` |
 | Only `?page=` makes a new page for search. Filters, sorting and search results are `noindex`, their links say `nofollow`, and robots.txt closes them | `src/seo/files.ts` |
 | A missing product, or a list page past the end, answers 404. No `loading.tsx` above that lookup | the pages |
+| A category or collection with no product still opens, but is `noindex` and not in the sitemap | `src/seo/pages.ts` |
 | Structured data says only what the page shows. No invented ratings, return rules or delivery times | `src/seo/structured.tsx` |
 
 A new filter's parameter also goes in `ENDLESS` in `src/seo/files.ts`.

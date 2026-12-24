@@ -1,6 +1,7 @@
-import { addLine, cart, makeCart, market } from "@/lib/medusa"
+import { addLine, makeCart, market } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
-import { keep, read } from "@/lib/session"
+import { keep } from "@/lib/session"
+import { ownCart, setAside } from "@/lib/settle"
 
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
@@ -12,11 +13,15 @@ export async function POST(request: Request, { params }: { params: Params }) {
   try {
     const m = await market(w.shop, w.country)
     if (!m?.canPay) return goTo(back)
-    const had = await read(w.shop, "cart", w.country)
-    const old = had ? await cart(w.shop, had) : null
-    const current = old && !old.completed_at && old.region_id === m.region.id ? old : await makeCart(w.shop, m.region.id, w.country)
-    if (current.id !== had) await keep(w.shop, "cart", current.id, w.country)
-    await addLine(w.shop, current.id, variant, quantity)
+    const old = await ownCart(w)
+    const usable = old?.region_id === m.region.id ? old : null
+    const moved = usable && (await setAside(w, usable))
+    let id = moved === "order" ? null : (moved ?? usable?.id)
+    if (!id) {
+      id = (await makeCart(w.shop, m.region.id, w.country)).id
+      await keep(w.shop, "cart", id, w.country)
+    }
+    await addLine(w.shop, id, variant, quantity)
   } catch (error) {
     return goTo(`${back}&error=${errorCode(error)}`)
   }

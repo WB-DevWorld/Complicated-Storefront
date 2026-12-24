@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Starts CETECH Medusa's real code on a throwaway database. Give it the folder the code is in.
+# Every value below is a made-up test value, the same ones that repository's own checks use.
+set -euo pipefail
+cd "$1"
+corepack enable
+pnpm install --frozen-lockfile
+pnpm migrate
+pnpm seed
+pnpm exec medusa user -e ci@example.test -p ci-only-password-0001 || true
+# The CETECH shop sells one company's goods, as on staging.
+COMPANY_CODE=cb CHANNEL="CETECH Next.js shop" ACTION=only pnpm exec medusa exec ./src/scripts/channel-company.ts
+NODE_OPTIONS="--require $PWD/scripts/fake-paystack.cjs" nohup pnpm dev > "${MEDUSA_LOG:-/tmp/medusa.log}" 2>&1 &
+for _ in $(seq 1 90); do curl -sf http://localhost:9000/health > /dev/null && exit 0; sleep 1; done
+tail -50 "${MEDUSA_LOG:-/tmp/medusa.log}"; exit 1

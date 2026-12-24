@@ -1,0 +1,30 @@
+// A pretend Paystack. CETECH Medusa's own scripts/fake-paystack.cjs sends its calls here, so nothing leaves this machine.
+import { createHmac } from "node:crypto"
+import http from "node:http"
+
+export function paystack(port, medusaUrl, secretKey) {
+  const all = new Map()
+  const view = (t) => ({ ...t, id: 7, amount: Number(t.amount), metadata: JSON.parse(t.metadata), channel: "card", domain: "test" })
+  const server = http.createServer(async (req, res) => {
+    let raw = ""; for await (const x of req) raw += x
+    const send = (o) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
+    if (req.url === "/transaction/initialize") {
+      const reference = `ref${Date.now()}${all.size}`
+      all.set(reference, { ...JSON.parse(raw), reference, status: "abandoned" })
+      return send({ status: true, data: { reference, access_code: "a", authorization_url: `http://pay.localhost:${port}/page/${reference}` } })
+    }
+    const found = all.get(req.url.match(/^\/transaction\/verify\/(\w+)/)?.[1])
+    send(found ? { status: true, data: view(found) } : { status: false, message: "Not found" })
+  }).listen(port)
+  return {
+    server,
+    /** The customer pays. `amount` is for a payment that is not what was asked for. */
+    pay(reference, amount) { const t = all.get(reference); t.status = "success"; t.paid_at = new Date().toISOString(); if (amount) t.amount = amount },
+    /** Paystack tells Medusa by itself, signed, as it does when the customer never comes back. */
+    async tell(reference) {
+      const body = JSON.stringify({ event: "charge.success", data: view(all.get(reference)) })
+      const r = await fetch(`${medusaUrl}/hooks/payment/matlao-paystack_paystack`, { method: "POST", body, headers: { "content-type": "application/json", "x-paystack-signature": createHmac("sha512", secretKey).update(body).digest("hex") } })
+      return r.status
+    },
+  }
+}

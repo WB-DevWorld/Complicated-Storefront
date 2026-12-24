@@ -21,6 +21,7 @@ beforeAll(async () => {
   const photo = await sharp({ create: { width: 2000, height: 2000, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 30 } } }).blur(3).jpeg({ quality: 90 }).toBuffer()
   photos = http.createServer((req, res) => { if (req.url?.includes("gone")) { res.writeHead(404); return res.end() } res.writeHead(200, { "content-type": "image/jpeg" }); res.end(photo) }).listen(4950)
   back = medusa(4901, "http://pay.localhost:9922")
+  back.state.categories = [{ id: "pcat_1", name: "Paints", handle: "paints", description: "Paint for walls, wood and metal.", parent_category_id: null, rank: 0 }]
   // The same pretend Medusa, with a full page of products that have photographs.
   patched = http.createServer(async (req, res) => {
     const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer)
@@ -29,7 +30,7 @@ beforeAll(async () => {
     if (answer.ok && req.url?.startsWith("/store/products?")) {
       const body = JSON.parse(text), one = body.products[0]
       if (one) {
-        const with_ = (n: number) => ({ ...one, id: `prod_${n}`, handle: n ? `paint-${n}` : "paint", title: n ? `Paint ${n}` : one.title, thumbnail: `http://127.0.0.1:4950/photo-${n}.jpg`, images: [{ url: `http://127.0.0.1:4950/photo-${n}.jpg` }] })
+        const with_ = (n: number) => ({ ...one, categories: [{ id: "pcat_1", name: "Paints", handle: "paints" }], id: `prod_${n}`, handle: n ? `paint-${n}` : "paint", title: n ? `Paint ${n}` : one.title, thumbnail: `http://127.0.0.1:4950/photo-${n}.jpg`, images: [{ url: `http://127.0.0.1:4950/photo-${n}.jpg` }] })
         body.products = req.url.includes("handle=") ? [with_(0)] : Array.from({ length: 24 }, (_, n) => with_(n)); body.count = body.products.length
       }
       text = JSON.stringify(body)
@@ -61,15 +62,18 @@ async function measure(url: string) {
     new PerformanceObserver((l) => { for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) seen.cls += e.value }).observe({ type: "layout-shift", buffered: true })
     new PerformanceObserver((l) => { for (const e of l.getEntries()) seen.blocking += Math.max(0, e.duration - 50) }).observe({ type: "longtask", buffered: true })
   })
-  await page.goto(url, { waitUntil: "load" })
+  expect((await page.goto(url, { waitUntil: "load" }))?.status(), url).toBe(200)
   await page.waitForTimeout(2500)
+  // One main picture may jump the queue. With more, none of them is first.
+  expect(await page.locator('img[fetchpriority="high"]').count(), "first pictures").toBeLessThanOrEqual(1)
+  expect(await page.locator("img[srcset]").count(), "pictures in several sizes").toBeGreaterThan(0)
   const seen = await page.evaluate(() => (window as unknown as { seen: { lcp: number; cls: number; blocking: number; element: string } }).seen)
   await context.close()
   return { lcp: Math.round(seen.lcp), cls: seen.cls, blocking: Math.round(seen.blocking), element: seen.element, scriptKB: Math.round((sizes.Script ?? 0) / 1024), pictureKB: Math.round((sizes.Image ?? 0) / 1024) }
 }
 
 describe("speed on a mid-range phone", () => {
-  it.each([["the home page", home], ["a product page", product]])("%s passes every mark", async (name, url) => {
+  it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`]])("%s passes every mark", async (name, url) => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
     const runs = [await measure(url), await measure(url), await measure(url)]
     const middle = runs.sort((a, b) => a.lcp - b.lcp)[1]!
@@ -101,7 +105,7 @@ describe("the installed app without a connection", () => {
   it("keeps no page with a basket, and nobody's details in a page it keeps", async () => {
     await page.goto(product); await kept("/shop/gh/en/products/paint")
     await page.click("text=Add to basket"); await page.waitForURL("**/basket")
-    await page.goto(`${home}/checkout`); await page.goto(`${home}?q=paint`); await page.waitForTimeout(2500)
+    await page.goto(`${home}/checkout`); await page.goto(`${home}/search?q=paint`); await page.waitForTimeout(2500)
     expect((await keptPages()).sort()).toEqual(["/shop/gh/en", "/shop/gh/en/products/paint"])
   })
 

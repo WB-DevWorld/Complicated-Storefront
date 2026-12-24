@@ -13,6 +13,8 @@ const same = (a: string, b: string) => {
 export function policy(shop: Storefront, nonce: string, worker = false) {
   const assets = process.env.BUILT_ASSET_ORIGIN ?? ""
   const pages = [...new Set(shop.payments.flatMap((p) => p.hosts))].map((h) => `${shop.publicOrigin.startsWith("https:") ? "https" : "http"}://${h}`)
+  // Signing out everywhere is a form that ends at AccessLobby.
+  if (shop.signIn) pages.push(new URL(shop.signIn.issuer).origin)
   // The offline worker's own policy: it fetches the shop's files, and follows a picture to its own site.
   const connect = worker ? `${assets} https:` : ""
   const dev = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""

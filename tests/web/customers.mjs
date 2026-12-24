@@ -1,0 +1,55 @@
+// Medusa's customer side, in front of the pretend Medusa: tokens, customers, their orders and addresses.
+// It checks the shop's signed note as the provider in docs/plan/MEDUSA-CUSTOMER-SIGN-IN.md does.
+import http from "node:http"
+import { compactVerify } from "jose"
+
+export function customers(port, to, publicKey) {
+  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: null }
+  const jwt = (o) => `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600, ...o })).toString("base64url")}.s`
+  const server = http.createServer(async (req, res) => {
+    let raw = ""; for await (const x of req) raw += x
+    const url = new URL(req.url, "http://x"), path = url.pathname, body = raw ? JSON.parse(raw) : {}
+    const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
+    const pass = async () => { const r = await fetch(`http://127.0.0.1:${to}${req.url}`, { method: req.method, headers: { "content-type": "application/json" }, body: raw || undefined }); return { status: r.status, body: await r.json() } }
+    if (path === "/auth/customer/shop") {
+      try {
+        const { payload, protectedHeader } = await compactVerify(body.note, publicKey), c = JSON.parse(new TextDecoder().decode(payload))
+        if (c.iss !== protectedHeader.kid || c.aud !== "medusa-customer" || c.exp - c.iat > 60) throw new Error()
+        return send({ token: jwt({ person: c.sub, actor_id: state.customers.get(c.sub)?.id ?? "" }) })
+      } catch { return send({ type: "unauthorized" }, 401) }
+    }
+    const who = req.headers.authorization ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null
+    if (path === "/store/customers" && req.method === "POST") {
+      if ([...state.customers.values()].some((c) => c.email === body.email)) return send({ type: "duplicate_error", message: "taken" }, 422)
+      state.customers.set(who.person, { id: `cus_${state.customers.size + 1}`, ...body }); return send({ customer: {} })
+    }
+    const attach = path.match(/^\/store\/carts\/(\w+)\/customer$/)
+    if (attach) {
+      state.carts.set(attach[1], who.actor_id)
+      // As the real one does: the account's email replaces the basket's.
+      const { email } = [...state.customers.values()].find((c) => c.id === who.actor_id)
+      await fetch(`http://127.0.0.1:${to}/store/carts/${attach[1]}`, { method: "POST", body: JSON.stringify({ email }) })
+      return send({ cart: {} })
+    }
+    if (path === "/store/orders") {
+      if (!who?.actor_id) return send({ type: "unauthorized" }, 401)
+      const all = []
+      for (const [cart, customer] of state.carts) if (customer === who.actor_id) {
+        const r = await fetch(`http://127.0.0.1:${to}/store/orders/order_${cart}`)
+        if (r.ok) all.push({ ...(await r.json()).order, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "east" }, payment_status: "captured", fulfillment_status: "not_fulfilled" })
+      }
+      if (state.foreign) all.push(state.foreign)
+      const found = all.filter((o) => !url.searchParams.get("id") || o.id === url.searchParams.get("id"))
+      return send({ orders: found, count: found.length })
+    }
+    const own = state.addresses.get(who?.actor_id) ?? []
+    if (path === "/store/customers/me/addresses") {
+      if (req.method === "POST") state.addresses.set(who.actor_id, [...own, { id: `addr_${Date.now()}`, ...body }])
+      return send({ addresses: own })
+    }
+    const drop = path.match(/^\/store\/customers\/me\/addresses\/(\w+)$/)
+    if (drop) { if (!own.some((a) => a.id === drop[1])) return send({ type: "not_found" }, 404); state.addresses.set(who.actor_id, own.filter((a) => a.id !== drop[1])); return send({}) }
+    const answer = await pass(); send(answer.body, answer.status)
+  }).listen(port)
+  return { state, server }
+}
