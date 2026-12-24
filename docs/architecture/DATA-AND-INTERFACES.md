@@ -32,6 +32,7 @@ The shop has no database.
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop | same |
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
+| `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets; only the server's file sets it | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
@@ -162,7 +163,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 
 | Call | Answer |
 |---|---|
-| `GET SETTINGS_URL/published` with the key | Published records and drafts. Unchanged: 304 |
+| `GET SETTINGS_URL/published` with the key | Published records, drafts and the dashboard's own address. Unchanged: 304 |
+| `GET PREVIEW_ORIGIN/<shop id>/lists` with a preview pass, from the dashboard to the shop | Names of the shop's categories, collections and brands |
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
