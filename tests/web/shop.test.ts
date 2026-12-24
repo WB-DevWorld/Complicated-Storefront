@@ -258,3 +258,13 @@ it("stops one visitor who sends too many forms, and nobody else", async () => {
   expect(last).toBe(429)
   expect((await send("192.0.2.2")).status).toBe(303)
 })
+
+it("gives each shop its own design, and never another's stylesheet", async () => {
+  const sheets = (body: string) => new Set([...body.matchAll(/href="([^"]+\.css)"/g)].map((m) => m[1]))
+  const market = (await visitor()("/shop/gh/en")).body, studio = (await visitor()("/tg/fr", undefined, { port: 3100, host: "south.localhost:3100" })).body
+  expect(market).toContain('data-design="market"')
+  expect(studio).toContain('data-design="studio"')
+  // The one more file is the design's.
+  expect([...sheets(studio)].filter((x) => !sheets(market).has(x))).toHaveLength(1)
+  expect([...sheets(market)].filter((x) => !sheets(studio).has(x))).toHaveLength(0)
+})

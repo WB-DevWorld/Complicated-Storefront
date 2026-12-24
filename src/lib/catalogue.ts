@@ -113,6 +113,15 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   return products.map(inOrder)
 }
 
+/** The newest product of each group that can be bought now, no product twice, with one question to Medusa. For their pictures, so never a reason to lose a page. */
+export async function firstOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[]): Promise<Map<string, Product>> {
+  try {
+    const list = sorted((await index(s, region)).filter((e) => e.inStock), "newest"), taken = new Map<string, string>()
+    for (const g of groups) { const e = list.find((x) => !taken.has(x.id) && x.categories.some((c) => g.categoryIds.includes(c))); if (e) taken.set(e.id, g.id) }
+    return new Map((await productsById(s, region, [...taken.keys()])).map((p) => [taken.get(p.id)!, p]))
+  } catch { return new Map() }
+}
+
 /** The categories, with everything above them, and the collections that have a product now. */
 export async function inUse(s: Storefront, region: Region) {
   const [list, all] = await Promise.all([index(s, region), categories(s)])
