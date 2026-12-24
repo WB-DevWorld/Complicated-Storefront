@@ -153,6 +153,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
 7. **Do.** Have a release compare ages before it moves anything.
 
+### Many merges in a row kept a finished change off staging
+
+1. **Context.** To save checks, `main` runs one set at a time and keeps only the newest commit waiting ([PR 87](https://github.com/WB-DevWorld/Complicated-Storefront/pull/87)).
+2. **Challenge.** On 24 December checkout and sign-in were merged, and both waited for staging while eleven merges in an hour replaced one another in the queue.
+3. **Root cause.** Every merge started the full checks, also the ones that changed only documents.
+4. **Action.** Merges were held until one commit was on staging. Changes to documents now get only the quick checks, on `main` too, so they no longer replace code that waits.
+5. **Outcome.** The rule is in `checks.yml` and `documents.yml`. It has not been through a busy day yet.
+6. **What we learned.** Saving checks for each merge can delay the release of all of them.
+7. **Do.** When something must reach staging, hold other code merges until `/healthz` shows it.
+
 ### A plan feature we didn't have
 
 1. **Context.** The website's host name must send one path to another server.
