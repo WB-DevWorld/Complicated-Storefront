@@ -10,13 +10,13 @@ import { medusa } from "./medusa.mjs"
 export const APP = 3100, FRONT = 4000, BACK = 4900
 export const site = "http://company.localhost:4000"
 
-/** The shops to test with. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
+/** The shops to test with. DESIGN=volt gives the first one that design, and a home page that opens with two banners and says two things about the shop. */
 export function shopsFile() {
   const usual = `${process.cwd()}/config/test.json`, design = process.env.DESIGN
   if (!design) return usual
   const shops = JSON.parse(readFileSync(usual, "utf8")), banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
-  shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
+  shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "promises", promises: [{ icon: "delivery", title: { en: "Test delivery" }, text: { en: "How this shop sends goods" }, to: "/products" }, { icon: "payment", title: { en: "Test payment" }, text: { en: "How customers pay here" } }, { icon: "brands", title: { en: "Test brands" } }] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
   writeFileSync(file, JSON.stringify(shops))
   return file

@@ -28,7 +28,7 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 
 - Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. SVG files are refused, because they can carry scripts.
 - Pictures are in the database. The shop fetches each one once, keeps its own copy and serves it in small sizes, so customers never reach the dashboard.
-- The front page is a list of parts under Words and links: banner, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
+- The front page is a list of parts under Words and links: banner, short promises, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
 - Product pictures are the PIM's, not here.
 
 ## Why Payload

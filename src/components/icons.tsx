@@ -11,6 +11,13 @@ const paths = {
   zoom: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l4.5 4.5M11 8v6M8 11h6",
   person: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21c0-4 3.500-6 8-6s8 2 8 6",
   place: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11ZM12 7.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z",
+  delivery: "M2 6h12v11H2zM14 10h4l4 4v3h-8M7 15.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM17.500 15.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+  payment: "M3 5h18v14H3zM3 10h18M7 15h4",
+  returns: "M9 5L4 10l5 5M4 10h10a6 5 0 0 1 0 10h-3",
+  quality: "M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6l8-3ZM8.500 12l2.500 2.500 4.500-5",
+  help: "M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3Z",
+  bulk: "M8 4h8v7H8zM3 13h8v7H3zM13 13h8v7h-8z",
+  brands: "M4 4h8l9 9-8 8-9-9V4ZM8 7.500v.5",
 } as const
 /** Always beside words or inside something with a label, so readers skip it. */
 export function Icon({ name }: { name: keyof typeof paths }) {

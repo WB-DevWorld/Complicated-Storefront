@@ -61,6 +61,7 @@ const bannerRecord = (b: Doc, book: Book) => ({ title: b.title, text: b.text, pi
 function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
   if (kind === "banner") return { kind, ...bannerRecord(b, book) }
   if (kind === "banners") return { kind, banners: list(b.banners, (x) => bannerRecord(x, book)) }
+  if (kind === "promises") return { kind, promises: list(b.promises, (p) => ({ icon: p.icon, title: p.title, text: p.text, to: p.to })) }
   if (kind === "words") return { kind, title: b.title, body: eachLanguage(b.body, (x) => blocks(x, book)) }
   return { kind, handle: b.handle, title: b.title }
 }

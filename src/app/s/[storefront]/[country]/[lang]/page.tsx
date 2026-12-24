@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation"
 import { Icon, Pending } from "@/components"
 import { Products } from "@/components/catalogue/product-card"
 import { menuCategories, tree } from "@/components/catalogue/tree"
-import { Banner, Banners, HomeWords, said } from "@/components/content"
+import { Banner, Banners, HomeWords, Promises, said } from "@/components/content"
 import { partsOf } from "@/components/designs"
 import { Lead as UsualLead, type Row, Shelf } from "@/components/designs/home"
 import { branch, collections, firstOfEach, listing } from "@/lib/catalogue"
@@ -54,6 +54,7 @@ export default async function Home({ params, searchParams }: Props) {
     switch (part.kind) {
       case "banner": return <Banner w={w} banner={part} />
       case "banners": return <Banners w={w} part={part} />
+      case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
       case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>

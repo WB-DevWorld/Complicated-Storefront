@@ -240,6 +240,21 @@ export interface Shop {
               blockType: 'banners';
             }
           | {
+              /**
+               * Such as how you deliver, how customers pay and which brands you sell. Three or four fit best. Write only what the shop really does.
+               */
+              promises: {
+                title: string;
+                icon?: ('delivery' | 'payment' | 'returns' | 'quality' | 'help' | 'place' | 'bulk' | 'brands') | null;
+                text?: string | null;
+                to?: string | null;
+                id?: string | null;
+              }[];
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'promises';
+            }
+          | {
               title?: string | null;
               body: {
                 root: {
@@ -2188,6 +2203,21 @@ export interface ShopsSelect<T extends boolean = true> {
                           text?: T;
                           picture?: T;
                           label?: T;
+                          to?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                    blockName?: T;
+                  };
+              promises?:
+                | T
+                | {
+                    promises?:
+                      | T
+                      | {
+                          title?: T;
+                          icon?: T;
+                          text?: T;
                           to?: T;
                           id?: T;
                         };
