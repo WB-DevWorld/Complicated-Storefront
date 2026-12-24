@@ -90,6 +90,13 @@
         },
         {
           "label": {
+            "en": "Privacy",
+            "fr": "Confidentialité"
+          },
+          "to": "/pages/privacy"
+        },
+        {
+          "label": {
             "en": "Returns and refunds"
           },
           "to": "/pages/returns"
@@ -321,6 +328,87 @@
                 "text": [
                   {
                     "text": "Fermé le dimanche."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "privacy",
+          "title": {
+            "en": "How we count visits",
+            "fr": "Comment nous comptons les visites"
+          },
+          "description": {
+            "en": "What this test shop records about visits, and for how long.",
+            "fr": "Ce que cette boutique de test enregistre sur les visites, et pendant combien de temps."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This is a test shop. This page covers only how it counts visits."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We keep visitor statistics on our company's own server, to see which pages help people and where to improve the shop. For each page you open we record the page, your country, region and city, the kind of device, screen size and browser, your language, the name of the website you came from, and the campaign named in the link you followed."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We use your internet address only to work out the place, and don't keep it. We set no cookie, and we don't record your name, what you search for or what you order. Your visits on one day can be seen as one visitor's, under a number that changes every day, so we don't recognise you the next day."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We delete these records after 25 months. If your browser sends Do Not Track or Global Privacy Control, we don't count you in these statistics."
+                  }
+                ]
+              }
+            ],
+            "fr": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Ceci est une boutique de test. Cette page explique seulement comment elle compte les visites."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Nous tenons des statistiques de visite sur le serveur de notre entreprise, pour voir quelles pages sont utiles et ce qu'il faut améliorer. Pour chaque page ouverte, nous enregistrons la page, votre pays, votre région et votre ville, le type d'appareil, la taille de l'écran et le navigateur, votre langue, le nom du site d'où vous venez et la campagne indiquée dans le lien suivi."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Votre adresse internet sert seulement à trouver le lieu, et nous ne la gardons pas. Nous ne posons aucun cookie et n'enregistrons ni votre nom, ni vos recherches, ni vos commandes. Vos visites d'une même journée peuvent être reliées à un même visiteur, sous un numéro qui change chaque jour : nous ne vous reconnaissons pas le lendemain."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Nous supprimons ces données après 25 mois. Si votre navigateur envoie « Do Not Track » ou « Global Privacy Control », nous ne vous comptons pas dans ces statistiques."
                   }
                 ]
               }
@@ -630,6 +718,10 @@
       "api": "https://stagingapi.accesslobby.com",
       "website": "https://staging.accesslobby.com",
       "clientId": "cetech-shop-staging"
+    },
+    "visitors": {
+      "urlEnv": "VISITS_URL",
+      "websiteId": "639d7a32-8583-40a8-a15a-14afb3734337"
     }
   }
 ]

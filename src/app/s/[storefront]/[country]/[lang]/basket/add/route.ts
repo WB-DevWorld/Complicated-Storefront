@@ -4,6 +4,7 @@ import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
 import { addMany, ownCart, setAside } from "@/lib/settle"
+import { countBasket } from "@/measure/tally"
 
 const MOST = 100
 /** Up to here, one line at a time is quick enough, and the basket stays the same one. */
@@ -53,6 +54,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
         return failed(errorCode(error), `${w.url}/basket`)
       }
     }
+    // The first product makes it a basket.
+    if (added && (moved === "order" || !usable?.items.length)) countBasket(w, "basket", id)
     // With something in already, the basket is shown, so nothing is added twice.
     if (refused && added) return failed(errorCode(refused), `${w.url}/basket`)
     if (refused) throw refused

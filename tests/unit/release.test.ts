@@ -30,7 +30,7 @@ test("staging is production's shop at another address, and search engines may li
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
   // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
   // The same look. Ways to reach the shop may stand on staging first; one that production has too must be the same.
   const { whatsapp, email, phone, tagline, ...look } = staging.brand
@@ -39,6 +39,9 @@ test("staging is production's shop at another address, and search engines may li
   expect(staging.content.notice.text.en).toMatch(/test shop/); expect(live.content?.notice).toBeUndefined()
   for (const shop of [staging, live]) expect(shop.media.salesChannelId).toBe(shop.medusa.salesChannelId)
   expect(staging.medusa.salesChannelId).not.toBe(live.medusa.salesChannelId)
+  // Visits are counted only by a shop whose privacy page says so, and never staging's among the live ones.
+  for (const shop of [staging, live]) if (shop.visitors) expect(shop.content.pages.find((p: { name: string }) => p.name === "privacy")?.body.en).toBeTruthy()
+  if (live.visitors) expect(staging.visitors?.websiteId).not.toBe(live.visitors.websiteId)
 })
 
 test("the dashboard gets no public address, and going back runs the image before", () => {

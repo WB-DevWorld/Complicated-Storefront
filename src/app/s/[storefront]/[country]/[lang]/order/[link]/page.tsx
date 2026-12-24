@@ -1,3 +1,4 @@
+import { Email } from "@/components/email"
 import type { Metadata } from "next"
 import { word } from "@/auth/parts"
 import { Summary } from "@/components/checkout"
@@ -15,7 +16,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } }
 export default async function Follow({ params }: { params: Promise<{ storefront: string; country: string; lang: string; link: string }> }) {
   const w = await where(params), { shop, lang, t } = w
   const { phone, email } = shop.brand
-  const contact = (phone || email) && <p>{t.mailAsk} {phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <a href={`mailto:${email}`}>{email}</a>}</p>
+  const contact = (phone || email) && <p>{t.mailAsk} {phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>
   const id = openOrder(shop, (await params).link), o = id ? await followedOrder(shop, id) : null
   if (!o || !stillOpen(o.created_at)) return <div className="panel"><h1>{t.linkEnded}</h1><p>{t.linkEndedBody}</p>{contact}</div>
   const pay = word(t, "pay", o.payment_status)

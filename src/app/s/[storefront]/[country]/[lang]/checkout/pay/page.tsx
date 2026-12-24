@@ -10,6 +10,7 @@ import { riderPaid, wordsFor } from "@/lib/delivery"
 import { taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search } from "@/lib/page"
+import { countBasket } from "@/measure/tally"
 
 export const metadata: Metadata = { robots: { index: false } }
 export default async function Pay({ params, searchParams }: { params: Params; searchParams: Search }) {
@@ -21,6 +22,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const chosen = choices.find((o) => o.id === c.shipping_methods[0]!.shipping_option_id)
   // A setting, the region or the basket changed after it was chosen.
   if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)
+  countBasket(w, "pay", c.id)
   const delivery = wordsFor(chosen, t, lang).name
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>

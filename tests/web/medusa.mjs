@@ -2,7 +2,7 @@
 import http from "node:http"
 const RIDER = "Delivery in Greater Accra from Seller Ltd, paid to the rider"
 export function medusa(port, payOrigin) {
-  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, auto: false, free: false, few: false, ends: false, rider: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, auto: false, free: false, few: false, ends: false, kind: "4L", rider: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
@@ -12,7 +12,7 @@ export function medusa(port, payOrigin) {
       calculated_price: { calculated_amount: r === "reg_us" ? 9 : 120, currency_code: r === "reg_us" ? "usd" : "ghs" },
       prices: tiers.map(([from, amount]) => ({ amount, currency_code: "ghs", min_quantity: from === 1 ? null : from, max_quantity: null, price_list_id: null, rules_count: 0 })) }] })
   const view = (c) => {
-    const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: state.picture, quantity: l.quantity, unit_price: state.free ? 0 : priceOf(l.quantity), total: state.free ? 0 : priceOf(l.quantity) * l.quantity }))
+    const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_id: "prod_1", product_title: "Paint", variant_title: state.kind, product_handle: "paint", thumbnail: state.picture, quantity: l.quantity, unit_price: state.free ? 0 : priceOf(l.quantity), total: state.free ? 0 : priceOf(l.quantity) * l.quantity }))
     // TEN takes a tenth off the goods, SHIP makes delivery free, and `auto` takes a tenth off for everybody.
     const codes = c.codes ?? [], tenth = codes.includes("TEN") || state.auto, original_shipping_total = c.option && c.option !== "so_rider" ? 50 : 0, free = codes.includes("SHIP") && Boolean(c.option)
     for (const i of items) { i.original_total = i.total; if (tenth) i.total *= 0.9 }

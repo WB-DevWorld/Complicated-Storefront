@@ -27,6 +27,8 @@ export type Category = { id: string; name: string; handle: string; description?:
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
 export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Before any discount. */ original_total?: number }
+/** Which size or kind a line is. A product sold in one kind only often gives it the product's own name, and nobody needs that twice. */
+export const kindOf = (i: Pick<Line, "product_title" | "variant_title">) => i.variant_title?.trim().toLowerCase() === i.product_title.trim().toLowerCase() ? "" : i.variant_title
 export type Cart = {
   id: string; email: string | null; currency_code: string; region_id: string; total: number; item_total: number; shipping_total: number; tax_total: number
   original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]

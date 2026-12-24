@@ -1,3 +1,4 @@
+import { WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { articlesOf } from "@/lib/articles"
@@ -86,7 +87,7 @@ export function HomeWords({ w, part }: { w: Where; part: Extract<Section, { kind
 }
 function Words({ w, text }: { w: Where; text: Run[] }) {
   return text.map((r, i) => {
-    let part: ReactNode = r.text
+    let part: ReactNode = <WithEmail>{r.text}</WithEmail>
     if (r.italic) part = <em>{part}</em>
     if (r.bold) part = <strong>{part}</strong>
     return r.to ? <Go key={i} w={w} to={r.to}>{part}</Go> : <span key={i}>{part}</span>

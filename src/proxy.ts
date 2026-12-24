@@ -4,6 +4,8 @@ import { secret, type Storefront, storefronts } from "./lib/config"
 import { allow } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
+import { countVisit, measures } from "./measure/tally"
+import { isPerson, opensPage, sourceOf } from "./measure/visitor"
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b)
@@ -24,6 +26,14 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
     "img-src": "'self' https: data:", "font-src": `'self' ${assets}`, "connect-src": `'self' ${connect}`, "worker-src": "'self'", "manifest-src": "'self'",
     "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": "'none'", "form-action": `'self' ${pages.join(" ")}`,
   }).map(([k, v]) => `${k} ${v.replace(/\s+/g, " ").trim()}`).join("; ")
+}
+
+/** A visit begins with a page opened from outside the shop. Coming back from paying is not one. */
+function visited(shop: Storefront, path: string, request: NextRequest) {
+  const [, , , country = "", , part = ""] = path.split("/"), { headers } = request
+  if (!measures(shop) || (country !== "choose" && country.length !== 2) || /^(checkout|order|waiting|account)$/.test(part) || !opensPage(headers) || !isPerson(headers)) return
+  const source = sourceOf(shop, request.nextUrl.searchParams, headers)
+  if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
 }
 
 export function proxy(request: NextRequest) {
@@ -54,6 +64,7 @@ export function proxy(request: NextRequest) {
     const kind = /\/s\/[^/]+\/(vitals|visits)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
+  if (request.method === "GET") visited(found.storefront, found.path, request)
   const url = request.nextUrl.clone()
   url.pathname = found.path
   const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)

@@ -8,7 +8,7 @@ import { Code, LinePicture, Off, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { listing, productsById } from "@/lib/catalogue"
 import { sums } from "@/lib/discount"
-import { type Cart, cart, market } from "@/lib/medusa"
+import { type Cart, cart, kindOf, market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
@@ -38,7 +38,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         <ul>{c.items.map((i) => <li key={i.id}>
           <LineRemove {...line(i.id, i.product_title)} />
           <LinePicture w={w} line={i} sizes="6rem" />
-          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2><p className="soft">{i.variant_title}</p></div>
+          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}</div>
           <p><span className="label">{t.price}</span>{m(i.unit_price)}</p>
           <div><span className="label" aria-hidden>{t.quantity}</span><LineQuantity {...line(i.id, i.product_title)} quantity={i.quantity} /></div>
           <p><span className="label">{t.subtotal}</span><span className="price">{m(i.original_total ?? i.total)}</span></p>
