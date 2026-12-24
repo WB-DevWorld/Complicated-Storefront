@@ -45,7 +45,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
-| [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Recommended, not built |
+| [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page built, the rest planned |
 | [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |

@@ -42,7 +42,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |
 | Packs | M8 and B8 |
-| Independent themes, each with its own pages and settings | [Decided](../decisions/independent-themes.md). Five phases, the first after the first shop is steady ([order of work](../architecture/THEMES.md#order-of-work)) |
+| Independent themes, each with its own pages and settings | [Decided](../decisions/independent-themes.md). Begun with the product page; five phases ([order of work](../architecture/THEMES.md#order-of-work)) |
 
 ## 5. Recommended, not decided
 
