@@ -1,0 +1,90 @@
+# What the CETECH shop needs from each team, for 26 December 2026
+
+**Written 24 December 2026, Ghana time (UTC).** The owner decided on 24 December that the CETECH shop at `cetechbpa.com/intl` opens with full retail: quantity (bulk) prices, online checkout and orders, by 26 December, and that customers outside Ghana see dollar prices.
+
+How to read it: **A** is needed before the shop can open in Ghana. **B** is needed before customers outside Ghana can pay. **C** improves the shop and does not hold it up.
+
+**Order of work.** Matlao's release and the production queue keep their place. Please do staging first. What we need by when:
+
+| When | What |
+|---|---|
+| 24 Dec, 18:00 | The A items on staging, or the reason they can't be |
+| 25 Dec, 12:00 | The A items on production, after your own checks and the owner's approval |
+| 25 Dec, 18:00 | One real, small order from end to end, then refunded |
+| 25 Dec, 20:00 | The owner's go or no-go. Anything unproven stays switched off, country by country |
+
+Every shop change below must leave the Matlao shop as it is.
+
+## 1. ERPNext
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| E1 **A** | The first CETECH products with a retail price and stock in the selling company's warehouse. The proposed first 100 went to the owner as a private file | An item without a price or stock isn't sent or can't be bought | They show on the staging shop with price and stock |
+| E2 **A** | Quantity prices for those products, for everyone who shops (retail bulk): item, from quantity, price, currency | Production had none that we could see. The shop shows the table and Medusa charges it | One product has at least two steps in ERPNext |
+| E3 **A** | Which company sells on this shop. The owner says it is **not always** Consolidated Businesses: CETECH Ghana also sells its own goods directly here. Please amend ADR-0011 with the owner | Today every document says Consolidated Businesses sells every online order. The company decides the warehouse, the tax, the receipt and the bank account | The amended decision is written, with each company's warehouse, cost centre, tax template, delivery account and Paystack bank account |
+| E4 **B** | A company kept in US dollars for customers outside Ghana, with a dollar retail price list, a dollar quantity price list, its warehouse, and its tax rule for exports | The owner's decision of 24 December | One product has a dollar price, and one test order in dollars becomes a draft Sales Order |
+| E5 **B** | How that company's stock works: does it hold its own, or sell from the Ghana warehouse? | The same item must not be sold twice | Written, and shown with one item |
+| E6 **B** | One daily exchange rate, dollar to cedi, with its source and time, kept in ERPNext | The amount charged and the books must use the same rate. For other currencies the shop only shows an estimate | A rate with today's date can be read by the Bridge |
+
+An ERPNext company is a set of books. Whether a separate legal company is needed is for the owner's accountant or lawyer.
+
+## 2. PIM
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| P1 **A** | A sales surface for the CETECH shop, with the first products approved and listed on it | The Bridge sends only approved listings | The products are listed and not blocked |
+| P2 **A** | Name, description, pictures and brand for those products | 1,410 products already have them in the current shop | The Bridge reports none left out |
+| P3 **C** | Specifications, categories, search title and search description, in English and in French when approved | Category pages, filters and Google | Ready in the sealed copy, for the Bridge to send |
+| P4 **B** | Packed weight and size. Only 18 of 3,813 products have a usable weight today | Delivery outside Ghana can't be priced without it. Ghana's flat delivery prices don't need it | Filled in for the products sold outside Ghana |
+| P5 **B** | A mark for goods that must not be sent abroad (paint, chemicals, batteries, gas) | Carriers refuse or restrict them | The mark reaches Medusa |
+
+## 3. Commerce Bridge
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| B1 **A** | Send quantity prices to Medusa as extra lines in the variant's `prices`: `{currency_code, amount, min_quantity, max_quantity}` | The Bridge sends one price for each variant today. We tested this on 24 December against CETECH Medusa's code at `6a3b246` on our own machine: 1, 10 and 50 pieces were charged at three different prices, and the Store API returned the steps with `*variants.prices`. **Medusa needs no change** | The staging basket changes price at the first step |
+| B2 **A** | A line for the "CETECH Next.js shop" channel that names the CETECH shop's sales surface, and its products published | Without it, the shop is empty | The channel's key lists the products |
+| B3 **A** | Orders from that channel become draft Sales Orders tagged as the CETECH shop | They must not look like Matlao's | One staging order arrives with the right tag |
+| B4 **C** | Send categories (the PIM's tree) to Medusa's own product categories, and add `metadata.cetech_specifications` as a list of `{group, name, value, unit}`, `metadata.cetech_brand`, `metadata.cetech_search` as `{locale: {title, description}}` | Category pages, filters and Google. Medusa's own categories let the shop filter on the server. We suggest one map of languages, so French fits later without a new field | One product shows each on staging |
+| B5 **B** | Dollar prices beside the cedi prices on the same variant, and dollar orders made for the dollar company | Today an order in another currency than the company's waits for a person | A dollar order becomes a draft for the dollar company |
+| B6 **B** | Say how one product can be sold by two companies. Today a product on the surfaces of two companies is left out | CETECH Ghana selling directly here, and Consolidated Businesses selling the same item on Matlao, needs this. Our suggestion: one Medusa product for each selling company, each in its own channel | The same item is for sale in both shops, each with its own seller |
+| B7 **C** | Send packs of several units | They are left out today, and bulk buyers want them | One pack is for sale on staging |
+
+## 4. Medusa
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| M1 **A** | A Paystack return address for each sales channel, from server settings and never from the request | `matlao-paystack/service.ts` has one `callback_url`, so CETECH's customers would return to Matlao. The owner says this must not happen | A payment from the CETECH channel returns to the CETECH address, and one from Matlao returns to Matlao |
+| M2 **A** | A payment label for each channel, added to `paystack-reconcile.ts` **in the same change** | A new label it doesn't know would hide customers who paid without getting an order | A test: a CETECH payment without an order is reported |
+| M3 **A** | The "CETECH Next.js shop" key for staging, then production, put on the shop's server by the owner | The shop reads nothing without it | The shop lists products |
+| M4 **A** | The selling company on that channel, once E3 is decided, and only that company's stock location | A second location can turn one basket into two orders | Only that company's delivery choices show |
+| M5 **B** | A dollar region for the other countries, and its delivery choices | Today there is one region, Ghana in cedis. A country belongs to one region | A cart for one country outside Ghana has dollar prices and a delivery choice |
+| M6 **B** | For dollar carts, charge the card in cedis at the day's rate from E6: keep the dollar total, the rate, its time and the exact cedi amount on the payment session, check the paid amount against it, and refund at the same rate | Paystack in Ghana takes cedis only. **Waits for the owner's choice** | A dollar cart starts a cedi payment for the exact amount, and any other amount is refused |
+| M7 **C** | A way to ask for a signed-in customer's own orders on the server | Order history | Agreed with us in writing |
+
+The return address we propose for M1: `https://cetechbpa.com/intl/payment/return`. It is one fixed address. The shop finds the basket from the customer's own cookie, asks Medusa whether it is paid, and takes the customer back to their own country and language. If the cookie is gone, a plain CETECH page says that the payment is being checked. A page shared by every brand is then only needed as a fallback for a brand that has no address of its own.
+
+## 5. AccessLobby
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| L1 **C** | A staging and a production registration for the CETECH shop: any signed-in person may enter. Callback `https://cetechbpa.com/intl/account/callback`, sign-out return `https://cetechbpa.com/intl/account/signed-out` | Sign-in and order history. Customers can order as guests on the first day, so this doesn't hold up the opening | A person signs in and comes back to the page they left |
+| L2 **C** | The DNS record that proves `cetechbpa.com`, given to the owner to add | Your onboarding guide asks for it | Verified |
+
+Please confirm that a registration may have a path (`/intl`) on a hostname that another site also uses.
+
+## 6. Delivery Engine and Delivery HQ
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| D1 **A** | Confirm that Medusa's present Ghana choices and prices also apply to the CETECH shop, until Delivery HQ takes over | The shop shows only what Medusa offers | A written yes, or the right prices |
+| D2 **B** | Delivery outside Ghana: countries served, carrier, price in dollars, time, and who pays import duty | No price exists today, and a customer can't check out without one | Prices for the first countries |
+| D3 **B** | Goods that can't go abroad, by category | See P5 | A list for the PIM |
+
+## 7. Whoever runs cetechbpa.com
+
+| # | Need | Why | Done when |
+|---|---|---|---|
+| W1 **A** | Send `cetechbpa.com/intl` and everything under it to the shop's host, `intl.cetechbpa.com`, **keeping the path**. Send the host name `intl.cetechbpa.com` and a private header whose value the owner sets on both sides | `/intl` answers 404 from WordPress today, so it is free | `cetechbpa.com/intl` shows the shop, and `/gh` and `/en` are unchanged |
+| W2 **A** | No page caching for `/intl`, except `/intl` pictures and the shop's `_next/static` files | One customer must never see another's basket | Two browsers show two baskets |
+| W3 **A** | A server for the shop and the DNS name `intl.cetechbpa.com` | The shop has no host yet | Its health address answers 200 |
