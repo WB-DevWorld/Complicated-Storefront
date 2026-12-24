@@ -46,6 +46,7 @@ Status and date · who decided
 | Kept answers in memory, prices for about 30 seconds | Chosen | The lists must be fast, and a price must follow ERPNext within about a minute | Asking Medusa each time; a shared cache server | PR 44, `src/lib/keep.ts` |
 | One Umami, on the company's own server, counts visitors for all its sites. The shop's server passes on a shortened page view | Decided by the owner, 24 Dec. Built, not switched on | Free, no cookie, the data stays with the company, and sites can be compared | An outside service: follows people. A counter for each site: several to look after. Umami's own script in the page: tells whole addresses, and orders have theirs | [Visitor statistics](../architecture/VISITORS.md) |
 | Exchange rates only for "about" amounts. ERPNext's own rate wins | Chosen | What is charged and what is in the books must agree | Prices worked out from a rate | `src/lib/rates.ts` |
+| Count visits and orders ourselves, on the server, as totals of a day | Chosen, 24 Dec | No cookie, no banner, no data given to others, nothing more to load on a slow phone | Google Analytics or a hosted service: follows people, needs consent. A counter in the browser: easy to block | [Measuring](../architecture/MEASURING.md) |
 
 ## Sign-in and staff
 

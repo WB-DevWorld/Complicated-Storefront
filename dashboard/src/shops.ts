@@ -144,6 +144,7 @@ export const Shops: CollectionConfig = {
           { name: "riderRegions", label: "Regions where the rider may be paid", type: "select", hasMany: true, options: regionsOf("gh"), admin: { condition: (_, own) => Boolean(own?.rider), description: "Empty: wherever Medusa offers it. Medusa offers it only in Greater Accra at first, so any other region chosen here must be switched on in Medusa too." } },
         ] },
         { name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } },
+        { name: "measure", label: "Count visits, baskets and orders", type: "checkbox", defaultValue: false, admin: { description: "Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so." } },
         { name: "ratesUrl", label: "Address of the exchange rates", type: "text", validate: https },
         { name: "returns", label: "Rule for returns, for search engines", type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
           { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },

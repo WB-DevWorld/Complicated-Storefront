@@ -3,6 +3,7 @@ import { attachCustomer, hasCustomers } from "@/auth/customer"
 import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
 import { carryCodes, codesOf } from "./discount"
 import { goTo, type place } from "./page"
+import { countBasket, sameBasket } from "@/measure/tally"
 import { emailOrder } from "@/order-email/tell"
 import { forget, keep, read } from "./session"
 
@@ -15,6 +16,8 @@ export const keepPaying = (w: Where, cartId: string) => keep(w.shop, "pay", `${w
 async function ordered(w: Where, id: string) {
   const result = await complete(w.shop, id)
   if (result.type !== "order") return false
+  // The return page may be opened again, also after this server was started anew.
+  if ((await read(w.shop, "order", w.country)) !== result.order.id) countBasket(w, "order", id)
   await keep(w.shop, "order", result.order.id, w.country)
   // After the answer, so nobody waits for an email.
   if (w.shop.orderEmails) after(() => emailOrder(w.shop, result.order.id, "customer"))
@@ -53,6 +56,7 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
   const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
   const { id, leftOut } = await copyCart(w.shop, c, w, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  sameBasket(c.id, id)
   await attachCustomer(w.shop, id, c.email)
   // Now, as a code may ask for the delivery or for who the customer is.
   await carryCodes(w.shop, id, codesOf(c))
@@ -80,6 +84,7 @@ export async function addMany(w: Where, c: Cart, list: { variant: string; quanti
   }
   if (added) {
     const { id, leftOut } = await copyCart(w.shop, c, w, [...all].map(([variant_id, quantity]) => ({ variant_id, quantity })))
+    sameBasket(c.id, id)
     await attachCustomer(w.shop, id, c.email)
     await carryCodes(w.shop, id, codesOf(c))
     // A signed-in customer's own prices.
