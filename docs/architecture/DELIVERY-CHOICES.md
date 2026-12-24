@@ -40,6 +40,10 @@ The product page and the basket show the same choices, with the same rules (`src
 - **Basket:** those the checkout will offer, at the prices for what is in it. A basket the checkout would send back shows none.
 - Before there is an address, Medusa doesn't tell a basket of the rider. The basket then takes that one choice from what the product page knows. Its name says in which region it is.
 
+## A delivery inside one region
+
+Medusa offers "Next-day delivery in Greater Accra" to every address and doesn't check it. The shop leaves it out once the address is in another region, on the page and when a choice is sent. It reads the region from `cetech_delivery.area` when Medusa sends that, else from the name of a same-day or next-day choice (`onlyIn` in `src/lib/delivery.ts`). An address without a region still gets them.
+
 ## Goods of two companies
 
 Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices. The words under picking up are always the shop's own (`pickupBody` in `src/text/commerce.ts`), because the customer must wait for our message.

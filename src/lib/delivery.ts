@@ -12,13 +12,15 @@ export const offered = (list: Delivery[]) => list.filter((o) => !o.type?.code.en
  * What this shop offers this basket. Medusa lists every seller's choices, each code starting with the
  * seller's short word: a basket gets those of its one seller, or of the one who brings goods of
  * several together. The shop's settings leave out a way to pay for delivery that is switched off,
- * and regions where the rider isn't paid. Before there is an address, ask for "any" region.
+ * and regions where the rider isn't paid. A delivery inside one region isn't offered to an address in
+ * another, which Medusa doesn't check. Before there is an address, ask for "any" region.
  */
 export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies: string[]; region?: string | null }, list: Delivery[], where: "address" | "any" = "address") {
   const { ways, riderRegions, mixedBy } = s.delivery, by = basket.companies.length > 1 ? mixedBy : basket.companies[0]
   const all = offered(list), own = all.filter((o) => o.type?.code.startsWith(`${by}-`))
   // A seller without choices of its own sends its goods with another's.
   return (own.length ? own : all).filter((o) => {
+    if (where === "address" && basket.region && (onlyIn(o) ?? basket.region) !== basket.region) return false
     if (byRider(o)) return ways.includes("rider") && (!riderRegions || where === "any" || riderRegions.includes(basket.region ?? ""))
     return ways.includes("order") || Boolean(o.type?.code.endsWith("-pickup"))
   })
@@ -31,6 +33,12 @@ export function termsOf(o: Delivery) {
   const { area, order_by: before } = m as { area?: unknown; order_by?: unknown }
   const { province, inside } = (typeof area === "object" && area !== null ? area : {}) as { province?: unknown; inside?: unknown }
   return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined }
+}
+/** The one region a driver brings this to, or undefined. Medusa's own fact goes first; until it sends that, its name says "delivery in ... from". */
+function onlyIn(o: Delivery) {
+  const { province, inside } = termsOf(o)
+  if (province) return inside ? province : undefined
+  return /-delivery-(same|next)-day$/.test(o.type?.code ?? "") ? o.name.match(/ delivery in (.+?)(?: from |$)/i)?.[1] : undefined
 }
 export const byBus = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-station"))
 /** Nothing on the order, and not free: the customer pays the rider. */
