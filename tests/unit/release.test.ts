@@ -67,3 +67,8 @@ test("the dashboard gets no public address, and going back runs the image before
   expect(render("dashboard-staging", back(two))).toContain(image(1))
   expect(() => render("dashboard-other", two)).toThrow(/staging or production/)
 })
+
+test("after a crash of Docker the containers come back by themselves", () => {
+  const texts = [render("staging", publish({}, c(1), image(1))), render("production", publish({}, c(1), image(1))), render("dashboard-staging", publish({}, c(1), image(1))), readFileSync("deploy/newsletter/compose.yml", "utf8")]
+  for (const text of texts) { expect(text).toContain("restart: always"); expect(text).not.toMatch(/^\s*restart: (?!always$|"no"$)/m) }
+})
