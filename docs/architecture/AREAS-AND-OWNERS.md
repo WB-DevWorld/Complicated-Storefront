@@ -12,6 +12,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
+| Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 
@@ -43,4 +44,5 @@ Several people build this app at the same time. Each area has one owner. To chan
 | A customer's orders and addresses | Medusa | | Shows them to the signed-in person only |
 | A shop's address, look, countries and page wording | This app | | Owns it |
 | Customers' reviews | The operator dashboard | The shop's memory | Shows the approved ones |
+| Who gets the newsletter | Our list software (listmonk) | | Asks people to confirm. Keeps no address |
 | Exchange rates for "about" amounts | The rate source in the shop's record | | Never used for a payment |

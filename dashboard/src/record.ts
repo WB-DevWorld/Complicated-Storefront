@@ -83,6 +83,7 @@ export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
+    newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)), pages: pages.map((p) => pageRecord(p, book)) },
   }, ) as Doc & { id: string }
 }
@@ -108,6 +109,6 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
       countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, reviews: r.reviews },
-    connection: { ...r.medusa, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn },
+    connection: { ...r.medusa, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter },
   }
 }

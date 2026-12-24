@@ -13,7 +13,7 @@ const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_
 beforeAll(async () => {
   call = await admin(url)
   await seed(call)
-  shop = await startShop({ url, key: process.env.MEDUSA_KEY! })
+  shop = await startShop({ real: { url, key: process.env.MEDUSA_KEY! } })
 }, 60_000)
 afterAll(() => { shop?.stop(); bank.server.close() })
 

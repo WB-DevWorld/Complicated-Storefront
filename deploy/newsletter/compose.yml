@@ -1,0 +1,158 @@
+# The newsletter: our list software (listmonk) with its own database, for a Dokploy "Compose"
+# service on the production server. Set-up and use: docs/architecture/NEWSLETTER.md.
+#
+# At every deployment: "install" makes or updates the tables, "setup" writes the settings, and then
+# the app starts. So a new address, password or shop needs only the Environment tab and Deploy.
+x-safe: &safe
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+x-listmonk: &listmonk
+  <<: *safe
+  image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
+  init: true
+  mem_limit: 512m
+  environment: &listmonk-settings
+    LISTMONK_app__address: 0.0.0.0:9000
+    LISTMONK_db__host: database
+    LISTMONK_db__port: "5432"
+    LISTMONK_db__user: newsletter
+    LISTMONK_db__password: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in the Environment tab}
+    LISTMONK_db__database: newsletter
+    LISTMONK_db__ssl_mode: disable
+    TZ: Etc/UTC
+
+services:
+  install:
+    <<: *listmonk
+    restart: "no"
+    depends_on:
+      database: {condition: service_healthy}
+      backup: {condition: service_healthy}
+    environment:
+      <<: *listmonk-settings
+      # The first person who may sign in. Used only when the tables are made.
+      LISTMONK_ADMIN_USER: ${ADMIN_USER:?Set ADMIN_USER in the Environment tab}
+      LISTMONK_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the Environment tab}
+    command: ["sh", "-c", "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config ''"]
+
+  setup:
+    <<: *safe
+    restart: "no"
+    image: postgres:17-bookworm
+    mem_limit: 256m
+    depends_on:
+      install: {condition: service_completed_successfully}
+    environment:
+      PGHOST: database
+      PGUSER: newsletter
+      PGDATABASE: newsletter
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      URL: https://${NEWSLETTER_HOST:?Set NEWSLETTER_HOST in the Environment tab}
+      FROM: ${NEWSLETTER_FROM:?Set NEWSLETTER_FROM in the Environment tab}
+      LISTS: ${NEWSLETTER_LISTS:-1000=CETECH,1001=CETECH staging}
+      SHOP_KEY: ${NEWSLETTER_KEY:?Set NEWSLETTER_KEY in the Environment tab}
+      SMTP_USER: ${SMTP_USER:?Set SMTP_USER in the Environment tab}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD in the Environment tab}
+      PER_DAY: ${EMAILS_PER_DAY:-200}
+      BOUNCE_KEY: ${BOUNCE_KEY:-}
+    configs: [{source: setup, target: /setup.sql}]
+    # The doubled dollar signs are for the shell in the container, so no password is on a command line here.
+    command:
+      - sh
+      - -ec
+      - >-
+        psql -X -q -v url="$$URL" -v from="$$FROM" -v lists="$$LISTS" -v shop_key="$$SHOP_KEY" -v per_day="$$PER_DAY" -v bounce_key="$$BOUNCE_KEY"
+        -v smtp_host=smtp.forwardemail.net -v smtp_port=465 -v smtp_tls=TLS -v smtp_auth=login -v smtp_user="$$SMTP_USER" -v smtp_password="$$SMTP_PASSWORD" -f /setup.sql
+
+  app:
+    <<: *listmonk
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    command: ["./listmonk", "--config", ""]
+    networks: [default, dokploy-network]
+    volumes: ["uploads:/listmonk/uploads"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.newsletter.rule: Host(`${NEWSLETTER_HOST}`)
+      traefik.http.routers.newsletter.entrypoints: websecure
+      traefik.http.routers.newsletter.tls.certresolver: letsencrypt
+      traefik.http.routers.newsletter.service: newsletter
+      traefik.http.services.newsletter.loadbalancer.server.port: "9000"
+      # Signing in: a few tries a minute, so that nobody can guess a password.
+      traefik.http.routers.newsletter-login.rule: Host(`${NEWSLETTER_HOST}`) && (PathPrefix(`/admin/login`) || PathPrefix(`/admin/forgot`) || PathPrefix(`/admin/reset`))
+      traefik.http.routers.newsletter-login.priority: "1000"
+      traefik.http.routers.newsletter-login.entrypoints: websecure
+      traefik.http.routers.newsletter-login.tls.certresolver: letsencrypt
+      traefik.http.routers.newsletter-login.service: newsletter
+      traefik.http.routers.newsletter-login.middlewares: newsletter-slow
+      traefik.http.middlewares.newsletter-slow.ratelimit.average: "10"
+      traefik.http.middlewares.newsletter-slow.ratelimit.period: 1m
+      traefik.http.middlewares.newsletter-slow.ratelimit.burst: "10"
+
+  database:
+    <<: *safe
+    image: postgres:17-bookworm
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: newsletter
+      POSTGRES_DB: newsletter
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "newsletter", "-d", "newsletter"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # A copy when it starts and every 24 hours, kept 14 days, on the same server.
+  backup:
+    <<: *safe
+    image: postgres:17-bookworm
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    depends_on:
+      database: {condition: service_healthy}
+    environment:
+      PGHOST: database
+      PGUSER: newsletter
+      PGDATABASE: newsletter
+      PGPASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["backups:/backups"]
+    command:
+      - sh
+      - -ec
+      - |
+        while true; do
+          name=/backups/newsletter-$$(date -u +%Y%m%dT%H%M%SZ)
+          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; pause=86400
+          else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
+          find /backups -name 'newsletter-*.dump' -mtime +14 -delete
+          sleep $$pause
+        done
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/copied"]
+      interval: 5s
+      retries: 24
+
+configs:
+  setup:
+    file: ./setup.sql
+
+volumes:
+  database:
+  backups:
+  uploads:
+
+networks:
+  dokploy-network:
+    external: true

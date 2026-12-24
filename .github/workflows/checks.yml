@@ -163,6 +163,15 @@ jobs:
       - run: pnpm build
         env:
           ASSET_ORIGIN: http://north-host.localhost:3100
+      - name: The newsletter sign-up with the real list software and a pretend mail server
+        run: |
+          mkdir -p "$RUNNER_TEMP/lists" && cd "$RUNNER_TEMP/lists"
+          curl -fsSLO https://github.com/knadh/listmonk/releases/download/v6.2.0/listmonk_6.2.0_linux_amd64.tar.gz
+          echo "ce78c89d8aac0df3ffe0e110b008e7bb5dae13e6ad0c57b43aa7094971e8698e  listmonk_6.2.0_linux_amd64.tar.gz" | sha256sum -c
+          tar xzf listmonk_6.2.0_linux_amd64.tar.gz listmonk
+          cd "$GITHUB_WORKSPACE" && LISTMONK="$RUNNER_TEMP/lists/listmonk" pnpm test:newsletter
+      - name: Its hosting file starts, twice
+        run: bash tests/newsletter/hosting.sh
       - run: pnpm install --frozen-lockfile --ignore-workspace
         working-directory: dashboard
       - run: pnpm typecheck && pnpm build

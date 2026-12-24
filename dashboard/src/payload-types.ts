@@ -1925,6 +1925,16 @@ export interface Shop {
       privateKeyEnv?: string | null;
       organizations?: boolean | null;
     };
+    /**
+     * Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here.
+     */
+    newsletter?: {
+      urlEnv?: string | null;
+      keyEnv?: string | null;
+      list?: number | null;
+      from?: string | null;
+      dailyLimit?: number | null;
+    };
   };
   updatedAt: string;
   createdAt: string;
@@ -2366,6 +2376,15 @@ export interface ShopsSelect<T extends boolean = true> {
               website?: T;
               privateKeyEnv?: T;
               organizations?: T;
+            };
+        newsletter?:
+          | T
+          | {
+              urlEnv?: T;
+              keyEnv?: T;
+              list?: T;
+              from?: T;
+              dailyLimit?: T;
             };
       };
   updatedAt?: T;
