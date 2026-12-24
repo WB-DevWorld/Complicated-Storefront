@@ -71,13 +71,13 @@ const orNull = async <T,>(work: Promise<T>): Promise<T | null> => {
 export const regions = (s: Storefront) => remember(`regions|${s.id}`, PRICES, async () =>
   (await call<{ regions: Region[] }>(s, "/store/regions?limit=100&fields=id,currency_code,metadata,*countries")).regions)
 
-/** The region that prices a country, and whether the country really belongs to it. */
+/** The region that prices a country, and whether people there can go through the checkout: `canPay` is also true in a test shop that only shows it. */
 export async function market(s: Storefront, country: string) {
   const list = await regions(s)
   const of = (c?: string) => list.find((r) => r.countries.some((x) => x.iso_2 === c))
   const own = of(country)
   const region = own ?? of(s.priceCountry)
-  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && s.payments.length > 0 } : null
+  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && (s.payments.length > 0 || s.tryCheckout) } : null
 }
 
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
@@ -122,8 +122,13 @@ const addressOf = (c: Cart, country: string) => {
   const a = c.shipping_address ?? {}
   return { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
 }
+/** One line for each variant. Medusa checks the stock line by line, so two lines of one variant could sell more than there is. */
+export const joined = (items: { variant_id: string; quantity: number }[]) =>
+  [...items.reduce((all, i) => all.set(i.variant_id, (all.get(i.variant_id) ?? 0) + i.quantity), new Map<string, number>())].map(([variant_id, quantity]) => ({ variant_id, quantity }))
+export const doubled = (c: Pick<Cart, "items">) => joined(c.items).length < c.items.length
 /** The same basket again, with these pieces in it: country, address, email and delivery come along. */
-export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, items: { variant_id: string; quantity: number }[]) {
+export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, pieces: { variant_id: string; quantity: number }[]) {
+  const items = joined(pieces)
   const address = addressOf(c, country)
   const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id, locale: lang } })).cart
   let leftOut = false
@@ -145,6 +150,7 @@ export async function stockOf(s: Storefront, ids: string[]): Promise<Map<string,
   const { variants } = await call<{ variants: Pick<Variant, "id" | "manage_inventory" | "allow_backorder" | "inventory_quantity">[] }>(s, `/store/product-variants?${query}`)
   return new Map(variants.map((v) => [v.id, !v.manage_inventory || v.allow_backorder ? Infinity : (v.inventory_quantity ?? 0)]))
 }
+/** Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })

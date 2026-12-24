@@ -1,7 +1,8 @@
+import { looked } from "./basket"
 import type { Storefront } from "./config"
-import { offered } from "./delivery"
+import { byRider, offered, offeredFor } from "./delivery"
 import { type Life, remember } from "./keep"
-import { deliveries, type Delivery, makeCart, Refused } from "./medusa"
+import { type Cart, deliveries, type Delivery, makeCart, Refused } from "./medusa"
 import { regionsOf } from "./regions"
 
 /**
@@ -24,6 +25,12 @@ async function ask(s: Storefront, regionId: string, country: string, province: s
   return offered(await deliveries(s, id))
 }
 
+function soon(answer: Promise<Delivery[]>) {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<Delivery[]>((done) => { timer = setTimeout(done, PATIENCE, []) })
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer))
+}
+
 /** Never a reason to lose the page or to wait long for it: without a quick answer there is none, and the next visitor has it. */
 export async function deliveryAhead(s: Storefront, regionId: string, country: string): Promise<Delivery[]> {
   // Medusa tells of the rider only for an address in a region that has one.
@@ -31,12 +38,27 @@ export async function deliveryAhead(s: Storefront, regionId: string, country: st
   const key = `${s.id}|${regionId}|${country}|${province ?? ""}`
   // After a fault Medusa is left alone for a minute, or every page view would make another basket.
   if ((resting.get(key) ?? 0) > Date.now()) return []
-  let timer: NodeJS.Timeout | undefined
-  const late = new Promise<Delivery[]>((done) => { timer = setTimeout(done, PATIENCE, []) })
-  const answer = remember(`delivery|${key}`, ANSWERS, () => ask(s, regionId, country, province, key)).catch((error) => {
+  return soon(remember(`delivery|${key}`, ANSWERS, () => ask(s, regionId, country, province, key)).catch((error) => {
     resting.set(key, Date.now() + REST)
     console.error(JSON.stringify({ event: "delivery_ahead_failed", shop: s.id, country, reason: String((error as Error).message) }))
     return []
-  })
-  return Promise.race([answer, late]).finally(() => clearTimeout(timer))
+  }))
+}
+
+/**
+ * The same for a customer's own basket: the choices of the checkout, at the prices for what is in it.
+ * Never kept, because the basket changes. Before there is an address Medusa doesn't tell of the
+ * rider, so that choice comes from the answer above, and its name says in which region it is.
+ */
+export function deliveryInBasket(s: Storefront, country: string, c: Cart): Promise<Delivery[]> {
+  const region = c.shipping_address?.province
+  return soon((async () => {
+    const [{ stop, companies }, own, ahead] = await Promise.all([looked(s, country, c), deliveries(s, c.id), region ? [] : deliveryAhead(s, c.region_id, country)])
+    if (stop) return []
+    return offeredFor(s, { companies, region }, [...own, ...ahead.filter((o) => byRider(o) && !own.some((x) => x.id === o.id))], region ? "address" : "any")
+  })().catch((error) => {
+    // A basket that Medusa no longer has is not a fault.
+    if (!(error instanceof Refused)) console.error(JSON.stringify({ event: "delivery_ahead_failed", shop: s.id, basket: true, reason: String((error as Error).message) }))
+    return []
+  }))
 }

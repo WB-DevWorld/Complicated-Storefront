@@ -45,6 +45,13 @@ it("shows what delivery costs before anything is in the basket, at the prices of
   expect(made()).toBe(before)
 })
 
+it("shows in the basket what delivery costs for what is in it", async () => {
+  const go = visitor(); expect((await go("/shop/gh/en/basket")).body).not.toContain('class="sending"')
+  await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+  const lines = (await go("/shop/gh/en/basket")).body.replaceAll("<!-- -->", "").match(/<section class="sending".*?<\/section>/s)?.[0] ?? ""
+  expect(lines).toMatch(/Next day<.*GH₵50\.00.*By bus<.*GH₵30\.00/s); expect(lines).not.toContain(">Delivery</strong>")
+})
+
 it("loads its styles from the app's own address, not from the website in front", async () => {
   const { body } = await visitor()("/shop/gh/en")
   const styles = [...body.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]!)
@@ -102,6 +109,8 @@ it("takes an order from the basket to the end, at the quantity price", async () 
   expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(10)
   // Coming back without having paid is not an order.
   expect((await go("/shop/payment/return?reference=anything")).to).toBe(`${site}/shop/gh/en/waiting`)
+  const waiting = (await go("/shop/gh/en/waiting")).body
+  expect(waiting).toContain("no order has been made yet"); expect(waiting).toContain("https://wa.me/233000000000"); expect(waiting).not.toMatch(/order number|thank you/i)
   shop.back.state.paid = true
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
   const order = (await go("/shop/gh/en/order")).body
