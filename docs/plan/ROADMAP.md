@@ -10,7 +10,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 
 - A measured load ([how](PASS-MARKS.md)), real phones, a screen reader.
 - A test-mode payment through the real Paystack.
-- A real sign-in, for a customer and for staff.
+- A real sign-in for staff, and for a customer on production. A customer's passed on AccessLobby staging on 24 December 2026.
 - An order that reaches ERPNext with the right company, tax and total.
 
 ## 2. Open Ghana
