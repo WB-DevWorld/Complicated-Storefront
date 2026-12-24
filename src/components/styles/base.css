@@ -1,0 +1,54 @@
+/* Tokens. The shop's own colours come from its record, on <html> (look.ts). */
+:root {
+  --ink: #1d2433;
+  --soft: #566074;
+  --line: #dde1e8;
+  --edge: #858e9e;
+  --page: #f4f5f7;
+  --card: #fff;
+  --good: #17692f;
+  --bad: #b42318;
+  --tint: color-mix(in srgb, var(--accent) 13%, white);
+  --radius: 10px;
+  --gap: 0.75rem;
+  /* The height of whatever is fixed to the bottom of a phone screen. Bars and messages sit above it. */
+  --bottom-bar: calc(60px + env(safe-area-inset-bottom));
+  --heading: var(--font-heading, system-ui), -apple-system, "Segoe UI", Roboto, sans-serif;
+  --body: var(--font-body, system-ui), -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (min-width: 900px) { :root { --gap: 1.25rem; --bottom-bar: 0px; } }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+body { margin: 0; padding-bottom: var(--bottom-bar); font: 16px/1.5 var(--body); color: var(--ink); background: var(--page); }
+h1, h2, h3, h4 { font-family: var(--heading); font-weight: 800; line-height: 1.2; margin: 0 0 0.75rem; text-wrap: balance; }
+h1 { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem); letter-spacing: -0.015em; }
+h2 { font-size: 1.25rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.0625rem; }
+h4 { font-size: 1rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--link); text-underline-offset: 0.15em; }
+img { max-width: 100%; }
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 1rem; }
+main.wrap { padding-block: 1rem 2.5rem; min-height: 60vh; }
+.price { font-family: var(--heading); font-weight: 800; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.soft { color: var(--soft); font-size: 0.9rem; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
+.notice { border: 1px solid var(--bad); border-left-width: 5px; border-radius: var(--radius); background: var(--card); padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.two { display: grid; gap: 1.5rem; }
+@media (min-width: 800px) { .two { grid-template-columns: 1fr 1fr; } }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:last-child, th:last-child { text-align: right; }
+
+/* The pressed link shows that its page is on the way. */
+.pending { position: absolute; inset: auto 0 0; height: 3px; background: var(--link); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.pending[data-on] { animation: going 1.2s 0.12s ease-out both; }
+@keyframes going { to { transform: scaleX(0.9); } }
+.wait { background: linear-gradient(90deg, #e6e9ee 25%, #f1f3f6 50%, #e6e9ee 75%) 0 0 / 300% 100%; border-radius: 6px; animation: shine 1.4s linear infinite; }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; } }
