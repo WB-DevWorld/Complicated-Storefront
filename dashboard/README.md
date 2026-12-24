@@ -30,11 +30,15 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 
 ## Pictures and the front page
 
-- Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. SVG files are refused, because they can carry scripts.
+- Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. The mark "made with AI" stays, because Google wants that. SVG files are refused, because they can carry scripts.
 - Pictures are in the database. The shop fetches each one once, keeps its own copy and serves it in small sizes, so customers never reach the dashboard.
 - The front page is a list of parts under Words and links: banner, short promises, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
 - A category, collection or brand can have its own picture, under Search engines. Without one, the shop shows a picture of one of its products.
 - Product pictures are the PIM's, not here.
+
+## The design's own settings
+
+Under "Look and contact", below the design: a box with the settings of that design only, once it has any. "Back to how … comes" undoes them all. They are kept when a shop changes its design and comes back. How a design gets settings: [themes](../docs/architecture/THEMES.md#to-make-a-theme).
 
 ## Search engines
 
