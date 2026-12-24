@@ -180,6 +180,8 @@ class WithDocker(unittest.TestCase):
 			return time.monotonic() - start
 
 		sh("buildx", "prune", "--all", "--force")
+		sh("image", "rm", BASE)  # Docker 29.0 to 29.9 ignores a cache limit for what is built on a stored image: test_4b
+		self.addCleanup(sh, "pull", "-q", BASE)
 		cold = [build(name) for name in ("idle", "steady", "busy")]
 		time.sleep(1)
 		warm = build("busy")
@@ -192,6 +194,19 @@ class WithDocker(unittest.TestCase):
 			f"; cache {result['cache_before'] / 1e6:.0f} to {result['cache_after'] / 1e6:.0f} MB")
 		self.assertLess(after_limit, 1.5, "the cache in daily use was lost")
 		self.assertGreater(after_emptying, 2)
+
+	def test_4b_a_limit_without_effect_is_reported(self):
+		(self.folder / "Dockerfile").write_text(f"FROM {BASE} AS work\nRUN head -c 30000000 /dev/urandom > /a\nRUN sha256sum /a > /sum\nFROM {BASE}\nCOPY --from=work /sum /sum\n")
+		sh("buildx", "prune", "--all", "--force")
+		sh("build", "-q", "-t", "test/one:1", str(self.folder))
+		result = self.clean(self.policy(cache={"clean": True, "max_gb": 0.01, "min_free_gb": 0}))
+		reported = "cache not trimmed" in [x["event"] for x in self.log()]
+		if result["cache_after"] < result["cache_before"]:
+			self.assertTrue(result["ok"])
+			self.assertFalse(reported)
+		else:
+			self.assertFalse(result["ok"], "the limit had no effect, and nobody was told")
+			self.assertTrue(reported)
 
 	def test_6_ownership_and_permissions_are_respected(self):
 		for n in range(1, 5):

@@ -45,7 +45,7 @@ The build cache is shared by all teams. It is trimmed only above its limit or wh
 
 ## What the tests show
 
-**VERIFIED** on 24 December 2026, Docker 29.10.2, with `ops/storage/test_with_docker.py`. It runs in "Storage tools" when these files change.
+**VERIFIED** on 24 December 2026, Docker 29.10.2 and 29.4.2, with `ops/storage/test_with_docker.py`. It runs in "Storage tools" when these files change.
 
 | Promise | How it is tested |
 |---|---|
@@ -57,7 +57,20 @@ The build cache is shared by all teams. It is trimmed only above its limit or wh
 | No unsafe races | An image that is put to use, or gets a second name, after the plan stays; a second run is refused; containers start and stop all the while without an error |
 | Can be watched, checked and stopped | Stopped by file, by signal and by force in the middle; the next run finishes; a changed log is found |
 
-**Not tested:** a Dokploy server, an older Docker, a server with hundreds of images.
+**Not tested:** a Dokploy server, Docker before 29 with the whole set, a server with hundreds of images.
+
+## Docker versions that don't hold a cache limit
+
+Found on 24 December 2026, by building the same three images on ten versions, with their base image stored on the server:
+
+| Docker | Image store | A limit on the cache |
+|---|---|---|
+| 28.5.2 | overlay2 | works |
+| 29.4.2 | overlay2 | works |
+| 29.0.4 to 29.9.3 (seven versions tried) | containerd | **has no effect** |
+| 29.10.0 and 29.10.2 | containerd | works |
+
+Those versions count a build's working layers as part of an image, and leave them out of the limit. We didn't find it in the release notes we could read. Docker's own automatic limit may have the same gap; that isn't tested. So look at the "Engine" and "Storage" lines of `server-report.sh` before stage 3: "overlayfs" there is the containerd image store, "overlay2" the older one. The program can't mend this: it writes `cache not trimmed` in the log and ends as failed. The way out is Docker 29.10 or newer, which needs the server owner's yes, because an update restarts Docker.
 
 ## Stages
 

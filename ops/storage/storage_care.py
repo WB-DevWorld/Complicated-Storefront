@@ -71,13 +71,19 @@ class Docker:
 		line = " ".join(args)
 		if not any(p.fullmatch(line) for p in ALLOWED):
 			raise Refused(f"docker {line.split(' --')[0]} is not on the list of allowed commands")
-		self.child = subprocess.Popen(
-			["docker", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-		)
-		out, err = self.child.communicate()
-		code, self.child = self.child.returncode, None
-		if code and self.stopping:
-			raise Stopped
+		removes = "rm" in args or "prune" in args
+		for attempt in range(1 if removes else 5):
+			if attempt:  # "system df" fails now and then while a container is ending. Reading again is harmless.
+				time.sleep(0.3)
+			self.child = subprocess.Popen(
+				["docker", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+			)
+			out, err = self.child.communicate()
+			code, self.child = self.child.returncode, None
+			if code and self.stopping:
+				raise Stopped
+			if not code or args[1:2] == ("inspect",):
+				break
 		if code and out and args[1] == "inspect" and all("no such" in x.lower() for x in err.splitlines() if x.strip()):
 			raise Gone(out)
 		if code:
@@ -461,6 +467,10 @@ def clean_alone(docker, policy, state, approve=None, at=None, before_each=lambda
 				state.log("trimming cache", size=seen["cache"]["size"], why=again["why"])
 				try:
 					docker("buildx", "prune", "--force", "--max-used-space", str(int(limit["max_gb"] * GB)), "--min-free-space", str(int(limit["min_free_gb"] * GB)))
+					left = look(docker, policy)
+					if left["cache"]["size"] >= seen["cache"]["size"] and cache_plan(left, policy)["verdict"] == "trim":
+						ok = False
+						state.log("cache not trimmed", why="the limit had no effect: images use what is left, or this Docker counts wrongly (29.0 to 29.9 with the containerd image store)")
 				except RuntimeError as error:
 					ok = False
 					state.log("cache not trimmed", why=str(error))

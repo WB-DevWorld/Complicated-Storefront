@@ -57,7 +57,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 4. **Action.** What went away meanwhile is left out, and any other error still stops everything. A test now starts and stops containers all through a cleaning. ([Storage](docs/operations/STORAGE.md))
 5. **Outcome.** The program had failed safely, with nothing removed that shouldn't be. On a busy server it would hardly ever have finished.
 6. **What we learned.** A list is old the moment you have it. Only a busy test shows it.
-7. **Do.** Test a tool for servers while other work goes on beside it. Let the last check be made by the system that does the removing: Docker refuses an image that is in use.
+7. **Do.** Test a tool for servers while other work goes on beside it, and on the versions the servers run: on Docker 29.4.2 a cache limit that worked on 29.10.2 did nothing, without an error. Let the last check be made by the system that does the removing: Docker refuses an image that is in use.
 
 ### The pretend Medusa was kinder than the real one
 
