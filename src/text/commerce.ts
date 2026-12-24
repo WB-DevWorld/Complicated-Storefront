@@ -54,6 +54,8 @@ const en = {
   e_refused: "That could not be done. Please check and try again.",
   e_no_answer: "The shop did not answer. Please try again.",
   e_details: "Please fill in every required box.",
+  e_seller: "Another company now sells a product in your basket. Please check the seller and the total before you pay.",
+  e_not_sent: "A product in your basket can’t be sent to your country. Remove it to continue.",
   e_total: "The total has changed. Please check it before you pay.",
   e_pay_no_answer: "We could not start the payment. Please try again.",
 }
@@ -113,6 +115,8 @@ const fr: Record<keyof typeof en, string> = {
   e_refused: "Cette action a échoué. Vérifiez et réessayez.",
   e_no_answer: "La boutique n’a pas répondu. Réessayez.",
   e_details: "Remplissez toutes les cases obligatoires.",
+  e_seller: "Un produit de votre panier est maintenant vendu par une autre société. Vérifiez le vendeur et le total avant de payer.",
+  e_not_sent: "Un produit de votre panier ne peut pas être envoyé dans votre pays. Retirez-le pour continuer.",
   e_total: "Le total a changé. Vérifiez-le avant de payer.",
   e_pay_no_answer: "Le paiement n’a pas pu commencer. Réessayez.",
 }

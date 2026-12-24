@@ -15,10 +15,18 @@ export type Step = { from: number; to: number | null; amount: number }
  * group, are left out: Medusa's store address returns those too, and they are not public.
  */
 export function quantitySteps(prices: RawPrice[] | undefined, currency: string): Step[] {
-  const steps = (prices ?? [])
+  const known = (prices ?? [])
     .filter((p) => p.currency_code.toLowerCase() === currency.toLowerCase() && !p.price_list_id && !p.rules_count)
     .map((p) => ({ from: p.min_quantity ?? 1, to: p.max_quantity, amount: Number(p.amount) }))
     .sort((a, b) => a.from - b.from)
-  if (!steps.some((s) => s.from > 1)) return []
-  return steps.map((s, i) => ({ ...s, to: steps[i + 1] ? steps[i + 1]!.from - 1 : s.to }))
+  if (!known.some((s) => s.from > 1)) return []
+  // The price of one has no limits, so Medusa charges it wherever no step covers the quantity.
+  const one = known.find((s) => s.from === 1 && s.to === null)
+  return known.flatMap((s, i) => {
+    const next = known[i + 1]?.from ?? Infinity
+    const to = Math.min(s === one ? Infinity : s.to ?? Infinity, next - 1)
+    const gap = one && to + 1 < next ? [{ from: to + 1, to: end(next - 1), amount: one.amount }] : []
+    return [{ ...s, to: end(to) }, ...gap]
+  })
 }
+const end = (n: number) => (n === Infinity ? null : n)

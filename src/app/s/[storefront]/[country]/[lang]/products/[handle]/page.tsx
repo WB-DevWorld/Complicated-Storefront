@@ -6,16 +6,18 @@ import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
-import { attachments, isPackChoice, piecesIn, sellerOf, specifications } from "@/components/catalogue/facts"
+import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { Gallery } from "@/components/catalogue/gallery"
-import { mostOf, offered } from "@/components/catalogue/offer"
+import { mostOf, sellable } from "@/components/catalogue/offer"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
 import { brandOf, listing } from "@/lib/catalogue"
 import { isAvailable, market, type Product, product, type Region } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
+import { countryName, localCurrency } from "@/lib/countries"
 import { about, one, type Search, where } from "@/lib/page"
-import { ratesFor } from "@/lib/rates"
+import { dated, ratesFor } from "@/lib/rates"
+import { sellerFor, sendTo } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
 import { productMeta } from "@/seo/metadata"
@@ -52,21 +54,24 @@ export default async function ProductPage(props: Props) {
   const price = v?.calculated_price?.calculated_amount
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
   const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) }))
-  const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerOf(p)
+  const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
+  const goes = m.canPay ? sendTo(shop, country, p) : "yes"
+  // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
+  const canBuy = m.canPay && goes === "yes"
   const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
   const shown = picturesOf(p, v, shop)
-  const stock = v && isAvailable(v)
+  const stock = v && isAvailable(v) && seller.sold
   const pieces = piecesIn(v)
-  const kinds = offered(p).slice(0, KINDS)
+  const kinds = sellable(shop, currency, p).slice(0, KINDS)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
   // The longest way down the tree says most about the product.
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   return <>
-    <ProductData where={w} product={p} canPay={m.canPay} />
+    <ProductData where={w} product={p} canPay={canBuy} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
-      <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close }}
+      <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
         slides={shown.length ? shown.map((x, i) => <Picture key={x.src} picture={x} alt={x.alt ?? (i ? `${words.title}, ${t.picture.toLowerCase()} ${i + 1}` : words.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((x) => <Picture key={x.src} picture={x} alt="" sizes="4.5rem" />)}
         large={shown.map((x) => x.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? x.src)} />
@@ -77,24 +82,25 @@ export default async function ProductPage(props: Props) {
         <div className="big">
           {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
           {pieces && price !== undefined && <p>{pieces} {t.piecesInPack}, {money(price / pieces, currency, lang)} {t.forOne}</p>}
-          {local && rates && <p className="soft">{t.about} {local}. {t.rateAt} {rates.at.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</p>}
+          {local && rates && <p className="soft">{t.about} {local}. {t.rateAt} {dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</p>}
         </div>
-        {v && <p className={`stock ${stock ? "yes" : "no"}`}>{!stock ? t.outOfStock : left !== undefined && left <= FEW ? `${t.onlyLeft} ${left}` : t.inStock}{seller && <span> · {t.soldBy} {seller}</span>}</p>}
+        {v && <p className={`stock ${stock ? "yes" : "no"}`}>{!stock ? t.outOfStock : left !== undefined && left <= FEW ? `${t.onlyLeft} ${left}` : t.inStock}{seller.name && <span> · {t.soldBy} {seller.name}</span>}</p>}
         {choices(p, v).map((g, i) => <div className="option" key={i}>
           <h2>{isPackChoice(g.title) ? t.packSize : g.title ?? t.choices}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
             <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
-        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && m.canPay ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
+        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
-        {m.canPay && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
+        {canBuy && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
             <tbody>{kinds.map((x) => <tr key={x.id}><td>{x.title}</td><td>{money(x.calculated_price!.calculated_amount, currency, lang)}</td>
               <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={mostOf(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
+        {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         {specs.length > 0 && <section className="facts"><h2>{t.specs}</h2>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
           <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</section>}

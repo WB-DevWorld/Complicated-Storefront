@@ -6,7 +6,8 @@ import { Icon, Pending } from "@/components"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { type Branch, menuCategories, tree } from "@/components/catalogue/tree"
 import { Banner, HomeWords, said } from "@/components/content"
-import { branch, collections, listing } from "@/lib/catalogue"
+import { partsOf } from "@/components/designs"
+import { branch, collections, firstOfEach, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import { market, type Region } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -15,7 +16,7 @@ import { homeMeta } from "@/seo/metadata"
 import { ShopData } from "@/seo/structured"
 import type { Section } from "@/settings/content"
 
-const RAIL = 6, RAILS = 4
+const RAIL = 6, RAILS = 4, KINDS = 10
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "categories" }, { kind: "newest" }, { kind: "shelves" }]
 type Props = { params: Params; searchParams: Search }
@@ -38,21 +39,27 @@ export default async function Home({ params, searchParams }: Props) {
   const top = tree(all)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? RAIL : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
-  const parts = shop.content.home.length ? shop.content.home : USUAL
+  const { Lead, Categories } = partsOf(shop)
+  const chosen = shop.content.home.length ? shop.content.home : USUAL
+  const banner = Lead && chosen[0]?.kind === "banner" ? chosen[0] : undefined
+  const parts = banner ? chosen.slice(1) : chosen
+  const kinds = top.slice(0, KINDS)
+  const examples = Categories && m && parts.some((p) => p.kind === "categories")
+    ? await firstOfEach(shop, m.region, kinds.map((c) => ({ id: c.id, categoryIds: branch(all, c.id) }))) : new Map()
   const full = selling && newest !== null && newest.count > 0
 
   const Part = ({ part }: { part: Section }) => {
     switch (part.kind) {
       case "banner": return <Banner w={w} banner={part} first={part === parts[0]} />
       case "words": return <HomeWords w={w} part={part} />
-      case "categories": return top.length > 0 && <section aria-labelledby="kinds" className="section">
+      case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>
       </section>
       case "newest": return <>
         {full ? <section aria-labelledby="newest" className="section">
           <header><h2 id="newest">{t.newest}</h2><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header>
-          <Products list={newest.products} rail={top.length > 0} first {...selling} />
+          <Products list={newest.products} rail={top.length > 0} first={!Lead} {...selling} />
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {m && !m.canPay && <p className="panel">{t.noCheckout}</p>}
       </>
@@ -69,7 +76,7 @@ export default async function Home({ params, searchParams }: Props) {
   }
   return <>
     <ShopData where={w} />
-    <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
+    {Lead ? <Lead w={w} banner={banner} newest={newest?.products ?? []} selling={selling} /> : <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>}
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {m && !m.canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>

@@ -1,5 +1,6 @@
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
+import { DESIGNS, FONTS } from "@/settings/brand"
 import { TARGET } from "@/settings/content"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
 import { check, previewLink, remember } from "./publish"
@@ -11,6 +12,7 @@ const HTTPS = /^https:\/\/[^\s/]+\.[^\s]+$/, KEY_NAME = /^[A-Z][A-Z0-9_]*$/
 const https = fits(HTTPS, "An address that starts with https://")
 export const target = fits(TARGET, "A page of the shop, such as /pages/returns, or an address that starts with https://")
 const keyName = (name: string, label: string, required = false): Field => ({ name, label, type: "text", required, validate: fits(KEY_NAME, "The NAME of a setting on the server, in capitals. Never the key itself.") })
+const choices = (names: Record<string, string>) => Object.entries(names).map(([value, label]) => ({ label, value }))
 const languages = [{ label: "English", value: "en" }, { label: "French", value: "fr" }]
 const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
 const hosts = (label: string): Field => ({ name: "hosts", label, type: "array", fields: [{ name: "host", type: "text", required: true, validate: fits(/^[a-z0-9.-]+(:\d+)?$/, "Only the host name, such as shop.example.com") }] })
@@ -68,8 +70,9 @@ export const Shops: CollectionConfig = {
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } },
     { type: "tabs", tabs: [
       { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [
+        { name: "design", type: "select", defaultValue: "market", required: true, options: choices(DESIGNS), admin: { description: "The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish." } },
         { type: "row", fields: [colour("primary", "Main colour"), colour("accent", "Second colour"), colour("header", "Header colour")] },
-        { name: "fonts", type: "select", defaultValue: "system", required: true, options: [{ label: "The phone's own (fastest)", value: "system" }, { label: "Mulish and Work Sans", value: "mulish-worksans" }] },
+        { name: "fonts", type: "select", defaultValue: "system", required: true, options: choices(FONTS) },
         { name: "tagline", label: "One line under the name on the home page", type: "text", localized: true, maxLength: 160 },
         { type: "row", fields: [picture("logo", "Logo", "Shown 40 pixels high. A see-through background works best."), picture("icon", "App icon", "A square picture, at least 512 × 512. Used on a phone's home screen.")] },
         { name: "logoUrl", label: "Or the address of a logo on another site", type: "text", validate: https, admin: { condition: (_, look) => !look?.logo } },
@@ -111,6 +114,7 @@ export const Shops: CollectionConfig = {
         { name: "indexedCountries", label: "Countries that search engines may list", type: "select", hasMany: true, options: countries },
         { name: "excludedCountries", label: "Countries with no shop", type: "select", hasMany: true, options: countries },
         { name: "priceCountry", label: "Elsewhere, show the prices of", type: "select", options: countries },
+        { name: "shipsFrom", label: "Goods leave from", type: "select", options: countries, admin: { description: "In other countries, customers can order only products that the PIM says may be sent abroad." } },
         { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
         { name: "payments", label: "Ways to pay", type: "array", labels: { singular: "Way to pay", plural: "Ways to pay" }, fields: [
           { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },

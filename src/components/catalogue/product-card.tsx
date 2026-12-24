@@ -19,9 +19,9 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
   const low = priced[0]
   const amount = low?.calculated_price?.calculated_amount
   const local = amount === undefined ? null : about(rates, amount, currency, country, lang)
-  const step = quantitySteps(low?.prices, currency).at(-1)
+  const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
   const brand = brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
-  const kinds = canPay ? offered(p) : []
+  const kinds = canPay ? offered(w.shop, country, currency, p) : []
   return <li className="card"><Link href={here} prefetch={false}>
     <Picture picture={picturesOf(p, null, w.shop)[0]} alt="" sizes="(min-width: 640px) 15rem, 50vw" priority={first} />
     {brand && <span className="soft maker">{brand}</span>}
@@ -31,7 +31,7 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
         {priced.at(-1)!.calculated_price!.calculated_amount > amount && <span className="soft">{t.from} </span>}
         <span className="price">{money(amount, currency, lang)}</span>
         {local && <div className="soft">{t.about} {local}</div>}
-        {step && step.amount < amount && <div><span className="bulk">{money(step.amount, currency, lang)} {t.bulkFrom} {step.from}+</span></div>}
+        {step && step.amount < amount && <div><span className="bulk">{money(step.amount, currency, lang)} {t.bulkFrom} {step.from}{step.to === null ? "+" : ` – ${step.to}`}</span></div>}
       </>}
     </div>
     {p.variants.length > 0 && !p.variants.some(isAvailable) && <span className="gone">{t.outOfStock}</span>}

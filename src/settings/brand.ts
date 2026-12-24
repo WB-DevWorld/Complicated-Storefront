@@ -14,13 +14,24 @@ export const DESIGNS = {
 export type Design = keyof typeof DESIGNS
 export const designNames = Object.keys(DESIGNS) as Design[]
 
+/** The fonts the platform ships (src/components/fonts.ts). "system" downloads nothing. */
+export const FONTS = {
+  system: "The phone's own (fastest)",
+  "mulish-worksans": "Mulish and Work Sans",
+  "urbanist-worksans": "Urbanist and Work Sans",
+  figtree: "Figtree",
+  "instrument-cabin": "Instrument Sans and Cabin",
+  "figtree-inter": "Figtree and Inter",
+  "albert-sans": "Albert Sans",
+} as const
+export type Fonts = keyof typeof FONTS
+
 /** How a shop looks and how customers reach it. */
 export const brandSettings = z.object({
   /** The whole look: layout, shapes and spacing. The colours, fonts and logo below work with every one. */
   design: z.enum(designNames).default("market"),
   primary: colour, accent: colour, header: colour,
-  /** A pair the platform ships (src/components/fonts.ts). "system" downloads nothing. */
-  fonts: z.enum(["system", "mulish-worksans"]).default("system"),
+  fonts: z.enum(Object.keys(FONTS) as Fonts[]).default("system"),
   appName: z.string().max(30).optional(),
   icons: z.object({ "192": z.url(), "512": z.url(), maskable: z.url().optional() }).optional(),
   /** One square picture for every size of the app icon. It comes before `icons`. */

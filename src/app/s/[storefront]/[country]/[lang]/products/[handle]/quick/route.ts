@@ -1,10 +1,12 @@
-import { mostOf, offered } from "@/components/catalogue/offer"
+import { mostOf, sellable } from "@/components/catalogue/offer"
 import { pick } from "@/components/catalogue/choices"
 import { brandOf } from "@/lib/catalogue"
+import { countryName } from "@/lib/countries"
 import { market, product } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
+import { sendTo } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { clip, plain, productWords } from "@/seo/words"
 
@@ -19,17 +21,17 @@ async function quick({ params }: Props) {
   const p = m && (await product(shop, m.region.id, handle))
   if (!m || !p) return null
   const currency = m.region.currency_code, words = productWords(p, country, lang)
-  const able = new Set(offered(p).map((v) => v.id))
+  const able = new Set(sellable(shop, currency, p).map((v) => v.id)), goes = m.canPay ? sendTo(shop, country, p) : "yes"
   const { inStock, outOfStock, noPrice, choices, quantity, fewer, more, add, buyNow, wholePage } = t
   return {
-    title: words.title, handle, brand: brandOf(p), text: clip(plain(words.description), TEXT), canPay: m.canPay, action: `${path}/basket/add`,
+    title: words.title, handle, brand: brandOf(p), text: clip(plain(words.description), TEXT), canPay: m.canPay && goes === "yes", note: !m.canPay ? t.noCheckout : goes === "yes" ? null : `${goes === "ask" ? t.askFirst : t.notSent} ${countryName(country, lang)}.`, action: `${path}/basket/add`,
     first: pick(p.variants, undefined)?.id ?? "",
     kinds: p.variants.map((v) => {
       const amount = v.calculated_price?.calculated_amount
       return {
         id: v.id, name: v.title, able: able.has(v.id), max: mostOf(v), picture: picturesOf(p, v, shop)[0],
         price: amount === undefined ? null : money(amount, currency, lang), local: amount === undefined ? null : about(rates, amount, currency, country, lang),
-        steps: quantitySteps(v.prices, currency).filter((s) => s.from > 1).map((s) => `${money(s.amount, currency, lang)} ${t.bulkFrom} ${s.from}${s.to === null ? "+" : ` – ${s.to}`}`),
+        steps: quantitySteps(v.prices, currency).filter((s) => amount !== undefined && s.amount < amount).map((s) => `${money(s.amount, currency, lang)} ${t.bulkFrom} ${s.from}${s.to === null ? "+" : ` – ${s.to}`}`),
       }
     }),
     words: { inStock, outOfStock, noPrice, choices, quantity, fewer, more, add, buyNow, wholePage, about: t.about },
