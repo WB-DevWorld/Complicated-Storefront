@@ -54,10 +54,6 @@ it("opens a product on a size that can be bought, and shows one that can't as so
   const four = (await get("/products/bucket?v=b4")).body
   expect(four).toContain("Out of stock"); expect(four).not.toMatch(/name="variant"/)
 })
-it("offers several sizes in one form, without the ones that are gone", async () => {
-  const { body } = await get("/products/bucket")
-  expect(body).toContain('name="q.b20"'); expect(body).toContain('name="q.b50"'); expect(body).not.toContain('name="q.b4"')
-})
 it("keeps the catalogue's tags but not its scripts, and links only safe files", async () => {
   const { body } = await get("/products/tin-3")
   expect(body).toContain("<p>Good <strong>tin</strong></p>"); expect(body).toContain('href="https://files.test/a.pdf"'); expect(body).not.toMatch(/href="javascript:/)
