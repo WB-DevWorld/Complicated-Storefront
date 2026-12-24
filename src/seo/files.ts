@@ -6,8 +6,8 @@ import { writtenIn } from "./words"
 
 /** What search and AI crawlers fetch instead of a page: robots.txt, sitemaps and llms.txt. */
 
-/** Every parameter a list can be filtered or sorted by, and the search words. A new filter's name goes here too. */
-export const ENDLESS = ["q", "sort", "brand", "stock", "min", "max", "spec"]
+/** How every parameter that filters, sorts or searches a list begins. A new filter goes here too. Specifications are s.<name>=. */
+export const ENDLESS = ["q=", "sort=", "brand=", "stock=", "min=", "max=", "s."]
 /** Products in one sitemap. Search engines take 50,000 addresses in a file; a smaller file answers quickly. */
 export const PER_SITEMAP = 1000
 
@@ -22,7 +22,7 @@ export function robotsTxt(shop: Storefront): string {
   const p = shop.publicPath
   return [
     "User-agent: *",
-    ...ENDLESS.flatMap((name) => [`Disallow: ${p}/*?${name}=`, `Disallow: ${p}/*&${name}=`]),
+    ...ENDLESS.flatMap((start) => [`Disallow: ${p}/*?${start}`, `Disallow: ${p}/*&${start}`]),
     ...(shop.seo.indexedCountries.length ? ["", `Sitemap: ${publicBase(shop)}/sitemap.xml`] : []), "",
   ].join("\n")
 }
