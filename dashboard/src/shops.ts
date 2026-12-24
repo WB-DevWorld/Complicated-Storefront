@@ -1,0 +1,108 @@
+import { countries as world } from "countries-list"
+import type { CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
+import { TARGET } from "@/settings/content"
+import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
+import { check, previewLink, remember } from "./publish"
+
+export const fits = (rule: RegExp, say: string): TextFieldSingleValidation => (v, { required }) => (!v ? (required ? "Please fill this in" : true) : rule.test(v) || say)
+const colour = (name: string, label: string): Field => ({ name, label, type: "text", required: true, admin: { width: "33%", placeholder: "#1246AB", components: { afterInput: ["/components/swatch#Swatch"] } }, validate: fits(/^#[0-9a-fA-F]{6}$/, "A colour such as #1246AB") })
+const HTTPS = /^https:\/\/[^\s/]+\.[^\s]+$/, KEY_NAME = /^[A-Z][A-Z0-9_]*$/
+const https = fits(HTTPS, "An address that starts with https://")
+export const target = fits(TARGET, "A page of the shop, such as /pages/returns, or an address that starts with https://")
+const keyName = (name: string, label: string, required = false): Field => ({ name, label, type: "text", required, validate: fits(KEY_NAME, "The NAME of a setting on the server, in capitals. Never the key itself.") })
+const languages = [{ label: "English", value: "en" }, { label: "French", value: "fr" }]
+const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
+const hosts = (label: string): Field => ({ name: "hosts", label, type: "array", fields: [{ name: "host", type: "text", required: true, validate: fits(/^[a-z0-9.-]+(:\d+)?$/, "Only the host name, such as shop.example.com") }] })
+const links = (name: string, label: string): Field => ({ name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, fields: [{ type: "row", fields: [
+  { name: "label", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, validate: target }] }] })
+
+const owners = (group: { name: string; label: false; fields: Field[] }): GroupField => ({ ...group, type: "group", access: { create: ownerField, update: ownerEdits } })
+
+export const Shops: CollectionConfig = {
+  slug: "shops",
+  labels: { singular: "Shop", plural: "Shops" },
+  admin: {
+    useAsTitle: "name", defaultColumns: ["name", "key", "_status", "updatedAt"],
+    description: "Save a draft, look at the preview, then publish. The shop shows what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.",
+    preview: (doc) => previewLink(String(doc.key)),
+  },
+  versions: { maxPerDoc: 0, drafts: true },
+  // Never deleted: unpublish it. Its history and its pages stay.
+  access: { create: ownerOnly, read: inMyShops("id"), readVersions: inMyShops("parent"), update: changeIn("id"), delete: nobody },
+  hooks: {
+    beforeOperation: [noteDraft],
+    beforeChange: [async ({ req, data, originalDoc }) => {
+      guardPublic(req, originalDoc?.id, data._status)
+      await remember(req, originalDoc?.id)
+      // Somebody who isn't the owner brings back an old look, never an old address or an old way to pay.
+      const kept = originalDoc && req.context.isRestoringVersion && !isOwner(req.user) ? { address: originalDoc.address, selling: originalDoc.selling, connection: originalDoc.connection } : {}
+      return { ...data, ...kept, key: originalDoc?.key ?? data.key, changedBy: req.user?.id ?? null }
+    }],
+    afterChange: [async ({ req, doc }) => { if (!req.context.draftOnly || doc._status === "published") await check(req, doc.id) }],
+  },
+  fields: [
+    { type: "row", fields: [
+      { name: "name", type: "text", required: true, admin: { description: "The name customers see." } },
+      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: restoring }, admin: { description: "Small letters, such as cetech. It can't be changed later." },
+        validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes") },
+    ] },
+    { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } },
+    { type: "tabs", tabs: [
+      { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [
+        { type: "row", fields: [colour("primary", "Main colour"), colour("accent", "Second colour"), colour("header", "Header colour")] },
+        { name: "fonts", type: "select", defaultValue: "system", required: true, options: [{ label: "The phone's own (fastest)", value: "system" }, { label: "Mulish and Work Sans", value: "mulish-worksans" }] },
+        { name: "tagline", label: "One line under the name on the home page", type: "text", localized: true, maxLength: 160 },
+        { name: "logoUrl", label: "Address of the logo", type: "text", validate: https },
+        { type: "row", fields: [
+          { name: "phone", type: "text", validate: fits(/^\+?[0-9 ()-]{6,20}$/, "A phone number, such as +233 20 000 0000") },
+          { name: "whatsapp", label: "WhatsApp", type: "text", validate: fits(/^\d{8,15}$/, "Only digits, with the country's code, such as 233200000000") },
+          { name: "email", type: "email" },
+        ] },
+        { name: "sameAs", label: "The brand's pages elsewhere", type: "array", labels: { singular: "Page", plural: "Pages" }, admin: { initCollapsed: true, description: "Facebook, YouTube and so on. Search engines use them to know the brand." }, fields: [{ name: "url", type: "text", required: true, validate: https }] },
+        { type: "collapsible", label: "On a phone's home screen", admin: { initCollapsed: true }, fields: [
+          { name: "appName", label: "Name under the icon", type: "text", maxLength: 30 },
+          { name: "icons", type: "group", admin: { description: "Leave these empty to use a letter on the main colour. Give both sizes, or neither." }, fields: [
+            { name: "small", label: "192 × 192", type: "text", validate: https }, { name: "large", label: "512 × 512", type: "text", validate: https }, { name: "maskable", label: "512 × 512 with space around it", type: "text", validate: https }] },
+        ] },
+      ] }] },
+      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
+        { name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
+        { name: "noticeTo", label: "The notice goes to", type: "text", validate: target },
+        links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
+      ] }] },
+      { label: "Search engines", fields: [{ name: "search", label: false, type: "group", fields: [
+        { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },
+        { name: "homeDescription", label: "Description of the home page", type: "textarea", localized: true },
+        { name: "about", label: "About the business, in one or two true sentences", type: "textarea" },
+        { name: "redirects", label: "Moved pages", type: "array", labels: { singular: "Moved page", plural: "Moved pages" }, fields: [{ type: "row", fields: [
+          { name: "from", type: "text", required: true, validate: fits(/^\/[^\s?#]+$/, "Starts with /, such as /gh/en/old") }, { name: "to", type: "text", required: true, validate: fits(/^\/[^\s]+$/, "Starts with /, such as /gh/en/new") }] }] },
+      ] }] },
+      { label: "Address", description: "Only the platform owner can change this.", fields: [owners({ name: "address", label: false, fields: [
+        { name: "publicOrigin", label: "Website customers see", type: "text", required: true, admin: { placeholder: "https://example.com" }, validate: fits(/^https?:\/\/[a-z0-9.-]+(:\d+)?$/, "Such as https://example.com, with nothing after it") },
+        { name: "publicPath", label: "Path on that website", type: "text", admin: { placeholder: "/shop", description: "Empty when the shop has the whole website." }, validate: fits(/^(\/[a-z0-9-]+)+$/, "Such as /shop") },
+        { ...hosts("Host names that bring visitors to this app"), minRows: 1, required: true } as Field,
+        keyName("edgeKeyEnv", "Name of the key that the website in front sends"),
+      ] })] },
+      { label: "Countries and payment", description: "Only the platform owner can change this. A country under “may pay” takes real money.", fields: [owners({ name: "selling", label: false, fields: [
+        { type: "row", fields: [{ name: "defaultLanguage", type: "select", required: true, defaultValue: "en", options: languages }, { name: "languages", type: "select", hasMany: true, required: true, defaultValue: ["en"], options: languages },
+          { name: "catalogueLanguage", label: "Language of the product texts", type: "select", options: languages }] },
+        { name: "checkoutCountries", label: "Countries that may pay", type: "select", hasMany: true, options: countries },
+        { name: "indexedCountries", label: "Countries that search engines may list", type: "select", hasMany: true, options: countries },
+        { name: "excludedCountries", label: "Countries with no shop", type: "select", hasMany: true, options: countries },
+        { name: "priceCountry", label: "Elsewhere, show the prices of", type: "select", options: countries },
+        { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
+        { name: "payments", label: "Ways to pay", type: "array", labels: { singular: "Way to pay", plural: "Ways to pay" }, fields: [
+          { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },
+        { name: "ratesUrl", label: "Address of the exchange rates", type: "text", validate: https },
+      ] })] },
+      { label: "Connections", description: "Only the platform owner can change this. Write the NAMES of settings on the shop's server here, never a key.", fields: [owners({ name: "connection", label: false, fields: [
+        { type: "row", fields: [keyName("urlEnv", "Medusa's address", true), keyName("publishableKeyEnv", "This shop's Medusa key", true), keyName("customerKeyEnv", "Key that proves a customer to Medusa")] },
+        { name: "salesChannelId", label: "Medusa sales channel", type: "text" },
+        { name: "media", label: "Pictures", type: "group", fields: [hosts("Sites whose pictures may be resized"), { name: "fieldPrefix", label: "How the Bridge's field names begin", type: "text", validate: fits(/^[a-z0-9]+$/, "Small letters and numbers") }, { name: "salesChannelId", label: "Sales channel for pictures", type: "text" }, { name: "offline", label: "Works without a connection", type: "checkbox", defaultValue: true }] },
+        { name: "signIn", label: "Customer sign-in with AccessLobby", type: "group", admin: { description: "Leave the client number empty and customers order as guests." }, fields: [
+          { name: "clientId", label: "Client number", type: "text" }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: https }, { name: "website", type: "text", validate: https },
+          keyName("privateKeyEnv", "Private key"), { name: "organizations", label: "Business accounts", type: "checkbox", defaultValue: false }] },
+      ] })] },
+    ] },
+  ],
+}

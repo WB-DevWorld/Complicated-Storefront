@@ -1,6 +1,6 @@
 # Published settings: how the dashboard reaches the shop
 
-**Off by default.** With `SETTINGS_URL` and `SETTINGS_KEY` unset, the shop reads only its file, as before. The dashboard itself is being built in `dashboard/`.
+**Off by default.** With `SETTINGS_URL` and `SETTINGS_KEY` unset, the shop reads only its file, as before. The dashboard is in [`dashboard/`](../../dashboard/README.md); it is built, not deployed.
 
 ## The path
 

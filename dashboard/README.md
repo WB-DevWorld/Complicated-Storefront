@@ -1,0 +1,48 @@
+# The operator dashboard
+
+Where staff change a shop's look, words, links and pages, look at a preview, and publish. The platform owner also sets addresses, countries, payments and connections, and adds shops and staff.
+
+**Built and tested here, not deployed.** A real AccessLobby sign-in has not been tested. Until it has, give this no public address. The shop doesn't need it: see [how published settings reach the shop](../docs/architecture/PUBLISHED-SETTINGS.md).
+
+## Who may do what
+
+| | Editor | Publisher | Platform owner |
+|---|---|---|---|
+| See a shop, its pages and its history | Own shops | Own shops | All |
+| Save drafts, look at the preview | Own shops | Own shops | All |
+| Publish, unpublish, restore | No | Look, words, links, pages, search texts | Everything |
+| Publish a shop for the first time | No | No | Yes |
+| Addresses, countries, payments, sign-in, connections | No | No | Yes |
+| Add shops and staff | No | No | Yes |
+
+- Signing in with AccessLobby gives no access by itself. The page shows the person's number, and the owner adds it under Staff. There are no passwords.
+- If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. People find their number on their AccessLobby account page, under `/account`. Staging and production numbers differ.
+- To remove a person, delete their line under Staff. That works even if nobody can reach the AccessLobby registration.
+- Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
+- Every save and publish is kept as a version with the person's name, and can be brought back.
+- Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
+
+## Why Payload
+
+[Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no publisher role, and only one kind of document here belongs to a brand. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.
+
+## Adding a shop
+
+1. The other teams first: a sales channel and key in Medusa, products from the PIM and the Bridge.
+2. Put the shop's keys on the shop's server, with names such as `NEWSHOP_MEDUSA_KEY`.
+3. Shops → Create new. Under Connections, write those names, never the keys.
+4. Publish. It can be looked at, but nobody can pay until its short name is in `SETTINGS_MAY_SELL` on the shop's server.
+
+## Running it
+
+Settings: [.env.example](.env.example). It needs a Postgres database of its own and sets up its tables when it starts. The database is the only thing to back up.
+
+```sh
+docker build -f dashboard/Dockerfile .          # from the top of the repository
+pnpm install --ignore-workspace && pnpm build   # in dashboard/, after pnpm install at the top
+TEST_DATABASE_URL=postgres://… pnpm test        # needs both apps built, psql and Chrome
+pnpm types                                      # after changing a field
+pnpm payload migrate:create <name>              # and commit what it writes
+```
+
+The first owner: copy the owner's number from their AccessLobby account page into `OWNER_PERSON_ID`, start the dashboard and sign in. If the registration admits only approved people, approve the owner's account there first.

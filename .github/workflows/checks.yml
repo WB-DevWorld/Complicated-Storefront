@@ -108,3 +108,39 @@ jobs:
           pnpm test:real
       - if: failure()
         run: tail -100 /tmp/medusa.log
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+      DASHBOARD_SECRET: test-only-test-only-test-only-test-only
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          ASSET_ORIGIN: http://north-host.localhost:3100
+      - run: pnpm install --frozen-lockfile --ignore-workspace
+        working-directory: dashboard
+      - run: pnpm typecheck && pnpm build
+        working-directory: dashboard
+      - name: Every field has its place in the database
+        run: pnpm check:migrations
+        working-directory: dashboard
+      - name: Roles, brands kept apart, publishing, and the shop beside it
+        run: pnpm test
+        working-directory: dashboard
+      - run: pnpm audit --prod --audit-level high
+        working-directory: dashboard

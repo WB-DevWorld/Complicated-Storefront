@@ -1,0 +1,49 @@
+{
+  "name": "storefront-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.5"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "next dev -p 3200",
+    "build": "next build",
+    "payload": "payload",
+    "check:migrations": "payload migrate:create unsaved --skip-empty && test -z \"$(git status --porcelain src/migrations)\"",
+    "types": "payload generate:types && payload generate:importmap",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/richtext-lexical": "3.97.0",
+    "@payloadcms/ui": "3.97.0",
+    "countries-list": "3.4.1",
+    "graphql": "^16.15.0",
+    "jose": "6.3.1",
+    "next": "16.5.3",
+    "payload": "3.97.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "1.63.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "happy-dom@<21.0.4": "21.0.4",
+      "dompurify@<3.5.0": "3.5.2",
+      "@esbuild-kit/core-utils>esbuild": "0.25.12"
+    }
+  }
+}
