@@ -32,6 +32,7 @@ The shop has no database.
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop | same |
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
+| `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets; only the server's file sets it | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
@@ -132,6 +133,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Checkout | delivery choices, delivery, taxes, payment session, complete |
 | Following an order by its link | the order by its id, without email, address or phone |
 | Delivery on the product page | delivery choices again, for one empty basket the shop makes for each country and keeps while it runs (`src/lib/delivery-ahead.ts`). Medusa answers only for a basket. Kept 5 minutes; after a fault it asks again a minute later |
+| Delivery in the basket | delivery choices for the customer's own basket and the facts of its products, asked on each view and never kept ([the rules](DELIVERY-CHOICES.md#before-the-checkout)). The page waits a second at most, then shows none |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
 
 **Fields read from Medusa's metadata**, written there by the Bridge or the other teams:
@@ -217,7 +219,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
-| `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, which then shows none |
+| `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
 | `sold_unavailable` | The pieces sold could not be read. The last ones stay |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |

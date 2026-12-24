@@ -4,8 +4,10 @@ import { Suspense } from "react"
 import { Icon, Notice } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { Products, type Selling } from "@/components/catalogue/product-card"
+import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, LinePicture, Off, Way } from "@/components/checkout"
 import { listing, productsById } from "@/lib/catalogue"
+import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
 import { type Cart, cart, kindOf, market } from "@/lib/medusa"
 import { money } from "@/lib/money"
@@ -25,7 +27,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const notice = <Notice t={t} code={one((await searchParams).error)} />
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
-  const sellers = await soldBy(shop, c)
+  const [sellers, sending] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c)])
   const local = about(rates, c.item_total, c.currency_code, country, lang), m = (n: number) => money(n, c.currency_code, lang), s = sums(c, false)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
@@ -52,6 +54,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         {local && <p className="soft">{t.about} {local}</p>}
         {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
         <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p><p><Link href={path}>{t.keepShopping}</Link></p>
+        <SendingBasket w={w} list={sending} currency={c.currency_code} />
       </section>
     </div>
     <Suspense><AlsoLike w={w} c={c} rates={rates} /></Suspense>

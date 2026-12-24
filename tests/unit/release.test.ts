@@ -55,8 +55,10 @@ test("staging's second shop only shows another design, and asks the server for n
   // A name the server doesn't know would stop the whole release, the first shop's too.
   const names = (shop: unknown) => new Set(JSON.stringify(shop).match(/"\w+Env":"\w+"/g))
   expect([...names(second)].filter((n) => !names(first).has(n))).toEqual([])
-  // Paystack and AccessLobby send people back to one address only, the first shop's.
-  expect(second.payments.flatMap((p: { hosts?: string[] }) => p.hosts ?? [])).toEqual([]); expect(second.signIn).toBeUndefined(); expect(second.visitors).toBeUndefined()
+  // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the second.
+  expect(second.payments).toEqual([]); expect(second.tryCheckout).toBe(true); expect(first.tryCheckout).toBeUndefined()
+  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy()
+  expect(second.signIn).toBeUndefined(); expect(second.visitors).toBeUndefined()
 })
 
 test("the dashboard gets no public address, and going back runs the image before", () => {
