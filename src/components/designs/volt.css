@@ -222,6 +222,7 @@
   .names button { background: none; color: #585858; font-weight: 600; font-size: 1rem; padding: 0.25rem 0; border-radius: 6px; white-space: nowrap; flex: none; text-decoration: underline 2px color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.4em; }
   .names button:focus-visible { outline-offset: -3px; }
   .names [aria-current] { color: var(--ink); text-decoration-color: currentColor; }
+  .turns { display: contents; }
   .turns button { position: absolute; z-index: 1; left: 0; top: calc(50% - 22px); width: 44px; padding: 0; background: none; color: var(--ink); }
   .turns button .icon { transform: rotate(180deg); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff); }
   .turns button:last-child { left: auto; right: 0; }
@@ -260,6 +261,17 @@
     /* What is like this product: often only a few, which then share the whole width. */
     .product ~ .section .rail:not(:has(> li:nth-child(6))) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .product ~ .section .rail:not(:has(> li:nth-child(5))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* The rows that slide show as many as a row holds. The first two rows of the home page stand in two lines instead. */
+  @media (min-width: 640px) {
+    .grid.rail.slide { --row: 4; }
+    :is([aria-labelledby="newest"], .tabbed) .grid.rail.slide { display: grid; overflow: hidden; padding-block: 0; }
+    :is([aria-labelledby="newest"], .tabbed) .grid.rail.slide > li { min-height: 0; }
+  }
+  @media (min-width: 1200px) {
+    .grid.rail.slide { --row: 6; }
+    .product ~ .section .grid.rail.slide:not(:has(> li:nth-child(6))) { --row: 5; }
+    .product ~ .section .grid.rail.slide:not(:has(> li:nth-child(5))) { --row: 4; }
   }
   /* One category on a wide panel, with small products beside it. */
   .feature { display: grid; gap: 1.25rem; }
