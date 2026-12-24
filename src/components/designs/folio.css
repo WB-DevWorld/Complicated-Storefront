@@ -222,8 +222,8 @@
 
   .section { position: relative; margin-block: 4rem; }
   main > .section:last-child:not(:has(> .stories)) { margin-bottom: 1rem !important; }
-  .section > header, .stage > header { display: flex; align-items: center; justify-content: flex-start; gap: 20px; margin-bottom: 20px; }
-  .section > header h2, .section > h2, .picks > div > h2, .stage > header h2 { margin: 0; font-size: 1.75rem; }
+  .section > header, .stage > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 20px; margin-bottom: 20px; }
+  .section > header h2, .section > h2, .picks > div > h2, .stage > header h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 1.75rem; }
   .section > h2 { margin-bottom: 20px; }
   .section > header a, .stage > header a { position: relative; flex: none; display: inline-flex; align-items: center; min-height: 42px; padding: 5px 20px; border: 1px solid var(--ink); color: var(--words); font: 500 0.875rem/1.2 var(--heading); text-decoration: none; }
   .section > header a:hover, .stage > header a:hover { background: var(--ink); color: #fff; }
