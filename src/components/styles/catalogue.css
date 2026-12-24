@@ -81,6 +81,11 @@ span.pic { background: #eceff3; }
   .follow strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
+.lines { display: grid; gap: 0.5rem; justify-items: start; }
+.lines textarea { width: 100%; font-family: ui-monospace, monospace; }
+.lines p { margin: 0; }
+.short { color: var(--bad); font-size: 0.875rem; font-weight: 600; }
+
 /* Home */
 .welcome { margin-bottom: 1.25rem; }
 .welcome p { max-width: 40rem; margin: 0; font-size: 1.0625rem; }
@@ -141,7 +146,7 @@ span.pic { background: #eceff3; }
   .filters .go { position: static; }
 }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; margin-top: 1.5rem; }
-.pages a, .pages span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.pages a, .pages > span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
 .pages a:hover { background: var(--card); }
 .pages [aria-current] { background: var(--primary); color: var(--on-primary); }
 .nothing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; }
@@ -231,6 +236,9 @@ span.pic { background: #eceff3; }
 .sizes summary .icon { width: 18px; height: 18px; transition: transform 0.15s; }
 .sizes[open] summary .icon { transform: rotate(90deg); }
 .sizes td { vertical-align: middle; }
+/* On the narrowest screens the name gives way, so the table never is wider than the page. */
+.sizes :is(td, th):first-child { overflow-wrap: anywhere; }
+@media (max-width: 24rem) { .sizes :is(td, th) { padding-inline: 0.25rem; } .sizes td input { width: 4rem !important; padding-inline: 0.25rem; } }
 .sizes input { width: 5.5rem !important; text-align: center; }
 .sizes button { width: 100%; margin-top: 0.75rem; }
 .folded:not(:has(:checked)) .description { max-height: 22rem; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
