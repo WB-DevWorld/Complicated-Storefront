@@ -5,6 +5,7 @@ import { Shell } from "@/components"
 import { menuCategories, tree } from "@/components/catalogue/tree"
 import { Dock, Footer, Header } from "@/components/header"
 import { type Params, where } from "@/lib/page"
+import { AppShell } from "@/pwa/shell"
 import { countryMeta } from "@/seo/metadata"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -20,5 +21,6 @@ export default async function Layout({ children, params }: { children: ReactNode
     <main id="main" className="wrap" tabIndex={-1}>{children}</main>
     <Footer w={w} categories={shelves} />
     <Dock w={w} />
+    <AppShell shop={w.shop} lang={w.lang} />
   </Shell>
 }

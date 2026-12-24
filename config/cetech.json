@@ -30,6 +30,12 @@
       "indexedCountries": [
         "gh"
       ]
+    },
+    "media": {
+      "hosts": [
+        "cetechbpa.com"
+      ],
+      "fieldPrefix": "cetech"
     }
   }
 ]

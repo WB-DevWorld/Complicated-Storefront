@@ -16,6 +16,7 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
+import { picturesOf } from "@/media/pictures"
 import { productMeta } from "@/seo/metadata"
 import { Breadcrumbs, ProductData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
@@ -39,12 +40,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return productMeta(w, w.p)
 }
 
-/** The version's own pictures first, then the product's, each once. */
-function pictures(p: Product, own: unknown) {
-  const mine = Array.isArray(own) ? own.filter((x): x is string => typeof x === "string" && x.startsWith("https://")) : []
-  return [...new Set([...mine, ...(p.thumbnail ? [p.thumbnail] : []), ...(p.images ?? []).map((i) => i.url)])]
-}
-
 export default async function ProductPage(props: Props) {
   const w = await find(props)
   const { shop, country, lang, t, path, m, p, handle } = w
@@ -58,7 +53,7 @@ export default async function ProductPage(props: Props) {
   const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) }))
   const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerOf(p)
   const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
-  const shown = pictures(p, v?.metadata?.cetech_variant_pictures)
+  const shown = picturesOf(p, v, shop)
   const stock = v && isAvailable(v)
   const most = (x: Variant) => Math.min(MOST, x.manage_inventory && !x.allow_backorder ? x.inventory_quantity ?? 0 : MOST)
   const kinds = p.variants.filter((x) => x.calculated_price && isAvailable(x)).slice(0, KINDS)
@@ -70,9 +65,10 @@ export default async function ProductPage(props: Props) {
     <ProductData where={w} product={p} canPay={m.canPay} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
-      <Gallery key={shown[0]} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close }}
-        slides={shown.length ? shown.map((src, i) => <Picture key={src} src={src} alt={i ? `${words.title}, ${t.picture.toLowerCase()} ${i + 1}` : words.title} first={i === 0} />) : [<Picture key="none" src={null} alt="" />]}
-        thumbs={shown.map((src) => <Picture key={src} src={src} alt="" />)} />
+      <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close }}
+        slides={shown.length ? shown.map((x, i) => <Picture key={x.src} picture={x} alt={x.alt ?? (i ? `${words.title}, ${t.picture.toLowerCase()} ${i + 1}` : words.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
+        thumbs={shown.map((x) => <Picture key={x.src} picture={x} alt="" sizes="4.5rem" />)}
+        large={shown.map((x) => x.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? x.src)} />
       <div>
         <Notice t={t} code={one(s.error)} />
         {brand && <p className="soft maker">{brand}</p>}
