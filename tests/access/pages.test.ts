@@ -129,6 +129,14 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
       found.push(...await faults(`bloom ${id}`))
     }
+    // Somebody quick opens the search before the page's scripts have come. It stays open when they do.
+    let arrive = () => {}; const held = new Promise<void>((done) => { arrive = done })
+    await page.route("**/*.js*", async (route) => { await held; await route.continue() })
+    await page.goto(bloom, { waitUntil: "commit" }); await tabTo('[popovertarget="find"]'); await page.keyboard.press("Enter")
+    await page.waitForSelector("#find:popover-open"); arrive()
+    await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
+    expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
+    await page.unroute("**/*.js*")
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)

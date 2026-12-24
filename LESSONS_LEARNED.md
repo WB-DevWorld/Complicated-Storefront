@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | A panel that shut itself · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -90,6 +90,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Repair the measuring before you touch the limit.
 
 ## Building the app
+
+### A panel opened early shut itself
+
+1. **Context.** The search panel of the bloom design opens without scripts, and closes when a chosen page has come.
+2. **Challenge.** The accessibility test failed once: it opened the panel and found it shut. The change being tested had nothing to do with it.
+3. **Root cause.** The code that closes the panel after a step to another page also ran the first time the scripts started. Whoever opened the search before that saw it shut again, which is easy on a slow phone.
+4. **Action.** It now closes only when the page has really changed (`src/components/designs/bloom-live.tsx`). A test holds the scripts back, opens the panel and lets them come. ([PR 112](https://github.com/WB-DevWorld/Complicated-Storefront/pull/112))
+5. **Outcome.** The new test failed before the fix and passes after it, on the phone and the desktop size.
+6. **What we learned.** The test that failed "by chance" had found a real fault. Running it again would have hidden it.
+7. **Do.** An effect in React also runs at the start. For anything that works before the scripts, test it with the scripts held back.
 
 ### Loading a design lazily on the server did not split its scripts
 
