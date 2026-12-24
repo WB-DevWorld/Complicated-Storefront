@@ -22,7 +22,7 @@ export function medusa(port, payOrigin) {
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
     if (state.down) return send({ message: "down" }, 500)
     if (path === "/store/regions") return send({ regions: [region, usd] })
-    if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); // Asked for facts alone: every size a basket here can hold.
+    if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && p.title.toLowerCase().includes((url.searchParams.get("q") ?? "").toLowerCase()) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); // Asked for facts alone: every size a basket here can hold.
       if (url.searchParams.get("fields") === "id,+metadata,*variants,+variants.metadata") return send({ products: list.map((p) => ({ ...p, variants: [1, 2, 3, 4].map((n) => ({ id: `variant_${n}`, metadata: null })) })), count: list.length })
       return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
     if (path === "/store/product-categories") return send({ product_categories: state.categories, count: state.categories.length })
