@@ -52,3 +52,4 @@ td:last-child, th:last-child { text-align: right; }
 .wait { background: linear-gradient(90deg, #e6e9ee 25%, #f1f3f6 50%, #e6e9ee 75%) 0 0 / 300% 100%; border-radius: 6px; animation: shine 1.4s linear infinite; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; } }
+html:not(:has(.dock)) { --bottom-bar: 0px; }

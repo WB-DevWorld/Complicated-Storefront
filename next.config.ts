@@ -11,6 +11,8 @@ const config: NextConfig = {
   assetPrefix: assetOrigin || undefined,
   // Kept in the build, so the running app can tell when it was built without it (healthz).
   env: { BUILT_ASSET_ORIGIN: assetOrigin ?? "" },
+  // Titles, canonicals and language links go in the head for every reader, not only the crawlers Next.js knows.
+  htmlLimitedBots: /.*/,
   headers: async () => [
     { source: "/_next/static/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     {

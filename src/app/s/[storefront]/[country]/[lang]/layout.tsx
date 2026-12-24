@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import type { ReactNode } from "react"
 import "@/components/style.css"
-import { Brand, Shell } from "@/components"
-import { countryName, languagesFor } from "@/lib/countries"
+import { Shell } from "@/components"
+import { tree } from "@/components/catalogue/tree"
+import { Dock, Footer, Header } from "@/components/header"
+import { categories } from "@/lib/catalogue"
+import { countryName } from "@/lib/countries"
 import { type Params, where } from "@/lib/page"
 import { countryMetadata } from "@/seo/metadata"
 
@@ -13,24 +15,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Params }) {
-  const { shop, country, lang, t, path } = await where(params)
-  const { phone, whatsapp, email } = shop.brand
-  return <Shell shop={shop} lang={`${lang}-${country.toUpperCase()}`}>
-    <header className="top"><div className="wrap">
-      <Brand shop={shop} href={path} />
-      <form action={path} role="search"><input type="search" name="q" aria-label={t.search} placeholder={t.search} /><button>{t.go}</button></form>
-      <nav>
-        <Link href={`${path}/basket`} prefetch={false}>{t.basket}</Link>
-        <a href={shop.publicPath || "/"}>{t.country}: {countryName(country, lang)}</a>
-        {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} href={`${shop.publicPath}/${country}/${l}`}>{l.toUpperCase()}</a>)}
-      </nav>
-    </div></header>
-    <main className="wrap">{children}</main>
-    <footer><div className="wrap row">
-      <strong>{shop.name}</strong>
-      {phone && <a href={`tel:${phone}`}>{phone}</a>}
-      {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
-      {email && <a href={`mailto:${email}`}>{email}</a>}
-    </div></footer>
+  const w = await where(params)
+  // The menu is not worth losing the page for: without Medusa, the basket and the payment check still open.
+  const shelves = tree(await categories(w.shop).catch(() => []))
+  return <Shell shop={w.shop} lang={`${w.lang}-${w.country.toUpperCase()}`}>
+    <Header w={w} categories={shelves} />
+    <main id="main" className="wrap" tabIndex={-1}>{children}</main>
+    <Footer w={w} categories={shelves} />
+    <Dock w={w} />
   </Shell>
 }

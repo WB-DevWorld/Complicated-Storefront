@@ -1,4 +1,5 @@
-export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id: string | null; rank?: number | null; metadata?: Record<string, unknown> | null }
+import type { Category } from "@/lib/medusa"
+
 export type Branch = Category & { children: Branch[] }
 
 /** The category tree from Medusa's flat list. One whose parent is missing stands at the top. */
@@ -18,5 +19,3 @@ export function trail(branches: Branch[], handle: string): Branch[] {
   }
   return []
 }
-/** A category and everything under it, because products hang on the lowest one. */
-export const idsUnder = (b: Branch): string[] => [b.id, ...b.children.flatMap(idsUnder)]

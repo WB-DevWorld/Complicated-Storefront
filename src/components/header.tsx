@@ -2,6 +2,7 @@ import Link from "next/link"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from "."
+import { BasketCount } from "./basket-count"
 import type { Branch } from "./catalogue/tree"
 import { Menu } from "./menu"
 
@@ -31,7 +32,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
           <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
           <button type="submit" aria-label={t.go}><Icon name="search" /></button>
         </form>
-        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<Pending /></Link>
+        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
         <button type="button" popoverTarget="menu"><Icon name="menu" />{t.allCategories}</button>
@@ -51,7 +52,7 @@ export function Dock({ w }: { w: Where }) {
   return <nav className="dock" aria-label={t.mainMenu}>
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
   </nav>
 }
 

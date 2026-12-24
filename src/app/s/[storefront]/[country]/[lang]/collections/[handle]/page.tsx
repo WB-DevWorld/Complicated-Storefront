@@ -1,0 +1,30 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { narrowMetadata } from "@/components/catalogue/list-metadata"
+import { Listing } from "@/components/catalogue/listing"
+import { readQuery } from "@/components/catalogue/query"
+import { Trail } from "@/components/catalogue/trail"
+import { collections } from "@/lib/catalogue"
+import { type Search, where } from "@/lib/page"
+
+type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
+
+async function find({ params, searchParams }: Props) {
+  const w = await where(params)
+  const handle = decodeURIComponent((await params).handle)
+  const collection = (await collections(w.shop)).find((c) => c.handle === handle)
+  if (!collection) notFound()
+  return { w, collection, tail: `/collections/${encodeURIComponent(handle)}`, query: { ...readQuery(await searchParams), q: undefined } }
+}
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { w, collection, tail, query } = await find(props)
+  return narrowMetadata(w, tail, collection.title, query)
+}
+export default async function CollectionPage(props: Props) {
+  const { w, collection, tail, query } = await find(props)
+  return <>
+    <Trail label={w.t.youAreHere} steps={[{ name: w.t.home, href: w.path }, { name: collection.title }]} />
+    <h1>{collection.title}</h1>
+    <Listing w={w} here={w.path + tail} query={query} scope={{ collectionId: collection.id }} />
+  </>
+}

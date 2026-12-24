@@ -1,11 +1,12 @@
 import Link from "next/link"
+import { brandOf } from "@/lib/catalogue"
 import { isAvailable, type Product } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
 import type { Rates } from "@/lib/rates"
 import { Picture } from "@/media/picture"
 import { Pending } from "../pending"
-import { brandOf, wordsFor } from "./facts"
+import { wordsFor } from "./facts"
 
 export type Selling = { w: ReturnType<typeof place>; currency: string; rates: Rates | null }
 

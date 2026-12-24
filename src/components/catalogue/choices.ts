@@ -1,13 +1,12 @@
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 
-type Chosen = { option_id?: string | null; value: string }
-export type Choosable = Pick<Product, "variants"> & { options?: { id: string; title: string; values?: { value: string }[] }[]; variants: (Variant & { options?: Chosen[] })[] }
+export type Choosable = Pick<Product, "variants" | "options">
 export type Choice = { value: string; variant: string; selected: boolean; available: boolean }
 export type ChoiceGroup = { title: string | null; chosen?: string; values: Choice[] }
 
 const sellable = (v: Variant) => Boolean(v.calculated_price) && isAvailable(v)
 /** The variant asked for, or else the first one that can be bought. */
-export const pick = <V extends Variant>(variants: V[], id?: string): V | undefined => variants.find((v) => v.id === id) ?? variants.find(sellable) ?? variants[0]
+export const pick = (variants: Variant[], id?: string): Variant | undefined => variants.find((v) => v.id === id) ?? variants.find(sellable) ?? variants[0]
 
 /**
  * One group of buttons for each option (size, colour). Each button leads to the variant that has that
@@ -15,7 +14,7 @@ export const pick = <V extends Variant>(variants: V[], id?: string): V | undefin
  */
 export function choices(p: Choosable, current: Variant | undefined): ChoiceGroup[] {
   if (p.variants.length < 2) return []
-  const of = (v: Choosable["variants"][number], option: string) => v.options?.find((o) => o.option_id === option)?.value
+  const of = (v: Variant, option: string) => v.options?.find((o) => o.option_id === option)?.value
   const now = p.variants.find((v) => v.id === current?.id)
   const options = (p.options ?? []).filter((o) => new Set(p.variants.map((v) => of(v, o.id))).size > 1)
   // Two variants that no option tells apart could not both be reached by options, so list them by name.

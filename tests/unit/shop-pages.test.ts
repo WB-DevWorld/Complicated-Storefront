@@ -1,0 +1,80 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it } from "vitest"
+import { choices, pick, type Choosable } from "@/components/catalogue/choices"
+import { readDescription } from "@/components/catalogue/description"
+import { attachments, specifications, wordsFor } from "@/components/catalogue/facts"
+import { inUse, pageNumbers, readQuery, writeQuery } from "@/components/catalogue/query"
+import { trail, tree } from "@/components/catalogue/tree"
+import { asWords, contrast, wordsOn } from "@/components/look"
+import type { Product } from "@/lib/medusa"
+
+describe("a shop's colours", () => {
+  it.each(["#1246AB", "#0FABBB", "#5FAB12", "#C77700", "#FFE600", "#ffffff", "#000000", "#808080"])("keeps words readable with %s", (c) => {
+    expect(contrast(c, wordsOn(c))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(asWords(c), "#f4f5f7")).toBeGreaterThanOrEqual(4.5)
+  })
+  it("leaves a colour that already reads well alone", () => expect(asWords("#1246AB")).toBe("#1246AB"))
+})
+
+describe("a product's description", () => {
+  const html = (s: string) => renderToStaticMarkup(readDescription(s) as never)
+  it("keeps headings, lists and paragraphs, and drops every attribute", () =>
+    expect(html('<h1 onclick="x()">Paint</h1><p style="color:red">Two <b>coats</b><p>Dry<ul><li>4L<li>20L</ul>')).toBe("<h3>Paint</h3><p>Two <strong>coats</strong></p><p>Dry</p><ul><li>4L</li><li>20L</li></ul>"))
+  it("never lets code through", () => {
+    const out = html('<p>a</p><script>alert(1)</script><img src=x onerror=alert(1)><a href="javascript:x">link</a>&lt;script&gt;')
+    expect(out).not.toMatch(/<script|<img|<a|onerror|javascript/)
+    expect(out).toContain("&lt;script&gt;")
+  })
+  it("makes paragraphs of plain words", () => expect(html("One &amp; two\n\nThree </script> four")).toBe("<p>One &amp; two</p><p>Three   four</p>"))
+})
+
+describe("what the PIM adds", () => {
+  const p = (metadata: Record<string, unknown>) => ({ id: "p", title: "Paint", handle: "paint", description: "Own", thumbnail: null, variants: [], metadata }) as Product
+  it("groups specifications and leaves out broken ones", () => expect(specifications(p({ cetech_specifications: [{ group: "Size", name: "Volume", value: 4, unit: "L" }, { name: "Finish", value: "Matt" }, { name: "Empty", value: "" }, null, "x"] })))
+    .toEqual([{ group: "Size", specs: [{ name: "Volume", value: "4 L" }] }, { group: "", specs: [{ name: "Finish", value: "Matt" }] }]))
+  it("offers only https files", () => expect(attachments(p({ cetech_documents: [{ title: "Sheet", url: "https://a.test/s.pdf" }, { title: "Bad", url: "javascript:x" }] }), "documents")).toEqual([{ title: "Sheet", url: "https://a.test/s.pdf" }]))
+  it("fills each box from the nearest place, in the customer's language only", () => {
+    const x = p({ cetech_local_texts: [
+      { kind: "everywhere", locale: "en", text: { title: "Shop paint", long_description: "Shop" } },
+      { kind: "country", country: "GH", locale: "en", text: { title: "Ghana paint" } },
+      { kind: "city", country: "GH", locale: "en", text: { title: "Accra paint" } },
+      { kind: "country", country: "TG", locale: "fr", text: { title: "Peinture" } }] })
+    expect(wordsFor(x, "gh", "en")).toMatchObject({ title: "Ghana paint", description: "Shop" })
+    expect(wordsFor(x, "tg", "fr")).toMatchObject({ title: "Peinture", description: "Own" })
+    expect(wordsFor(x, "tg", "en").title).toBe("Shop paint")
+  })
+})
+
+describe("choosing a variant", () => {
+  const v = (id: string, size: string, colour: string, stock = 5) => ({ id, title: `${size} ${colour}`, sku: null, manage_inventory: true, allow_backorder: false, inventory_quantity: stock,
+    calculated_price: { calculated_amount: 1, currency_code: "ghs" }, options: [{ option_id: "s", value: size }, { option_id: "c", value: colour }] })
+  const p: Choosable = { options: [{ id: "s", title: "Size" }, { id: "c", title: "Colour" }], variants: [v("a", "4L", "White", 0), v("b", "4L", "Blue"), v("d", "20L", "Blue")] }
+  it("opens on one that can be bought", () => { expect(pick(p.variants)?.id).toBe("b"); expect(pick(p.variants, "a")?.id).toBe("a") })
+  it("keeps the other choice when it can, and never leads nowhere", () => {
+    const [size, colour] = choices(p, p.variants[1])
+    expect(size).toMatchObject({ title: "Size", chosen: "4L", values: [{ value: "4L", variant: "b", selected: true }, { value: "20L", variant: "d", selected: false, available: true }] })
+    expect(colour!.values).toMatchObject([{ value: "White", variant: "a", available: false }, { value: "Blue", variant: "b", selected: true }])
+    expect(choices(p, p.variants[2])[1]!.values[0]).toMatchObject({ value: "White", variant: "a" })
+  })
+  it("lists variants by name when options can't tell them apart", () => expect(choices({ ...p, options: [] }, p.variants[0])).toMatchObject([{ title: null, values: [{ value: "4L White" }, { value: "4L Blue" }, { value: "20L Blue" }] }]))
+  it("offers no choice of one", () => expect(choices({ variants: [p.variants[0]!] }, p.variants[0])).toEqual([]))
+})
+
+describe("a list's address", () => {
+  it("reads back what it wrote", () => {
+    const text = "?q=paint&sort=price-asc&brand=A&brand=B&stock=1&min=10&max=50&s.Finish=Matt&page=3"
+    const raw: Record<string, string | string[]> = {}
+    for (const [k, x] of new URLSearchParams(text)) raw[k] = raw[k] === undefined ? x : [raw[k], x].flat()
+    expect(writeQuery(readQuery(raw))).toBe(text)
+  })
+  it("ignores what it doesn't know", () => expect(writeQuery(readQuery({ page: "-4", sort: "evil", min: "x", utm_source: "y", q: "  " }))).toBe(""))
+  it("takes one filter off and goes to the first page", () => expect(inUse(readQuery({ brand: ["A", "B"], page: "3", "s.Size": "4" })).map((f) => writeQuery(f.without))).toEqual(["?brand=B&s.Size=4", "?brand=A&s.Size=4", "?brand=A&brand=B"]))
+  it("offers the pages near this one", () => { expect(pageNumbers(6, 20)).toEqual([1, null, 5, 6, 7, null, 20]); expect(pageNumbers(1, 1)).toEqual([1]); expect(pageNumbers(3, 5)).toEqual([1, 2, 3, 4, 5]) })
+})
+
+describe("categories", () => {
+  const c = (id: string, parent: string | null, rank = 0) => ({ id, name: id, handle: `h-${id}`, parent_category_id: parent, rank })
+  const t = tree([c("b", null, 1), c("a", null, 0), c("a1", "a"), c("a11", "a1"), c("lost", "gone", 9)])
+  it("builds the tree in order", () => expect(t.map((x) => x.id)).toEqual(["a", "b", "lost"]))
+  it("finds the way to a category", () => { expect(trail(t, "h-a11").map((x) => x.id)).toEqual(["a", "a1", "a11"]); expect(trail(t, "none")).toEqual([]); })
+})

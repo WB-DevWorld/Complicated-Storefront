@@ -1,4 +1,4 @@
-.crumbs ol { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.875rem; color: var(--soft); }
+.crumbs ol { display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0 -1rem 0.25rem; padding: 0 1rem; font-size: 0.875rem; color: var(--soft); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
 .crumbs li + li::before { content: "/"; margin-right: 0.5rem; }
 .crumbs a { color: inherit; display: inline-block; padding-block: 0.25rem; }
 
@@ -48,6 +48,8 @@ span.pic { background: #eceff3; }
 .used a { white-space: normal; }
 .tools { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
 .tools p { margin: 0; }
+.tools .row { flex-wrap: nowrap; }
+@media (max-width: 599px) { .tools { flex-direction: column; align-items: stretch; gap: 0.5rem; } .tools .row > * { flex: 1; min-width: 0; } .tools select { width: 100%; } }
 .filters { border: 0; padding: 0; margin: 0; color: var(--ink); background: var(--card); }
 .filters form { display: grid; }
 .filters fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 1rem 0; min-width: 0; }
@@ -73,6 +75,7 @@ span.pic { background: #eceff3; }
   .filters[popover] { display: block; position: static; width: auto; overflow: visible; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.25rem 1rem 0; }
   .sheethead { display: none; }
   .tick { min-height: 34px; }
+  .filters .go { position: static; }
 }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; margin-top: 1.5rem; }
 .pages a, .pages span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
@@ -84,7 +87,7 @@ span.pic { background: #eceff3; }
 /* Product */
 .product { display: grid; gap: 1.25rem; }
 .product > * { min-width: 0; }
-@media (min-width: 900px) { .product { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.5rem; } .gallery { position: sticky; top: 11rem; align-self: start; } }
+@media (min-width: 900px) { .product { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.5rem; } }
 .product h1 { margin-bottom: 0.5rem; overflow-wrap: anywhere; }
 .big { margin-bottom: 1rem; }
 .big .price { font-size: 1.75rem; line-height: 1.2; }
@@ -93,6 +96,7 @@ span.pic { background: #eceff3; }
 .stock.no { color: var(--bad); }
 .stock span { color: var(--soft); font-weight: 400; }
 .gallery { position: relative; }
+@media (min-width: 900px) { .gallery { position: sticky; top: 11rem; align-self: start; } }
 .slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
 .slides::-webkit-scrollbar { display: none; }
 .slides > * { flex: 0 0 100%; scroll-snap-align: center; padding: 0.5rem; }
@@ -143,3 +147,19 @@ span.pic { background: #eceff3; }
 .description { overflow-wrap: anywhere; max-width: 65ch; }
 .description p { white-space: pre-line; }
 .description table { display: block; overflow-x: auto; }
+.kinds { grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 640px) { .kinds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
+.kinds .panel { margin: 0; }
+.kinds h2 { margin-bottom: 0.25rem; }
+.kinds ul { list-style: none; margin: 0; padding: 0; }
+.kinds li a { position: relative; display: block; padding: 0.55rem 0; color: var(--ink); }
+.maker { margin: 0; font-weight: 600; }
+.ask { margin-top: 1rem; }
+.sizes { margin-top: 1rem; }
+.sizes summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
+.sizes summary::-webkit-details-marker { display: none; }
+.sizes summary .icon { width: 18px; height: 18px; transition: transform 0.15s; }
+.sizes[open] summary .icon { transform: rotate(90deg); }
+.sizes td { vertical-align: middle; }
+.sizes input { width: 5.5rem !important; text-align: center; }
+.sizes button { width: 100%; margin-top: 0.75rem; }

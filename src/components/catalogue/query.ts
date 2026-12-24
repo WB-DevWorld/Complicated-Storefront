@@ -1,7 +1,7 @@
+import type { Filters, Sort } from "@/lib/catalogue"
 import { one } from "@/lib/page"
 
-export const SORTS = ["relevance", "newest", "price-asc", "price-desc", "name"] as const
-export type Sort = (typeof SORTS)[number]
+export const SORTS: Sort[] = ["relevance", "newest", "price-asc", "price-desc", "name"]
 export type Query = { q?: string; sort?: Sort; page: number; brands: string[]; inStock: boolean; min?: number; max?: number; specs: Record<string, string[]> }
 type Raw = Record<string, string | string[] | undefined>
 
@@ -37,6 +37,7 @@ export function writeQuery(q: Query): string {
 }
 export const specField = (name: string) => SPEC + name
 export const isNarrowed = (q: Query) => q.brands.length > 0 || q.inStock || q.min !== undefined || q.max !== undefined || Object.keys(q.specs).length > 0
+export const asFilters = (q: Query): Filters => ({ brands: q.brands, inStock: q.inStock, minPrice: q.min, maxPrice: q.max, specifications: q.specs })
 export const cleared = (q: Query): Query => ({ q: q.q, sort: q.sort, page: 1, brands: [], inStock: false, specs: {} })
 
 /** Every filter in use, each with the list that remains when it is taken off. */
