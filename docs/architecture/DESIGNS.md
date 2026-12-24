@@ -30,6 +30,16 @@ The colours, fonts, logo, words and links of a shop work with every design.
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
 
+## Parts every design has
+
+| Part | What a design may style | How it works |
+|---|---|---|
+| Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
+| Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
+| Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
+
+A design that draws its own card keeps these by using the same two attributes. `offered()` in `catalogue/offer.ts` says what can be ordered.
+
 ## Adding one
 
 1. The name and its label in `DESIGNS`, in `src/settings/brand.ts`.

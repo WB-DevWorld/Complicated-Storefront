@@ -1,0 +1,43 @@
+import { mostOf, offered } from "@/components/catalogue/offer"
+import { pick } from "@/components/catalogue/choices"
+import { brandOf } from "@/lib/catalogue"
+import { market, product } from "@/lib/medusa"
+import { money, quantitySteps } from "@/lib/money"
+import { about, where } from "@/lib/page"
+import { ratesFor } from "@/lib/rates"
+import { picturesOf } from "@/media/pictures"
+import { clip, plain, productWords } from "@/seo/words"
+
+type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }> }
+const TEXT = 220
+
+/** What the quick view shows, ready to read: prices arrive as words, and only the prices everybody gets. */
+async function quick({ params }: Props) {
+  const w = await where(params), { shop, country, lang, t, path } = w
+  const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
+  const handle = decodeURIComponent((await params).handle)
+  const p = m && (await product(shop, m.region.id, handle))
+  if (!m || !p) return null
+  const currency = m.region.currency_code, words = productWords(p, country, lang)
+  const able = new Set(offered(p).map((v) => v.id))
+  const { inStock, outOfStock, noPrice, choices, quantity, fewer, more, add, buyNow, wholePage } = t
+  return {
+    title: words.title, handle, brand: brandOf(p), text: clip(plain(words.description), TEXT), canPay: m.canPay, action: `${path}/basket/add`,
+    first: pick(p.variants, undefined)?.id ?? "",
+    kinds: p.variants.map((v) => {
+      const amount = v.calculated_price?.calculated_amount
+      return {
+        id: v.id, name: v.title, able: able.has(v.id), max: mostOf(v), picture: picturesOf(p, v, shop)[0],
+        price: amount === undefined ? null : money(amount, currency, lang), local: amount === undefined ? null : about(rates, amount, currency, country, lang),
+        steps: quantitySteps(v.prices, currency).filter((s) => s.from > 1).map((s) => `${money(s.amount, currency, lang)} ${t.bulkFrom} ${s.from}${s.to === null ? "+" : ` – ${s.to}`}`),
+      }
+    }),
+    words: { inStock, outOfStock, noPrice, choices, quantity, fewer, more, add, buyNow, wholePage, about: t.about },
+  }
+}
+export type Quick = NonNullable<Awaited<ReturnType<typeof quick>>>
+
+export async function GET(_: Request, props: Props) {
+  const found = await quick(props)
+  return Response.json(found ?? {}, { status: found ? 200 : 404, headers: { "cache-control": "private, no-store", "x-robots-tag": "noindex" } })
+}

@@ -1,0 +1,52 @@
+"use client"
+import dynamic from "next/dynamic"
+import { useEffect, useRef, useState } from "react"
+import { Icon } from "../icons"
+
+const QuickView = dynamic(() => import("./quick"), { ssr: false })
+type Words = Record<"added" | "seeBasket" | "close" | "quickView" | "loading" | "failed", string>
+type Said = { text: string; bad?: boolean }
+const SHOWN = 8000
+
+/**
+ * One helper for every list on the page, so a card needs no script of its own.
+ * - A form with `data-add` puts a product in the basket and leaves the shopper where they are.
+ * - A link with `data-quick` shows its product over the page.
+ * Without scripts the form goes to the basket and the link to the product.
+ */
+export function ShopHelper({ basket, words }: { basket: string; words: Words }) {
+  const [said, setSaid] = useState<Said | null>(null)
+  const [page, setPage] = useState<string | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => {
+    const say = (s: Said) => { clearTimeout(timer.current); setSaid(s); if (!s.bad) timer.current = setTimeout(() => setSaid(null), SHOWN) }
+    const submitted = async (e: SubmitEvent) => {
+      const form = e.target as HTMLFormElement, button = e.submitter
+      if (e.defaultPrevented || !form.matches("form[data-add]") || button?.getAttribute("name") === "now") return
+      e.preventDefault()
+      if (button?.ariaBusy === "true") return
+      button?.setAttribute("aria-busy", "true")
+      try {
+        const answer = await fetch(form.action, { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams(new FormData(form) as never) })
+        const got = (await answer.json()) as { count?: number | null; words?: string }
+        if (!answer.ok || got.words) return say({ text: got.words ?? words.failed, bad: true })
+        if (typeof got.count === "number") dispatchEvent(new CustomEvent("basket", { detail: got.count }))
+        form.closest("dialog")?.close()
+        say({ text: words.added })
+      } catch { say({ text: words.failed, bad: true }) } finally { button?.removeAttribute("aria-busy") }
+    }
+    const clicked = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[data-quick]")
+      if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      setPage(link.pathname)
+    }
+    document.addEventListener("submit", submitted); document.addEventListener("click", clicked)
+    return () => { document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); clearTimeout(timer.current) }
+  }, [words])
+  return <>
+    <div className="said" role="status">{said && <p data-bad={said.bad || undefined}><span>{said.text}</span>{!said.bad && <a href={basket}>{words.seeBasket}</a>}
+      <button type="button" className="plain" aria-label={words.close} onClick={() => setSaid(null)}><Icon name="close" /></button></p>}</div>
+    {page && <QuickView key={page} page={page} words={words} close={() => setPage(null)} />}
+  </>
+}

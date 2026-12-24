@@ -1,6 +1,7 @@
-import { addLine, makeCart, market } from "@/lib/medusa"
+import { addLine, cart, makeCart, market } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
+import { errorText } from "@/lib/text"
 import { ownCart, setAside } from "@/lib/settle"
 
 const MOST = 100
@@ -18,14 +19,19 @@ export async function POST(request: Request, { params }: { params: Params }) {
   const list = wanted(form)
   const variant = String(form.get("variant") ?? "")
   const back = `${w.url}/products/${encodeURIComponent(String(form.get("handle") ?? ""))}?v=${encodeURIComponent(variant)}`
-  if (!list) return goTo(`${back}&error=details`)
+  // With scripts the shopper stays on the page they are on, and it says what happened.
+  const stay = request.headers.get("accept") === "application/json"
+  const tell = (body: object) => Response.json(body, { headers: { "cache-control": "private, no-store" } })
+  const failed = (code: string, to = back) => stay ? tell({ error: code, words: errorText(w.t, code) ?? w.t.e_refused }) : goTo(`${to}${to.includes("?") ? "&" : "?"}error=${code}`)
+  if (!list) return failed("details")
+  let id: string | null | undefined
   try {
     const m = await market(w.shop, w.country)
-    if (!m?.canPay) return goTo(back)
+    if (!m?.canPay) return stay ? failed("refused") : goTo(back)
     const old = await ownCart(w)
     const usable = old?.region_id === m.region.id ? old : null
     const moved = usable && (await setAside(w, usable))
-    let id = moved === "order" ? null : (moved ?? usable?.id)
+    id = moved === "order" ? null : (moved ?? usable?.id)
     if (!id) {
       id = (await makeCart(w.shop, m.region.id, w.country)).id
       await keep(w.shop, "cart", id, w.country)
@@ -33,12 +39,20 @@ export async function POST(request: Request, { params }: { params: Params }) {
     for (const [i, x] of list.entries()) {
       try { await addLine(w.shop, id, x.variant, x.quantity) } catch (error) {
         // Some sizes are in already: show the basket, so nothing is added twice.
-        if (i > 0) return goTo(`${w.url}/basket?error=${errorCode(error)}`)
+        if (i > 0) return failed(errorCode(error), `${w.url}/basket`)
         throw error
       }
     }
   } catch (error) {
-    return goTo(`${back}&error=${errorCode(error)}`)
+    return failed(errorCode(error))
   }
+  const now = form.has("now")
+  if (!stay && !now) return goTo(`${w.url}/basket`)
+  // It is in the basket already, so no answer here is not a failure.
+  const items = id ? (await cart(w.shop, id).catch(() => null))?.items : undefined
+  if (stay) return tell({ count: items?.reduce((n, i) => n + i.quantity, 0) ?? null })
+  // Straight to the checkout only with just what was picked: nobody pays for something they forgot was there.
+  const only = items?.length === list.length && list.every((x) => items.some((i) => i.variant_id === x.variant && i.quantity === x.quantity))
+  if (only) return goTo(`${w.url}/checkout`)
   return goTo(`${w.url}/basket`)
 }

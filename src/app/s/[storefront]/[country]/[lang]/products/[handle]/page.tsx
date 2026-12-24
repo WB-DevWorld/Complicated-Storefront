@@ -8,10 +8,11 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, sellerOf, specifications } from "@/components/catalogue/facts"
 import { Gallery } from "@/components/catalogue/gallery"
+import { mostOf, offered } from "@/components/catalogue/offer"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
 import { brandOf, listing } from "@/lib/catalogue"
-import { isAvailable, market, type Product, product, type Region, type Variant } from "@/lib/medusa"
+import { isAvailable, market, type Product, product, type Region } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
@@ -22,7 +23,7 @@ import { Breadcrumbs, ProductData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
-const MOST = 100_000, FEW = 5
+const FEW = 5
 /** As many kinds as one form of the basket takes. */
 const KINDS = 100
 
@@ -55,9 +56,8 @@ export default async function ProductPage(props: Props) {
   const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
   const shown = picturesOf(p, v, shop)
   const stock = v && isAvailable(v)
-  const most = (x: Variant) => Math.min(MOST, x.manage_inventory && !x.allow_backorder ? x.inventory_quantity ?? 0 : MOST)
   const pieces = piecesIn(v)
-  const kinds = p.variants.filter((x) => x.calculated_price && isAvailable(x)).slice(0, KINDS)
+  const kinds = offered(p).slice(0, KINDS)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
   // The longest way down the tree says most about the product.
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
@@ -86,13 +86,13 @@ export default async function ProductPage(props: Props) {
             <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
-        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && m.canPay ? { action: `${path}/basket/add`, variant: v.id, handle, max: most(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, fewer: t.fewer, more: t.more } } : undefined}
+        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && m.canPay ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
         {m.canPay && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
             <tbody>{kinds.map((x) => <tr key={x.id}><td>{x.title}</td><td>{money(x.calculated_price!.calculated_amount, currency, lang)}</td>
-              <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={most(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
+              <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={mostOf(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}

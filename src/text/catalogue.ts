@@ -90,6 +90,12 @@ const en = {
   changeCountry: "Change country",
   language: "Language",
   otherChoice: "changes your other choices",
+  buyNow: "Buy now",
+  added: "It is in your basket.",
+  seeBasket: "See the basket",
+  quickView: "Quick view",
+  wholePage: "See everything about it",
+  loading: "Loading…",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: Record<keyof typeof en, string> = {
@@ -183,5 +189,11 @@ const fr: Record<keyof typeof en, string> = {
   changeCountry: "Changer de pays",
   language: "Langue",
   otherChoice: "modifie vos autres choix",
+  buyNow: "Acheter maintenant",
+  added: "C’est dans votre panier.",
+  seeBasket: "Voir le panier",
+  quickView: "Aperçu rapide",
+  wholePage: "Voir tous les détails",
+  loading: "Chargement…",
 }
 export default { en, fr }

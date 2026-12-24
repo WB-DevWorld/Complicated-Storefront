@@ -90,6 +90,24 @@ describe.each(Object.entries(SCREENS))("on a %s", (_, viewport) => {
     expect(found).toEqual([])
   })
 
+  it("lets everybody buy from a list, and look at a product without leaving it", async () => {
+    await open("/categories/paint")
+    await tabTo('a.button[data-quick]'); await page.keyboard.press("Enter")
+    await page.waitForSelector("dialog.quick h2")
+    const found = await faults("quick view")
+    await page.keyboard.press("Escape"); await page.waitForSelector("dialog.quick", { state: "detached" })
+    expect(await page.evaluate(() => document.activeElement?.matches("[data-quick]")), "back where they were").toBe(true)
+    await page.keyboard.press("Enter"); await page.waitForSelector("dialog.quick h2")
+    await tabTo('dialog.quick button:not([type], [name])'); await page.keyboard.press("Enter")
+    await page.waitForSelector(".said p"); expect(await page.textContent('[role="status"].said')).toContain("in your basket")
+    expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator(".badge").first().textContent()).toContain("1")
+    found.push(...await faults("after adding"))
+    // One more, from a card this time: a product that comes in one kind.
+    await open("/products"); await tabTo('form[data-add] button'); await page.keyboard.press("Enter")
+    await page.waitForSelector(".said p"); expect(await page.locator(".badge").first().textContent()).toContain("2")
+    expect(found).toEqual([])
+  })
+
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
