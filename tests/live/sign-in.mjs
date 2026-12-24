@@ -137,7 +137,8 @@ async function run() {
   if (pretend) {
     await page.goto(`${publicOrigin}${publicPath}/gh/en/products/paint`)
     await page.getByText("Add to basket").first().click()
-    await page.waitForURL(/\/basket/)
+    await inBasket(page)
+    await page.goto(`${publicOrigin}${publicPath}/gh/en/basket`)
     check("the first person has something in the basket", !(await page.locator("main").innerText()).includes("Your basket is empty"))
   }
 
@@ -170,6 +171,9 @@ async function run() {
   check("and AccessLobby asks for the password again", await page.locator("input[name=username]").count() > 0)
 }
 
+/** The product is in the basket: its page opened, or the panel at the side shows it. */
+const inBasket = (page) => page.waitForFunction(() => location.pathname.endsWith("/basket") || document.querySelector("dialog.tray li"))
+
 const typed = "shop-test@example.test"
 const test = { first_name: "TEST", last_name: "Do not deliver", phone: "+233 20 000 0000", address_1: "TEST order, please ignore", city: "Accra", province: "Greater Accra" }
 /** An address and an order on the test Medusa. Gives the order's own page. */
@@ -197,7 +201,7 @@ async function order(page) {
   }
   if (!check(`a product can be bought (${products.length} looked at)`, found)) return null
   await press("Add to basket")
-  await page.waitForURL(/\/basket/)
+  await inBasket(page)
   await page.goto(`${shop}/checkout`)
   await fill({ email: typed, ...test })
   await press("Continue")
