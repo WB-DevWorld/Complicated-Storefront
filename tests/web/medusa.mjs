@@ -1,7 +1,7 @@
 // A pretend Medusa with just what the shop asks for. Its answers copy the shape of the real one.
 import http from "node:http"
 export function medusa(port, payOrigin) {
-  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, free: false, paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, free: false, few: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
@@ -23,16 +23,18 @@ export function medusa(port, payOrigin) {
     if (state.down) return send({ message: "down" }, 500)
     if (path === "/store/regions") return send({ regions: [region, usd] })
     if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && p.title.toLowerCase().includes((url.searchParams.get("q") ?? "").toLowerCase()) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); // Asked for facts alone: every size a basket here can hold.
-      if (url.searchParams.get("fields") === "id,+metadata,*variants,+variants.metadata") return send({ products: list.map((p) => ({ ...p, variants: [1, 2, 3, 4].map((n) => ({ id: `variant_${n}`, metadata: null })) })), count: list.length })
+      if (url.searchParams.get("fields") === "id,+metadata,*variants,+variants.metadata") return send({ products: list.map((p) => ({ ...p, variants: Array.from({ length: 42 }, (_, n) => ({ id: `variant_${n + 1}`, metadata: null })) })), count: list.length })
       return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
+    if (path === "/store/product-variants") return send({ variants: url.searchParams.getAll("id[]").filter((id) => id.startsWith("variant_")).map((id) => ({ id, manage_inventory: true, allow_backorder: false, inventory_quantity: 20 })) })
     if (path === "/store/product-categories") return send({ product_categories: state.categories, count: state.categories.length })
     if (path === "/store/collections") return send({ collections: state.collections })
     if (path === "/store/shipping-options") return send({ shipping_options: [{ id: "so_1", name: "Next day", amount: 50, type: { code: "co-delivery-next-day", description: "Order by 5 pm" } }, { id: "so_old", name: "Delivery", amount: 30, type: { code: "co-delivery", description: "Old" } }, { id: "so_bus", name: "By bus", amount: 30, type: { code: "co-delivery-station", description: "The station calls" } }] })
     if (path === "/store/payment-collections") return send({ payment_collection: { id: `pay_${body.cart_id}` } })
     const pay = path.match(/^\/store\/payment-collections\/pay_(\w+)\/payment-sessions$/)
+    if (pay && state.few) return send({ type: "invalid_data", code: "insufficient_inventory", message: 'Not enough in stock for your basket: "Hinge" (Box of 50) and "Hinge" (Single). Lower the quantity to continue.' }, 400)
     if (pay) { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { paystackTxAuthorizationUrl: `${payOrigin}/${c.id}/${++state.source}` } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
     const gone = [...(body.items ?? []), body].some((x) => state.gone.has(x.variant_id)) && { type: "not_allowed", message: 'Not sold in this shop: "Paint". Remove it from your basket to continue.' }
-    if (path === "/store/carts") { if (gone) return send(gone, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
+    if (path === "/store/carts") { if (gone) return send(gone, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null, metadata: body.metadata ?? null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
     const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: state.orders.get(o[1]) }) : send({ type: "not_found" }, 404)
     const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
     if (!c) return send({ type: "not_found", message: "no" }, 404)
@@ -46,7 +48,7 @@ export function medusa(port, payOrigin) {
     } else if (m[2] === "shipping-methods") c.option = body.option_id
     else if (m[2] === "complete") {
       if (!state.paid && !state.paidCarts.has(c.id)) return send({ type: "payment_authorization_error", message: "Session: was not authorized with the provider." }, 400)
-      const order = { ...view(c), id: `order_${c.id}`, display_id: 41 }; state.orders.set(order.id, order); c.completed_at = "now"
+      const order = { ...view(c), id: `order_${c.id}`, display_id: 41, created_at: state.made ?? new Date().toISOString(), cart: { id: c.id } }; state.orders.set(order.id, order); c.completed_at = "now"
       return send({ type: "order", order })
     } else if (req.method === "POST") Object.assign(c, body)
     send({ cart: view(c) })
