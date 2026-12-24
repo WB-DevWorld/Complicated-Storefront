@@ -25,10 +25,11 @@ const SPECS = 6
 const MANY = 10
 
 /** A list of products with its filters, sorting and pages. Categories, collections, search and all products use it. */
-export async function Listing({ w, tail, title, query, scope = {}, near = [], nothing }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode }) {
+export async function Listing({ w, tail, title, query, heading, scope = {}, near = [], nothing }: { w: Where; tail: string; title: string; /** The page's name, for a design that shows it in the bar above the products. The page draws it otherwise (list-page.tsx). */ heading?: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode }) {
   const { shop, country, lang, t } = w, here = w.path + tail, look = listOf(shop.brand.design), each = query.show ?? PER_PAGE
+  const name = look.titled && heading ? <h1>{heading}</h1> : null
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
-  if (!m) return <div className="nothing"><p>{t.empty}</p></div>
+  if (!m) return <>{name}<div className="nothing"><p>{t.empty}</p></div></>
   const currency = m.region.currency_code
   const found = await listing(shop, m.region, {
     q: query.q, ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: each, offset: (query.page - 1) * each,
@@ -42,10 +43,10 @@ export async function Listing({ w, tail, title, query, scope = {}, near = [], no
   // A page past the end doesn't exist, and must say so to search engines.
   if (query.page > last) notFound()
   const narrowed = isNarrowed(query)
-  const filterable = narrowed || facets.brands.length > 1 || specs.length > 0 || (facets.price !== null && facets.price.min < facets.price.max)
+  const filterable = narrowed || facets.sale > 0 || facets.brands.length > 1 || specs.length > 0 || (facets.price !== null && facets.price.min < facets.price.max)
   const link = (q: Query) => here + writeQuery(q)
-  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${f.value}` : f.value
-  if (!count && !narrowed) return nothing ?? <div className="nothing"><p>{t.empty}</p></div>
+  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "sale" ? t.onSale : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${f.value}` : f.value
+  if (!count && !narrowed) return <>{name}{nothing ?? <div className="nothing"><p>{t.empty}</p></div>}</>
 
   return <>
     {partly && count > 0 && <p>{t.closest}</p>}
@@ -54,7 +55,7 @@ export async function Listing({ w, tail, title, query, scope = {}, near = [], no
     {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} near={near} folded={look.folded} />}
     <div>
       <div className="tools">
-        <p className="soft" role="status">{count} {t.results}</p>
+        {name}<p className="soft" role="status">{count} {t.results}</p>
         <div className="row">
           {count > SHOW[0] && <p className="each"><span>{t.show}: </span>{SHOW.map((n) => n === each ? <span key={n} aria-current="true">{n}</span> : <Link key={n} rel="nofollow" prefetch={false} scroll={false} href={link({ ...query, page: 1, show: n === PER_PAGE ? undefined : n })}>{n}<Pending /></Link>)}</p>}
           <Columns shop={shop.id} offer={look.columns} words={t.inRow} />
@@ -120,7 +121,8 @@ function Filters({ w: { t, lang }, here, query, currency, facets, near, folded }
         <Range min={Math.floor(price.min)} max={Math.ceil(price.max)} from={query.min} to={query.max} step={price.max > 20 ? 1 : "any"} shown={[whole(Math.floor(price.min)), whole(Math.ceil(price.max))]} words={{ least: t.least, most: t.most, price: t.price, apply: t.filter }} /></Part>}
       {(facets.brands.length > 1 || query.brands.length > 0) && <Part name={t.brand} on={query.brands.length > 0}><Ticks group={t.brand} name="brand" values={facets.brands} on={query.brands} /></Part>}
       {facets.specifications.map((s) => <Part key={s.name} name={s.name} on={Boolean(query.specs[s.name])}><Ticks group={s.name} name={specField(s.name)} values={s.values} on={query.specs[s.name] ?? []} /></Part>)}
-      <Part name={t.availability} on={query.inStock}><label className="tick"><input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} /><span>{t.onlyInStock}</span></label></Part>
+      <Part name={t.availability} on={query.inStock || Boolean(query.sale)}><label className="tick"><input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} /><span>{t.onlyInStock}</span></label>
+        {(facets.sale > 0 || query.sale) && <label className="tick"><input type="checkbox" name="sale" value="1" defaultChecked={query.sale} /><span>{t.onSale}</span><span className="soft">{facets.sale}</span></label>}</Part>
       <div className="go"><button>{t.apply}</button></div>
     </FilterForm>
   </div>

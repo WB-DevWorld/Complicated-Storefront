@@ -16,6 +16,7 @@ describe("lists", () => {
     expect(ids(list.filter((e) => matches(e, { brands: ["Red"] })))).toBe("ac")
     expect(ids(list.filter((e) => matches(e, { inStock: true })))).toBe("ac")
     expect(ids(list.filter((e) => matches(e, { minPrice: 20 })))).toBe("a")
+    expect(ids([...list, entry("d", { sale: true })].filter((e) => matches(e, { sale: true })))).toBe("d")
     expect(ids(list.filter((e) => matches(e, { specifications: { Size: ["20 L"] } })))).toBe("c")
   })
   it("puts products without a price last, both ways", () => { expect(ids(sorted(list, "price-asc"))).toBe("cab"); expect(ids(sorted(list, "price-desc"))).toBe("acb") })
@@ -27,14 +28,15 @@ describe("lists", () => {
   it("counts each group as if its own filter were off, for any mix of filters", () => {
     let seed = 7; const pick = (n: number) => (seed = (seed * 16807) % 2147483647) % n, name = () => ["Size", "Power", "Works on"][pick(3)]!, some = () => Array.from({ length: pick(3) }, () => String(pick(4)))
     for (let round = 0; round < 200; round++) {
-      const all = Array.from({ length: 30 }, (_, i) => entry(String(i), { brand: pick(5) ? `B${pick(3)}` : null, price: pick(6) ? pick(9) : null, inStock: pick(3) > 0, specifications: Array.from({ length: pick(5) }, () => ({ name: name(), value: String(pick(4)), unit: pick(2) ? "L" : undefined })) }))
-      const f = { brands: some().map((x) => `B${x}`), inStock: pick(3) === 0, minPrice: pick(2) ? pick(4) : undefined, maxPrice: pick(2) ? 4 + pick(5) : undefined, specifications: Object.fromEntries(Array.from({ length: pick(3) }, () => [name(), some()])) }
+      const all = Array.from({ length: 30 }, (_, i) => entry(String(i), { brand: pick(5) ? `B${pick(3)}` : null, price: pick(6) ? pick(9) : null, inStock: pick(3) > 0, sale: pick(3) === 0, specifications: Array.from({ length: pick(5) }, () => ({ name: name(), value: String(pick(4)), unit: pick(2) ? "L" : undefined })) }))
+      const f = { brands: some().map((x) => `B${x}`), inStock: pick(3) === 0, sale: pick(4) === 0, minPrice: pick(2) ? pick(4) : undefined, maxPrice: pick(2) ? 4 + pick(5) : undefined, specifications: Object.fromEntries(Array.from({ length: pick(3) }, () => [name(), some()])) }
       const left = (group: string) => all.filter((e) => matches(e, f, group)), got = facetsOf(all, f), prices = left("price").flatMap((e) => e.price ?? [])
       const tally = (values: string[]) => Object.fromEntries([...new Set(values)].map((v) => [v, values.filter((x) => x === v).length])), told = (list: { value: string; count: number }[]) => Object.fromEntries(list.map((x) => [x.value, x.count]))
       expect(told(got.brands)).toEqual(tally(left("brand").flatMap((e) => e.brand ?? [])))
       expect(got.specifications.map((s) => s.name)).toEqual([...new Set(all.flatMap((e) => e.specifications.map((s) => s.name)))])
       for (const s of got.specifications) expect(told(s.values)).toEqual(tally(left(`s:${s.name}`).flatMap((e) => [...new Set(e.specifications.filter((x) => x.name === s.name).map(specificationValue))])))
       expect(got.price).toEqual(prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null); expect(got.inStock).toBe(all.filter((e) => matches(e, { ...f, inStock: true })).length)
+      expect(got.sale).toBe(all.filter((e) => matches(e, { ...f, sale: true })).length)
     }
   })
   it("survives broken specifications", () => expect(specificationsOf({ metadata: { cetech_specifications: [null, { name: "" }, { name: "Watt", value: 5 }] } })).toEqual([{ name: "Watt", value: "5" }]))

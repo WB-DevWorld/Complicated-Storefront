@@ -91,6 +91,62 @@
       ],
       "home": [
         {
+          "kind": "banners",
+          "banners": [
+            {
+              "title": {
+                "en": "Tools and hardware from our store in Accra",
+                "fr": "Outils et quincaillerie depuis notre magasin d'Accra"
+              },
+              "text": {
+                "en": "Order online for delivery, or pick it up at the store.",
+                "fr": "Commandez en ligne, faites-vous livrer ou retirez au magasin."
+              },
+              "button": {
+                "label": {
+                  "en": "All products",
+                  "fr": "Tous les produits"
+                },
+                "to": "/products"
+              }
+            },
+            {
+              "title": {
+                "en": "Order by product code",
+                "fr": "Commandez par code produit"
+              },
+              "text": {
+                "en": "Paste your list, check the prices and put it all in the basket at once.",
+                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
+              },
+              "button": {
+                "label": {
+                  "en": "Quick order",
+                  "fr": "Commande rapide"
+                },
+                "to": "/quick-order"
+              }
+            },
+            {
+              "title": {
+                "en": "Come and see it first",
+                "fr": "Venez voir sur place"
+              },
+              "text": {
+                "en": "Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.",
+                "fr": "Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."
+              },
+              "button": {
+                "label": {
+                  "en": "Address and hours",
+                  "fr": "Adresse et horaires"
+                },
+                "to": "/pages/contact"
+              }
+            }
+          ]
+        },
+        {
           "kind": "newest"
         },
         {
@@ -142,45 +198,6 @@
                 "fr": "Tapez les codes des produits sur une page"
               },
               "to": "/quick-order"
-            }
-          ]
-        },
-        {
-          "kind": "banners",
-          "banners": [
-            {
-              "title": {
-                "en": "Order by product code",
-                "fr": "Commandez par code produit"
-              },
-              "text": {
-                "en": "Paste your list, check the prices and put it all in the basket at once.",
-                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
-              },
-              "button": {
-                "label": {
-                  "en": "Quick order",
-                  "fr": "Commande rapide"
-                },
-                "to": "/quick-order"
-              }
-            },
-            {
-              "title": {
-                "en": "Come and see it first",
-                "fr": "Venez voir sur place"
-              },
-              "text": {
-                "en": "Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.",
-                "fr": "Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."
-              },
-              "button": {
-                "label": {
-                  "en": "Address and hours",
-                  "fr": "Adresse et horaires"
-                },
-                "to": "/pages/contact"
-              }
             }
           ]
         }

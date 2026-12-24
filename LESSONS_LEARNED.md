@@ -9,7 +9,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A preview that made the tests fail |
 | [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
@@ -108,6 +108,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** A single odd reading no longer decides, and a real slowdown still shows.
 6. **What we learned.** An unreliable check teaches people to ignore it.
 7. **Do.** Repair the measuring before you touch the limit.
+
+### A preview of the shop made 67 tests fail
+
+1. **Context.** The browser tests ran while a preview of the same shop was open on the same machine.
+2. **Challenge.** 67 tests failed at once, and none of them for a reason in the code.
+3. **Root cause.** The tests and the preview use fixed ports. The second one can't open them.
+4. **Action.** The preview was stopped. To run suites side by side, each now gets a network of its own on Linux: `unshare -rn`, then switch the loopback address on.
+5. **Outcome.** The same version passed all 99.
+6. **What we learned.** Many failures at once are more often the surroundings than the change.
+7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
 
 ## Building the app
 

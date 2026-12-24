@@ -4,6 +4,7 @@ import type { ProductFacts } from "@/commerce/product"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { Icon, Notice, Pending } from ".."
+import { ShopPromises } from "../content"
 import { partsOf } from "../designs"
 import { pageOf, slides } from "../designs/shared"
 import { Reviews, Stars } from "../reviews"
@@ -13,6 +14,7 @@ import { Fold } from "./fold"
 import { Gallery } from "./gallery"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
+import { NewRow } from "./new-row"
 import { Products, WaitingRail } from "./product-card"
 import { Recent } from "./recent"
 import { Sending } from "./sending"
@@ -74,6 +76,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
+        {look.promises && <ShopPromises w={w} />}
         {!look.below && look.folded !== "panels" && facts}
       </div>
     </article>
@@ -83,11 +86,12 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related facts={x} />
     </Suspense>}
+    {!x.related && <NewRow w={w} but={x.id} />}
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
 
-async function Related({ facts: { related, selling } }: { facts: ProductFacts }) {
+async function Related({ facts: { related, selling, id } }: { facts: ProductFacts }) {
   const { t, shop } = selling.w, list = (await related?.(slides(shop.brand.design) ? 12 : 6)) ?? []
-  return list.length ? <section className="section"><h2>{t.related}</h2><Products list={list} rail {...selling} /></section> : null
+  return list.length ? <section className="section"><h2>{t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} />
 }

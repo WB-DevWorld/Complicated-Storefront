@@ -66,6 +66,8 @@ function Mine({ w: { shop, t, path }, className }: { w: Where; className?: strin
 /** On a computer the categories stand on the left, and what is in one opens beside them. On a phone it is a drawer that folds. */
 function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w, to = (c: Branch) => `${path}/categories/${c.handle}`
+  // Staff may have put these two in the menu themselves.
+  const theirs = (tail: string) => shop.content.menu.some((l) => l.to === tail), more = categories.length > ROWS ? "/categories" : "/products"
   return <Menu label={t.allCategories} hover>
     <button type="button" className="plain shut" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button>
     <ul className="depts">
@@ -77,16 +79,17 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
             {x.children.length > 0 && <ul>{x.children.map((y) => <li key={y.id}><Link href={to(y)} prefetch={false}>{y.name}</Link></li>)}</ul>}</li>)}</ul>
         </div></>}
       </li>)}
-      <li><Link href={categories.length > ROWS ? `${path}/categories` : `${path}/products`} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>
+      {(categories.length > 0 || !theirs(more)) && <li><Link href={path + more} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>}
     </ul>
-    <ul className="rest"><ShopLinks w={w} from="menu" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+    <ul className="rest"><ShopLinks w={w} from="menu" />{!theirs("/quick-order") && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}
       <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul>
   </Menu>
 }
-/** At the thumb on a phone: the menu, and what is one's own. */
+/** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of comparing. */
 export function MarketDock({ w }: { w: Where }) {
   return <nav className="dock" aria-label={w.t.mainMenu}>
     <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.categories}</button>
+    <button type="button" className="plain narrowing" popoverTarget="filters"><Icon name="filter" />{w.t.filters}</button>
     <Mine w={w} />
     <Account w={w} />
   </nav>
@@ -104,15 +107,21 @@ export function MarketLead({ w, top, banner, newest, examples, counts }: LeadPro
   const shown = small.length ? [] : top.flatMap((c) => { const picture = pictureFor(shop, lang, "category", c.handle, examples.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, SIDES)
   const star = newest.find((p) => picturesOf(p, null, shop).length)
   const wide = "(min-width: 900px) 55rem, 100vw"
+  /** Without a picture from staff: a product of the category the banner leads to, or the newest one. */
+  const still = (b: (typeof told)[number]["b"], first?: boolean) => {
+    const c = top.find((x) => b.button?.to === `/categories/${x.handle}`)
+    const picture = c ? pictureFor(shop, lang, "category", c.handle, examples.get(c.id)) : first && star ? picturesOf(star, null, shop)[0] : undefined
+    return picture && <Picture picture={picture} alt="" sizes="(min-width: 900px) 28rem, 60vw" priority={first} />
+  }
   return <div className="opening">
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
     <div className="large">
-      {large.length > 1 ? <Slides label={name} names={large.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{large.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />)}</Slides>
-        : large[0] ? <Banner w={w} banner={large[0].b} first sizes={wide} />
+      {large.length > 1 ? <Slides label={name} names={large.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{large.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} still={still(b, i === 0)} />)}</Slides>
+        : large[0] ? <Banner w={w} banner={large[0].b} first sizes={wide} still={still(large[0].b, true)} />
         : <div className="hello"><div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
           {star && <Link className="show" href={`${path}/products/${encodeURIComponent(star.handle)}`} prefetch={false} aria-label={star.title}><Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 28rem, 60vw" priority /><Pending /></Link>}</div>}
     </div>
-    {small.length > 0 && <div className="sides">{small.map(({ b }, i) => <Banner key={i} w={w} banner={b} sizes="(min-width: 900px) 28rem, 100vw" />)}</div>}
+    {small.length > 0 && <div className="sides">{small.map(({ b }, i) => <Banner key={i} w={w} banner={b} sizes="(min-width: 900px) 28rem, 100vw" still={still(b)} />)}</div>}
     {shown.length > 0 && <div className="sides">{shown.map(({ c, picture }) => <Link className="side" key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>
       <span><strong>{c.name}</strong><span>{designText(lang).products(counts.get(c.id) ?? 0)}</span></span><Picture picture={picture} alt="" sizes="14rem" /><Pending />
     </Link>)}</div>}
@@ -196,10 +205,10 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
       </ul></div>}
       <FooterLinks w={w} />
-      {(reach || email) && <div><h2>{t.contact}</h2><ul>
-        {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
-        {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-        {email && <li><Email to={email} /></li>}
+      {(reach || email) && <div className="reach"><h2>{t.contact}</h2><ul>
+        {phone && <li><Icon name="help" /><a href={`tel:${phone}`}>{phone}</a></li>}
+        {whatsapp && <li><Icon name="help" /><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
+        {email && <li><Icon name="mail" /><Email to={email} /></li>}
       </ul></div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>

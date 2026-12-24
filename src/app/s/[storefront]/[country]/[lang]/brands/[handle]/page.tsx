@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Pending } from "@/components"
 import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
+import { ListPage } from "@/components/catalogue/list-page"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { brands, categories, ENOUGH } from "@/lib/catalogue"
@@ -32,10 +33,10 @@ export default async function BrandPage(props: Props) {
   const kinds = first ? (await categories(w.shop)).filter((c) => made.inCategory.get(c.id)?.some((b) => b.handle === brand.handle)) : []
   return <>
     <Breadcrumbs where={w} items={[{ name: seoText(w.lang).brands, tail: "/brands" }, { name: brand.name, tail }]} />
-    <h1>{brand.name}</h1>
-    {first && own.intro && <div className="intro"><p>{own.intro}</p></div>}
-    {first && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={`brands/${brand.handle}`} /></>}
-    {kinds.length > 0 && <ul className="subs">{kinds.map((c) => <li key={c.id}><Link href={`${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}
-    <Listing w={w} tail={tail} title={brand.name} query={query} scope={scope} />
+    <ListPage w={w} name={brand.name} intro={first && own.intro && <div className="intro"><p>{own.intro}</p></div>}
+      about={first && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={`brands/${brand.handle}`} /></>}
+      below={kinds.length > 0 && <ul className="subs">{kinds.map((c) => <li key={c.id}><Link href={`${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}>
+      <Listing w={w} tail={tail} title={brand.name} heading={brand.name} query={query} scope={scope} />
+    </ListPage>
   </>
 }

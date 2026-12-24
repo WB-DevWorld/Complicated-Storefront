@@ -78,6 +78,12 @@ export async function market(s: Storefront, country: string) {
   return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && s.payments.length > 0 } : null
 }
 
+/** The price before a sale, and how much is off. Only a price list Medusa calls a sale counts: a price agreed with one business isn't one. */
+export function sale(v: Variant | undefined): { was: number; off: number } | null {
+  const now = v?.calculated_price?.calculated_amount, was = v?.calculated_price?.original_amount
+  if (v?.public_amount !== undefined || v?.calculated_price?.calculated_price?.price_list_type !== "sale" || now === undefined || !was || was <= now) return null
+  return { was, off: Math.floor((1 - now / was) * 100) }
+}
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
 /** A price of zero is a price nobody has filled in, never a gift. */
 export const realPrice = <P extends { calculated_amount: number }>(p: P | null | undefined) => (p && p.calculated_amount > 0 ? p : undefined)

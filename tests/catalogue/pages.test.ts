@@ -38,7 +38,16 @@ it("sorts and filters on the server, by address alone", async () => {
 })
 it("tells crawlers to leave filtered and sorted links alone", async () => {
   const { body } = await get("/categories/paint?brand=Even")
-  for (const [a] of body.matchAll(/<a [^>]*href="[^"]*\?[^"]*"[^>]*>/g)) if (/[?;&](brand|sort|stock|min|max|s\.)/.test(a)) expect(a).toContain("nofollow")
+  for (const [a] of body.matchAll(/<a [^>]*href="[^"]*\?[^"]*"[^>]*>/g)) if (/[?;&](brand|sort|stock|sale|min|max|s\.)/.test(a)) expect(a).toContain("nofollow")
+})
+it("offers the filter for sales only where something is on sale", async () => {
+  expect((await get("/products")).body).not.toContain('name="sale"')
+  // The list of products is kept for a while, so this needs a shop that starts with the sale.
+  expect((await get("/products?sale=1")).body).toContain("Nothing matches these filters.")
+})
+it("groups many brands by letter, with a box to find one", async () => {
+  const few = (await get("/brands")).body
+  expect(few).toContain("Odd"); expect(few).not.toContain('class="letters"')
 })
 it("helps when nothing is left, and when nothing is found", async () => {
   const { status, body } = await get("/categories/paint?min=9000000")

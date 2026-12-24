@@ -57,13 +57,14 @@ export function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; pict
   return <img {...showOwn(w.shop, picture.src)} sizes={sizes} alt={alt} loading={main ? "eager" : "lazy"} fetchPriority={main ? "high" : "auto"} decoding="async" />
 }
 type BannerWords = Omit<Extract<Section, { kind: "banner" }>, "kind">
-/** `first` is the picture people see before they scroll. A design that shows it wider or narrower gives its own `sizes`. */
-export function Banner({ w, banner, first, sizes = "(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw" }: { w: Where; banner: BannerWords; first?: boolean; sizes?: string }) {
+/** `first` is the picture people see before they scroll. A design that shows it wider or narrower gives its own `sizes`. `still` stands in while staff have given no picture. */
+export function Banner({ w, banner, first, sizes = "(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw", still }: { w: Where; banner: BannerWords; first?: boolean; sizes?: string; still?: ReactNode }) {
   const title = said(w.shop, banner.title, w.lang)
   if (!title) return null
   const text = said(w.shop, banner.text, w.lang), button = banner.button && said(w.shop, banner.button.label, w.lang)
   return <section className="banner" lang={foreign(w, title.lang)}>
     {banner.picture && <OwnPicture w={w} picture={banner.picture} sizes={sizes} main={first} beside />}
+    {!banner.picture && still && <span className="still">{still}</span>}
     <div><h2>{title.words}</h2>{text && <p>{text.words}</p>}{button && <Go w={w} to={banner.button!.to} className="button">{button.words}</Go>}</div>
   </section>
 }
@@ -72,13 +73,18 @@ export function Banners({ w, part, first }: { w: Where; part: Extract<Section, {
   return <div className="banners">{part.banners.map((b, i) => <Banner key={i} w={w} banner={b} first={first && i === 0} />)}</div>
 }
 /** Short facts side by side. A list, not headings: it says what goes for the whole shop. */
-export function Promises({ w, part }: { w: Where; part: Extract<Section, { kind: "promises" }> }) {
-  return <ul className="promises">{part.promises.map((p, i) => {
+export function Promises({ w, part, small }: { w: Where; part: Extract<Section, { kind: "promises" }>; /** Beside a product. */ small?: boolean }) {
+  return <ul className={`promises${small ? " small" : ""}`}>{part.promises.map((p, i) => {
     const title = said(w.shop, p.title, w.lang)
     if (!title) return null
     const text = p.text[title.lang]
     return <li key={i} lang={foreign(w, title.lang)}>{p.icon && <Icon name={p.icon} />}<div><strong>{p.to ? <Go w={w} to={p.to}>{title.words}</Go> : title.words}</strong>{text && <p>{text}</p>}</div></li>
   })}</ul>
+}
+/** The same facts beside a product, where somebody decides. Nothing when staff wrote none. */
+export function ShopPromises({ w }: { w: Where }) {
+  const part = w.shop.content.home.find((s) => s.kind === "promises")
+  return part?.kind === "promises" ? <Promises w={w} part={part} small /> : null
 }
 export function HomeWords({ w, part }: { w: Where; part: Extract<Section, { kind: "words" }> }) {
   const title = said(w.shop, part.title, w.lang), body = said(w.shop, part.body, w.lang)
