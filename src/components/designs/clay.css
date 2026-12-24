@@ -126,9 +126,9 @@
   .card { position: relative; display: flex; flex-direction: column; aspect-ratio: 175 / 200; min-width: 0; background: var(--tile); border: 0; }
   .card > a { position: relative; flex: 1; display: flex; flex-direction: column; gap: 0; padding: 1.25rem 0.9375rem 1rem; }
   .card > a > * { position: relative; z-index: 1; }
-  .card h3 { order: -2; font: 500 0.9rem/1.4 var(--heading); color: var(--ink); margin: 0; padding: 0; }
+  .card h3 { -webkit-line-clamp: 2; order: -2; font: 500 0.9rem/1.4 var(--heading); color: var(--ink); margin: 0; padding: 0; }
   .card .maker { order: -1; margin: 0.25rem 0 0; font-size: 0.875rem; font-weight: 400; }
-  .card > a > .pic { position: absolute; z-index: 0; inset: 24% 12% 25% 6%; width: 82%; height: 51%; aspect-ratio: auto; object-fit: contain; margin: 0; padding: 0; background: none; mix-blend-mode: multiply; transition: transform 0.3s; }
+  .card > a > .pic { position: absolute; z-index: 0; inset: 33% 12% 24% 6%; width: 82%; height: 43%; aspect-ratio: auto; object-fit: contain; margin: 0; padding: 0; background: none; mix-blend-mode: multiply; transition: transform 0.3s; }
   .card .gone { position: absolute; z-index: 2; inset: 7px 7px auto auto; padding: 5px 10px; background: var(--card); color: var(--ink); font: 600 0.75rem/1.2 var(--body); text-transform: uppercase; }
   .card > a:has(> .gone) h3 { padding-right: 5.5rem; }
   .card .dots { margin: 0.5rem 0 0; order: 2; }
@@ -159,12 +159,13 @@
   }
 
   /* Lists: the title on a warm band across the page. */
-  main:has(> .breadcrumbs ~ h1) {
+  main:has(> .breadcrumbs ~ h1, > h1 ~ .list) {
     display: flex; flex-direction: column; padding-top: 0;
     > * { min-width: 0; }
     > .breadcrumbs, > h1, > .intro { margin: 0; background: var(--tile); box-shadow: 0 0 0 100vmax var(--tile); clip-path: inset(0 -100vmax); }
     > h1 { order: -3; padding-top: 1.25rem; }
     > .breadcrumbs { order: -2; padding-block: 0.25rem 1.25rem; }
+    &:not(:has(> .breadcrumbs)) > h1 { padding-bottom: 1.25rem; }
     > .breadcrumbs ol { margin-bottom: 0; }
     > .intro { order: -1; max-width: none; padding-bottom: 1.25rem; }
     > .intro > * { max-width: 48rem; margin-bottom: 0; }
@@ -259,6 +260,8 @@
     main > .product > .gallery { order: -2; margin-bottom: 1rem; }
     main:has(> .product) > .breadcrumbs { order: -1; }
   }
+  /* A small tile has room for a name of two lines and nothing under it. */
+  @media (max-width: 639px) { .card .maker { display: none; } }
   @media (max-width: 599px) {
     .tools { flex-direction: row; }
     .tools > p:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
