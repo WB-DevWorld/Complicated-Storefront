@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
+import { extrasOf, kindOf } from "@/commerce/extras"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
@@ -12,22 +13,29 @@ import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Reviews, Stars } from "@/components/reviews"
+import { byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { glanceOf } from "./glance"
 import type { VoltSettings } from "./settings"
 import { voltText } from "./text"
 
-/** As many as one sliding row takes. */
-const ROW = 12
+type Product = ProductFacts["product"]
+/** As many as one sliding row takes, and as many as the box in the product's own panel. */
+const ROW = 12, NEEDS = 3
 
 /** The product page: everything needed to buy in one box, and what there is to read in wide boxes under it. */
 export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; settings: VoltSettings }) {
   const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = voltText(lang)
-  const glance = glanceOf(specs, settings.glance), second = settings.beside ? shown[1] : undefined
+  const extra = extrasOf(x.product, w.country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
+  // What people who know the product say goes with it. Never the product itself, and not again among the others like it.
+  const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
+  // A tile that says "no" tells nobody why to buy it. The full table still says so.
+  const glance = glanceOf(specs.map((g) => ({ ...g, specs: g.specs.filter((s) => s.value !== t.no) })), settings.glance), second = settings.beside ? shown[1] : undefined
   const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
+    extra.features.length > 0 && { id: "features", title: words.features, inside: <ul className="ticks">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },
     x.description && { id: "description", title: t.description, inside: <div className={second ? "read pictured" : "read"}>
       <Description source={x.description} more={t.readAll} />{second && <Picture picture={second} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}</div> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: <div className="groups">{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
@@ -48,12 +56,15 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
       <div className="deal">
         <Notice t={t} code={x.error} />
         <h1>{x.title}</h1>
-        {(x.code || x.brand) && <p className="ids">{x.code && <span>{words.sku}: <span className="soft">{x.code}</span></span>}
-          {x.brand && <span>{t.brand}: {x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : <span className="soft">{x.brand.name}</span>}</span>}</p>}
+        {(x.code || x.brand || extra.model) && <p className="ids">{x.code && <span>{words.sku}: <span className="soft">{x.code}</span></span>}
+          {x.brand && <span>{t.brand}: {x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : <span className="soft">{x.brand.name}</span>}</span>}
+          {extra.model && <span>{words.model}: <span className="soft">{extra.model}</span></span>}</p>}
         <Stars shop={shop} product={x.id} t={t} lang={lang} to="#reviews" />
+        {extra.summary && <p className="brief">{extra.summary}</p>}
         {settings.delivery === "top" && sending}
         <div className="big">
-          {!price ? <p>{t.noPrice}</p> : <>{price.was && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{price.was}</s> </>}<span className="price">{price.now}</span>{price.percent && <> <span className="off">−{price.percent}%</span></>}</>}
+          {!price ? <p>{t.noPrice}</p> : <>{price.was && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{price.was}</s> </>}<span className="price">{price.now}</span>{kind.unit && <span className="soft"> / {kind.unit}</span>}{price.percent && <> <span className="off">−{price.percent}%</span></>}</>}
+          {kind.saleEnds && <p className="soft">{words.ends} <time dateTime={kind.saleEnds.toISOString()}>{kind.saleEnds.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time></p>}
           {price?.everybody && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {price.everybody}. {t.yourPriceMore}</span></p>}
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
@@ -79,6 +90,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
         {settings.delivery === "bottom" && sending}
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
+        {extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
       </div>
       {glance.length > 0 && <section className="glance" aria-labelledby="glance">
@@ -88,12 +100,16 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
     </article>
     {parts.length > 0 && <div className="under">{parts.map((part) => <section className="facts" id={part.id} key={part.id}><h2>{part.title}</h2>{part.inside}</section>)}</div>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
-    {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} /></Suspense>}
+    {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} needs={needs} /></Suspense>}
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
 
-async function Alike({ facts: { related, selling } }: { facts: ProductFacts }) {
-  const list = (await related?.(ROW)) ?? []
+async function Needs({ list, title, selling }: { list: Promise<Product[]>; title: string; selling: ProductFacts["selling"] }) {
+  const all = await list
+  return all.length ? <section className="needs"><h2>{title}</h2><Products list={all} {...selling} /></section> : null
+}
+async function Alike({ facts: { related, selling }, needs }: { facts: ProductFacts; needs: Promise<Product[]> }) {
+  const [all = [], above] = await Promise.all([related?.(ROW), needs]), shown = new Set(above.map((p) => p.id)), list = all.filter((p) => !shown.has(p.id))
   return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : null
 }

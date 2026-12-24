@@ -1,4 +1,4 @@
-import { specificationLines } from "@/lib/catalogue"
+import { specificationLines, specificationsOf } from "@/lib/catalogue"
 import type { Product, Variant } from "@/lib/medusa"
 
 /** What the PIM sends beside Medusa's own fields. Anything of an unexpected shape is left out, never shown raw. */
@@ -20,7 +20,9 @@ function onlyVersion(p: Product) {
 export function specifications(p: Product, t: { yes: string; no: string }) {
   const groups = new Map<string, { name: string; value: string }[]>(), told = specificationLines(p, t)
   for (const { group, name, value } of [...onlyVersion(p).filter((x) => !told.some((y) => y.name === x.name)), ...told]) groups.set(group, [...(groups.get(group) ?? []), { name, value }])
-  return [...groups].map(([group, specs]) => ({ group, specs }))
+  // The PIM's order of the headings. A group without a number keeps its place after those.
+  const order = new Map(specificationsOf(p).flatMap((s) => (typeof s.group_order === "number" ? [[s.group ?? "", s.group_order] as const] : [])))
+  return [...groups].map(([group, specs]) => ({ group, specs })).sort((a, b) => (order.get(a.group) ?? 1e9) - (order.get(b.group) ?? 1e9))
 }
 
 export type Attachment = { title: string; url: string }

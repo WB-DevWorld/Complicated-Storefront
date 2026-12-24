@@ -17,7 +17,7 @@ export type CardLook = {
 }
 const looks: Record<Design, CardLook> = {
   market: { full: true, facts: true }, studio: { kind: true, second: true }, bloom: { kind: true, second: true },
-  volt: { kind: true, second: true }, folio: {}, clay: { kind: true, second: true },
+  volt: { kind: true, second: true }, folio: {}, clay: { kind: true, second: true }, atlas: { second: true },
 }
 export const cardOf = (design: Design): CardLook => looks[design]
 
@@ -35,7 +35,7 @@ export type ListLook = {
 }
 const lists: Record<Design, ListLook> = {
   market: { pictured: true, columns: [2, 3, 4] }, studio: { columns: [2, 3, 4] }, bloom: { columns: [2, 3, 4] },
-  volt: { after: true, columns: [3, 4] }, folio: { folded: true, after: true, columns: [3, 4] }, clay: { above: true, folded: true, pictured: true, columns: [3, 4] },
+  volt: { after: true, columns: [3, 4] }, folio: { folded: true, after: true, columns: [3, 4] }, clay: { above: true, folded: true, pictured: true, columns: [3, 4] }, atlas: { pictured: true, after: true, columns: [2, 3, 4] },
 }
 export const listOf = (design: Design): ListLook => lists[design]
 
@@ -48,10 +48,10 @@ export type PageLook = {
   jump?: boolean
 }
 const pages: Record<Design, PageLook> = {
-  market: { below: true }, studio: { below: true }, bloom: { folded: "panels" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {},
+  market: { below: true }, studio: { below: true }, bloom: { folded: "panels" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {}, atlas: { below: true, jump: true },
 }
 export const pageOf = (design: Design): PageLook => pages[design]
 
 /** Designs whose rows of products slide, with arrows on a wide screen. In the others a row is a row, and shows what fits. */
-const SLIDE: readonly Design[] = ["studio", "bloom", "volt", "folio", "clay"]
+const SLIDE: readonly Design[] = ["studio", "bloom", "volt", "folio", "clay", "atlas"]
 export const slides = (design: Design) => SLIDE.includes(design)

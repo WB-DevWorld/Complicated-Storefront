@@ -288,14 +288,14 @@
   .feature strong { font: 700 1.875rem/1.25 var(--heading); }
   .feature > a .pic { height: 17rem; aspect-ratio: auto; background: none; mix-blend-mode: multiply; }
   .feature .grid { gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .feature .card > a { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 0.75rem; padding: 0.5rem 3.25rem 0.5rem 0.9375rem; min-height: 6.625rem; }
-  .feature .card > a > :first-child { grid-area: 1 / 1 / -1 / 2; align-self: center; }
-  .feature .card .pic { aspect-ratio: 1; padding: 0; }
-  .feature .card > a > :not(:first-child) { grid-column: 2; margin: 0; }
-  .feature .card h3 { grid-row: 2; }
-  .feature .card .cost { grid-row: 3; min-height: 0; padding: 0.25rem 0 0; border: 0; }
-  .feature .card :is(.maker, .kind, .dots, .stock, .bulk), .feature .peek { display: none; }
-  .feature .act { bottom: calc(50% - 22px); }
+  :is(.feature, .needs) .card > a { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 0.75rem; padding: 0.5rem 3.25rem 0.5rem 0.9375rem; min-height: 6.625rem; }
+  :is(.feature, .needs) .card > a > :first-child { grid-area: 1 / 1 / -1 / 2; align-self: center; }
+  :is(.feature, .needs) .card .pic { aspect-ratio: 1; padding: 0; }
+  :is(.feature, .needs) .card > a > :not(:first-child) { grid-column: 2; margin: 0; }
+  :is(.feature, .needs) .card h3 { grid-row: 2; }
+  :is(.feature, .needs) .card .cost { grid-row: 3; min-height: 0; padding: 0.25rem 0 0; border: 0; }
+  :is(.feature, .needs) .card :is(.maker, .kind, .dots, .stock, .bulk), :is(.feature, .needs) .peek { display: none; }
+  :is(.feature, .needs) .act { bottom: calc(50% - 22px); }
   @media (min-width: 640px) { .feature .grid { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 1200px) { .feature { grid-template-columns: 1fr 1fr; } .feature .grid { align-content: stretch; } }
   .kindpics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); list-style: none; padding: 0; margin: 0; }
@@ -333,6 +333,16 @@
   .act :is(button, .button)::before { content: ""; width: 21px; height: 21px; background: currentColor; mask: var(--cart) center / contain; }
   .act :is(button, .button):hover { color: var(--link); filter: none; }
   .act button[aria-busy="true"] { background: var(--surface); }
+  /* In the box of what goes with a product the button says what it does. */
+  .needs .act { right: 0.9375rem; }
+  .needs .act :is(button, .button) { width: auto; padding-inline: 1.125rem; border-radius: var(--pill); background: var(--primary); color: var(--on-primary); font-size: 0.8125rem; }
+  .needs .act :is(button, .button)::before { content: none; }
+  .needs .act :is(button, .button) > span:not([class]) { font-size: 0.8125rem; }
+  .needs .act :is(button, .button):hover { color: var(--on-primary); filter: brightness(0.92); }
+  .needs .act button[aria-busy="true"] { background: var(--primary); opacity: 0.7; }
+  @media (min-width: 1100px) { .needs .card > a { padding-right: 9.25rem; } }
+  @media (max-width: 359px) { .needs .act :is(button, .button) { padding-inline: 0.625rem; } }
+  @media (max-width: 1099px) { .needs .card > a { padding: 0.75rem 0.9375rem 4rem; } .needs .act { inset: auto auto 0.75rem 6.4375rem; } }
   .peek { top: 0.3rem; right: 0.3rem; gap: 0; }
   .peek a, .peek button { border: 0; background: rgb(255 255 255 / 0.7); min-height: 42px; height: 42px; }
   .peek :is(a, button):hover, .peek [aria-pressed="true"] { color: var(--link); }
@@ -423,6 +433,15 @@
   article.product h1 { font-size: 1.5rem; margin-bottom: 0.625rem; }
   .ids { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-bottom: 0.625rem; font-size: 0.875rem; font-weight: 600; }
   .ids .soft { font-weight: 400; }
+  .brief { color: var(--soft); margin: 0.625rem 0 0; }
+  .ticks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.625rem 1.875rem; margin: 0; list-style: none; }
+  .ticks li { position: relative; padding-left: 1.875rem; }
+  .ticks li::before { content: ""; position: absolute; left: 0.25rem; top: 0.3em; width: 0.4rem; height: 0.75rem; border: solid var(--link); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  /* What goes with it, small rows in a grey box. */
+  .needs { margin-block: 1.25rem; padding: 1.25rem; background: var(--surface); border-radius: var(--radius); }
+  .needs h2 { margin: 0 0 0.9375rem; font-size: 1.125rem; }
+  .needs .grid { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
+  .needs .card { background: #fff; }
   .deal { min-width: 0; }
   /* On a phone the price comes first, so that it is seen without scrolling far. */
   @media (max-width: 639px) {
