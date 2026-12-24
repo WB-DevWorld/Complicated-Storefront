@@ -8,24 +8,28 @@ What a shopper must be able to see, choose and filter for each kind of product, 
 |---|---|
 | Fields that every product page needs, and who supplies them | [Issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121). Its rows count for every kind and are not repeated here |
 | What each kind of product adds to that, seen by the shopper | This page |
-| Names of attributes, families, units and publishing rules | The PIM's team. **Their codes win.** The short names here are only labels for reading our tables |
+| Families, names of facts, units and the rules for approval | The PIM's team: [131 ready-made kinds and 296 details](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/contracts/PRODUCT_KINDS.md), covering all of Google's categories. **That is the only list.** Our kinds and labels only describe what shoppers ask, and carry its codes |
+| What all teams agree on | [Issue 124](https://github.com/WB-DevWorld/Complicated-Storefront/issues/124) for the shop, [CETECH-ERPNext issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) for the data |
 | How Medusa sells it | Medusa's team, [their findings](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121#issuecomment-8040504703) |
 
 The full tables are files that open in any spreadsheet:
 
-- [kinds.csv](product-kinds/kinds.csv): 59 kinds, with the shopper's questions, pictures and files, words beside the button, and how it is sold.
-- [matrix.csv](product-kinds/matrix.csv): 905 lines, one for each fact of each kind: whether it is needed and when, whether customers choose or filter by it, whether it can differ by version, and its name for search engines and in Google's product data.
-- [categories.csv](product-kinds/categories.csv): 396 rules that give each of Google's 5,595 categories a kind. **The longest path that fits wins**, so "Hardware > Tools > Saws > Hand Saws" goes before "Hardware > Tools > Saws".
+- [kinds.csv](product-kinds/kinds.csv): 59 groups of kinds, with the PIM kinds each one describes, the shopper's questions, pictures and files, words beside the button, and how it is sold.
+- [matrix.csv](product-kinds/matrix.csv): 905 lines, one for each fact of each kind: the PIM's code for it, whether it is needed and when, whether customers choose or filter by it, whether it can differ by version, and its name for search engines and in Google's product data.
 
-`python3 -m unittest tests.test_product_kinds` checks that the three fit together.
+A fact without a PIM code is one that the PIM's list doesn't have. That is a question to its team, not a new name.
+
+`python3 -m unittest tests.test_product_kinds` checks that the two fit together.
 
 ## The idea
 
-**One page, many parts.** The page needs no template for each kind. Each part appears when its facts are there and stays away when they aren't. A fact is a line with a name, a value and a unit, so a new kind of product needs data and no code.
+**One set of facts, one usual page, a few ways of buying.** No kind needs a template of its own. A part appears when its facts are there and stays away when they aren't, so a new kind of product needs data and no code. That alone isn't enough: trials with 180 versions and with a used car showed that the way of choosing matters as much. So the page may be arranged in three ways: **pick one** (usual), **pick many** (a table of sizes) and **ask first** (a machine or a car). Which one is a mark of the PIM's family.
+
+**The rules are being settled with all teams** in issue 124. Where it differs from this page, the issue is newer.
 
 | Level | Meaning |
 |---|---|
-| `must` | Without it a careful shopper can't decide, or buys the wrong thing. The PIM's team decides whether it stops publishing |
+| `must` | Without it a careful shopper can't decide, or buys the wrong thing. It is our advice to the PIM, whose own short list of must-have details decides what may be approved |
 | `if` | The same, when the condition beside it is true |
 | `should` | Helps to choose and saves questions |
 
@@ -33,8 +37,8 @@ Four rules hold for every kind:
 
 1. **A missing fact is left out.** Never "N/A", never a guess, never a figure copied from a similar product.
 2. **What changes with the choice belongs to the version:** price, stock, pictures, barcode, weight, and any fact marked `may_differ_by_version`.
-3. **A choice is something the customer picks.** A quantity price is not a choice, and a used item is not a version of the new one.
-4. **What could spoil the purchase stands beside the button,** not at the bottom: what isn't in the box, who must install it, who may not use it, what can't come back.
+3. **A choice is something the customer picks.** A quantity price is not a choice. Used and new goods never share one product. Used goods that a customer wouldn't mind swapping for another from the same shelf may be versions of one product.
+4. **What could spoil the purchase stands beside the button,** and in the basket too: an item's faults, what isn't in the box, who must install it, who may not use it, what can't come back.
 
 ## The kinds
 
@@ -106,7 +110,7 @@ These go across all kinds.
 
 | Way of selling | The page says | Where it stands |
 |---|---|---|
-| **Used, refurbished or opened goods** | Condition beside the price, the faults, changed parts, pictures of the very item. A used item is one of one: its own product, never a version of the new one | Nothing brings a condition today. The page, the filter and the search data for it are missing |
+| **Used, refurbished or opened goods** | Condition beside the price, the faults, changed parts, pictures of the very item. A used item is one of one: its own product. Never a version of the new one | Nothing brings a condition today. The page, the filter and the search data for it are missing |
 | **Packs, boxes and cartons** | How many pieces, and the price of one | Built. Packs stay off until Medusa counts a pack and its pieces together |
 | **By the metre, yard, kilo or square metre** | What one unit is, the smallest amount, the steps, the width of the roll | The unit's name is read by the new page. The smallest amount and the steps aren't built |
 | **Bundles and kits** | Every part with its number of pieces, and what must still be bought | Medusa can sell one (tested by its team). The PIM has packs of one item only, and our page has no list of parts |
@@ -127,39 +131,43 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 2 | A fact with several values was printed several times, and a comparison showed only the last | "Works on: Wood" and "Works on: Metal" on two lines | Repaired with this document | Shop | Done |
 | 3 | Facts belong to the whole product, never to one version | Weight, power or load of the chosen size is missing or wrong | Read specifications of the version first. Needs R2 | Shop, after R2 | Small |
 | 4 | Nothing says new, used or refurbished | A used phone can't be sold honestly | State beside the price, a filter, and `itemCondition`. Needs R1 | Shop, after R1 | Small |
-| 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | A short list of notices from marked facts. Needs R3 | Shop, after R3 | Small |
+| 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | One table of codes and values that count as notices, for the page and the basket | Shop | Small |
 | 6 | No price of one kilo, litre or metre | Sizes can't be compared | Work it out from the amount in the pack (`netcontent`), show it under the price and give it to search engines | Shop, once the fact comes with a number and a unit | Small |
 | 7 | Filters know only exact words | "1.5 kW" and "1500 W" are two boxes, and nobody can ask for 1 to 2 kW | From-to filters for numbers, one unit for each fact. Needs R4 | Shop, after R4 | Medium |
 | 8 | The six filters are chosen by how many products carry a fact | Useless filters can push out useful ones | Follow the PIM's own marks for filters and comparison. Needs R4 | Shop, after R4 | Small |
 | 9 | Long facts have no place of their own | Ingredients, directions and nutrition squeeze into a table's cell | A folding part for each long fact, and a small table for nutrition | Shop | Small |
-| 10 | No size guide | The main reason clothes and shoes come back | A table by brand and garment, opened beside the sizes. Needs R5 | Shop, after R5 | Medium |
-| 11 | No answer to "does it fit my car, phone or machine?" | The wrong part is bought | First print the list and the part numbers. A search by car later. Needs R6 | Shop, after R6 | Large |
-| 12 | Colours are dots for plain names only | Paint, make-up and hair have dozens of shades | A small picture for each shade, and a search field when there are many. The variant's picture is there already | Shop | Medium |
-| 13 | No smallest amount or step on the page | Cloth and cable by the metre, goods by the dozen | The amount box follows `cetech_order_rule`, once Medusa enforces it (row 53) | Shop, after Medusa | Small |
-| 14 | No age check, and no switch for goods that need a licence | These goods can't be sold lawfully | Such kinds stay out of every shop until this is built and a lawyer has answered. Needs R7 | Owner first, then shop | Medium |
-| 15 | Search engines aren't told the state, model, age group, size system, unit price or ISBN | Fewer shoppers find the goods | Add each to `src/seo/structured.tsx` when its fact arrives | Shop | Small |
-| 16 | A code, file or service can't be bought | Checkout asks everybody for a delivery | Skip delivery when nothing in the basket travels. Needs R8 | Shop, after R8 | Medium |
-| 17 | The customer can't give measures, a name to print or a file | Goods made to order can't be sold | A field on the product page that goes with the basket's line to the order | Shop, Medusa, Bridge | Medium |
-| 18 | No bundle of several products | Kits show their parts only as text | A list of parts with links. Needs R9 | Shop, after R9 | Medium |
-| 19 | One-of-a-kind goods look like any other | Nobody knows that there is only one, and the page ends when it is sold | "One only", and a page that says "Sold" for a while | Shop | Small |
+| 10 | No size guide | The main reason clothes and shoes come back | Show `size_chart` beside the sizes. A shared table needs R5 | Shop | Medium |
+| 11 | No answer to "does it fit my car, phone or machine?" | The wrong part is bought | Text and part numbers first. A search by car later. Needs R6 | Shop, after R6 | Large |
+| 12 | Many versions: 180 of them drew 63 buttons above the basket button | The page fails though every fact is there | The way of buying "pick many": a table of sizes, and shades with a search field | Shop | Medium |
+| 13 | Filters know the product, not the version, and not the choices | A shirt whose size M is sold out is found under "size M, in stock". Nobody can filter by a colour that is a choice | An index by version, with its facts, price and stock | Shop | Medium |
+| 14 | Filters use a fact's name, not its code | A renamed fact breaks every shared address | Change to codes before the Bridge's switch for specifications is ticked | Shop | Small |
+| 15 | Colours are dots for plain names only | Paint, make-up and hair have dozens of shades | A small picture for each shade, and a search field when there are many. The variant's picture is there already | Shop | Medium |
+| 16 | No smallest amount or step on the page | Cloth and cable by the metre, goods by the dozen | The amount box follows `cetech_order_rule`, once Medusa enforces it (row 53). Prices, sorting and quick order need R10 | Shop, after Medusa | Small |
+| 17 | No age check, and no switch for goods that need a licence | These goods can't be sold lawfully | Such kinds stay out of every shop until this is built and a lawyer has answered. Needs R7 | Owner first, then shop | Medium |
+| 18 | Search engines aren't told the state, model, age group, size system, unit price or ISBN | Fewer shoppers find the goods | Add each to `src/seo/structured.tsx` when its fact arrives | Shop | Small |
+| 19 | A code, file or service can't be bought | Checkout asks everybody for a delivery | Skip delivery when nothing in the basket travels. Needs R8 | Shop, after R8 | Medium |
+| 20 | The customer can't give measures, a name to print or a file | Goods made to order can't be sold | A field on the product page that goes with the basket's line to the order | Shop, Medusa, Bridge | Medium |
+| 21 | No bundle of several products | Kits show their parts only as text | A list of parts with links. Needs R9 | Shop, after R9 | Medium |
+| 22 | One-of-a-kind goods look like any other | Nobody knows that there is only one, and the page ends when it is sold | "One only", and a page that says "Sold" for a while | Shop | Small |
 
 ## What we ask the other teams for
 
-For after the opening. Names are suggestions. Nothing here changes a row of issue 121.
+For after the opening. Nothing here changes a row of issue 121.
 
 | # | What | Suggested form | Today | Who |
 |---|---|---|---|---|
-| R1 | Condition: new, opened, refurbished or used, with a grade and the known faults | `metadata.cetech_condition`, and the faults as a specification | No field seen in the PIM. The Google feed always says new | PIM, Bridge |
-| R2 | Facts that differ by version | `cetech_specifications` on the variant too, in the same form as on the product | The PIM refuses such a fact unless customers choose by it. The Bridge sends the product's only | PIM, Bridge |
-| R3 | A mark on facts that must stand beside the button | `notice: true` in the entry | Not there | PIM, Bridge |
-| R4 | The kind of each fact, its number and unit apart, and the PIM's own marks | `type`, `filterable`, `comparable` and `sort` in the entry. One unit for one fact | The PIM has them. The Bridge doesn't send them | Bridge |
-| R5 | Size guides | A table for each brand and garment, named by the product | No place for a table seen | PIM |
-| R6 | What a part fits: make, model, years, engine; and the numbers it replaces | A list of its own, not a sentence | Not there. As words it can be a specification now | PIM, later |
-| R7 | Goods with a minimum age, a licence or a registration number | A mark that blocks sale until a person has checked, with the countries where sale is allowed | The PIM marks flammable, battery and "sent abroad". No age or licence | Owner, PIM, Medusa |
-| R8 | Goods, service or something digital | A mark, and no delivery profile or stock count in Medusa for the last two | The Bridge gives everything the default delivery and a stock count | PIM, Bridge |
-| R9 | Sets made of several products | A list of products and amounts | The PIM's packs hold one item only | PIM, Bridge |
-| R10 | Google's category of each product | `metadata.cetech_google_category`, the number | The PIM has it. It isn't sent to the shop | Bridge |
-| R11 | Names and values of facts in each language | As agreed in row 72 of the issue | After the opening | Bridge |
+| R1 | Condition, with a grade and the known faults | `condition`, `condition_grade`, `known_faults` | Built in the PIM, not merged on 24 December | PIM, Bridge |
+| R2 | Facts that differ by version | `cetech_specifications` on the variant, with only what differs | Agreed, to build | PIM, Bridge |
+| R3 | The answer "the maker doesn't say" for a must-have detail | Theirs to choose | Asked | PIM |
+| R4 | The kind of each fact, and the PIM's marks for filters and comparison | `type`, `filterable`, `comparable` beside the present names. Numbers as numbers where shoppers compare | The PIM has them. The Bridge doesn't send them | Bridge |
+| R5 | A size guide for a brand and garment | `size_chart` is text for one product | A table shared by products comes later | PIM |
+| R6 | What a part fits: make, model, years, engine | A list of its own, outside the product's metadata, with an address that answers "which parts fit this car" | Text in `fits` for now | PIM, Medusa, later |
+| R7 | "Not released" for goods with an age limit, licence or registration | By shop and country, checked again before payment | Agreed in outline. The owner decides whether such goods are sold | Owner, PIM, Medusa |
+| R8 | Goods, service or something digital | A mark now, selling later | Agreed, to build | PIM, Bridge |
+| R9 | Sets made of several products | A list of products and amounts | To build, after the rest | PIM, Bridge |
+| R10 | For goods by length or weight: the unit sold, the usual unit, and how many make one | On the variant | Asked | PIM, Bridge |
+| R11 | Names and values of facts in each language | As agreed in row 72 of issue 121 | After the opening | Bridge |
+| R12 | How the family travels: motorbike, car or truck | For the delivery that is offered | The PIM has it. The Bridge doesn't send it | Bridge, Medusa |
 
 ## Rules of law we met
 
@@ -181,14 +189,14 @@ The brief came with advice from several tools. This is what held.
 | Claim | Verdict | What we found |
 |---|---|---|
 | Google's list has over 5,500 end categories | Wrong | The list of 21 September 2021 has 5,595 categories. 4,719 are end categories, under 21 main ones |
-| Every product must have a barcode (GTIN) | Wrong | Google asks for the one the maker gave. Goods without one use brand and part number. Never make one up |
-| A pack needs a barcode of its own | Only if the maker gave it one | A pack that the shop makes carries the single product's barcode, and the number of pieces |
+| Every product must have a barcode (GTIN) | Wrong | Google asks for the one the maker gave. Goods without one use brand and part number. Never make one up. But goods whose maker did give one can be refused without it, so "has none" and "not known yet" are two answers |
+| A pack needs a barcode of its own | Only if the maker gave it one | A pack that the shop makes carries the single product's barcode, and the number of pieces as `multipack`. A maker's own box gets no `multipack` |
 | Google's category must be given, and be an exact end category | Wrong | It is optional. Google finds one itself. A precise one helps for clothes, alcohol and similar |
 | Google demands a price of one kilo or litre | Wrong | Optional, unless a country's law asks for it |
 | Colour, size, age group and sex are needed for clothes | Right | For free listings, and for ads in several countries |
 | Used goods need their condition | Right | Also for refurbished goods. New is assumed only when nothing is said |
 | Stars may be shown before the first review | Wrong | No review, no stars, neither on the page nor for search engines. Our shop does this already |
-| Every type of product needs its own page template | Not needed | One page with parts that appear when their facts are there serves all 59 kinds. A theme may still draw a kind its own way |
+| Every type of product needs its own page template | Not needed | One usual page serves all 59 kinds, arranged in three ways of buying: pick one, pick many, ask first |
 | Google decides which facts a product needs | Partly | Google's list sorts goods and names a few facts. What a shopper must know comes from the goods and the law |
 
 ## Where it comes from
@@ -202,5 +210,5 @@ The brief came with advice from several tools. This is what held.
 ## Keeping it true
 
 - A new kind, or a fact that shoppers keep asking about: change the CSV files and the table here in one pull request.
-- When the PIM's team publishes its codes, put them beside our labels in `matrix.csv`.
+- When the PIM's codes change, change them in `matrix.csv`. They were read on 24 December 2026, before they were merged there.
 - When a gap is closed, take its line out here and add the part to [Data and interfaces](DATA-AND-INTERFACES.md).
