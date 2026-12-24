@@ -1920,12 +1920,13 @@ export interface Shop {
       organizations?: boolean | null;
     };
     /**
-     * Leave everything empty and the shop shows no sign-up. The addresses are kept in Brevo, never here.
+     * Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here.
      */
     newsletter?: {
+      urlEnv?: string | null;
+      keyEnv?: string | null;
       list?: number | null;
       from?: string | null;
-      keyEnv?: string | null;
       dailyLimit?: number | null;
     };
   };
@@ -2340,9 +2341,10 @@ export interface ShopsSelect<T extends boolean = true> {
         newsletter?:
           | T
           | {
+              urlEnv?: T;
+              keyEnv?: T;
               list?: T;
               from?: T;
-              keyEnv?: T;
               dailyLimit?: T;
             };
       };

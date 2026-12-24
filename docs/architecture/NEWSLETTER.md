@@ -15,7 +15,7 @@
 
 Every newsletter carries a link to stop, and the mail program's own "unsubscribe" button works too. Stopping can be for one brand or for everything. Somebody who stopped everything and signs up again comes back to that one brand only.
 
-Addresses that don't exist, and people who call an email spam, reach the list software through `BOUNCE_KEY` (below). Check its Bounces settings for what it then does with them before the first newsletter.
+With `BOUNCE_KEY` set (below), an address that doesn't exist, and a person who calls an email spam, are never written to again.
 
 ## Limits against abuse
 

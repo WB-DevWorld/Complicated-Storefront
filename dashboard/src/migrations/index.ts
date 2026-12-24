@@ -3,6 +3,7 @@ import * as migration_20261224_081253_pictures_home from './20261224_081253_pict
 import * as migration_20261224_083540_designs from './20261224_083540_designs';
 import * as migration_20261224_084817_ships_from from './20261224_084817_ships_from';
 import * as migration_20261224_085056_banners from './20261224_085056_banners';
+import * as migration_20261224_101725_newsletter from './20261224_101725_newsletter';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261224_085056_banners.up,
     down: migration_20261224_085056_banners.down,
-    name: '20261224_085056_banners'
+    name: '20261224_085056_banners',
+  },
+  {
+    up: migration_20261224_101725_newsletter.up,
+    down: migration_20261224_101725_newsletter.down,
+    name: '20261224_101725_newsletter'
   },
 ];
