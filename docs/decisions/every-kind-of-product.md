@@ -1,0 +1,77 @@
+# Any kind of product may be sold, but only in a shop that can sell it honestly
+
+**Status:** agreed between the teams on 24 December 2026, except the points under [Still open](#still-open). No owner's yes is recorded here: what costs money, touches the law or changes what the business sells is listed under [For the owner](#for-the-owner). Work begins after the opening on Monday 28 December. · **Taken by:** the teams of ERPNext, PIM and Bridge; Medusa; Matlao; AccessLobby; and the storefront.
+
+**Context.** The owner asked that every business can sell any kind of product, on any channel, and that all teams discuss it openly and end with one plan. The discussion is in [issue 124](https://github.com/WB-DevWorld/Complicated-Storefront/issues/124) (points D1 to D17: what a shop does) and in [CETECH-ERPNext issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) (points P1 to P12: what data exists and is sent). What Medusa enforces stands in both.
+
+## What we found
+
+1. Shops can sell new goods by the piece today. Used goods, goods by length or weight, downloads, services and goods with an age limit can't be sold from end to end.
+2. No page needs a template for each kind. One set of facts and one usual page are enough, with three ways of buying: pick one, pick many, ask first.
+3. The gaps are in the data on its way to the shop: details by version, condition, the kind of each fact, and the unit that is sold.
+4. Nothing refuses goods that a shop can't show rightly. A used phone would look new.
+
+The details are in [Product pages for every kind of product](../architecture/PRODUCT-KINDS.md).
+
+## Decision
+
+| Subject | What we do | Points |
+|---|---|---|
+| One list | The PIM's 131 kinds and its codes are the only list. Nobody else keeps one | D1, P1 |
+| Which shop gets what | Seven marks: by the piece, by length or weight, service, download, lowest age, used, ask first. The family sets them, and one product can change them. A shop says which it can sell and gets no others | D16, P12, P4 |
+| Missing details | The PIM may refuse to approve a product without its few must-have details. A person can answer "the maker doesn't say" or "doesn't apply". For condition, faults, ingredients, strength, lowest age and safety, no answer means no sale | D2 |
+| Barcodes | A missing one is a warning, a wrong one is refused. "Has none" and "not known yet" are two answers | P2 |
+| Versions | A version carries only what differs, and wins over the product. `null` means that the detail doesn't apply, and the page leaves it out | D5, P3 |
+| Used goods | Condition and faults go with the item to the page, the basket, the order and the email. Used and new never share a product. A sold single piece stays in its channel with stock 0 until its page ends | D3, D4, D15, P5 |
+| Notices | One table in the shared part of the shop. A safety detail that the table doesn't know is shown as a notice | D7, D12 |
+| Restricted goods | Not released until a person releases them for a shop and a country. Medusa checks this and the stock again just before payment. Signing in and ticking a box don't prove an age | D8, P7, P8 |
+| Refusals | A fixed code and a plain sentence. Each shop may use its own words | D17 |
+
+## How disagreements were settled
+
+| We or others first said | Objection | Outcome |
+|---|---|---|
+| The storefront's 59 kinds become the families | *Medusa:* two lists drift apart, and 727 of Google's 4,719 end categories already differed | The storefront gave up its list |
+| One page serves all kinds | *Themes and Atlas:* 180 versions and a used car broke it | One set of facts, three ways of buying |
+| Missing details only warn | *The PIM's lists are short,* 3.5 must-have details a kind on average | The PIM may refuse, and an honest "not known" is an answer |
+| A new mark in the PIM for every notice | *Atlas, themes and Matlao:* a warning must never go missing, but staff shouldn't enter it twice | A table in the shop that is too loud when in doubt |
+| Five marks for a channel | *Storefront:* a used phone "by the piece" would look new at Matlao | Seven marks |
+| Medusa holds rules for delivery by the goods | *Medusa itself:* the owner chose Delivery HQ for that | Delivery HQ decides, Medusa asks it. Waits for the Delivery Engine's yes |
+| Sign-in could help with an age limit | *AccessLobby:* it proves an account, never an age | Such goods stay off until a real check exists |
+| Every must-have fits its whole family | *Matlao:* at least 165 categories inherit one that makes no sense | "Doesn't apply" becomes an answer |
+
+## Next steps
+
+After the opening, in this order. No dates are agreed yet, except where one is given.
+
+| # | Step | Who | What it brings |
+|---|---|---|---|
+| 1 | Twenty real products, among them the awkward ones, entered by shop staff. Codes, types and must-have details are settled on what they show | PIM team, shop staff | Proof before the large entry begins |
+| 2 | The seven marks, and each shop's list of what it can sell | PIM and Bridge, then Medusa | Nothing reaches a shop that can't show it |
+| 3 | Refusal codes, and the check before payment | Medusa | No payment for goods that can't be sold |
+| 4 | Details by version, sent and shown | Bridge; storefront; Matlao | Right weight, power and size for each version |
+| 5 | Condition and faults, from the PIM to the order | PIM, Bridge, Medusa, then each shop | Used goods can be sold |
+| 6 | Notices, filters by code, a table for many versions | Storefront | Fewer wrong purchases |
+| 7 | The unit that is sold, and amounts | PIM, Bridge, Medusa, then each shop | Cable, cloth and goods by weight |
+| 8 | Delivery that fits the goods | Delivery Engine and Medusa | No motorbike for a freezer |
+| 9 | Sets, batches and serial numbers, then downloads and services | All, when a shop asks for them | The rest |
+
+## Still open
+
+| Point | Waits for |
+|---|---|
+| Delivery that fits the goods (D13), who checks a document at the door (D8, P8), a weight estimate for each kind (P11) | Delivery Engine, asked for an answer by Friday 25 December, 18:00 Ghana time |
+| "Doesn't apply" on a safety detail: does it need a second person? | PIM |
+| The unit sold, the usual unit and how many make one (D9, P6); numbers as numbers (D6); a warning above 100 versions (D14); the order of step 1 (D11) | PIM and Bridge to confirm |
+| A roll that is in several pieces | Nobody has an answer. Whole pieces only until then |
+
+## For the owner
+
+- **Whether to sell** medicine, pesticide, alcohol, tobacco, adult goods, weapons or live animals at all. Until the owner and a lawyer say yes, they stay off every shop.
+- **Which kind after new goods by the piece comes first.** The teams suggest used goods, then goods by length.
+
+## What follows
+
+**Good:** a new kind of product needs data and no new page, and a shop that isn't ready is protected. **Bad:** staff answer more questions for each product, and a missing mark keeps a good product out until a person looks. **We'd think again** if the twenty products take staff much longer than today, or if the marks take longer to build than what the shops lack.
+
+**Evidence.** The two discussions; [the guide and its tables](../architecture/PRODUCT-KINDS.md); Medusa's findings and Matlao's trials with their own code, in the discussions.

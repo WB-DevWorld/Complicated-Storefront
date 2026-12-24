@@ -25,7 +25,7 @@ A fact without a PIM code is one that the PIM's list doesn't have. That is a que
 
 **One set of facts, one usual page, a few ways of buying.** No kind needs a template of its own. A part appears when its facts are there and stays away when they aren't, so a new kind of product needs data and no code. That alone isn't enough: trials with 180 versions and with a used car showed that the way of choosing matters as much. So the page may be arranged in three ways: **pick one** (usual), **pick many** (a table of sizes) and **ask first** (a machine or a car). Which one is a mark of the PIM's family.
 
-**The rules are being settled with all teams** in issue 124. Where it differs from this page, the issue is newer.
+**What all teams agreed on** is in [the decision record](../decisions/every-kind-of-product.md). Where it or issue 124 differs from this page, they are newer.
 
 | Level | Meaning |
 |---|---|
@@ -131,7 +131,7 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 2 | A fact with several values was printed several times, and a comparison showed only the last | "Works on: Wood" and "Works on: Metal" on two lines | Repaired with this document | Shop | Done |
 | 3 | Facts belong to the whole product, never to one version | Weight, power or load of the chosen size is missing or wrong | Read specifications of the version first. Needs R2 | Shop, after R2 | Small |
 | 4 | Nothing says new, used or refurbished | A used phone can't be sold honestly | State beside the price, a filter, and `itemCondition`. Needs R1 | Shop, after R1 | Small |
-| 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | One table of codes and values that count as notices, for the page and the basket | Shop | Small |
+| 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | One table of codes and values that count as notices, for the page and the basket. A safety detail that the table does not know counts as one | Shop | Small |
 | 6 | No price of one kilo, litre or metre | Sizes can't be compared | Work it out from the amount in the pack (`netcontent`), show it under the price and give it to search engines | Shop, once the fact comes with a number and a unit | Small |
 | 7 | Filters know only exact words | "1.5 kW" and "1500 W" are two boxes, and nobody can ask for 1 to 2 kW | From-to filters for numbers, one unit for each fact. Needs R4 | Shop, after R4 | Medium |
 | 8 | The six filters are chosen by how many products carry a fact | Useless filters can push out useful ones | Follow the PIM's own marks for filters and comparison. Needs R4 | Shop, after R4 | Small |
@@ -167,7 +167,8 @@ For after the opening. Nothing here changes a row of issue 121.
 | R9 | Sets made of several products | A list of products and amounts | To build, after the rest | PIM, Bridge |
 | R10 | For goods by length or weight: the unit sold, the usual unit, and how many make one | On the variant | Asked | PIM, Bridge |
 | R11 | Names and values of facts in each language | As agreed in row 72 of issue 121 | After the opening | Bridge |
-| R12 | How the family travels: motorbike, car or truck | For the delivery that is offered | The PIM has it. The Bridge doesn't send it | Bridge, Medusa |
+| R12 | How the family travels: motorbike, car or truck | For Delivery HQ, which decides the delivery | The PIM has it. The Bridge doesn't send it | Bridge, Delivery Engine |
+| R13 | A family's must-have details, in order | For the few facts beside the button, and for the line "Ask us about …" | Asked | PIM, Bridge |
 
 ## Rules of law we met
 
