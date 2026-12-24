@@ -52,6 +52,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
+| [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |
 | [The dashboard](dashboard/README.md) | Staff roles, publishing, adding a shop, running it |
 | [AccessLobby's kit](src/auth/kit/README.md) | Where the copied sign-in code comes from |
 

@@ -33,6 +33,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `newsletter_full` | If it is a surprise | Somebody may be sending many addresses. Otherwise raise the shop's daily limit |
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
+| `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
 
 The log holds no name, address or email. Keep it so.

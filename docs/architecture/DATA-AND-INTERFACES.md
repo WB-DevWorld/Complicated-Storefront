@@ -34,6 +34,7 @@ The shop has no database.
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
+| `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
@@ -107,6 +108,7 @@ erDiagram
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
 | `/media/<width>/<signature>/<source>/<name>` | Resized pictures |
 | `/vitals` | Receives speed reports |
+| `/visits` | Receives page views for the [visitor statistics](VISITORS.md). 404 while they are off |
 | `/healthz` (no shop's path) | 200 with the release and where settings came from, or 503 |
 
 Every address that changes something takes a form (POST), only from the shop's own pages, and answers with a redirect.
@@ -171,6 +173,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
 | The two names in `tradeRequests` | The ERPNext server's address, and a key that can only receive these requests | When the record names them |
 | `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |
+| `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
 | `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
@@ -201,5 +204,6 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `visit_not_sent` | Umami did not take a page view. At most once in ten minutes for a shop |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |
