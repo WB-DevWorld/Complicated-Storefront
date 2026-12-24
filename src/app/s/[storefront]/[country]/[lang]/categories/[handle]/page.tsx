@@ -5,6 +5,7 @@ import { AboutList, ByBrand, factsFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
 import { kindsNear, Subs } from "@/components/catalogue/near"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
+import { listOf } from "@/components/designs/shared"
 import { trail, tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
 import { branch, brands, categories, firstOfEach, inUse } from "@/lib/catalogue"
@@ -36,13 +37,15 @@ export default async function CategoryPage(props: Props) {
   const above = steps.at(-2), first = query.page === 1 && !isFiltered(query)
   const { CategoryTop } = partsOf(w.shop), selling = first || CategoryTop ? await market(w.shop, w.country) : null, m = first ? selling : null
   const example = CategoryTop && selling ? (await firstOfEach(w.shop, selling.region, [{ id: category.id, ...scope }])).get(category.id) : undefined
+  const { after } = listOf(w.shop.brand.design)
+  const about = m && <><AboutList w={w} scope={scope} /><ByBrand w={w} tail={tail} title={category.name} brands={(await brands(w.shop, m.region)).inCategory.get(category.id) ?? []} /></>
   return <>
     <Breadcrumbs where={w} items={steps.map((c) => ({ name: c.name, tail: tailOf(c.handle) }))} />
     {CategoryTop ? <CategoryTop w={w} title={category.name} example={example} up={above ? { name: above.name, tail: tailOf(above.handle) } : { name: w.t.allCategories, tail: "/categories" }} /> : <h1>{category.name}</h1>}
     {own.intro && query.page === 1 ? <div className="intro"><p>{own.intro}</p></div> : category.description && query.page === 1 && <div className="intro"><Description source={category.description} /></div>}
     <Subs w={w} below={category.children} />
-    {m && <AboutList w={w} scope={scope} />}
-    {m && <ByBrand w={w} tail={tail} title={category.name} brands={(await brands(w.shop, m.region)).inCategory.get(category.id) ?? []} />}
+    {!after && about}
     <Listing w={w} tail={tail} title={category.name} query={query} scope={scope} near={await kindsNear(w, category.handle)} />
+    {after && about}
   </>
 }

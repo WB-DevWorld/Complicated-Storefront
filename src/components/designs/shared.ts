@@ -28,12 +28,14 @@ export type ListLook = {
   folded?: boolean
   /** The categories below a category each with a picture and a count. */
   pictured?: boolean
+  /** The words about the list, and its brands, come after it. */
+  after?: boolean
   /** How many in a row a shopper may choose on a wide screen. */
   columns: readonly number[]
 }
 const lists: Record<Design, ListLook> = {
   market: { pictured: true, columns: [2, 3, 4] }, studio: { columns: [2, 3, 4] }, bloom: { columns: [2, 3, 4] },
-  volt: { columns: [3, 4] }, folio: { folded: true, columns: [3, 4] }, clay: { above: true, folded: true, pictured: true, columns: [3, 4] },
+  volt: { columns: [3, 4] }, folio: { folded: true, after: true, columns: [3, 4] }, clay: { above: true, folded: true, pictured: true, columns: [3, 4] },
 }
 export const listOf = (design: Design): ListLook => lists[design]
 
