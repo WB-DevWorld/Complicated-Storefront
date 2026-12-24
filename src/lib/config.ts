@@ -50,6 +50,8 @@ export const storefrontSchema = z.object({
   countryLanguages: z.record(country, z.array(language).min(1)).default({}),
   /** Medusa payment providers this shop may use, with the names customers see. */
   payments: z.array(z.object({ provider: z.string(), label: z.record(language, z.string()), hosts: z.array(z.string()).default([]) })).default([]),
+  /** For a test shop with no way to pay: the basket and the checkout open all the same, and the last step says that nobody can pay. Only the server's file sets it. */
+  tryCheckout: z.boolean().default(false),
   /** How customers may pay for delivery. Medusa sets the prices and where each choice is offered; this can only leave choices out. */
   delivery: z.object({
     /** The agreed fee with the order, the rider directly, or both: then the customer chooses. Picking up is always offered. */
@@ -114,8 +116,15 @@ export function parseStorefronts(json: unknown): Storefront[] {
   return list
 }
 
+type Live = {
+  list?: Storefront[]; from: "file" | "dashboard" | "copy"
+  /** The dashboard's own address, as it says itself. Only that one may show a draft in a frame. */
+  dashboard?: string
+  /** Asks the dashboard now, for somebody who looks at a draft. */
+  refresh?: () => Promise<unknown>
+}
 /** On globalThis, because Next.js bundles the proxy and the pages apart and each would keep its own. */
-export const live = ((globalThis as { __storefronts?: { list?: Storefront[]; from: "file" | "dashboard" | "copy" } }).__storefronts ??= { from: "file" })
+export const live = ((globalThis as { __storefronts?: Live }).__storefronts ??= { from: "file" })
 
 export function fromFile(): Storefront[] {
   const file = process.env.STOREFRONTS_FILE

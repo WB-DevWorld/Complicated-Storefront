@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
-import { secret, type Storefront, storefronts } from "./lib/config"
+import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { allow } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
@@ -11,6 +11,9 @@ const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b)
   return x.length === y.length && timingSafeEqual(x, y)
 }
+
+/** No website may show a shop in a frame, so none can trick its customers. The dashboard may show a draft, beside its form. A browser follows this and not X-Frame-Options when both are there. */
+const framers = (shop: Storefront) => (shop.preview && live.dashboard) || "'none'"
 
 /** Only the shop's own scripts run. Forms go to the shop, or on to its payment page. */
 export function policy(shop: Storefront, nonce: string, worker = false) {
@@ -24,7 +27,7 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
   return Object.entries({
     "default-src": "'self'", "script-src": `'self' ${assets} 'nonce-${nonce}' 'strict-dynamic' ${dev}`, "style-src": `'self' ${assets} 'unsafe-inline'`,
     "img-src": "'self' https: data:", "font-src": `'self' ${assets}`, "connect-src": `'self' ${connect}`, "worker-src": "'self'", "manifest-src": "'self'",
-    "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": "'none'", "form-action": `'self' ${pages.join(" ")}`,
+    "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": framers(shop), "form-action": `'self' ${pages.join(" ")}`,
   }).map(([k, v]) => `${k} ${v.replace(/\s+/g, " ").trim()}`).join("; ")
 }
 
@@ -36,17 +39,23 @@ function visited(shop: Storefront, path: string, request: NextRequest) {
   if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz") return NextResponse.next()
 
-  const found = resolve(storefronts(), request.headers.get("host") ?? "", pathname)
+  const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
+  let found = look()
   if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } })
   if (found.kind === "redirect") return NextResponse.redirect(found.to + search, found.permanent ? 308 : 307)
 
   if (found.storefront.preview) {
     const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
-    if (stop) return stop
+    if (stop) { stop.headers.set("content-security-policy", `frame-ancestors ${framers(found.storefront)}`); return stop }
+    if (!/\/media\/|\/icons\//.test(found.path)) {
+      await live.refresh?.()
+      found = look()
+      if (found.kind !== "page") return new NextResponse("This draft has changed. Open it again from the dashboard.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
+    }
   }
   // The hosting address is not a second public copy of the shop: people there go to the public one.
   const { edgeKeyEnv, publicOrigin } = found.storefront

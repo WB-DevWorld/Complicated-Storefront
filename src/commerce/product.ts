@@ -50,7 +50,7 @@ export async function productFacts(params: Params, search: Search) {
   const s = await search
   const [rates, all] = await Promise.all([ratesFor(shop), menuCategories(shop)])
   const currency = m.region.currency_code, here = `${path}/products/${encodeURIComponent(handle)}`
-  const v = pick(p.variants, one(s.v)), amount = v?.calculated_price?.calculated_amount
+  const asked = one(s.v), v = pick(p.variants, asked), amount = v?.calculated_price?.calculated_amount
   const print = (n: number) => money(n, currency, lang)
   const off = sale(v), pieces = piecesIn(v), words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
@@ -72,8 +72,11 @@ export async function productFacts(params: Params, search: Search) {
     publicProduct: found,
     /** The kind that is chosen. */
     variant: v?.id,
-    /** A code of the last form that failed, for `<Notice>`. */
-    error: one(s.error),
+    /**
+     * A code for `<Notice>`: the last form that failed, or a link to a kind that is gone. Medusa gives a kind a new
+     * number when it is made again, so an old link must never show another kind without saying so.
+     */
+    error: one(s.error) ?? (asked && v?.id !== asked ? "kind_gone" : undefined),
     title: words.title, description: words.description, code: v?.sku ?? undefined,
     brand: brand ? { name: brand, handle: maker || undefined, href: maker ? `${path}/brands/${maker}` : undefined } : undefined,
     way: way.map((c) => ({ name: c.name, handle: c.handle })),
