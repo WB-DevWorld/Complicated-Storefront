@@ -1,8 +1,8 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 10:06 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 10:02.
+**Last updated: 24 Dec 2026, 10:11 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 10:02.
 
-**Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
+**Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
 Status words: planned, built, merged, deployed, tested, accepted, production-ready.
 
@@ -102,6 +102,30 @@ Dates are the ones in our requests, Ghana time.
 
 On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tests on staging, and protection for `main` (a repository setting).
 
+## Next steps
+
+1. Run the shop on staging (the owner sets up one service), then check it from outside and under load.
+2. The same day: Medusa's Paystack test payment, then one whole order from us.
+3. When the Bridge's next release is on staging: one product with two price steps, from ERPNext to our basket.
+4. Merge the open pull requests as their checks pass.
+5. Follow up the answers we wait for: order messages ([Medusa 67](https://github.com/WB-DevWorld/CETECH_Medusa/issues/67)), packs ([63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63)), trade prices ([64](https://github.com/WB-DevWorld/CETECH_Medusa/issues/64)) and the bus station line ([Delivery Engine 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285)).
+
+## Decisions
+
+The owner's, newest first. The reasons are in the linked documents.
+
+| When | Decision |
+|---|---|
+| 24 Dec 10:10 | Merge each finished, tested piece at once. Keep this record on GitHub and in the owner's local folder, both the same |
+| 24 Dec 09:47 | Build articles, newsletter sign-up and star ratings now |
+| 24 Dec 09:16 | CETECH's sales team approves a business for trade prices, in ERPNext |
+| 24 Dec 02:20 | Quantity prices may go out before Matlao's launch, for the CETECH shop only |
+| 24 Dec 02:16 | Build, merge and deploy what does not need the owner; talk to the other teams on GitHub |
+| 24 Dec 02:03 | Customers sign in through AccessLobby, wanted for the opening |
+| 24 Dec 01:09 | The CETECH shop opens by 26 December with full retail, quantity prices, online checkout and orders. Each country has its own version; dollar prices outside Ghana |
+| 23 Dec 22:58 | Shoppers use `cetechbpa.com/intl` |
+| 23 Dec 22:48 | One platform for many brands, set up from a dashboard; no brand fixed in the code |
+
 ## Blocked: needs the owner
 
 **Before Ghana can open**
@@ -140,7 +164,18 @@ Every item, with the reason and how we know it is done, is in [the requests](../
 
 ## What other teams need from us
 
-Nothing blocking found in their status files at 02:05. Medusa needs our staging return address; the Delivery Engine asks us to hide the old GHS 30 delivery choice and to ask for the bus station. Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
+Looked for at each 30-minute reading. If you need something, write it in your own status file with the name "Complicated-Storefront", or in an issue there.
+
+| Team | What | Where it stands |
+|---|---|---|
+| Medusa | Our staging return address answering, so it can run a Paystack test payment | Waits for the shop to run on staging |
+| AccessLobby | The staging sign-in test and its result | Waits for its staging registration, which the owner files |
+| Bridge | Word when our product pages answer (for the Google feed) | Waits for the shop to be online |
+| Bridge | How our server signs in for a trade request | Answered 24 Dec 10:04 in [issue 92](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/92) |
+| Medusa | After the opening: an answer to [its reply on sellers and currencies](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/SELLERS-AND-CURRENCIES.md). It asks our shop to choose the region by currency, not only by country, and to show the right seller's delivery choices when two stores are linked | Passed to the build thread, 24 Dec 10:12 |
+| Matlao, Delivery Engine | Nothing open. The Delivery Engine saw that we hide the old GHS 30 delivery choice | Done |
+
+Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you.
 
 ## The other teams, as their files say
 
@@ -174,6 +209,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 10:11 | The record now holds decisions, next steps and what other teams need from us, and a copy goes to the owner's local folder at each round |
 | 24 Dec 10:06 | **The staging address `staging-intl.cetechbpa.com` exists.** It reaches a server that answers 404, so the shop is not running there yet. Correction: our entries of 10:03 and 10:05 said it did not exist, because our check was read wrongly; that line is removed. We can't say when the address was added, so the same line at 09:49 may be wrong too |
 | 24 Dec 10:05 | No change since 10:04: ten pull requests open, no new answers. Other teams' status files not read this round |
 | 24 Dec 10:04 | PR 71 (basket and checkout) merged. PR 76 (trade request form, switched off) is open; told the Bridge team how our server signs in |
