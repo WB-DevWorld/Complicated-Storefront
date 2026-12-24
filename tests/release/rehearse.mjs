@@ -133,6 +133,21 @@ try {
   busy = false; await Promise.all(customers)
   console.log(`${asked} pages read since the first release, ${wrong.length} failed`); assert.equal(wrong.length, 0)
 
+  step("Only testers see the shop at the real address")
+  const forTesters = (bindings) => new Miniflare(convertV4MiniflareOptions({ modules: true, scriptPath: `${root}edge/worker.mjs`, compatibilityDate: "2026-12-01", bindings: { SHOP_PATH: shop.publicPath, SHOP_HOST: hosting, EDGE_KEY: KEY, TESTERS_ONLY: "yes", ...bindings }, outboundService: outside }))
+  const hidden = forTesters({ TESTER_KEY: "a test=only; key" }), forgotten = forTesters({})
+  try {
+    for (const [worker, address, more] of [[hidden, base], [hidden, `${base}/gh/en?tester=wrong`], [hidden, `${base}/gh/en`, { cookie: "shop-tester=wrong" }], [forgotten, `${base}/gh/en?tester=`], [forgotten, `${base}/gh/en`, { cookie: "shop-tester=undefined" }]])
+      assert.match(await (await worker.dispatchFetch(address, { redirect: "manual", headers: more ?? {} })).text(), /^the website: /)
+    const letIn = await hidden.dispatchFetch(`${base}?tester=${encodeURIComponent("a test=only; key")}`, { redirect: "manual" })
+    assert.equal(letIn.status, 303); assert.equal(letIn.headers.get("location"), base); assert.match(letIn.headers.get("set-cookie"), /Path=\/intl; .*Secure; HttpOnly; SameSite=Lax/)
+    const tester = (url, init = {}) => { const { signal: _, ...rest } = init; return new URL(url).host === hosting ? outside(new Request(url, { ...rest, redirect: "manual" })) : hidden.dispatchFetch(url, { redirect: "manual", ...rest }) }
+    assert.deepEqual(await check(shop, { get: tester, tester: "a test=only; key", commit: sha.one, wait: 30, log: () => {} }), [])
+    // Back from the payment page, a tester reaches the shop and nobody else does.
+    const cookie = letIn.headers.get("set-cookie").split(";")[0], back = await tester(`${base}/payment/return?reference=x`, { headers: { cookie } })
+    assert.equal(back.headers.get("location"), `${base}/payment/checking`)
+  } finally { await hidden.dispose(); await forgotten.dispose() }
+
   step("The newest copy dies, and the one before it takes over by itself")
   docker("kill", `shop-rehearsal-storefront-production-${byAge(copies)[0][0]}-1`)
   assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 30, log: () => {} }), [])

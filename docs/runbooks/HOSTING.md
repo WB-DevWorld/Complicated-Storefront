@@ -51,7 +51,7 @@ The check after a release reads **both** shops, so a fault in either puts the re
 Only after staging works. The server is not chosen yet; the owner chooses it. The order lets the owner do their part in one sitting:
 
 1. **"Release to production"**, with the commit staging runs and the link to the owner's yes. The very first run only makes the branch `deploy-production`. It says so, and checks nothing: no server follows the branch yet.
-2. **The owner's sitting:** the same three steps as for staging, with DNS name `intl`, the production server, branch `deploy-production` and production's own values: `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `SESSION_SECRET`, and `CETECH_EDGE_KEY` (another new random value). Then the three GitHub secrets below, and Deploy in Dokploy. This shows nobody anything: `/intl` is still off, the server sends visitors to the website, and the shop's record keeps payment closed.
+2. **The owner's sitting:** the same three steps as for staging, with DNS name `intl`, the production server, branch `deploy-production` and production's own values: `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `SESSION_SECRET`, and `CETECH_EDGE_KEY` (another new random value). Then the four GitHub secrets below, and Deploy in Dokploy. This shows nobody anything: `/intl` is still off, the server sends visitors to the website, and the shop's record keeps payment closed.
 3. **"Live check"**, started by hand, reads the shop on its own server. A red run names what is wrong.
 4. A second release, and then the action `back`, so that going back was tried before customers come. Then the load test (workflow "Checks before opening"): 10, 25 and then 50 people reading for a minute each. The owner and Medusa's team agree to the exact time first, not during their updates or practice orders and never once the shop is open. It stops by itself when requests fail or get slow; ask before a second try.
 5. [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md): `/intl`, payment and sign-in, each with its own yes.
@@ -62,6 +62,7 @@ Then in GitHub, Settings, Secrets and variables, Actions:
 |---|---|
 | `CETECH_EDGE_KEY` | The same value as in Dokploy |
 | `CLOUDFLARE_API_TOKEN` | A token from Cloudflare's template "Edit Cloudflare Workers", limited to the zone `cetechbpa.com` |
+| `SHOP_TESTER_KEY` | A new random value of 20 characters or more. The owner keeps it: it is in the address testers open |
 | `CLOUDFLARE_ACCOUNT_ID` | From the overview page of `cetechbpa.com` in Cloudflare |
 
 ### A new setting, such as the customer sign-in key
@@ -72,6 +73,7 @@ A shop record that names a new variable makes the next release ask for it, and r
 
 The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.
 
+- **Testers only:** the workflow below, state `testers`. The shop is then at its real address only for a browser that opened `https://cetechbpa.com/intl?tester=<SHOP_TESTER_KEY>` once; it lasts two days. Everybody else gets the website's own 404, as before. This is how a practice order is paid before the opening: Paystack sends the tester back to `https://cetechbpa.com/intl/payment/return`, the address that stays. It still puts the Worker on the live website, so it needs the owner's yes.
 - **On:** the workflow "Switch the shop's path on or off". It first checks the shop's server, and afterwards checks both the shop and the website. If that fails it switches itself off.
 - **Off:** the same workflow. `/intl` goes back to the website, which answers 404 there as it does today. WordPress is never changed.
 - **When the shop is away** the Worker says "Back in a moment" with status 503, so search engines don't drop the pages. Forms are never sent twice.

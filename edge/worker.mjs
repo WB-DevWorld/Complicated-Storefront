@@ -5,10 +5,15 @@
  * SHOP_PATH  the public path, such as /shop
  * SHOP_HOST  the host name of the shop's server
  * EDGE_KEY   secret, the same value as on the shop's server: it proves a request came through here
+ *
+ * TESTERS_ONLY  with any value, only a tester sees the shop. Everybody else gets what the website says
+ *               at this path, as if the shop were not there. For practice orders at the real address.
+ * TESTER_KEY    secret. Opening /shop?tester=<key> once makes this browser a tester's for two days
  */
 const GONE = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530])
 // Long enough for the server's router to notice that a copy stopped, about two seconds.
 const PAUSES_MS = [700, 1500]
+const TESTER = "shop-tester"
 
 export default {
   async fetch(request, env) {
@@ -17,6 +22,16 @@ export default {
     // The route ends in * so that addresses with a query match too. That also lets in /shopping.
     if (url.pathname !== path && !url.pathname.startsWith(`${path}/`)) return fetch(request)
     if (url.protocol === "http:") return Response.redirect(`https://${url.host}${url.pathname}${url.search}`, 301)
+    if (env.TESTERS_ONLY) {
+      const key = env.TESTER_KEY
+      if (!key) return fetch(request)
+      if (url.searchParams.get("tester") === key) {
+        // To an address without the key, so it is in no history, referrer or log after this.
+        return new Response(null, { status: 303, headers: { location: `https://${url.host}${path}`, "cache-control": "no-store", "referrer-policy": "no-referrer", "set-cookie": `${TESTER}=${encodeURIComponent(key)}; Path=${path}; Max-Age=172800; Secure; HttpOnly; SameSite=Lax` } })
+      }
+      const cookies = (request.headers.get("cookie") ?? "").split(/;\s*/)
+      if (!cookies.includes(`${TESTER}=${encodeURIComponent(key)}`)) return fetch(request)
+    }
     if (!env.EDGE_KEY) return away("the edge key is not set")
 
     const headers = new Headers(request.headers)

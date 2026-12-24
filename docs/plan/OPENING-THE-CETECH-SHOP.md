@@ -24,7 +24,8 @@ The live record changes with `deploy/opening.mjs`. It copies what staging tried,
 | Sign-in | `node deploy/opening.mjs sign-in` | The owner's yes. No server value is needed |
 | Orders and saved addresses | `node deploy/opening.mjs account` | `CETECH_CUSTOMER_KEY` is on the server and Medusa production has its public half ([how](../architecture/SIGN-IN.md#switching-it-on-for-a-shop)). Without the value the release refuses to start |
 | Payment for Ghana | `node deploy/opening.mjs payment` | Medusa's return address and the server's values from the first table, and the owner's own yes to payment |
-| `cetechbpa.com/intl` | Workflow "Switch the shop's path on or off" | The shop passes on its own server, and the owner's yes |
+| The shop at its real address, for testers only | Workflow "Switch the shop's path on or off", `testers` | The shop passes on its own server, and the owner's yes. Then practice orders can be paid with a test card. Close payment before `on` if the test card still works |
+| `cetechbpa.com/intl` for everybody | The same workflow, `on` | The shop passes on its own server, and the owner's yes |
 
 After payment is released, start the workflow **"Checks before opening"**, `ready`. It reads every product, and fails on an empty shop, a missing price, seller, picture or delivery choice, a missing returns, contact, privacy or delivery page, a test notice, and no way to pay. It places no order, so the real order and its refund are still needed. Because it needs payment to be on, it runs between that release and `/intl`.
 
