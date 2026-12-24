@@ -39,7 +39,8 @@ jobs:
 
   shop:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # It took a little over 10 minutes on 24 December, with three rounds in a real browser.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
