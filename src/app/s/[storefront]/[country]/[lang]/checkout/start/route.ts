@@ -1,6 +1,6 @@
 import { attachCustomer } from "@/auth/customer"
 import { addressDone, choicesFor, looked } from "@/lib/basket"
-import { cart, type Cart, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
+import { cart, type Cart, doubled, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { countBasket } from "@/measure/tally"
 import { keepPaying, ownCart, setAside, settle } from "@/lib/settle"
@@ -28,7 +28,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const moved = goTo(`${w.url}/checkout/pay?error=total`)
     if (String(c.total) !== form.get("total")) return moved
     const open = openPayment(c)
-    if (open?.provider_id === provider.provider && open.status === "pending") {
+    if (open?.provider_id === provider.provider && open.status === "pending" && !doubled(c)) {
       // Pressed twice, or back from the payment page: the same page again, so it can't be paid twice.
       next = paymentPage(open)
     } else {

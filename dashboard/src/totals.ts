@@ -1,13 +1,13 @@
 import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Payload } from "payload"
-import type { Source, Step, Totals } from "@/settings/measure"
+import type { Sold, Source, Step, Totals } from "@/settings/measure"
 import { nobody } from "./access"
 
 /**
  * The way from a visit to an order: one number for each shop, day, country and name. The shop's
  * servers send what to add. Nothing here is about a person (src/settings/measure.ts).
  */
-type Kind = "step" | "source" | "words"
+type Kind = "step" | "source" | "words" | "sold"
 /** Words of searches are deleted after these days: the shop can't always tell a name from a product. */
 export const WORDS_DAYS = 90
 /** Fewer than this many searches for the same words are never shown, and could be one person's. */
@@ -44,7 +44,7 @@ export async function add(payload: Payload, { batch, totals }: Totals) {
   const all = totals.flatMap((r) => {
     const shop = shops.get(r.shop)
     const of = (kind: Kind, counts: Record<string, number>) => Object.entries(counts).map(([name, count]) => ({ shop, day: r.day, country: r.country ?? "", kind, name, count }))
-    return shop === undefined ? [] : [...of("step", r.steps as Record<string, number>), ...of("source", r.sources as Record<string, number>), ...of("words", r.emptyFor)]
+    return shop === undefined ? [] : [...of("step", r.steps as Record<string, number>), ...of("source", r.sources as Record<string, number>), ...of("words", r.emptyFor), ...of("sold", r.sold ?? {})]
   })
   // Always in one order, so that two batches can't wait for each other.
   const key = (x: (typeof all)[number]) => JSON.stringify([x.shop, x.day, x.country, x.kind, x.name])
@@ -74,7 +74,7 @@ export type Report = { steps: Partial<Record<Step, number>>; sources: [Source, n
 export async function report(payload: Payload, shop: number, days: number, country?: string): Promise<Report> {
   const from = today(days - 1), place = country ? sql`and country = ${country}` : sql``
   const [sums, daily, places] = [
-    await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} ${place} group by kind, name order by n desc, name`),
+    await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} and kind <> 'sold' ${place} group by kind, name order by n desc, name`),
     await db(payload).execute(sql`select day, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} and kind = 'step' and name in ('visit', 'basket', 'order') ${place} group by day, name`),
     await db(payload).execute(sql`select distinct country from total_rows where shop_id = ${shop} and day >= ${from} and country <> '' order by country`),
   ]
@@ -82,4 +82,16 @@ export async function report(payload: Payload, shop: number, days: number, count
   const list = Array.from({ length: days }, (_, i) => ({ day: today(i), visit: 0, basket: 0, order: 0 })), byDay = new Map(list.map((x) => [x.day, x]))
   for (const r of daily.rows) { const x = byDay.get(String(r.day)); if (x) x[r.name as "visit" | "basket" | "order"] = Number(r.n) }
   return { steps: Object.fromEntries(of("step")), sources: of("source") as [Source, number][], words: of("words").filter(([, n]) => n >= SEEN).slice(0, 50), days: list, countries: places.rows.map((r) => String(r.country)) }
+}
+
+/** Pieces ordered of each product over the days staff chose, only for published shops that show them. */
+export async function sold(payload: Payload): Promise<Sold> {
+  const { docs } = await payload.find({ collection: "shops", draft: false, depth: 0, pagination: false, overrideAccess: true, where: { and: [{ _status: { equals: "published" } }, { "signals.sold.on": { equals: true } }] } })
+  const shops: Sold["shops"] = {}
+  for (const s of docs) {
+    const { least, days } = s.signals!.sold!, from = today(Number(days ?? 30) - 1)
+    const { rows } = await db(payload).execute(sql`select name, sum(count)::float8 n from total_rows where shop_id = ${s.id} and kind = 'sold' and day >= ${from} group by name having sum(count) >= ${least ?? 1}`)
+    shops[s.key] = Object.fromEntries(rows.map((r) => [String(r.name), Number(r.n)]))
+  }
+  return { shops }
 }

@@ -32,6 +32,14 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 
 Medusa compares the region letter by letter. So an address in Ghana has a list of the 16 regions (`src/lib/regions.ts`), at checkout and among saved addresses. A saved address with another word has to be picked again; the shop doesn't guess. Other countries keep a box to type in.
 
+## Before the checkout
+
+The product page and the basket show the same choices, with the same rules (`src/lib/delivery-ahead.ts`).
+
+- **Product page:** those of the product's seller, at the prices for a small order.
+- **Basket:** those the checkout will offer, at the prices for what is in it. A basket the checkout would send back shows none.
+- Before there is an address, Medusa doesn't tell a basket of the rider. The basket then takes that one choice from what the product page knows. Its name says in which region it is.
+
 ## Goods of two companies
 
 Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices.

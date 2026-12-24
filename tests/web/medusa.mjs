@@ -43,7 +43,7 @@ export function medusa(port, payOrigin) {
     if (pay && state.ends) { state.ends = false; state.carts.get(pay[1]).codes = []; return send({ type: "not_allowed", message: "An offer in this basket has changed or ended. Read the basket again to see the new total, then start the payment." }, 400) }
     if (pay) { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { paystackTxAuthorizationUrl: `${payOrigin}/${c.id}/${++state.source}` } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
     const gone = [...(body.items ?? []), body].some((x) => state.gone.has(x.variant_id)) && { type: "not_allowed", message: 'Not sold in this shop: "Paint". Remove it from your basket to continue.' }
-    if (path === "/store/carts") { if (gone) return send(gone, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null, metadata: body.metadata ?? null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
+    if (path === "/store/carts") { if (gone) return send(gone, 400); if (body.items?.some((x) => x.quantity > 20)) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null, metadata: body.metadata ?? null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
     const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: only(state.orders.get(o[1]), url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404)
     const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
     if (!c) return send({ type: "not_found", message: "no" }, 404)
@@ -53,7 +53,12 @@ export function medusa(port, payOrigin) {
       else if (gone) return send(gone, 400)
       else if (body.quantity > 20) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400)
       else if (m[3]) c.lines.find((l) => l.id === m[3]).quantity = body.quantity
-      else c.lines.push({ id: `line_${c.lines.length + 1}`, variant: body.variant_id, quantity: body.quantity })
+      else {
+        // As the real one does: only a line without metadata joins one of the same variant, and only then is the whole quantity checked.
+        const same = body.metadata ? undefined : c.lines.find((l) => l.variant === body.variant_id && !l.metadata)
+        if (same && same.quantity + body.quantity > 20) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400)
+        if (same) same.quantity += body.quantity; else c.lines.push({ id: `line_${c.lines.length + 1}`, variant: body.variant_id, quantity: body.quantity, metadata: body.metadata })
+      }
     } else if (m[2] === "promotions") {
       const unknown = body.promo_codes.find((x) => !["TEN", "SHIP"].includes(x))
       if (unknown) return send({ type: "invalid_data", message: `The promotion code ${unknown} is invalid` }, 400)

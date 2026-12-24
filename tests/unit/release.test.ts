@@ -44,6 +44,21 @@ test("staging is production's shop at another address, and search engines may li
   if (live.visitors) expect(staging.visitors?.websiteId).not.toBe(live.visitors.websiteId)
 })
 
+test("staging's second shop only shows another design, and asks the server for nothing new", () => {
+  const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, second] = all
+  expect(parseStorefronts(all)).toHaveLength(2)
+  // The first one is what opens for customers: the release and its checks look at it.
+  expect(first.brand.design ?? "market").toBe("market"); expect(second.brand.design).toBe("atlas")
+  expect([second.publicOrigin, second.hosts]).toEqual([first.publicOrigin, first.hosts]); expect(second.publicPath).not.toBe(first.publicPath)
+  expect([second.medusa.salesChannelId, second.media]).toEqual([first.medusa.salesChannelId, first.media])
+  expect(second.seo.indexedCountries).toEqual([]); expect(second.content.notice.text.en).toMatch(/test shop/)
+  // A name the server doesn't know would stop the whole release, the first shop's too.
+  const names = (shop: unknown) => new Set(JSON.stringify(shop).match(/"\w+Env":"\w+"/g))
+  expect([...names(second)].filter((n) => !names(first).has(n))).toEqual([])
+  // Paystack and AccessLobby send people back to one address only, the first shop's.
+  expect(second.payments.flatMap((p: { hosts?: string[] }) => p.hosts ?? [])).toEqual([]); expect(second.signIn).toBeUndefined(); expect(second.visitors).toBeUndefined()
+})
+
 test("the dashboard gets no public address, and going back runs the image before", () => {
   const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2))
   const text = render("dashboard-staging", two)

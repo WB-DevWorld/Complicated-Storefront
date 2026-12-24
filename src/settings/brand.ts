@@ -10,6 +10,7 @@ export const DESIGNS = {
   volt: "Volt: bold and technical, for electronics",
   folio: "Folio: bold colour and square corners, for books",
   clay: "Clay: earthy and handmade, for pottery and crafts",
+  atlas: "Atlas: clear and international, with every fact beside the product",
 } as const
 export type Design = keyof typeof DESIGNS
 export const designNames = Object.keys(DESIGNS) as Design[]
@@ -23,8 +24,12 @@ export const FONTS = {
   "instrument-cabin": "Instrument Sans and Cabin",
   "figtree-inter": "Figtree and Inter",
   "albert-sans": "Albert Sans",
+  "plex-sans": "IBM Plex Sans",
 } as const
 export type Fonts = keyof typeof FONTS
+
+/** What the shop calls the thing people fill, and the list of what they like. English only: French has one word for each. */
+export const WORDS = { basket: "Basket and Saved", cart: "Cart and Wishlist" } as const
 
 /** How a shop looks and how customers reach it. */
 export const brandSettings = z.object({
@@ -32,6 +37,7 @@ export const brandSettings = z.object({
   design: z.enum(designNames).default("market"),
   primary: colour, accent: colour, header: colour,
   fonts: z.enum(Object.keys(FONTS) as Fonts[]).default("system"),
+  words: z.enum(Object.keys(WORDS) as (keyof typeof WORDS)[]).default("basket"),
   appName: z.string().max(30).optional(),
   icons: z.object({ "192": z.url(), "512": z.url(), maskable: z.url().optional() }).optional(),
   /** One square picture for every size of the app icon. It comes before `icons`. */

@@ -103,6 +103,15 @@ describe("roles", () => {
     expect(done.status).toBe(200); expect(done.body.doc.changedBy.name).toBe("Esi Publisher")
     expect((await live()).north.brand.tagline).toEqual({ en: "Now public" })
   })
+  it("lets a publisher set a design's own settings, kept for each design apart and just as typed", async () => {
+    const themeSettings = { clay: { line: "", perRow: 3 }, volt: { bar: "#0F6B6B" } }
+    expect((await publish(publisher, north, { look: { themeSettings } })).status).toBe(200)
+    const { north: record } = await live()
+    expect(record.themeSettings).toEqual(themeSettings)
+    expect(parseStorefronts([record])[0]!.themeSettings).toEqual(themeSettings)
+    expect((await publish(publisher, north, { look: { themeSettings: null } })).status).toBe(200)
+    expect((await live()).north).not.toHaveProperty("themeSettings")
+  })
   it("keeps addresses, countries, payments and connections for the owner", async () => {
     const before = (await live()).north
     const theirs = { address: { publicOrigin: "https://evil.test" }, selling: { checkoutCountries: ["ng"], payments: [] }, connection: { urlEnv: "OTHER_MEDUSA_URL", signIn: { clientId: "x" } }, key: "south" }
@@ -235,6 +244,16 @@ describe("pictures and the home page", () => {
     expect(mine).toMatchObject({ width: 2400, height: 1200, mimeType: "image/webp" }); expect(mine.filename).not.toContain("ump")
     const seen = await editor.go(`/api/pictures/file/${mine.filename}`), bytes = Buffer.from(await seen.arrayBuffer())
     expect(seen.status).toBe(200); expect((await sharp(bytes).metadata()).exif).toBeUndefined(); expect(bytes.toString("latin1")).not.toContain("Secret place")
+  })
+  it("keeps that a picture was made with AI, and nothing beside it", async () => {
+    const ai = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+    const said = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" dc:rights="Secret name" Iptc4xmpExt:DigitalSourceType="${ai}"/></rdf:RDF></x:xmpmeta>`
+    const made = await editor.upload(north, "A drawn banner", await sharp({ create: { width: 60, height: 40, channels: 3, background: "#884400" } }).withXmp(said).png().toBuffer())
+    expect(made.status, JSON.stringify(made.body)).toBe(201)
+    const bytes = Buffer.from(await (await editor.go(`/api/pictures/file/${made.body.doc.filename}`)).arrayBuffer())
+    const kept = (await sharp(bytes).metadata()).xmp?.toString()
+    expect(kept).toContain(ai); expect(kept).not.toContain("Secret name")
+    expect((await owner.call("DELETE", `/pictures/${made.body.doc.id}`)).status).toBe(200)
   })
   it("refuses what is not a picture, whatever it says it is", async () => {
     for (const [body, name, type] of [["<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>", "a.png", "image/png"], ["hello", "a.jpg", "image/jpeg"], ["<html>", "a.html", "text/html"]] as const)
@@ -385,6 +404,28 @@ describe("totals of visits and orders", () => {
     const other = await page(editor, "shop=south"); expect(other).not.toContain("South Garden"); expect(other).toContain("Where baskets stop")
     expect(await page(stranger, "shop=north")).not.toContain("Where baskets stop")
     expect(await (await fetch(`${ORIGIN}/admin/totals?shop=north`, { redirect: "manual" })).text()).not.toContain("Where baskets stop")
+  })
+  it("adds up the pieces sold for shops that show them, over the days staff chose", async () => {
+    const sold = async (key = KEY) => { const a = await fetch(`${ORIGIN}/sold`, { headers: { authorization: `Bearer ${key}` } }); return a.ok ? (await a.json()).shops : a.status }
+    const bare = { steps: {}, sources: {}, emptyFor: {} }, before = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10)
+    expect(await send(batch(row({ ...bare, sold: { prod_1: 4, prod_2: 1 } }), row({ ...bare, country: "ng", sold: { prod_1: 3 } }), row({ ...bare, day: before, sold: { prod_1: 50 } })))).toBe(204)
+    expect(await sold("wrong")).toBe(401); expect(await sold()).toEqual({})
+    // Staff of the brand may do this themselves.
+    expect((await publish(publisher, north, { signals: { sold: { on: true, least: 5, days: "30" } } })).status).toBe(200)
+    expect(await sold()).toEqual({ north: { prod_1: 7 } }); expect((await live()).north.signals).toEqual({ sold: { least: 5, days: 30 } })
+    await publish(publisher, north, { signals: { sold: { on: true, least: 5, days: "90" } } }); expect(await sold()).toEqual({ north: { prod_1: 57 } })
+    expect(await page(owner, "shop=north")).not.toContain("prod_1")
+  })
+  it("publishes delivery the same day, the store and customers as staff wrote them, and says what is wrong", async () => {
+    const place = (to: string) => ({ on: true, address: "1 Test Street", hours: [{ days: ["sat", "mon"], from: "07:00", to }] })
+    expect((await publish(publisher, north, { signals: { place: place("06:00") } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { sameDay: { on: true, areas: "Accra" } } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { place: place("17:30"), customers: { on: true, count: 1200 }, viewing: { on: true, least: 4 }, sameDay: { on: true, areas: "Accra", before: "12:00", days: ["mon"] }, business: false } })).status).toBe(200)
+    expect((await live()).north.signals).toMatchObject({ customers: 1200, viewing: { least: 4 }, business: false, sameDay: { areas: { en: "Accra" }, before: "12:00", days: ["mon"] }, place: { address: "1 Test Street", hours: [{ from: "07:00", to: "17:30" }] } })
+    expect((await publish(publisher, north, { signals: { google: { on: true, url: "https://maps.example.com/x", rating: 4.6 } } })).status).toBe(400)
+    expect((await publish(publisher, north, { signals: { area: "Greater Accra", marks: ["visa", "mtn"], google: { on: true, url: "https://maps.example.com/x", rating: 4.6, count: 320 } }, look: { words: "cart" } })).status).toBe(200)
+    expect((await live()).north).toMatchObject({ signals: { area: { en: "Greater Accra" }, marks: ["visa", "mtn"], google: { rating: 4.6, count: 320 } }, brand: { words: "cart" } })
+    await publish(publisher, north, { signals: { customers: { on: false } } }); expect((await live()).north.signals.customers).toBeUndefined()
   })
   it("is switched on by the platform owner alone", async () => {
     await publish(publisher, north, { selling: { measure: true } }); expect((await live()).north.measure).toBeUndefined()

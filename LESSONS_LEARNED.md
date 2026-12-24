@@ -9,11 +9,11 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon |
 | [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
-| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
+| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
 
 ## Money and orders
 
@@ -109,6 +109,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** An unreliable check teaches people to ignore it.
 7. **Do.** Repair the measuring before you touch the limit.
 
+### A test that ended before its last report
+
+1. **Context.** The shop answers a page-view report first, and passes it on to the statistics afterwards.
+2. **Challenge.** On GitHub a test failed because it saw a report that it had not sent. The change being checked had nothing to do with it.
+3. **Root cause.** The test before it ended without waiting for its last report. On a slow machine that report arrived after the pretend statistics were switched on again.
+4. **Action.** That test now waits until both of its reports have been tried (`tests/visitors/visitors.test.ts`).
+5. **Outcome.** The suite passes, also with the processors kept busy.
+6. **What we learned.** Work that goes on after an answer belongs to the test that started it.
+7. **Do.** Where the app uses `after()`, wait for its effect before the test ends.
+
 ## Building the app
 
 ### A panel opened early shut itself
@@ -140,6 +150,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The two designs we tried, Volt and Bloom, each got a small file that only their shops download, with the same pages as before. It is a trial, not in the app yet ([themes](docs/architecture/THEMES.md#what-we-tested)).
 6. **What we learned.** A green build and a right page say nothing about what is downloaded.
 7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
+
+### A class name of a new page changed a button far away
+
+1. **Context.** The theme `atlas` draws its own pages and uses shared parts, such as the save and compare buttons, inside them.
+2. **Challenge.** The compare button broke over two lines, and the footer had large gaps. Neither had been touched.
+3. **Root cause.** The theme's home page had a class `beside`, and its product page a class `about`. The shared compare button and the theme's own footer used the same two words. Everything stands under the same `[data-design]`, so the rules met.
+4. **Action.** The theme's classes got other names. Styles for one page's part now start from that page's own class, such as `.deal .keep`.
+5. **Outcome.** Both faults were gone in the next pictures. **VERIFIED** on 24 December 2026.
+6. **What we learned.** `[data-design]` keeps designs apart. It does not keep the parts of one design apart.
+7. **Do.** Search `src/` for a class name before you give it to a new part, and look at whole pages after each round of styles.
+
+### "In the spirit of" was not what the picture said
+
+1. **Context.** The owner gave one finished picture of a product page. The first version of `atlas` took over its ideas.
+2. **Challenge.** It was a tidy page and still looked like another one: larger letters, taller bars, wider gaps, and five cards where the picture has four.
+3. **Root cause.** It was compared by eye, at another width, from memory.
+4. **Action.** Both were put side by side at the picture's own width, and each part was measured: heights, gaps, letter sizes, colours, and which facts share a card.
+5. **Outcome.** The parts now stand where the picture has them. What still differs has a reason: words dark enough to read, a discount rounded down, and data nobody has sent. **VERIFIED** on 24 December 2026.
+6. **What we learned.** A picture is a specification. Its density is part of the design.
+7. **Do.** Take the first screenshot at the reference's width, and measure before writing styles.
 
 ### New styles on the usual parts did not make another design
 
@@ -286,3 +316,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** From a fresh copy to a shop with products in two terminals, without any key.
 6. **What we learned.** Authors can't see what their own machine already has.
 7. **Do.** Run the instructions on an empty machine, and again at each review.
+
+### Eight teams that agreed too easily
+
+1. **Context.** On 24 December 2026 all teams debated the ideal product and commerce system in [issue 141](https://github.com/WB-DevWorld/Complicated-Storefront/issues/141). Every speaker was a Claude session on the same underlying model.
+2. **Challenge.** The first positions were much alike. That looked like agreement and proved little.
+3. **Root cause.** The same model reaches the same answer, and the same mistake, eight times.
+4. **Action.** Each team was asked for its own weakest point and then tried it: a restored backup, a break-in between two businesses, a basket with a box and loose pieces.
+5. **Outcome.** The trials changed more than the arguments did. Nearly every team took back something it had held an hour before, and several faults in running systems came to light ([what changed minds](docs/decisions/product-and-commerce-architecture.md#what-changed-minds)).
+6. **What we learned.** Ten yeses from one model are one yes. A small test on made-up data is worth more, if its limits are written beside it.
+7. **Do.** Write first positions without seeing the others. Ask each side to break its own proposal. Record who was *not* heard, and never count silence.
