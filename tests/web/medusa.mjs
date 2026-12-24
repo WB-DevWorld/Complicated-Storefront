@@ -1,0 +1,48 @@
+// A pretend Medusa with just what the shop asks for. Its answers copy the shape of the real one.
+import http from "node:http"
+export function medusa(port, payOrigin) {
+  const state = { calls: [], down: false, paid: false, carts: new Map(), orders: new Map(), source: 0 }
+  const tiers = [[1, 120], [10, 110]]
+  const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
+  const region = { id: "reg_gh", currency_code: "ghs", countries: [{ iso_2: "gh" }] }
+  const usd = { id: "reg_us", currency_code: "usd", countries: [{ iso_2: "us" }] }
+  const product = (r) => ({ id: "prod_1", title: "Paint <b>", handle: "paint", description: "Good </script> paint", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd" }, updated_at: "2026-12-24T00:00:00Z",
+    variants: [{ id: "variant_1", title: "4L", sku: "P4", manage_inventory: true, allow_backorder: false, inventory_quantity: 20,
+      calculated_price: { calculated_amount: r === "reg_us" ? 9 : 120, currency_code: r === "reg_us" ? "usd" : "ghs" },
+      prices: tiers.map(([from, amount]) => ({ amount, currency_code: "ghs", min_quantity: from === 1 ? null : from, max_quantity: null, price_list_id: null, rules_count: 0 })) }] })
+  const view = (c) => {
+    const items = c.lines.map((l) => ({ id: l.id, product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: l.quantity, unit_price: priceOf(l.quantity), total: priceOf(l.quantity) * l.quantity }))
+    const item_total = items.reduce((n, i) => n + i.total, 0), shipping_total = c.option ? 50 : 0
+    return { ...c, currency_code: "ghs", region_id: "reg_gh", items, item_total, shipping_total, tax_total: 0, total: item_total + shipping_total, shipping_methods: c.option ? [{ shipping_option_id: c.option, name: "Next day", amount: 50 }] : [] }
+  }
+  const server = http.createServer(async (req, res) => {
+    let raw = ""; for await (const x of req) raw += x
+    const body = raw ? JSON.parse(raw) : {}, url = new URL(req.url, "http://x"), path = url.pathname
+    state.calls.push({ method: req.method, path, body, key: req.headers["x-publishable-api-key"] })
+    const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
+    if (state.down) return send({ message: "down" }, 500)
+    if (path === "/store/regions") return send({ regions: [region, usd] })
+    if (path === "/store/products") { const list = !url.searchParams.get("handle") || url.searchParams.get("handle") === "paint" ? [product(url.searchParams.get("region_id"))] : []; return send({ products: list, count: list.length }) }
+    if (path === "/store/shipping-options") return send({ shipping_options: [{ id: "so_1", name: "Next day", amount: 50, type: { code: "x", description: "Order by 5 pm" } }] })
+    if (path === "/store/payment-collections") return send({ payment_collection: { id: "pay_1" } })
+    if (path === "/store/payment-collections/pay_1/payment-sessions") return send({ payment_collection: { payment_sessions: [{ provider_id: body.provider_id, data: { paystackTxAuthorizationUrl: `${payOrigin}/x` } }] } })
+    if (path === "/store/carts") { const c = { id: `cart_${state.carts.size + 1}`, email: null, shipping_address: body.shipping_address, lines: [], option: null, completed_at: null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
+    const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: state.orders.get(o[1]) }) : send({ type: "not_found" }, 404)
+    const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
+    if (!c) return send({ type: "not_found", message: "no" }, 404)
+    if (m[2] === "tax-split") return send({ tax_split: { taxes: [{ code: "VAT", name: "VAT", rate: 15, amount: 1 }] } })
+    if (m[2] === "line-items") {
+      if (req.method === "DELETE") c.lines = c.lines.filter((l) => l.id !== m[3])
+      else if (body.quantity > 20) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400)
+      else if (m[3]) c.lines.find((l) => l.id === m[3]).quantity = body.quantity
+      else c.lines.push({ id: `line_${c.lines.length + 1}`, quantity: body.quantity })
+    } else if (m[2] === "shipping-methods") c.option = body.option_id
+    else if (m[2] === "complete") {
+      if (!state.paid) return send({ type: "cart", error: { message: "not paid" } })
+      const order = { ...view(c), id: `order_${c.id}`, display_id: 41 }; state.orders.set(order.id, order); c.completed_at = "now"
+      return send({ type: "order", order })
+    } else if (req.method === "POST") Object.assign(c, body)
+    send({ cart: view(c) })
+  }).listen(port)
+  return { state, server }
+}

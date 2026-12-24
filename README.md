@@ -1,8 +1,8 @@
 # Complicated-Storefront
 
-Planned: one installable Next.js storefront (PWA) that serves many brands. An operator sets up each shop's web address, branding and content from a dashboard, with no code change and no separate deployment. It sells through the existing [Medusa backend](https://github.com/WB-DevWorld/CETECH_Medusa), with sign-in through [AccessLobby](https://github.com/WB-DevWorld/AccessLobby). The first shop is meant to be hosted at `intl.cetechbpa.com` and reached at `cetechbpa.com/intl`.
+One installable Next.js storefront (PWA) that serves many brands. An operator sets up each shop's web address, branding and content from a dashboard, with no code change and no separate deployment. It sells through the existing [Medusa backend](https://github.com/WB-DevWorld/CETECH_Medusa), with sign-in through [AccessLobby](https://github.com/WB-DevWorld/AccessLobby). The first shop is meant to be hosted at `intl.cetechbpa.com` and reached at `cetechbpa.com/intl`.
 
-**There is no store code here yet.** The owner set this purpose on 23 December 2026; building waits for the owner's approval of the plan.
+**First version built, not deployed.** It covers choosing a country, products, quantity prices, basket, checkout, the return from payment and the order page. The owner asked on 24 December 2026 for the CETECH shop to open by 26 December: [what we need from each team](docs/plan/REQUESTS-TO-TEAMS.md), [how the shop is opened](docs/plan/OPENING-THE-CETECH-SHOP.md).
 
 **Status:** [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), renewed about every 15 minutes until the 26 December 2026 launch. The copy on `main` is only as new as the last merge.
 
@@ -10,9 +10,23 @@ This repository is public. No secrets, server addresses, personal names or busin
 
 **Before planning or building,** read the [lessons from the other teams](docs/lessons/README.md). Advice, not decisions.
 
+## How it works
+
+- A shop is a record in [`config/`](config), found from the host name and path of the request ([`resolve.ts`](src/lib/resolve.ts)). Adding one needs no code. The operator dashboard will replace these files.
+- An address is `<shop>/<country>/<language>`, such as `/intl/gh/en`. Without a country there is only a page for choosing one.
+- Products, prices, baskets, delivery, tax and orders are read from Medusa on every request. The app stores none of them.
+- The basket and the order a browser made are kept in signed cookies limited to the shop's path.
+
+```sh
+pnpm install
+STOREFRONTS_FILE=config/test.json pnpm dev   # settings: .env.example
+```
+
 ## Checks
 
 ```sh
+pnpm typecheck && pnpm test            # rules for shops, addresses, prices and cookies
+pnpm build && pnpm test:web             # a whole order through the built app, with a pretend Medusa
 python3 -m unittest discover -s tests   # proves the safety check stops keys and addresses
 python3 scripts/check_public_safe.py    # nothing private in tracked files
 scripts/team-status.sh "35 minutes ago" # reads the other launch repositories, never writes

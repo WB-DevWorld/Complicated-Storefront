@@ -3,3 +3,7 @@ __pycache__/
 .env
 .env.*
 node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+!.env.example

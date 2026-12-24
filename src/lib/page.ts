@@ -1,0 +1,46 @@
+import { notFound } from "next/navigation"
+import { publicBase, storefront, type Language, type Storefront } from "./config"
+import { countryOpen, languagesFor, localCurrency } from "./countries"
+import { NoAnswer, Refused } from "./medusa"
+import { money } from "./money"
+import { convert, type Rates } from "./rates"
+import { text } from "./text"
+
+export type Params = Promise<{ storefront: string; country: string; lang: string }>
+export type Search = Promise<Record<string, string | string[] | undefined>>
+
+/** Everything a page or a form needs to know about where it is. */
+export async function where(params: Params) {
+  const p = await params
+  const shop = storefront(p.storefront)
+  if (!shop || !countryOpen(shop, p.country)) notFound()
+  const lang = languagesFor(shop, p.country).find((l) => l === p.lang)
+  if (!lang) notFound()
+  return place(shop, p.country, lang)
+}
+export function place(shop: Storefront, country: string, lang: Language) {
+  // Paths are for links on the page. Redirects use `url`, because the Host header may be the hosting address.
+  const path = `${shop.publicPath}/${country}/${lang}`
+  return { shop, country, lang, t: text(lang), path, url: `${publicBase(shop)}/${country}/${lang}` }
+}
+export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+
+export function about(rates: Rates | null, amount: number, from: string, country: string, lang: Language) {
+  const to = localCurrency(country)
+  if (!to || to.toLowerCase() === from.toLowerCase()) return null
+  const value = convert(rates, amount, from, to)
+  return value === null ? null : money(value, to, lang)
+}
+
+/** After a form: go to a page of the shop. 303 makes the browser ask for it with GET. */
+export const goTo = (url: string) => new Response(null, { status: 303, headers: { location: url, "cache-control": "no-store" } })
+
+export function errorCode(error: unknown): string {
+  if (error instanceof NoAnswer) return "no_answer"
+  if (error instanceof Refused) {
+    if (error.message.startsWith("Not sold in this shop")) return "not_sold"
+    if (/inventory|stock/i.test(error.message)) return "stock"
+    return "refused"
+  }
+  throw error
+}
