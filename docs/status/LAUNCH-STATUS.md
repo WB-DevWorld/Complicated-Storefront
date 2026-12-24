@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 11:26 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 11:09.
+**Last updated: 24 Dec 2026, 11:36 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 11:36.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -116,7 +116,7 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 
 1. Open checkout on staging. Medusa's team says our return address is on there and that a test payment opened Paystack's page at 11:24. **Not tested yet:** a completed payment and the return to our shop.
 2. One whole order from us on staging.
-3. When the Bridge's next release is on staging: one product with two price steps, from ERPNext to our basket.
+3. When the Bridge's next release (0.25.0, no date) is on staging: one product with two price steps, from ERPNext to our basket.
 4. Merge the open pull requests as their checks pass.
 5. Follow up the answers we wait for: order messages ([Medusa 67](https://github.com/WB-DevWorld/CETECH_Medusa/issues/67)), packs ([63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63)), trade prices ([64](https://github.com/WB-DevWorld/CETECH_Medusa/issues/64)) and the bus station line ([Delivery Engine 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285)).
 
@@ -126,7 +126,7 @@ The owner's, newest first. The reasons are in the linked documents.
 
 | When | Decision |
 |---|---|
-| 24 Dec 10:13 | A pack costs what the same number of single pieces costs, quantity price included (reported to us by the Bridge team) |
+| 24 Dec 10:13 | A pack costs what the same number of single pieces costs, quantity price included (reported to us by the Bridge team; its PR 95 is merged, switched off) |
 | 24 Dec 10:10 | Merge each finished, tested piece at once. Keep this record on GitHub and in the owner's local folder, both the same |
 | 24 Dec 09:47 | Build articles, newsletter sign-up and star ratings now |
 | 24 Dec 09:16 | CETECH's sales team approves a business for trade prices, in ERPNext |
@@ -192,13 +192,13 @@ Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you.
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 11:09 | Effect on us |
+| Team | State, 24 Dec 11:36 | Effect on us |
 |---|---|---|
-| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`c6a8700`) | **Not ready.** Its staging runs `ca288fa` (Medusa 2.24.3) since 03:37, by its page; this is the version it means to launch. By its page, production runs the same version on all three servers since 09:49, and the repeated crash test passed. Still to do there: an alert address, products, the live Paystack key and a paid practice order | **M1 to M4** hold up our checkout |
-| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`e79e6c4`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. It waits for the owner: a signed-in check on staging, then the approval | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
-| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`60f66bd`) | **Not ready.** Now one production update instead of two: PIM 0.30.0 and Bridge 0.23.0. By its page it runs on staging, its full tests and rehearsal passed, and **production runs both since 10:44**, with all checks passed, by its page. It is preparing the first 29 launch products in the production PIM, without prices and not sent to Medusa. Launch stock is not booked | **E1 to E3, P1, P2, B1 to B3** hold up our opening, and all follow its production update |
+| [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`5183def`) | **Not ready.** Its staging runs `ca288fa` (Medusa 2.24.3) since 03:37, by its page; this is the version it means to launch. By its page, production runs the same version on all three servers since 09:49, and the repeated crash test passed. Still to do there: an alert address, products, the live Paystack key and a paid practice order | **M1 to M4** hold up our checkout |
+| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`73518f8`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. It waits for the owner: a signed-in check on staging, then the approval | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
+| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`ff1425c`) | **Not ready.** Now one production update instead of two: PIM 0.30.0 and Bridge 0.23.0. By its page it runs on staging, its full tests and rehearsal passed, and **production runs both since 10:44**, with all checks passed, by its page. The first 29 launch products are in the production PIM since 11:17; they wait for a second person's approval, prices and counted stock. Its next staging version is planned as Bridge 0.25.0, after its PR 98. Launch stock is not booked | **E1 to E3, P1, P2, B1 to B3** hold up our opening, and all follow its production update |
 | [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`a83a82f`) | **Not fully ready.** Sign-in works. Its order for production on 24 Dec: Matlao's release, Matlao's client secret, ERPNext's update before 18:45, our shop's sign-in if its staging test has passed, then the hosting update from 18:45 | Sign-in comes after the opening; guests can order |
-| [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is in Medusa and on staging. Medusa's team reports the delivery check passed there; the staff half of Mobile Money is not tested yet | D1 answered; we start with Matlao's prices |
+| [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`d928687`) | Its launch part is in Medusa and on staging. Medusa's team reports the delivery check passed there; the staff half of Mobile Money is not tested yet | D1 answered; we start with Matlao's prices |
 
 ## Risks to the launch, seen from here
 
@@ -220,6 +220,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 11:36 | Read the seven repositories. 29 launch products are in the production PIM and wait for approval. The Bridge merged the pack price (off). Matlao's release waits for the owner. Ours: no new merges; sixteen runs wait at GitHub and staging still runs `a23b7ca`. No new answers, and no team asks anything new of us |
 | 24 Dec 11:26 | Medusa's team entered our staging return address and opened Paystack's test page from our channel; opening checkout on staging is under way. No new merges: GitHub's queue is full, and fifteen pull requests are open. No new answers. Other teams' status files not read this round |
 | 24 Dec 11:09 | Read the seven repositories. ERPNext is loading 29 launch products into the production PIM for approval, without prices. Matlao's release is next and waits for the owner. The one-minute load test on staging passed. PR 80 merged; fourteen are open. No new answers, and no team asks anything new of us |
 | 24 Dec 10:53 | PRs 52, 76 and 79 merged; fourteen are open. Staging took a newer version by itself (`a23b7ca`). ERPNext's page says its production update finished at 10:44. No new answers. Of the other teams' status files, only ERPNext's was read this round |
