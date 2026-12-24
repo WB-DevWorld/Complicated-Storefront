@@ -29,6 +29,12 @@
       "indexedCountries": [
         "gh"
       ]
+    },
+    "media": {
+      "origins": [
+        "https://cetechbpa.com"
+      ],
+      "fieldPrefix": "cetech"
     }
   }
 ]

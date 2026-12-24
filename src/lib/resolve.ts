@@ -10,6 +10,7 @@ export type Resolved =
 const SHOP_WIDE = new Map([
   ["", "/choose"], ["/payment/return", "/payment/return"], ["/payment/checking", "/checking"],
   ["/sitemap.xml", "/sitemap"], ["/manifest.webmanifest", "/install"],
+  ["/sw.js", "/worker"], ["/offline", "/offline"], ["/vitals", "/vitals"],
 ])
 
 /** Finds the shop and the page from the address. The longest path wins when shops share a host. */
@@ -24,6 +25,7 @@ export function resolve(list: Storefront[], host: string, pathname: string): Res
   const page = (path: string): Resolved => ({ kind: "page", storefront: shop, path: `/s/${shop.id}${path}` })
   const wide = SHOP_WIDE.get(rest)
   if (wide) return page(wide)
+  if (/^\/(media|icons)\//.test(rest)) return page(rest)
 
   const [, first = "", second = "", ...more] = rest.split("/")
   const country = first.toLowerCase()

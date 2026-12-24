@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs"
+import { beforeAll, describe, expect, it } from "vitest"
+import { parseStorefronts } from "@/lib/config"
+import { fileName, readAddress, resizedPath } from "@/media/address"
+import { picturesOf } from "@/media/pictures"
+import { manifest } from "@/pwa/manifest"
+import { workerSource } from "@/pwa/worker"
+import { place } from "@/lib/page"
+
+const [north, south] = parseStorefronts(JSON.parse(readFileSync("config/test.json", "utf8"))) as [ReturnType<typeof parseStorefronts>[0], ReturnType<typeof parseStorefronts>[0]]
+const site = "http://127.0.0.1:4950"
+const parts = (path: string) => { const [, , , width, sig, source, name] = path.split("/"); return { width, sig, source, name } as { width: string; sig: string; source: string; name: string } }
+beforeAll(() => { process.env.SESSION_SECRET = "test-only" })
+
+describe("resized pictures", () => {
+  const source = `${site}/a/Yellow%20Pump.JPG`
+  it("reads back an address we wrote", () => {
+    const path = resizedPath(north, 400, source)
+    expect(path).toMatch(/^\/shop\/media\/400\/[\w-]{22}\/[\w-]+\/yellow-pump\.webp$/)
+    expect(readAddress(north, parts(path))).toEqual({ width: 400, source })
+  })
+  it("refuses an address that was changed, made up, or written for another shop", () => {
+    const good = parts(resizedPath(north, 400, source))
+    expect(readAddress(north, { ...good, width: "640" })).toBeNull()
+    expect(readAddress(north, { ...good, width: "401" })).toBeNull()
+    expect(readAddress(north, { ...good, name: "other.webp" })).toBeNull()
+    expect(readAddress(north, { ...good, source: Buffer.from(`${site}/b.jpg`).toString("base64url") })).toBeNull()
+    expect(readAddress({ ...south, media: north.media }, good)).toBeNull()
+  })
+  it("refuses a site the shop's record does not name, even when signed", () =>
+    expect(readAddress(north, parts(resizedPath(north, 400, "http://169.254.169.254/x.jpg")))).toBeNull())
+  it("always has a file name", () => { expect(fileName("https://a.test/%E0%A4%A")).toBe("e0-a4-a.webp"); expect(fileName("https://a.test/")).toBe("picture.webp") })
+})
+
+describe("which pictures a product shows", () => {
+  const cdn = (n: string) => ({ url: `https://media.test/${n}-1600.webp`, sizes: [400, 1600].map((w) => ({ url: `https://media.test/${n}-${w}.webp`, width: w, height: w })), alt: `Picture ${n}` })
+  const product = { thumbnail: cdn("a").url, images: [{ url: cdn("b").url }, { url: cdn("a").url }], metadata: { pim_pictures: [cdn("a"), cdn("b")] } as Record<string, unknown> }
+  it("uses the sizes the Bridge made, the thumbnail first", () => {
+    const [a, b] = picturesOf(product, null, north)
+    expect(a).toEqual({ src: cdn("a").url, srcSet: "https://media.test/a-400.webp 400w, https://media.test/a-1600.webp 1600w", width: 1600, height: 1600, alt: "Picture a" })
+    expect(b?.src).toBe(cdn("b").url)
+  })
+  it("shows the chosen colour's own pictures", () =>
+    expect(picturesOf(product, { metadata: { pim_variant_pictures: [cdn("b").url] } }, north).map((p) => p.src)).toEqual([cdn("b").url]))
+  it("follows this shop's own choice, where an empty list means none", () => {
+    const by = (list: unknown) => ({ ...product, metadata: { ...product.metadata, pim_media_by_channel: { sc_north: { pim_pictures: list } } } })
+    expect(picturesOf(by([cdn("c")]), null, north).map((p) => p.src)).toEqual([cdn("c").url])
+    expect(picturesOf(by([]), null, north)).toEqual([])
+    expect(picturesOf(by(undefined), null, north)).toHaveLength(2)
+    expect(picturesOf(by([cdn("c")]), null, south)).toHaveLength(2)
+  })
+  it("resizes only from named sites, and never links to anything but a web address", () => {
+    expect(picturesOf({ thumbnail: `${site}/x.jpg` }, null, north)[0]?.srcSet).toContain("/shop/media/240/")
+    expect(picturesOf({ thumbnail: "https://else.test/x.jpg" }, null, north)).toEqual([{ src: "https://else.test/x.jpg", alt: undefined }])
+    expect(picturesOf({ thumbnail: "javascript:alert(1)" }, null, north)).toEqual([])
+    expect(picturesOf({ thumbnail: null, images: null, metadata: null }, null, north)).toEqual([])
+  })
+})
+
+describe("the installed app", () => {
+  it("stays inside the shop's own path, with one identity", () => {
+    const at = manifest(north, place(north, "gh", "en")), plain = manifest(north)
+    expect(at).toMatchObject({ id: "/shop/", scope: "/shop/", start_url: "/shop/gh/en", short_name: "North" })
+    expect(plain.id).toBe(at.id)
+    for (const i of at.icons) expect(i.src).toMatch(/^\/shop\/icons\//)
+    expect(manifest(south)).toMatchObject({ id: "/", name: "South Garden", theme_color: "#7A1F5C" })
+  })
+  it("gives each shop its own caches, and a worker that is valid", () => {
+    for (const s of [north, south]) { const source = workerSource(s, ""); expect(() => new Function(source)).not.toThrow(); expect(source).toContain(`sf:${s.id}:`) }
+    expect(workerSource(north, "")).not.toContain("sf:south:")
+  })
+  it("can be taken off every phone by the shop's record", () => {
+    const off = workerSource({ ...north, media: { ...north.media, app: { offline: false } } }, "")
+    expect(() => new Function(off)).not.toThrow(); expect(off).toContain("unregister"); expect(off).not.toContain("respondWith")
+  })
+})

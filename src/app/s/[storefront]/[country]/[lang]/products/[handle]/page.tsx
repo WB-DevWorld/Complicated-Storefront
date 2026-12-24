@@ -7,6 +7,7 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
+import { picturesOf } from "@/media/pictures"
 import { productMetadata } from "@/seo/metadata"
 import { ProductData } from "@/seo/structured"
 
@@ -41,7 +42,7 @@ export default async function ProductPage(props: Props) {
   const seller = words(p.metadata?.company_name)
   return <article className="two">
     <ProductData where={w} product={p} variant={v} />
-    <div><Picture src={p.thumbnail} alt={p.title} first /></div>
+    <div><Picture picture={picturesOf(p, v, shop)[0]} alt={p.title} sizes="(min-width: 800px) 50vw, 100vw" priority /></div>
     <div className="big">
       <Notice t={t} code={one(s.error)} />
       <h1>{p.title}</h1>

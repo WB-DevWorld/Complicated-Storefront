@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation"
 import { storefront } from "@/lib/config"
+import { countryOpen, languagesFor } from "@/lib/countries"
+import { place } from "@/lib/page"
+import { manifest } from "@/pwa/manifest"
 
-export async function GET(_: Request, { params }: { params: Promise<{ storefront: string }> }) {
+/** The web app manifest. `?at=gh/en` makes the installed app open in that country. */
+export async function GET(request: Request, { params }: { params: Promise<{ storefront: string }> }) {
   const shop = storefront((await params).storefront)
   if (!shop) notFound()
-  const start = shop.publicPath || "/"
-  return Response.json({
-    id: `${shop.publicPath}/`, name: shop.name, short_name: shop.name, start_url: start, scope: `${shop.publicPath}/`, display: "standalone",
-    theme_color: shop.brand.header, background_color: "#ffffff",
-    icons: shop.brand.logoUrl ? [{ src: shop.brand.logoUrl, sizes: "any" }] : [],
-  }, { headers: { "content-type": "application/manifest+json" } })
+  const [country = "", lang] = (new URL(request.url).searchParams.get("at") ?? "").split("/")
+  const language = countryOpen(shop, country) ? languagesFor(shop, country).find((l) => l === lang) : undefined
+  return Response.json(manifest(shop, language && place(shop, country, language)), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } })
 }

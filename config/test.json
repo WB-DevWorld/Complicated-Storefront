@@ -55,6 +55,16 @@
         "gh",
         "tg"
       ]
+    },
+    "media": {
+      "origins": [
+        "http://127.0.0.1:4950"
+      ],
+      "salesChannelId": "sc_north",
+      "app": {
+        "name": "North"
+      },
+      "fieldPrefix": "pim"
     }
   },
   {

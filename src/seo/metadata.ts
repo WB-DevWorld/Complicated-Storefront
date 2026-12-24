@@ -17,7 +17,7 @@ export function chooseMetadata(shop: Storefront, title: string): Metadata {
 }
 /** What every page of a country says unless the page says otherwise. */
 export function countryMetadata(w: Where, name: string): Metadata {
-  return { title: { default: `${w.shop.name} ${name}`, template: `%s | ${w.shop.name}` }, manifest: `${w.shop.publicPath}/manifest.webmanifest`, robots: listed(w) ? undefined : { index: false, follow: true } }
+  return { title: { default: `${w.shop.name} ${name}`, template: `%s | ${w.shop.name}` }, manifest: `${w.shop.publicPath}/manifest.webmanifest?at=${w.country}/${w.lang}`, robots: listed(w) ? undefined : { index: false, follow: true } }
 }
 export function listMetadata(w: Where, o: { page: number; q?: string }): Metadata {
   if (o.q) return { robots: { index: false, follow: true } }
