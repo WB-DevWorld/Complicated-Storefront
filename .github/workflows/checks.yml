@@ -1,11 +1,13 @@
 name: Checks
 
-# A pull request that only changes documents gets documents.yml instead, which takes seconds.
+# A change to documents only, in a pull request or on main, gets documents.yml instead, which takes
+# seconds. So it never replaces code that waits here for its checks and its release.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
@@ -37,7 +39,8 @@ jobs:
 
   shop:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # It took a little over 10 minutes on 24 December, with three rounds in a real browser.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -183,6 +186,8 @@ jobs:
           cd "$GITHUB_WORKSPACE" && LISTMONK="$RUNNER_TEMP/lists/listmonk" pnpm test:newsletter
       - name: Its hosting file starts, twice
         run: bash tests/newsletter/hosting.sh
+      - name: Each step from a visit to an order counts once, in a real browser
+        run: pnpm test:measure
       - run: pnpm install --frozen-lockfile --ignore-workspace
         working-directory: dashboard
       - run: pnpm typecheck && pnpm build

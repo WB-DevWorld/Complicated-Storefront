@@ -51,6 +51,15 @@ async function faults(where: string) {
 }
 const open = async (path: string, status = 200) => expect((await page.goto(path.startsWith("http") ? path : home + path))?.status(), path).toBe(status)
 
+/** Opens a page and waits until its helper listens. Before that, "add" and "look" lead to another page, as they do without scripts. */
+async function openWithHelper(path: string) {
+  await page.addInitScript(() => {
+    const add = window.addEventListener
+    window.addEventListener = function (this: Window, ...a: Parameters<typeof add>) { if (a[0] === "said") document.documentElement.dataset.helper = ""; return add.apply(this, a) } as typeof add
+  })
+  await open(path); await page.waitForSelector("html[data-helper]")
+}
+
 /** Presses Tab until the thing has the focus, as a person without a mouse does. */
 async function tabTo(selector: string) {
   for (let i = 0; i < 120; i++) {
@@ -71,6 +80,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   beforeEach(async () => {
     shop.back.state.paid = false
     context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+    // Shorter than the whole test may take, so a failure names the line that waited.
+    page.setDefaultTimeout(10_000)
     return () => context.close()
   })
 
@@ -139,6 +150,14 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       await page.waitForFunction((x) => document.getElementById(x)!.matches(":popover-open"), id, { timeout: 5000 })
       found.push(...await faults(`bloom ${id}`))
     }
+    // Somebody quick opens the search before the page's scripts have come. It stays open when they do.
+    let arrive = () => {}; const held = new Promise<void>((done) => { arrive = done })
+    await page.route("**/*.js*", async (route) => { await held; await route.continue() })
+    await page.goto(bloom, { waitUntil: "commit" }); await tabTo('[popovertarget="find"]'); await page.keyboard.press("Enter")
+    await page.waitForSelector("#find:popover-open"); arrive()
+    await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
+    expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
+    await page.unroute("**/*.js*")
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
@@ -151,7 +170,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("lets everybody buy from a list, and look at a product without leaving it", async () => {
-    await open("/categories/paint")
+    await openWithHelper("/categories/paint")
     await tabTo('a.button[data-quick]'); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.quick h2")
     const found = await faults("quick view")
@@ -176,6 +195,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(await page.isVisible("dialog.tray .nothing")).toBe(true)
     expect(await page.evaluate(() => !!document.activeElement?.closest("dialog.tray")), "still in the panel").toBe(true)
     found.push(...await faults("an empty basket at the side"))
+    await openWithHelper("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
+    await page.waitForSelector(".said p"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
     expect(found).toEqual([])
   })
 

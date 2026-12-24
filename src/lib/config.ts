@@ -73,6 +73,8 @@ export const storefrontSchema = z.object({
   content: contentSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
+  /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */
+  measure: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

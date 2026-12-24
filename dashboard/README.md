@@ -16,7 +16,8 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Change the words of a picture, or delete one no page shows | No | Own shops | All |
 | Read reviews by customers | Own shops | Own shops | All |
 | Show, refuse or answer a review | No | Own shops | All |
-| Addresses, countries, payments, sign-in, connections, taking reviews at all | No | No | Yes |
+| Addresses, countries, payments, sign-in, connections, taking reviews or counting visits at all | No | No | Yes |
+| See the day totals, from visits to orders | Own shops | Own shops | All |
 | Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 
@@ -44,6 +45,10 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 ## Reviews
 
 Customers send them from the shop, and only for what they bought. The first screen says how many wait. Show every honest one, good or bad, and refuse one only for a reason in the list. Nobody here can write a review or change a customer's stars or words. How it works: [published settings](../docs/architecture/PUBLISHED-SETTINGS.md#reviews-by-customers).
+
+## From visits to orders
+
+Each shop on the first screen links to its numbers: visits and what brought them, searches that found nothing, and where baskets stop. Switched on for a shop under Countries and payment. What the numbers mean and what they can't say: [measuring](../docs/architecture/MEASURING.md).
 
 ## Articles
 

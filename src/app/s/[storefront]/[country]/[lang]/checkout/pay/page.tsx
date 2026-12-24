@@ -8,6 +8,7 @@ import { wordsFor } from "@/lib/delivery"
 import { deliveries, taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search } from "@/lib/page"
+import { countBasket } from "@/measure/tally"
 
 export const metadata: Metadata = { robots: { index: false } }
 export default async function Pay({ params, searchParams }: { params: Params; searchParams: Search }) {
@@ -15,6 +16,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const { shop, lang, t, path, url, c, sellers } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   if (!c.shipping_methods.length) redirect(`${url}/checkout/delivery`)
+  countBasket(w, "pay", c.id)
   const [tax, choices] = await Promise.all([taxes(shop, c.id), lang === "en" ? [] : deliveries(shop, c.id)])
   const chosen = choices.find((o) => o.id === c.shipping_methods[0]!.shipping_option_id)
   const delivery = chosen ? wordsFor(chosen, t, lang).name : c.shipping_methods[0]!.name

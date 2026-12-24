@@ -312,6 +312,16 @@ it("keeps the basket when Medusa does not answer after paying", async () => {
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
 })
 
+it("writes one line about a page that failed, without the visitor's words", async () => {
+  shop.back.state.down = true
+  const from = shop.log().length
+  expect((await visitor()("/shop/gh/en/products?q=ama%40north.test")).status).toBe(500)
+  const said = shop.log().slice(from)
+  const lines = said.split("\n").filter((l) => l.includes('"server_error"')).map((l) => JSON.parse(l))
+  expect(lines).toEqual([expect.objectContaining({ storefront: "north", page: "/[country]/[lang]/products", method: "GET", reason: "Medusa answered 500 to /store/regions" })])
+  expect(said).not.toContain("north.test")
+})
+
 it("runs only its own scripts, and lets a form lead to the payment page", async () => {
   const r = await visitor()("/shop/gh/en")
   const csp = String(r.headers["content-security-policy"])

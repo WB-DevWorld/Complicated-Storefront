@@ -7,6 +7,7 @@ import * as migration_20261224_095310_reviews from './20261224_095310_reviews';
 import * as migration_20261224_114420_newsletter from './20261224_114420_newsletter';
 import * as migration_20261224_114440_articles from './20261224_114440_articles';
 import * as migration_20261224_131606_promises_search_pictures from './20261224_131606_promises_search_pictures';
+import * as migration_20261224_141040_totals from './20261224_141040_totals';
 import * as migration_20261224_151112_atlas from './20261224_151112_atlas';
 
 export const migrations = [
@@ -54,6 +55,11 @@ export const migrations = [
     up: migration_20261224_131606_promises_search_pictures.up,
     down: migration_20261224_131606_promises_search_pictures.down,
     name: '20261224_131606_promises_search_pictures',
+  },
+  {
+    up: migration_20261224_141040_totals.up,
+    down: migration_20261224_141040_totals.down,
+    name: '20261224_141040_totals',
   },
   {
     up: migration_20261224_151112_atlas.up,

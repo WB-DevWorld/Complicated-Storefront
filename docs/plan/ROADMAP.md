@@ -37,6 +37,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
 | Articles | Built. The dashboard online, and articles the owner approved |
+| Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M11 and E7 |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |
@@ -55,7 +56,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | 4 | Copies of the dashboard's database in another place | Small |
 | 5 | A French speaker reads the French words | Half a day of a person |
 | 6 | Skip the browser suites when only documents changed, because checks queue at busy times | Small. The check's name must stay |
-| 7 | Error tracking, and visitor statistics without cookies | Small. Look at privacy first |
+| 7 | Error tracking | Small. Look at privacy first |
 | 8 | A security test by an outsider | Money, and a decision |
 | 9 | A licence, or "all rights reserved" | A decision |
 | 10 | Firefox in the browser checks | Small |
