@@ -4,6 +4,7 @@ import { authSettings } from "@/settings/auth"
 import { brandSettings } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
+import { newsletterSettings } from "@/settings/newsletter"
 import { seoSettings } from "@/settings/seo"
 
 /**
@@ -52,6 +53,7 @@ export const storefrontSchema = z.object({
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
+  newsletter: newsletterSettings,
   /** A shop customers used before this one. Its accounts and orders stay there, so the account pages link to it. */
   earlierShop: z.object({
     /** Its account page, where the old password still works. */

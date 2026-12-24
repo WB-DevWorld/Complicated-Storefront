@@ -67,10 +67,22 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/basket", `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
     }
     await open("/products/none", 404); found.push(...await faults("not found"))
+    expect(found).toEqual([])
+  })
+
+  it("has no fault while somebody signs up for the newsletter by keyboard", async () => {
+    const found: string[] = [], email = `${screen}@example.test`
+    await open("/products/paint")
+    await tabTo('.news [name="email"]'); await page.keyboard.type(email)
+    await press(".news button", "**/newsletter?sent=1"); found.push(...await faults("sent"))
+    const mail = shop.mail.state.mails.at(-1) as unknown as { htmlContent: string }
+    await open(mail.htmlContent.match(/href="([^"]+)"/)![1]!.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))); found.push(...await faults("confirm"))
+    await press(".joining button", "**/newsletter?done=1"); found.push(...await faults("done"))
+    expect(await page.locator(".news").isVisible()).toBe(false)
     expect(found).toEqual([])
   })
 

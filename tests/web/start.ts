@@ -4,31 +4,32 @@ import { type IncomingHttpHeaders, request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect } from "vitest"
+import { brevo } from "./brevo.mjs"
 import { edge } from "./edge.mjs"
 import { medusa } from "./medusa.mjs"
 
-export const APP = 3100, FRONT = 4000, BACK = 4900
+export const APP = 3100, FRONT = 4000, BACK = 4900, MAIL = 4960
 export const site = "http://company.localhost:4000"
 
-/** The shops to test with. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
+/** The shops to test with; the first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
 export function shopsFile() {
-  const usual = `${process.cwd()}/config/test.json`, design = process.env.DESIGN
-  if (!design) return usual
-  const shops = JSON.parse(readFileSync(usual, "utf8")), banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
+  const shops = JSON.parse(readFileSync(`${process.cwd()}/config/test.json`, "utf8")), design = process.env.DESIGN
+  shops[0].newsletter = { service: "brevo", list: 7, keyEnv: "NORTH_NEWSLETTER_KEY", from: "news@north.test", dailyLimit: 20 }
+  const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"), save = () => { writeFileSync(file, JSON.stringify(shops)); return file }
+  if (!design) return save()
+  const banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
   shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
-  const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
-  writeFileSync(file, JSON.stringify(shops))
-  return file
+  return save()
 }
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
 export async function startShop(real?: { url: string; key: string }) {
-  const back = medusa(BACK, "http://pay.localhost:9922")
+  const back = medusa(BACK, "http://pay.localhost:9922"), mail = brevo(MAIL)
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
   const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
-    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0" } })
-  const stop = () => { app.kill(); front.close(); back.server.close() }
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
+    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", NORTH_NEWSLETTER_KEY: "test-only-mail-key", BREVO_URL: `http://127.0.0.1:${MAIL}` } })
+  const stop = () => { app.kill(); front.close(); back.server.close(); mail.server.close() }
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, mail, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
   stop()
   throw new Error("The app did not start")
 }

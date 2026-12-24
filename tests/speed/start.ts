@@ -33,7 +33,7 @@ export async function startShop() {
   // As the Dockerfile does.
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true })
   const app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", PORT: "3100", HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
-    MEDUSA_URL: "http://127.0.0.1:4900", NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only" } })
+    MEDUSA_URL: "http://127.0.0.1:4900", NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", NORTH_NEWSLETTER_KEY: "test-only-mail-key" } })
   for (let i = 0; ; i++) { try { if ((await fetch("http://127.0.0.1:3100/healthz")).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
   return () => { app.kill(); for (const s of [front, patched, photos, back.server]) s?.close() }
 }

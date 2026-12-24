@@ -42,6 +42,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
+| Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a mail service |
 
 A design that draws its own card keeps these by using the same two attributes. `offered()` in `catalogue/offer.ts` says what can be ordered: price, stock, seller, and whether it may be sent to the country.
 

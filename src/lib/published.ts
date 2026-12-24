@@ -22,17 +22,17 @@ const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues
  * payment, send sign-ins elsewhere or give Medusa a key that isn't its own. Each kind of key has its
  * own ending. A shop in the file may also use the names the file gives it.
  */
-type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv"
-const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/ }
-const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv })
+type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv" | "keyEnv"
+const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, keyEnv: /^[A-Z0-9_]+_NEWSLETTER_KEY$/ }
+const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv, keyEnv: s?.newsletter?.keyEnv })
 function rightKeys(s: Storefront, ours: Storefront | undefined) {
   const theirs = namesIn(ours)
   for (const [role, name] of Object.entries(namesIn(s)) as [Role, string | undefined][])
     if (name && name !== theirs[role] && !ENDS[role].test(name)) throw new Error(`${name} is not a name this server accepts for ${role}`)
 }
-/** Payment, sign-in and connections follow the dashboard only for the shops named in SETTINGS_MAY_SELL. Any other keeps its file's, and a new one is closed. */
+/** Payment, sign-in, the newsletter and connections follow the dashboard only for the shops named in SETTINGS_MAY_SELL. Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).includes(id)
-const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv } : {}) })
+const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv } : {}) })
 function hold(published: Storefront, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   // Customers are sent there to type a password, so only the file says where. The dashboard has no field for it.
   const s = { ...published, earlierShop: ours?.earlierShop }
@@ -48,7 +48,7 @@ function needsKeys(s: Storefront) {
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], signIn: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], signIn: undefined, newsletter: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 
