@@ -244,6 +244,21 @@ export interface Shop {
               blockType: 'banners';
             }
           | {
+              /**
+               * Such as how you deliver, how customers pay and which brands you sell. Three or four fit best. Write only what the shop really does.
+               */
+              promises: {
+                title: string;
+                icon?: ('delivery' | 'payment' | 'returns' | 'quality' | 'help' | 'place' | 'bulk' | 'brands') | null;
+                text?: string | null;
+                to?: string | null;
+                id?: string | null;
+              }[];
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'promises';
+            }
+          | {
               title?: string | null;
               body: {
                 root: {
@@ -324,6 +339,33 @@ export interface Shop {
     homeTitle?: string | null;
     homeDescription?: string | null;
     about?: string | null;
+    /**
+     * Your own words and picture for one list of products. What you leave empty is written from the products themselves.
+     */
+    lists?:
+      | {
+          kind: 'category' | 'collection' | 'brand';
+          handle: string;
+          /**
+           * For its tile or circle in the shop. Empty: a picture of one of its products.
+           */
+          picture?: (number | null) | Picture;
+          /**
+           * About 15 to 65 letters. {shop} and {country} are filled in.
+           */
+          title?: string | null;
+          /**
+           * About 70 to 155 letters. {shop} and {country} are filled in.
+           */
+          description?: string | null;
+          intro?: string | null;
+          /**
+           * Customers can still open the page.
+           */
+          hidden?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
     redirects?:
       | {
           from: string;
@@ -1908,12 +1950,281 @@ export interface Shop {
      */
     reviews?: boolean | null;
     ratesUrl?: string | null;
+    /**
+     * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
+     */
+    returns?: {
+      countries?:
+        | (
+            | 'af'
+            | 'ax'
+            | 'al'
+            | 'dz'
+            | 'as'
+            | 'ad'
+            | 'ao'
+            | 'ai'
+            | 'aq'
+            | 'ag'
+            | 'ar'
+            | 'am'
+            | 'aw'
+            | 'ac'
+            | 'au'
+            | 'at'
+            | 'az'
+            | 'bs'
+            | 'bh'
+            | 'bd'
+            | 'bb'
+            | 'by'
+            | 'be'
+            | 'bz'
+            | 'bj'
+            | 'bm'
+            | 'bt'
+            | 'bo'
+            | 'bq'
+            | 'ba'
+            | 'bw'
+            | 'bv'
+            | 'br'
+            | 'io'
+            | 'vg'
+            | 'bn'
+            | 'bg'
+            | 'bf'
+            | 'bi'
+            | 'cv'
+            | 'kh'
+            | 'cm'
+            | 'ca'
+            | 'ky'
+            | 'cf'
+            | 'td'
+            | 'cl'
+            | 'cn'
+            | 'cx'
+            | 'cc'
+            | 'co'
+            | 'km'
+            | 'ck'
+            | 'cr'
+            | 'hr'
+            | 'cu'
+            | 'cw'
+            | 'cy'
+            | 'cz'
+            | 'cd'
+            | 'dk'
+            | 'dj'
+            | 'dm'
+            | 'do'
+            | 'tl'
+            | 'ec'
+            | 'eg'
+            | 'sv'
+            | 'gq'
+            | 'er'
+            | 'ee'
+            | 'sz'
+            | 'et'
+            | 'fk'
+            | 'fo'
+            | 'fj'
+            | 'fi'
+            | 'fr'
+            | 'gf'
+            | 'pf'
+            | 'tf'
+            | 'ga'
+            | 'gm'
+            | 'ge'
+            | 'de'
+            | 'gh'
+            | 'gi'
+            | 'gr'
+            | 'gl'
+            | 'gd'
+            | 'gp'
+            | 'gu'
+            | 'gt'
+            | 'gg'
+            | 'gn'
+            | 'gw'
+            | 'gy'
+            | 'ht'
+            | 'hm'
+            | 'hn'
+            | 'hk'
+            | 'hu'
+            | 'is'
+            | 'in'
+            | 'id'
+            | 'ir'
+            | 'iq'
+            | 'ie'
+            | 'im'
+            | 'il'
+            | 'it'
+            | 'ci'
+            | 'jm'
+            | 'jp'
+            | 'je'
+            | 'jo'
+            | 'kz'
+            | 'ke'
+            | 'ki'
+            | 'xk'
+            | 'kw'
+            | 'kg'
+            | 'la'
+            | 'lv'
+            | 'lb'
+            | 'ls'
+            | 'lr'
+            | 'ly'
+            | 'li'
+            | 'lt'
+            | 'lu'
+            | 'mo'
+            | 'mg'
+            | 'mw'
+            | 'my'
+            | 'mv'
+            | 'ml'
+            | 'mt'
+            | 'mh'
+            | 'mq'
+            | 'mr'
+            | 'mu'
+            | 'yt'
+            | 'mx'
+            | 'fm'
+            | 'md'
+            | 'mc'
+            | 'mn'
+            | 'me'
+            | 'ms'
+            | 'ma'
+            | 'mz'
+            | 'mm'
+            | 'na'
+            | 'nr'
+            | 'np'
+            | 'nl'
+            | 'nc'
+            | 'nz'
+            | 'ni'
+            | 'ne'
+            | 'ng'
+            | 'nu'
+            | 'nf'
+            | 'kp'
+            | 'mk'
+            | 'mp'
+            | 'no'
+            | 'om'
+            | 'pk'
+            | 'pw'
+            | 'ps'
+            | 'pa'
+            | 'pg'
+            | 'py'
+            | 'pe'
+            | 'ph'
+            | 'pn'
+            | 'pl'
+            | 'pt'
+            | 'pr'
+            | 'qa'
+            | 'cg'
+            | 're'
+            | 'ro'
+            | 'ru'
+            | 'rw'
+            | 'bl'
+            | 'sh'
+            | 'kn'
+            | 'lc'
+            | 'mf'
+            | 'pm'
+            | 'vc'
+            | 'ws'
+            | 'sm'
+            | 'st'
+            | 'sa'
+            | 'sn'
+            | 'rs'
+            | 'sc'
+            | 'sl'
+            | 'sg'
+            | 'sx'
+            | 'sk'
+            | 'si'
+            | 'sb'
+            | 'so'
+            | 'za'
+            | 'gs'
+            | 'kr'
+            | 'ss'
+            | 'es'
+            | 'lk'
+            | 'sd'
+            | 'sr'
+            | 'sj'
+            | 'se'
+            | 'ch'
+            | 'sy'
+            | 'tw'
+            | 'tj'
+            | 'tz'
+            | 'th'
+            | 'tg'
+            | 'tk'
+            | 'to'
+            | 'tt'
+            | 'ta'
+            | 'tn'
+            | 'tr'
+            | 'tm'
+            | 'tc'
+            | 'tv'
+            | 'um'
+            | 'vi'
+            | 'ug'
+            | 'ua'
+            | 'ae'
+            | 'gb'
+            | 'us'
+            | 'uy'
+            | 'uz'
+            | 'vu'
+            | 'va'
+            | 've'
+            | 'vn'
+            | 'wf'
+            | 'eh'
+            | 'ye'
+            | 'zm'
+            | 'zw'
+          )[]
+        | null;
+      days?: number | null;
+      paidBy?: ('shop' | 'customer') | null;
+      how?: ('mail' | 'store')[] | null;
+      page?: string | null;
+    };
   };
   connection: {
     urlEnv: string;
     publishableKeyEnv: string;
     customerKeyEnv?: string | null;
     salesChannelId?: string | null;
+    /**
+     * Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers.
+     */
+    indexNowKey?: string | null;
     media?: {
       hosts?:
         | {
@@ -2017,6 +2328,10 @@ export interface Page {
   name: string;
   title: string;
   description?: string | null;
+  /**
+   * Customers can still open the page.
+   */
+  hidden?: boolean | null;
   body: {
     root: {
       type: string;
@@ -2312,6 +2627,21 @@ export interface ShopsSelect<T extends boolean = true> {
                     id?: T;
                     blockName?: T;
                   };
+              promises?:
+                | T
+                | {
+                    promises?:
+                      | T
+                      | {
+                          title?: T;
+                          icon?: T;
+                          text?: T;
+                          to?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                    blockName?: T;
+                  };
               words?:
                 | T
                 | {
@@ -2369,6 +2699,18 @@ export interface ShopsSelect<T extends boolean = true> {
         homeTitle?: T;
         homeDescription?: T;
         about?: T;
+        lists?:
+          | T
+          | {
+              kind?: T;
+              handle?: T;
+              picture?: T;
+              title?: T;
+              description?: T;
+              intro?: T;
+              hidden?: T;
+              id?: T;
+            };
         redirects?:
           | T
           | {
@@ -2423,6 +2765,15 @@ export interface ShopsSelect<T extends boolean = true> {
             };
         reviews?: T;
         ratesUrl?: T;
+        returns?:
+          | T
+          | {
+              countries?: T;
+              days?: T;
+              paidBy?: T;
+              how?: T;
+              page?: T;
+            };
       };
   connection?:
     | T
@@ -2431,6 +2782,7 @@ export interface ShopsSelect<T extends boolean = true> {
         publishableKeyEnv?: T;
         customerKeyEnv?: T;
         salesChannelId?: T;
+        indexNowKey?: T;
         media?:
           | T
           | {
@@ -2477,6 +2829,7 @@ export interface PagesSelect<T extends boolean = true> {
   name?: T;
   title?: T;
   description?: T;
+  hidden?: T;
   body?: T;
   changedBy?: T;
   updatedAt?: T;
