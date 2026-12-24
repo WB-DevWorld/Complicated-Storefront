@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { AboutList, factsFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
+import { kindsNear } from "@/components/catalogue/near"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { type Params, type Search, where } from "@/lib/page"
 import { listingMeta } from "@/seo/metadata"
@@ -21,6 +22,6 @@ export default async function AllProducts({ params, searchParams }: Props) {
     <Breadcrumbs where={w} items={[{ name: w.t.allProducts, tail }]} />
     <h1>{w.t.allProducts}</h1>
     {query.page === 1 && !isFiltered(query) && <AboutList w={w} scope={{}} />}
-    <Listing w={w} tail={tail} title={w.t.allProducts} query={query} />
+    <Listing w={w} tail={tail} title={w.t.allProducts} query={query} near={await kindsNear(w)} />
   </>
 }

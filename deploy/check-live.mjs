@@ -8,11 +8,14 @@ import { shopsOf } from "./render.mjs"
 export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_000, website = true, key, log = console.log } = {}) {
   const failed = []
   const say = (ok, what, more = "") => { log(`${ok ? "pass" : "FAIL"}  ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) failed.push(what); return ok }
+  const answer = (r) => `${r.status} ${r.why ?? ""}`.trim()
   const read = async (url) => {
     try {
       const direct = key && url.startsWith(base)
       const r = await get(direct ? url.replace(shop.publicOrigin, host) : url, { redirect: "manual", signal: AbortSignal.timeout(asked), headers: { "user-agent": "storefront-release-check", ...(direct ? { "x-edge-key": key } : {}) } })
-      return { status: r.status, headers: r.headers, body: await r.text() }
+      // A refusal may be Cloudflare's and not the shop's. The ray finds it under Security, Events.
+      const why = r.status >= 400 && r.headers.get("cf-ray") ? `ray ${r.headers.get("cf-ray")}${r.headers.get("cf-mitigated") ? `, Cloudflare's ${r.headers.get("cf-mitigated")}` : ""}` : undefined
+      return { status: r.status, headers: r.headers, body: await r.text(), why }
     } catch (error) { return { status: 0, headers: new Headers(), body: "", why: error?.cause?.code ?? error?.message } }
   }
   const host = `https://${shop.hosts[0]}`, base = shop.publicOrigin + shop.publicPath, country = shop.checkoutCountries[0] ?? shop.seo?.indexedCountries?.[0] ?? "gh"
@@ -23,7 +26,7 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
   for (const until = Date.now() + wait * 1000; row < 6; ) {
     const r = await read(`${host}/healthz`)
     let release; try { release = JSON.parse(r.body).release } catch { /* not the shop */ }
-    last = r.status === 200 && release ? `release ${release}` : `${r.status} ${r.why ?? ""}`.trim()
+    last = r.status === 200 && release ? `release ${release}` : answer(r)
     row = r.status === 200 && release && (!commit || release === commit) ? row + 1 : 0
     if (Date.now() > until) break
     if (!row) await new Promise((done) => setTimeout(done, Math.min(5000, wait * 100)))
@@ -31,7 +34,7 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
   if (!say(row >= 6, commit ? `the shop runs ${commit.slice(0, 7)}` : "the shop is healthy", last)) return failed
 
   const front = await read(base)
-  say(front.status === 200, "the country page opens", `${front.status}`)
+  say(front.status === 200, "the country page opens", answer(front))
   const style = front.body.match(/href="([^"]+\/_next\/static\/[^"]+\.css[^"]*)"/)?.[1]
   if (say(Boolean(style), "the page names its styles")) {
     const file = await read(new URL(style, base).href)
@@ -39,14 +42,19 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
   }
   for (const [path, what] of [["", "the shop's home"], ["/products", "the product list"], ["/basket", "the basket"]]) {
     const r = await read(home + path)
-    say(r.status === 200, `${what} opens`, `${r.status}`)
+    say(r.status === 200, `${what} opens`, answer(r))
     say(/no-store|private/.test(r.headers.get("cache-control") ?? "") && !["HIT", "REVALIDATED", "STALE"].includes(r.headers.get("cf-cache-status") ?? ""), `${what} is not cached`, r.headers.get("cache-control") ?? "no cache-control")
     if (path !== "/products") continue
     const product = r.body.match(new RegExp(`href="(${shop.publicPath}/${country}/${shop.defaultLanguage}/products/[^"?#]+)"`))?.[1]
     if (product) say((await read(shop.publicOrigin + product)).status === 200, "a product page opens")
     else log("note  the product list is empty")
   }
-  for (const path of ["/sw.js", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest"]) say((await read(base + path)).status === 200, `${path} opens`)
+  // A shop that wants no country in search, such as staging, has no sitemap.
+  const searched = Boolean(shop.seo?.indexedCountries?.length)
+  for (const path of ["/sw.js", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest"]) {
+    const none = path === "/sitemap.xml" && !searched, r = await read(base + path)
+    say(r.status === (none ? 404 : 200), none ? "it offers search engines no sitemap" : `${path} opens`, answer(r))
+  }
   if (host !== shop.publicOrigin) {
     const r = await read(host + shop.publicPath)
     say(r.status === 308 && r.headers.get("location") === base, "the hosting address sends people to the public one", `${r.status}`)

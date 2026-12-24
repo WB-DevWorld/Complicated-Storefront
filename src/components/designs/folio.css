@@ -49,7 +49,7 @@
   .card img.pic { filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.22)); }
   /* The name first and then who made it, as on a cover. */
   .card > a > * { order: 3; }
-  .card > a > .pic { order: 0; }
+  .card > a > .pics { order: 0; }
   .card > a > h3 { order: 1; }
   .card > a > .maker { order: 2; margin: 0 0 0.5rem; font-weight: 400; font-size: 0.9375rem; }
   .card h3 { font: 500 1rem/1.35 var(--heading); margin: 1.125rem 0 0.125rem; }
@@ -131,7 +131,7 @@
   @media (min-width: 640px) { .rail:has(> li:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
 
   /* Lists and the product page */
-  .filters legend { font-weight: 500; font-size: 1.125rem; }
+  .filters :is(summary, .near h2) { font-weight: 500; font-size: 1.125rem; }
   .slides { border: 0; }
   .slides .pic { aspect-ratio: 4 / 5; max-height: 42rem; padding: 4%; }
   .slides img.pic { filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.22)); }

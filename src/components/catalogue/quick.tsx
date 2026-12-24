@@ -28,7 +28,7 @@ export default function QuickView({ page, close, words }: { page: string; close:
         <div>
           {p.brand && <p className="soft maker">{p.brand}</p>}
           <h2>{p.title}</h2>
-          <p><span className="price">{v?.price ?? t.noPrice}</span>{v?.local && <span className="soft"> {t.about} {v.local}</span>}</p>
+          <p>{v?.was && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{v.was}</s> </>}<span className="price">{v?.price ?? t.noPrice}</span>{v?.local && <span className="soft"> {t.about} {v.local}</span>}</p>
           {v && <p className={`stock ${v.able ? "yes" : "no"}`}>{v.able ? t.inStock : t.outOfStock}</p>}
           <form method="post" action={p.action} data-add="">
             <input type="hidden" name="handle" value={p.handle} />

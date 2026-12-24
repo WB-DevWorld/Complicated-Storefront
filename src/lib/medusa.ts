@@ -13,7 +13,7 @@ export type Region = { id: string; currency_code: string; countries: { iso_2: st
 export type Variant = {
   id: string; title: string; sku: string | null; ean?: string | null; upc?: string | null; barcode?: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
   options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
-  calculated_price?: { calculated_amount: number; currency_code: string }; prices?: RawPrice[]
+  calculated_price?: { calculated_amount: number; currency_code: string; original_amount?: number | null; calculated_price?: { price_list_type?: string | null } | null }; prices?: RawPrice[]
   /** What everybody pays, when the signed-in customer has a price of their own. See src/auth/trade.ts. */
   public_amount?: number
 }
