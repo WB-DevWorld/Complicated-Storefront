@@ -36,11 +36,15 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Part | What a design may style | How it works |
 |---|---|---|
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
-| Fuller card | `.stock`, `.act input`, `.sku` | Only for the designs named in `designs/cards.ts`: the stock under the name, how many beside the button, the product code below it |
+| Card | `.pics` (two pictures), `.kind` (category), `.was` and `.off` (a sale in Medusa), `.act .icon` (hidden), `.stock`, `.act .many`, `.sku` | `designs/shared.ts` says for each design which of these a card has |
+| Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.columns` | `designs/shared.ts`: beside or above the list, folded or open, how many in a row to choose from, and whether the words about the list come after it (`after`). On phones they come in from the side |
+| Rows that slide | `.rail.slide` with `--row`, `.arrows` with `.back` and `.on` | `designs/shared.ts` names the designs. `<Arrows>` works for anything that scrolls sideways: put it right after the row |
+| Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open or folded, and a row of links to them |
+| Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
 | Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
-| Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
+| Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Looked at before | `.recent`, on the product page | Kept in the browser |

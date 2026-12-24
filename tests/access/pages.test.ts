@@ -130,7 +130,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator(".badge").first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
-    await open("/products"); await tabTo('form[data-add] button'); await page.keyboard.press("Enter")
+    await open("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
     await page.waitForSelector(".said p"); expect(await page.locator(".badge").first().textContent()).toContain("2")
     expect(found).toEqual([])
   })

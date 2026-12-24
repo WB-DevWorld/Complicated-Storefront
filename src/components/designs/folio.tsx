@@ -10,6 +10,7 @@ import { productWords } from "@/seo/words"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { Brand, Icon } from ".."
+import { Arrows } from "../arrows"
 import { BasketCount } from "../basket-count"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import type { Branch } from "../catalogue/tree"
@@ -98,7 +99,7 @@ export function FolioLead({ w, top, banner, newest, examples }: LeadProps) {
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
     <div className="front">
       {top.length > 0 && <nav aria-label={t.categories}><ul>{top.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul></nav>}
-      <div className="banners" role="group" aria-label={name} tabIndex={0}>
+      <div className="slider"><div className="banners" role="group" aria-label={name} tabIndex={0}>
         {told.length > 0 ? told.map((b, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />) : <>
           <section className="banner"><div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
             <ul className="covers">{covers.map(({ p, picture }, i) => <li key={p.id}><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
@@ -106,7 +107,7 @@ export function FolioLead({ w, top, banner, newest, examples }: LeadProps) {
           {shown.map(({ c, picture }) => <section className="banner" key={c.id}><div><h2>{c.name}</h2><Link className="button" href={`${path}/categories/${c.handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {c.name}</span><Pending /></Link></div>
             <div className="covers"><Picture picture={picture} alt="" sizes="15rem" /></div></section>)}
         </>}
-      </div>
+      </div><Arrows words={{ prev: t.prev, next: t.nextPage }} /></div>
     </div>
   </>
 }

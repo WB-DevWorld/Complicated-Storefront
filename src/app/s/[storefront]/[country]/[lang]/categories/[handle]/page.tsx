@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Pending } from "@/components"
 import { Description } from "@/components/catalogue/description"
 import { AboutList, ByBrand, factsFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
+import { kindsNear, Subs } from "@/components/catalogue/near"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
+import { listOf } from "@/components/designs/shared"
 import { trail, tree } from "@/components/catalogue/tree"
 import { branch, brands, categories, inUse } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
@@ -33,15 +33,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 export default async function CategoryPage(props: Props) {
   const { w, steps, category, scope, own, tail, query } = await find(props)
-  const { path } = w, first = query.page === 1 && !isFiltered(query)
+  const first = query.page === 1 && !isFiltered(query)
   const m = first ? await market(w.shop, w.country) : null
+  const { after } = listOf(w.shop.brand.design)
+  const about = m && <><AboutList w={w} scope={scope} /><ByBrand w={w} tail={tail} title={category.name} brands={(await brands(w.shop, m.region)).inCategory.get(category.id) ?? []} /></>
   return <>
     <Breadcrumbs where={w} items={steps.map((c) => ({ name: c.name, tail: tailOf(c.handle) }))} />
     <h1>{category.name}</h1>
     {own.intro && query.page === 1 ? <div className="intro"><p>{own.intro}</p></div> : category.description && query.page === 1 && <div className="intro"><Description source={category.description} /></div>}
-    {category.children.length > 0 && <ul className="subs">{category.children.map((c) => <li key={c.id}><Link href={path + tailOf(c.handle)} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}
-    {m && <AboutList w={w} scope={scope} />}
-    {m && <ByBrand w={w} tail={tail} title={category.name} brands={(await brands(w.shop, m.region)).inCategory.get(category.id) ?? []} />}
-    <Listing w={w} tail={tail} title={category.name} query={query} scope={scope} />
+    <Subs w={w} below={category.children} />
+    {!after && about}
+    <Listing w={w} tail={tail} title={category.name} query={query} scope={scope} near={await kindsNear(w, category.handle)} />
+    {after && about}
   </>
 }

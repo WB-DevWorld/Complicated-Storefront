@@ -36,15 +36,23 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
       } catch { say({ text: words.failed, bad: true }) } finally { button?.removeAttribute("aria-busy") }
     }
     const clicked = (e: MouseEvent) => {
+      const step = (e.target as Element).closest?.<HTMLElement>("button[data-step]")
+      if (step) { const box = step.parentElement!.querySelector("input")!; return step.dataset.step === "1" ? box.stepUp() : box.stepDown() }
       const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[data-quick]")
       if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       e.preventDefault()
       setPage(link.pathname)
     }
+    // A card's second picture is fetched when a mouse first reaches the card, and shown once it is there.
+    const shown = (img: HTMLImageElement) => { if (img.complete && img.naturalWidth) img.parentElement!.dataset.ready = "" }
+    const over = (e: Event) => {
+      const img = (e.target as Element).closest?.(".card")?.querySelector<HTMLImageElement>(".pics > img + img")
+      if (img && !img.parentElement!.dataset.ready) { img.onload = () => shown(img); shown(img) }
+    }
     const told = (e: Event) => say((e as CustomEvent<Said>).detail)
     addEventListener("said", told)
-    document.addEventListener("submit", submitted); document.addEventListener("click", clicked)
-    return () => { removeEventListener("said", told); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); clearTimeout(timer.current) }
+    document.addEventListener("submit", submitted); document.addEventListener("click", clicked); document.addEventListener("pointerover", over)
+    return () => { removeEventListener("said", told); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
   }, [words])
   return <>
     <div className="said" role="status">{said && <p data-bad={said.bad || undefined}><span>{said.text}</span>{!said.bad && <a href={said.href ?? basket}>{said.link ?? words.seeBasket}</a>}
