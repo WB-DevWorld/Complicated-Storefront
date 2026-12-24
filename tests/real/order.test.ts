@@ -53,6 +53,8 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect(p.to).toContain("http://pay.localhost:9922/page/")
   expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/waiting`)
   expect(await ordersOf(email)).toHaveLength(0)
+  // The customer comes back to this shop, never to the other one that shares the Paystack account.
+  expect(bank.started(p.reference)).toEqual({ back: process.env.PAYSTACK_CETECH_CALLBACK_URL ?? "http://localhost:4000/shop/payment/return", label: "cetech-shop" })
   // Looking too early must not spoil the payment page that is still open.
   expect((await pay(go)).to).toBe(p.to)
   bank.pay(p.reference)
