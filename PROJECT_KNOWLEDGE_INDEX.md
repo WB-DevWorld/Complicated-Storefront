@@ -47,7 +47,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
-| [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page and theme settings built, the rest planned |
+| [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page, home page and theme settings built, the rest planned |
 | [Trust and service](docs/architecture/TRUST-AND-SERVICE.md) | Sold, viewing now, customers, same-day delivery, the store and payment marks: where each comes from. The list of product page data asked from the teams |
 | [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
 | [The product and commerce system we would build](docs/architecture/PRODUCT-AND-COMMERCE-SYSTEM.md) | The proposed target for the next 10 to 20 years: who owns which fact, the records, offers, stock, release, channels, countries, what waits for which number, and the way there from today |
@@ -89,6 +89,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Roadmap](docs/plan/ROADMAP.md) | What comes next, and what is recommended |
 | [Known issues](docs/plan/KNOWN-ISSUES.md) | Open faults, debt and risks |
+| [The opening day](docs/plan/OPENING-DAY.md) | Every step to Monday's opening, across all teams: who, what first, how to check, how to go back |
 | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |

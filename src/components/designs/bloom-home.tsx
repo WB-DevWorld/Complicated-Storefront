@@ -7,7 +7,6 @@ import type { place } from "@/lib/page"
 import { mostSold } from "@/measure/sold"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
-import { ShopData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
@@ -91,7 +90,6 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
     }
   }
   return <>
-    <ShopData where={w} />
     <Opening w={w} heroes={heroes} still={still} star={full ? newest!.products.find((p) => picturesOf(p, null, shop).length) : undefined} heads={heads} promises={parts.flatMap((p) => (p.kind === "promises" ? p.promises : []))} />
     {best.length >= BEST && <section aria-labelledby="best" className="section"><header><h2 id="best">{designText(lang).best}</h2></header><Products list={best} rail {...selling!} /></section>}
     {parts.map((part, i) => <Part key={i} part={part} />)}

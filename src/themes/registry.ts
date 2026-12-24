@@ -7,6 +7,8 @@ import { valuesOf } from "./settings"
 const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
   atlas: () => import("./atlas"),
   bloom: () => import("./bloom"),
+  volt: () => import("./volt"),
+  clay: () => import("./clay"),
 }
 
 /** The shop's theme with its settings, or null while its design is only a stylesheet and a few parts (src/components/designs). */

@@ -66,3 +66,33 @@ it("is a drawer on a phone, with the search, the categories and the other links"
   expect(await wrong(page)).toEqual([])
   await page.context().close()
 })
+
+it("says what delivery costs above the price, and on a phone under it", async () => {
+  const at = async (width: number, height: number) => {
+    const page = await open(width, height)
+    await page.goto(`${site}/shop/gh/en/products/paint`, { waitUntil: "networkidle" })
+    const [sending, price] = await Promise.all([".deal .sending", ".deal .big"].map((x) => page.locator(x).boundingBox()))
+    expect(await wrong(page)).toEqual([])
+    await page.context().close()
+    return sending!.y - price!.y
+  }
+  expect(await at(1440, 900)).toBeLessThan(0)
+  expect(await at(390, 844)).toBeGreaterThan(0)
+})
+
+it("shows what goes with a product beside it, once, with a button that says what it does", async () => {
+  const bucket = { id: "prod_b", title: "Bucket", handle: "bucket", description: "", thumbnail: null, images: [], external_id: "BUCKET-1", created_at: "2026-01-01", collection_id: null, categories: [], metadata: {}, options: [], variants: [{ id: "v_b", title: "One", sku: "B", manage_inventory: false, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } }] }
+  const roller = { ...bucket, id: "prod_r", title: "Roller", handle: "roller", external_id: "ROLLER-1", metadata: { cetech_model: "R-9", cetech_key_features: { en: ["Washes clean"] }, cetech_related: { needs: ["ROLLER-1", "BUCKET-1", "NOBODY"] } } }
+  shop.back.state.more = [bucket, roller]
+  await shop.stop(); const { back } = shop; shop = await startShop({ design: "volt" }); shop.back.state.more = back.state.more
+  for (const [width, height] of [[1440, 900], [320, 640]] as const) {
+    const page = await open(width, height)
+    await page.goto(`${site}/shop/gh/en/products/roller`, { waitUntil: "networkidle" })
+    const box = page.locator(".needs")
+    expect(await box.getByRole("heading", { level: 3 }).allTextContents()).toEqual(["Bucket"])
+    expect(await page.getByText("Washes clean").isVisible()).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await wrong(page)).toEqual([])
+    await page.context().close()
+  }
+})
