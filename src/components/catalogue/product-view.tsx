@@ -70,7 +70,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
             <tbody>{x.several.map((kind) => <tr key={kind.id}><td>{kind.title}</td><td>{kind.price}</td>
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}

@@ -39,7 +39,7 @@ export default function BasketPanel({ basket, close, words }: { basket: string; 
               <p className="soft">{i.quantity} × <span className="price">{i.each}</span></p></div>
             <LineRemove action={p.change} line={i.id} name={i.title} words={t} done={setP} />
           </li>)}</ul>
-          <footer><p><strong>{t.subtotal}:</strong><span className="price">{p.total}</span></p>
+          <footer>{p.off && <p className="cut"><span>{t.discount}:</span><span className="price">{p.off}</span></p>}<p><strong>{t.subtotal}:</strong><span className="price">{p.total}</span></p>
             <a className="button quiet" href={p.basket}>{t.seeBasket}</a><a className="button" href={p.checkout}>{t.checkout}</a></footer>
         </>}
     </div>

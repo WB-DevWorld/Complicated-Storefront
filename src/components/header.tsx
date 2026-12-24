@@ -7,6 +7,7 @@ import type { Branch } from "./catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "./content"
 import { Finder } from "./finder"
 import { Menu } from "./menu"
+import { Email } from "./email"
 
 type Where = ReturnType<typeof place>
 const SHELVES = 7
@@ -99,7 +100,7 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
     {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
       {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
       {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-      {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+      {email && <li><Email to={email} /></li>}
     </ul></div>}
   </div></footer>
 }
