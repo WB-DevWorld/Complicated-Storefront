@@ -24,7 +24,15 @@ export const storefrontSchema = z.object({
   hosts: z.array(z.string().min(1)).min(1),
   /** Names the variable with the secret the website in front adds as x-edge-key. */
   edgeKeyEnv: z.string().optional(),
-  medusa: z.object({ urlEnv: z.string(), publishableKeyEnv: z.string() }),
+  medusa: z.object({
+    urlEnv: z.string(), publishableKeyEnv: z.string(),
+    /** This shop's channel, to choose the pictures meant for it. */
+    salesChannelId: z.string().optional(),
+    /** Names the variable with the key that proves a signed-in customer to Medusa. */
+    customerKeyEnv: z.string().optional(),
+  }),
+  /** Old paths inside the shop and where they went, such as "/gh/en/old": "/gh/en/new". */
+  redirects: z.record(z.string().startsWith("/"), z.string().startsWith("/")).default({}),
   defaultLanguage: language,
   languages: z.array(language).min(1),
   excludedCountries: z.array(country).default([]),
@@ -40,7 +48,7 @@ export const storefrontSchema = z.object({
   brand: brandSettings,
   seo: seoSettings,
   media: mediaSettings,
-  auth: authSettings,
+  signIn: authSettings,
 }).superRefine((s, ctx) => {
   if (!s.languages.includes(s.defaultLanguage)) ctx.addIssue({ code: "custom", message: "defaultLanguage must be in languages" })
   for (const c of [...s.checkoutCountries, ...s.seo.indexedCountries]) if (s.excludedCountries.includes(c)) ctx.addIssue({ code: "custom", message: `${c} is excluded` })

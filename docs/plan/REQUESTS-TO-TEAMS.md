@@ -62,7 +62,7 @@ An ERPNext company is a set of books. Whether a separate legal company is needed
 | M6 **B** | For dollar carts, charge the card in cedis at the day's rate from E6: keep the dollar total, the rate, its time and the exact cedi amount on the payment session, check the paid amount against it, and refund at the same rate | Paystack in Ghana takes cedis only. **Waits for the owner's choice** | A dollar cart starts a cedi payment for the exact amount, and any other amount is refused |
 | M7 **C** | A way to ask for a signed-in customer's own orders on the server | Order history | Agreed with us in writing |
 
-The return address we propose for M1: `https://cetechbpa.com/intl/payment/return`. It is one fixed address. The shop finds the basket from the customer's own cookie, asks Medusa whether it is paid, and takes the customer back to their own country and language. If the cookie is gone, a plain CETECH page says that the payment is being checked. A page shared by every brand is then only needed as a fallback for a brand that has no address of its own.
+The return address we propose for M1: `https://cetechbpa.com/intl/payment/return`. On staging it is `https://staging-intl.cetechbpa.com/intl/payment/return`, a host name that still has to be made. Each is one fixed address. The shop finds the basket from the customer's own cookie, asks Medusa whether it is paid, and takes the customer back to their own country and language. If the cookie is gone, a plain CETECH page says that the payment is being checked. A page shared by every brand is then only needed as a fallback for a brand that has no address of its own.
 
 ## 5. AccessLobby
 
@@ -85,6 +85,6 @@ Please confirm that a registration may have a path (`/intl`) on a hostname that 
 
 | # | Need | Why | Done when |
 |---|---|---|---|
-| W1 **A** | Send `cetechbpa.com/intl` and everything under it to the shop's host, `intl.cetechbpa.com`, **keeping the path**. Send the host name `intl.cetechbpa.com` and a private header whose value the owner sets on both sides | `/intl` answers 404 from WordPress today, so it is free | `cetechbpa.com/intl` shows the shop, and `/gh` and `/en` are unchanged |
+| W1 **A** | Send `cetechbpa.com/intl` and everything under it to the shop's host, `intl.cetechbpa.com`, **keeping the path**. Send the host name `intl.cetechbpa.com` and a private header `x-edge-key`, whose value the owner sets on both sides. Also send the visitor's own address as `x-client-ip`, and remove both headers if a visitor sends them | `/intl` answers 404 from WordPress today, so it is free | `cetechbpa.com/intl` shows the shop, and `/gh` and `/en` are unchanged |
 | W2 **A** | No page caching for `/intl`, except `/intl` pictures and the shop's `_next/static` files | One customer must never see another's basket | Two browsers show two baskets |
 | W3 **A** | A server for the shop and the DNS name `intl.cetechbpa.com` | The shop has no host yet | Its health address answers 200 |
