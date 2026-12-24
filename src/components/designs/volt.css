@@ -28,13 +28,13 @@
   h1 { font-size: 1.5rem; }
   h2 { font-size: 1.625rem; }
   .panel h2, .steps h2, .kinds h2 { font-size: 1.125rem; }
-  .section > header h2, .product ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 1.75rem; margin: 0; }
+  .section > header h2, :is(.product, .till, .nothing) ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 1.75rem; margin: 0; }
   .price { color: var(--link); font-weight: 700; }
   .spark { color: var(--link); }
   @supports (background-clip: text) { .spark { background: linear-gradient(90deg, var(--link), color-mix(in srgb, var(--link) 45%, var(--ink))); background-clip: text; color: transparent; } }
   @media (forced-colors: active) { .spark { background: none; color: CanvasText; } }
-  @media (min-width: 640px) { h1 { font-size: 1.875rem; } .section > header h2, .product ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 1.875rem; } }
-  @media (min-width: 900px) { .section > header h2, .product ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 2.25rem; } }
+  @media (min-width: 640px) { h1 { font-size: 1.875rem; } .section > header h2, :is(.product, .till, .nothing) ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 1.875rem; } }
+  @media (min-width: 900px) { .section > header h2, :is(.product, .till, .nothing) ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 2.25rem; } }
 
   /* Things to press and fill in */
   button, .button, input:not([type="checkbox"], [type="radio"], [type="range"]), select { border-radius: var(--pill); }
@@ -575,7 +575,7 @@
   @media (min-width: 1200px) { .read:not(.pictured) > .description { max-width: none; columns: 2; column-gap: 3.75rem; } .read:not(.pictured) .description > :first-child { margin-top: 0; } }
   @media (max-width: 639px) { .pictured > .pic { order: -1; } }
   @media (min-width: 640px) { .pictured { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.875rem; } .pictured > .pic { position: sticky; top: 10.5rem; } }
-  .product ~ .section > h2, .recent > h2 { margin-bottom: 1.25rem; }
+  :is(.product, .till, .nothing) ~ .section > h2, .recent > h2 { margin-bottom: 1.25rem; }
   @media (min-width: 640px) {
     article.product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .deal { grid-column: 2; grid-row: 1 / span 2; }
