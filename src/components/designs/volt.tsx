@@ -128,7 +128,7 @@ export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }
       <Fold name={contentText(lang).information}><ul><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="footer" /></ul></Fold>
       {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}
       {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>
-        {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <a className="button" href={`mailto:${email}`}>{email}</a>}</div>}
+        {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <Email to={email!} className="button" />}</div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
   </footer>

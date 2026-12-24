@@ -1,3 +1,4 @@
+import { WithEmail } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -20,7 +21,7 @@ export default async function OrderPage({ params }: { params: Params }) {
   return <>
     <Way w={w} at={2} />
     <div className="till">
-      <div className="panel"><h1>{t.thanks}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong></p><p>{t.keepOrder} {!shop.orderEmails && t.noOrderEmail}</p><p>{shop.orderEmails ? t.orderEmail : t.sentTo} {o.email}</p>
+      <div className="panel"><h1>{t.thanks}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong></p><p>{t.keepOrder} {!shop.orderEmails && t.noOrderEmail}</p><p>{shop.orderEmails ? t.orderEmail : t.sentTo} {o.email && <WithEmail>{o.email}</WithEmail>}</p>
         <p><a href={orderLink(url, shop, o.id)}>{t.follow}</a><br /><span className="soft">{t.followWhy} {t.linkPrivate}</span></p>
         <p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
       <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}</Summary>
