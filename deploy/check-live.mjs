@@ -66,6 +66,11 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
     say(r.status === 308 && r.headers.get("location") === base, "the hosting address sends people to the public one", `${r.status}`)
     // The rest of that website must be as it was.
     if (website && !key) for (const path of ["/", "/gh/"]) say((await read(shop.publicOrigin + path)).status === 200, `the website's own ${path} still opens`)
+    // Crawlers read only the website's file, so the shop's lines must be in it once everybody can come.
+    if (website && !key && !tester) {
+      const [ours, theirs] = [await read(`${base}/robots.txt`), await read(`${shop.publicOrigin}/robots.txt`)]
+      say(theirs.status === 200 && theirs.body.includes(ours.body.trim()), "the website's robots.txt has the shop's lines", `${theirs.status}`)
+    }
   }
   return failed
 }

@@ -1,6 +1,9 @@
 /**
  * Sends one path of a website (example.com/shop) to the shop's own server and leaves the rest of
- * the website alone. It runs on Cloudflare, on the route in wrangler.jsonc.
+ * the website alone. It runs on Cloudflare, on the routes in wrangler.jsonc.
+ *
+ * Crawlers read robots.txt only at the top of a host name. So the website's own file gets the shop's
+ * lines at its end, while the shop is open to everybody. The file itself is never changed.
  *
  * SHOP_PATH  the public path, such as /shop
  * SHOP_HOST  the host name of the shop's server
@@ -19,6 +22,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const path = env.SHOP_PATH
+    if (url.pathname === "/robots.txt") return robots(request, env)
     // The route ends in * so that addresses with a query match too. That also lets in /shopping.
     if (url.pathname !== path && !url.pathname.startsWith(`${path}/`)) return fetch(request)
     if (url.protocol === "http:") return Response.redirect(`https://${url.host}${url.pathname}${url.search}`, 301)
@@ -61,6 +65,21 @@ export default {
     }
     return away(why)
   },
+}
+
+/** The website's robots.txt with the shop's at its end. Whatever goes wrong with ours, theirs goes out as it is. */
+async function robots(request, env) {
+  const theirs = await fetch(request)
+  if (env.TESTERS_ONLY || !env.EDGE_KEY || request.method !== "GET" || theirs.status !== 200 || !/^text\/plain/.test(theirs.headers.get("content-type") ?? "")) return theirs
+  let ours = ""
+  try {
+    const answer = await fetch(`https://${env.SHOP_HOST}${env.SHOP_PATH}/robots.txt`, { headers: { "x-edge-key": env.EDGE_KEY }, redirect: "manual", signal: AbortSignal.timeout(3000) })
+    if (answer.status === 200 && /^text\/plain/.test(answer.headers.get("content-type") ?? "")) ours = (await answer.text()).trim()
+  } catch { /* the shop is away */ }
+  if (!ours) return theirs
+  const text = await theirs.text(), headers = new Headers(theirs.headers)
+  for (const name of ["content-length", "content-encoding", "etag"]) headers.delete(name)
+  return new Response(text.includes(ours) ? text : `${text.trimEnd()}\n\n# The shop at ${env.SHOP_PATH}\n${ours}\n`, { status: 200, headers })
 }
 
 /** Why this answer means that the shop itself did not answer, or "". */

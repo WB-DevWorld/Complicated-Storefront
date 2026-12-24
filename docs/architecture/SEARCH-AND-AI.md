@@ -45,9 +45,9 @@ Every hour the same workflow runs `pnpm seo:news`, which tells Bing and the othe
 
 ## When a shop opens under a path of another website
 
-Crawlers read robots.txt only at the top of a host name, so the website's owner does this once:
+Crawlers read robots.txt only at the top of a host name:
 
-1. Add the lines from `<shop>/robots.txt` to the website's own robots.txt, under `User-agent: *`.
+1. The shop's lines must stand in the website's own robots.txt. For `cetechbpa.com` the Worker that puts the shop there adds them ([how](../runbooks/HOSTING.md#cetechbpacomintl)). Without such a Worker the website's owner adds the lines from `<shop>/robots.txt` once.
 2. Submit `<shop>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 3. Check that the website's firewall lets search and AI crawlers through to the shop.
 

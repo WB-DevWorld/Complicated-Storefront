@@ -95,6 +95,7 @@ try {
   await get(`${base}/gh/en?a=1`, { headers: { "x-edge-key": "forged", "x-client-ip": "192.0.2.9", "cf-connecting-ip": "192.0.2.1" } })
   assert.equal(seen.at(-1).headers["x-edge-key"], KEY); assert.equal(seen.at(-1).headers["x-client-ip"], "192.0.2.1")
   const plain = await get(`http://cetechbpa.com/intl/gh/en?a=1`); assert.equal(plain.status, 301); assert.equal(plain.headers.get("location"), `${base}/gh/en?a=1`)
+  const robots = await (await get(`${shop.publicOrigin}/robots.txt`)).text(); assert.match(robots, /^the website: \/robots.txt\n/); assert.match(robots, /Disallow: \/intl\/\*\?sort=/)
   // Without the key, nobody can pretend to be the website.
   const direct = await outside(new Request(`https://${hosting}/intl/gh/en`, { headers: { "x-edge-key": "forged" } })); assert.equal(direct.status, 308)
 
@@ -146,6 +147,7 @@ try {
     // Back from the payment page, a tester reaches the shop and nobody else does.
     const cookie = letIn.headers.get("set-cookie").split(";")[0], back = await tester(`${base}/payment/return?reference=x`, { headers: { cookie } })
     assert.equal(back.headers.get("location"), `${base}/payment/checking`)
+    assert.equal(await (await hidden.dispatchFetch(`${shop.publicOrigin}/robots.txt`)).text(), "the website: /robots.txt")
   } finally { await hidden.dispose(); await forgotten.dispose() }
 
   step("The newest copy dies, and the one before it takes over by itself")
@@ -171,7 +173,7 @@ try {
   step("The whole shop is down")
   compose("stop"); await new Promise((d) => setTimeout(d, 3000))
   const away = await get(`${base}/gh/en`); assert.equal(away.status, 503); assert.match(await away.text(), /Back in a moment/)
-  assert.equal(await (await get(`${shop.publicOrigin}/gh/`)).text(), "the website: /gh/")
+  for (const path of ["/gh/", "/robots.txt"]) assert.equal(await (await get(`${shop.publicOrigin}${path}`)).text(), `the website: ${path}`)
   console.log("\nThe rehearsal passed.")
 } catch (error) {
   console.error(error); console.error(quiet("compose", "-p", "shop-rehearsal", "logs", "--tail", "40")); console.error(quiet("logs", "--tail", "20", "shop-rehearsal-router"))

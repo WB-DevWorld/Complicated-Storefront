@@ -71,10 +71,11 @@ A shop record that names a new variable makes the next release ask for it, and r
 
 ## `cetechbpa.com/intl`
 
-The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.
+The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, adds the shop's lines to `/robots.txt`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.
 
 - **Testers only:** the workflow below, state `testers`. The shop is then at its real address only for a browser that opened `https://cetechbpa.com/intl?tester=<SHOP_TESTER_KEY>` once; it lasts two days. Everybody else gets the website's own 404, as before. This is how a practice order is paid before the opening: Paystack sends the tester back to `https://cetechbpa.com/intl/payment/return`, the address that stays. It still puts the Worker on the live website, so it needs the owner's yes.
 - **On:** the workflow "Switch the shop's path on or off". It first checks the shop's server, and afterwards checks both the shop and the website. If that fails it switches itself off.
+- **`cetechbpa.com/robots.txt`:** crawlers read only this file, so with `on` the Worker adds the lines of `/intl/robots.txt`, the shop's sitemap among them, at its end. The website's file stays as it is, and what its plugins write keeps working. If the shop doesn't answer, the website's own file goes out unchanged. With `testers` and `off` nothing is added. Nobody changes anything in WordPress.
 - **Off:** the same workflow. `/intl` goes back to the website, which answers 404 there as it does today. WordPress is never changed.
 - **When the shop is away** the Worker says "Back in a moment" with status 503, so search engines don't drop the pages. Forms are never sent twice.
 - **Limit:** Cloudflare's free plan allows 100,000 Worker requests a day for the account. Pages and pictures count; scripts and styles don't. Past it, set the route to fail closed, or move to the paid plan before a campaign.

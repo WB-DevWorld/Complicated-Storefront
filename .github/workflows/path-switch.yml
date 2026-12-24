@@ -1,6 +1,7 @@
 name: Switch the shop's path on or off
 # "testers" puts the shop there only for a browser that opened /intl?tester=<SHOP_TESTER_KEY> once; for
-# everybody else nothing changes. "on" makes Cloudflare send cetechbpa.com/intl, and nothing else, to the shop's server. "off" gives
+# everybody else nothing changes. "on" makes Cloudflare send cetechbpa.com/intl to the shop's server and
+# add the shop's lines to /robots.txt; the rest of the website is left alone. "off" gives
 # the path back to the website. This changes the live website: only after the owner said yes.
 # docs/runbooks/HOSTING.md. Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CETECH_EDGE_KEY,
 # and SHOP_TESTER_KEY for "testers".
