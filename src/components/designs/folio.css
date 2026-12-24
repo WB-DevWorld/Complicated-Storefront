@@ -61,13 +61,20 @@
   }
 
   /* Home */
-  .welcome { display: grid; background: var(--primary); color: var(--on-primary); margin-bottom: 2.5rem; }
-  /* Our own pattern of half circles. It never stands behind words. */
-  .welcome::after { content: ""; min-height: 7.5rem; background: radial-gradient(circle at 50% 100%, var(--accent) 2.45rem, transparent 2.5rem) 0 0 / 5rem 2.5rem; }
-  .welcome h1, .welcome p { margin: 0; padding-inline: 1.5rem; }
-  .welcome h1 { padding-block: 1.75rem 0.5rem; font-size: clamp(2rem, 1.4rem + 3vw, 3.75rem); line-height: 1.08; }
-  .welcome h1:not(:has(+ p)) { padding-bottom: 1.75rem; }
-  .welcome p { padding-bottom: 1.75rem; font-size: 1.125rem; }
+  .opening { display: grid; background: var(--primary); color: var(--on-primary); margin-bottom: 2.5rem; overflow: hidden; }
+  .opening > div { padding: 1.75rem 1.5rem; }
+  .opening h1 { margin-bottom: 0.5rem; font-size: clamp(2rem, 1.4rem + 3vw, 3.75rem); line-height: 1.08; }
+  .opening p { font-size: 1.125rem; }
+  .opening .button { background: var(--card); color: var(--ink); }
+  /* Our own pattern of half circles. It never stands behind words, only behind the covers. */
+  .opening ul { display: flex; justify-content: center; align-items: center; list-style: none; margin: 0; padding: 1.75rem 1rem; min-height: 7.5rem; background: radial-gradient(circle at 50% 100%, var(--accent) 2.45rem, transparent 2.5rem) 0 0 / 5rem 2.5rem; }
+  .opening li { position: relative; width: 36%; max-width: 13rem; }
+  .opening li:first-child { z-index: 1; order: 1; }
+  .opening li:nth-child(2) { rotate: -7deg; margin-right: -7%; }
+  .opening li:nth-child(3) { order: 2; rotate: 7deg; margin-left: -7%; }
+  .opening li a { display: block; }
+  .opening li a:focus-visible { outline: 3px solid var(--ink); box-shadow: 0 0 0 6px #fff; }
+  .opening .pic { aspect-ratio: 2 / 3; max-height: 17rem; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.35)); }
   .section { margin-block: 3rem; }
   .section > header { align-items: center; justify-content: flex-start; gap: 1.25rem; margin-bottom: 1.25rem; }
   .section > header h2 { font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem); }
@@ -86,15 +93,31 @@
     .rail > li { flex-basis: 48vw; margin-right: -1px; }
   }
   @media (min-width: 900px) {
-    .welcome { grid-template-columns: 3fr 2fr; margin-bottom: 3.5rem; }
-    .welcome::after { grid-area: 1 / 2 / span 2; }
-    .welcome h1, .welcome p { padding-inline: 3rem; }
-    .welcome h1 { align-self: end; padding-block: 3.5rem 0.75rem; }
-    .welcome p { padding-bottom: 3.5rem; font-size: 1.25rem; }
+    .opening { grid-template-columns: 1fr 1fr; margin-bottom: 3.5rem; }
+    .opening > div { padding: 3rem; align-self: center; }
+    .opening p { font-size: 1.25rem; margin-bottom: 1.5rem; }
     .section { margin-block: 4.5rem; }
     .section:nth-of-type(3n + 1):has(> .rail):has(> header h2:not([id])) { padding: 2.5rem; }
   }
-  .banner { border-radius: 0; }
+
+  /* The staff's banners, each a panel of its own colour. Three side by side stand next to the categories. */
+  .banner .button { background: var(--card); color: var(--ink); }
+  .banners { margin-bottom: 2.5rem; }
+  .banners .banner:nth-child(even) { background: #111112; color: #fff; }
+  .banners .banner:nth-child(3) { background: color-mix(in srgb, var(--accent) 45%, white); color: #111112; }
+  /* The words first and the picture under them, all pictures on one line. */
+  .banners .banner { grid-template-rows: 1fr auto; }
+  .banners .banner > div { order: -1; align-self: start; padding: 1.75rem 1.5rem; }
+  .banners .banner img { aspect-ratio: 5 / 4; }
+  .front nav { display: none; }
+  @media (min-width: 1100px) {
+    .front:has(nav) { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; margin-bottom: 3.5rem; }
+    .front .banners { margin: 0; }
+    .front nav { display: block; }
+    .front nav ul { list-style: none; margin: 0; padding: 0; }
+    .front nav a { position: relative; display: block; padding-block: 0.625rem; color: var(--ink); font: 500 1.5rem/1.25 var(--heading); text-decoration: none; overflow-wrap: anywhere; }
+    .front nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+  }
 
   /* Lists and the product page */
   .filters legend { font-weight: 500; font-size: 1.125rem; }

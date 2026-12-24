@@ -169,6 +169,7 @@
 [data-design="market"] .askus h2 { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.875rem); margin: 0; }
 [data-design="market"] .askus p { margin: 0; }
 [data-design="market"] .askus .button { background: var(--card); color: var(--ink); }
+[data-design="market"] .foot .columns p > a { display: inline-flex; align-items: center; min-height: 44px; }
 [data-design="market"] .foot .columns { display: grid; gap: 1.75rem; padding-block: 2.5rem; }
 [data-design="market"] .foot li a { color: var(--soft); text-decoration: none; }
 [data-design="market"] .foot li a:hover { text-decoration: underline; }

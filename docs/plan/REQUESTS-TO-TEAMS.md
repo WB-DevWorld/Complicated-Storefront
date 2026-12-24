@@ -96,7 +96,7 @@ Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 waits for t
 
 ## 8. Trade prices for business customers
 
-Written 24 December 2026. All of it is **C**: it does not hold up the opening. Whether the groups and rules on the training site are CETECH's real terms, and who approves a business, is not decided yet. So this asks for the general case: groups, a price list for each group, quantity prices inside it, and moving a customer between groups.
+Written 24 December 2026. All of it is **C**: it does not hold up the opening. **Decided by the owner on 24 December: CETECH's sales team approves a business, in ERPNext**, by putting the customer in a trade group. Whether the groups and rules on the training site are CETECH's real terms is not decided yet. So this asks for the general case: groups, a price list for each group, quantity prices inside it, and moving a customer between groups.
 
 **Who owns what (our proposal).** ERPNext owns the groups and their prices. Medusa works out what a customer pays. AccessLobby says who the person is, and which business they act for. The shop only shows the answer: it never decides who is approved, and never holds a list of trade prices.
 
@@ -106,6 +106,7 @@ Written 24 December 2026. All of it is **C**: it does not hold up the opening. W
 |---|---|---|---|---|
 | T1 | ERPNext | Confirm that each trade group is a Customer Group with its own selling price list, as your set-up script already makes them, and that its quantity prices are kept there too | One place for trade prices, for the shop, the counter and the invoice | One group has a price for one item, and a lower one from a quantity |
 | T2 | ERPNext | A check that a group's price is never above the public price for the same quantity | In Medusa a price list of the kind `override` replaces the public price, also its quantity prices. Without its own steps, a trade customer could pay more for 50 pieces than anybody else | Such a price is reported before it is sent |
+| T9 | ERPNext | Say where a business's request for a trade account should arrive, and what the sales team needs to see: business name, contact, tax number, documents | The shop has no form for it yet. Without a place in ERPNext, a request would only be an email | Written, with the record and its fields. We then build the form |
 | T3 | Bridge | Send each group's prices to Medusa as one price list with the rule `customer.groups.id`, with `min_quantity` and `max_quantity`, using the pairing you have for the WooCommerce shop (`docs/WHOLESALE.md`). Take a price back when it ends | The Bridge sends group prices to WooCommerce only | One group's price is on staging, and goes away when it is removed in ERPNext |
 | T4 | Bridge | Put a customer in the Medusa group that matches their Customer Group in ERPNext, and take them out when that changes | An approval, a move to another group and an end must reach the shop without anybody typing it twice | A change in ERPNext shows on staging, both ways |
 | T5 | Medusa | Let the Bridge's key write price lists, customer groups and their members, and nothing else about customers. `BRIDGE_RULES` refuses all of them today | T3 and T4 need it | Your own test for it passes |
