@@ -22,6 +22,7 @@ const paths = {
   whatsapp: "M12 3a9 9 0 0 0-7.700 13.600L3 21l4.500-1.200A9 9 0 1 0 12 3ZM8.800 7.800c-1.200 1-.700 3 1.300 5.100 2.100 2.100 4.200 2.800 5.300 1.600l.500-1-2-1.300-1 1c-1.300-.600-2.200-1.500-2.800-2.800l1-1L9.800 7.300l-1 .500Z",
   arrow: "M4 12h15M13 6l6 6-6 6",
   bars: "M6 20v-7M12 20V4M18 20v-10",
+  sun: "M12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9ZM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400",
   building: "M5 21V4h10v17M15 9h4v12M3 21h18M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1",
 } as const
 /** Filled ones, for a pale circle or a line of small facts. */
@@ -52,6 +53,13 @@ const SUITS: [RegExp, MarkName][] = [
 ]
 const suits = (word: string) => SUITS.find(([words]) => words.test(word))?.[1]
 export const markFor = (name: string, code = ""): MarkName => suits(code) ?? suits(name) ?? "gears"
+/** The drawing that suits a short line of a product's own. Nothing where no word gives one away. */
+const SAYS: [RegExp, MarkName][] = [
+  [/warrant|guarant|garant/i, "proof"], [/^made in|^fabriqué/i, "globe"], [/\d ?(W|kW|V|A|Ah|mAh)\b|lumen|battery|connect|quick/, "flash"], [/\blight\b|bright|lumière/i, "sun"],
+  [/\d.*\b(long|wide|thick|mm|cm|inch|inches|ft)\b|marking|size/i, "ruler"], [/steel|iron|brass|copper|alumin|durable|strong|heavy.duty|acier/i, "sturdy"], [/water|paint|oil|\bflow\b/i, "water"],
+  [/included|pair|pieces|set\b|\bcase\b|holder/i, "box"], [/close|adjust|mechanism|automatic|base|fit/i, "gears"], [/strap|handle|grip|stick|install|easy/i, "tools"],
+]
+export const markIn = (line: string) => SAYS.find(([words]) => words.test(line))?.[1]
 /** The drawing beside a link in the bar, by where it leads. */
 const LEADS: [RegExp, MarkName][] = [
   [/deliver|shipping|payment|livraison|paiement/i, "truck"], [/promo|offer|sale|deal/i, "tag"], [/service|repair|install/i, "tools"], [/help|faq|question|contact|support|aide/i, "ask"],

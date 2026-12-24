@@ -41,7 +41,7 @@ The shop has no database.
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
-| `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart | `src/settings/brand.ts` |
+| `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart. A logo is a picture from the dashboard, a web address, or a small SVG in the record itself (`data:image/svg+xml;base64,…`), which the shop serves at `/icons/logo.svg` | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |

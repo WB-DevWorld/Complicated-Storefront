@@ -785,33 +785,61 @@
       "menu": [
         {
           "label": {
-            "en": "All products",
-            "fr": "Tous les produits"
+            "en": "Services",
+            "fr": "Services"
           },
-          "to": "/products"
+          "to": "/pages/services"
         },
         {
           "label": {
-            "en": "Quick order",
-            "fr": "Commande rapide"
+            "en": "Payment & Delivery",
+            "fr": "Paiement et livraison"
           },
-          "to": "/quick-order"
+          "to": "/pages/delivery"
         },
         {
           "label": {
-            "en": "Contact us",
-            "fr": "Nous contacter"
+            "en": "Help",
+            "fr": "Aide"
           },
-          "to": "/pages/contact"
+          "to": "/pages/help"
         }
       ],
       "footer": [
         {
           "label": {
-            "en": "All products",
-            "fr": "Tous les produits"
+            "en": "About us",
+            "fr": "À propos"
           },
-          "to": "/products"
+          "to": "/pages/about"
+        },
+        {
+          "label": {
+            "en": "Services",
+            "fr": "Services"
+          },
+          "to": "/pages/services"
+        },
+        {
+          "label": {
+            "en": "Payment & Delivery",
+            "fr": "Paiement et livraison"
+          },
+          "to": "/pages/delivery"
+        },
+        {
+          "label": {
+            "en": "Returns and refunds",
+            "fr": "Retours et remboursements"
+          },
+          "to": "/pages/returns"
+        },
+        {
+          "label": {
+            "en": "Help",
+            "fr": "Aide"
+          },
+          "to": "/pages/help"
         },
         {
           "label": {
@@ -827,12 +855,29 @@
           "banners": [
             {
               "title": {
-                "en": "Order by product code",
-                "fr": "Commandez par code produit"
+                "en": "Build. Power. Live better.",
+                "fr": "Construire. Alimenter. Mieux vivre."
               },
               "text": {
-                "en": "Paste your list, check the prices and put it all in the cart at once.",
-                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
+                "en": "Tools, hardware and building materials from Accra, for the home, the workshop and the site.",
+                "fr": "Outils, quincaillerie et matériaux depuis Accra, pour la maison, l'atelier et le chantier."
+              },
+              "button": {
+                "label": {
+                  "en": "Shop all products",
+                  "fr": "Voir tous les produits"
+                },
+                "to": "/products"
+              }
+            },
+            {
+              "title": {
+                "en": "A long list? Order by code",
+                "fr": "Une longue liste ? Commandez par code"
+              },
+              "text": {
+                "en": "Paste your product codes, check the prices and put it all in the cart at once.",
+                "fr": "Collez vos codes, vérifiez les prix et mettez tout dans le panier en une fois."
               },
               "button": {
                 "label": {
@@ -865,10 +910,34 @@
           "kind": "promises",
           "promises": [
             {
+              "icon": "delivery",
+              "title": {
+                "en": "Delivery, or free pickup",
+                "fr": "Livraison, ou retrait gratuit"
+              },
+              "text": {
+                "en": "See each choice and its price before you order",
+                "fr": "Chaque choix et son prix avant de commander"
+              },
+              "to": "/pages/delivery"
+            },
+            {
+              "icon": "returns",
+              "title": {
+                "en": "14 days to send goods back",
+                "fr": "14 jours pour renvoyer un article"
+              },
+              "text": {
+                "en": "If they meet the conditions",
+                "fr": "S'il remplit les conditions"
+              },
+              "to": "/pages/returns"
+            },
+            {
               "icon": "place",
               "title": {
-                "en": "Visit our store in Accra",
-                "fr": "Venez à notre magasin à Accra"
+                "en": "A real store in Accra",
+                "fr": "Un vrai magasin à Accra"
               },
               "text": {
                 "en": "School Junction, Ashaley Botwe",
@@ -877,26 +946,14 @@
               "to": "/pages/contact"
             },
             {
-              "icon": "help",
-              "title": {
-                "en": "Ask us on WhatsApp",
-                "fr": "Écrivez-nous sur WhatsApp"
-              },
-              "text": {
-                "en": "Before you buy, if you are not sure",
-                "fr": "Avant d'acheter, en cas de doute"
-              },
-              "to": "https://wa.me/233539003030"
-            },
-            {
               "icon": "bulk",
               "title": {
                 "en": "Order a long list by code",
                 "fr": "Commandez une longue liste par code"
               },
               "text": {
-                "en": "Type the product codes on one page",
-                "fr": "Tapez les codes des produits sur une page"
+                "en": "All your products on one page",
+                "fr": "Tous vos produits sur une page"
               },
               "to": "/quick-order"
             }
@@ -907,9 +964,900 @@
         },
         {
           "kind": "newest"
+        },
+        {
+          "kind": "shelves"
+        },
+        {
+          "kind": "banners",
+          "banners": [
+            {
+              "title": {
+                "en": "We also do the work",
+                "fr": "Nous faisons aussi les travaux"
+              },
+              "text": {
+                "en": "Construction, plumbing, electrical work, painting, wood and metal works.",
+                "fr": "Construction, plomberie, électricité, peinture, bois et métal."
+              },
+              "button": {
+                "label": {
+                  "en": "See our services",
+                  "fr": "Voir nos services"
+                },
+                "to": "/pages/services"
+              }
+            },
+            {
+              "title": {
+                "en": "Buying for a business?",
+                "fr": "Vous achetez pour une entreprise ?"
+              },
+              "text": {
+                "en": "Tell us what you buy and how much of it, and we will talk about wholesale prices.",
+                "fr": "Dites-nous ce que vous achetez et en quelle quantité, et parlons des prix de gros."
+              },
+              "button": {
+                "label": {
+                  "en": "Ask on WhatsApp",
+                  "fr": "Demander sur WhatsApp"
+                },
+                "to": "https://wa.me/233539003030"
+              }
+            }
+          ]
         }
       ],
       "pages": [
+        {
+          "name": "services",
+          "title": {
+            "en": "Services"
+          },
+          "description": {
+            "en": "What CETECH does besides selling tools and hardware: building work, repairs, training and more."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "CETECH also does the work, not only the tools for it. Tell us what you need, and we tell you if we can do it and what it costs."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Building and repairs"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "Construction:",
+                      "bold": true
+                    },
+                    {
+                      "text": " homes and commercial buildings"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Plumbing, electrical work and solar power:",
+                      "bold": true
+                    },
+                    {
+                      "text": " installation, repairs and maintenance"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Heating, ventilation and air conditioning:",
+                      "bold": true
+                    },
+                    {
+                      "text": " installation, repairs and maintenance"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Wood, metal and glass works:",
+                      "bold": true
+                    },
+                    {
+                      "text": " furniture, doors, welding and custom pieces"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Painting:",
+                      "bold": true
+                    },
+                    {
+                      "text": " inside and outside"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Security systems:",
+                      "bold": true
+                    },
+                    {
+                      "text": " installation for homes and businesses"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "For homes and businesses"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "Cleaning:",
+                      "bold": true
+                    },
+                    {
+                      "text": " homes and offices"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Wholesale and retail:",
+                      "bold": true
+                    },
+                    {
+                      "text": " for your own project or to stock your shop"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Real estate:",
+                      "bold": true
+                    },
+                    {
+                      "text": " help with finding a property"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Training"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Our vocational school teaches technical trades, with practice in the workshop."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Ask for a service"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Write to us on WhatsApp",
+                    "to": "https://wa.me/233539003030"
+                  },
+                  {
+                    "text": " with what you need, where, and by when. You can also "
+                  },
+                  {
+                    "text": "visit the store",
+                    "to": "/pages/contact"
+                  },
+                  {
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "delivery",
+          "title": {
+            "en": "Payment and delivery"
+          },
+          "description": {
+            "en": "How you pay, how your order reaches you in Ghana, and how to collect it yourself."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Every product page shows the delivery choices and their prices for a small order. The checkout shows the price for yours before you pay."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "In Greater Accra"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "Same day:",
+                      "bold": true
+                    },
+                    {
+                      "text": " for orders paid before the time shown."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Next working day:",
+                      "bold": true
+                    },
+                    {
+                      "text": " for orders placed before the time shown."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Paid to the rider:",
+                      "bold": true
+                    },
+                    {
+                      "text": " we tell you the rider's price before your order leaves, and you pay the rider."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Outside Greater Accra"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We bring your order to a bus station in Accra that sends goods to your area."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": true,
+                "items": [
+                  [
+                    {
+                      "text": "You choose the station at the checkout and pay us for bringing your order there."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "The station calls you with its own fare. You pay that fare to the station."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "You collect your order from the station."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Collect it yourself"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Pickup is free. Wait until we tell you that your order is ready, then come to "
+                  },
+                  {
+                    "text": "the store",
+                    "to": "/pages/contact"
+                  },
+                  {
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Paying"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This is a trial of a new design, so nobody can pay here yet. In the shop that opens, you pay by card or Mobile Money on the page of Paystack, our payment company."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "help",
+          "title": {
+            "en": "Help"
+          },
+          "description": {
+            "en": "Answers to what customers ask most, and how to reach us."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "How do I order?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Put what you want in the cart, open the cart and choose Checkout. Give your address, choose the delivery and check the total."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Do I need an account?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "No. You can order as a guest."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "I have a long list. Is there a faster way?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Yes. Paste your product codes and quantities into "
+                  },
+                  {
+                    "text": "Quick order",
+                    "to": "/quick-order"
+                  },
+                  {
+                    "text": ", and put them all in the cart at once."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What does delivery cost?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Each product page shows the choices and their prices. "
+                  },
+                  {
+                    "text": "Payment and delivery",
+                    "to": "/pages/delivery"
+                  },
+                  {
+                    "text": " explains each one."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Can I collect my order?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Yes, and it is free. Wait until we tell you that it is ready, then come to "
+                  },
+                  {
+                    "text": "our store in Accra",
+                    "to": "/pages/contact"
+                  },
+                  {
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Can I send something back?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Yes, within 14 days of the day you received it, if it meets the conditions. Read "
+                  },
+                  {
+                    "text": "Returns and refunds",
+                    "to": "/pages/returns"
+                  },
+                  {
+                    "text": " first."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "I buy for a business. Can I get better prices?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Ask us on WhatsApp",
+                    "to": "https://wa.me/233539003030"
+                  },
+                  {
+                    "text": ". Tell us what you buy and how much of it."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Not sure which product you need?"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Send us a message on WhatsApp",
+                    "to": "https://wa.me/233539003030"
+                  },
+                  {
+                    "text": ", with a photo if you have one, before you buy."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "about",
+          "title": {
+            "en": "About us"
+          },
+          "description": {
+            "en": "CETECH Ghana sells tools, hardware and building materials in Accra, wholesale and retail."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "CETECH Ghana is a departmental hardware store in Accra. We sell what a building needs from start to finish, wholesale and retail."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What you find here"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Tools, building materials, electrical goods, paint, and things for the home, the workshop and the car."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "See it first"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Many products are in our store at School Junction, Ashaley Botwe. Others are in our warehouse. "
+                  },
+                  {
+                    "text": "Address and opening hours",
+                    "to": "/pages/contact"
+                  },
+                  {
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "More than a shop"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "We also build, install and repair, and we teach technical trades. See "
+                  },
+                  {
+                    "text": "Services",
+                    "to": "/pages/services"
+                  },
+                  {
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "returns",
+          "title": {
+            "en": "Returns and refunds"
+          },
+          "description": {
+            "en": "How to send goods back, what we accept and how you get your money back."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "You can send goods back within 14 days of the day you received them."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What we ask"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "The goods are unused and as you received them."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "They are in their original packaging, with everything that came with them, such as manuals and cables."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "You have your receipt or another proof of purchase."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Please don't send goods back to the manufacturer."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What you can't send back"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "food, flowers, newspapers and other goods that spoil or go out of date"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "intimate and hygiene goods, and some health and personal care items"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "dangerous goods, and flammable liquids and gases, such as paint and thinner that can catch fire"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "gift cards and downloaded software"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When we refund only a part"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This is about goods that reached you in good order."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "books with signs of use"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "music, films, software, games and records that have been opened"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "goods that are not in their original condition, are damaged or miss parts, for reasons that are not our mistake"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When we give no refund or replacement"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This too is about goods that reached you in good order."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "The box, the packaging, the tags or the product is damaged."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Original packaging or accessories are missing."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "The serial number is missing, damaged, changed or can't be read."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When your order arrives"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Check the goods before you sign the delivery note. If something is wrong with your order, tell us at once: support@cetechbpa.com."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "How to send something back"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": true,
+                "items": [
+                  [
+                    {
+                      "text": "Write to support@cetechbpa.com with your order number and what you want to send back."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "We answer and tell you where to bring the goods."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "We check the goods and tell you by email if we accept them."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Your refund"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This too is about goods that reached you in good order. We inspect every returned item. If it meets the conditions above, we refund the full price, less the cost of return shipping. We refund you in the way you paid."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Cancelling an order"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "You can cancel while we are still preparing your order. Write to support@cetechbpa.com. If the order has not been sent, we give your money back."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "The law may give you more rights than this page. This page does not take any of them away."
+                  }
+                ]
+              }
+            ]
+          }
+        },
         {
           "name": "contact",
           "title": {
@@ -1053,16 +2001,28 @@
       "header": "#018EAA",
       "fonts": "plex-sans",
       "tagline": {
-        "en": "Tools and hardware from our store in Accra.",
-        "fr": "Outils et quincaillerie depuis notre magasin d'Accra."
+        "en": "Your trusted hardware & building materials partner.",
+        "fr": "Votre partenaire de confiance en quincaillerie et matériaux."
       },
       "whatsapp": "233539003030",
       "email": "support@cetechbpa.com",
       "design": "atlas",
-      "words": "cart"
+      "words": "cart",
+      "logoUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjIgMiAxNzEgNDIiIHdpZHRoPSIxNzEiIGhlaWdodD0iNDIiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSI0LjQiPjxwYXRoIHN0cm9rZT0iIzFhOWZiYSIgZD0iTTYuODAwIDEyLjUwMFExMyAxMCAxOC44MDAgNi4yMDAiLz48cGF0aCBzdHJva2U9IiM0NmIzYWUiIGQ9Ik03IDIwLjMwMCAxMSAxOC4zMDAiLz48cGF0aCBzdHJva2U9IiM4Y2NiZDEiIGQ9Ik0xNS43MDAgMTUuODAwUTIxIDEzLjUwMCAyNiA5LjgwMCIvPjxwYXRoIHN0cm9rZT0iIzBkNzM5MSIgc3Ryb2tlLXdpZHRoPSI1IiBkPSJNNy4zMDAgMjkuMzAwQzE3IDI2LjUwMCAyMyAyMS41MDAgMzIgMTQuODAwIi8+PHBhdGggc3Ryb2tlPSIjMGE1MGEzIiBzdHJva2Utd2lkdGg9IjUiIGQ9Ik03LjMwMCAzOC41MDBDMTYgMzYgMjQgMzAuNTAwIDMyIDI1LjUwMCIvPjwvZz48cGF0aCBmaWxsPSIjMGIzYTc1IiBkPSJNNTguNyAyNy40UTU1LjYgMjcuNCA1My4zIDI2LjFRNTEgMjQuOCA0OS44IDIyLjJRNDguNSAxOS42IDQ4LjUgMTUuN1E0OC41IDExLjggNDkuOCA5LjFRNTEgNi40IDUzLjMgNVE1NS42IDMuNiA1OC43IDMuNlE2MS45IDMuNiA2NCA0LjlRNjYuMSA2LjIgNjcuNCA5TDYzIDExLjJRNjIuNiA5LjggNjEuNiA4LjlRNjAuNiA4LjEgNTguNyA4LjFRNTYuNSA4LjEgNTUuMiA5LjVRNTMuOCAxMC45IDUzLjggMTMuN1YxNy4zUTUzLjggMjAgNTUuMiAyMS41UTU2LjUgMjIuOSA1OC43IDIyLjlRNjAuNiAyMi45IDYxLjcgMjEuOVE2Mi44IDIwLjkgNjMuMyAxOS41TDY3LjUgMjEuOVE2Ni4yIDI0LjUgNjQgMjUuOVE2MS45IDI3LjQgNTguNyAyNy40Wk04Ni43IDI3SDcxVjRIODYuN1Y4LjRINzZWMTMuMkg4NS4yVjE3LjZINzZWMjIuNkg4Ni43Wk0xMDcgOC40SDEwMC43VjI3SDk1LjdWOC40SDg5LjRWNEgxMDdaTTEyNi4yIDI3SDExMC40VjRIMTI2LjJWOC40SDExNS41VjEzLjJIMTI0LjZWMTcuNkgxMTUuNVYyMi42SDEyNi4yWk0xMzkuOSAyNy40UTEzNi44IDI3LjQgMTM0LjUgMjYuMVExMzIuMiAyNC44IDEzMC45IDIyLjJRMTI5LjYgMTkuNiAxMjkuNiAxNS43UTEyOS42IDExLjggMTMwLjkgOS4xUTEzMi4yIDYuNCAxMzQuNSA1UTEzNi44IDMuNiAxMzkuOSAzLjZRMTQzLjEgMy42IDE0NS4yIDQuOVExNDcuMyA2LjIgMTQ4LjUgOUwxNDQuMiAxMS4yUTE0My44IDkuOCAxNDIuOCA4LjlRMTQxLjcgOC4xIDEzOS45IDguMVExMzcuNyA4LjEgMTM2LjMgOS41UTEzNSAxMC45IDEzNSAxMy43VjE3LjNRMTM1IDIwIDEzNi4zIDIxLjVRMTM3LjcgMjIuOSAxMzkuOSAyMi45UTE0MS43IDIyLjkgMTQyLjkgMjEuOVExNDQgMjAuOSAxNDQuNSAxOS41TDE0OC42IDIxLjlRMTQ3LjMgMjQuNSAxNDUuMiAyNS45UTE0My4xIDI3LjQgMTM5LjkgMjcuNFpNMTY2IDI3VjE3LjZIMTU3LjFWMjdIMTUyLjFWNEgxNTcuMVYxMy4ySDE2NlY0SDE3MVYyN1oiLz48cGF0aCBmaWxsPSIjMGE3ZjkxIiBkPSJNNDkgNDAuNVYzMy4zSDUyLjFRNTMgMzMuMyA1My41IDMzLjhRNTQgMzQuMyA1NCAzNS4yUTU0IDM1LjcgNTMuOSAzNlE1My43IDM2LjMgNTMuNCAzNi41UTUzLjEgMzYuNyA1Mi44IDM2LjdWMzYuN1E1MyAzNi44IDUzLjMgMzYuOVE1My41IDM2LjkgNTMuOCAzNy4xUTU0IDM3LjMgNTQuMSAzNy43UTU0LjMgMzggNTQuMyAzOC40UTU0LjMgMzkgNTQuMSAzOS41UTUzLjggMzkuOSA1My40IDQwLjJRNTMgNDAuNSA1Mi41IDQwLjVaTTUwLjIgMzcuM1YzOS41SDUyLjFRNTIuNCAzOS41IDUyLjYgMzkuNFE1Mi44IDM5LjMgNTMgMzkuMVE1My4xIDM4LjkgNTMuMSAzOC42VjM4LjJRNTMuMSAzNy45IDUzIDM3LjdRNTIuOCAzNy41IDUyLjYgMzcuNFE1Mi40IDM3LjMgNTIuMSAzNy4zWk01MC4yIDM0LjNWMzYuM0g1MS45UTUyLjIgMzYuMyA1Mi40IDM2LjJRNTIuNiAzNi4xIDUyLjcgMzZRNTIuOCAzNS44IDUyLjggMzUuNVYzNS4yUTUyLjggMzQuOSA1Mi43IDM0LjdRNTIuNiAzNC41IDUyLjQgMzQuNFE1Mi4yIDM0LjMgNTEuOSAzNC4zWk01OC44IDQwLjVWMzkuNkg1OC44UTU4LjYgNDAgNTguMyA0MC4zUTU4IDQwLjYgNTcuMyA0MC42UTU2LjUgNDAuNiA1NiA0MC4xUTU1LjYgMzkuNSA1NS42IDM4LjVWMzUuMUg1Ni43VjM4LjRRNTYuNyAzOSA1Ni45IDM5LjNRNTcuMiAzOS43IDU3LjcgMzkuN1E1OCAzOS43IDU4LjIgMzkuNlE1OC41IDM5LjUgNTguNyAzOS4zUTU4LjggMzkuMSA1OC44IDM4LjdWMzUuMUg1OS45VjQwLjVaTTYyLjEgMzQuMlE2MS44IDM0LjIgNjEuNiAzNFE2MS40IDMzLjggNjEuNCAzMy42VjMzLjRRNjEuNCAzMy4yIDYxLjYgMzNRNjEuOCAzMi44IDYyLjEgMzIuOFE2Mi40IDMyLjggNjIuNiAzM1E2Mi44IDMzLjIgNjIuOCAzMy40VjMzLjZRNjIuOCAzMy44IDYyLjYgMzRRNjIuNCAzNC4yIDYyLjEgMzQuMlpNNjEuNSA0MC41VjM1LjFINjIuNlY0MC41Wk02Ni4xIDQwLjVINjUuNFE2NC44IDQwLjUgNjQuNSA0MC4yUTY0LjIgMzkuOSA2NC4yIDM5LjRWMzIuOUg2NS4zVjM5LjZINjYuMVpNNzAuNSA0MC41VjM5LjZINzAuNFE3MC4yIDQwLjEgNjkuOCA0MC40UTY5LjUgNDAuNiA2OC45IDQwLjZRNjguMyA0MC42IDY3LjggNDAuM1E2Ny4zIDQwIDY3LjEgMzkuM1E2Ni44IDM4LjcgNjYuOCAzNy44UTY2LjggMzYuOSA2Ny4xIDM2LjNRNjcuMyAzNS43IDY3LjggMzUuM1E2OC4zIDM1IDY4LjkgMzVRNjkuNSAzNSA2OS45IDM1LjNRNzAuMyAzNS41IDcwLjQgMzZINzAuNVYzMi45SDcxLjZWNDAuNVpNNjkuMyAzOS43UTY5LjYgMzkuNyA2OS45IDM5LjZRNzAuMSAzOS40IDcwLjMgMzkuMlE3MC41IDM5IDcwLjUgMzguN1YzNi45UTcwLjUgMzYuNiA3MC4zIDM2LjRRNzAuMSAzNi4yIDY5LjkgMzYuMVE2OS42IDM2IDY5LjMgMzZRNjguNyAzNiA2OC4zIDM2LjNRNjggMzYuNyA2OCAzNy40VjM4LjNRNjggMzguOSA2OC4zIDM5LjNRNjguNyAzOS43IDY5LjMgMzkuN1pNNzYuOSAzOC43UTc2LjEgMzguNyA3NS44IDM4LjRRNzUuNSAzOC4xIDc1LjUgMzcuNVYzNy4yUTc1LjUgMzYuNyA3NS44IDM2LjRRNzYuMSAzNiA3Ni45IDM2UTc3LjYgMzYgNzcuOSAzNi40UTc4LjIgMzYuNyA3OC4yIDM3LjJWMzcuNVE3OC4yIDM4LjEgNzcuOSAzOC40UTc3LjYgMzguNyA3Ni45IDM4LjdaTTgzLjQgNDAuNUg4Mi4yVjMzLjNIODUuM1E4NS45IDMzLjMgODYuNCAzMy42UTg2LjkgMzMuOCA4Ny4xIDM0LjNRODcuNCAzNC44IDg3LjQgMzUuNVE4Ny40IDM2LjEgODcuMSAzNi42UTg2LjkgMzcuMSA4Ni40IDM3LjRRODUuOSAzNy42IDg1LjMgMzcuNkg4My40Wk04My40IDM0LjNWMzYuNkg4NS4yUTg1LjUgMzYuNiA4NS43IDM2LjVRODUuOSAzNi40IDg2IDM2LjJRODYuMSAzNiA4Ni4xIDM1LjdWMzUuMlE4Ni4xIDM0LjkgODYgMzQuN1E4NS45IDM0LjUgODUuNyAzNC40UTg1LjUgMzQuMyA4NS4yIDM0LjNaTTkwLjYgNDAuNlE4OS45IDQwLjYgODkuMyA0MC4zUTg4LjggMzkuOSA4OC41IDM5LjNRODguMiAzOC43IDg4LjIgMzcuOFE4OC4yIDM3IDg4LjUgMzYuM1E4OC44IDM1LjcgODkuMyAzNS40UTg5LjkgMzUgOTAuNiAzNVE5MS4zIDM1IDkxLjkgMzUuNFE5Mi40IDM1LjcgOTIuNyAzNi4zUTkzIDM3IDkzIDM3LjhROTMgMzguNyA5Mi43IDM5LjNROTIuNCAzOS45IDkxLjkgNDAuM1E5MS4zIDQwLjYgOTAuNiA0MC42Wk05MC42IDM5LjdROTEuMiAzOS43IDkxLjUgMzkuM1E5MS45IDM5IDkxLjkgMzguM1YzNy40UTkxLjkgMzYuNyA5MS41IDM2LjNROTEuMiAzNS45IDkwLjYgMzUuOVE5MCAzNS45IDg5LjcgMzYuM1E4OS40IDM2LjcgODkuNCAzNy40VjM4LjNRODkuNCAzOSA4OS43IDM5LjNROTAgMzkuNyA5MC42IDM5LjdaTTk1LjIgNDAuNSA5My43IDM1LjFIOTQuOEw5NS40IDM3LjRMOTUuOCAzOS40SDk1LjlMOTYuNCAzNy40TDk3LjEgMzUuMUg5OC4xTDk4LjcgMzcuNEw5OS4zIDM5LjRIOTkuM0w5OS44IDM3LjRMMTAwLjMgMzUuMUgxMDEuM0w5OS45IDQwLjVIOTguN0w5OCAzOC4xTDk3LjUgMzYuNUg5Ny41TDk3LjEgMzguMUw5Ni40IDQwLjVaTTEwNC41IDQwLjZRMTAzLjcgNDAuNiAxMDMuMiA0MC4zUTEwMi42IDM5LjkgMTAyLjMgMzkuM1ExMDIgMzguNyAxMDIgMzcuOFExMDIgMzcgMTAyLjMgMzYuM1ExMDIuNiAzNS43IDEwMy4yIDM1LjRRMTAzLjcgMzUgMTA0LjUgMzVRMTA1LjIgMzUgMTA1LjggMzUuNFExMDYuMyAzNS43IDEwNi42IDM2LjNRMTA2LjggMzYuOSAxMDYuOCAzNy43VjM4LjFIMTAzLjJWMzguM1ExMDMuMiAzOC45IDEwMy42IDM5LjNRMTAzLjkgMzkuNyAxMDQuNiAzOS43UTEwNS4xIDM5LjcgMTA1LjQgMzkuNVExMDUuOCAzOS4zIDEwNiAzOC45TDEwNi42IDM5LjVRMTA2LjMgNDAgMTA1LjggNDAuM1ExMDUuMiA0MC42IDEwNC41IDQwLjZaTTEwNC41IDM1LjlRMTA0LjEgMzUuOSAxMDMuOCAzNi4xUTEwMy41IDM2LjIgMTAzLjQgMzYuNlExMDMuMiAzNi45IDEwMy4yIDM3LjNWMzcuNEgxMDUuN1YzNy4zUTEwNS43IDM2LjggMTA1LjUgMzYuNVExMDUuNCAzNi4yIDEwNS4xIDM2LjFRMTA0LjggMzUuOSAxMDQuNSAzNS45Wk0xMDkuMiA0MC41SDEwOC4xVjM1LjFIMTA5LjJWMzYuMkgxMDkuMlExMDkuMyAzNS45IDEwOS41IDM1LjdRMTA5LjcgMzUuNCAxMTAgMzUuM1ExMTAuMiAzNS4xIDExMC43IDM1LjFIMTExVjM2LjJIMTEwLjVRMTEwLjEgMzYuMiAxMDkuOCAzNi4zUTEwOS41IDM2LjQgMTA5LjMgMzYuNlExMDkuMiAzNi44IDEwOS4yIDM3LjFaTTExNS43IDM4LjdRMTE0LjkgMzguNyAxMTQuNiAzOC40UTExNC4zIDM4LjEgMTE0LjMgMzcuNVYzNy4yUTExNC4zIDM2LjcgMTE0LjYgMzYuNFExMTQuOSAzNiAxMTUuNyAzNlExMTYuNCAzNiAxMTYuNyAzNi40UTExNyAzNi43IDExNyAzNy4yVjM3LjVRMTE3IDM4LjEgMTE2LjcgMzguNFExMTYuNCAzOC43IDExNS43IDM4LjdaTTEyNS4xIDQwLjVIMTIxVjMzLjNIMTIyLjJWMzkuNUgxMjUuMVpNMTI2LjcgMzQuMlExMjYuNCAzNC4yIDEyNi4yIDM0UTEyNi4xIDMzLjggMTI2LjEgMzMuNlYzMy40UTEyNi4xIDMzLjIgMTI2LjIgMzNRMTI2LjQgMzIuOCAxMjYuNyAzMi44UTEyNy4xIDMyLjggMTI3LjIgMzNRMTI3LjQgMzMuMiAxMjcuNCAzMy40VjMzLjZRMTI3LjQgMzMuOCAxMjcuMiAzNFExMjcuMSAzNC4yIDEyNi43IDM0LjJaTTEyNi4yIDQwLjVWMzUuMUgxMjcuM1Y0MC41Wk0xMzEuMyA0MC41SDEzMEwxMjguMiAzNS4xSDEyOS4zTDEzMC4xIDM3LjZMMTMwLjcgMzkuNUgxMzAuN0wxMzEuMyAzNy42TDEzMi4xIDM1LjFIMTMzLjFaTTEzNi4yIDQwLjZRMTM1LjQgNDAuNiAxMzQuOSA0MC4zUTEzNC4zIDM5LjkgMTM0IDM5LjNRMTMzLjcgMzguNyAxMzMuNyAzNy44UTEzMy43IDM3IDEzNCAzNi4zUTEzNC4zIDM1LjcgMTM0LjkgMzUuNFExMzUuNCAzNSAxMzYuMSAzNVExMzYuOSAzNSAxMzcuNSAzNS40UTEzOCAzNS43IDEzOC4yIDM2LjNRMTM4LjUgMzYuOSAxMzguNSAzNy43VjM4LjFIMTM0LjlWMzguM1ExMzQuOSAzOC45IDEzNS4yIDM5LjNRMTM1LjYgMzkuNyAxMzYuMyAzOS43UTEzNi44IDM5LjcgMTM3LjEgMzkuNVExMzcuNCAzOS4zIDEzNy43IDM4LjlMMTM4LjMgMzkuNVExMzggNDAgMTM3LjUgNDAuM1ExMzYuOSA0MC42IDEzNi4yIDQwLjZaTTEzNi4yIDM1LjlRMTM1LjggMzUuOSAxMzUuNSAzNi4xUTEzNS4yIDM2LjIgMTM1IDM2LjZRMTM0LjkgMzYuOSAxMzQuOSAzNy4zVjM3LjRIMTM3LjNWMzcuM1ExMzcuMyAzNi44IDEzNy4yIDM2LjVRMTM3LjEgMzYuMiAxMzYuOCAzNi4xUTEzNi41IDM1LjkgMTM2LjIgMzUuOVpNMTQyLjIgNDAuNVYzMy4zSDE0NS40UTE0Ni4yIDMzLjMgMTQ2LjggMzMuOFExNDcuMyAzNC4zIDE0Ny4zIDM1LjJRMTQ3LjMgMzUuNyAxNDcuMSAzNlExNDYuOSAzNi4zIDE0Ni42IDM2LjVRMTQ2LjMgMzYuNyAxNDYgMzYuN1YzNi43UTE0Ni4zIDM2LjggMTQ2LjUgMzYuOVExNDYuOCAzNi45IDE0NyAzNy4xUTE0Ny4yIDM3LjMgMTQ3LjQgMzcuN1ExNDcuNSAzOCAxNDcuNSAzOC40UTE0Ny41IDM5IDE0Ny4zIDM5LjVRMTQ3IDM5LjkgMTQ2LjYgNDAuMlExNDYuMiA0MC41IDE0NS43IDQwLjVaTTE0My40IDM3LjNWMzkuNUgxNDUuM1ExNDUuNiAzOS41IDE0NS45IDM5LjRRMTQ2LjEgMzkuMyAxNDYuMiAzOS4xUTE0Ni4zIDM4LjkgMTQ2LjMgMzguNlYzOC4yUTE0Ni4zIDM3LjkgMTQ2LjIgMzcuN1ExNDYuMSAzNy41IDE0NS45IDM3LjRRMTQ1LjYgMzcuMyAxNDUuMyAzNy4zWk0xNDMuNCAzNC4zVjM2LjNIMTQ1LjJRMTQ1LjQgMzYuMyAxNDUuNiAzNi4yUTE0NS44IDM2LjEgMTQ1LjkgMzZRMTQ2LjEgMzUuOCAxNDYuMSAzNS41VjM1LjJRMTQ2LjEgMzQuOSAxNDUuOSAzNC43UTE0NS44IDM0LjUgMTQ1LjYgMzQuNFExNDUuNCAzNC4zIDE0NS4yIDM0LjNaTTE1MC45IDQwLjZRMTUwLjIgNDAuNiAxNDkuNiA0MC4zUTE0OS4xIDM5LjkgMTQ4LjggMzkuM1ExNDguNSAzOC43IDE0OC41IDM3LjhRMTQ4LjUgMzcgMTQ4LjggMzYuM1ExNDkuMSAzNS43IDE0OS42IDM1LjRRMTUwLjIgMzUgMTUwLjkgMzVRMTUxLjcgMzUgMTUyLjIgMzUuNFExNTIuNyAzNS43IDE1MyAzNi4zUTE1My4zIDM2LjkgMTUzLjMgMzcuN1YzOC4xSDE0OS42VjM4LjNRMTQ5LjYgMzguOSAxNTAgMzkuM1ExNTAuNCAzOS43IDE1MSAzOS43UTE1MS41IDM5LjcgMTUxLjkgMzkuNVExNTIuMiAzOS4zIDE1Mi40IDM4LjlMMTUzLjEgMzkuNVExNTIuOCA0MCAxNTIuMiA0MC4zUTE1MS43IDQwLjYgMTUwLjkgNDAuNlpNMTUwLjkgMzUuOVExNTAuNSAzNS45IDE1MC4zIDM2LjFRMTUwIDM2LjIgMTQ5LjggMzYuNlExNDkuNiAzNi45IDE0OS42IDM3LjNWMzcuNEgxNTIuMVYzNy4zUTE1Mi4xIDM2LjggMTUyIDM2LjVRMTUxLjggMzYuMiAxNTEuNiAzNi4xUTE1MS4zIDM1LjkgMTUwLjkgMzUuOVpNMTU2LjkgNDAuNUgxNTZRMTU1LjQgNDAuNSAxNTUuMSA0MC4yUTE1NC44IDM5LjkgMTU0LjggMzkuM1YzNi4xSDE1NFYzNS4xSDE1NC40UTE1NC43IDM1LjEgMTU0LjggMzVRMTU0LjkgMzQuOSAxNTQuOSAzNC42VjMzLjdIMTU1LjlWMzUuMUgxNTdWMzYuMUgxNTUuOVYzOS42SDE1Ni45Wk0xNjAuNyA0MC41SDE1OS43UTE1OS4xIDQwLjUgMTU4LjggNDAuMlExNTguNSAzOS45IDE1OC41IDM5LjNWMzYuMUgxNTcuN1YzNS4xSDE1OC4xUTE1OC40IDM1LjEgMTU4LjUgMzVRMTU4LjYgMzQuOSAxNTguNiAzNC42VjMzLjdIMTU5LjZWMzUuMUgxNjAuN1YzNi4xSDE1OS42VjM5LjZIMTYwLjdaTTE2NCA0MC42UTE2My4zIDQwLjYgMTYyLjcgNDAuM1ExNjIuMiAzOS45IDE2MS45IDM5LjNRMTYxLjYgMzguNyAxNjEuNiAzNy44UTE2MS42IDM3IDE2MS45IDM2LjNRMTYyLjIgMzUuNyAxNjIuNyAzNS40UTE2My4yIDM1IDE2NCAzNVExNjQuOCAzNSAxNjUuMyAzNS40UTE2NS44IDM1LjcgMTY2LjEgMzYuM1ExNjYuNCAzNi45IDE2Ni40IDM3LjdWMzguMUgxNjIuN1YzOC4zUTE2Mi43IDM4LjkgMTYzLjEgMzkuM1ExNjMuNSAzOS43IDE2NC4xIDM5LjdRMTY0LjYgMzkuNyAxNjUgMzkuNVExNjUuMyAzOS4zIDE2NS41IDM4LjlMMTY2LjIgMzkuNVExNjUuOSA0MCAxNjUuMyA0MC4zUTE2NC44IDQwLjYgMTY0IDQwLjZaTTE2NCAzNS45UTE2My42IDM1LjkgMTYzLjMgMzYuMVExNjMuMSAzNi4yIDE2Mi45IDM2LjZRMTYyLjcgMzYuOSAxNjIuNyAzNy4zVjM3LjRIMTY1LjJWMzcuM1ExNjUuMiAzNi44IDE2NS4xIDM2LjVRMTY0LjkgMzYuMiAxNjQuNiAzNi4xUTE2NC40IDM1LjkgMTY0IDM1LjlaTTE2OC43IDQwLjVIMTY3LjZWMzUuMUgxNjguN1YzNi4ySDE2OC44UTE2OC44IDM1LjkgMTY5IDM1LjdRMTY5LjIgMzUuNCAxNjkuNSAzNS4zUTE2OS44IDM1LjEgMTcwLjIgMzUuMUgxNzAuNVYzNi4ySDE3MC4xUTE2OS42IDM2LjIgMTY5LjMgMzYuM1ExNjkgMzYuNCAxNjguOSAzNi42UTE2OC43IDM2LjggMTY4LjcgMzcuMVoiLz48L3N2Zz4="
     },
     "seo": {
-      "indexedCountries": []
+      "indexedCountries": [],
+      "returns": {
+        "countries": [
+          "gh"
+        ],
+        "days": 14,
+        "paidBy": "customer",
+        "how": [
+          "store"
+        ],
+        "page": "returns"
+      }
     },
     "media": {
       "hosts": [
@@ -1076,6 +2036,10 @@
       "track": "https://cetechbpa.com/gh/track-order/"
     },
     "signals": {
+      "area": {
+        "en": "Greater Accra",
+        "fr": "Greater Accra"
+      },
       "place": {
         "address": "School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra",
         "map": "https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6",
