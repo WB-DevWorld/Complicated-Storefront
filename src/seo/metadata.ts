@@ -50,20 +50,21 @@ export function homeMeta(w: Where): Metadata {
 /**
  * A category, a collection, or all products. `tail` is its address after the language, such as
  * /categories/paint. `filtered` says that a filter or a sort is on: that view works, but it is not
- * a page of its own for search engines. `translated` says that the list's name is in this page's
+ * a page of its own for search engines. `empty` says that the list has no product at all today.
+ * `translated` says that the list's name is in this page's
  * language; without it, a second language is a copy of the version the catalogue is written in.
  */
-export function listingMeta(w: Where, o: { tail: string; title: string; description?: string | null; page?: number; filtered?: boolean; translated?: boolean; image?: string | null }): Metadata {
+export function listingMeta(w: Where, o: { tail: string; title: string; description?: string | null; page?: number; filtered?: boolean; empty?: boolean; translated?: boolean; image?: string | null }): Metadata {
   const t = seoText(w.lang), number = o.page && o.page > 1 ? o.page : 1
   const title = number > 1 ? `${o.title}, ${t.page} ${number}` : o.title
   const written = o.translated || isMainVersion(w.shop, w.country, w.lang)
   const url = written ? w.url + o.tail : versionUrl(w.shop, { country: w.country, lang: catalogueLanguage(w.shop) }, o.tail)
   return page(w, {
-    title, preview: title, image: o.image, index: !o.filtered,
+    title, preview: title, image: o.image, index: !o.filtered && !o.empty,
     description: describe(o.description, fill(t.listDescription, values(w, title))),
     // Each numbered page is its own page. Its neighbours are found by the links on it.
     url: number > 1 ? `${url}?page=${number}` : url,
-    languages: number > 1 || o.filtered || !written ? undefined : hreflang(w.shop, listedVersions(w.shop).filter((v) => o.translated || isMainVersion(w.shop, v.country, v.lang)), o.tail),
+    languages: number > 1 || o.filtered || o.empty || !written ? undefined : hreflang(w.shop, listedVersions(w.shop).filter((v) => o.translated || isMainVersion(w.shop, v.country, v.lang)), o.tail),
   })
 }
 /** Search results: useful to people, endless to a crawler. */

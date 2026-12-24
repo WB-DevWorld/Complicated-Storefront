@@ -6,7 +6,8 @@ import { Description } from "@/components/catalogue/description"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
-import { branch, categories } from "@/lib/catalogue"
+import { branch, categories, inUse } from "@/lib/catalogue"
+import { market } from "@/lib/medusa"
 import { type Search, where } from "@/lib/page"
 import { listingMeta } from "@/seo/metadata"
 import { Breadcrumbs } from "@/seo/structured"
@@ -25,7 +26,8 @@ async function find({ params, searchParams }: Props) {
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { w, category, tail, query } = await find(props)
-  return listingMeta(w, { tail, title: category.name, description: category.description, page: query.page, filtered: isFiltered(query) })
+  const m = await market(w.shop, w.country)
+  return listingMeta(w, { tail, title: category.name, description: category.description, page: query.page, filtered: isFiltered(query), empty: !m || !(await inUse(w.shop, m.region)).categories.has(category.id) })
 }
 export default async function CategoryPage(props: Props) {
   const { w, steps, category, ids, tail, query } = await find(props)
