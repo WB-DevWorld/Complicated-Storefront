@@ -37,7 +37,7 @@ export function chooseMeta(shop: Storefront, title: string): Metadata {
 /** For the country layout: what a page says unless it says otherwise. */
 export function countryMeta(w: Where): Metadata {
   const name = fill(seoText(w.lang).homeTitle, values(w))
-  return { metadataBase: new URL(w.shop.publicOrigin), title: { default: name, template: `%s | ${name}` }, manifest: `${w.shop.publicPath}/manifest.webmanifest`, robots: robots(w, true) }
+  return { metadataBase: new URL(w.shop.publicOrigin), title: { default: name, template: `%s | ${name}` }, manifest: `${w.shop.publicPath}/manifest.webmanifest?at=${w.country}/${w.lang}`, robots: robots(w, true) }
 }
 export function homeMeta(w: Where): Metadata {
   const t = seoText(w.lang), own = w.shop.seo.home[w.lang]
