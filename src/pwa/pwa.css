@@ -6,4 +6,6 @@
 /* The offline worker marks a saved copy on the html element. A copy can be read, never ordered from. */
 html[data-kept] .app-bar-kept{display:flex}
 html[data-kept] .app-bar-offline,html[data-kept] form[method="post"]{display:none}
+/* How many people are looking was true when the copy was made. */
+html[data-kept] .viewing{display:none}
 @media print{.app-bars{display:none}}

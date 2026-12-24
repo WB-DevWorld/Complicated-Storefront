@@ -106,11 +106,27 @@ describe("the installed app without a connection", () => {
     expect((await keptPages()).join()).not.toMatch(/account|payment/)
   })
 
+  it("renews a copy, so an old price doesn't come back when the connection goes", async () => {
+    const copy = (change: boolean) => page.evaluate(async (change) => {
+      const cache = await caches.open("sf:north:pages-1"), had = (await cache.match("/shop/gh/en/products/paint"))!, html = await had.text()
+      // As if it was kept eleven minutes ago, when the price was another.
+      if (change) { const headers = new Headers(had.headers); headers.set("x-kept-at", new Date(Date.now() - 660_000).toISOString()); await cache.put("/shop/gh/en/products/paint", new Response(html.replaceAll("120.00", "99.00"), { headers })) }
+      return html
+    }, change)
+    await copy(true); expect(await copy(false)).toContain("99.00")
+    await page.goto(product)
+    await expect.poll(() => copy(false), { timeout: 10_000 }).not.toContain("99.00")
+    expect(await copy(false)).toContain("120.00")
+  })
+
   it("shows a kept product as a copy that can't be ordered", async () => {
     await context.setOffline(true)
     await page.goto(product)
     expect(await page.textContent("h1")).toContain("Paint")
     expect(await page.isVisible("text=This is a saved copy")).toBe(true)
+    await page.locator(".app-bar-kept", { hasText: /Saved: .*\d{4}/ }).waitFor()
+    // The basket can't be asked for, so the page doesn't say that it is empty.
+    expect(await page.locator('a[href$="/basket"] .badge').count()).toBe(0)
     expect(await page.isVisible("text=Add to basket")).toBe(false)
   })
   it("shows the offline page for everything else, with what can still be read", async () => {

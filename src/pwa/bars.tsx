@@ -20,6 +20,7 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   const pathname = usePathname()
   const opened = useRef(pathname)
   const [offline, setOffline] = useState(false)
+  const [keptAt, setKeptAt] = useState("")
   const [offer, setOffer] = useState<InstallEvent | "apple" | null>(null)
   // Nobody is asked to install anything while they order.
   const ordering = /\/(basket|checkout|order|account)(\/|$)/.test(pathname)
@@ -57,6 +58,11 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   }, [id])
 
   useEffect(() => {
+    const { kept } = document.documentElement.dataset
+    if (kept) setKeptAt(new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeStyle: "short" }).format(new Date(kept)))
+  }, [])
+
+  useEffect(() => {
     // The next page came from the network, so it is no longer a saved copy.
     if (pathname !== opened.current) {
       document.documentElement.removeAttribute("data-kept")
@@ -80,7 +86,7 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
 
   const later = () => { remember(`sf_${id}_install`, String(Date.now())); setOffer(null) }
   return <div className="app-bars">
-    <p className="app-bar app-bar-kept" role="status">{t.keptBar} <a href="">{t.tryAgain}</a></p>
+    <p className="app-bar app-bar-kept" role="status">{t.keptBar}{keptAt && ` ${t.keptAt}: ${keptAt}.`} <a href="">{t.tryAgain}</a></p>
     {offline && <p className="app-bar app-bar-offline" role="status">{t.offlineBar}</p>}
     {offer && !offline && !ordering && <div className="app-bar">
       <span>{offer === "apple" ? t.installApple : t.install}</span>
