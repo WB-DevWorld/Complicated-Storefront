@@ -28,6 +28,6 @@ It needs its own Medusa region, prices and a delivery choice. Then add it to `ch
 
 ## Not built yet
 
-Sign-in and order history, specifications and category pages (they wait for the Bridge), manual Mobile Money, and an operator dashboard with settings in a database. An unfinished paid basket is completed by Medusa's own Paystack message or by the customer pressing "Check again"; this app has no timer of its own.
+Manual Mobile Money. Built but not in use: sign-in and order history (switched off), the operator dashboard (not online), and specifications and category pages (empty until the Bridge sends them). An unfinished paid basket is completed by Medusa's own Paystack message or by the customer pressing "Check again"; this app has no timer of its own.
 
 The French words were written by a machine. A French speaker must read them before a French-speaking country can pay.

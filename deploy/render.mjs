@@ -1,4 +1,4 @@
-// Fills in deploy/compose.yml for one environment. The host names and the secrets to ask for come
+// Fills in deploy/compose.yml (or deploy/dashboard.yml, for "dashboard-staging") for one environment. The host names and the secrets to ask for come
 // from the shop records, so a new shop needs no change here.
 import { readFileSync } from "node:fs"
 
@@ -15,14 +15,27 @@ function variables(value) {
   return Object.entries(value).flatMap(([key, v]) => (key.endsWith("Env") && typeof v === "string" ? [v] : variables(v)))
 }
 
+const pattern = (file) => readFileSync(new URL(file, root), "utf8").replace(/^#.*\n/gm, "")
+const write = (file, fill) => `# Written by deploy/render.mjs. Change ${file} on main instead.\n${Object.entries(fill).reduce((text, [k, v]) => text.replaceAll(k, () => v), pattern(file))}`
+const isImage = (image) => /^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)
+
+/** The dashboard runs one copy: the newest. The other stays in release.json, to go back to. */
+function renderDashboard(environment, copies) {
+  shopsOf(environment)
+  const { image, commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
+  if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit)) throw new Error(`not a copy: ${image} ${commit}`)
+  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment] })
+}
+
 /** `copies` is { a: { image, order }, b: … }. The highest order gets the visitors. */
 export function render(environment, copies) {
+  if (environment.startsWith("dashboard-")) return renderDashboard(environment.slice("dashboard-".length), copies)
   const shops = shopsOf(environment), hosts = [...new Set(shops.flatMap((s) => s.hosts))]
   for (const h of hosts) if (!/^[a-z0-9.-]+$/.test(h)) throw new Error(`not a host name: ${h}`)
   const rule = JSON.stringify(hosts.map((h) => `Host(\`${h}\`)`).join(" || "))
   const secrets = [...new Set(variables(shops))].filter((v) => v !== "MEDUSA_URL").sort()
   const services = Object.entries(copies).sort().map(([letter, { image, order }]) => {
-    if (!/^[ab]$/.test(letter) || !Number.isInteger(order) || !/^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)) throw new Error(`not a copy: ${letter} ${image} ${order}`)
+    if (!/^[ab]$/.test(letter) || !Number.isInteger(order) || !isImage(image)) throw new Error(`not a copy: ${letter} ${image} ${order}`)
     const name = `storefront-${environment}-${letter}`
     return `  ${name}:
     <<: *shop
@@ -38,6 +51,5 @@ export function render(environment, copies) {
       traefik.http.services.${name}.loadbalancer.server.port: "3000"`
   })
   const fill = { "@RECORDS@": environments[environment], "@SECRETS@": secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`).join("\n"), "@COPIES@": services.join("\n") }
-  const pattern = readFileSync(new URL("deploy/compose.yml", root), "utf8").replace(/^#.*\n/gm, "")
-  return `# Written by deploy/render.mjs. Change deploy/compose.yml on main instead.\n${Object.entries(fill).reduce((text, [k, v]) => text.replaceAll(k, () => v), pattern)}`
+  return write("deploy/compose.yml", fill)
 }

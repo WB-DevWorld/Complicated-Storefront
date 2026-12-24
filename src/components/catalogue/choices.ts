@@ -1,7 +1,8 @@
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 
 export type Choosable = Pick<Product, "variants" | "options">
-export type Choice = { value: string; variant: string; selected: boolean; available: boolean }
+/** `instead` names what else would change with it: a pack that is only sold in another size, for example. */
+export type Choice = { value: string; variant: string; selected: boolean; available: boolean; instead?: string }
 export type ChoiceGroup = { title: string | null; chosen?: string; values: Choice[] }
 
 const sellable = (v: Variant) => Boolean(v.calculated_price) && isAvailable(v)
@@ -23,14 +24,17 @@ export function choices(p: Choosable, current: Variant | undefined): ChoiceGroup
     return [{ title: null, chosen: now?.title, values: p.variants.map((v) => ({ value: v.title, variant: v.id, selected: v.id === now?.id, available: sellable(v) })) }]
   return options.map((o) => {
     const others = options.filter((x) => x.id !== o.id)
-    const used = [...new Set([...(o.values ?? []).map((x) => x.value), ...p.variants.map((v) => of(v, o.id))])]
+    // In the order of the variants: Medusa gives an option's own values in no fixed order.
+    const used = [...new Set(p.variants.map((v) => of(v, o.id)))]
     return {
       title: o.title, chosen: now && of(now, o.id),
       values: used.flatMap((value) => {
         const scored = p.variants.filter((v) => value !== undefined && of(v, o.id) === value)
           .map((v) => ({ v, score: others.filter((x) => now && of(v, x.id) === of(now, x.id)).length * 2 + Number(sellable(v)) }))
         const best = scored.sort((a, b) => b.score - a.score)[0]
-        return value !== undefined && best ? [{ value, variant: best.v.id, selected: now !== undefined && of(now, o.id) === value, available: sellable(best.v) }] : []
+        if (value === undefined || !best) return []
+        const instead = now ? others.filter((x) => of(best.v, x.id) !== of(now, x.id)).map((x) => of(best.v, x.id)).filter(Boolean).join(", ") : ""
+        return [{ value, variant: best.v.id, selected: now !== undefined && of(now, o.id) === value, available: sellable(best.v), ...(instead ? { instead } : {}) }]
       }),
     }
   })

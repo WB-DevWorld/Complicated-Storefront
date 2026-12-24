@@ -4,6 +4,8 @@
 //   node deploy/release.mjs publish <staging|production> <commit> <image@digest>  release it
 //   node deploy/release.mjs back    <staging|production>                         the release before
 //
+// "dashboard-staging" is the operator dashboard, in the same way.
+//
 // The branch `deploy-<environment>` is not a place to work. It holds compose.yml, which names exact
 // images, and release.json, which says what they are. It only moves forward: going back is a new
 // commit too, and nothing is force-pushed. (The idea is CETECH_Medusa's ops/release-staging.sh.)
@@ -27,7 +29,7 @@ export const byAge = (copies) => Object.entries(copies).sort((x, y) => y[1].orde
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const [action, environment, commit, image] = process.argv.slice(2), remote = process.env.REMOTE ?? "origin", branch = `refs/heads/deploy-${environment}`
-  if (!/^(staging|production)$/.test(environment)) throw new Error("staging or production")
+  if (!/^(staging|production|dashboard-staging)$/.test(environment)) throw new Error("staging, production or dashboard-staging")
   const git = (args, input) => execFileSync("git", args, { encoding: "utf8", input, stdio: ["pipe", "pipe", "inherit"] }).trim()
   const parent = git(["ls-remote", remote, branch]).split("\t")[0]
   if (parent) git(["fetch", "-q", remote, parent])

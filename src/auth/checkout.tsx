@@ -1,0 +1,40 @@
+import type { place } from "@/lib/page"
+import { type Address, NoAnswer, Refused, type SavedAddress, saveAddress, savedAddresses } from "@/lib/medusa"
+import { asCustomer, hasCustomers, NoCustomer } from "./customer"
+import { session, signInPath } from "./session"
+
+type Where = ReturnType<typeof place>
+const FIELDS = ["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const
+const same = (a: Partial<SavedAddress>, b: Address) => a.country_code === b.country_code && FIELDS.every((f) => (a[f] ?? "").trim() === b[f].trim())
+/** What an account adds to checkout must never stop an order, so a failure only leaves it out. */
+const optional = async <T,>(shop: Where["shop"], what: string, work: () => Promise<T>): Promise<T | undefined> => {
+  try { return await work() } catch (error) {
+    if (!(error instanceof NoAnswer || error instanceof Refused || error instanceof NoCustomer)) throw error
+    console.error(JSON.stringify({ event: "account_left_out_of_checkout", storefront: shop.id, what, reason: error.name }))
+  }
+}
+
+/** Nobody is signed in, and somebody could be. When AccessLobby can't be asked, checkout says nothing about it. */
+export const canSignIn = async (w: Where) => Boolean(w.shop.signIn) && (await session(w.shop)).state === "signed-out"
+
+/** What checkout knows about the person: nothing for a guest, or their email and this country's saved addresses. */
+export async function checkoutPerson(w: Where) {
+  const { shop, country } = w
+  const s = await session(shop)
+  if (s.state !== "active") return { canSignIn: await canSignIn(w), canSave: false, email: undefined, saved: [] }
+  const all = hasCustomers(shop) ? await optional(shop, "saved addresses", () => asCustomer(shop, s.person, (token) => savedAddresses(shop, token))) : undefined
+  return { canSignIn: false, canSave: Boolean(all), email: s.person.email ?? undefined, saved: (all ?? []).filter((a) => a.country_code === country) }
+}
+
+/** Keeps the address of this order in the account, once. */
+export async function keepAddress(w: Where, address: Address) {
+  const s = await session(w.shop)
+  if (s.state !== "active" || !hasCustomers(w.shop)) return
+  await optional(w.shop, "keeping the address", () => asCustomer(w.shop, s.person, async (token) => {
+    if (!(await savedAddresses(w.shop, token)).some((a) => same(a, address))) await saveAddress(w.shop, token, address)
+  }))
+}
+
+/** For a guest, who can always go on without an account. */
+export const SignInAtCheckout = ({ w, path }: { w: Where; path: string }) =>
+  <p className="panel">{w.t.checkoutSignIn} <a href={signInPath(w, path)}>{w.t.signIn}</a></p>
