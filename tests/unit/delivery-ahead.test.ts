@@ -8,12 +8,13 @@ const { deliveries, makeCart } = vi.hoisted(() => ({ deliveries: vi.fn(), makeCa
 vi.mock("@/lib/medusa", async (original) => ({ ...await original<typeof import("@/lib/medusa")>(), deliveries, makeCart }))
 const shop = { id: "s" } as Storefront, choice = { id: "so", name: "Next day", amount: 50, type: { code: "x-delivery-next-day", description: "" } }
 let ahead: typeof import("@/lib/delivery-ahead")["deliveryAhead"]
+let now: typeof import("@/lib/delivery-ahead")["deliveryNow"]
 let made = 0
 
 beforeEach(async () => {
   vi.resetModules(); vi.useFakeTimers(); vi.spyOn(console, "error").mockImplementation(() => {})
   made = 0; makeCart.mockReset().mockImplementation(async () => ({ id: `c${++made}` })); deliveries.mockReset().mockResolvedValue([choice])
-  ahead = (await import("@/lib/delivery-ahead")).deliveryAhead
+  ;({ deliveryAhead: ahead, deliveryNow: now } = await import("@/lib/delivery-ahead"))
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -40,6 +41,12 @@ it("doesn't hold the page up for a slow answer", async () => {
   deliveries.mockReturnValue(new Promise((done) => { answer = done }))
   const first = ahead(shop, "r", "gh"); await vi.advanceTimersByTimeAsync(1001); expect(await first).toEqual([])
   answer([choice]); await vi.advanceTimersByTimeAsync(1); expect(await ahead(shop, "r", "gh")).toEqual([choice])
+})
+it("asks again for each view of a basket, and never loses the page over it", async () => {
+  expect(await now(shop, "mine")).toEqual([choice]); await now(shop, "mine"); expect(deliveries).toHaveBeenCalledTimes(2); expect(made).toBe(0)
+  deliveries.mockRejectedValueOnce(new Refused(404, "not_found", "gone")); expect(await now(shop, "mine")).toEqual([]); expect(console.error).not.toHaveBeenCalled()
+  deliveries.mockRejectedValueOnce(new Error("away")); expect(await now(shop, "mine")).toEqual([]); expect(console.error).toHaveBeenCalledOnce()
+  deliveries.mockReturnValue(new Promise(() => {})); const slow = now(shop, "mine"); await vi.advanceTimersByTimeAsync(1001); expect(await slow).toEqual([])
 })
 it("says it in French on a French page, and in Medusa's words for a choice we don't know", () => {
   expect(wordsFor(choice, text("fr"), "fr").name).toBe("Livraison le lendemain dans le Grand Accra")

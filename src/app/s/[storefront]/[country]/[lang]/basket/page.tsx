@@ -4,8 +4,10 @@ import { Suspense } from "react"
 import { Icon, Notice } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { Products, type Selling } from "@/components/catalogue/product-card"
+import { SendingBasket } from "@/components/catalogue/sending"
 import { LinePicture, Way } from "@/components/checkout"
 import { listing, productsById } from "@/lib/catalogue"
+import { deliveryNow } from "@/lib/delivery-ahead"
 import { type Cart, cart, market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
@@ -19,7 +21,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const w = await where(params)
   const { shop, country, lang, t, path } = w
   const id = await read(shop, "cart", country)
-  const [c, rates] = await Promise.all([id ? cart(shop, id) : null, ratesFor(shop)])
+  const [c, rates, sending] = await Promise.all([id ? cart(shop, id) : null, ratesFor(shop), id ? deliveryNow(shop, id) : []])
   const notice = <Notice t={t} code={one((await searchParams).error)} />
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
@@ -46,6 +48,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(c.item_total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
         <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p><p><Link href={path}>{t.keepShopping}</Link></p>
+        <SendingBasket w={w} list={sending} currency={c.currency_code} />
       </section>
     </div>
     <Suspense><AlsoLike w={w} c={c} rates={rates} /></Suspense>

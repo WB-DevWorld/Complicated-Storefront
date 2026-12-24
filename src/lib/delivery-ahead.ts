@@ -23,17 +23,27 @@ async function ask(s: Storefront, regionId: string, country: string, key: string
   return offered(await deliveries(s, id))
 }
 
+function soon(answer: Promise<Delivery[]>) {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<Delivery[]>((done) => { timer = setTimeout(done, PATIENCE, []) })
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer))
+}
+
 /** Never a reason to lose the page or to wait long for it: without a quick answer there is none, and the next visitor has it. */
 export async function deliveryAhead(s: Storefront, regionId: string, country: string): Promise<Delivery[]> {
   const key = `${s.id}|${regionId}|${country}`
   // After a fault Medusa is left alone for a minute, or every page view would make another basket.
   if ((resting.get(key) ?? 0) > Date.now()) return []
-  let timer: NodeJS.Timeout | undefined
-  const late = new Promise<Delivery[]>((done) => { timer = setTimeout(done, PATIENCE, []) })
-  const answer = remember(`delivery|${key}`, ANSWERS, () => ask(s, regionId, country, key)).catch((error) => {
+  return soon(remember(`delivery|${key}`, ANSWERS, () => ask(s, regionId, country, key)).catch((error) => {
     resting.set(key, Date.now() + REST)
     console.error(JSON.stringify({ event: "delivery_ahead_failed", shop: s.id, country, reason: String((error as Error).message) }))
     return []
-  })
-  return Promise.race([answer, late]).finally(() => clearTimeout(timer))
+  }))
 }
+
+/** The same for a customer's own basket, at the prices for what is in it. Never kept: the basket changes. */
+export const deliveryNow = (s: Storefront, cart: string) => soon(deliveries(s, cart).then(offered).catch((error) => {
+  // A basket that Medusa no longer has is not a fault.
+  if (!(error instanceof Refused)) console.error(JSON.stringify({ event: "delivery_ahead_failed", shop: s.id, basket: true, reason: String((error as Error).message) }))
+  return []
+}))
