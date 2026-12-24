@@ -13,6 +13,8 @@ export async function admin(base) {
 const goods = [
   { title: "Emulsion paint", sizes: [["4L", 120], ["20L", 520]], more: [[10, 110], [50, 100]], extra: { cetech_brand: "Test Brand", cetech_specifications: [{ group: "General", name: "Finish", value: "Matt" }] }, category: "Paint" },
   { title: "Angle grinder", sizes: [["One", 450]], more: [[5, 420]], extra: {} },
+  // As the Commerce Bridge says it sends them (its issue 84): a gap between two steps, and a last step that ends.
+  { title: "Work gloves", sizes: [["One", 30]], more: [[10, 27, 19], [50, 24, 99]], extra: {} },
 ]
 /** Packs, made the way the Commerce Bridge makes them: a choice "Pack size", counted from the single piece's stock. */
 async function packs(call, channel, profile, store) {
@@ -48,7 +50,7 @@ export async function seed(call) {
     const { product } = await call("/admin/products", "POST", {
       title: g.title, handle, status: "published", options: [{ title: "Size", values: g.sizes.map(([n]) => n) }], shipping_profile_id: profile.id, sales_channels: [{ id: channel.id }], categories, metadata: { company: "cb", ...g.extra },
       variants: g.sizes.map(([name, amount], i) => ({ title: name, sku: `${handle}-${name}`, options: { Size: name }, manage_inventory: true,
-        prices: [{ currency_code: "ghs", amount }, ...(i ? [] : g.more.map(([from, less], j) => ({ currency_code: "ghs", amount: less, min_quantity: from, ...(g.more[j + 1] ? { max_quantity: g.more[j + 1][0] - 1 } : {}) })))] })),
+        prices: [{ currency_code: "ghs", amount }, ...(i ? [] : g.more.map(([from, less, last], j) => { const to = last ?? (g.more[j + 1] && g.more[j + 1][0] - 1); return { currency_code: "ghs", amount: less, min_quantity: from, ...(to ? { max_quantity: to } : {}) } }))] })),
     })
     await stock(product.id, "/location-levels", { location_id: store.id })
   }

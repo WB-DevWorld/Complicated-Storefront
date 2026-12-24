@@ -10,6 +10,11 @@ describe("quantity prices", () => {
     { from: 1, to: 9, amount: 120 }, { from: 10, to: 49, amount: 110 }, { from: 50, to: null, amount: 100 }]))
   it("never shows a price list, a customer group's price or another currency", () => expect(quantitySteps(
     [price(120), price(60, 10, { price_list_id: "plist" }), price(70, 10, { rules_count: 1 }), price(5, 10, { currency_code: "usd" })], "ghs")).toEqual([]))
+  // The shape the Commerce Bridge says it sends: cetech_commerce_bridge issue 84.
+  it("goes back to the price of one in a gap, and after a last step that ends", () => expect(quantitySteps(
+    [price(120), price(110, 10, { max_quantity: 19 }), price(100, 50, { max_quantity: 99 })], "ghs")).toEqual([
+    { from: 1, to: 9, amount: 120 }, { from: 10, to: 19, amount: 110 }, { from: 20, to: 49, amount: 120 },
+    { from: 50, to: 99, amount: 100 }, { from: 100, to: null, amount: 120 }]))
   it("shows no table for one price", () => expect(quantitySteps([price(120)], "ghs")).toEqual([]))
 })
 
