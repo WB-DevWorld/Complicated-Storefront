@@ -90,7 +90,7 @@ describe("the installed app without a connection", () => {
 
   it("keeps no page with a basket, and nobody's details in a page it keeps", async () => {
     await page.goto(product); await kept("/shop/gh/en/products/paint")
-    await page.click("text=Add to basket"); await page.waitForURL("**/basket")
+    await page.click("text=Add to basket"); await page.waitForSelector("dialog.tray li"); await page.goto(`${home}/basket`)
     await page.goto(`${home}/checkout`); await page.goto(`${home}/search?q=paint`); await page.waitForTimeout(2500)
     expect((await keptPages()).sort()).toEqual(["/shop/gh/en", "/shop/gh/en/products/paint"])
   })
