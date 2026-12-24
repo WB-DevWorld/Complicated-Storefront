@@ -5,7 +5,6 @@ import type { Category, Collection, Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
-import { ShopData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
@@ -23,11 +22,14 @@ import { Slides } from "./slides"
 type Where = ReturnType<typeof place>
 type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }
 type Hero = Omit<Extract<Section, { kind: "banner" }>, "kind">
+type Promised = Extract<Section, { kind: "promises" }>["promises"][number]
 type Faced = { category: Branch; face: Product | null; many?: number }
 
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "newest" }, { kind: "categories" }, { kind: "shelves" }]
 const NAMES = 5, KINDS = 10, PROMOS = 3, SHELVES = 4, ROW = 10, BRANDS = 14
+/** How many letters fill the widest strip once, and how many a text may have before the rest waits behind a button. */
+const WIDE = 260, LONG = 1500
 
 export async function BloomHome({ w, selling, region, canPay, all, top, sets, newest }: Props) {
   const { shop, lang, t, path } = w
@@ -53,7 +55,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
       case "banner": return <Banner w={w} banner={part} />
       case "banners": return <Banners w={w} part={part} />
       case "promises": return <Promises w={w} part={part} />
-      case "words": return <HomeWords w={w} part={part} />
+      case "words": return <Words w={w} part={part} />
       case "articles": return <HomeArticles w={w} part={part} />
       case "categories": return <Kinds w={w} tiles={tiles} />
       case "newest": return <>
@@ -73,8 +75,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
     }
   }
   return <>
-    <ShopData where={w} />
-    <Opening w={w} heroes={heroes} star={full ? newest!.products.find((p) => picturesOf(p, null, shop).length) : undefined} heads={heads} />
+    <Opening w={w} heroes={heroes} star={full ? newest!.products.find((p) => picturesOf(p, null, shop).length) : undefined} heads={heads} promises={parts.flatMap((p) => (p.kind === "promises" ? p.promises : []))} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {full && <Brands w={w} names={newest!.facets.brands.map((b) => b.value)} />}
     {!arranged.length && <HomeArticles w={w} />}
@@ -86,20 +87,31 @@ function Face({ w, handle, of, sizes }: { w: Where; handle: string; of: Product 
   return <Picture picture={pictureFor(w.shop, w.lang, "category", handle, of)} alt="" sizes={sizes} />
 }
 /** The first categories beside staff's banners. Without a banner, the shop's name and its newest product take the place. */
-function Opening({ w, heroes, star, heads }: { w: Where; heroes: Hero[]; star?: Product; heads: Faced[] }) {
+function Opening({ w, heroes, star, heads, promises }: { w: Where; heroes: Hero[]; star?: Product; heads: Faced[]; promises: Promised[] }) {
   const { shop, country, lang, t, path } = w, tagline = shop.brand.tagline[lang], name = `${shop.name} ${countryName(country, lang)}`
   const told = heroes.flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, title: title.words }] : [] })
   const draw = (b: Hero, i: number) => <Banner key={i} w={w} banner={b} first={i === 0} sizes="(min-width: 1100px) 75vw, 100vw" />
   return <div className={heads.length ? "opening with" : "opening"}>
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
-    {told.length > 1 ? <Slides label={name} names={told.map((x) => x.title)}>{told.map((x, i) => draw(x.b, i))}</Slides> : told[0] ? draw(told[0].b, 0) : <div className="hero">
+    <div className="stage">{told.length > 1 ? <Slides label={name} names={told.map((x) => x.title)}>{told.map((x, i) => draw(x.b, i))}</Slides> : told[0] ? draw(told[0].b, 0) : <div className="hero">
       <div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
       {star && <Link className="star" href={`${path}/products/${encodeURIComponent(star.handle)}`} prefetch={false}>
         <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 24rem, 60vw" priority /><span>{productWords(star, country, lang).title}</span><Pending /></Link>}
-    </div>}
+    </div>}<Strip w={w} promises={promises} /></div>
     {heads.length > 0 && <nav className="names" aria-label={t.categories}><ul>{heads.map(({ category: c, face }) => <li key={c.id}>
       <Link href={`${path}/categories/${c.handle}`} prefetch={false}><span>{c.name}</span><Face w={w} handle={c.handle} of={face} sizes="4rem" /><Pending /></Link></li>)}</ul></nav>}
   </div>
+}
+/** What the shop promises, passing by under the opening. The page says it again in full, so a screen reader skips it, and anybody can stop it. */
+function Strip({ w, promises }: { w: Where; promises: Promised[] }) {
+  const lines = promises.flatMap((p) => said(w.shop, p.title, w.lang)?.words ?? []), long = lines.join("").length
+  return long > 0 && <div className="strip"><label><input type="checkbox" className="unseen" /><span className="unseen">{designText(w.lang).pause}</span><span className="bars" aria-hidden /></label>
+    <div aria-hidden>{Array.from({ length: 2 * Math.ceil(WIDE / long) }, (_, n) => <span key={n}>{lines.map((line, i) => <span key={i}>{line}</span>)}</span>)}</div></div>
+}
+/** A long text shows its beginning. The box opens the rest without scripts, and so does the keyboard on a link further down. */
+function Words({ w, part }: { w: Where; part: Extract<Section, { kind: "words" }> }) {
+  const body = said(w.shop, part.body, w.lang), text = <HomeWords w={w} part={part} />
+  return body && JSON.stringify(body.words).length > LONG ? <div className="more">{text}<label><input type="checkbox" className="unseen" />{designText(w.lang).readMore}<Icon name="next" /></label></div> : text
 }
 function Kinds({ w: { t, path, lang }, w, tiles }: { w: Where; tiles: Faced[] }) {
   return tiles.length > 0 && <section aria-labelledby="kinds" className="section">
@@ -118,5 +130,6 @@ function Brands({ w: { t, path }, names }: { w: Where; names: string[] }) {
     <header><h2 id="brands">{t.brands}</h2></header>
     <ul className="makers">{names.slice(0, BRANDS).map((b) => { const own = brandHandle(b); return <li key={b}><Link rel={own ? undefined : "nofollow"} prefetch={false}
       href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b], inStock: false, specs: {} })}`}>{b}<Pending /></Link></li> })}</ul>
+    <Arrows words={{ prev: t.prev, next: t.nextPage }} />
   </section>
 }

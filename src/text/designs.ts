@@ -5,6 +5,7 @@ const en = {
   byCategory: "New in each category",
   all: "All",
   products: (n: number) => `${n} ${n === 1 ? "product" : "products"}`,
+  moreFrom: (brand: string) => `More from ${brand}`,
   help: "Not sure which one you need?",
   helpMore: "Ask us before you buy. We are glad to help.",
   menu: "Menu",
@@ -14,11 +15,14 @@ const en = {
   offers: "Special offers",
   offersMore: "These cost less than before.",
   until: "Until",
+  readMore: "Read more",
+  saving: "You save",
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
   all: "Tous",
   products: (n) => `${n} ${n < 2 ? "produit" : "produits"}`,
+  moreFrom: (brand) => `Plus de produits ${brand}`,
   help: "Vous hésitez entre plusieurs produits ?",
   helpMore: "Demandez-nous conseil avant d’acheter.",
   menu: "Menu",
@@ -28,6 +32,8 @@ const fr: typeof en = {
   offers: "Offres spéciales",
   offersMore: "Ces produits coûtent moins cher qu’avant.",
   until: "Jusqu’au",
+  readMore: "Lire la suite",
+  saving: "Vous économisez",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const designText = (language: Language) => all[language]

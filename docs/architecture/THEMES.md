@@ -5,10 +5,11 @@
 ## What works now
 
 - **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for every design without a page of its own.
-- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
-- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. Two themes are in it: `atlas` and `volt`.
+- **Home page facts.** `src/commerce/home.ts` gives what a country's home page can show: the categories, the newest products, the collections and what prices need. The usual page is `src/components/home-view.tsx`.
+- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a home page and a product page. A page it leaves out is the usual one, so a theme takes over page by page.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. Three themes are in it: `atlas`, `volt` and `clay`. `clay` draws its own product page and takes the rest from `src/components/designs/` until it moves over.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
-- **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Header, home and category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
+- **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Its header, footer and top of a category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
 - **Volt.** `src/themes/volt/` draws its own product page: delivery costs above the price (after it on a phone), the first specifications as tiles under the pictures, what goes with the product in a box beside them, and the second picture beside the description. The rest of Volt still stands in `src/components/designs/`.
 - **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
 
@@ -16,9 +17,9 @@ A setting is a choice, a number, yes or no, a colour or a short text. Pictures, 
 
 ### To make a theme
 
-1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Product })`.
+1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Home, Product })`. A page it leaves out is the usual one.
 2. `settings` stands in `settings.ts` in that folder, as its default export, with its line in `src/themes/settings.ts`. It is a flat Zod object. Every field has a default, limits where they make sense, and `.meta({ title, description, ui: { group, options } })` for the form; `colour()` makes a colour. The file loads nothing but zod, because the dashboard reads it without the theme's pages. A new setting needs no step in the dashboard's database.
-3. `Product` gets `facts` and `settings`. Draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
+3. `Home` and `Product` get `facts` and `settings`, and staff's own arrangement of the home page is in `facts.w.shop.content.home`. On the product page, draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
 4. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
 5. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 

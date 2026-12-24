@@ -281,6 +281,13 @@ it("keeps the bloom design's search open for somebody who opened it before the s
   await context.close()
 })
 
+it("shows the bloom design's search and basket in the header without scripts", async () => {
+  const plain = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", javaScriptEnabled: false }), page = await plain.newPage()
+  try {
+    await page.goto(bloom)
+    for (const x of ['.bar [popovertarget="find"]:visible', '.bar a[href$="/saved"]', '.bar a[href$="/basket"]']) expect(await page.locator(x).first().isVisible(), x).toBe(true)
+  } finally { await plain.close() }
+})
 it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
   context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   for (const [i, name] of ["bucket", "paint"].entries()) {

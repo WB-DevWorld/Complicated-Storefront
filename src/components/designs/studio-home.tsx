@@ -8,7 +8,6 @@ import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf, showOwn } from "@/media/pictures"
-import { ShopData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { contentText } from "@/text/content"
@@ -73,7 +72,6 @@ export async function StudioHome({ w, selling, region, canPay, all, top, newest 
     }
   }
   return <>
-    <ShopData where={w} />
     <Lead w={w} heroes={heroes} newest={full ? newest!.products : []} selling={selling} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
