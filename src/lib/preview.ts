@@ -20,9 +20,12 @@ export function passHolds(id: string, pass: string | null | undefined, now = Dat
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+/** What a browser keeps after it followed such a link. */
+export const previewCookie = (id: string) => `sf_${id}_preview`
+
 /** null lets the visitor in. */
 export function previewGate(shop: Storefront, url: URL, cookie: (name: string) => string | undefined): Response | null {
-  const name = `sf_${shop.id}_preview`, given = url.searchParams.get("preview")
+  const name = previewCookie(shop.id), given = url.searchParams.get("preview")
   if (passHolds(shop.id, given)) {
     const to = new URLSearchParams(url.searchParams)
     to.delete("preview")

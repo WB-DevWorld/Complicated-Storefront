@@ -11,8 +11,8 @@ import { previewId } from "./preview"
  * the dashboard is away or sends something that doesn't fit. Without SETTINGS_URL, nothing here runs.
  */
 const EVERY = 15_000, PATIENCE = 5_000, PICTURES = 10_000
-const answerSchema = z.object({ storefronts: z.array(z.unknown()), drafts: z.array(z.unknown()).default([]) })
-export type Answer = z.infer<typeof answerSchema>
+const answerSchema = z.object({ storefronts: z.array(z.unknown()), drafts: z.array(z.unknown()).default([]), dashboard: z.url().transform((u) => new URL(u).origin).optional().catch(undefined) })
+export type Answer = z.input<typeof answerSchema>
 
 const idOf = (raw: unknown) => String((raw as { id?: unknown } | null)?.id ?? "")
 const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : (error as Error).message).slice(0, 300)
@@ -55,7 +55,7 @@ export function asPreview(s: Storefront, origin: string): Storefront {
 }
 
 /** One bad record never holds back the others, and never takes a working shop away. */
-export function merge(file: Storefront[], now: Storefront[], answer: Answer, previewOrigin?: string) {
+export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infer<typeof answerSchema>, "storefronts" | "drafts">, previewOrigin?: string) {
   const refused: Record<string, string> = {}
   const ours = (id: string) => file.find((s) => s.id === id)
   let list = file
@@ -86,8 +86,9 @@ const state: State = { refused: {} }
 const say = (event: string, more: object) => { const line = JSON.stringify({ event, ...more }); if (line !== state.said) console.error(line); state.said = line }
 
 function use(raw: unknown) {
-  const { list, refused } = merge(fromFile(), live.list ?? [], answerSchema.parse(raw), process.env.PREVIEW_ORIGIN)
+  const answer = answerSchema.parse(raw), { list, refused } = merge(fromFile(), live.list ?? [], answer, process.env.PREVIEW_ORIGIN)
   live.list = list
+  live.dashboard = answer.dashboard
   state.refused = refused
   if (Object.keys(refused).length) say("settings_refused", { refused })
 }
@@ -115,6 +116,9 @@ export async function follow() {
   const round = async () => {
     try { await ask(url, key); return true } catch (error) { say("settings_unavailable", { reason: (error as Error).message }); return false }
   }
+  // Whoever looks at a draft wants the one just saved, not the one of 15 seconds ago. One question at a time, and one more waiting at most. A slow dashboard gives them the draft from before.
+  let running: Promise<unknown> = Promise.resolve(), queued: Promise<unknown> | undefined
+  live.refresh = () => Promise.race([queued ??= running.then(() => { queued = undefined; return (running = round()) }), new Promise((r) => setTimeout(r, 2000).unref())])
   const next = () => void setTimeout(() => void round().finally(next), EVERY).unref()
   if (!(await round()) && copy) try { use(JSON.parse(await readFile(copy, "utf8"))); live.from = "copy" } catch { /* no copy yet: the file's records serve */ }
   next()

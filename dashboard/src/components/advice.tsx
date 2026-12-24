@@ -14,9 +14,9 @@ const place = (where: string) => (where === "home" ? "Home page" : where.charAt(
 /** Advice only: none of it stops a shop from being published. */
 export function Advice({ found, open = false }: { found: Weak[]; open?: boolean }) {
   if (!found.length) return null
-  return <details open={open} className="search-advice" style={{ marginBlock: 8 }}>
+  return <details open={open} className="search-advice">
     <summary>{found.length === 1 ? "One thing" : `${found.length} things`} to improve for search engines</summary>
-    <ul style={{ margin: "4px 0 16px", paddingLeft: 20 }}>{found.slice(0, 50).map((x, i) => <li key={i}>{place(x.where)}, {LANGUAGES[x.language] ?? x.language}: {SAY[x.problem]}</li>)}</ul>
+    <ul>{found.slice(0, 50).map((x, i) => <li key={i}>{place(x.where)}, {LANGUAGES[x.language] ?? x.language}: {SAY[x.problem]}</li>)}</ul>
   </details>
 }
 

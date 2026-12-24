@@ -132,7 +132,7 @@ export interface StaffAuthOperations {
   };
 }
 /**
- * Save a draft, look at the preview, then publish. The shop shows what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.
+ * Save a draft, look at it, then publish. Customers see what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shops".
@@ -144,17 +144,13 @@ export interface Shop {
    */
   name: string;
   /**
-   * Small letters, such as cetech. It can't be changed later.
+   * Small letters, such as cetech. It can't be changed once the shop has been public.
    */
   key: string;
   changedBy?: (number | null) | Staff;
   look: {
     /**
-     * English only.
-     */
-    words: 'basket' | 'cart';
-    /**
-     * The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish.
+     * The layout and shapes of the whole shop. Your colours, fonts, logo and words work with every design, so you can change it at any time. Look at the draft before you publish.
      */
     design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay' | 'atlas';
     themeSettings?:
@@ -178,7 +174,14 @@ export interface Shop {
       | 'figtree-inter'
       | 'albert-sans'
       | 'plex-sans';
+    /**
+     * Under the shop's name on the home page.
+     */
     tagline?: string | null;
+    /**
+     * English only.
+     */
+    words: 'basket' | 'cart';
     /**
      * Shown 40 pixels high. A see-through background works best.
      */
@@ -458,6 +461,9 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Sends visitors and search engines from an old address in the shop to the new one.
+     */
     redirects?:
       | {
           from: string;
@@ -482,6 +488,268 @@ export interface Shop {
     defaultLanguage: 'en' | 'fr';
     languages: ('en' | 'fr')[];
     catalogueLanguage?: ('en' | 'fr') | null;
+    /**
+     * Only for a country that should differ from the rest.
+     */
+    countryLanguages?:
+      | {
+          country:
+            | 'af'
+            | 'ax'
+            | 'al'
+            | 'dz'
+            | 'as'
+            | 'ad'
+            | 'ao'
+            | 'ai'
+            | 'aq'
+            | 'ag'
+            | 'ar'
+            | 'am'
+            | 'aw'
+            | 'ac'
+            | 'au'
+            | 'at'
+            | 'az'
+            | 'bs'
+            | 'bh'
+            | 'bd'
+            | 'bb'
+            | 'by'
+            | 'be'
+            | 'bz'
+            | 'bj'
+            | 'bm'
+            | 'bt'
+            | 'bo'
+            | 'bq'
+            | 'ba'
+            | 'bw'
+            | 'bv'
+            | 'br'
+            | 'io'
+            | 'vg'
+            | 'bn'
+            | 'bg'
+            | 'bf'
+            | 'bi'
+            | 'cv'
+            | 'kh'
+            | 'cm'
+            | 'ca'
+            | 'ky'
+            | 'cf'
+            | 'td'
+            | 'cl'
+            | 'cn'
+            | 'cx'
+            | 'cc'
+            | 'co'
+            | 'km'
+            | 'ck'
+            | 'cr'
+            | 'hr'
+            | 'cu'
+            | 'cw'
+            | 'cy'
+            | 'cz'
+            | 'cd'
+            | 'dk'
+            | 'dj'
+            | 'dm'
+            | 'do'
+            | 'tl'
+            | 'ec'
+            | 'eg'
+            | 'sv'
+            | 'gq'
+            | 'er'
+            | 'ee'
+            | 'sz'
+            | 'et'
+            | 'fk'
+            | 'fo'
+            | 'fj'
+            | 'fi'
+            | 'fr'
+            | 'gf'
+            | 'pf'
+            | 'tf'
+            | 'ga'
+            | 'gm'
+            | 'ge'
+            | 'de'
+            | 'gh'
+            | 'gi'
+            | 'gr'
+            | 'gl'
+            | 'gd'
+            | 'gp'
+            | 'gu'
+            | 'gt'
+            | 'gg'
+            | 'gn'
+            | 'gw'
+            | 'gy'
+            | 'ht'
+            | 'hm'
+            | 'hn'
+            | 'hk'
+            | 'hu'
+            | 'is'
+            | 'in'
+            | 'id'
+            | 'ir'
+            | 'iq'
+            | 'ie'
+            | 'im'
+            | 'il'
+            | 'it'
+            | 'ci'
+            | 'jm'
+            | 'jp'
+            | 'je'
+            | 'jo'
+            | 'kz'
+            | 'ke'
+            | 'ki'
+            | 'xk'
+            | 'kw'
+            | 'kg'
+            | 'la'
+            | 'lv'
+            | 'lb'
+            | 'ls'
+            | 'lr'
+            | 'ly'
+            | 'li'
+            | 'lt'
+            | 'lu'
+            | 'mo'
+            | 'mg'
+            | 'mw'
+            | 'my'
+            | 'mv'
+            | 'ml'
+            | 'mt'
+            | 'mh'
+            | 'mq'
+            | 'mr'
+            | 'mu'
+            | 'yt'
+            | 'mx'
+            | 'fm'
+            | 'md'
+            | 'mc'
+            | 'mn'
+            | 'me'
+            | 'ms'
+            | 'ma'
+            | 'mz'
+            | 'mm'
+            | 'na'
+            | 'nr'
+            | 'np'
+            | 'nl'
+            | 'nc'
+            | 'nz'
+            | 'ni'
+            | 'ne'
+            | 'ng'
+            | 'nu'
+            | 'nf'
+            | 'kp'
+            | 'mk'
+            | 'mp'
+            | 'no'
+            | 'om'
+            | 'pk'
+            | 'pw'
+            | 'ps'
+            | 'pa'
+            | 'pg'
+            | 'py'
+            | 'pe'
+            | 'ph'
+            | 'pn'
+            | 'pl'
+            | 'pt'
+            | 'pr'
+            | 'qa'
+            | 'cg'
+            | 're'
+            | 'ro'
+            | 'ru'
+            | 'rw'
+            | 'bl'
+            | 'sh'
+            | 'kn'
+            | 'lc'
+            | 'mf'
+            | 'pm'
+            | 'vc'
+            | 'ws'
+            | 'sm'
+            | 'st'
+            | 'sa'
+            | 'sn'
+            | 'rs'
+            | 'sc'
+            | 'sl'
+            | 'sg'
+            | 'sx'
+            | 'sk'
+            | 'si'
+            | 'sb'
+            | 'so'
+            | 'za'
+            | 'gs'
+            | 'kr'
+            | 'ss'
+            | 'es'
+            | 'lk'
+            | 'sd'
+            | 'sr'
+            | 'sj'
+            | 'se'
+            | 'ch'
+            | 'sy'
+            | 'tw'
+            | 'tj'
+            | 'tz'
+            | 'th'
+            | 'tg'
+            | 'tk'
+            | 'to'
+            | 'tt'
+            | 'ta'
+            | 'tn'
+            | 'tr'
+            | 'tm'
+            | 'tc'
+            | 'tv'
+            | 'um'
+            | 'vi'
+            | 'ug'
+            | 'ua'
+            | 'ae'
+            | 'gb'
+            | 'us'
+            | 'uy'
+            | 'uz'
+            | 'vu'
+            | 'va'
+            | 've'
+            | 'vn'
+            | 'wf'
+            | 'eh'
+            | 'ye'
+            | 'zm'
+            | 'zw';
+          languages: ('en' | 'fr')[];
+          id?: string | null;
+        }[]
+      | null;
     checkoutCountries?:
       | (
           | 'af'
@@ -1765,265 +2033,6 @@ export interface Shop {
           | 'zw'
         )
       | null;
-    countryLanguages?:
-      | {
-          country:
-            | 'af'
-            | 'ax'
-            | 'al'
-            | 'dz'
-            | 'as'
-            | 'ad'
-            | 'ao'
-            | 'ai'
-            | 'aq'
-            | 'ag'
-            | 'ar'
-            | 'am'
-            | 'aw'
-            | 'ac'
-            | 'au'
-            | 'at'
-            | 'az'
-            | 'bs'
-            | 'bh'
-            | 'bd'
-            | 'bb'
-            | 'by'
-            | 'be'
-            | 'bz'
-            | 'bj'
-            | 'bm'
-            | 'bt'
-            | 'bo'
-            | 'bq'
-            | 'ba'
-            | 'bw'
-            | 'bv'
-            | 'br'
-            | 'io'
-            | 'vg'
-            | 'bn'
-            | 'bg'
-            | 'bf'
-            | 'bi'
-            | 'cv'
-            | 'kh'
-            | 'cm'
-            | 'ca'
-            | 'ky'
-            | 'cf'
-            | 'td'
-            | 'cl'
-            | 'cn'
-            | 'cx'
-            | 'cc'
-            | 'co'
-            | 'km'
-            | 'ck'
-            | 'cr'
-            | 'hr'
-            | 'cu'
-            | 'cw'
-            | 'cy'
-            | 'cz'
-            | 'cd'
-            | 'dk'
-            | 'dj'
-            | 'dm'
-            | 'do'
-            | 'tl'
-            | 'ec'
-            | 'eg'
-            | 'sv'
-            | 'gq'
-            | 'er'
-            | 'ee'
-            | 'sz'
-            | 'et'
-            | 'fk'
-            | 'fo'
-            | 'fj'
-            | 'fi'
-            | 'fr'
-            | 'gf'
-            | 'pf'
-            | 'tf'
-            | 'ga'
-            | 'gm'
-            | 'ge'
-            | 'de'
-            | 'gh'
-            | 'gi'
-            | 'gr'
-            | 'gl'
-            | 'gd'
-            | 'gp'
-            | 'gu'
-            | 'gt'
-            | 'gg'
-            | 'gn'
-            | 'gw'
-            | 'gy'
-            | 'ht'
-            | 'hm'
-            | 'hn'
-            | 'hk'
-            | 'hu'
-            | 'is'
-            | 'in'
-            | 'id'
-            | 'ir'
-            | 'iq'
-            | 'ie'
-            | 'im'
-            | 'il'
-            | 'it'
-            | 'ci'
-            | 'jm'
-            | 'jp'
-            | 'je'
-            | 'jo'
-            | 'kz'
-            | 'ke'
-            | 'ki'
-            | 'xk'
-            | 'kw'
-            | 'kg'
-            | 'la'
-            | 'lv'
-            | 'lb'
-            | 'ls'
-            | 'lr'
-            | 'ly'
-            | 'li'
-            | 'lt'
-            | 'lu'
-            | 'mo'
-            | 'mg'
-            | 'mw'
-            | 'my'
-            | 'mv'
-            | 'ml'
-            | 'mt'
-            | 'mh'
-            | 'mq'
-            | 'mr'
-            | 'mu'
-            | 'yt'
-            | 'mx'
-            | 'fm'
-            | 'md'
-            | 'mc'
-            | 'mn'
-            | 'me'
-            | 'ms'
-            | 'ma'
-            | 'mz'
-            | 'mm'
-            | 'na'
-            | 'nr'
-            | 'np'
-            | 'nl'
-            | 'nc'
-            | 'nz'
-            | 'ni'
-            | 'ne'
-            | 'ng'
-            | 'nu'
-            | 'nf'
-            | 'kp'
-            | 'mk'
-            | 'mp'
-            | 'no'
-            | 'om'
-            | 'pk'
-            | 'pw'
-            | 'ps'
-            | 'pa'
-            | 'pg'
-            | 'py'
-            | 'pe'
-            | 'ph'
-            | 'pn'
-            | 'pl'
-            | 'pt'
-            | 'pr'
-            | 'qa'
-            | 'cg'
-            | 're'
-            | 'ro'
-            | 'ru'
-            | 'rw'
-            | 'bl'
-            | 'sh'
-            | 'kn'
-            | 'lc'
-            | 'mf'
-            | 'pm'
-            | 'vc'
-            | 'ws'
-            | 'sm'
-            | 'st'
-            | 'sa'
-            | 'sn'
-            | 'rs'
-            | 'sc'
-            | 'sl'
-            | 'sg'
-            | 'sx'
-            | 'sk'
-            | 'si'
-            | 'sb'
-            | 'so'
-            | 'za'
-            | 'gs'
-            | 'kr'
-            | 'ss'
-            | 'es'
-            | 'lk'
-            | 'sd'
-            | 'sr'
-            | 'sj'
-            | 'se'
-            | 'ch'
-            | 'sy'
-            | 'tw'
-            | 'tj'
-            | 'tz'
-            | 'th'
-            | 'tg'
-            | 'tk'
-            | 'to'
-            | 'tt'
-            | 'ta'
-            | 'tn'
-            | 'tr'
-            | 'tm'
-            | 'tc'
-            | 'tv'
-            | 'um'
-            | 'vi'
-            | 'ug'
-            | 'ua'
-            | 'ae'
-            | 'gb'
-            | 'us'
-            | 'uy'
-            | 'uz'
-            | 'vu'
-            | 'va'
-            | 've'
-            | 'vn'
-            | 'wf'
-            | 'eh'
-            | 'ye'
-            | 'zm'
-            | 'zw';
-          languages: ('en' | 'fr')[];
-          id?: string | null;
-        }[]
-      | null;
     payments?:
       | {
           provider: string;
@@ -2037,6 +2046,10 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * For the amount in a visitor's own money, which is only shown as a guide.
+     */
+    ratesUrl?: string | null;
     /**
      * Medusa sets the prices and where each choice is offered. This can only leave choices out. Picking up is always offered.
      */
@@ -2081,7 +2094,6 @@ export interface Shop {
      * Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so.
      */
     measure?: boolean | null;
-    ratesUrl?: string | null;
     /**
      * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
      */
@@ -2412,6 +2424,9 @@ export interface Staff {
    * May do everything in every shop, including payments, addresses and staff.
    */
   platform?: boolean | null;
+  /**
+   * Without a shop, this person can come in but sees nothing.
+   */
   shops?:
     | {
         shop: number | Shop;
@@ -2449,21 +2464,14 @@ export interface Picture {
   height?: number | null;
 }
 /**
- * Delivery, returns, about us and so on. A page is at /pages/ and its name. Add a link to it in the shop's words and links.
+ * Delivery, returns, about us and so on. When a page is ready, link it in the shop: Words and links, then Links at the bottom of every page.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: number;
-  shop: number | Shop;
-  name: string;
   title: string;
-  description?: string | null;
-  /**
-   * Customers can still open the page.
-   */
-  hidden?: boolean | null;
   body: {
     root: {
       type: string;
@@ -2479,6 +2487,16 @@ export interface Page {
     };
     [k: string]: unknown;
   };
+  shop: number | Shop;
+  /**
+   * The page's address ends with /pages/ and this name. Links to it stop working when you change it later.
+   */
+  name: string;
+  description?: string | null;
+  /**
+   * Customers can still open the page.
+   */
+  hidden?: boolean | null;
   changedBy?: (number | null) | Staff;
   updatedAt: string;
   createdAt: string;
@@ -2492,7 +2510,6 @@ export interface Page {
  */
 export interface Article {
   id: number;
-  shop: number | Shop;
   title: string;
   /**
    * Leave it empty to make it from the title. Links to the article stop working when you change it later.
@@ -2521,6 +2538,7 @@ export interface Article {
     };
     [k: string]: unknown;
   };
+  shop: number | Shop;
   /**
    * Publish it with a later time, and it stays hidden until then.
    */
@@ -2553,6 +2571,9 @@ export interface Review {
   lang: 'en' | 'fr';
   words: string;
   state: 'waiting' | 'shown' | 'refused';
+  /**
+   * The customer sees this reason.
+   */
   reason?: ('off-topic' | 'insult' | 'private' | 'advert' | 'fake' | 'unlawful') | null;
   /**
    * Everybody can read it under the review. Leave out what you know about the customer or the order.
@@ -2713,7 +2734,6 @@ export interface ShopsSelect<T extends boolean = true> {
   look?:
     | T
     | {
-        words?: T;
         design?: T;
         themeSettings?: T;
         primary?: T;
@@ -2721,6 +2741,7 @@ export interface ShopsSelect<T extends boolean = true> {
         header?: T;
         fonts?: T;
         tagline?: T;
+        words?: T;
         logo?: T;
         icon?: T;
         logoUrl?: T;
@@ -2960,11 +2981,6 @@ export interface ShopsSelect<T extends boolean = true> {
         defaultLanguage?: T;
         languages?: T;
         catalogueLanguage?: T;
-        checkoutCountries?: T;
-        indexedCountries?: T;
-        excludedCountries?: T;
-        priceCountry?: T;
-        shipsFrom?: T;
         countryLanguages?:
           | T
           | {
@@ -2972,6 +2988,11 @@ export interface ShopsSelect<T extends boolean = true> {
               languages?: T;
               id?: T;
             };
+        checkoutCountries?: T;
+        indexedCountries?: T;
+        excludedCountries?: T;
+        priceCountry?: T;
+        shipsFrom?: T;
         payments?:
           | T
           | {
@@ -2985,6 +3006,7 @@ export interface ShopsSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        ratesUrl?: T;
         delivery?:
           | T
           | {
@@ -2994,7 +3016,6 @@ export interface ShopsSelect<T extends boolean = true> {
             };
         reviews?: T;
         measure?: T;
-        ratesUrl?: T;
         returns?:
           | T
           | {
@@ -3055,12 +3076,12 @@ export interface ShopsSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
   shop?: T;
   name?: T;
-  title?: T;
   description?: T;
   hidden?: T;
-  body?: T;
   changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3071,12 +3092,12 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "articles_select".
  */
 export interface ArticlesSelect<T extends boolean = true> {
-  shop?: T;
   title?: T;
   name?: T;
   description?: T;
   picture?: T;
   body?: T;
+  shop?: T;
   date?: T;
   updated?: T;
   author?: T;

@@ -116,8 +116,15 @@ export function parseStorefronts(json: unknown): Storefront[] {
   return list
 }
 
+type Live = {
+  list?: Storefront[]; from: "file" | "dashboard" | "copy"
+  /** The dashboard's own address, as it says itself. Only that one may show a draft in a frame. */
+  dashboard?: string
+  /** Asks the dashboard now, for somebody who looks at a draft. */
+  refresh?: () => Promise<unknown>
+}
 /** On globalThis, because Next.js bundles the proxy and the pages apart and each would keep its own. */
-export const live = ((globalThis as { __storefronts?: { list?: Storefront[]; from: "file" | "dashboard" | "copy" } }).__storefronts ??= { from: "file" })
+export const live = ((globalThis as { __storefronts?: Live }).__storefronts ??= { from: "file" })
 
 export function fromFile(): Storefront[] {
   const file = process.env.STOREFRONTS_FILE
