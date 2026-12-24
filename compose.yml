@@ -1,0 +1,86 @@
+# Written by deploy/render.mjs. Change deploy/dashboard.yml on main instead.
+x-safe: &safe
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+services:
+  dashboard:
+    <<: *safe
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:71d4d983416231974252850cabf89d32323748210eb166fa26e2c76430fc58c8
+    init: true
+    read_only: true
+    tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    mem_limit: 1g
+    depends_on:
+      database: {condition: service_healthy}
+      backup: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://dashboard@database:5432/dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD:?}
+      DASHBOARD_SECRET: ${DASHBOARD_SECRET:?Set DASHBOARD_SECRET in the Environment tab}
+      IMPORT_FILE: /app/config/cetech-staging.json
+      # Nobody can sign in until these are set.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
+      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-}
+      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-}
+      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-}
+      ACCESSLOBBY_PRIVATE_KEY: ${ACCESSLOBBY_PRIVATE_KEY:-}
+      OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
+      # The shops don't read the dashboard until these are set here and there.
+      SETTINGS_KEY: ${SETTINGS_KEY:-}
+      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+
+  database:
+    <<: *safe
+    image: postgres:16-bookworm
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: dashboard
+      POSTGRES_DB: dashboard
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dashboard", "-d", "dashboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # A copy before every release and every 24 hours after it, kept 14 days, on the same server.
+  backup:
+    <<: *safe
+    image: postgres:16-bookworm
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    depends_on:
+      database: {condition: service_healthy}
+    environment:
+      RELEASE: "e9e84d4099cc384a6f66a98efd5f768ac705820f"
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["backups:/backups"]
+    command:
+      - sh
+      - -ec
+      - |
+        while true; do
+          name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
+          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
+          find /backups -name 'dashboard-*.dump' -mtime +14 -delete
+          sleep $$pause
+        done
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/copied"]
+      interval: 5s
+      retries: 24
+
+volumes:
+  database:
+  backups:
