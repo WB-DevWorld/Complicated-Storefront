@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 06:21 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 06:21.
+**Last updated: 24 Dec 2026, 06:37 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 06:21.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -145,6 +145,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 06:37 | No change here: no new merges, no new answers, and the staging address still does not exist |
 | 24 Dec 06:21 | Read the seven repositories. Bridge 0.24.0 (with quantity prices, off) and PIM 0.31.0 are released for staging; their image is being built. Production is unchanged everywhere: three teams' updates wait for the owner. Ours: no change; the staging address still does not exist |
 | 24 Dec 06:05 | No change here: no new merges, no new answers, and the staging address still does not exist |
 | 24 Dec 05:49 | Read the seven repositories. The Bridge merged several sellers for one product, off. Its next release (0.24.0), which holds quantity prices, reaches staging only after the production update of ERPNext, PIM and Bridge; that update waits for the owner. Ours: no change; the staging address still does not exist |
