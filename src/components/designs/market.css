@@ -16,13 +16,14 @@
 [data-design="market"] .finder form { flex: 1; min-width: 0; background: var(--card); color: var(--ink); }
 [data-design="market"] .finder input { border: 0; background: var(--card); font-size: 1rem; }
 [data-design="market"] .finder button[type="submit"] { background: none; color: var(--ink); }
-[data-design="market"] .finder .all { background: none; color: inherit; padding: 0; min-width: 44px; font: 700 0.9375rem var(--heading); }
-[data-design="market"] .finder .all span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-design="market"] .finder .wrap > .all { background: none; color: inherit; padding: 0; min-width: 44px; font: 700 0.9375rem var(--heading); }
+[data-design="market"] .finder .wrap > .all span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-design="market"] .finder :focus-visible { outline-color: currentColor; }
 [data-design="market"] .quicklinks ul { display: flex; gap: 1.75rem; list-style: none; margin: 0; padding: 0; height: 44px; flex-wrap: wrap; overflow: hidden; }
 [data-design="market"] .quicklinks a { position: relative; display: flex; align-items: center; height: 44px; color: inherit; font: 700 0.9375rem var(--heading); text-decoration: none; white-space: nowrap; }
 [data-design="market"] .quicklinks a:hover { text-decoration: underline; }
 [data-design="market"] .ring { position: relative; width: 44px; height: 44px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 50%; color: inherit; place-content: center; align-items: center; flex: none; }
+[data-design="market"] .ring + .ring { margin-left: -0.75rem; }
 [data-design="market"] .ring .badge { position: absolute; top: -5px; right: -6px; background: var(--card); color: var(--ink); }
 @media (min-width: 900px) {
   [data-design="market"] .masthead .wrap { min-height: 80px; justify-content: flex-start; }
@@ -31,8 +32,8 @@
   [data-design="market"] .calls a + a { border-left: 1px solid var(--line); padding-left: 0.9rem; margin-left: 0.4rem; min-height: 24px; }
   [data-design="market"] .finder { position: static; }
   [data-design="market"] .finder .wrap { min-height: 70px; gap: 1.5rem; padding-block: 0; }
-  [data-design="market"] .finder .all { padding-right: 1.5rem; border-right: 1px solid color-mix(in srgb, currentColor 30%, transparent); min-height: 24px; white-space: nowrap; }
-  [data-design="market"] .finder .all span { position: static; width: auto; height: auto; clip-path: none; }
+  [data-design="market"] .finder .wrap > .all { padding-right: 1.5rem; border-right: 1px solid color-mix(in srgb, currentColor 30%, transparent); min-height: 24px; white-space: nowrap; }
+  [data-design="market"] .finder .wrap > .all span { position: static; width: auto; height: auto; clip-path: none; }
   [data-design="market"] .finder .quicklinks { display: block; flex: 1; min-width: 0; }
   [data-design="market"] .finder form { flex: 0 1 22rem; }
   [data-design="market"] .top { top: -80px; }
@@ -94,7 +95,9 @@
 [data-design="market"] .card:hover { box-shadow: 0 0 12px rgb(16 24 40 / 0.14); z-index: 1; }
 [data-design="market"] .gone { top: 1.1rem; left: 1.1rem; }
 [data-design="market"] .act { padding: 0 0.75rem 0.75rem; }
+[data-design="market"] .act :is(button, .button) { background: var(--primary); color: var(--on-primary); border: 0; font: 700 0.8125rem var(--heading); }
 [data-design="market"] .peek { top: 1.1rem; right: 1.1rem; }
+[data-design="market"] .hints { left: auto; right: 0; width: min(30rem, 100vw - 2rem); }
 /* Rows are whole rows here too, on a phone as well: nothing to swipe. */
 [data-design="market"] .rail { grid-auto-rows: auto; margin-inline: 0; padding-inline: 0; scroll-padding: 0; }
 @media (max-width: 639px) {

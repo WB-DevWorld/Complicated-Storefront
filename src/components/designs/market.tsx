@@ -10,7 +10,7 @@ import { BasketCount } from "../basket-count"
 import { Products, WaitingRail } from "../catalogue/product-card"
 import type { Branch } from "../catalogue/tree"
 import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
-import { Account, CategoryMenu } from "../header"
+import { Account, CategoryMenu, SearchForm } from "../header"
 import type { CategoriesProps, LeadProps, ShelvesProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
@@ -44,10 +44,9 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
           {shop.content.menu.length > 0 ? <ShopLinks w={w} from="menu" />
             : categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}
         </ul></nav>
-        <form action={`${path}/search`} role="search">
-          <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
-          <button type="submit" aria-label={t.go}><Icon name="search" /></button>
-        </form>
+        <SearchForm w={w} />
+        <Link className="desk ring" href={`${path}/compare`} prefetch={false} aria-label={t.compare}><Icon name="compare" /><Pending /></Link>
+        <Link className="desk ring" href={`${path}/saved`} prefetch={false} aria-label={t.saved}><Icon name="heart" /><Pending /></Link>
         <Link className="desk ring" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
     </header>
