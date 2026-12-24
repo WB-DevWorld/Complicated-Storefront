@@ -9,7 +9,9 @@ import { countryName } from "@/lib/countries"
 import { savedAddresses } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: (await where(params)).t.yourAddresses, robots: { index: false } }
+}
 export default async function Addresses({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, country, lang, t, path } = w

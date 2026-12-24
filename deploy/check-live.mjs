@@ -4,20 +4,26 @@
 // With a commit it first waits, up to WAIT_SECONDS, until the shop reports it.
 import { shopsOf } from "./render.mjs"
 
-/** `get` is fetch, or a stand-in with the same shape. Returns the failures, in words. */
-export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_000, website = true, key, log = console.log } = {}) {
-  const failed = []
-  const say = (ok, what, more = "") => { log(`${ok ? "pass" : "FAIL"}  ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) failed.push(what); return ok }
-  const answer = (r) => `${r.status} ${r.why ?? ""}`.trim()
-  const read = async (url) => {
+/** Reads one address of a shop and never throws. With `key` it asks the shop's own server directly; with `tester` it is one of the testers edge/worker.mjs lets in. */
+export function reader(shop, { get = fetch, asked = 30_000, key, tester } = {}) {
+  const host = `https://${shop.hosts[0]}`, base = shop.publicOrigin + shop.publicPath
+  return async (url) => {
     try {
       const direct = key && url.startsWith(base)
-      const r = await get(direct ? url.replace(shop.publicOrigin, host) : url, { redirect: "manual", signal: AbortSignal.timeout(asked), headers: { "user-agent": "storefront-release-check", ...(direct ? { "x-edge-key": key } : {}) } })
+      const r = await get(direct ? url.replace(shop.publicOrigin, host) : url, { redirect: "manual", signal: AbortSignal.timeout(asked), headers: { "user-agent": "storefront-release-check", ...(direct ? { "x-edge-key": key } : url.startsWith(base) && tester ? { cookie: `shop-tester=${encodeURIComponent(tester)}` } : {}) } })
       // A refusal may be Cloudflare's and not the shop's. The ray finds it under Security, Events.
       const why = r.status >= 400 && r.headers.get("cf-ray") ? `ray ${r.headers.get("cf-ray")}${r.headers.get("cf-mitigated") ? `, Cloudflare's ${r.headers.get("cf-mitigated")}` : ""}` : undefined
       return { status: r.status, headers: r.headers, body: await r.text(), why }
     } catch (error) { return { status: 0, headers: new Headers(), body: "", why: error?.cause?.code ?? error?.message } }
   }
+}
+
+/** `get` is fetch, or a stand-in with the same shape. Returns the failures, in words. */
+export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_000, website = true, key, tester, log = console.log } = {}) {
+  const failed = []
+  const say = (ok, what, more = "") => { log(`${ok ? "pass" : "FAIL"}  ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) failed.push(what); return ok }
+  const answer = (r) => `${r.status} ${r.why ?? ""}`.trim()
+  const read = reader(shop, { get, asked, key, tester })
   const host = `https://${shop.hosts[0]}`, base = shop.publicOrigin + shop.publicPath, country = shop.checkoutCountries[0] ?? shop.seo?.indexedCountries?.[0] ?? "gh"
   const home = `${base}/${country}/${shop.defaultLanguage}`
 
@@ -60,6 +66,11 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
     say(r.status === 308 && r.headers.get("location") === base, "the hosting address sends people to the public one", `${r.status}`)
     // The rest of that website must be as it was.
     if (website && !key) for (const path of ["/", "/gh/"]) say((await read(shop.publicOrigin + path)).status === 200, `the website's own ${path} still opens`)
+    // Crawlers read only the website's file, so the shop's lines must be in it once everybody can come.
+    if (website && !key && !tester) {
+      const [ours, theirs] = [await read(`${base}/robots.txt`), await read(`${shop.publicOrigin}/robots.txt`)]
+      say(theirs.status === 200 && theirs.body.includes(ours.body.trim()), "the website's robots.txt has the shop's lines", `${theirs.status}`)
+    }
   }
   return failed
 }
@@ -67,6 +78,6 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const [environment, commit] = process.argv.slice(2)
   let failed = 0
-  for (const shop of shopsOf(environment)) failed += (await check(shop, { commit, wait: Number(process.env.WAIT_SECONDS ?? 600), key: process.env.EDGE_KEY || undefined })).length
+  for (const shop of shopsOf(environment)) failed += (await check(shop, { commit, wait: Number(process.env.WAIT_SECONDS ?? 600), key: process.env.EDGE_KEY || undefined, tester: process.env.TESTER_KEY || undefined })).length
   process.exitCode = failed ? 1 : 0
 }

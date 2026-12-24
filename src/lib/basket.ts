@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import type { Storefront } from "./config"
+import { paymentsClosed, type Storefront } from "./config"
 import { cart, deliveries, market, productFacts, type Cart } from "./medusa"
 import { offeredFor } from "./delivery"
 import { type Params, where } from "./page"
@@ -18,6 +18,7 @@ export const choicesFor = async (shop: Storefront, c: Cart, companies: string[])
 /** A basket that can be checked out, or the customer goes back to it. */
 export async function checkoutBasket(params: Params) {
   const w = await where(params)
+  if (paymentsClosed()) redirect(`${w.url}/basket`)
   const id = await read(w.shop, "cart", w.country)
   const [c, m] = await Promise.all([id ? cart(w.shop, id) : null, market(w.shop, w.country)])
   if (!c || c.completed_at || !c.items.length || !m?.canPay) redirect(`${w.url}/basket`)

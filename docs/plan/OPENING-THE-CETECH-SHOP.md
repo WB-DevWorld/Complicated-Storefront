@@ -17,23 +17,30 @@ The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing a
 
 How to release, switch the path on and go back: [the hosting runbook](../runbooks/HOSTING.md).
 
-When the Bridge sends several sellers (`cetech_sellers`), also put the id of the shop's Medusa sales channel in `medusa.salesChannelId`. It differs between staging and production. Without it the shop names no seller for those products.
+## The steps, each with its own yes
 
-Then change two lines in the record:
+The live record changes with `deploy/opening.mjs`. It copies what staging tried, so nothing is typed again. Each step is a pull request, checks and a release. A step that was merged but not released changes nothing.
 
-```json
-"checkoutCountries": ["gh"],
-"payments": [{ "provider": "pp_matlao-paystack_paystack", "label": { "en": "Card or Mobile Money", "fr": "Carte ou Mobile Money" }, "hosts": ["checkout.paystack.com"] }]
-```
+| Step | Command | True before it |
+|---|---|---|
+| Menu, home page, contact page | `node deploy/opening.mjs front` | The owner approved the words |
+| Delivery and privacy pages | In the record's `content` | The owner approved the words. Staging's privacy page speaks of a test shop and is never copied |
+| Sign-in | `node deploy/opening.mjs sign-in` | The owner's yes. No server value is needed |
+| Orders and saved addresses | `node deploy/opening.mjs account` | `CETECH_CUSTOMER_KEY` is on the server and Medusa production has its public half ([how](../architecture/SIGN-IN.md#switching-it-on-for-a-shop)). Without the value the release refuses to start |
+| Payment for Ghana | `node deploy/opening.mjs payment` | Medusa's return address and the server's values from the first table, and the owner's own yes to payment |
+| The shop at its real address, for testers only | Workflow "Switch the shop's path on or off", `testers` | The shop passes on its own server, and the owner's yes. Then practice orders can be paid with a test card. Close payment before `on` if the test card still works |
+| `cetechbpa.com/intl` for everybody, and the shop's lines in `cetechbpa.com/robots.txt` | The same workflow, `on`. It does both, and `off` takes both back | The shop passes on its own server, and the owner's yes |
 
-To stop payment at once, empty `checkoutCountries` and restart. Orders already placed are in Medusa and are not touched.
+After payment is released, start the workflow **"Checks before opening"**, `ready`. It reads every product, and fails on an empty shop, a missing price, seller, picture or delivery choice, a missing returns, contact, privacy or delivery page, a test notice, and no way to pay. It places no order, so the real order and its refund are still needed. Because it needs payment to be on, it runs between that release and `/intl`.
+
+**To stop payment at once:** [close payment](../runbooks/HOSTING.md#close-payment). Emptying the record is not a quick way: the record is part of the image, so it needs a whole release. Orders already placed are in Medusa and are not touched.
 
 ## Another country
 
 It needs its own Medusa region, prices and a delivery choice. Goods leave from the country in `medusa.shipsFrom`. In any other country a customer can order only a product whose PIM answer to "Can it be sent abroad?" is yes. No answer counts as no. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
 
-## Not built yet
+## Good to know
 
-Manual Mobile Money. Built but not in use: sign-in and order history (switched off), the operator dashboard (not online), and specifications and category pages (empty until the Bridge sends them). An unfinished paid basket is completed by Medusa's own Paystack message or by the customer pressing "Check again"; this app has no timer of its own.
+An unfinished paid basket is completed by Medusa's own Paystack message or by the customer pressing "Check again"; this app has no timer of its own.
 
 The French words were written by a machine. A French speaker must read them before a French-speaking country can pay.

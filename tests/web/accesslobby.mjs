@@ -8,8 +8,8 @@ export async function accessLobby(port, clientId) {
   const base = `http://127.0.0.1:${port}`, issuer = `${base}/realms/one`, keys = generateKeyPairSync("rsa", { modulusLength: 2048 })
   const jwks = { keys: [{ ...(await exportJWK(keys.publicKey)), kid: "k", alg: "RS256", use: "sig" }] }
   const person = (name, more = {}) => ({ id: randomUUID(), name, email: `${name.split(" ")[0].toLowerCase()}@example.test`, verified: true, ...more })
-  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, people?: Record<string, any> }} */
-  const state = { down: false, person: person("Ama Test"), refuse: null, organization: null, ended: new Set(), codes: new Map(), receipts: new Map(), life: 900 }
+  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, grace: number, people?: Record<string, any> }} */
+  const state = { down: false, person: person("Ama Test"), refuse: null, organization: null, ended: new Set(), codes: new Map(), receipts: new Map(), life: 900, grace: 90 }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const url = new URL(req.url, base), form = new URLSearchParams(raw)
@@ -39,7 +39,7 @@ export async function accessLobby(port, clientId) {
     if (url.pathname === "/v1/application-entry") return state.refuse ? send({ error: state.refuse, requestId: "r1" }, 403) : send({ contract: "accesslobby.app-entry.v0.1", clientId, admitted: true, applicationId: randomUUID() })
     if (url.pathname === "/v1/me") {
       const receipt = randomUUID().replaceAll("-", "").padEnd(43, "x"); state.receipts.set(receipt, bearer.p)
-      return send({ contract: "accesslobby.identity.v0.1", person: { id: bearer.p, status: "active" }, peerSession: { contract: "accesslobby.peer-session.v0.1", receipt, expiresAt: bearer.exp, checkAfterSeconds: 1, offlineGraceSeconds: 90 } })
+      return send({ contract: "accesslobby.identity.v0.1", person: { id: bearer.p, status: "active" }, peerSession: { contract: "accesslobby.peer-session.v0.1", receipt, expiresAt: bearer.exp, checkAfterSeconds: 1, offlineGraceSeconds: state.grace } })
     }
     if (url.pathname === "/v1/my-organizations") return send({ contract: "accesslobby.memberships.v0.3", person: { id: bearer.p }, choice: { state: state.organization ? "chosen" : "not_chosen", path: `/apps/connected/${clientId}/organization` }, organizations: state.organization ? [state.organization] : [] })
     const receipt = req.headers.authorization?.replace("PeerSession ", "")

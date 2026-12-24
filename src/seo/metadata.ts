@@ -40,7 +40,7 @@ function page(w: Where, o: { title: Metadata["title"]; preview: string; descript
 /** The country chooser: the version for everybody no other version fits. */
 export function chooseMeta(shop: Storefront, title: string): Metadata {
   const url = publicBase(shop)
-  return { metadataBase: new URL(shop.publicOrigin), title, ...(shop.seo.about ? { description: clip(shop.seo.about, 155) } : {}), alternates: { canonical: url, languages: { "x-default": url, ...hreflang(shop, listedVersions(shop), "") } }, robots: { index: shop.seo.indexedCountries.length > 0, follow: true } }
+  return { metadataBase: new URL(shop.publicOrigin), title, description: clip(shop.seo.about ?? fill(seoText(shop.defaultLanguage).chooseDescription, { shop: shop.name, country: "", product: "" }), 155), alternates: { canonical: url, languages: { "x-default": url, ...hreflang(shop, listedVersions(shop), "") } }, robots: { index: shop.seo.indexedCountries.length > 0, follow: true } }
 }
 /** For the country layout: what a page says unless it says otherwise. */
 export function countryMeta(w: Where): Metadata {
@@ -49,9 +49,11 @@ export function countryMeta(w: Where): Metadata {
 }
 export function homeMeta(w: Where): Metadata {
   const t = seoText(w.lang), own = w.shop.seo.home[w.lang]
-  const title = fill(own?.title ?? t.homeTitle, values(w))
+  const title = fill(own?.title ?? t.homeTitle, values(w)), says = w.shop.brand.tagline[w.lang]
   return page(w, {
-    title: { absolute: title }, preview: title, description: fill(own?.description ?? t.homeDescription, values(w)), url: w.url, image: outside(w.shop, w.shop.content.home.flatMap((x) => (x.kind === "banner" && x.picture ? [x.picture.src] : []))[0] ?? w.shop.brand.logoUrl),
+    title: { absolute: title }, preview: title,
+    // What the shop sells comes first, when its record says it.
+    description: own?.description ? fill(own.description, values(w)) : clip(`${says ? `${says.replace(/[.\s]+$/, "")}. ` : ""}${fill(t.homeDescription, values(w))}`, 200), url: w.url, image: outside(w.shop, w.shop.content.home.flatMap((x) => (x.kind === "banner" && x.picture ? [x.picture.src] : []))[0] ?? w.shop.brand.logoUrl),
     languages: { "x-default": publicBase(w.shop), ...hreflang(w.shop, listedVersions(w.shop), "") },
   })
 }

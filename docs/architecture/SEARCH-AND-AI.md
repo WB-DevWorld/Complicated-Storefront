@@ -22,6 +22,9 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | Staff can write a list's title, description and introduction, and take a list or a page of their own out of search (`seo.lists`, `content.pages[].hidden`). What they leave out is written from the products | `src/settings/seo.ts`, `src/settings/content.ts` |
 | A barcode is passed on only when it is a real maker's number with a right last digit | `gtinOf` in `src/seo/structured.tsx` |
 | The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
+| Delivery prices stay out of the structured data, though the page shows them. Ours differ inside Ghana, and Google takes regions only for the United States, Australia and Japan ([its rules](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), read 24 December 2026). Where several prices apply it shows the lowest, so everybody in Ghana would be promised a price that holds for some | `src/seo/structured.tsx` |
+| The return rule is one for the whole shop. Goods that can't come back, such as paint that can catch fire, are named only on the page it links to, because no product says it of itself yet | `src/seo/structured.tsx` |
+| Every shop on the test server lists no country, so all its pages are `noindex` and it has no sitemap. A test reads `config/cetech-staging.json` for that | `tests/unit/seo.test.tsx` |
 | Structured data says only what the page shows. No invented return rules or delivery times. The rating is the average of the approved reviews on that page | `src/seo/structured.tsx` |
 
 A new filter's parameter also goes in `ENDLESS` in `src/seo/files.ts`.
@@ -45,9 +48,9 @@ Every hour the same workflow runs `pnpm seo:news`, which tells Bing and the othe
 
 ## When a shop opens under a path of another website
 
-Crawlers read robots.txt only at the top of a host name, so the website's owner does this once:
+Crawlers read robots.txt only at the top of a host name:
 
-1. Add the lines from `<shop>/robots.txt` to the website's own robots.txt, under `User-agent: *`.
+1. The shop's lines must stand in the website's own robots.txt. For `cetechbpa.com` the Worker that puts the shop there adds them ([how](../runbooks/HOSTING.md#cetechbpacomintl)). Without such a Worker the website's owner adds the lines from `<shop>/robots.txt` once.
 2. Submit `<shop>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 3. Check that the website's firewall lets search and AI crawlers through to the shop.
 
