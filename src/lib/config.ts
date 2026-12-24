@@ -7,6 +7,8 @@ import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
+import { signalSettings } from "@/settings/signals"
+import { visitorSettings } from "@/settings/visitors"
 
 /**
  * Every shop is a record here, never code. The records are read from the file named by
@@ -60,6 +62,8 @@ export const storefrontSchema = z.object({
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),
   brand: brandSettings,
+  /** What staff changed in each theme, by the theme's name. Each theme keeps its own, so going back to one loses nothing. The theme checks them (src/themes/settings.ts). */
+  themeSettings: z.record(z.string(), z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()]))).default({}),
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
@@ -78,10 +82,15 @@ export const storefrontSchema = z.object({
     /** Names the variable with that server's key and secret, as "key:secret". */
     keyEnv: z.string(),
   }).optional(),
+  visitors: visitorSettings,
   orderEmails: orderEmailSettings,
   content: contentSettings,
+  /** Sold, viewing now, customers, delivery the same day, opening times. All off until staff fill them in. */
+  signals: signalSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
+  /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */
+  measure: z.boolean().default(false),
   /** Customers may type a discount code. Staff make the codes in Medusa. Only the server's file sets it: read docs/architecture/DISCOUNTS.md first. */
   discountCodes: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */

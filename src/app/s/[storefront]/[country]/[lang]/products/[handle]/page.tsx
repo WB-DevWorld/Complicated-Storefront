@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { findProduct, productFacts } from "@/commerce/product"
 import { ProductView } from "@/components/catalogue/product-view"
 import type { Search } from "@/lib/page"
+import { countProduct } from "@/measure/tally"
 import { productMeta } from "@/seo/metadata"
 import { ProductData } from "@/seo/structured"
 import { themeOf } from "@/themes/registry"
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const facts = await productFacts(params, searchParams), theme = await themeOf(facts.w.shop)
+  await countProduct(facts.w, facts.here)
   return <>
     <ProductData where={facts.w} product={facts.publicProduct} canPay={facts.canBuy} rating={facts.rating} kinds={facts.way.map((c) => c.name)} />
     {theme?.Product ? <theme.Product facts={facts} settings={theme.values} /> : <ProductView facts={facts} />}

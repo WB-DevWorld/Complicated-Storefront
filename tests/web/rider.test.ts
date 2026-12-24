@@ -52,3 +52,18 @@ it("offers no way that is switched off, and takes no payment for one", async () 
   expect((await go(`${page}/checkout/pay`)).to).toContain("/checkout/delivery?error=delivery_again")
   expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "120" })).to).toContain("error=delivery_again")
 })
+
+it("says the same on the product page and in the basket, before and after there is an address", async () => {
+  const list = (html: string) => plain(html.match(/<section class="(?:panel )?sending".*?<\/section>/s)?.[0] ?? "")
+  // That way is still switched off here.
+  const off = visitor(); await start(off); expect(list((await off(`${page}/basket`)).body)).toContain("Next day"); expect(list((await off(`${page}/basket`)).body)).not.toContain("rider")
+  await shop.stop(); shop = await startShop({ record: { delivery: { riderRegions: ["Greater Accra"] } } }); shop.back.state.rider = true
+  const go = visitor(), said = "Paid to the rider"
+  await go(`${page}/products/paint`); expect(list((await go(`${page}/products/paint`)).body)).toContain(said)
+  await go(`${page}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "1" })
+  for (const province of ["", "Greater Accra"]) {
+    if (province) await go(`${page}/checkout/save-address`, address(province))
+    const basket = list((await go(`${page}/basket`)).body); expect(basket, province).toContain(said); expect(basket).toContain("GH₵50.00"); expect(basket).not.toMatch(/Free|GH₵0/)
+  }
+  await go(`${page}/checkout/save-address`, address("Ashanti")); expect(list((await go(`${page}/basket`)).body)).not.toContain("rider")
+})

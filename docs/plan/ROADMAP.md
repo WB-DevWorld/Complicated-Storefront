@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next, in order. What is happening today is in [the status](../status/LAUNCH-STATUS.md), and faults are in [known issues](KNOWN-ISSUES.md). **VERIFIED** on 24 December 2026, 10:55 Ghana time, against the open pull requests.
+What comes next, in order. What is happening today is in [the status](../status/LAUNCH-STATUS.md), and faults are in [known issues](KNOWN-ISSUES.md). **VERIFIED** on 24 December 2026, 10:55 Ghana time. Section 3: 18:15 the same day, against the open pull requests.
 
 A line leaves this page when it is merged and written down where it belongs.
 
@@ -25,8 +25,12 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 
 | Work | Pull request |
 |---|---|
-| Designs closer to the examples the owner chose | [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69), [83](https://github.com/WB-DevWorld/Complicated-Storefront/pull/83), [84](https://github.com/WB-DevWorld/Complicated-Storefront/pull/84), [85](https://github.com/WB-DevWorld/Complicated-Storefront/pull/85), [86](https://github.com/WB-DevWorld/Complicated-Storefront/pull/86) |
-| Short promises on the front page, by staff | [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70) |
+| What delivery costs, in the basket | [123](https://github.com/WB-DevWorld/Complicated-Storefront/pull/123) |
+| The owner sets in the dashboard how customers pay for delivery | [126](https://github.com/WB-DevWorld/Complicated-Storefront/pull/126) |
+| Settings of its own for each theme | [128](https://github.com/WB-DevWorld/Complicated-Storefront/pull/128) |
+| What every kind of product needs on its page | [125](https://github.com/WB-DevWorld/Complicated-Storefront/pull/125) |
+| Links to the delivery, returns, privacy and contact pages | [107](https://github.com/WB-DevWorld/Complicated-Storefront/pull/107) |
+| Counting the way from a visit to an order | [112](https://github.com/WB-DevWorld/Complicated-Storefront/pull/112) |
 
 ## 4. After the opening
 
@@ -36,11 +40,15 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
+| Visitor statistics | Built and switched off ([how](../architecture/VISITORS.md)). Umami on the monitoring server, and a privacy page |
 | Articles | Built. The dashboard online, and articles the owner approved |
+| Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M12 and E7 |
+| Sold, viewing now, customers, same-day delivery and the store on the product page | Built and off ([how](../architecture/TRUST-AND-SERVICE.md)). The dashboard online, then staff fill them in |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |
 | Packs | M8 and B8 |
+| Goods beyond simple new ones: used, by length, digital, with an age limit, parts for vehicles | [The list, in order](../architecture/PRODUCT-KINDS.md#what-our-shop-lacks), most of them after a new field from the PIM |
 | Independent themes, each with its own pages and settings | [Decided](../decisions/independent-themes.md). Begun with the product page; five phases ([order of work](../architecture/THEMES.md#order-of-work)) |
 
 ## 5. Recommended, not decided
@@ -55,7 +63,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | 4 | Copies of the dashboard's database in another place | Small |
 | 5 | A French speaker reads the French words | Half a day of a person |
 | 6 | Skip the browser suites when only documents changed, because checks queue at busy times | Small. The check's name must stay |
-| 7 | Error tracking, and visitor statistics without cookies | Small. Look at privacy first |
+| 7 | Error tracking | Small. Look at privacy first |
 | 8 | A security test by an outsider | Money, and a decision |
 | 9 | A licence, or "all rights reserved" | A decision |
 | 10 | Firefox in the browser checks | Small |

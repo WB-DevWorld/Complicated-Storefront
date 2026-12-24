@@ -1,3 +1,4 @@
+import { ThemeSettings as ThemeSettings_d1293212d3b8db019492cc808cc608d3 } from '../../../components/theme-settings'
 import { Swatch as Swatch_9358609c5cf970e84c4cc9a504fb2073 } from '../../../components/swatch'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -19,10 +20,12 @@ import { Logo as Logo_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../componen
 import { Renew as Renew_432ec58bdfb94e6787518aabdc439957 } from '../../../components/renew'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { SignIn as SignIn_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
+import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/theme-settings#ThemeSettings": ThemeSettings_d1293212d3b8db019492cc808cc608d3,
   "/components/swatch#Swatch": Swatch_9358609c5cf970e84c4cc9a504fb2073,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -44,5 +47,6 @@ export const importMap = {
   "/components/renew#Renew": Renew_432ec58bdfb94e6787518aabdc439957,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/login#SignIn": SignIn_cb279351fc49d14b3b2ca4d3a0df9fee,
+  "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

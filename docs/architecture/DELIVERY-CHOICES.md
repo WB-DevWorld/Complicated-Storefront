@@ -15,6 +15,7 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 "delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" }
 ```
 
+- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy` is only in the file.
 - `ways` needs at least one. Left out, both are on, and Medusa decides what there is. Picking up is always offered.
 - `riderRegions` can only make Medusa's own area smaller. Medusa offers the rider in Greater Accra only, so **another region must be switched on in Medusa too**. It counts for nothing while `"rider"` is off. Left out, the product page doesn't mention the rider, because no region is known there.
 - With `"order"` off, a customer outside those regions can only pick up.
@@ -30,6 +31,14 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 ## The region is picked from a list
 
 Medusa compares the region letter by letter. So an address in Ghana has a list of the 16 regions (`src/lib/regions.ts`), at checkout and among saved addresses. A saved address with another word has to be picked again; the shop doesn't guess. Other countries keep a box to type in.
+
+## Before the checkout
+
+The product page and the basket show the same choices, with the same rules (`src/lib/delivery-ahead.ts`).
+
+- **Product page:** those of the product's seller, at the prices for a small order.
+- **Basket:** those the checkout will offer, at the prices for what is in it. A basket the checkout would send back shows none.
+- Before there is an address, Medusa doesn't tell a basket of the rider. The basket then takes that one choice from what the product page knows. Its name says in which region it is.
 
 ## Goods of two companies
 

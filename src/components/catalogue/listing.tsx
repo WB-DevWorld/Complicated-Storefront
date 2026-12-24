@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { type Facets, listing, type Scope } from "@/lib/catalogue"
+import { type Facets, inWords, listing, type Scope } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -25,7 +25,7 @@ const SPECS = 6
 const MANY = 10
 
 /** A list of products with its filters, sorting and pages. Categories, collections, search and all products use it. */
-export async function Listing({ w, tail, title, query, scope = {}, near = [], nothing }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode }) {
+export async function Listing({ w, tail, title, query, scope = {}, near = [], nothing, counted }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode; /** Hears how many products there are. */ counted?: (count: number) => Promise<void> }) {
   const { shop, country, lang, t } = w, here = w.path + tail, look = listOf(shop.brand.design), each = query.show ?? PER_PAGE
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
   if (!m) return <div className="nothing"><p>{t.empty}</p></div>
@@ -35,6 +35,7 @@ export async function Listing({ w, tail, title, query, scope = {}, near = [], no
     filters: asFilters(query),
   })
   const { products, count, facets, partly } = found
+  await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
   const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && s.values.length > 1)).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
@@ -44,7 +45,7 @@ export async function Listing({ w, tail, title, query, scope = {}, near = [], no
   const narrowed = isNarrowed(query)
   const filterable = narrowed || facets.brands.length > 1 || specs.length > 0 || (facets.price !== null && facets.price.min < facets.price.max)
   const link = (q: Query) => here + writeQuery(q)
-  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${f.value}` : f.value
+  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${inWords(f.value, t)}` : f.value
   if (!count && !narrowed) return nothing ?? <div className="nothing"><p>{t.empty}</p></div>
 
   return <>
@@ -106,7 +107,7 @@ function Filters({ w: { t, lang }, here, query, currency, facets, near, folded }
     const all = [...values, ...on.filter((x) => !values.some((v) => v.value === x)).map((value) => ({ value, count: 0 }))]
     return <>{all.length > MANY && <input type="search" className="narrow" data-narrow="" aria-label={`${t.findIn} ${group}`} placeholder={`${t.findIn} ${group}`} />}
       <div className="many">{all.map((v) => <label className="tick" key={v.value}>
-        <input type="checkbox" name={name} value={v.value} defaultChecked={on.includes(v.value)} />{isColour(group) && <Swatch value={v.value} />}<span>{v.value}</span><span className="soft">{v.count}</span>
+        <input type="checkbox" name={name} value={v.value} defaultChecked={on.includes(v.value)} />{isColour(group) && <Swatch value={v.value} />}<span>{inWords(v.value, t)}</span><span className="soft">{v.count}</span>
       </label>)}</div></>
   }
   const { price } = facets

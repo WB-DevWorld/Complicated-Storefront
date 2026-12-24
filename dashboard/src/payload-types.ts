@@ -74,6 +74,8 @@ export interface Config {
     reviews: Review;
     staff: Staff;
     'picture-files': PictureFile;
+    'total-rows': TotalRow;
+    'total-batches': TotalBatch;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +90,8 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
+    'total-rows': TotalRowsSelect<false> | TotalRowsSelect<true>;
+    'total-batches': TotalBatchesSelect<false> | TotalBatchesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -146,9 +150,22 @@ export interface Shop {
   changedBy?: (number | null) | Staff;
   look: {
     /**
+     * English only.
+     */
+    words: 'basket' | 'cart';
+    /**
      * The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish.
      */
-    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay';
+    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay' | 'atlas';
+    themeSettings?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
     primary: string;
     accent: string;
     header: string;
@@ -159,7 +176,8 @@ export interface Shop {
       | 'figtree'
       | 'instrument-cabin'
       | 'figtree-inter'
-      | 'albert-sans';
+      | 'albert-sans'
+      | 'plex-sans';
     tagline?: string | null;
     /**
      * Shown 40 pixels high. A see-through background works best.
@@ -331,6 +349,80 @@ export interface Shop {
             }
         )[]
       | null;
+  };
+  signals: {
+    sold?: {
+      /**
+       * Counted from the orders customers make here, since counting began. Refunds and cancelled orders are not taken off yet. Nobody can type this number.
+       */
+      on?: boolean | null;
+      least?: number | null;
+      days?: ('7' | '30' | '90' | '365') | null;
+    };
+    viewing?: {
+      /**
+       * Counts the pages that are open at this moment, without knowing whose they are. Nobody can type this number.
+       */
+      on?: boolean | null;
+      least?: number | null;
+    };
+    customers?: {
+      /**
+       * The shop can't count this. Take the number from your own customer records, such as ERPNext, and don't round it up: the shop rounds it down.
+       */
+      on?: boolean | null;
+      count?: number | null;
+    };
+    sameDay: {
+      /**
+       * A promise to customers. It shows only in the country the goods leave from, and only for products that can be ordered.
+       */
+      on?: boolean | null;
+      areas?: string | null;
+      before: string;
+      days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+      to?: string | null;
+    };
+    /**
+     * The product page then asks whether an order goes there or farther away, and shows what goes for each. Medusa's own answer comes first once it sends one.
+     */
+    area?: string | null;
+    google?: {
+      /**
+       * Copy the figures from your page on Google and keep them up to date: customers can open that page and compare.
+       */
+      on?: boolean | null;
+      url?: string | null;
+      rating?: number | null;
+      count?: number | null;
+    };
+    /**
+     * Shown as small marks. Tick only what your payment page really takes. None: the names of the ways to pay show instead.
+     */
+    marks?: ('visa' | 'mastercard' | 'mtn' | 'telecel' | 'airteltigo')[] | null;
+    place?: {
+      /**
+       * A day you leave out shows as closed. It shows only in the country the goods leave from.
+       */
+      on?: boolean | null;
+      address?: string | null;
+      /**
+       * Left empty, the link searches the map for the address above.
+       */
+      map?: string | null;
+      hours?:
+        | {
+            days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+            from: string;
+            to: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    /**
+     * Shows the invitation and its form once the shop's server knows where to send the requests and customers can sign in. Until then nothing shows.
+     */
+    business?: boolean | null;
   };
   search?: {
     /**
@@ -1946,9 +2038,49 @@ export interface Shop {
         }[]
       | null;
     /**
+     * Medusa sets the prices and where each choice is offered. This can only leave choices out. Picking up is always offered.
+     */
+    delivery?: {
+      /**
+       * The agreed fee is part of the total. Switched off, customers outside the rider's regions can only pick up.
+       */
+      order?: boolean | null;
+      /**
+       * Not in the total: the customer pays the rider on delivery.
+       */
+      rider?: boolean | null;
+      /**
+       * Empty: wherever Medusa offers it. Medusa offers it only in Greater Accra at first, so any other region chosen here must be switched on in Medusa too.
+       */
+      riderRegions?:
+        | (
+            | 'Ahafo'
+            | 'Ashanti'
+            | 'Bono'
+            | 'Bono East'
+            | 'Central'
+            | 'Eastern'
+            | 'Greater Accra'
+            | 'North East'
+            | 'Northern'
+            | 'Oti'
+            | 'Savannah'
+            | 'Upper East'
+            | 'Upper West'
+            | 'Volta'
+            | 'Western'
+            | 'Western North'
+          )[]
+        | null;
+    };
+    /**
      * Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show.
      */
     reviews?: boolean | null;
+    /**
+     * Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so.
+     */
+    measure?: boolean | null;
     ratesUrl?: string | null;
     /**
      * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
@@ -2448,6 +2580,28 @@ export interface PictureFile {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-rows".
+ */
+export interface TotalRow {
+  id: number;
+  shop: number | Shop;
+  day: string;
+  country: string;
+  kind: string;
+  name: string;
+  count: number;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-batches".
+ */
+export interface TotalBatch {
+  id: number;
+  batch: string;
+  day: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -2497,6 +2651,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'picture-files';
         value: number | PictureFile;
+      } | null)
+    | ({
+        relationTo: 'total-rows';
+        value: number | TotalRow;
+      } | null)
+    | ({
+        relationTo: 'total-batches';
+        value: number | TotalBatch;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2551,7 +2713,9 @@ export interface ShopsSelect<T extends boolean = true> {
   look?:
     | T
     | {
+        words?: T;
         design?: T;
+        themeSettings?: T;
         primary?: T;
         accent?: T;
         header?: T;
@@ -2693,6 +2857,64 @@ export interface ShopsSelect<T extends boolean = true> {
                   };
             };
       };
+  signals?:
+    | T
+    | {
+        sold?:
+          | T
+          | {
+              on?: T;
+              least?: T;
+              days?: T;
+            };
+        viewing?:
+          | T
+          | {
+              on?: T;
+              least?: T;
+            };
+        customers?:
+          | T
+          | {
+              on?: T;
+              count?: T;
+            };
+        sameDay?:
+          | T
+          | {
+              on?: T;
+              areas?: T;
+              before?: T;
+              days?: T;
+              to?: T;
+            };
+        area?: T;
+        google?:
+          | T
+          | {
+              on?: T;
+              url?: T;
+              rating?: T;
+              count?: T;
+            };
+        marks?: T;
+        place?:
+          | T
+          | {
+              on?: T;
+              address?: T;
+              map?: T;
+              hours?:
+                | T
+                | {
+                    days?: T;
+                    from?: T;
+                    to?: T;
+                    id?: T;
+                  };
+            };
+        business?: T;
+      };
   search?:
     | T
     | {
@@ -2763,7 +2985,15 @@ export interface ShopsSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        delivery?:
+          | T
+          | {
+              order?: T;
+              rider?: T;
+              riderRegions?: T;
+            };
         reviews?: T;
+        measure?: T;
         ratesUrl?: T;
         returns?:
           | T
@@ -2925,6 +3155,26 @@ export interface PictureFilesSelect<T extends boolean = true> {
   data?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-rows_select".
+ */
+export interface TotalRowsSelect<T extends boolean = true> {
+  shop?: T;
+  day?: T;
+  country?: T;
+  kind?: T;
+  name?: T;
+  count?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-batches_select".
+ */
+export interface TotalBatchesSelect<T extends boolean = true> {
+  batch?: T;
+  day?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { branch, type Entry, facetsOf, matches, sorted, specificationsOf } from "@/lib/catalogue"
+import { branch, type Entry, facetsOf, matches, sorted, specificationLines, specificationsOf } from "@/lib/catalogue"
 import { allow } from "@/lib/limit"
 import { inOrder } from "@/lib/medusa"
 
@@ -25,6 +25,17 @@ describe("lists", () => {
     expect(f.price).toEqual({ min: 10, max: 30 })
   })
   it("survives broken specifications", () => expect(specificationsOf({ metadata: { cetech_specifications: [null, { name: "" }, { name: "Watt", value: 5 }] } })).toEqual([{ name: "Watt", value: "5" }]))
+  it("keeps yes-or-no specifications, and says them in the page's language", () => {
+    const p = { metadata: { cetech_specifications: [{ name: "Inverter", value: true }, { name: "Dimmable", value: false }] } }
+    expect(specificationsOf(p)).toEqual([{ name: "Inverter", value: "true" }, { name: "Dimmable", value: "false" }])
+    expect(specificationLines(p, { yes: "Oui", no: "Non" })).toEqual([{ group: "", name: "Inverter", value: "Oui" }, { group: "", name: "Dimmable", value: "Non" }])
+    expect(matches(entry("x", { specifications: specificationsOf(p) }), { specifications: { Inverter: ["true"] } })).toBe(true)
+  })
+  it("prints a specification with several values on one line, and lets each be a filter", () => {
+    const p = { metadata: { cetech_specifications: [{ name: "Works on", value: "Wood" }, { name: "Length", value: 5, unit: "m" }, { name: "Works on", value: "Metal" }, { name: "Works on", value: "Wood" }] } }
+    expect(specificationLines(p, { yes: "Yes", no: "No" })).toEqual([{ group: "", name: "Works on", value: "Wood, Metal" }, { group: "", name: "Length", value: "5 m" }])
+    expect(matches(entry("x", { specifications: specificationsOf(p) }), { specifications: { "Works on": ["Metal"] } })).toBe(true)
+  })
   it("finds everything under a category, even in a loop", () => {
     const c = (id: string, parent_category_id: string | null) => ({ id, name: id, handle: id, parent_category_id })
     expect(branch([c("1", "3"), c("2", "1"), c("3", "2"), c("9", null)], "1").sort()).toEqual(["1", "2", "3"])
