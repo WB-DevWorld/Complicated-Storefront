@@ -69,3 +69,10 @@ test("the dashboard gets no public address, and going back runs the image before
   expect(render("dashboard-staging", back(two))).toContain(image(1))
   expect(() => render("dashboard-other", two)).toThrow(/staging or production/)
 })
+
+test("tells search engines the same return time as the shop's own page", () => {
+  for (const file of ["cetech", "cetech-staging"]) {
+    const [shop] = JSON.parse(readFileSync(`config/${file}.json`, "utf8")), page = shop.content.pages.find((p: { name: string }) => p.name === shop.seo.returns.page)
+    expect(JSON.stringify(page.body.en), file).toContain(`within ${shop.seo.returns.days} days`)
+  }
+})

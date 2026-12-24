@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
 import { addressLines, Code, Parts, Summary, Way } from "@/components/checkout"
+import { PageLinks } from "@/components/page-links"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { codesOf } from "@/lib/discount"
 import { riderPaid, wordsFor } from "@/lib/delivery"
@@ -39,6 +40,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
           {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}
           <button>{t.payNow} {m(c.total)}</button>
         </form>}
+        <PageLinks w={w} of={["returns", "privacy", "contact"]} />
       </Parts>
     </div>
   </>
