@@ -2,7 +2,7 @@ import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import type { Count } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
-import type { Product } from "@/lib/medusa"
+import type { Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
 import type { Section } from "@/settings/content"
 import { Pending } from ".."
@@ -27,6 +27,8 @@ export type LeadProps = {
 export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product>; counts: Map<string, number> }
 /** The top of a category's page, with the page's only h1. `example` is one of its products, for its picture. */
 export type CategoryTopProps = { w: Where; title: string; example?: Product; /** The page above it. */ up?: { name: string; tail: string } }
+/** The maker of the product on the page, by the last part of its address. */
+export type MakerProps = { w: Where; region: Region; handle: string; /** The product's id. */ product: string }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type TitleProps = { id?: string; children: string }
 export type ShelvesProps = { rows: Row[]; selling: Selling }

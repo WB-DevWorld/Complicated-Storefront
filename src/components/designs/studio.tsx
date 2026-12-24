@@ -1,11 +1,12 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { brands, collections, inUse, listing } from "@/lib/catalogue"
+import { brands, categories, collections, inUse, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
+import { listWords } from "@/seo/lists"
 import { productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
 import { seoText } from "@/text/seo"
@@ -13,11 +14,11 @@ import { Products, WaitingRail } from "../catalogue/product-card"
 import { Banner, said } from "../content"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
-import type { CategoriesProps, LeadProps, ShelvesProps, CategoryTopProps } from "./home"
+import type { CategoriesProps, LeadProps, MakerProps, ShelvesProps, CategoryTopProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 
-const MAKERS = 5, SETS = 5, FEW = 2
+const MAKERS = 5, SETS = 5, FEW = 2, KINDS = 4
 
 /** The staff's banners across the whole page, one at a time, or else the shop's name. Words without a picture get one of the shop's newest products beside them. */
 export function StudioLead({ w, banner, newest, selling }: LeadProps) {
@@ -93,6 +94,30 @@ async function Makers({ selling: { w } }: Pick<ShelvesProps, "selling">) {
       const p = examples[i]?.products[0]
       return <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}><strong>{b.name}</strong><span>{designText(w.lang).products(b.count)}</span><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
     })}</ul>
+  </section>
+}
+/** Who makes the product, under its description: a picture of something else they make, what the shop says of them, and what kinds of things the shop has from them. */
+export async function StudioMaker({ w, region, handle, product }: MakerProps) {
+  const { shop, path } = w, [made, all] = await Promise.all([brands(shop, region).catch(() => null), categories(shop).catch(() => [])])
+  const brand = made?.brands.find((b) => b.handle === handle)
+  if (!made || !brand || brand.count < FEW) return null
+  // Never a reason to lose the page.
+  const found = await listing(shop, region, { brands: brand.names, filters: { inStock: true }, sort: "newest", limit: 24, offset: 0 }).catch(() => null)
+  const others = (found?.products ?? []).filter((p) => p.id !== product && picturesOf(p, null, shop).length)
+  if (!others.length) return null
+  const kinds = all.filter((c) => made.inCategory.get(c.id)?.some((b) => b.handle === handle)).flatMap((c) => {
+    const p = others.find((x) => x.categories?.some((y) => y.id === c.id))
+    return p ? [{ c, p }] : []
+  }).slice(0, KINDS)
+  const intro = listWords(shop, "brand", handle, w.lang).intro, to = `${path}/brands/${handle}`
+  return <section className="about-maker" aria-labelledby="maker">
+    <span className="stage"><Picture picture={picturesOf(others[0]!, null, shop)[0]} alt="" sizes="(min-width: 700px) 40rem, 100vw" /></span>
+    <div>
+      <header><h2 id="maker">{brand.name}</h2><Link className="button" href={to} prefetch={false}>{w.t.seeAll}<span className="unseen">: {brand.name}</span><Pending /></Link></header>
+      <p className="soft">{designText(w.lang).products(brand.count)}</p>
+      {intro && <p>{intro}</p>}
+      {kinds.length > 0 && <ul>{kinds.map(({ c, p }) => <li key={c.id}><Link href={`${path}/categories/${encodeURIComponent(c.handle)}/${handle}`} prefetch={false}><span className="stage"><Picture picture={picturesOf(p, null, shop)[0]} alt="" sizes="6rem" /></span>{c.name}<Pending /></Link></li>)}</ul>}
+    </div>
   </section>
 }
 async function Sets({ selling: { w } }: Pick<ShelvesProps, "selling">) {
