@@ -82,6 +82,7 @@ erDiagram
 | `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
+| `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop
@@ -152,7 +153,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
-| `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). The shop's side is built, the dashboard's is planned |
+| `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -195,6 +196,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | Event | Written when |
 |---|---|
 | `complete_failed` | A basket could not be turned into an order now |
+| `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
@@ -204,5 +206,6 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `totals_failed` | From the dashboard: a batch of day totals could not be saved |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |

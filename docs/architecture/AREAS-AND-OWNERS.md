@@ -13,7 +13,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
 | Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
-| Measuring | `src/measure/`, `src/settings/measure.ts` ([how it works](MEASURING.md)) | `countBasket()` and the other counts. One line in a page or form, which can't break it |
+| Measuring | `src/measure/`, `src/settings/measure.ts`, `dashboard/src/totals.ts` ([how it works](MEASURING.md)) | `countBasket()` and the other counts. One line in a page or form, which can't break it |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
 | Articles | `src/lib/articles.ts`, `src/components/articles.tsx`, `styles/articles.css`, the `articles` pages, `dashboard/src/articles.ts` | `articlesOf()`, the only way to ask which articles customers may see now |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
@@ -47,5 +47,5 @@ Several people build this app at the same time. Each area has one owner. To chan
 | A shop's address, look, countries and page wording | This app | | Owns it |
 | Customers' reviews | The operator dashboard | The shop's memory | Shows the approved ones |
 | Who gets the newsletter | Our list software (listmonk) | | Asks people to confirm. Keeps no address |
-| How many visits, baskets and orders the shop saw in a day | The operator dashboard (planned) | | Counts them. Paid and refunded are Medusa's and ERPNext's |
+| How many visits, baskets and orders the shop saw in a day | The operator dashboard | | Counts them. Paid and refunded are Medusa's and ERPNext's |
 | Exchange rates for "about" amounts | The rate source in the shop's record | | Never used for a payment |

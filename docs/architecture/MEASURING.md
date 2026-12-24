@@ -1,6 +1,6 @@
 # Measuring the way from a visit to an order
 
-How the shop counts visits, looks at products, baskets, checkout and orders, as totals of a day and without anybody's data. **Off for every shop.** The shop's half is built. The dashboard's half, which keeps and shows the numbers, is planned. **VERIFIED** against the code and its tests on 24 December 2026.
+How the shop counts visits, looks at products, baskets, checkout and orders, as totals of a day and without anybody's data. The operator dashboard keeps the numbers and shows them under "From visits to orders". **Built, and off for every shop.** **VERIFIED** against the code and its tests on 24 December 2026.
 
 ## What is counted
 
@@ -24,7 +24,7 @@ For searches that found nothing, the words are kept too, because they say what c
 
 - No cookie and nothing else is put on the visitor's device for this. So the shop **can't say how many different people came**, or whether one came back.
 - No internet address, browser name, link, email, basket or order number is sent. The shop reads some of these from a request, turns them into one of the names above and forgets them. Which baskets took which step stays in the server's memory.
-- Words of a search are dropped whole when they hold an email, a web address, more than five digits or more than six words. Parts with a digit are left out. **A name typed alone as a search can't be recognised,** so whoever may read these words must be staff, and the dashboard should delete them after some months (**RECOMMENDED**: 90 days).
+- Words of a search are dropped whole when they hold an email, a web address, more than five digits or more than six words. Parts with a digit are left out. **A name typed alone as a search can't be recognised,** so the dashboard shows words to staff only once they were searched three times, and deletes all words after 90 days.
 - `totalsSchema` in `src/settings/measure.ts` has no field for anything else, and the shop checks each batch against it before sending. `tests/unit/measure.test.ts` tries to get personal data through.
 
 ## How far to trust the numbers
@@ -39,7 +39,8 @@ For searches that found nothing, the words are kept too, because they say what c
 
 1. `src/measure/visitor.ts` decides whether a request is a person's and what brought them. `src/measure/tally.ts` counts in memory. The proxy counts visits; pages and forms count the rest.
 2. Every 15 seconds the shop sends what is new to `POST SETTINGS_URL/totals`, with the key.
-3. The batch has a number of its own and stays the same until the dashboard has it. **The dashboard must ignore a batch number it has seen,** because an answer can get lost.
+3. The batch has a number of its own and stays the same until the dashboard has it. The dashboard adds a batch number only once, because an answer can get lost.
+4. The dashboard (`dashboard/src/totals.ts`) adds the numbers to one row for each shop, day, country and name. Staff see the shops they work in, and nobody can change a number there.
 
 | The dashboard answers | The shop |
 |---|---|
@@ -49,11 +50,23 @@ For searches that found nothing, the words are kept too, because they say what c
 
 ## Switching it on
 
-1. The dashboard with `/totals` is online, and `SETTINGS_URL` and `SETTINGS_KEY` are set on the shop's server.
-2. `"measure": true` in the shop's record. A record published from the dashboard takes the place of the file's, so the dashboard needs the same setting.
+1. A dashboard with this part is online, and `SETTINGS_URL` and `SETTINGS_KEY` are set on the shop's server.
+2. The platform owner ticks "Count visits, baskets and orders" for the shop, under Countries and payment, and publishes. A shop that only has a file uses `"measure": true` there.
 3. The shop's privacy page says that visits are counted without cookies. A lawyer's view on each country is **UNKNOWN**.
 
 Drafts on the preview address are never counted.
+
+## How long it is kept
+
+| What | How long |
+|---|---|
+| Totals of a day | No end is set, to compare one year with another. They hold nothing about a person. Chosen by the builders; the owner may set one |
+| Words of searches that found nothing | 90 days |
+| Batch numbers | 30 days |
+
+## What is not here yet
+
+Money paid, refunds, costs, profit and low stock belong to Medusa and ERPNext. What we asked them for: M11 and E7 in [the requests](../plan/REQUESTS-TO-TEAMS.md). When they come, keep test payments and refunds apart, and never add up two currencies.
 
 ## What we found out
 

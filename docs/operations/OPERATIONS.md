@@ -27,13 +27,14 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
 | `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
+| `customer_not_made` | At once | Medusa refused to make a customer, and not because the email is taken. The order pages show an error, and guests are not touched. 401: the customer's token did not reach Medusa, or Medusa no longer takes it |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
 | `newsletter_full` | If it is a surprise | Somebody may be sending many addresses. Otherwise raise the shop's daily limit |
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
 | `vital` | No | Numbers, not a fault |
-| `totals_not_sent`, `totals_refused` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
+| `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 The log holds no name, address or email. Keep it so.
 

@@ -37,11 +37,12 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
 | Articles | Built. The dashboard online, and articles the owner approved |
-| Counting the way from a visit to an order | The shop's half is built and switched off ([how](../architecture/MEASURING.md)). A table and a page in the dashboard |
+| Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M11 and E7 |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |
 | Packs | M8 and B8 |
+| Independent themes, each with its own pages and settings | [Decided](../decisions/independent-themes.md). Five phases, the first after the first shop is steady ([order of work](../architecture/THEMES.md#order-of-work)) |
 
 ## 5. Recommended, not decided
 
