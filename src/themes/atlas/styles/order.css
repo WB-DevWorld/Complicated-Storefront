@@ -46,4 +46,6 @@
   .written h2 { font-size: 1.3125rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
   main > .panel { padding: 1.25rem; }
   main > .panel > h2 { font-size: 1.125rem; }
+  /* The box for the bus station stands apart from the choice above it. */
+  .part .form > label:not(:first-child) { margin-top: 0.875rem; }
 }
