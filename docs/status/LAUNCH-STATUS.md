@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 05:17 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 05:17.
+**Last updated: 24 Dec 2026, 05:33 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 05:17.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -145,6 +145,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 05:33 | No change here: no new merges, no new answers, and the staging address still does not exist |
 | 24 Dec 05:17 | Read the seven repositories. The Bridge merged dollar orders, the daily rate and product facts (its PR 83), all off and not on staging. The production updates of Matlao, ERPNext and Medusa are all ready, by their pages, and wait for the owner. Ours: no change; the staging address still does not exist |
 | 24 Dec 05:01 | The Bridge team merged quantity prices, switchable shop by shop (its PR 85). They are off and not on staging yet, so we cannot test them. No other change; the staging address still does not exist |
 | 24 Dec 04:46 | Read the seven repositories. The Bridge's quantity prices (PR 85) and dollar orders (PR 83) are no longer drafts; not merged. Matlao's release version is now `27e41a1`, rehearsed on its production server; it waits for the owner. ERPNext's production update still waits for the owner. Ours: no new merges, and the staging address still does not exist |
