@@ -168,6 +168,7 @@
   .ticks li > .icon { width: 18px; height: 18px; margin-top: 0.0625rem; color: #17a34a; stroke-width: 2.4; }
   .atlas-side .ticks { font-size: 0.7813rem; }
   .atlas-side .ticks a { color: inherit; }
+  @media (max-width: 1199px) { .atlas-side .ticks a { display: inline-block; min-height: 24px; } }
   .ticks.full { gap: 0.6875rem; font-size: 0.8125rem; line-height: 1.5; }
   .ticks.full .icon { box-sizing: border-box; width: 20px; height: 20px; padding: 4px; border-radius: 50%; background: #17a34a; color: #fff; stroke-width: 3.5; margin-top: 0; }
   .pays { padding-block: 0.75rem; }
