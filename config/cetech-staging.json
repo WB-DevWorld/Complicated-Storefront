@@ -40,6 +40,12 @@
     "earlierShop": {
       "account": "https://cetechbpa.com/gh/my-account/",
       "track": "https://cetechbpa.com/gh/track-order/"
+    },
+    "signIn": {
+      "issuer": "https://stagingiam.accesslobby.com/realms/accesslobby-first-party",
+      "api": "https://stagingapi.accesslobby.com",
+      "website": "https://staging.accesslobby.com",
+      "clientId": "cetech-shop-staging"
     }
   }
 ]
