@@ -2,6 +2,7 @@ import { publicBase } from "@/lib/config"
 import { countryName } from "@/lib/countries"
 import { brandOf, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
+import { sellerFor } from "@/lib/seller"
 import { outside } from "@/media/address"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
@@ -45,7 +46,7 @@ export function ProductData({ where: w, product: p, canPay = true }: { where: Wh
   const priced = p.variants.filter((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
-  const seller = word(p.metadata?.company_name), brand = brandOf(p)
+  const brand = brandOf(p)
   const images = p.images?.length ? p.images.map((i) => i.url) : p.thumbnail ? [p.thumbnail] : undefined
   const facts = specificationsOf(p)
   const about = {
@@ -53,11 +54,14 @@ export function ProductData({ where: w, product: p, canPay = true }: { where: Wh
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(facts.length ? { additionalProperty: facts.map((f) => ({ "@type": "PropertyValue", name: f.name, value: f.value, unitText: f.unit })) } : {}),
   }
-  const offer = (v: Variant, at: string) => ({
-    "@type": "Offer", url: at, price: v.calculated_price!.calculated_amount, priceCurrency: v.calculated_price!.currency_code.toUpperCase(),
-    ...(canPay ? { availability: `https://schema.org/${isAvailable(v) ? "InStock" : "OutOfStock"}` } : {}),
-    ...(seller ? { seller: { "@type": "Organization", name: seller } } : {}),
-  })
+  const offer = (v: Variant, at: string) => {
+    const { sold, name: seller } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
+    return {
+      "@type": "Offer", url: at, price: v.calculated_price!.calculated_amount, priceCurrency: v.calculated_price!.currency_code.toUpperCase(),
+      ...(canPay ? { availability: `https://schema.org/${isAvailable(v) && sold ? "InStock" : "OutOfStock"}` } : {}),
+      ...(seller ? { seller: { "@type": "Organization", name: seller } } : {}),
+    }
+  }
   const only = priced[0]!
   if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: only.sku ?? undefined, ...about, offers: offer(only, url) }} />
   const varies = [...new Set(priced.flatMap((v) => choices(p, v)).map(([kind]) => `https://schema.org/${kind}`))]

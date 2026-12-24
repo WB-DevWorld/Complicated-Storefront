@@ -9,7 +9,8 @@
     ],
     "medusa": {
       "urlEnv": "MEDUSA_URL",
-      "publishableKeyEnv": "CETECH_MEDUSA_KEY"
+      "publishableKeyEnv": "CETECH_MEDUSA_KEY",
+      "shipsFrom": "gh"
     },
     "defaultLanguage": "en",
     "languages": [
