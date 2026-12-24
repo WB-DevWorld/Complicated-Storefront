@@ -16,6 +16,9 @@
 // "medusa": { "url": "https://…", "publishableKey": "pk_…" }, and CUSTOMER_KEY_FILE names the file
 // with that shop's private key. Then the person's orders are read from that Medusa.
 //
+// With "hosted": true in settings.json nothing runs here but the browser: it visits the shop at its own
+// address, once sign-in is switched on there. That shop's own Medusa and keys are used.
+//
 // ORDER=yes also saves and removes an address there and places one pickup order, marked as a test,
 // with manual Mobile Money: no money moves, and Medusa cancels it by itself after about 15 minutes.
 // Only on an address with "staging" in it, or on this computer.
@@ -31,16 +34,17 @@ import { customers } from "../web/customers.mjs"
 import { medusa } from "../web/medusa.mjs"
 
 const APP = 3120, FRONT = 4020, BACK = 4921, CUSTOMERS = 4922
-const { id = "east", publicOrigin, publicPath, signIn, medusa: real } = JSON.parse(readFileSync(process.argv[2], "utf8"))
+const { id = "east", publicOrigin, publicPath, signIn, medusa: real, hosted } = JSON.parse(readFileSync(process.argv[2], "utf8"))
 const { TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2, TEST_PASSWORD_2, CUSTOMER_KEY_FILE, ORDER, CHROME, HTTPS_PROXY } = process.env
 const host = new URL(publicOrigin).hostname, account = `${publicOrigin}${publicPath}/gh/en/account`
 const dir = mkdtempSync(join(tmpdir(), "live-sign-in-")), file = (name) => join(dir, name)
-if (ORDER && !/^(localhost|127\.0\.0\.1)$|staging/.test(new URL(real?.url ?? "http://none").hostname)) throw new Error("ORDER=yes needs a test Medusa in the settings")
+if (ORDER && !/^(localhost|127\.0\.0\.1)$|staging/.test(new URL((hosted ? publicOrigin : real?.url) ?? "http://none").hostname)) throw new Error("ORDER=yes needs a test Medusa or a hosted test shop in the settings")
 const running = []
 let bad = 0
 const check = (what, ok) => { console.log(`${ok ? "pass" : "FAIL"}  ${what}`); if (!ok) bad++; return ok }
 
-async function run() {
+/** The built app, a pretend Medusa and the website in front, all on this computer. Gives the browser what it needs to find them. */
+async function shopHere() {
   // A certificate for this run. The browser trusts this one key only, and checks AccessLobby's as usual.
   execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "1", "-subj", `/CN=${host}`, "-addext", `subjectAltName=DNS:${host}`, "-keyout", file("key.pem"), "-out", file("cert.pem")], { stdio: "ignore" })
   const cert = readFileSync(file("cert.pem"))
@@ -65,14 +69,19 @@ async function run() {
   running.push(() => app.kill())
   for (let i = 0; ; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
 
-  const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: `${host},127.0.0.1` } } : {}),
-    args: ["--no-sandbox", `--host-resolver-rules=MAP ${host}:443 127.0.0.1:${FRONT}`, `--ignore-certificate-errors-spki-list=${spki}`] })
+  return [`--host-resolver-rules=MAP ${host}:443 127.0.0.1:${FRONT}`, `--ignore-certificate-errors-spki-list=${spki}`]
+}
+
+async function run() {
+  const args = hosted ? [] : await shopHere()
+  const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: hosted ? "127.0.0.1" : `${host},127.0.0.1` } } : {}), args: ["--no-sandbox", ...args] })
   running.push(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage()
   page.setDefaultTimeout(15_000)
   const mine = async () => (await context.cookies(account)).filter((c) => c.name.includes("_signin"))
 
-  await page.goto(account)
+  const status = (await page.goto(account)).status()
+  if (status === 404) return check("sign-in is switched on in this shop", false)
   if (!check("the account asks a visitor to sign in", page.url().includes("/account/sign-in"))) return
   await page.getByText("Sign in with AccessLobby").click()
   await page.waitForURL((u) => u.origin === new URL(signIn.issuer).origin)
@@ -103,10 +112,12 @@ async function run() {
   check("the session cookie is closed to scripts, https only, and kept to the shop's path", cookies.length > 0 && cookies.every((c) => c.httpOnly && c.secure && c.path === publicPath))
   check("nothing about the sign-in is left in the address or the browser's storage", !page.url().includes("code=") && await page.evaluate(() => localStorage.length + sessionStorage.length) === 0)
 
-  await page.goto(`${account}/orders`)
+  // A hosted shop without a customer key has sign-in, and no order pages yet.
+  const history = (await page.goto(`${account}/orders`)).status() !== 404 || !hosted
   const orders = (await page.locator("main").innerText()).replace(/\s+/g, " "), listed = await page.locator("main article").count()
-  check(`the person's orders are read from ${real ? "the real" : "the pretend"} Medusa (${listed} found)`, listed > 0 || orders.includes("No orders yet"))
-  if (real && listed) console.log(`      The newest: ${(await page.locator("main article").first().innerText()).replace(/\s+/g, " ")}`)
+  if (history) check(`the person's orders are read from ${real || hosted ? "the real" : "the pretend"} Medusa (${listed} found)`, listed > 0 || orders.includes("No orders yet"))
+  else console.log("note  order history is not switched on in this shop")
+  if ((real || hosted) && listed) console.log(`      The newest: ${(await page.locator("main article").first().innerText()).replace(/\s+/g, " ")}`)
 
   const placed = ORDER ? await order(page) : null
 
@@ -122,7 +133,8 @@ async function run() {
   const first = await page.locator("main").innerText()
   check("the account shows this person's email", first.toLowerCase().includes(TEST_EMAIL.toLowerCase()))
 
-  if (!real) {
+  const pretend = !real && !hosted
+  if (pretend) {
     await page.goto(`${publicOrigin}${publicPath}/gh/en/products/paint`)
     await page.getByText("Add to basket").first().click()
     await page.waitForURL(/\/basket/)
@@ -140,9 +152,9 @@ async function run() {
     const second = await page.locator("main").innerText()
     check("a second person on the same browser sees their own account only", await signedIn() && second.toLowerCase().includes(TEST_EMAIL_2.toLowerCase()) && !second.toLowerCase().includes(TEST_EMAIL.toLowerCase()))
     await page.goto(`${publicOrigin}${publicPath}/gh/en/basket`)
-    check("and does not get the first person's basket", (await page.locator("main").innerText()).includes("Your basket is empty"))
+    if (pretend) check("and does not get the first person's basket", (await page.locator("main").innerText()).includes("Your basket is empty"))
     await page.goto(`${account}/orders`)
-    check("and their orders page opens", /No orders yet/.test(await page.locator("main").innerText()) || await page.locator("main article").count() > 0)
+    if (history) check("and their orders page opens", /No orders yet/.test(await page.locator("main").innerText()) || await page.locator("main article").count() > 0)
     if (placed) check("and can't open the first person's order", (await page.goto(placed)).status() === 404)
     await page.goto(account)
   }

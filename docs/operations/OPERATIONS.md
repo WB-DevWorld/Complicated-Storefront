@@ -28,6 +28,8 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
 | `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
+| `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
+| `newsletter_full` | If it is a surprise | Somebody may be sending many addresses. Otherwise raise the shop's daily limit |
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
 | `vital` | No | Numbers, not a fault |
@@ -43,6 +45,7 @@ The log holds no name, address or email. Keep it so.
 | Orders, customers, payments | Not here: Medusa's team | Medusa's runbook |
 | Prices, stock, product texts | Not here: ERPNext and PIM | Theirs |
 | The dashboard's database, pictures included | Before each release and every 24 hours, kept 14 days, **on the same server** | [The steps](../runbooks/HOSTING.md#the-operator-dashboard), rehearsed |
+| The newsletter's list | Every 24 hours, kept 14 days, **on the same server** | By hand from a copy. Not rehearsed |
 | `SESSION_SECRET` and the other values typed on the server | **Not copied by us** | The owner keeps them in a password manager. **RECOMMENDED**, and UNKNOWN whether it is done |
 
 ## If a whole part is lost
