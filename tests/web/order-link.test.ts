@@ -66,7 +66,13 @@ it("refuses a changed link, another shop's, an old one and one for no order, all
 it("is never kept by anybody, never in a search engine, and tells other sites nothing", async () => {
   const { body, headers } = await follow(placed())
   expect(headers["cache-control"]).toContain("no-store")
-  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin")
+  // Cloudflare adds its visitor counter, which reports the page's address, to every page without this word.
+  expect(headers["cache-control"]).toContain("no-transform")
+  expect(headers["referrer-policy"]).toBe("strict-origin")
+  expect((await visitor()(`${page}/newsletter?pass=x`)).headers["cache-control"]).toContain("no-transform")
+  // Only there: every other page keeps being counted.
+  const other = (await visitor()(`${page}/basket`)).headers
+  expect(other["cache-control"]).not.toContain("no-transform"); expect(other["referrer-policy"]).toBe("strict-origin-when-cross-origin")
   expect(body).toMatch(/<meta name="robots" content="noindex, nofollow"/)
   expect(body).not.toMatch(/rel="canonical"/)
   expect((await visitor()("/shop/sitemap.xml")).body).not.toContain("/order")
