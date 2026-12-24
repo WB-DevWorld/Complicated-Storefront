@@ -1,5 +1,5 @@
 import { specificationsOf, specificationValue } from "@/lib/catalogue"
-import type { Product } from "@/lib/medusa"
+import type { Product, Variant } from "@/lib/medusa"
 
 /** What the PIM sends beside Medusa's own fields. Anything of an unexpected shape is left out, never shown raw. */
 const word = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined)
@@ -15,3 +15,11 @@ export function specifications(p: Product) {
 export type Attachment = { title: string; url: string }
 export const attachments = (p: Product, kind: "documents" | "videos"): Attachment[] =>
   rows(p.metadata?.[`cetech_${kind}`]).flatMap((r) => { const url = web(r.url); return url ? [{ url, title: word(r.title) ?? new URL(url).pathname.split("/").pop()! }] : [] })
+
+/** The Commerce Bridge's own name for the choice between one piece and a pack. */
+export const isPackChoice = (title: string | null) => title === "Pack size"
+/** How many pieces a pack holds. Undefined for a single piece, and for anything that is not a whole number of them. */
+export function piecesIn(v: Pick<Variant, "metadata"> | undefined) {
+  const n = v?.metadata?.cetech_units_in_pack
+  return typeof n === "number" && Number.isInteger(n) && n > 1 ? n : undefined
+}

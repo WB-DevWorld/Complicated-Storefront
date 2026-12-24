@@ -29,7 +29,19 @@ describe("words", () => {
     expect(productWords(translated, "ci", "fr").title).toBe("Peinture")
     expect(productWords(translated, "tg", "en").title).toBe("Paint")
   })
+  it("uses the product's approved search words, after the country's own", () => {
+    const search = { "en-GH": { title: "Paint, 4 litres", description: null }, "en-TG": { title: "Paint in Togo", description: "Paint sent to Togo." }, "fr-TG": { title: " " } }
+    const own = { ...paint, metadata: { ...paint.metadata, cetech_search: search } } as Product
+    expect(productWords(own, "gh", "en")).toMatchObject({ title: "Paint", seoTitle: "Paint, 4 litres", metaDescription: "Paint sent to Togo." })
+    expect(productWords(own, "tg", "en").seoTitle).toBe("Paint in Togo")
+    expect(productWords(own, "ci", "en").seoTitle).toBe("Paint, 4 litres")
+    expect(productWords(own, "tg", "fr").seoTitle).toBeUndefined()
+    const local = { ...own, metadata: { ...own.metadata, cetech_local_texts: [{ kind: "country", country: "GH", locale: "en", text: { seo_title: "Paint in Accra" } }] } } as Product
+    expect(productWords(local, "gh", "en").seoTitle).toBe("Paint in Accra")
+    expect(productMeta(gh, own)).toMatchObject({ title: expect.stringContaining("Paint, 4 litres"), openGraph: { title: expect.not.stringContaining("4 litres") } })
+  })
   it("ignores fields of the wrong shape", () => {
+    for (const wrong of ["x", [], null, { "en-GH": null }, { "en-GH": "x" }]) expect(productWords({ ...paint, metadata: { cetech_search: wrong } } as Product, "gh", "en")).toMatchObject({ title: "Paint", seoTitle: undefined, metaDescription: undefined })
     expect(productWords({ ...paint, metadata: { cetech_local_texts: "x" } }, "tg", "fr").title).toBe("Paint")
   })
 })

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
 import { addressDone, checkoutBasket } from "@/lib/basket"
 import { wordsFor } from "@/lib/delivery"
@@ -10,7 +11,8 @@ import { one, type Params, type Search } from "@/lib/page"
 
 export const metadata: Metadata = { robots: { index: false } }
 export default async function Pay({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const { shop, lang, t, path, url, c, sellers } = await checkoutBasket(params)
+  const w = await checkoutBasket(params)
+  const { shop, lang, t, path, url, c, sellers } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   if (!c.shipping_methods.length) redirect(`${url}/checkout/delivery`)
   const [tax, choices] = await Promise.all([taxes(shop, c.id), lang === "en" ? [] : deliveries(shop, c.id)])
@@ -20,6 +22,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const a = c.shipping_address!
   return <>
     <h1>{t.pay}</h1><Notice t={t} code={one((await searchParams).error)} />
+    {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
     <div className="two">
       <div className="panel"><table><tbody>
         {c.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} <span className="soft">{i.variant_title}, {m(i.unit_price)} {t.each}</span></td><td>{m(i.total)}</td></tr>)}
