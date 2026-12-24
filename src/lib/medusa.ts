@@ -18,7 +18,7 @@ export type Variant = {
   public_amount?: number
 }
 export type Product = {
-  id: string; title: string; handle: string; description: string | null; thumbnail: string | null
+  id: string; title: string; subtitle?: string | null; handle: string; description: string | null; thumbnail: string | null
   images?: { url: string }[]; metadata: Record<string, unknown> | null; variants: Variant[]; created_at?: string; updated_at?: string
   /** The PIM's code for the product. */
   external_id?: string | null; collection_id?: string | null; categories?: Category[]; options?: { id: string; title: string; values?: { value: string }[] }[]
@@ -27,6 +27,8 @@ export type Category = { id: string; name: string; handle: string; description?:
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
 export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Before any discount. */ original_total?: number }
+/** Which size or kind a line is. A product sold in one kind only often gives it the product's own name, and nobody needs that twice. */
+export const kindOf = (i: Pick<Line, "product_title" | "variant_title">) => i.variant_title?.trim().toLowerCase() === i.product_title.trim().toLowerCase() ? "" : i.variant_title
 export type Cart = {
   id: string; email: string | null; currency_code: string; region_id: string; total: number; item_total: number; shipping_total: number; tax_total: number
   original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]
@@ -35,7 +37,7 @@ export type Cart = {
 }
 export type Promotion = { code: string; is_automatic?: boolean }
 export type PaymentSession = { provider_id: string; status?: string; data: Record<string, unknown> }
-export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string } }
+export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string }; metadata?: Record<string, unknown> | null }
 export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string; original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]; shipping_methods?: Cart["shipping_methods"] }
 export type Tax = { code: string; name: string; rate: number; amount: number }
 
@@ -69,13 +71,13 @@ const orNull = async <T,>(work: Promise<T>): Promise<T | null> => {
 export const regions = (s: Storefront) => remember(`regions|${s.id}`, PRICES, async () =>
   (await call<{ regions: Region[] }>(s, "/store/regions?limit=100&fields=id,currency_code,metadata,*countries")).regions)
 
-/** The region that prices a country, and whether the country really belongs to it. */
+/** The region that prices a country, and whether people there can go through the checkout: `canPay` is also true in a test shop that only shows it. */
 export async function market(s: Storefront, country: string) {
   const list = await regions(s)
   const of = (c?: string) => list.find((r) => r.countries.some((x) => x.iso_2 === c))
   const own = of(country)
   const region = own ?? of(s.priceCountry)
-  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && s.payments.length > 0 } : null
+  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && (s.payments.length > 0 || s.tryCheckout) } : null
 }
 
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
@@ -87,7 +89,7 @@ export function inOrder(p: Product): Product {
   return { ...p, variants: p.variants.map(withPrices).sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
 }
 
-export const productFields = "id,title,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
+export const productFields = "id,title,subtitle,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
 export async function products(s: Storefront, region: Region, o: { q?: string; limit: number; offset: number }) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(o.limit), offset: String(o.offset), order: "title", fields: productFields, ...(o.q ? { q: o.q } : {}) })
   const got = await call<{ products: Product[]; count: number }>(s, `/store/products?${query}`)
@@ -120,8 +122,13 @@ const addressOf = (c: Cart, country: string) => {
   const a = c.shipping_address ?? {}
   return { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
 }
+/** One line for each variant. Medusa checks the stock line by line, so two lines of one variant could sell more than there is. */
+export const joined = (items: { variant_id: string; quantity: number }[]) =>
+  [...items.reduce((all, i) => all.set(i.variant_id, (all.get(i.variant_id) ?? 0) + i.quantity), new Map<string, number>())].map(([variant_id, quantity]) => ({ variant_id, quantity }))
+export const doubled = (c: Pick<Cart, "items">) => joined(c.items).length < c.items.length
 /** The same basket again, with these pieces in it: country, address, email and delivery come along. */
-export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, items: { variant_id: string; quantity: number }[]) {
+export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, pieces: { variant_id: string; quantity: number }[]) {
+  const items = joined(pieces)
   const address = addressOf(c, country)
   const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id, locale: lang } })).cart
   let leftOut = false
@@ -143,6 +150,7 @@ export async function stockOf(s: Storefront, ids: string[]): Promise<Map<string,
   const { variants } = await call<{ variants: Pick<Variant, "id" | "manage_inventory" | "allow_backorder" | "inventory_quantity">[] }>(s, `/store/product-variants?${query}`)
   return new Map(variants.map((v) => [v.id, !v.manage_inventory || v.allow_backorder ? Infinity : (v.inventory_quantity ?? 0)]))
 }
+/** Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
@@ -158,7 +166,7 @@ export const setSecondLine = (s: Storefront, c: Cart, id: string, country: strin
 }
 export const setEmail = (s: Storefront, id: string, email: string) => post(s, `/store/carts/${id}`, { email })
 export const deliveries = async (s: Storefront, id: string) =>
-  (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}`)).shipping_options
+  (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}&fields=%2Bmetadata`)).shipping_options
 export const setDelivery = (s: Storefront, id: string, option_id: string) => post(s, `/store/carts/${id}/shipping-methods`, { option_id })
 export const taxes = async (s: Storefront, id: string) =>
   (await orNull(call<{ tax_split: { taxes: Tax[] } }>(s, `/store/carts/${encodeURIComponent(id)}/tax-split`)))?.tax_split.taxes ?? []

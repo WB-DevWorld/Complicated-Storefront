@@ -6,12 +6,14 @@ import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, priceOf, stationOf, wordsFor } from "@/lib/delivery"
 import { money } from "@/lib/money"
 import { one, type Params, type Search } from "@/lib/page"
+import { countBasket } from "@/measure/tally"
 
 export const metadata: Metadata = { robots: { index: false } }
 export default async function DeliveryPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
   const { shop, lang, t, path, url, c, companies } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
+  countBasket(w, "delivery", c.id)
   const options = await choicesFor(shop, c, companies)
   const chosen = c.shipping_methods[0]?.shipping_option_id
   return <>

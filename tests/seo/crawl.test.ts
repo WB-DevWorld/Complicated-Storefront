@@ -64,6 +64,12 @@ it("has real 404s, so there are no endless pages", async () => {
   expect((await get(`${base}/gh/en/products?page=3`)).status).toBe(200)
 })
 
+it("lets no CDN keep a 'not found' for an address that looks like a file", async () => {
+  // Cloudflare keeps such answers by the ending when nothing forbids it, so a shop opened a minute later seemed broken.
+  const elsewhere = await visitor()("/no-such-shop/sw.js", undefined, { host: "north-host.localhost:3100", port: APP })
+  for (const r of [elsewhere, await get(`${base}/icons/none.png`)]) { expect(r.status).toBe(404); expect(r.headers["cache-control"]).toBe("no-store") }
+})
+
 it("keeps a category or a collection with no product out of search, and still shows it", async () => {
   const map = (await get(`${base}/sitemaps/gh-en-1.xml`)).body
   expect(map).toContain("/gh/en/categories/tools<"); expect(map).not.toContain("empty-shelf"); expect(map).not.toContain("/collections/old")

@@ -1,8 +1,9 @@
+import { Email, WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
-import type { Cart, Line } from "@/lib/medusa"
+import { type Cart, kindOf, type Line } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
@@ -38,7 +39,7 @@ export const LinePicture = ({ w, line, sizes = "5rem" }: { w: Where; line: Pick<
   <Picture picture={picturesOf({ thumbnail: line.thumbnail }, null, w.shop)[0]} alt="" sizes={sizes} />
 
 export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null) =>
-  <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br />{email}</>}</p>
+  <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
 
 /** The order in short, beside the forms. `children` come below the total. */
 export function Summary({ w, of: c, delivery, delivered, edit, children }: {
@@ -53,7 +54,7 @@ export function Summary({ w, of: c, delivery, delivered, edit, children }: {
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
     <ul>{c.items.map((i) => <li key={i.id}>
       <LinePicture w={w} line={i} />
-      <span>{i.product_title} <span className="soft">{i.variant_title}</span><span className="soft">{i.quantity} × {m(i.unit_price)}</span></span>
+      <span>{i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}<span className="soft">{i.quantity} × {m(i.unit_price)}</span></span>
       <span>{m(i.original_total ?? i.total)}</span>
     </li>)}</ul>
     <dl>
@@ -78,4 +79,10 @@ export function Code({ w, codes, at }: { w: Where; codes: string[]; at: "basket"
     {codes.length ? <><p>{t.discountCode}: <strong>{codes.join(", ")}</strong></p><button className="quiet" name="remove" value="1">{t.codeRemove}</button></>
       : <><label><span>{t.discountCode}</span><input name="code" required maxLength={64} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" /></label><button className="quiet">{t.codeUse}</button></>}
   </form>
+}
+
+/** How to reach the shop's people, for a customer who has paid and sees no order. */
+export function AskUs({ shop }: Pick<Where, "shop">) {
+  const { phone, whatsapp, email } = shop.brand
+  return (phone || whatsapp || email) && <p className="row">{whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}{phone && <a href={`tel:${phone}`}>{phone}</a>}{email && <Email to={email} />}</p>
 }

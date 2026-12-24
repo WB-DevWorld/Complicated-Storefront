@@ -1,7 +1,8 @@
 import { attachCustomer } from "@/auth/customer"
 import { addressDone, choicesFor, looked } from "@/lib/basket"
-import { cart, type Cart, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
+import { cart, type Cart, doubled, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
+import { countBasket } from "@/measure/tally"
 import { keepPaying, ownCart, setAside, settle } from "@/lib/settle"
 
 export async function POST(request: Request, { params }: { params: Params }) {
@@ -27,7 +28,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const moved = goTo(`${w.url}/checkout/pay?error=total`)
     if (String(c.total) !== form.get("total")) return moved
     const open = openPayment(c)
-    if (open?.provider_id === provider.provider && open.status === "pending") {
+    if (open?.provider_id === provider.provider && open.status === "pending" && !doubled(c)) {
       // Pressed twice, or back from the payment page: the same page again, so it can't be paid twice.
       next = paymentPage(open)
     } else {
@@ -47,6 +48,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     return goTo(`${w.url}/checkout/pay?error=${code === "no_answer" ? "pay_no_answer" : code}`)
   }
   await keepPaying(w, c.id)
+  if (next !== null || !provider.hosts.length) countBasket(w, "sent", c.id)
   if (next === null) return provider.hosts.length ? goTo(`${w.url}/checkout/pay?error=pay_no_answer`) : settle(w, c.id)
   if (!provider.hosts.includes(new URL(next).host)) throw new Error(`The payment page of ${provider.provider} is not on an allowed address`)
   return goTo(next)

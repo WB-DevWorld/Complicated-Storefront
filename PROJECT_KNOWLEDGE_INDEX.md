@@ -37,7 +37,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) | Who owns which files, and which system owns which fact |
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
-| [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what is still open |
+| [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
+| [Product and commerce architecture](docs/decisions/product-and-commerce-architecture.md) | How all teams debated the ideal system: every decision record with its mark, who said yes, who wasn't heard, what was tried, what is still disputed, and what only the owner can decide |
 
 ## Architecture
 
@@ -46,7 +47,10 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
-| [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page built, the rest planned |
+| [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page and theme settings built, the rest planned |
+| [Trust and service](docs/architecture/TRUST-AND-SERVICE.md) | Sold, viewing now, customers, same-day delivery, the store and payment marks: where each comes from. The list of product page data asked from the teams |
+| [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
+| [The product and commerce system we would build](docs/architecture/PRODUCT-AND-COMMERCE-SYSTEM.md) | The proposed target for the next 10 to 20 years: who owns which fact, the records, offers, stock, release, channels, countries, what waits for which number, and the way there from today |
 | [Product pages for every kind of product](docs/architecture/PRODUCT-KINDS.md) | What a shopper must see, choose and filter for 59 kinds of product, what our page lacks, and what we asked the other teams for |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
@@ -75,6 +79,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
 
@@ -118,6 +123,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | Next.js answers 404 to its own rewrites when `HOSTNAME` is 127.0.0.1 | [Lesson](LESSONS_LEARNED.md#the-address-the-server-listens-on-changed-every-page-to-not-found) |
 | `next dev` writes into `AGENTS.md` | [Lesson](LESSONS_LEARNED.md#a-tool-that-edits-files-you-didnt-touch) |
 | A cookie's path is not a wall between two sites on one host name | [Sign-in](docs/architecture/SIGN-IN.md#how-it-fits-together) |
+| The offline worker's copies look like visitors, and an intercepted browser test hides reloads | [Measuring](docs/architecture/MEASURING.md#what-we-found-out) |
 | A host header override in Cloudflare needs an Enterprise plan | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Cloudflare challenges addresses with `per_page` or `add-to-cart` on that website | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Google no longer shows question-and-answer markup, and `llms.txt` brings no clear gain | [Search and AI](docs/architecture/SEARCH-AND-AI.md#what-we-learned-from-others-and-what-we-left-out) |

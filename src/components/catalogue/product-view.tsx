@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/seo/structured"
 import { Icon, Notice, Pending } from ".."
 import { partsOf } from "../designs"
 import { pageOf, slides } from "../designs/shared"
+import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
 import { Buy } from "./buy"
 import { Description } from "./description"
@@ -16,6 +17,7 @@ import { keepWords } from "./keep-words"
 import { Products, WaitingRail } from "./product-card"
 import { Recent } from "./recent"
 import { Sending } from "./sending"
+import { Counts, Customers, Nearby } from "./signals"
 import { isColour, Swatch } from "./swatch"
 
 /** The product page of every design that doesn't draw its own. */
@@ -52,6 +54,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
         {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {t.soldBy} {stock.seller}</span>}</p>}
+        <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
@@ -74,6 +77,9 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
+        <PageLinks w={w} of={["delivery", "returns"]} />
+        <Nearby w={w} buy={!!x.buy} />
+        <Customers w={w} />
         {!look.below && look.folded !== "panels" && facts}
       </div>
     </article>

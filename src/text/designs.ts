@@ -3,6 +3,7 @@ import type { Language } from "@/lib/config"
 /** Words that only some designs use. */
 const en = {
   byCategory: "New in each category",
+  all: "All",
   products: (n: number) => `${n} ${n === 1 ? "product" : "products"}`,
   moreFrom: (brand: string) => `More from ${brand}`,
   help: "Not sure which one you need?",
@@ -14,6 +15,7 @@ const en = {
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
+  all: "Tous",
   products: (n) => `${n} ${n < 2 ? "produit" : "produits"}`,
   moreFrom: (brand) => `Plus de produits ${brand}`,
   help: "Vous hésitez entre plusieurs produits ?",
