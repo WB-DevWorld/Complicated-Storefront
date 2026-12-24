@@ -65,6 +65,9 @@ async function withToken<T>(shop: Storefront, person: Person, token: () => Promi
   }
 }
 
+/** Medusa's own ID of this customer, for a system that has to find the same customer there. */
+export const customerId = (shop: Storefront, person: Person) => asCustomer(shop, person, async (token) => claims(token).actor_id!)
+
 const ours = (shop: Storefront) => (o: PastOrder) => o.metadata?.storefront === shop.id
 /** One customer can order in several shops of the platform. Each shop shows its own orders only. */
 export const ordersOf = (shop: Storefront, person: Person, page: number, size: number) => asCustomer(shop, person, async (token) => {
