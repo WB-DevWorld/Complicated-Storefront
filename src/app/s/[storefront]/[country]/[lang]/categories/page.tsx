@@ -36,7 +36,7 @@ export default async function AllCategories({ params }: { params: Params }) {
   return <>
     <Breadcrumbs where={w} items={[{ name: t.allCategories, tail }]} />
     <h1>{t.allCategories}</h1>
-    <p><Link className="button quiet" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link>{made > 0 && <> <Link className="button quiet" href={`${path}/brands`} prefetch={false}>{seoText(w.lang).brands}<Pending /></Link></>}{priced > 0 && <> <Link className="button quiet" href={`${path}/prices`} prefetch={false}>{seoText(w.lang).priceLists}<Pending /></Link></>}</p>
+    <p className="further"><Link className="button quiet" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link>{made > 0 && <> <Link className="button quiet" href={`${path}/brands`} prefetch={false}>{seoText(w.lang).brands}<Pending /></Link></>}{priced > 0 && <> <Link className="button quiet" href={`${path}/prices`} prefetch={false}>{seoText(w.lang).priceLists}<Pending /></Link></>}</p>
     <div className="grid kinds">{shown.map((c) => <section className="panel" key={c.id}>
       <h2><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Picture picture={pictureFor(shop, w.lang, "category", c.handle, examples.get(c.id))} alt="" sizes="6rem" /><span>{c.name}{counts.get(c.id) ? <small>{designText(w.lang).products(counts.get(c.id)!)}</small> : null}</span><Pending /></Link></h2>
       {c.children.length > 0 && <ul>{c.children.slice(0, BELOW).map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}<Pending /></Link></li>)}

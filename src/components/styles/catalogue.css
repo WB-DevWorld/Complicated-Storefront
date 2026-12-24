@@ -173,6 +173,7 @@ span.pic { background: #eceff3; }
 /* What is said about a list after its products. */
 .said-after { margin-top: 2.5rem; }
 .said-after:empty { display: none; }
+.further { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* Every category: a picture, a name, how many, and the first ones below it. */
 .kinds h2 { margin: 0; font-size: 1.125rem; }
 .kinds h2 a { position: relative; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 1rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
