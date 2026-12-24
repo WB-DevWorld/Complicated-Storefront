@@ -8,11 +8,14 @@ import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
+import { NewRow } from "@/components/catalogue/new-row"
 import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
+import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Promises } from "@/components/content"
+import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
@@ -48,6 +51,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
           <Stars shop={shop} product={x.id} t={t} lang={lang} to="#reviews" />
           {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}</p>}
         </div>
+        <Counts w={w} product={x.id} />
         {price?.everybody && <p className="soft">{t.yourPrice}. {t.publicPrice}: {price.everybody}. {t.yourPriceMore}</p>}
         {price?.pack && <p className="soft">{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
         {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
@@ -77,17 +81,21 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
         {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
         {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
+        <PageLinks w={w} of={["delivery", "returns"]} />
+        <Nearby w={w} buy={!!x.buy} />
+        <Customers w={w} />
         {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && `${t.soldBy} ${stock.seller}`].filter(Boolean).join(" · ")}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <Reviews w={w} product={x.id} write={`${x.here}/review`} />
       </div>
     </article>
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} /></Suspense>}
+    {!x.related && <NewRow w={w} but={x.id} />}
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
 
-async function Alike({ facts: { related, selling } }: { facts: ProductFacts }) {
+async function Alike({ facts: { related, selling, id } }: { facts: ProductFacts }) {
   const list = (await related?.()) ?? []
-  return list.length > 0 && <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section>
+  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} />
 }

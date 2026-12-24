@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { AboutList, factsFor } from "@/components/catalogue/about-list"
+import { ListPage } from "@/components/catalogue/list-page"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { collections, inUse } from "@/lib/catalogue"
@@ -29,9 +30,8 @@ export default async function CollectionPage(props: Props) {
   const first = query.page === 1 && !isFiltered(query)
   return <>
     <Breadcrumbs where={w} items={[{ name: collection.title, tail }]} />
-    <h1>{collection.title}</h1>
-    {first && own.intro && <div className="intro"><p>{own.intro}</p></div>}
-    {first && <AboutList w={w} scope={scope} />}
-    <Listing w={w} tail={tail} title={collection.title} query={query} scope={scope} />
+    <ListPage w={w} name={collection.title} intro={first && own.intro && <div className="intro"><p>{own.intro}</p></div>} about={first && <AboutList w={w} scope={scope} />}>
+      <Listing w={w} tail={tail} title={collection.title} heading={collection.title} query={query} scope={scope} />
+    </ListPage>
   </>
 }
