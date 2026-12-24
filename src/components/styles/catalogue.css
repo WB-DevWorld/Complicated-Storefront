@@ -130,6 +130,8 @@ span.pic { background: #eceff3; }
 .welcome p { max-width: 40rem; margin: 0; font-size: 1.0625rem; }
 .section { margin-block: 2rem; }
 .section > header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+/* On a very narrow screen a long word and the link beside it need a line each. */
+@media (max-width: 359px) { .section > header { flex-wrap: wrap; row-gap: 0; } }
 .section > header h2 { margin: 0; }
 .section > header a { position: relative; flex: none; padding-block: 0.5rem; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; list-style: none; padding: 0; margin: 0; }
