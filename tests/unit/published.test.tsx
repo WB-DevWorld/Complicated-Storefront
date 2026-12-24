@@ -67,6 +67,11 @@ describe("records from the dashboard", () => {
     const list = (tradeRequests: unknown) => merge(ours, ours, published({ ...north, name: "New", tradeRequests })).list[0]
     for (const given of [undefined, { urlEnv: "EVIL_URL", keyEnv: "SESSION_SECRET" }]) expect(list(given)).toMatchObject({ name: "New", tradeRequests: { urlEnv: "ERP_URL", keyEnv: "TRADE_KEY" } })
   })
+  it("can't start, stop or redirect the visitor statistics", () => {
+    const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, ours = parseStorefronts([{ ...north, visitors }])
+    for (const given of [undefined, { ...visitors, urlEnv: "EVIL_URL" }]) expect(merge(ours, ours, published({ ...north, name: "New", visitors: given })).list[0]).toMatchObject({ name: "New", visitors })
+    expect(merge(file, file, published({ ...north, visitors })).list.find((s) => s.id === "north")?.visitors).toBeUndefined()
+  })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])

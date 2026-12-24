@@ -2,6 +2,7 @@ import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
 import { find, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
+import { sizesOf } from "./sizes"
 import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region } from "./medusa"
 
 /**
@@ -15,7 +16,7 @@ export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number;
 export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number }
 export type Count = { value: string; count: number }
 export type Specification = { group?: string; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words; pictured?: boolean }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words; pictured?: boolean; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -42,7 +43,8 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
       words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.map((f) => f.value), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail) }
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail),
+      kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
   })
 }
 
@@ -136,7 +138,7 @@ export async function brands(s: Storefront, region: Region) {
   return found
 }
 
-export type ListFacts = { count: number; inStock: number; price: { min: number; max: number } | null; brands: string[] }
+export type ListFacts = { count: number; inStock: number; price: { min: number; /** Left out where only the cheapest are known. */ max?: number } | null; brands: string[] }
 /** What can truly be said about a list today: how many products, their prices, and the brands most of them carry. */
 export function factsIn(list: Entry[]): ListFacts {
   const { price, inStock, brands } = facetsOf(list, {})

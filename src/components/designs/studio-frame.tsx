@@ -2,7 +2,7 @@ import Link from "next/link"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from ".."
-import { BasketCount } from "../basket-count"
+import { BasketCount, BasketTotal } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "../content"
 import { Account, SearchForm } from "../header"
@@ -44,7 +44,7 @@ export function StudioHeader({ w, categories }: { w: Where; categories: Branch[]
         <Link className="desk ring" href={`${path}/compare`} prefetch={false} aria-label={t.compare}><Icon name="compare" /><Pending /></Link>
         <Link className="desk ring" href={`${path}/saved`} prefetch={false} aria-label={t.saved}><Icon name="heart" /><Pending /></Link>
         <Account w={w} className="desk ring wide" />
-        <Link className="ring wide bagged" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="ring wide bagged" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.categories}><div className="wrap">
         <button type="button" popoverTarget="menu"><Icon name="grid" />{t.allCategories}</button>

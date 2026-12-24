@@ -1,6 +1,8 @@
 import type { Storefront } from "@/lib/config"
 import { appText } from "@/text/app"
 import type { Language } from "@/lib/config"
+import { CountViews } from "@/visitors/count"
+import { counter } from "@/visitors/umami"
 import { AppBars } from "./bars"
 import { appleIcon, appName, tabIcon } from "./manifest"
 import "./pwa.css"
@@ -13,5 +15,6 @@ export function AppShell({ shop, lang }: { shop: Storefront; lang: Language }) {
     <link rel="icon" href={tabIcon(shop)} />
     <link rel="apple-touch-icon" href={appleIcon(shop)} />
     <AppBars base={shop.publicPath} id={shop.id} t={appText(lang)} />
+    {counter(shop) && <CountViews base={shop.publicPath} />}
   </>
 }

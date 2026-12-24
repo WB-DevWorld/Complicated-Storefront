@@ -31,7 +31,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 | `MEDUSA_URL` | Medusa staging's https address, no slash at the end |
 | `CETECH_MEDUSA_KEY` | Medusa staging's publishable key "CETECH Next.js API" |
 | `CETECH_CUSTOMER_KEY` | The private half of the shop's customer key, made on this server ([how](../architecture/SIGN-IN.md#switching-it-on-for-a-shop)). Medusa has the public half |
-| `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket |
+| `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket and ends every private order link |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
 When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
@@ -90,7 +90,8 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | What you see | Do |
 |---|---|
 | A bad release | "Release to production", action `back`. Staging: merge the repair, or wait: it went back by itself |
-| Stop releases to staging | Repository variable `STAGING_RELEASES` = `off` |
+| Stop releases to staging | Repository variable `STAGING_RELEASES` = `off`; for the dashboard `DASHBOARD_RELEASES`. Or disable the workflows "Release to staging" and "Release dashboard to staging" under Actions. A release that has started still finishes |
+| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
