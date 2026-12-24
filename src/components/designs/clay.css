@@ -70,7 +70,7 @@
   .welcome p { font-size: 1rem; color: var(--soft); max-width: 37rem; }
   .welcome:has(> .pic) { display: grid; gap: 1.5rem; padding-block: 2rem; }
   .welcome > .pic { background: none; mix-blend-mode: multiply; width: 100%; max-width: min(30rem, 62vw); justify-self: center; }
-  .welcome:has(+ .banner) { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .welcome:has(+ .opening) { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .section { margin-block: 2.5rem; }
   .section > header { margin-bottom: 1.25rem; }
   .section > header a { color: var(--ink); font-weight: 600; }
@@ -88,10 +88,18 @@
   .banner p { font-size: 1rem; line-height: 1.6; max-width: 37rem; margin-bottom: 1.25rem; }
   .banner .button { min-width: 98px; }
   .banner:has(img) .button { background: var(--primary); color: var(--on-primary); }
-  .welcome + .banner { margin: -1rem calc(50% - 50vw) 0; border-bottom: var(--rule); }
-  .welcome + .banner:has(img) { min-height: 500px; }
-  .welcome + .banner img { position: absolute; height: 100%; }
-  .welcome + .banner > div { padding-inline: max(1rem, calc(50vw - 695px)); padding-bottom: 4rem; }
+  .opening { position: relative; margin: -1rem calc(50% - 50vw) 0; border-bottom: var(--rule); }
+  .opening .banner { margin: 0; min-height: 22rem; }
+  .opening .banner:has(img) { min-height: 500px; }
+  .opening .frames { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .opening .frames > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+  .opening .frames:focus-visible { outline-offset: -4px; }
+  .opening .names { position: absolute; right: max(1rem, calc(50vw - 695px)); bottom: 0.75rem; display: flex; padding-inline: 5px; border-radius: 1rem; background: var(--card); }
+  .opening .names button { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; min-height: 0; padding: 0; background: none; font-size: 0; line-height: 0; }
+  .opening .names button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #8a8a8a; }
+  .opening .names [aria-current]::before { background: var(--ink); }
+  .opening .banner img { position: absolute; height: 100%; }
+  .opening .banner > div { padding-inline: max(1rem, calc(50vw - 695px)); padding-bottom: 4rem; }
 
   /* Several side by side. Those with pictures: a large and a small one, then a small and a large one. */
   .banners { grid-template-columns: 1fr; gap: 1.25rem; margin-block: 2.5rem; }
@@ -288,9 +296,9 @@
       > * { grid-column: 2; max-width: 530px; }
       > h2:first-child { grid-area: 1 / 1 / span 30; max-width: none; margin: 0; text-align: right; font-size: clamp(2.25rem, 3.75vw, 3.375rem); line-height: 1.19; }
     }
-    .welcome + .banner:has(img) { min-height: 540px; }
-    .welcome + .banner h2 { font-size: 2.75rem; line-height: 1.2; }
-    .welcome + .banner > div { padding-inline: 3.5rem; }
+    .opening .banner h2 { font-size: 2.875rem; line-height: 1.22; }
+    .grid { gap: 20px; }
+    .opening .banner > div { padding-inline: 3.5rem; }
     /* Product: the pictures stand under one another, and the way here is above the name. */
     main:has(> .product) {
       display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 30px; padding-top: 2.5rem;
@@ -320,10 +328,12 @@
     .top > .wrap { padding-inline: 1rem; }
     .section { margin-block: 5rem; }
     .welcome { padding-block: 4rem; padding-inline: max(3.5rem, calc(50vw - 645px)); }
-    .welcome h1, .welcome + .banner h2 { font-size: clamp(2.75rem, 4.45vw, 4rem); line-height: 1.16; max-width: 700px; }
+    .welcome h1, .opening .banner h2 { font-size: clamp(2.75rem, 4.45vw, 4rem); line-height: 1.16; max-width: 700px; }
     .welcome:has(> .pic) { grid-template-columns: 1.2fr 1fr; align-items: center; min-height: 580px; }
-    .welcome + .banner:has(img) { min-height: 580px; }
-    .welcome + .banner > div { padding-inline: max(3.5rem, calc(50vw - 645px)); }
+    .opening .banner { min-height: 26rem; }
+    .opening .banner:has(img) { min-height: 580px; }
+    .tiles > li { min-width: 287px; }
+    .opening .banner > div { padding-inline: max(3.5rem, calc(50vw - 645px)); }
     .banner:has(img) > div::before { mask-image: linear-gradient(transparent, #000 7rem), linear-gradient(90deg, #000 45%, transparent 80%); mask-composite: intersect; }
     .ways > *, .tools-top > a, .tools-top > button { padding-inline: 0.625rem; }
     .ways { margin-left: -0.625rem; }

@@ -6,10 +6,11 @@ import { picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
-import { Banner, Banners, FooterLinks, ShopLinks, ShopNotice } from "../content"
+import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
 import { SearchForm } from "../header"
 import { Menu } from "../menu"
 import type { CategoriesProps, LeadProps } from "./home"
+import { Slides } from "./slides"
 
 type Where = ReturnType<typeof place>
 /** Beside the button that opens all of them. */
@@ -92,20 +93,21 @@ export function ClayFooter({ w, categories }: { w: Where; categories: Branch[] }
 }
 
 /**
- * The first banner fills the width of the page. The name above it is then for screen readers and search engines (clay.css).
+ * What staff put first fills the width of the page, several banners as slides. The name above it is then for screen readers and search engines (clay.css).
  * With no banner, the name stands beside the newest product that has a picture.
  */
 export function ClayLead({ w, banner, newest }: LeadProps) {
   const { shop, country, lang } = w, tagline = shop.brand.tagline[lang]
-  const [first, ...rest] = banner?.kind === "banners" ? banner.banners : banner ? [banner] : []
-  const star = first ? undefined : newest.find((p) => picturesOf(p, null, shop).length)
+  const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
+  const star = told.length ? undefined : newest.find((p) => picturesOf(p, null, shop).length)
   return <>
     <div className="welcome">
       <div><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
       {star && <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 30rem, 90vw" priority />}
     </div>
-    {first && <Banner w={w} banner={first} first sizes="100vw" />}
-    {rest.length > 0 && <Banners w={w} part={{ kind: "banners", banners: rest }} />}
+    {told.length > 0 && <div className="opening">{told.length > 1
+      ? <Slides label={shop.name} names={told.map((x) => x.name)}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes="100vw" />)}</Slides>
+      : <Banner w={w} banner={told[0]!.b} first sizes="100vw" />}</div>}
   </>
 }
 
