@@ -27,8 +27,10 @@ export const storefrontSchema = z.object({
   edgeKeyEnv: z.string().optional(),
   medusa: z.object({
     urlEnv: z.string(), publishableKeyEnv: z.string(),
-    /** This shop's channel, to choose the pictures meant for it. */
+    /** This shop's channel, to know which company sells here. */
     salesChannelId: z.string().optional(),
+    /** The country the goods leave from. Anywhere else, only what the PIM allows abroad can be bought. */
+    shipsFrom: country.optional(),
     /** Names the variable with the key that proves a signed-in customer to Medusa. */
     customerKeyEnv: z.string().optional(),
   }),
