@@ -23,6 +23,277 @@
     "priceCountry": "us",
     "checkoutCountries": [],
     "payments": [],
+    "content": {
+      "footer": [
+        {
+          "label": {
+            "en": "Returns and refunds"
+          },
+          "to": "/pages/returns"
+        }
+      ],
+      "pages": [
+        {
+          "name": "returns",
+          "title": {
+            "en": "Returns and refunds"
+          },
+          "description": {
+            "en": "How to send goods back, what we accept and how you get your money back."
+          },
+          "body": {
+            "en": [
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "You can send goods back within 14 days of the day you received them."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What we ask"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "The goods are unused and as you received them."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "They are in their original packaging, with everything that came with them, such as manuals and cables."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "You have your receipt or another proof of purchase."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Please don't send goods back to the manufacturer."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "What you can't send back"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "food, flowers, newspapers and other goods that spoil or go out of date"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "intimate and hygiene goods, and some health and personal care items"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "dangerous goods, and flammable liquids and gases, such as paint and thinner that can catch fire"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "gift cards and downloaded software"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When we refund only a part"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This is about goods that reached you in good order."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "books with signs of use"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "music, films, software, games and records that have been opened"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "goods that are not in their original condition, are damaged or miss parts, for reasons that are not our mistake"
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When we give no refund or replacement"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This too is about goods that reached you in good order."
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": false,
+                "items": [
+                  [
+                    {
+                      "text": "The box, the packaging, the tags or the product is damaged."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Original packaging or accessories are missing."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "The serial number is missing, damaged, changed or can't be read."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "When your order arrives"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Check the goods before you sign the delivery note. If something is wrong with your order, tell us at once: support@cetechbpa.com."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "How to send something back"
+                  }
+                ]
+              },
+              {
+                "kind": "list",
+                "numbered": true,
+                "items": [
+                  [
+                    {
+                      "text": "Write to support@cetechbpa.com with your order number and what you want to send back."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "We answer and tell you where to bring the goods."
+                    }
+                  ],
+                  [
+                    {
+                      "text": "We check the goods and tell you by email if we accept them."
+                    }
+                  ]
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Your refund"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "This too is about goods that reached you in good order. We inspect every returned item. If it meets the conditions above, we refund the full price, less the cost of return shipping. We refund you in the way you paid."
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "level": 2,
+                "text": [
+                  {
+                    "text": "Cancelling an order"
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "You can cancel while we are still preparing your order. Write to support@cetechbpa.com. If the order has not been sent, we give your money back."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "The law may give you more rights than this page. This page does not take any of them away."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
     "brand": {
       "primary": "#1246AB",
       "accent": "#5FAB12",
@@ -35,7 +306,18 @@
       "indexedCountries": [
         "gh"
       ],
-      "indexNowKey": "45d66eda1dd99770608090420d8fb8ff"
+      "indexNowKey": "45d66eda1dd99770608090420d8fb8ff",
+      "returns": {
+        "countries": [
+          "gh"
+        ],
+        "days": 14,
+        "paidBy": "customer",
+        "how": [
+          "store"
+        ],
+        "page": "returns"
+      }
     },
     "media": {
       "hosts": [
