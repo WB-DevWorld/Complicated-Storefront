@@ -245,6 +245,16 @@ describe("pictures and the home page", () => {
     const seen = await editor.go(`/api/pictures/file/${mine.filename}`), bytes = Buffer.from(await seen.arrayBuffer())
     expect(seen.status).toBe(200); expect((await sharp(bytes).metadata()).exif).toBeUndefined(); expect(bytes.toString("latin1")).not.toContain("Secret place")
   })
+  it("keeps that a picture was made with AI, and nothing beside it", async () => {
+    const ai = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+    const said = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" dc:rights="Secret name" Iptc4xmpExt:DigitalSourceType="${ai}"/></rdf:RDF></x:xmpmeta>`
+    const made = await editor.upload(north, "A drawn banner", await sharp({ create: { width: 60, height: 40, channels: 3, background: "#884400" } }).withXmp(said).png().toBuffer())
+    expect(made.status, JSON.stringify(made.body)).toBe(201)
+    const bytes = Buffer.from(await (await editor.go(`/api/pictures/file/${made.body.doc.filename}`)).arrayBuffer())
+    const kept = (await sharp(bytes).metadata()).xmp?.toString()
+    expect(kept).toContain(ai); expect(kept).not.toContain("Secret name")
+    expect((await owner.call("DELETE", `/pictures/${made.body.doc.id}`)).status).toBe(200)
+  })
   it("refuses what is not a picture, whatever it says it is", async () => {
     for (const [body, name, type] of [["<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>", "a.png", "image/png"], ["hello", "a.jpg", "image/jpeg"], ["<html>", "a.html", "text/html"]] as const)
       expect((await editor.upload(north, "x", Buffer.from(body), name, type)).status, name).toBe(400)
