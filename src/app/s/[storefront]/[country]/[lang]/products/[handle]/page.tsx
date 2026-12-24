@@ -12,7 +12,7 @@ import { Fold } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
-import { mostOf, sellable } from "@/components/catalogue/offer"
+import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
@@ -59,6 +59,7 @@ export default async function ProductPage(props: Props) {
   const here = `${path}/products/${encodeURIComponent(handle)}`
   const currency = m.region.currency_code
   const price = v?.calculated_price?.calculated_amount
+  const off = sale(v)
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
   const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) }))
   const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
@@ -89,7 +90,7 @@ export default async function ProductPage(props: Props) {
         {brand && <p className="soft maker">{maker ? <Link href={`${path}/brands/${maker}`} prefetch={false}>{brand}</Link> : brand}</p>}
         <h1>{words.title}</h1>
         <div className="big">
-          {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
+          {price === undefined ? <p>{t.noPrice}</p> : <>{off && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{money(off.was, currency, lang)}</s> </>}<span className="price">{money(price, currency, lang)}</span>{off && off.off > 0 && <> <span className="off">−{off.off}%</span></>}</>}
           {v?.public_amount !== undefined && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {money(v.public_amount, currency, lang)}. {t.yourPriceMore}</span></p>}
           {pieces && price !== undefined && <p>{pieces} {t.piecesInPack}, {money(price / pieces, currency, lang)} {t.forOne}</p>}
           {local && rates && <p className="soft">{t.about} {local}. {t.rateAt} {dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</p>}

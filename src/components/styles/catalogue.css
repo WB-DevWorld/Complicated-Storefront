@@ -20,14 +20,31 @@ span.pic { background: #eceff3; }
 .gone { position: absolute; top: 0.625rem; left: 0.625rem; background: var(--ink); color: #fff; border-radius: 5px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 700; }
 /* A design may show it. */
 .fresh { display: none; }
+.off { background: var(--bad); color: #fff; border-radius: 5px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 700; }
+.card .off { position: absolute; top: 0.625rem; left: 0.625rem; }
+.card .gone ~ .off { top: 2.25rem; }
+.was { color: var(--soft); font-weight: 400; margin-right: 0.25rem; }
+.big .was { font-size: 1.125rem; }
+/* The second picture lies on the first. While it is hidden, a browser doesn't fetch it. */
+.pics { position: relative; display: block; }
+.pics > img + img { display: none; position: absolute; inset: 0 auto auto 0; margin: 0; opacity: 0; transition: opacity 0.3s; }
+@media (hover: hover) { .card:hover .pics > img + img { display: block; } .card:hover .pics[data-ready] > img + img { opacity: 1; } }
 .act { padding: 0 0.625rem 0.75rem; }
-.act button, .act .button { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }
+/* For a design whose button is only a picture. */
+.act .icon { display: none; }
+.act form > button, .act .button { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }
 .act .button { background: var(--card); color: var(--link); border: 1px solid var(--link); }
-/* A fuller card (designs/cards.ts): the stock, how many, and the product code. */
+/* A fuller card (designs/shared.ts): the stock, how many, and the product code. */
 .card .stock { margin-bottom: 0.375rem; font-size: 0.8125rem; }
 .act form:has(input[type="number"]) { display: flex; gap: 0.375rem; }
-.act input[type="number"] { flex: none; width: 3.25rem; padding-inline: 0.25rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
-.act form button { flex: 1; min-width: 0; }
+.act .many { display: flex; flex: none; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.act .many :is(button, input) { flex: none; min-height: 42px; padding: 0; border: 0; border-radius: 0; background: var(--card); color: var(--ink); text-align: center; }
+.act .many button { width: 1.75rem; font-size: 1rem; }
+.act .many input { width: 2.25rem; appearance: textfield; -moz-appearance: textfield; }
+.act .many input::-webkit-inner-spin-button { appearance: none; }
+.act .many :focus-visible { outline-offset: -3px; }
+@media (max-width: 639px), (scripting: none) { .act .many button { display: none; } .act .many input { width: 3rem; } }
+.act form > button { flex: 1; min-width: 0; }
 .card .sku { margin: 0; padding: 0 0.625rem 0.75rem; overflow-wrap: anywhere; }
 /* In the corner of a card: the heart always, the rest for a mouse or a keyboard. A tap on a phone opens the product itself. */
 .peek { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; gap: 0.25rem; }
