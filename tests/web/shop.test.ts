@@ -57,6 +57,12 @@ it("escapes what the catalogue sends", async () => {
   expect(body).not.toContain("Paint <b>"); expect(body).not.toContain("Good </script>")
 })
 
+it("opens a menu with every menu button, also before there are categories", async () => {
+  const { body } = await visitor()("/shop/gh/en")
+  expect(body).toMatch(/popovertarget="menu"/i); expect(body).toContain('id="menu"')
+  expect(body.match(/<nav[^>]*id="menu"[\s\S]*?<\/nav>/)?.[0]).toContain("/shop/gh/en/products")
+})
+
 it("shows all products where categories would be, until there are some", async () => {
   const { status, to } = await visitor()("/shop/gh/en/categories")
   expect(status).toBe(307); expect(to).toMatch(/\/gh\/en\/products$/)
