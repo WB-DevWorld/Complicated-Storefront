@@ -1,6 +1,6 @@
 # Putting the shop online, and going back
 
-**State on 24 December 2026, 08:15 UTC: built, rehearsed, and published up to the newest `main` on the branch `deploy-staging`. Nothing is online.** Staging and production wait for the owner's set-up below.
+**State on 24 December 2026, 10:18 UTC: staging is online at `https://staging-intl.cetechbpa.com/intl`, with real products and payment off. Production is not set up,** and waits for the owner. Which release runs: `/healthz`.
 
 ## How a change reaches customers
 

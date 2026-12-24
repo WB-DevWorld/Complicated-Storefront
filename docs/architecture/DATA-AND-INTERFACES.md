@@ -1,0 +1,177 @@
+# Data and interfaces
+
+The exact names: what is stored, where, and how the parts talk. **VERIFIED** against the code on 24 December 2026 at `ea10edc`. The code is the truth, so each table names its file. How the parts work together is in [the architecture](ARCHITECTURE.md).
+
+## What is stored, and where
+
+| Data | Where | How long |
+|---|---|---|
+| Shop records | `config/` in git, or published from the dashboard's database | Until changed |
+| Words, pictures, pages, staff, versions | The dashboard's Postgres | Until deleted; every version is kept |
+| Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
+| Sign-in | An encrypted cookie | About 15 minutes |
+| Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
+| Products and lists | The shop's memory | Seconds to an hour |
+| Orders, addresses, customers | Medusa. Never here | Medusa's rules |
+
+The shop has no database.
+
+## The shop record
+
+`storefrontSchema` in `src/lib/config.ts`, with one file for each area in `src/settings/`.
+
+| Part | Holds | File |
+|---|---|---|
+| `id`, `name` | Short name, and the name customers see | `src/lib/config.ts` |
+| `publicOrigin`, `publicPath`, `hosts` | The public address, and the host names that bring requests | same |
+| `edgeKeyEnv` | Name of the variable with the edge key | same |
+| `medusa` | `urlEnv`, `publishableKeyEnv`, `customerKeyEnv`: names of variables. `salesChannelId`, `shipsFrom` | same |
+| `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
+| `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop | same |
+| `payments` | Medusa's provider, its label, the hosts of its payment page | same |
+| `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
+| `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
+| `content` | Notice, menu, footer, front page, pages | `src/settings/content.ts` |
+| `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
+| `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
+| `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
+
+A record that breaks a rule stops the start (from a file) or is refused alone (from the dashboard).
+
+## Cookies
+
+`<shop>` is the record's `id`. Each is for one shop only and limited to its path.
+
+| Name | Holds | Protection | File |
+|---|---|---|---|
+| `sf_<shop>_cart_<country>` | The basket's number | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/session.ts` |
+| `sf_<shop>_order_<country>` | The last order's number | same | same |
+| `sf_<shop>_pay` | Country, language and basket that went to payment | same | same |
+| `__Secure-sf_<shop>_signin`, `…_signin-flow` | The session, and a sign-in that is under way | Encrypted by AccessLobby's kit, HttpOnly | `src/auth/service.ts` |
+| `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
+| `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
+
+The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket and changes every picture's address.
+
+## The dashboard's tables
+
+Payload makes the tables from the definitions in `dashboard/src/`. Changes are migrations in `dashboard/src/migrations/`.
+
+```mermaid
+erDiagram
+  STAFF }o--o{ SHOPS : "editor or publisher of"
+  SHOPS ||--o{ PAGES : has
+  SHOPS ||--o{ PICTURES : has
+  PICTURES }o--|| PICTURE_FILES : "drawn from, by fingerprint"
+  SHOPS ||--o{ SHOP_VERSIONS : "every save"
+  PAGES ||--o{ PAGE_VERSIONS : "every save"
+```
+
+| Collection | Holds | File |
+|---|---|---|
+| `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
+| `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
+| `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
+| `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
+
+## Addresses of the shop
+
+`src/lib/resolve.ts` lists those of the whole shop. Below them, `src/app/s/` has a folder for each. All start with the shop's path, such as `/intl`.
+
+| Address | What |
+|---|---|
+| `/` | Choose a country |
+| `/<country>/<language>` | Front page |
+| `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
+| `…/categories`, `…/categories/<handle>`, `…/categories/<handle>/<brand>`, `…/collections/<handle>`, `…/brands`, `…/brands/<handle>` | Lists |
+| `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
+| `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
+| `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
+| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
+| `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
+| `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
+| `…/pages/<name>` | Pages written by staff |
+| `/robots.txt`, `/sitemap.xml`, `/sitemaps/<name>`, `/llms.txt`, `/indexnow.txt` | For search engines |
+| `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
+| `/media/<width>/<signature>/<source>/<name>` | Resized pictures |
+| `/vitals` | Receives speed reports |
+| `/healthz` (no shop's path) | 200 with the release and where settings came from, or 503 |
+
+Every address that changes something takes a form (POST), only from the shop's own pages, and answers with a redirect.
+
+## Calls to Medusa
+
+Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publishable key and 15 seconds of patience. Two kinds of failure are kept apart, because after a payment they mean different things: `Refused` (Medusa said no) and `NoAnswer` (nobody knows).
+
+| For | Calls |
+|---|---|
+| Browsing | regions, products, categories, collections |
+| Basket | make, read, add and change lines, address, email, look prices up again |
+| Checkout | delivery choices, delivery, taxes, payment session, complete |
+| Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
+
+**Fields read from Medusa's metadata**, written there by the Bridge or the other teams:
+
+| Field | Meaning |
+|---|---|
+| `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit |
+| `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
+| `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
+| `cetech_handling` | Whether it may be sent abroad |
+| `cetech_units_in_pack` | Pieces in a pack |
+| `cetech_rate` | The day's rate, on the region |
+| `<prefix>_pictures` | Ready-made pictures; the prefix is `media.fieldPrefix` |
+
+## Between shop and dashboard
+
+| Call | Answer |
+|---|---|
+| `GET SETTINGS_URL/published` with the key | Published records and drafts. Unchanged: 304 |
+| `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
+
+The rules around them: [published settings](PUBLISHED-SETTINGS.md).
+
+## Between the Worker and the shop
+
+The Worker (`edge/worker.mjs`) sets `x-edge-key` and `x-client-ip` itself, so nothing a visitor sends under those names reaches the shop. Settings: `SHOP_PATH`, `SHOP_HOST`, and the secret `EDGE_KEY`.
+
+## Settings of the servers
+
+Values are typed on the server and never stored here. Examples: `.env.example` and `dashboard/.env.example`.
+
+| Shop | What | Needed |
+|---|---|---|
+| `STOREFRONTS_FILE` | The file of shop records | Yes |
+| `ASSET_ORIGIN` | The app's own address. Read when the app is **built** | Yes |
+| `MEDUSA_URL`, `<SHOP>_MEDUSA_KEY` | Medusa's address, and each shop's publishable key | Yes |
+| `SESSION_SECRET` | Signs cookies and picture addresses. The same on every copy | Yes |
+| `<SHOP>_EDGE_KEY` | The website in front proves itself with it | When the record names it |
+| `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
+| `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
+| `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
+| `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
+
+| Dashboard | What |
+|---|---|
+| `DATABASE_URL`, `DASHBOARD_ORIGIN`, `DASHBOARD_SECRET` | Its database, address and secret |
+| `ACCESSLOBBY_ISSUER`, `ACCESSLOBBY_API`, `ACCESSLOBBY_CLIENT_ID`, `ACCESSLOBBY_PRIVATE_KEY` | Staff sign-in |
+| `OWNER_PERSON_ID` | The first platform owner |
+| `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
+| `IMPORT_FILE` | Records to copy as drafts on the first start |
+
+GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
+
+## Log events
+
+One JSON line each, with an `event`. What to do about them: [operations](../operations/OPERATIONS.md#what-the-log-says).
+
+| Event | Written when |
+|---|---|
+| `complete_failed` | A basket could not be turned into an order now |
+| `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
+| `sign_in_failed` | A sign-in was refused or broke |
+| `renew_failed` | A kept answer could not be renewed |
+| `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
+| `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
+| `shop_away` | From the Worker: the shop did not answer |

@@ -1,0 +1,97 @@
+# Operations
+
+Watching the platform, reading its log, copies of data, and what to do when something breaks. Set-up, releases and going back are in [hosting](../runbooks/HOSTING.md); this page doesn't repeat them.
+
+**State on 24 December 2026:** staging is online since about 10:16, and production is not. What follows is **VERIFIED** as built and rehearsed. Recovery has not been practised on the real server.
+
+## Watching
+
+| Signal | Where | Tells |
+|---|---|---|
+| `/healthz` on the hosting name | Browser, router, Dokploy | 200: the release number and whether settings came from the `file`, the `dashboard` or its `copy`. 503: it can't serve |
+| "Live check", every hour | GitHub, Actions | The online shops answer from outside. A red run is the alarm |
+| "Search engines", every night | GitHub, Actions | Broken links, wrong search data |
+| Log lines with an `event` | Dokploy, the service, Logs | See below. Kept: 5 files of 20 MB for each copy of the shop |
+| `vital` lines | The same log | How fast real visits are |
+| Medusa's own alarm | Medusa's team | Paid, but no order |
+
+**Gap:** a red run sends an email to whoever follows the repository on GitHub. Nobody's phone rings. **RECOMMENDED** before the first real customer: an outside service that opens `/healthz` and the front page every minute and sends a message, and one named person for each day.
+
+## What the log says
+
+| Event | Serious? | Do |
+|---|---|---|
+| `complete_failed` | **Yes, if it repeats.** Somebody may have paid | Look up the basket's number in Medusa. If it is paid, Medusa's own message makes the order; if not after some minutes, tell Medusa's team |
+| `shop_away` (Worker) | **Yes** | Open `/healthz`. See "The shop is down" |
+| `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |
+| `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
+| `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
+| `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
+| `renew_failed` | If there are many | Medusa is slow or away |
+| `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
+| `vital` | No | Numbers, not a fault |
+
+The log holds no name, address or email. Keep it so.
+
+## Copies and recovery
+
+| What | Copied | Bring it back |
+|---|---|---|
+| Code, records in `config/`, documents | GitHub, and every clone | Clone |
+| Images of releases | GitHub's registry | Go back by release |
+| Orders, customers, payments | Not here: Medusa's team | Medusa's runbook |
+| Prices, stock, product texts | Not here: ERPNext and PIM | Theirs |
+| The dashboard's database, pictures included | Before each release and every 24 hours, kept 14 days, **on the same server** | [The steps](../runbooks/HOSTING.md#the-operator-dashboard), rehearsed |
+| `SESSION_SECRET` and the other values typed on the server | **Not copied by us** | The owner keeps them in a password manager. **RECOMMENDED**, and UNKNOWN whether it is done |
+
+## If a whole part is lost
+
+The shop stores nothing that lasts, so it can be put up anywhere the images and the settings are.
+
+| Lost | Effect | Way back | Time |
+|---|---|---|---|
+| One copy of the shop | None: the other takes over | By itself | Seconds, rehearsed |
+| A bad release | Doesn't take over, or is put back | By itself on staging, one action for production | Goal: 10 minutes. Not tested on a server |
+| The shop's server | The Worker shows "Back in a moment" | New server, Dokploy, the same settings, the branch `deploy-production`, new DNS address | UNKNOWN |
+| The dashboard's server | Shops go on. Staff can't publish | New server, newest copy, **if a copy was kept elsewhere** | UNKNOWN |
+| `SESSION_SECRET` | Every basket is empty; no order is lost | A new value | Minutes |
+| GitHub | No releases. What runs goes on | Wait | |
+| Medusa | No products, baskets or orders | Medusa's team | Theirs |
+
+**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new server once.
+
+## When there is an incident
+
+1. **Say it.** Tell the owner what customers see and since when. One person leads.
+2. **Stop the harm first,** and look for the cause after:
+
+| Harm | Do |
+|---|---|
+| Payment goes wrong | [Stop payment](../plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay): empty `checkoutCountries` and restart. Placed orders are safe in Medusa |
+| A bad release | Go back: [hosting](../runbooks/HOSTING.md#when-something-is-wrong) |
+| The shop harms the website beside it | Switch the path off |
+| A key may be known to others | Replace it where it was made, then on the server, then restart. Removing it from a file is not enough |
+| Somebody sees another person's data | Take the shop off, keep the logs, and tell the owner at once: the law may set a deadline |
+| Wrong prices | They come from ERPNext through Medusa. Close checkout, and tell both teams |
+
+3. **Keep the evidence:** the log lines, the release number from `/healthz`, the time in UTC. Not in a public issue, if it says how to do harm.
+4. **Repair, and check from outside** as a customer would.
+5. **Look for people it hurt:** paid without an order, charged twice, order with a wrong price. Medusa's records decide.
+6. **Write a lesson** within two days in [lessons learned](../../LESSONS_LEARNED.md), and correct the runbook you used.
+
+## The shop is down
+
+1. `https://<hosting name>/healthz`. No answer: look at the server and Dokploy. `built without ASSET_ORIGIN`: a wrong image, go back. Only `ok: false`: a setting or the record; the log says which.
+2. Healthy, but the public address isn't: look at the Worker and Cloudflare.
+3. Pages open without products: Medusa. Ask its team.
+4. Only some visitors: Cloudflare's rules may be stopping them.
+
+## Regular work
+
+| How often | What |
+|---|---|
+| Every day, once open | Red runs on GitHub; `complete_failed` in the log |
+| Every week | Findings of the nightly search check; updates of packages with security repairs |
+| Every month | Space on the server; that the newest copy of the dashboard's database exists |
+| Every three months | Put a copy back on a test machine; who may still publish, release or sign in to the servers |
+| Before a campaign | The Worker's daily limit; `pnpm load` at a quiet time, after asking |

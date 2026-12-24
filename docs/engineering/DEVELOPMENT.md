@@ -1,0 +1,119 @@
+# Development guide
+
+**VERIFIED:** every command under "Start the shop" was run as written on 24 December 2026, on Linux with Node 22.
+
+## You need
+
+- Git, and Node 22.22 or newer (22.23.5 for the dashboard).
+- pnpm, through Node's own `corepack enable`.
+- Chrome or Chromium for the browser tests. If it isn't found, put its path in `CHROME`.
+- Python 3 for the checks of the repository.
+- Docker, only to rehearse a release or to run the real Medusa.
+
+No key and no account is needed for anything on this page.
+
+## Start the shop
+
+```sh
+git clone https://github.com/WB-DevWorld/Complicated-Storefront.git
+cd Complicated-Storefront
+corepack enable
+pnpm install
+```
+
+In a first terminal, start the pretend Medusa that the tests use:
+
+```sh
+node -e 'import("./tests/web/medusa.mjs").then(({ medusa }) => medusa(4900, "http://pay.localhost:9922"))'
+```
+
+In a second one, start the shop with two made-up brands:
+
+```sh
+STOREFRONTS_FILE=config/test.json MEDUSA_URL=http://127.0.0.1:4900 \
+NORTH_KEY=pk_north SOUTH_KEY=pk_south NORTH_EDGE_KEY=test-only SESSION_SECRET=test-only \
+pnpm exec next dev -p 3100
+```
+
+Open `http://south.localhost:3100/gh/en`. The shop "north" lives under a path and expects the website in front of it, so use "south" by hand.
+
+Good to know:
+
+- `/healthz` answers 503 with "built without ASSET_ORIGIN" here. That is right: only a built app has it.
+- `next dev` may write a block of its own into `AGENTS.md`. Put it back with `git checkout AGENTS.md`.
+- To run it against a real Medusa, use that Medusa's address and publishable key. What each setting means is in [data and interfaces](../architecture/DATA-AND-INTERFACES.md#settings-of-the-servers).
+
+The dashboard has its own steps: [dashboard/README.md](../../dashboard/README.md#running-it).
+
+## Find your way
+
+| Looking for | Folder |
+|---|---|
+| Pages and forms | `src/app/s/` |
+| Which shop a request belongs to | `src/proxy.ts`, `src/lib/resolve.ts` |
+| Everything about Medusa | `src/lib/medusa.ts` |
+| Parts of a page, and designs | `src/components/` |
+| What a shop record may hold | `src/settings/` |
+| Words in English and French | `src/text/` |
+| Search engines | `src/seo/` |
+| Pictures, installed app | `src/media/`, `src/pwa/` |
+| Sign-in | `src/auth/` |
+| Dashboard | `dashboard/src/` |
+| Releases | `deploy/`, `edge/`, `.github/workflows/` |
+
+[Architecture](../architecture/ARCHITECTURE.md) shows how they work together. [Areas and owners](../architecture/AREAS-AND-OWNERS.md) has the rules between them.
+
+## How we write code
+
+What the code does today, so that new code looks the same. No tool enforces the style. The types, the tests and the reviewer do.
+
+- **TypeScript in strict mode.** Data from outside is checked with zod before use.
+- **No semicolons, double quotes, two spaces,** and short functions with names from the subject: `settle`, `keep`, `sellerFor`.
+- **A comment says why,** not what. The most useful ones here explain an odd setting or an order of steps.
+- **Pages are drawn on the server.** Use a browser component only for something a form or a link can't do.
+- **Errors:** never swallow one silently. Either the page goes on without that part and one JSON line is logged, or the customer reads a plain sentence.
+- **Never log** a name, email, address, key or cookie.
+- **Words** go in `src/text/`, in both languages. A missing one is a type error.
+- **No brand** in `src/`. A test fails on it.
+- **A new package** needs a reason in the pull request. Prefer a few lines of our own to a package for one function.
+
+Names of commits and pull requests are plain sentences that say what changes for the reader: "Never lose a payment when the basket changes". We don't use prefixes such as `feat:`.
+
+## Packages
+
+- Versions are exact in the lock files, and the checks install with `--frozen-lockfile`.
+- The shop and the dashboard are two apps with two lock files. The dashboard imports the shop's rules from `src/`, so keep `next`, `react`, `zod` and `countries-list` on the same version in both.
+- `pnpm audit --prod --audit-level high` fails the checks for a known high-risk fault. The dashboard's `package.json` holds three overrides made for that reason. Remove one when the package above it has moved on.
+- To update: change the version, `pnpm install`, run the tests, and read the package's notes for a major version.
+
+Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (pictures), countries-list. For tests: Vitest, playwright-core, axe-core. For the dashboard: Payload.
+
+## What runs by itself
+
+| Workflow | When | Does |
+|---|---|---|
+| `checks.yml` | Every pull request, every commit on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
+| `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
+| `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
+| `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |
+| `live-check.yml` | Every hour | Reads the online shops from outside |
+| `search-engines.yml` | Every hour, and at night | Tells search engines what changed; reads the shop as they do |
+
+What each test proves: [testing](TESTING.md). How a release works: [hosting](../runbooks/HOSTING.md).
+
+## When something doesn't work
+
+| You see | Because | Do |
+|---|---|---|
+| `STOREFRONTS_FILE is not set`, or another name | A setting is missing | Set it as above |
+| `Page not found` in plain text | No shop has this host name and path, or the country is unknown | Compare the address with `hosts` and `publicPath` in the record |
+| You are sent to another address | The shop has an edge key and the request came without it | Use "south", or send the header `x-edge-key` |
+| `This form was not sent from the shop` | The form's origin isn't the record's `publicOrigin` | Open the shop at its public address |
+| Every page is 404 in a container | `HOSTNAME` is 127.0.0.1 | `HOSTNAME=0.0.0.0` |
+| A page without styles | Built without `ASSET_ORIGIN`, or with another shop's | Build again with the app's own address |
+| `The app did not start` in a browser test | A port is taken, there is no build, or the network is cut off, `localhost` included | One suite at a time; `ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build` |
+| Two suites disturb each other | They use fixed ports | Run them one after the other |
+| `next build` behaves like development | `NODE_ENV` is set in your terminal | `unset NODE_ENV` |
+| `AGENTS.md` changed by itself | `next dev` | `git checkout AGENTS.md` |
+| The check refuses a file that isn't text | Often a local database's file | Run databases outside the repository |
+| The check of documents fails | A link, a file name or the index | [What it says, what to do](../../DOCUMENTATION_MAINTENANCE.md#what-the-machine-checks) |

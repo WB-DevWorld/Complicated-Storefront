@@ -1,0 +1,74 @@
+# Security and privacy
+
+How the platform protects customers and the owner's companies, and which personal data it touches. **VERIFIED** against the code on 24 December 2026 at `ea10edc`. No outside tester has looked at it. To report a weakness: [SECURITY.md](../../SECURITY.md).
+
+This page is public, so it describes protections and not the state of any running site.
+
+## What we protect against
+
+| Threat | Protection | Where |
+|---|---|---|
+| Paying for one thing and getting another, or paying with no order | Medusa checks the amount. A basket at payment never changes. Prices are looked up again before payment | `src/lib/settle.ts`, `tests/real/order.test.ts` |
+| A faked return from payment | The return proves nothing; Medusa is asked | `src/app/s/[storefront]/payment/return/route.ts` |
+| A customer sent to a false payment page | Only hosts in the shop's record are allowed, by the code and by the browser's policy | `src/proxy.ts` |
+| Seeing another person's basket or order | Signed cookies for one shop, purpose and country. No page takes a basket's number from the address | `src/lib/session.ts` |
+| Scripts put into a page | A content security policy with a new nonce for each page. Staff's text is stored as parts, never as HTML | `src/proxy.ts`, `src/settings/content.ts` |
+| Forms sent from another site | Refused unless they come from the shop's own address. SameSite cookies | `src/proxy.ts` |
+| The page shown inside another site | Refused by two headers | `next.config.ts` |
+| Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
+| Floods of forms | A limit for each visitor and shop, in each copy | `src/lib/limit.ts` |
+| The picture resizer used by others, or to reach inside | Signed addresses, only for sites named in the record | `src/media/address.ts` |
+| A stolen or careless staff account | Roles for each shop. Payment, sign-in and connections need the server's yes. Every change is a version with a name | `dashboard/src/access.ts`, [published settings](../architecture/PUBLISHED-SETTINGS.md) |
+| Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |
+| Trade prices seen by others | Read for each person, never kept, and not in data for search engines | `src/auth/trade.ts` |
+| Keys in this public repository | A check on every change. Records name a key and never hold it | `scripts/check_public_safe.py` |
+| A harmful package | Exact versions. High-risk faults fail the checks | `pnpm-lock.yaml` |
+| A break-in at the container | Read-only files, an ordinary user, no extra rights, a memory limit | `deploy/compose.yml`, `Dockerfile` |
+| A harmful release | Only green commits of `main`; workflows have only the rights they need; production needs a person | `.github/workflows/` |
+
+## Sign-in
+
+AccessLobby holds passwords, the second step and email changes. The shop holds an encrypted cookie for about 15 minutes and asks again every 30 seconds while the person does something. Why the shared host name matters, and what follows from it: [sign-in](../architecture/SIGN-IN.md#how-it-fits-together).
+
+Staff sign in the same way. Signing in gives no access by itself.
+
+## Personal data
+
+| Data | Why | Where it stays | How long here |
+|---|---|---|---|
+| Name, phone, email, delivery address | To deliver an order | Medusa, then ERPNext | Passes through |
+| What was ordered | same | Medusa, ERPNext | Passes through |
+| Card and Mobile Money details | To pay | Paystack only. The shop never sees them | Never |
+| Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
+| Visitor's internet address | To limit floods of forms | Memory | A minute or somewhat more |
+| Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
+| Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
+| Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
+
+There is no advertising, no visitor statistics and no tracking by others in the code today. So no cookie banner was built. **When somebody adds statistics or advertising,** that changes: ask first about consent and the law of each country.
+
+## Secrets
+
+- Typed by the owner on the server or in GitHub's settings. Never in a file, issue, chat or log.
+- One for each purpose and environment. Staging's are never production's.
+- When somebody who knew one leaves, or it may have been seen: replace it. [How to put a new one in](../runbooks/HOSTING.md#a-new-setting-such-as-the-customer-sign-in-key).
+
+## Rules for a change
+
+1. Money, sign-in or customer data: a test on the real Medusa or the stand-in AccessLobby, and the owner's yes.
+2. A new outside address: name it in the security policy as narrowly as possible, and say why in the pull request.
+3. New personal data: a row in the table above, and the shortest time that works.
+4. A new form: POST, the shop's own address only, and an answer that is a redirect.
+5. A new log line: no name, email, address, cookie or key.
+
+## Not done
+
+**RECOMMENDED**, in this order:
+
+1. Require green checks and a pull request for `main` in GitHub's settings.
+2. Turn on GitHub's own scanning for secrets and package faults, and private reports of weaknesses.
+3. A privacy page for each shop, and a written answer to "please delete my data", agreed with Medusa's and ERPNext's teams, before customers order.
+4. A test by somebody outside, before the shop takes much money.
+5. An inventory of packages (SBOM) and signed images with each release.
+
+The laws that apply, such as Ghana's Data Protection Act and the rules of countries customers live in, need a lawyer's reading. **UNKNOWN** here.
