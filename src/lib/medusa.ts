@@ -13,7 +13,7 @@ export type Region = { id: string; currency_code: string; countries: { iso_2: st
 export type Variant = {
   id: string; title: string; sku: string | null; ean?: string | null; upc?: string | null; barcode?: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
   options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
-  calculated_price?: { calculated_amount: number; currency_code: string }; prices?: RawPrice[]
+  calculated_price?: { calculated_amount: number; currency_code: string; original_amount?: number | null; calculated_price?: { price_list_type?: string | null } | null }; prices?: RawPrice[]
   /** What everybody pays, when the signed-in customer has a price of their own. See src/auth/trade.ts. */
   public_amount?: number
 }
@@ -77,9 +77,12 @@ export async function market(s: Storefront, country: string) {
 }
 
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
+/** A price of zero is a price nobody has filled in, never a gift. */
+export const realPrice = <P extends { calculated_amount: number }>(p: P | null | undefined) => (p && p.calculated_amount > 0 ? p : undefined)
+const withPrices = (v: Variant): Variant => ({ ...v, calculated_price: realPrice(v.calculated_price), ...(v.prices ? { prices: v.prices.filter((x) => x.amount > 0) } : {}) })
 export function inOrder(p: Product): Product {
   const price = (v: Variant) => v.calculated_price?.calculated_amount ?? Number.MAX_VALUE
-  return { ...p, variants: [...p.variants].sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
+  return { ...p, variants: p.variants.map(withPrices).sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
 }
 
 export const productFields = "id,title,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
@@ -169,7 +172,7 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
   const query = new URLSearchParams({ region_id: regionId, limit: String(ids.length), fields: "id,*variants,*variants.calculated_price" })
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Pick<Product, "id" | "variants">[] }>(s, `/store/products?${query}`, { customer })
-  return new Map(products.flatMap((p) => p.variants.flatMap((v) => (v.calculated_price ? [[v.id, v.calculated_price] as const] : []))))
+  return new Map(products.flatMap((p) => p.variants.flatMap((v) => (realPrice(v.calculated_price) ? [[v.id, v.calculated_price!] as const] : []))))
 }
 
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
@@ -180,6 +183,9 @@ export const makeCustomer = (s: Storefront, customer: string, body: { email: str
 export const cartToCustomer = (s: Storefront, customer: string, id: string) => call(s, `/store/carts/${encodeURIComponent(id)}/customer`, { method: "POST", body: {}, customer })
 export const customerOrders = (s: Storefront, customer: string, o: { id?: string; limit: number; offset: number }) =>
   call<{ orders: PastOrder[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: "id,display_id,email,created_at,total,shipping_total,currency_code,metadata,payment_status,fulfillment_status,*items,*shipping_address", ...(o.id ? { id: o.id } : {}) })}`, { customer })
+/** One order with what a review needs to know: what was bought, when, and whether it was paid and delivered. */
+export const boughtIn = async (s: Storefront, id: string) => (await orNull(call<{ order: Bought }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,created_at,payment_status,fulfillment_status,*items`)))?.order ?? null
+export type Bought = Pick<PastOrder, "id" | "created_at" | "payment_status" | "fulfillment_status" | "items">
 export const savedAddresses = async (s: Storefront, customer: string) => (await call<{ addresses: SavedAddress[] }>(s, "/store/customers/me/addresses?limit=50", { customer })).addresses
 export const saveAddress = (s: Storefront, customer: string, body: Address) => call(s, "/store/customers/me/addresses", { method: "POST", body, customer })
 export const dropAddress = (s: Storefront, customer: string, id: string) => call(s, `/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE", customer })

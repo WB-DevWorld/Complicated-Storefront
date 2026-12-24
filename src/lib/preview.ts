@@ -6,6 +6,8 @@ import { secret, type Storefront } from "./config"
  * link the dashboard signed. The link holds for some hours, and only for that one shop.
  */
 export const previewId = (id: string) => `${id}--draft`
+/** The shop a draft belongs to. Any other shop is its own. */
+export const originalId = (id: string) => id.replace(/--draft$/, "")
 const sign = (id: string, until: string) => createHmac("sha256", secret("SETTINGS_KEY")).update(`preview|${id}|${until}`).digest("base64url")
 
 /** For the dashboard: what goes after ?preview= in a link to this shop's draft. */

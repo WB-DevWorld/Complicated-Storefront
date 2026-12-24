@@ -7,31 +7,38 @@ import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { ListingData } from "@/seo/structured"
+import { listOf } from "../designs/shared"
 import { Icon } from "../icons"
+import { Pending } from "../pending"
+import { Columns } from "./columns"
 import { FilterForm, ListFrame } from "./filter-form"
-import { asFilters, cleared, inUse, isFiltered, isNarrowed, pageNumbers, type Query, SORTS, specField, writeQuery } from "./query"
+import type { Kind } from "./near"
+import { Range } from "./range"
+import { isColour, Swatch } from "./swatch"
+import { asFilters, cleared, inUse, isFiltered, isNarrowed, pageNumbers, PER_PAGE, type Query, SHOW, SORTS, specField, writeQuery } from "./query"
 import { Products } from "./product-card"
 
-const PER_PAGE = 24
 type Where = ReturnType<typeof place>
 /** So many specifications have a filter, those most products carry first. */
 const SPECS = 6
+/** A longer group gets a box to find a value in it. */
+const MANY = 10
 
 /** A list of products with its filters, sorting and pages. Categories, collections, search and all products use it. */
-export async function Listing({ w, tail, title, query, scope = {}, nothing }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; nothing?: ReactNode }) {
-  const { shop, country, lang, t } = w, here = w.path + tail
+export async function Listing({ w, tail, title, query, scope = {}, near = [], nothing }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode }) {
+  const { shop, country, lang, t } = w, here = w.path + tail, look = listOf(shop.brand.design), each = query.show ?? PER_PAGE
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
   if (!m) return <div className="nothing"><p>{t.empty}</p></div>
   const currency = m.region.currency_code
   const found = await listing(shop, m.region, {
-    q: query.q, ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: PER_PAGE, offset: (query.page - 1) * PER_PAGE,
+    q: query.q, ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: each, offset: (query.page - 1) * each,
     filters: asFilters(query),
   })
   const { products, count, facets, partly } = found
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
   const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && s.values.length > 1)).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
-  const last = Math.max(1, Math.ceil(count / PER_PAGE))
+  const last = Math.max(1, Math.ceil(count / each))
   // A page past the end doesn't exist, and must say so to search engines.
   if (query.page > last) notFound()
   const narrowed = isNarrowed(query)
@@ -43,12 +50,14 @@ export async function Listing({ w, tail, title, query, scope = {}, nothing }: { 
   return <>
     {partly && count > 0 && <p>{t.closest}</p>}
     {!query.q && !isFiltered(query) && <ListingData where={w} tail={tail} title={title} products={products} start={(query.page - 1) * PER_PAGE + 1} />}
-    <ListFrame className={filterable ? "list with" : "list"}>
-    {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} />}
+    <ListFrame className={filterable ? `list with${look.above ? " above" : ""}` : "list"}>
+    {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} near={near} folded={look.folded} />}
     <div>
       <div className="tools">
         <p className="soft" role="status">{count} {t.results}</p>
         <div className="row">
+          {count > SHOW[0] && <p className="each"><span>{t.show}: </span>{SHOW.map((n) => n === each ? <span key={n} aria-current="true">{n}</span> : <Link key={n} rel="nofollow" prefetch={false} scroll={false} href={link({ ...query, page: 1, show: n === PER_PAGE ? undefined : n })}>{n}<Pending /></Link>)}</p>}
+          <Columns shop={shop.id} offer={look.columns} words={t.inRow} />
           {filterable && <button type="button" className="quiet open" popoverTarget="filters"><Icon name="filter" />{t.filters}{narrowed && ` (${inUse(query).length})`}</button>}
           <Sorting w={w} here={here} query={query} />
         </div>
@@ -89,27 +98,29 @@ function Sorting({ w: { t }, here, query }: { w: Where; here: string; query: Que
   </FilterForm>
 }
 
-function Filters({ w: { t, lang }, here, query, currency, facets }: { w: Where; here: string; query: Query; currency: string; facets: Facets }) {
-  const Ticks = ({ name, values, on }: { name: string; values: { value: string; count: number }[]; on: string[] }) => {
+function Filters({ w: { t, lang }, here, query, currency, facets, near, folded }: { w: Where; here: string; query: Query; currency: string; facets: Facets; near: Kind[]; folded?: boolean }) {
+  const whole = (n: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n)
+  const Part = ({ name, on, children }: { name: string; on: boolean; children: ReactNode }) => <details className="part" open={!folded || on}><summary>{name}<Icon name="next" /></summary><div role="group" aria-label={name}>{children}</div></details>
+  const Ticks = ({ group, name, values, on }: { group: string; name: string; values: { value: string; count: number }[]; on: string[] }) => {
     // A value in use stays on the list even when nothing has it any more, so it can be taken off.
     const all = [...values, ...on.filter((x) => !values.some((v) => v.value === x)).map((value) => ({ value, count: 0 }))]
-    return <div className="many">{all.map((v) => <label className="tick" key={v.value}>
-      <input type="checkbox" name={name} value={v.value} defaultChecked={on.includes(v.value)} /><span>{v.value}</span><span className="soft">{v.count}</span>
-    </label>)}</div>
+    return <>{all.length > MANY && <input type="search" className="narrow" data-narrow="" aria-label={`${t.findIn} ${group}`} placeholder={`${t.findIn} ${group}`} />}
+      <div className="many">{all.map((v) => <label className="tick" key={v.value}>
+        <input type="checkbox" name={name} value={v.value} defaultChecked={on.includes(v.value)} />{isColour(group) && <Swatch value={v.value} />}<span>{v.value}</span><span className="soft">{v.count}</span>
+      </label>)}</div></>
   }
-  const step = facets.price && facets.price.max > 20 ? 1 : "any"
+  const { price } = facets
   return <div id="filters" className="filters" popover="auto" role="region" aria-label={t.filters}>
     <div className="sheethead"><h2>{t.filters}</h2><button type="button" className="plain" popoverTarget="filters" popoverTargetAction="hide">{t.close}</button></div>
+    {near.length > 0 && <nav className="near" aria-label={t.categories}><h2>{t.categories}</h2><ul>{near.map((k) => <li key={k.id}><Link href={k.href} prefetch={false} aria-current={k.here ? "page" : undefined}>{k.name}<span className="soft">{k.count}</span><Pending /></Link></li>)}</ul></nav>}
     {/* The key draws the boxes afresh when the address changes, so they always show what is applied. */}
     <FilterForm key={writeQuery({ ...query, page: 1 })} action={here}>
       <Kept query={query} but="filters" />
-      <fieldset><legend>{t.availability}</legend><label className="tick"><input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} /><span>{t.onlyInStock}</span></label></fieldset>
-      {facets.price && <fieldset><legend>{t.price} ({currency.toUpperCase()})</legend><div className="range">
-        <label><span className="soft">{t.least}</span><input type="number" name="min" min={0} step={step} inputMode="decimal" defaultValue={query.min} placeholder={new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(Math.floor(facets.price.min))} /></label>
-        <label><span className="soft">{t.most}</span><input type="number" name="max" min={0} step={step} inputMode="decimal" defaultValue={query.max} placeholder={new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(Math.ceil(facets.price.max))} /></label>
-      </div></fieldset>}
-      {(facets.brands.length > 1 || query.brands.length > 0) && <fieldset><legend>{t.brand}</legend><Ticks name="brand" values={facets.brands} on={query.brands} /></fieldset>}
-      {facets.specifications.map((s) => <fieldset key={s.name}><legend>{s.name}</legend><Ticks name={specField(s.name)} values={s.values} on={query.specs[s.name] ?? []} /></fieldset>)}
+      {price && <Part name={`${t.price} (${currency.toUpperCase()})`} on={query.min !== undefined || query.max !== undefined}>
+        <Range min={Math.floor(price.min)} max={Math.ceil(price.max)} from={query.min} to={query.max} step={price.max > 20 ? 1 : "any"} shown={[whole(Math.floor(price.min)), whole(Math.ceil(price.max))]} words={{ least: t.least, most: t.most, price: t.price, apply: t.filter }} /></Part>}
+      {(facets.brands.length > 1 || query.brands.length > 0) && <Part name={t.brand} on={query.brands.length > 0}><Ticks group={t.brand} name="brand" values={facets.brands} on={query.brands} /></Part>}
+      {facets.specifications.map((s) => <Part key={s.name} name={s.name} on={Boolean(query.specs[s.name])}><Ticks group={s.name} name={specField(s.name)} values={s.values} on={query.specs[s.name] ?? []} /></Part>)}
+      <Part name={t.availability} on={query.inStock}><label className="tick"><input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} /><span>{t.onlyInStock}</span></label></Part>
       <div className="go"><button>{t.apply}</button></div>
     </FilterForm>
   </div>

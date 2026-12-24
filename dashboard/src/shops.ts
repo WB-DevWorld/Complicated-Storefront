@@ -35,6 +35,7 @@ const homeParts: Block[] = [
   { slug: "categories", labels: { singular: "All categories", plural: "All categories" }, fields: [] },
   { slug: "newest", labels: { singular: "New products", plural: "New products" }, fields: [] },
   { slug: "shelves", labels: { singular: "A row for each category", plural: "Rows for each category" }, fields: [] },
+  { slug: "articles", labels: { singular: "Newest articles", plural: "Newest articles" }, fields: [title] },
   { slug: "category", labels: { singular: "Row of one category", plural: "Rows of one category" }, fields: [{ type: "row", fields: [handle("Category"), title] }] },
   { slug: "collection", labels: { singular: "Row of one collection", plural: "Rows of one collection" }, fields: [{ type: "row", fields: [handle("Collection"), title] }] },
 ]
@@ -90,11 +91,11 @@ export const Shops: CollectionConfig = {
             { name: "small", label: "192 × 192", type: "text", validate: https }, { name: "large", label: "512 × 512", type: "text", validate: https }, { name: "maskable", label: "512 × 512 with space around it", type: "text", validate: https }] },
         ] },
       ] }] },
-      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
+      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, and articles under Articles, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
         { name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
         { name: "noticeTo", label: "The notice goes to", type: "text", validate: target },
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
-        { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, and a row for each category." } },
+        { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
       ] }] },
       { label: "Search engines", fields: [{ name: "search", label: false, type: "group", fields: [
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },
@@ -120,6 +121,7 @@ export const Shops: CollectionConfig = {
         { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
         { name: "payments", label: "Ways to pay", type: "array", labels: { singular: "Way to pay", plural: "Ways to pay" }, fields: [
           { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },
+        { name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } },
         { name: "ratesUrl", label: "Address of the exchange rates", type: "text", validate: https },
       ] })] },
       { label: "Connections", description: "Only the platform owner can change this. Write the NAMES of settings on the shop's server here, never a key.", fields: [owners({ name: "connection", label: false, fields: [
@@ -129,6 +131,9 @@ export const Shops: CollectionConfig = {
         { name: "signIn", label: "Customer sign-in with AccessLobby", type: "group", admin: { description: "Leave the client number empty and customers order as guests." }, fields: [
           { name: "clientId", label: "Client number", type: "text" }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: https }, { name: "website", type: "text", validate: https },
           keyName("privateKeyEnv", "Private key"), { name: "organizations", label: "Business accounts", type: "checkbox", defaultValue: false }] },
+        { name: "newsletter", label: "Newsletter", type: "group", admin: { description: "Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here." }, fields: [
+          { type: "row", fields: [keyName("urlEnv", "List software's address"), keyName("keyEnv", "The shops' key to it")] },
+          { type: "row", fields: [{ name: "list", label: "Number of this shop's list", type: "number", min: 1 }, { name: "from", label: "Sender's address", type: "email" }, { name: "dailyLimit", label: "Confirming emails a day, at most", type: "number", min: 1, admin: { placeholder: "100" } }] }] },
       ] })] },
     ] },
   ],

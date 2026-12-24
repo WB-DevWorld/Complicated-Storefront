@@ -18,13 +18,24 @@
 
 `/healthz` says where the settings came from: `file`, `dashboard` or `copy`. The shop sends the reasons for refusals back with its next request, in `x-refused`.
 
-**Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `signIn`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. Names of keys must end in `_MEDUSA_KEY`, `_CUSTOMER_KEY`, `_EDGE_KEY` or `_SIGNIN_KEY`, and the address in `MEDUSA_URL`, each in its own place. No other setting of the server can be named.
+**Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. Names of keys must end in `_MEDUSA_KEY`, `_CUSTOMER_KEY`, `_EDGE_KEY`, `_SIGNIN_KEY` or `NEWSLETTER_KEY`, and the addresses in `MEDUSA_URL` and `NEWSLETTER_URL`, each in its own place. No other setting of the server can be named.
 
 A record holds the **names** of secrets, never the secrets. A new brand therefore still needs its Medusa key put on the server.
 
 ## Previews
 
 A draft becomes one more shop at `PREVIEW_ORIGIN/<shop id>`. It has no checkout, payments or sign-in, and search engines can't list it. It opens only with a link signed with `SETTINGS_KEY`, which holds for some hours and for that one shop.
+
+## Reviews by customers
+
+**Off for every shop** until the platform owner ticks "Customers may review what they bought" (`reviews` in the record).
+
+1. A product's page links to `products/<name>/review`. The shop's server asks Medusa whether this visitor bought the product: the signed-in customer's orders, or the order this browser made without an account, for 30 days. The order counts once Medusa says it was delivered, or five days after it was paid, because Medusa isn't told about every delivery yet. Nothing typed in the form decides it.
+2. The shop sends the stars, the words, the name the customer chose and two fingerprints to `SETTINGS_URL/reviews`. The fingerprints are made with `SESSION_SECRET`. They stop a second review and tell nobody who it was. No email, phone, address, person or order number is sent. After `SESSION_SECRET` is changed, people can't change their old reviews any more and could write a second one.
+3. Every review waits until a publisher or the owner shows or refuses it. A refusal needs a reason from the list, and the customer sees it. A changed review waits again. A customer can delete their own.
+4. The shop asks for the approved reviews every 15 seconds and keeps them in memory, with a copy beside `SETTINGS_COPY`. Stars, averages and search data count only these. Without any, no stars show.
+
+So **`SETTINGS_KEY` also writes now**: whoever has it can send reviews, which still wait for staff. If the dashboard is down, the shop keeps the reviews it has, and the form says that nothing was saved. At most 500 reviews wait in one shop.
 
 ## Pictures
 
@@ -34,4 +45,4 @@ Release the shop before the dashboard when a record gets something new: an older
 
 ## The shop's own words
 
-`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.

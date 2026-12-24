@@ -1,17 +1,21 @@
 name: Checks
 
+# A pull request that only changes documents gets documents.yml instead, which takes seconds.
 on:
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-# A new push to a pull request stops the checks of the commit it replaces. Every commit on main is
-# in a group of its own, so its checks always finish: a release needs them.
+# GitHub runs only a few jobs at once for us, so nothing runs that a newer commit replaces.
+# A new push to a pull request stops the checks of the commit before it. On main a run that has
+# started always finishes, and of those waiting only the newest stays: it holds the others' changes,
+# and a release takes the newest green commit.
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.sha }}
+  group: checks-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -51,10 +55,16 @@ jobs:
         run: pnpm test:seo
       - name: Lists, filters and the product page in the built app
         run: pnpm test:catalogue
+      - name: A review, from a real order to the stars on the product page
+        run: pnpm test:reviews
       - name: Speed, pictures and the offline app in a real browser
         run: pnpm test:speed
       - name: The pages against WCAG 2.2 AA, and an order by keyboard alone, in a real browser
         run: pnpm test:access
+      - name: The same in the first design, with a home page that staff arranged
+        run: pnpm test:access
+        env:
+          DESIGN: market
       - name: The same pages and order in the electronics design
         run: pnpm test:access
         env:
@@ -161,6 +171,15 @@ jobs:
       - run: pnpm build
         env:
           ASSET_ORIGIN: http://north-host.localhost:3100
+      - name: The newsletter sign-up with the real list software and a pretend mail server
+        run: |
+          mkdir -p "$RUNNER_TEMP/lists" && cd "$RUNNER_TEMP/lists"
+          curl -fsSLO https://github.com/knadh/listmonk/releases/download/v6.2.0/listmonk_6.2.0_linux_amd64.tar.gz
+          echo "ce78c89d8aac0df3ffe0e110b008e7bb5dae13e6ad0c57b43aa7094971e8698e  listmonk_6.2.0_linux_amd64.tar.gz" | sha256sum -c
+          tar xzf listmonk_6.2.0_linux_amd64.tar.gz listmonk
+          cd "$GITHUB_WORKSPACE" && LISTMONK="$RUNNER_TEMP/lists/listmonk" pnpm test:newsletter
+      - name: Its hosting file starts, twice
+        run: bash tests/newsletter/hosting.sh
       - run: pnpm install --frozen-lockfile --ignore-workspace
         working-directory: dashboard
       - run: pnpm typecheck && pnpm build

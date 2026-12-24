@@ -195,8 +195,8 @@ describe("lists", () => {
     expect(weakWords({ seo: { home: { en: { title: long, description: "short" } }, lists: [
       { kind: "category", handle: "a", title: { en: "Paint for the whole house" }, description: { en: fine }, intro: { en: "Paint." } },
       { kind: "category", handle: "b", title: { en: "paint for  the whole house" }, description: { fr: fine } },
-      { kind: "brand", handle: "c", title: { en: long }, hidden: true } ] }, content: { pages: [{ name: "returns", title: { en: "Returns" } }] } }).map((w) => `${w.where} ${w.language} ${w.problem}`).sort())
-      .toEqual(["category a en intro_short", "category a en title_same", "category b en title_same", "home en description_short", "home en title_long", "page returns en description_missing"])
+      { kind: "brand", handle: "c", title: { en: long }, hidden: true } ] }, content: { pages: [{ name: "returns", title: { en: "Returns" } }], articles: [{ name: "brushes", title: { en: "Brushes" } }, { name: "quiet", title: { en: "Quiet" }, hidden: true }] } }).map((w) => `${w.where} ${w.language} ${w.problem}`).sort())
+      .toEqual(["article brushes en description_missing", "category a en intro_short", "category a en title_same", "category b en title_same", "home en description_short", "home en title_long", "page returns en description_missing"])
   })
 })
 

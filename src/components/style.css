@@ -3,4 +3,7 @@
 @import "./styles/forms.css";
 @import "./styles/catalogue.css";
 @import "./styles/content.css";
+@import "./styles/reviews.css";
+@import "./styles/newsletter.css";
+@import "./styles/articles.css";
 @import "./styles/checkout.css";

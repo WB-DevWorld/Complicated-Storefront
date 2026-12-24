@@ -38,7 +38,8 @@ export function review(s: Storefront, country: string, c: Pick<Cart, "items" | "
   const names = new Set<string>()
   for (const line of c.items) {
     const p = products.find((x) => x.id === line.product_id), v = p?.variants.find((x) => x.id === line.variant_id)
-    if (!p || !v) return { stop: "not_sold" as const, sellers: [] }
+    // Without a price it is not sold, whoever put it in the basket and however.
+    if (!p || !v || !(line.unit_price > 0)) return { stop: "not_sold" as const, sellers: [] }
     const seller = sellerFor(s, c.currency_code, p, v)
     if (!seller.sold) return { stop: "not_sold" as const, sellers: [] }
     if (sendTo(s, country, p) !== "yes") return { stop: "not_sent" as const, sellers: [] }

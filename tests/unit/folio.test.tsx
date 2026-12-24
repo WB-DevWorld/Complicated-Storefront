@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
+import { prerender } from "react-dom/static"
 import { expect, it, vi } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import type { Product } from "@/lib/medusa"
@@ -7,8 +8,10 @@ import { place } from "@/lib/page"
 import type { Section } from "@/settings/content"
 
 process.env.SESSION_SECRET = "test-only"
+vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
 vi.mock("next/link", () => ({ default: ({ href, prefetch: _, ...rest }: { href: string; prefetch?: boolean }) => <a href={href} {...rest} />, useLinkStatus: () => ({ pending: false }) }))
-const { FolioCategories, FolioLead } = await import("@/components/designs/folio")
+vi.mock("@/components/catalogue/product-card", () => ({ Products: ({ list }: { list: Product[] }) => <ul>{list.map((p) => <li key={p.id}>{p.title}</li>)}</ul>, WaitingRail: () => null }))
+const { FolioCategories, FolioLead, FolioShelves } = await import("@/components/designs/folio")
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const w = place(parseStorefronts(raw)[0]!, "gh", "en")
@@ -32,8 +35,7 @@ it("opens without covers in a shop that has none", () => {
 it("puts the staff's banners beside the categories, in place of the covers", () => {
   const one = { title: { en: "At sea" }, text: {}, button: { label: { en: "See the books" }, to: "/categories/fiction" } }
   const several = drawn([book(1)], { kind: "banners", banners: [one, one] }), single = drawn([book(1)], { kind: "banner", ...one })
-  expect(several).toMatch(/<nav aria-label="Categories">.*Fiction.*<\/nav>/)
-  expect(single).not.toContain("<nav")
+  for (const html of [several, single]) expect(html).toMatch(/<nav aria-label="Categories">.*Fiction.*<\/nav>/)
   for (const html of [several, single]) { expect(count(html, /<h1/g)).toBe(1); expect(html).toContain("At sea"); expect(html).not.toContain("book-1") }
 })
 it("shows each category with the cover of one of its products, or its name alone", () => {
@@ -42,4 +44,17 @@ it("shows each category with the cover of one of its products, or its name alone
   expect([...html.matchAll(/href="[^"]*\/categories\/([a-z]+)"/g)].map((m) => m[1])).toEqual(["fiction", "travel"])
   expect(count(html, /<img/g)).toBe(1)
   expect(count(html, /fetchPriority="high"/gi)).toBe(0)
+})
+it.each([
+  [2, [], 0], // Rows, one under the other.
+  [4, ["Row 1", "Row 2"], 0], // The first row, then two short lists beside the panel.
+  [6, ["Row 1", "Row 2"], 2],
+  [9, ["Row 1", "Row 2"], 4], // Tabs for the rest, and the last one a row again.
+])("shows each of %i categories once", async (n, short, tabs) => {
+  const rows = Array.from({ length: n }, (_, i) => ({ name: `Row ${i}`, href: `/r${i}`, products: async () => [book(i * 10), book(i * 10 + 1)] }))
+  const { prelude } = await prerender(<FolioShelves rows={rows} selling={{ w, currency: "ghs", rates: null }} />)
+  const html = await new Response(prelude).text()
+  expect([...html.matchAll(/<h3><a href="[^"]*">(Row \d)/g)].map((m) => m[1])).toEqual(short)
+  expect(count(html, /role="tab"/g)).toBe(tabs)
+  for (let i = 0; i < n; i++) expect(count(html, new RegExp(`Book ${i * 10}<`, "g")), `row ${i}`).toBe(1)
 })

@@ -1,9 +1,12 @@
 import { publicBase } from "@/lib/config"
+import { type Article, articleTail, changedOn } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
 import { brandOf, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
+import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
 import { outside } from "@/media/address"
+import { contentText } from "@/text/content"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
 import { clip, plain, productWords } from "./words"
@@ -59,10 +62,10 @@ const choices = (p: Product, v: Variant) => (v.options ?? []).flatMap((o) => {
 
 /**
  * The product as search engines and AI search read it. It says only what the page shows: no
- * reviews, ratings, return rules or delivery times are made up. A variant without a price is left
+ * return rules or delivery times are made up, and `rating` is only what customers of this product said. A variant without a price is left
  * out. `canPay` false leaves the stock out too, because nobody can buy it here yet.
  */
-export function ProductData({ where: w, product: p, canPay = true, kinds = [] }: { where: Where; product: Product; canPay?: boolean; kinds?: string[] }) {
+export function ProductData({ where: w, product: p, canPay = true, rating = null, kinds = [] }: { where: Where; product: Product; canPay?: boolean; rating?: Rating | null; kinds?: string[] }) {
   const priced = p.variants.filter((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
@@ -74,6 +77,11 @@ export function ProductData({ where: w, product: p, canPay = true, kinds = [] }:
     ...(kinds.length ? { category: kinds.join(" > ") } : {}),
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(facts.length ? { additionalProperty: facts.map((f) => ({ "@type": "PropertyValue", name: f.name, value: f.value, unitText: f.unit })) } : {}),
+    // On the whole product, never on one kind of it: people review the product.
+    ...(rating ? {
+      aggregateRating: { "@type": "AggregateRating", ratingValue: rating.average, bestRating: 5, reviewCount: rating.count },
+      review: rating.list.slice(0, 10).map((r) => ({ "@type": "Review", author: { "@type": "Person", name: r.name }, datePublished: r.at.slice(0, 10), reviewBody: r.words, inLanguage: r.lang, reviewRating: { "@type": "Rating", ratingValue: r.stars, bestRating: 5 } })),
+    } : {}),
   }
   const offer = (v: Variant, at: string) => {
     const { sold, name: seller } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
@@ -100,6 +108,20 @@ export function ProductData({ where: w, product: p, canPay = true, kinds = [] }:
 export function ListingData({ where: w, tail, title, products, start = 1 }: { where: Where; tail: string; title: string; products: Product[]; start?: number }) {
   if (!products.length) return null
   return <Data value={{ "@type": "CollectionPage", name: title, url: w.url + tail, isPartOf: { "@id": `${w.url}#website` }, mainEntity: { "@type": "ItemList", itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: start + i, url: w.url + productTail(p), name: productWords(p, w.country, w.lang).title })) } }} />
+}
+
+/** An article as search engines read it. The shop publishes it; a person is its author only when staff gave a name. */
+export function ArticleData({ where: w, article: a, words }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string } }) {
+  const url = w.url + articleTail(a), image = outside(w.shop, a.picture?.src)
+  const publisher = { "@type": "Organization", "@id": shopId(w), name: w.shop.name, url: publicBase(w.shop), logo: outside(w.shop, w.shop.brand.logoUrl) }
+  return <Data value={{
+    "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, headline: words.title, description: clip(plain(words.description), 300) || undefined, image: image ? [image] : undefined,
+    datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
+  }} />
+}
+export function ArticlesData({ where: w, list }: { where: Where; list: Article[] }) {
+  return <Data value={{ "@type": "Blog", "@id": `${w.url}/articles#blog`, url: `${w.url}/articles`, name: `${contentText(w.lang).articles}, ${w.shop.name}`, publisher: { "@id": shopId(w) },
+    blogPost: list.map((a) => ({ "@type": "BlogPosting", "@id": `${w.url}${articleTail(a)}#article`, url: w.url + articleTail(a), headline: a.title[w.lang] ?? Object.values(a.title)[0], datePublished: a.date })) }} />
 }
 
 /** The way from the home page to here. `items` leaves out Home; the last one is this page. `tail` starts with a slash. */

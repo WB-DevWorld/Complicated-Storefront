@@ -1,8 +1,8 @@
 # Lessons learned
 
-What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The eight other teams wrote down their own: [lessons from the other teams](docs/lessons/README.md). A short version for people starting a similar project: for other teams (being written).
+What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The eight other teams wrote down their own: [lessons from the other teams](docs/lessons/README.md). A short version for people starting a similar project: [for other teams](docs/lessons/FOR-OTHER-TEAMS.md).
 
-**How sure:** every lesson here is **VERIFIED** unless it says otherwise: it happened, and the pull request shows it. "Do" is our advice. Nothing here has met a real customer yet, because the shop is not online.
+**How sure:** every lesson here is **VERIFIED** unless it says otherwise: it happened, and the pull request shows it. "Do" is our advice. Nothing here has met a real customer yet, because the shop is only on staging.
 
 **Adding one:** put it first under its subject, with the same seven parts. Write one only when it would change what somebody does next time.
 
@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -81,6 +81,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Building the app
 
+### New styles on the usual parts did not make another design
+
+1. **Context.** Each shop design started as a stylesheet over the same page parts.
+2. **Challenge.** Colours and corners matched the example, and the owner still found it too far away.
+3. **Root cause.** We compared pictures. What made the example what it is were its parts: their order, their heights, what slides and what the mouse brings up. A stylesheet can't add those.
+4. **Action.** The `folio` design measures the example first (heights, gaps, letter sizes, at three widths), draws its own header, menu, home page and footer, and leaves prices, the basket and search to the shared parts.
+5. **Outcome.** The sections of the home page now start within about 4% of the example's places on a computer. **VERIFIED** on 24 December 2026 with real products on a test shop.
+6. **What we learned.** The order and size of the sections decide the impression. Letters and colours come after.
+7. **Do.** List the sections with their heights before you write a style. Measure again after each round, with real products and not with tidy examples.
+
 ### A shop that shares its host name with another website
 
 1. **Context.** The first shop lives at a path of an existing website, to keep that website's standing in search.
@@ -107,7 +117,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** Typing it on the server would have done nothing.
 3. **Root cause.** The server's compose file passes on only the names it lists, and nobody had added this one.
 4. **Action.** Added, with its default. ([PR 58](https://github.com/WB-DevWorld/Complicated-Storefront/pull/58))
-5. **Outcome.** Found by reading, before anything was online. The names for the dashboard are still not passed to the shop: see known issues (being written).
+5. **Outcome.** Found by reading, before anything was online. The names for the dashboard are still not passed to the shop: see [known issues](docs/plan/KNOWN-ISSUES.md).
 6. **What we learned.** A setting has a chain: code, example file, compose file, runbook. Each link can be the missing one.
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
 
@@ -119,7 +129,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** On a busy day the checks finish out of order, so an older commit could replace a newer one.
 3. **Root cause.** "Checks finished" says nothing about age.
 4. **Action.** The release asks for the newest green commit and skips an older one ([PR 36](https://github.com/WB-DevWorld/Complicated-Storefront/pull/36)). Checks of a replaced commit in a pull request stop, and those on `main` always finish, because a release needs them ([PR 34](https://github.com/WB-DevWorld/Complicated-Storefront/pull/34)).
-5. **Outcome.** `deploy-staging` follows the newest green commit. Nothing is online yet.
+5. **Outcome.** `deploy-staging` follows the newest green commit, and the staging shop runs what it holds.
 6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
 7. **Do.** Have a release compare ages before it moves anything.
 
@@ -172,7 +182,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 1. **Context.** Running `next dev` with this version of Next.js.
 2. **Challenge.** `AGENTS.md` gained a block of text nobody wrote.
 3. **Root cause.** The development server adds its own advice for AI agents to that file.
-4. **Action.** `git checkout AGENTS.md`, and a note in the development guide (being written).
+4. **Action.** `git checkout AGENTS.md`, and a note in [the development guide](docs/engineering/DEVELOPMENT.md#when-something-doesnt-work).
 5. **Outcome.** Seen on 24 December 2026 and put back before a commit.
 6. **What we learned.** "I didn't change that file" is not the same as "that file didn't change".
 7. **Do.** Read `git status` and the whole diff before each commit, and add files by name.
@@ -192,7 +202,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 1. **Context.** The README's first commands, tried word for word on 24 December 2026.
 2. **Challenge.** The app started and could not show a page.
 3. **Root cause.** The commands left out a Medusa and the keys that the test shops name. Everybody who wrote code already had them.
-4. **Action.** The development guide (being written) has a recipe that was run as written, with the stand-in Medusa.
+4. **Action.** [The development guide](docs/engineering/DEVELOPMENT.md) has a recipe that was run as written, with the stand-in Medusa.
 5. **Outcome.** From a fresh copy to a shop with products in two terminals, without any key.
 6. **What we learned.** Authors can't see what their own machine already has.
 7. **Do.** Run the instructions on an empty machine, and again at each review.

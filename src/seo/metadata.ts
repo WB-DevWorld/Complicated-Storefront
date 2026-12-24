@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
 import { type Language, publicBase, type Storefront } from "@/lib/config"
+import { type Article, articleLanguages, articlesOf, articleTail, changedOn } from "@/lib/articles"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { ListFacts } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
 import { outside } from "@/media/address"
+import { contentText } from "@/text/content"
 import { fill, seoText } from "@/text/seo"
 import { hreflang, isListed, listedVersions, productTail, productVersions, versionUrl, type Where } from "./addresses"
 import { factsText, type ListWords } from "./lists"
@@ -80,14 +82,29 @@ export function listingMeta(w: Where, o: { tail: string; title: string; descript
   })
 }
 /** A page the shop's staff wrote, such as returns. `languages` are the ones it is written in; in any other it is a copy. */
-export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[]; hidden?: boolean }): Metadata {
+export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[]; hidden?: boolean; image?: string }): Metadata {
   const spoken = languagesFor(w.shop, w.country)
   const lang = o.languages.includes(w.lang) ? w.lang : (o.languages.find((l) => spoken.includes(l)) ?? w.lang)
   return page(w, {
-    title: o.title, preview: o.title, index: !o.hidden, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
+    title: o.title, preview: o.title, image: o.image, index: !o.hidden, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
     url: versionUrl(w.shop, { country: w.country, lang }, o.tail),
     languages: o.languages.includes(w.lang) && !o.hidden ? hreflang(w.shop, listedVersions(w.shop).filter((v) => o.languages.includes(v.lang)), o.tail) : undefined,
   })
+}
+/** One article. It follows the rule for a page staff wrote, and a preview shows its picture and dates. */
+export function articleMeta(w: Where, a: Article, words: { title: string; description: string }): Metadata {
+  const meta = writtenMeta(w, { tail: articleTail(a), ...words, languages: w.shop.languages.filter((l) => a.body[l]), hidden: a.hidden, image: outside(w.shop, a.picture?.src) })
+  return { ...meta, openGraph: { ...meta.openGraph, type: "article", publishedTime: a.date, modifiedTime: changedOn(a), ...(a.author ? { authors: [a.author] } : {}) } }
+}
+/** The list of articles. Each numbered page is its own page; an empty list is not for search engines. */
+export function articlesMeta(w: Where, number: number): Metadata {
+  const title = contentText(w.lang).articles, meta = writtenMeta(w, {
+    tail: "/articles", title: number > 1 ? `${title}, ${seoText(w.lang).page} ${number}` : title, description: fill(seoText(w.lang).articlesDescription, values(w)),
+    languages: articleLanguages(w.shop), hidden: !articlesOf(w.shop).length,
+  })
+  if (number === 1) return meta
+  const url = `${meta.alternates!.canonical}?page=${number}`
+  return { ...meta, alternates: { canonical: url }, openGraph: { ...meta.openGraph, url } }
 }
 /** Search results: useful to people, endless to a crawler. */
 export function searchMeta(w: Where, title: string): Metadata {
