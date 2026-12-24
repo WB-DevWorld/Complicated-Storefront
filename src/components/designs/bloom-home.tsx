@@ -1,6 +1,5 @@
 import Link from "next/link"
-import { Suspense } from "react"
-import { branch, firstOfEach, type listing } from "@/lib/catalogue"
+import { branch, firstOfEach, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
@@ -12,37 +11,27 @@ import type { Section } from "@/settings/content"
 import { Icon, Pending } from ".."
 import { Products, type Selling } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
-import { Shelf } from "../catalogue/shelf"
 import type { Branch } from "../catalogue/tree"
-import { Banner, HomeWords, said } from "../content"
+import { Banner, Banners, HomeWords, said } from "../content"
+import { Shelf } from "./home"
 
 type Where = ReturnType<typeof place>
 type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }
-type Hero = Extract<Section, { kind: "banner" }>
+type Hero = Omit<Extract<Section, { kind: "banner" }>, "kind">
 type Faced = { category: Branch; face: Product | null }
 
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "newest" }, { kind: "categories" }, { kind: "shelves" }]
-const NAMES = 6, KINDS = 10, PROMOS = 3, SHELVES = 4, BRANDS = 12
-
-/** Banners that follow each other stand side by side. Everything else keeps the order staff chose. */
-function rows(parts: Section[]): (Section | Hero[])[] {
-  const out: (Section | Hero[])[] = []
-  for (const p of parts) {
-    const last = out.at(-1)
-    if (p.kind !== "banner") out.push(p)
-    else if (Array.isArray(last)) last.push(p)
-    else out.push([p])
-  }
-  return out
-}
+const NAMES = 6, KINDS = 10, PROMOS = 3, SHELVES = 4, ROW = 6, BRANDS = 12
 
 export async function BloomHome({ w, selling, region, canPay, all, top, sets, newest }: Props) {
   const { shop, lang, t, path } = w
   const full = Boolean(selling && region && newest?.count)
   const arranged = shop.content.home, first = arranged[0]
-  const hero = first?.kind === "banner" ? first : undefined
-  const parts = arranged.length ? arranged.slice(hero ? 1 : 0) : USUAL
+  // Of several banners at the top, the first fills the opening and the others stand under it.
+  const hero: Hero | undefined = first?.kind === "banner" ? first : first?.kind === "banners" ? first.banners[0] : undefined
+  const others: Section[] = first?.kind === "banners" && first.banners.length > 1 ? [{ kind: "banners", banners: first.banners.slice(1) }] : []
+  const parts = arranged.length ? [...others, ...arranged.slice(hero ? 1 : 0)] : USUAL
   // One question for every picture on the page that stands for a category. The page does without them.
   const below = top.flatMap((c) => c.children), kinds = (below.length >= 4 ? below : top).slice(0, KINDS), names = top.slice(0, NAMES)
   // A category may stand in both lists, each time with a picture of its own.
@@ -51,11 +40,14 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   const faced = (at: string, list: Branch[]): Faced[] => list.map((category) => ({ category, face: got.get(at + category.id) ?? null }))
   const heads = faced("name ", names), tiles = faced("kind ", kinds)
   const promos = heads.filter((x) => x.face).slice(0, PROMOS)
-  const row = (c: { id: string; name: string; handle: string }, title?: string) => full && <Shelf key={c.id} name={title ?? c.name} to={`/categories/${c.handle}`} ask={{ categoryIds: branch(all, c.id) }} region={region!} selling={selling!} />
+  const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }) => full && <Shelf key={tail} selling={selling!} row={{ name, href: path + tail,
+    products: async () => (await listing(shop, region!, { ...ask, filters: { inStock: true }, sort: "newest", limit: ROW, offset: 0 })).products }} />
+  const shelf = (c: { id: string; name: string; handle: string }, title?: string) => row(title ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })
 
   const Part = ({ part }: { part: Section }) => {
     switch (part.kind) {
-      case "banner": return <Banner w={w} banner={part} first={false} />
+      case "banner": return <Banner w={w} banner={part} />
+      case "banners": return <Banners w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
       case "categories": return <Kinds w={w} tiles={tiles} />
       case "newest": return <>
@@ -65,20 +57,18 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return <>{top.slice(0, 1).map((c) => row(c))}{promos.length === PROMOS && <Promos w={w} list={promos} />}{top.slice(1, SHELVES).map((c) => row(c))}</>
-      case "category": { const c = all.find((x) => x.handle === part.handle); return c && row(c, said(shop, part.title, lang)?.words) }
+      case "shelves": return <>{top.slice(0, 1).map((c) => shelf(c))}{promos.length === PROMOS && <Promos w={w} list={promos} />}{top.slice(1, SHELVES).map((c) => shelf(c))}</>
+      case "category": { const c = all.find((x) => x.handle === part.handle); return c && shelf(c, said(shop, part.title, lang)?.words) }
       case "collection": {
         const c = sets.find((x) => x.handle === part.handle)
-        return full && c && <Shelf name={said(shop, part.title, lang)?.words ?? c.title} to={`/collections/${c.handle}`} ask={{ collectionId: c.id }} region={region!} selling={selling!} />
+        return c && row(said(shop, part.title, lang)?.words ?? c.title, `/collections/${c.handle}`, { collectionId: c.id })
       }
     }
   }
   return <>
     <ShopData where={w} />
     <Opening w={w} hero={hero} star={full ? newest!.products.find((p) => picturesOf(p, null, shop).length) : undefined} heads={heads} />
-    {rows(parts).map((x, i) => (Array.isArray(x)
-      ? x.length === 1 ? <Banner key={i} w={w} banner={x[0]!} first={false} /> : <div key={i} className="banners">{x.map((b, n) => <Banner key={n} w={w} banner={b} first={false} />)}</div>
-      : <Suspense key={i}><Part part={x} /></Suspense>))}
+    {parts.map((part, i) => <Part key={i} part={part} />)}
     {full && <Brands w={w} names={newest!.facets.brands.map((b) => b.value)} />}
     {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>

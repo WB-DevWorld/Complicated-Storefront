@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process"
-import { readFileSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { type IncomingHttpHeaders, request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -10,18 +10,23 @@ import { medusa } from "./medusa.mjs"
 export const APP = 3100, FRONT = 4000, BACK = 4900
 export const site = "http://company.localhost:4000"
 
-/** The two test shops, and one for each design they don't show, in one file for the app. */
-export function testShops() {
-  const file = join(tmpdir(), `test-shops-${process.pid}.json`), read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8"))
-  writeFileSync(file, JSON.stringify([...read("test"), ...read("test-designs")]))
+/** The shops to test with: the two usual ones, and one for each design they don't show. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
+export function shopsFile() {
+  const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8")), design = process.env.DESIGN
+  const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
+  if (design) {
+    Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
+    shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
+  }
+  const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
+  writeFileSync(file, JSON.stringify(shops))
   return file
 }
-
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
 export async function startShop(real?: { url: string; key: string }) {
   const back = medusa(BACK, "http://pay.localhost:9922")
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: testShops(),
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
     MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only" } })
   const stop = () => { app.kill(); front.close(); back.server.close() }
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }

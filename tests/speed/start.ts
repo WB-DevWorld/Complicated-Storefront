@@ -6,7 +6,7 @@ import http from "node:http"
 import sharp from "sharp"
 import { edge } from "../web/edge.mjs"
 import { medusa } from "../web/medusa.mjs"
-import { testShops } from "../web/start"
+import { shopsFile } from "../web/start"
 
 /** Starts it all, and gives back what stops it. */
 export async function startShop() {
@@ -32,7 +32,7 @@ export async function startShop() {
   const front = edge({ port: 4000, to: 3100, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
   // As the Dockerfile does.
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true })
-  const app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", PORT: "3100", HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: testShops(),
+  const app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", PORT: "3100", HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
     MEDUSA_URL: "http://127.0.0.1:4900", NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only" } })
   for (let i = 0; ; i++) { try { if ((await fetch("http://127.0.0.1:3100/healthz")).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
   return () => { app.kill(); for (const s of [front, patched, photos, back.server]) s?.close() }

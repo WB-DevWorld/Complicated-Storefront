@@ -4,15 +4,15 @@ import { money } from "@/lib/money"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
-import { Banner } from "../content"
+import { Banner, Banners } from "../content"
 import { Pending } from "../pending"
-import type { CategoriesProps, LeadProps } from "."
+import type { CategoriesProps, LeadProps } from "./home"
 
 /** The staff's own banner, or else the shop's name beside its newest product that has a picture. */
 export function StudioLead({ w, banner, newest, selling }: LeadProps) {
   const { shop, country, lang, t, path } = w
   const title = <h1>{shop.name} {countryName(country, lang)}</h1>, tagline = shop.brand.tagline[lang]
-  if (banner) return <><Banner w={w} banner={banner} first /><div className="welcome">{title}{tagline && <p>{tagline}</p>}</div></>
+  if (banner) return <>{banner.kind === "banner" ? <Banner w={w} banner={banner} first /> : <Banners w={w} part={banner} first />}<div className="welcome">{title}{tagline && <p>{tagline}</p>}</div></>
   const p = newest.find((x) => picturesOf(x, null, shop).length)
   const amounts = p?.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []) ?? []
   return <section className="lead">

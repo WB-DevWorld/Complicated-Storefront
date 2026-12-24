@@ -56,6 +56,7 @@ export function SearchForm({ w: { t, path }, ready }: { w: Where; ready?: boolea
     <button type="submit" aria-label={t.go}><Icon name="search" /></button>
   </form>
 }
+/** Everything the shop sells, by kind. A button with popoverTarget="menu" opens it. */
 export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { t, path } = w
   return categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>

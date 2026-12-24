@@ -56,9 +56,11 @@ const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: 
 
 const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, body: eachLanguage(p.body, (x) => blocks(x, book)) })
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
+const bannerRecord = (b: Doc, book: Book) => ({ title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined })
 /** The parts of the home page. The names of Payload's blocks are the shop's own kinds. */
 function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
-  if (kind === "banner") return { kind, title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined }
+  if (kind === "banner") return { kind, ...bannerRecord(b, book) }
+  if (kind === "banners") return { kind, banners: list(b.banners, (x) => bannerRecord(x, book)) }
   if (kind === "words") return { kind, title: b.title, body: eachLanguage(b.body, (x) => blocks(x, book)) }
   return { kind, handle: b.handle, title: b.title }
 }
