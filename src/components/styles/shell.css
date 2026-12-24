@@ -1,0 +1,66 @@
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 60; background: var(--card); padding: 0.75rem 1rem; }
+.skip:focus { top: 0.5rem; }
+.brand { font: 800 1.375rem var(--heading); letter-spacing: -0.02em; text-decoration: none; color: var(--link); display: flex; align-items: center; min-height: 44px; }
+.brand img { height: 40px; width: auto; display: block; }
+
+/* On a phone the search box stays and the rest scrolls away: contents lets it stick to the page, not to the header. */
+.top { display: contents; }
+.masthead { background: var(--card); border-top: 4px solid var(--header); }
+.masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1.25rem; padding-block: 0.25rem; }
+.places { display: flex; align-items: center; gap: 0.25rem; }
+.places a { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; padding-inline: 0.5rem; color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+.places a:hover { text-decoration: underline; }
+.places .icon { width: 18px; height: 18px; }
+.finder { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); }
+.finder .wrap { padding-block: 0.375rem 0.625rem; }
+.finder form { display: flex; }
+.finder input { border-radius: 8px 0 0 8px; border-right: 0; background: var(--page); }
+.finder button[type="submit"] { border-radius: 0 8px 8px 0; padding-inline: 0.9rem; }
+.finder .desk { display: none; }
+
+.dock { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--card); border-top: 1px solid var(--line); height: var(--bottom-bar); padding-bottom: env(safe-area-inset-bottom); }
+.dock a { position: relative; display: grid; place-content: center; justify-items: center; gap: 0.1rem; color: var(--ink); text-decoration: none; font-size: 0.75rem; font-weight: 600; }
+
+.badge { background: var(--primary); color: var(--on-primary); border-radius: 999px; min-width: 20px; padding: 0 0.35rem; font-size: 0.75rem; font-weight: 700; line-height: 20px; text-align: center; }
+.dock .badge { position: absolute; top: 4px; left: calc(50% + 6px); }
+
+.shelves { background: var(--card); border-bottom: 1px solid var(--line); display: none; }
+.menu { border: 0; padding: 1.5rem; inset: 7.5rem 0 auto; margin: 0 auto; width: min(1200px, 94vw); max-height: 75vh; overflow: auto; border-radius: var(--radius); background: var(--card); color: var(--ink); box-shadow: 0 18px 50px rgb(16 24 40 / 0.25); }
+.menu::backdrop { background: rgb(16 24 40 / 0.35); }
+.menu > ul { columns: 4 200px; list-style: none; margin: 0; padding: 0; }
+.menu > ul > li { break-inside: avoid; margin-bottom: 1rem; }
+.menu ul ul { list-style: none; margin: 0; padding: 0; }
+.menu a { position: relative; display: block; padding: 0.2rem 0; color: var(--ink); text-decoration: none; }
+.menu a:hover { color: var(--link); text-decoration: underline; }
+.menu > ul > li > a { font-weight: 700; }
+
+@media (min-width: 900px) {
+  .top { display: block; position: sticky; top: 0; z-index: 20; }
+  .masthead .wrap { padding-block: 0; min-height: 40px; }
+  .masthead { background: var(--header); color: var(--on-header); border: 0; }
+  .masthead .brand { display: none; }
+  .masthead .places a, .masthead .calls a { color: inherit; }
+  .finder { position: static; }
+  .finder .wrap { display: flex; align-items: center; gap: 1.5rem; padding-block: 0.75rem; }
+  .finder .desk { display: flex; }
+  .finder form { flex: 1; }
+  .tobasket { position: relative; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--ink); font-weight: 700; text-decoration: none; }
+  .dock { display: none; }
+  .shelves { display: block; }
+  .shelves .wrap { display: flex; align-items: center; gap: 0.25rem; overflow: hidden; }
+  .shelves a { position: relative; padding: 0.7rem 0.75rem; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.9375rem; white-space: nowrap; }
+  .shelves a:hover { color: var(--link); }
+  .shelves button { background: none; color: var(--link); padding-inline: 0 0.75rem; }
+}
+@media (max-width: 899px) { .calls { display: none; } }
+
+.foot { background: var(--card); border-top: 1px solid var(--line); }
+.foot .wrap { display: grid; gap: 1.5rem; padding-block: 2rem; }
+.foot h2 { font-size: 1rem; }
+.foot ul { list-style: none; margin: 0; padding: 0; }
+.foot li a { display: inline-block; padding: 0.4rem 0; }
+@media (min-width: 700px) { .foot .wrap { grid-template-columns: 2fr 1fr 1fr; } }
+
+.countries { columns: 4 200px; padding: 0; list-style: none; }
+.countries a { display: block; padding: 0.55rem 0; }
+.chooser { max-width: 26rem; margin-block: 1rem; }

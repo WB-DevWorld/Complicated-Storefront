@@ -1,0 +1,74 @@
+import Link from "next/link"
+import { countryName, languagesFor } from "@/lib/countries"
+import type { place } from "@/lib/page"
+import { Brand, Icon, Pending } from "."
+import { BasketCount } from "./basket-count"
+import type { Branch } from "./catalogue/tree"
+import { Menu } from "./menu"
+
+type Where = ReturnType<typeof place>
+const SHELVES = 7
+
+export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w
+  const { phone, whatsapp } = shop.brand
+  return <>
+    <a className="skip" href="#main">{t.skip}</a>
+    <header className="top">
+      <div className="masthead"><div className="wrap">
+        <Brand shop={shop} href={path} />
+        <div className="places calls">
+          {phone && <a href={`tel:${phone}`}>{phone}</a>}
+          {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
+        </div>
+        <div className="places">
+          <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+          {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+        </div>
+      </div></div>
+      <div className="finder"><div className="wrap">
+        <div className="desk"><Brand shop={shop} href={path} /></div>
+        <form action={`${path}/search`} role="search">
+          <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
+          <button type="submit" aria-label={t.go}><Icon name="search" /></button>
+        </form>
+        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+      </div></div>
+      {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
+        <button type="button" popoverTarget="menu"><Icon name="menu" />{t.allCategories}</button>
+        {categories.slice(0, SHELVES).map((c) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link>)}
+      </div></nav>}
+    </header>
+    {categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
+      <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
+      {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
+    </li>)}</ul></Menu>}
+  </>
+}
+
+/** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */
+export function Dock({ w }: { w: Where }) {
+  const { t, path } = w
+  return <nav className="dock" aria-label={t.mainMenu}>
+    <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
+    <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+  </nav>
+}
+
+export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w
+  const { phone, whatsapp, email, tagline } = shop.brand
+  return <footer className="foot"><div className="wrap">
+    <div><h2>{shop.name}</h2>{tagline[lang] && <p>{tagline[lang]}</p>}
+      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
+    {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
+      {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
+    </ul></div>}
+    {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
+      {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
+      {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
+      {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+    </ul></div>}
+  </div></footer>
+}

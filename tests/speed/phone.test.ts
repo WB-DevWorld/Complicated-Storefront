@@ -134,7 +134,7 @@ describe("the installed app without a connection", () => {
   it("runs from its kept files alone, so a saved copy still looks right", async () => {
     await context.setOffline(true)
     await page.goto(product)
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector("header")!).borderBottomWidth)).toBe("4px")
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".masthead")!).borderTopWidth)).toBe("4px")
     await context.setOffline(false)
   })
   it("never answers for the website in front, and leaves its storage alone", async () => {

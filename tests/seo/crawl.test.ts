@@ -30,8 +30,8 @@ it("finds nothing wrong in the whole shop", async () => {
 })
 
 it("has real 404s, so there are no endless pages", async () => {
-  for (const path of ["/gh/en/products/none", "/gh/en?page=4", "/gh/en?page=9999", "/gh/en/none", "/sitemaps/us-en-1.xml", "/sitemaps/gh-en-2.xml"]) expect((await get(base + path)).status, path).toBe(404)
-  expect((await get(`${base}/gh/en?page=3`)).status).toBe(200)
+  for (const path of ["/gh/en/products/none", "/gh/en?page=2", "/gh/en/products?page=4", "/gh/en/products?page=9999", "/gh/en/categories/none", "/gh/en/collections/none", "/gh/en/none", "/sitemaps/us-en-1.xml", "/sitemaps/gh-en-2.xml"]) expect((await get(base + path)).status, path).toBe(404)
+  expect((await get(`${base}/gh/en/products?page=3`)).status).toBe(200)
 })
 
 it("keeps tracking parameters and chosen variants out of the address search engines keep", async () => {
@@ -51,7 +51,7 @@ it("shows a product's French words on its French page, and points to English whe
 
 it("keeps closed countries, search results and personal pages out of search", async () => {
   expect((await page("/us/en/products/thing-1")).robots).toBe("noindex, nofollow")
-  expect((await page("/gh/en?q=thing")).robots).toBe("noindex, follow")
+  expect((await page("/gh/en/search?q=thing")).robots).toBe("noindex, follow")
   for (const path of ["/gh/en/basket", "/gh/en/waiting", "/payment/checking"]) expect((await page(path)).robots, path).toMatch(/noindex/)
   const closed = (await page("")).anchors.filter((a) => /\/us\//.test(a.href ?? ""))
   expect(closed.length).toBeGreaterThan(0); for (const a of closed) expect(a.rel).toBe("nofollow")

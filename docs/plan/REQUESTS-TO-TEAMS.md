@@ -75,6 +75,8 @@ Please confirm that a registration may have a path (`/intl`) on a hostname that 
 
 ## 6. Delivery Engine and Delivery HQ
 
+Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 waits for the owner, D2 is a proposal, D3 is a draft.
+
 | # | Need | Why | Done when |
 |---|---|---|---|
 | D1 **A** | Confirm that Medusa's present Ghana choices and prices also apply to the CETECH shop, until Delivery HQ takes over | The shop shows only what Medusa offers | A written yes, or the right prices |
