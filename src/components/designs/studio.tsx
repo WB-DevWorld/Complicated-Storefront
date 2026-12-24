@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { brands, listing } from "@/lib/catalogue"
+import { brands, collections, inUse, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
@@ -17,7 +17,7 @@ import type { CategoriesProps, LeadProps, ShelvesProps, CategoryTopProps } from 
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 
-const MAKERS = 5, FEW = 2
+const MAKERS = 5, SETS = 5, FEW = 2
 
 /** The staff's banners across the whole page, one at a time, or else the shop's name. Words without a picture get one of the shop's newest products beside them. */
 export function StudioLead({ w, banner, newest, selling }: LeadProps) {
@@ -66,12 +66,13 @@ export function StudioCategories({ w, top, examples }: CategoriesProps) {
   </section>
 }
 
-/** The first categories in one place, two rows of the chosen one, and then the shop's largest brands. */
+/** The first categories in one place, two rows of the chosen one, and then the shop's largest brands and its collections. */
 export function StudioShelves({ rows, selling }: ShelvesProps) {
   const words = designText(selling.w.lang).byCategory
   return <>
     <Suspense fallback={<section className="section"><header><h2>{words}</h2></header><WaitingRail /></section>}><ByKind rows={rows} words={words} selling={selling} /></Suspense>
     <Suspense><Makers selling={selling} /></Suspense>
+    <Suspense><Sets selling={selling} /></Suspense>
   </>
 }
 async function ByKind({ rows, words, selling }: ShelvesProps & { words: string }) {
@@ -91,6 +92,21 @@ async function Makers({ selling: { w } }: Pick<ShelvesProps, "selling">) {
     <ul className="talls">{largest.map((b, i) => {
       const p = examples[i]?.products[0]
       return <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}><strong>{b.name}</strong><span>{designText(w.lang).products(b.count)}</span><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
+    })}</ul>
+  </section>
+}
+async function Sets({ selling: { w } }: Pick<ShelvesProps, "selling">) {
+  const { shop, path } = w, m = await market(shop, w.country)
+  if (!m) return null
+  const [all, used] = await Promise.all([collections(shop).catch(() => []), inUse(shop, m.region)])
+  const sets = all.filter((c) => used.collections.has(c.id)).slice(0, SETS)
+  if (sets.length < FEW) return null
+  const examples = await Promise.all(sets.map((c) => listing(shop, m.region, { collectionId: c.id, filters: { inStock: true }, sort: "newest", limit: 1, offset: 0 }).catch(() => null)))
+  return <section aria-labelledby="sets" className="section">
+    <header><h2 id="sets">{w.t.collections}</h2></header>
+    <ul className="squares">{sets.map((c, i) => {
+      const p = examples[i]?.products[0]
+      return <li key={c.id}><Link href={`${path}/collections/${encodeURIComponent(c.handle)}`} prefetch={false}>{c.title}<Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
     })}</ul>
   </section>
 }
