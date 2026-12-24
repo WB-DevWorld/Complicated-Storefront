@@ -121,6 +121,14 @@ export async function productsById(s: Storefront, region: Region, ids: string[])
   return ids.flatMap((id) => products.find((p) => p.id === id) ?? [])
 }
 
+/** The categories, with everything above them, and the collections that have a product now. */
+export async function inUse(s: Storefront, region: Region) {
+  const [list, all] = await Promise.all([index(s, region), categories(s)])
+  const used = new Set(list.flatMap((e) => e.categories)), above = new Map(all.map((c) => [c.id, c.parent_category_id]))
+  for (const id of used) { const parent = above.get(id); if (parent) used.add(parent) }
+  return { categories: used, collections: new Set(list.flatMap((e) => e.collection ?? [])) }
+}
+
 /** The whole category tree, flat. `parent_category_id` joins it. */
 export const categories = cache(async (s: Storefront): Promise<Category[]> => {
   const list: Category[] = []
