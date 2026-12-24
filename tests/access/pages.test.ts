@@ -140,14 +140,6 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
       found.push(...await faults(`bloom ${id}`))
     }
-    // Somebody quick opens the search before the page's scripts have come. It stays open when they do.
-    let arrive = () => {}; const held = new Promise<void>((done) => { arrive = done })
-    await page.route("**/*.js*", async (route) => { await held; await route.continue() })
-    await page.goto(bloom, { waitUntil: "commit" }); await tabTo('[popovertarget="find"]'); await page.keyboard.press("Enter")
-    await page.waitForSelector("#find:popover-open"); arrive()
-    await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
-    expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
-    await page.unroute("**/*.js*")
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
@@ -225,6 +217,28 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
+})
+
+it("keeps the bloom design's search open for somebody who opened it before the scripts came", async () => {
+  context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  let come = () => {}; const wait = new Promise<void>((r) => { come = r })
+  await page.route(/\.js(\?|$)/, async (r) => { await wait; await r.continue() })
+  await page.goto(bloom, { waitUntil: "commit" })
+  await page.locator('[popovertarget="find"]:visible').first().press("Enter")
+  await page.waitForSelector("#find:popover-open")
+  come()
+  await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((k) => k.startsWith("__reactProps"))); await page.waitForTimeout(500)
+  expect(await page.locator("#find:popover-open").count()).toBe(1)
+  await context.close()
+})
+
+it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
+  context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  for (const name of ["bucket", "paint"]) {
+    await open(`/products/${name}`)
+    await Promise.all([page.waitForURL("**/basket"), page.locator('form.buy .go button:not([name="now"]):visible').first().tap({ timeout: 5000 })])
+  }
+  await context.close()
 })
 
 it("fits a very narrow screen, or a page enlarged to four times its size, without scrolling sideways", async () => {

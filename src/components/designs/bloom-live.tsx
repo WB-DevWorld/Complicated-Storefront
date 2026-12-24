@@ -23,8 +23,12 @@ export function SavedCount({ shop }: { shop: string }) {
 
 /** The search panel. It opens without scripts, and closes once a chosen product or category has come. */
 export function Find({ children }: { children: ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null), here = usePathname(), was = useRef(here)
-  // Only after a step to another page: somebody quick has it open before the scripts come, and keeps it.
-  useEffect(() => { if (was.current !== here && panel.current?.matches(":popover-open")) panel.current.hidePopover(); was.current = here }, [here])
+  const here = usePathname(), panel = useRef<HTMLDivElement>(null), before = useRef(here)
+  useEffect(() => {
+    // Not when the scripts take the page over: somebody may have opened it by then.
+    if (before.current === here) return
+    before.current = here
+    if (panel.current?.matches(":popover-open")) panel.current.hidePopover()
+  }, [here])
   return <div id="find" className="find" popover="auto" ref={panel}>{children}</div>
 }
