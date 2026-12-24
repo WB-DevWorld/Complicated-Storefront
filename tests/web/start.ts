@@ -36,12 +36,13 @@ export async function startShop(real?: { url: string; key: string }) {
 /** A browser's cookies, and nothing else of a browser. */
 export function visitor() {
   const jar = new Map<string, string>()
-  return async (path: string, form?: Record<string, string>, more: { origin?: string; port?: number; host?: string; ip?: string } = {}) => {
+  return async (path: string, form?: Record<string, string>, more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string } = {}) => {
     const url = new URL(path, site)
     // Next.js puts the title and the other metadata in the head only for a visitor that says what it is, as every browser and crawler does.
     const headers: Record<string, string> = { "user-agent": "storefront-test", cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }
     if (more.host) headers.host = more.host
     if (more.ip) headers["x-client-ip"] = more.ip
+    if (more.accept) headers.accept = more.accept
     if (form) headers.origin = more.origin ?? site
     return new Promise<{ status: number; to?: string; body: string; headers: IncomingHttpHeaders }>((done, fail) => {
       const data = form && new URLSearchParams(form).toString()
