@@ -81,7 +81,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Words and links" }).click()
   await page.getByRole("button", { name: "Add Part" }).click()
-  await page.getByRole("button", { name: "Banner" }).click()
+  await page.getByRole("button", { name: "Banner", exact: true }).click()
   await page.fill("#field-content__home__0__title", "Planting season is here")
   await page.getByRole("button", { name: "Choose from existing" }).last().click()
   await page.getByRole("button", { name: /webp/ }).first().click()

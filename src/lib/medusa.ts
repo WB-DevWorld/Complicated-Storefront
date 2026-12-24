@@ -14,6 +14,8 @@ export type Variant = {
   id: string; title: string; sku: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
   options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
   calculated_price?: { calculated_amount: number; currency_code: string }; prices?: RawPrice[]
+  /** What everybody pays, when the signed-in customer has a price of their own. See src/auth/trade.ts. */
+  public_amount?: number
 }
 export type Product = {
   id: string; title: string; handle: string; description: string | null; thumbnail: string | null
@@ -105,8 +107,10 @@ export async function handles(s: Storefront, limit: number, offset: number) {
 
 const CART = "+items.total,+items.variant_id,*shipping_methods,+completed_at"
 export const cart = async (s: Storefront, id: string) => (await orNull(call<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}?fields=${CART}`)))?.cart ?? null
-export const makeCart = async (s: Storefront, regionId: string, country: string) =>
-  (await post<{ cart: Cart }>(s, "/store/carts", { region_id: regionId, shipping_address: { country_code: country }, metadata: { storefront: s.id } })).cart
+export const makeCart = async (s: Storefront, regionId: string, country: string, customer?: string) =>
+  (await call<{ cart: Cart }>(s, "/store/carts", { method: "POST", customer, body: { region_id: regionId, shipping_address: { country_code: country }, metadata: { storefront: s.id } } })).cart
+/** Medusa keeps the price a line was added at. Naming the region again makes it look up today's, for the customer as they are now. */
+export const reprice = (s: Storefront, c: Cart) => post(s, `/store/carts/${encodeURIComponent(c.id)}`, { region_id: c.region_id })
 const addressOf = (c: Cart, country: string) => {
   const a = c.shipping_address ?? {}
   return { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
@@ -159,6 +163,14 @@ export const openPayment = (c: Cart) => c.payment_collection?.payment_sessions?.
 export const complete = (s: Storefront, id: string) =>
   post<{ type: "order"; order: Order } | { type: "cart"; error?: { message: string } }>(s, `/store/carts/${id}/complete`)
 export const order = async (s: Storefront, id: string) => (await orNull(call<{ order: Order }>(s, `/store/orders/${encodeURIComponent(id)}`)))?.order ?? null
+
+/** What these products cost this one customer. Never kept, because it is theirs alone. */
+export async function pricesFor(s: Storefront, customer: string, regionId: string, ids: string[]) {
+  const query = new URLSearchParams({ region_id: regionId, limit: String(ids.length), fields: "id,*variants,*variants.calculated_price" })
+  ids.forEach((id) => query.append("id[]", id))
+  const { products } = await call<{ products: Pick<Product, "id" | "variants">[] }>(s, `/store/products?${query}`, { customer })
+  return new Map(products.flatMap((p) => p.variants.flatMap((v) => (v.calculated_price ? [[v.id, v.calculated_price] as const] : []))))
+}
 
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
 export type SavedAddress = Address & { id: string }

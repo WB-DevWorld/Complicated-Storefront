@@ -1,0 +1,54 @@
+import Link from "next/link"
+import { Suspense } from "react"
+import type { Count } from "@/lib/catalogue"
+import { countryName } from "@/lib/countries"
+import type { Product } from "@/lib/medusa"
+import type { place } from "@/lib/page"
+import type { Section } from "@/settings/content"
+import { Pending } from ".."
+import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
+import type { Branch } from "../catalogue/tree"
+import { Banner, Banners } from "../content"
+
+/** The parts of the home page a design may draw in its own way, and the usual ones. */
+type Where = ReturnType<typeof place>
+export type LeadProps = {
+  w: Where
+  /** The first level of categories. */
+  top: Branch[]
+  /** What staff put first, when that is a banner or several side by side. The page doesn't draw it again. */
+  banner?: Extract<Section, { kind: "banner" | "banners" }>
+  /** In stock, newest first, and the makers with most of them. Both empty when nothing can be sold here. */
+  newest: Product[]; brands: Count[]; selling: Selling | null
+}
+/** `examples` holds one product of each category, for its picture. */
+export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product> }
+export type Row = { name: string; href: string; products: () => Promise<Product[]> }
+export type ShelvesProps = { rows: Row[]; selling: Selling }
+
+/** The top of the page. It holds the page's only h1, and in a design's own version the only picture that may have priority. */
+export function Lead({ w, banner }: LeadProps) {
+  const { shop, country, lang } = w
+  return <>
+    <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
+    {banner?.kind === "banner" && <Banner w={w} banner={banner} first />}
+    {banner?.kind === "banners" && <Banners w={w} part={banner} first />}
+  </>
+}
+/** A row of products for each of the first categories. */
+export function Shelves({ rows, selling }: ShelvesProps) {
+  return rows.map((row) => <Shelf key={row.href} row={row} selling={selling} />)
+}
+/** One row of products. It comes after the rest of the page, and not at all with fewer than two. */
+export function Shelf(props: { row: Row; selling: Selling }) {
+  return <Suspense fallback={<section className="section"><header><h2>{props.row.name}</h2></header><WaitingRail /></section>}><Filled {...props} /></Suspense>
+}
+async function Filled({ row: { name, href, products }, selling }: { row: Row; selling: Selling }) {
+  const list = await products()
+  return list.length < 2 ? null : <section className="section" aria-label={name}>
+    <header><h2>{name}</h2><Link href={href} prefetch={false}>{selling.w.t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
+    <Products list={list} rail {...selling} />
+  </section>
+}
+/** What stands under the opening when staff arranged nothing. */
+export const order: Section[] = [{ kind: "categories" }, { kind: "newest" }, { kind: "shelves" }]
