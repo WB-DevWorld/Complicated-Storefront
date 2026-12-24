@@ -51,6 +51,7 @@ describe("which pictures a product shows", () => {
   })
   it("resizes only from named sites, and never links to anything but a web address", () => {
     expect(picturesOf({ thumbnail: `${site}/x.jpg` }, null, north)[0]?.srcSet).toContain("/shop/media/240/")
+    expect(picturesOf({ images: [{ url: "https://else.test/x.jpg" }], metadata: { pim_picture_words: { "https://else.test/x.jpg": "The box, front" } } }, null, north)[0]?.alt).toBe("The box, front")
     expect(picturesOf({ thumbnail: "https://else.test/x.jpg" }, null, north)).toEqual([{ src: "https://else.test/x.jpg", alt: undefined }])
     expect(picturesOf({ thumbnail: "javascript:alert(1)" }, null, north)).toEqual([])
     expect(picturesOf({ thumbnail: null, images: null, metadata: null }, null, north)).toEqual([])

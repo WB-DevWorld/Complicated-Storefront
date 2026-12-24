@@ -3,9 +3,10 @@ import type { Instrumentation } from "next"
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
-  const [{ follow }, { followReviews }, { followTotals }] = await Promise.all([import("./lib/published"), import("./lib/reviews"), import("./measure/tally")])
+  const [{ follow }, { followReviews }, { followTotals }, { followSold }] = await Promise.all([import("./lib/published"), import("./lib/reviews"), import("./measure/tally"), import("./measure/sold")])
   await Promise.all([follow(), followReviews()])
   followTotals()
+  followSold()
 }
 
 /** One line for each page or form that failed, so that failures can be counted and somebody told. */

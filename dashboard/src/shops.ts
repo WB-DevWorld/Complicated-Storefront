@@ -1,8 +1,9 @@
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
-import { DESIGNS, FONTS } from "@/settings/brand"
+import { DESIGNS, FONTS, WORDS } from "@/settings/brand"
 import { regionsOf } from "@/lib/regions"
 import { PROMISE_ICONS, TARGET } from "@/settings/content"
+import { DAYS, MARKS, SPANS, TIME } from "@/settings/signals"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
 import { check, previewLink, remember } from "./publish"
 import { written } from "./writing"
@@ -45,6 +46,36 @@ const homeParts: Block[] = [
   { slug: "collection", labels: { singular: "Row of one collection", plural: "Rows of one collection" }, fields: [{ type: "row", fields: [handle("Collection"), title] }] },
 ]
 
+const WEEK: Record<(typeof DAYS)[number], string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }
+const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK) }
+const time = (name: string, label: string, placeholder: string): Field => ({ name, label, type: "text", required: true, admin: { placeholder }, validate: fits(TIME, "A time such as 07:30") })
+/** One thing the shop may show: a switch, and what goes with it only while it is on. */
+const part = (name: string, label: string, on: string, description: string, fields: Field[]): Field => ({ name, label, type: "group", fields: [
+  { name: "on", label: on, type: "checkbox", defaultValue: false, admin: { description } },
+  ...fields.map((f) => ({ ...f, admin: { ...("admin" in f ? f.admin : {}), condition: (_: unknown, group: { on?: boolean } | undefined) => Boolean(group?.on) } }) as Field)] })
+const signals: Field[] = [
+  part("sold", "Sold", "Show how many were sold", "Counted from the orders customers make here, since counting began. Refunds and cancelled orders are not taken off yet. Nobody can type this number.", [
+    { type: "row", fields: [{ name: "least", label: "Only from this many pieces", type: "number", min: 1, admin: { placeholder: "10" } }, { name: "days", label: "Over the last", type: "select", defaultValue: "30", options: SPANS.map((d) => ({ label: d === 365 ? "Year" : `${d} days`, value: String(d) })) }] }]),
+  part("viewing", "Looking now", "Show how many people look at a product now", "Counts the pages that are open at this moment, without knowing whose they are. Nobody can type this number.", [
+    { name: "least", label: "Only from this many people", type: "number", min: 2, admin: { placeholder: "3" } }]),
+  part("customers", "Customers", "Show how many customers the business has served", "The shop can't count this. Take the number from your own customer records, such as ERPNext, and don't round it up: the shop rounds it down.", [
+    { name: "count", label: "Customers in your records", type: "number", min: 1, required: true }]),
+  part("sameDay", "Same-day delivery", "Offer delivery on the day of the order", "A promise to customers. It shows only in the country the goods leave from, and only for products that can be ordered.", [
+    { name: "areas", label: "Where", type: "text", localized: true, required: true, maxLength: 120, admin: { placeholder: "Accra and Tema" } },
+    { type: "row", fields: [time("before", "For orders before", "12:00"), days] },
+    { name: "to", label: "The shop's page about it", type: "text", admin: { placeholder: "/pages/delivery" }, validate: target }]),
+  { name: "area", label: "Where your own riders go", type: "text", localized: true, maxLength: 60, admin: { placeholder: "Greater Accra", description: "The product page then asks whether an order goes there or farther away, and shows what goes for each. Medusa's own answer comes first once it sends one." } },
+  part("google", "Reviews on Google", "Show the business's reviews on Google", "Copy the figures from your page on Google and keep them up to date: customers can open that page and compare.", [
+    { name: "url", label: "Your page on Google", type: "text", required: true, validate: https },
+    { type: "row", fields: [{ name: "rating", label: "Rating there", type: "number", min: 1, max: 5, admin: { step: 0.1, placeholder: "4.6" } }, { name: "count", label: "Number of reviews there", type: "number", min: 1 }] }]),
+  { name: "marks", label: "Cards and wallets", type: "select", hasMany: true, options: MARKS.map((m) => ({ label: { visa: "Visa", mastercard: "Mastercard", mtn: "MTN MoMo", telecel: "Telecel Cash", airteltigo: "AirtelTigo Money" }[m], value: m })), admin: { description: "Shown as small marks. Tick only what your payment page really takes. None: the names of the ways to pay show instead." } },
+  part("place", "Store", "Show the store's address and opening times", "A day you leave out shows as closed. It shows only in the country the goods leave from.", [
+    { name: "address", type: "text", required: true, maxLength: 300 },
+    { name: "map", label: "Its address on a map site", type: "text", admin: { description: "Left empty, the link searches the map for the address above." }, validate: https },
+    { name: "hours", label: "Opening times", type: "array", maxRows: 7, labels: { singular: "Time", plural: "Times" }, fields: [{ type: "row", fields: [days, time("from", "Opens", "07:00"), time("to", "Closes", "17:30")] }] }]),
+  { name: "business", label: "Businesses may ask for trade prices", type: "checkbox", defaultValue: true, admin: { description: "Shows the invitation and its form once the shop's server knows where to send the requests and customers can sign in. Until then nothing shows." } },
+]
+
 const owners = (group: { name: string; label: false; fields: Field[] }): GroupField => ({ ...group, type: "group", access: { create: ownerField, update: ownerEdits } })
 
 export const Shops: CollectionConfig = {
@@ -78,6 +109,7 @@ export const Shops: CollectionConfig = {
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } },
     { type: "tabs", tabs: [
       { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [
+        { name: "words", label: "What customers fill, and what they keep for later", type: "select", defaultValue: "basket", required: true, options: choices(WORDS), admin: { description: "English only." } },
         { name: "design", type: "select", defaultValue: "market", required: true, options: choices(DESIGNS), admin: { description: "The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish." } },
         { type: "row", fields: [colour("primary", "Main colour"), colour("accent", "Second colour"), colour("header", "Header colour")] },
         { name: "fonts", type: "select", defaultValue: "system", required: true, options: choices(FONTS) },
@@ -102,6 +134,7 @@ export const Shops: CollectionConfig = {
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
         { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
       ] }] },
+      { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ name: "signals", label: false, type: "group", fields: signals }] },
       { label: "Search engines", fields: [{ name: "search", label: false, type: "group", fields: [
         { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#ShopAdvice" } } },
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },

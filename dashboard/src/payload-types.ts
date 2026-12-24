@@ -150,9 +150,13 @@ export interface Shop {
   changedBy?: (number | null) | Staff;
   look: {
     /**
+     * English only.
+     */
+    words: 'basket' | 'cart';
+    /**
      * The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish.
      */
-    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay';
+    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay' | 'atlas';
     primary: string;
     accent: string;
     header: string;
@@ -163,7 +167,8 @@ export interface Shop {
       | 'figtree'
       | 'instrument-cabin'
       | 'figtree-inter'
-      | 'albert-sans';
+      | 'albert-sans'
+      | 'plex-sans';
     tagline?: string | null;
     /**
      * Shown 40 pixels high. A see-through background works best.
@@ -335,6 +340,80 @@ export interface Shop {
             }
         )[]
       | null;
+  };
+  signals: {
+    sold?: {
+      /**
+       * Counted from the orders customers make here, since counting began. Refunds and cancelled orders are not taken off yet. Nobody can type this number.
+       */
+      on?: boolean | null;
+      least?: number | null;
+      days?: ('7' | '30' | '90' | '365') | null;
+    };
+    viewing?: {
+      /**
+       * Counts the pages that are open at this moment, without knowing whose they are. Nobody can type this number.
+       */
+      on?: boolean | null;
+      least?: number | null;
+    };
+    customers?: {
+      /**
+       * The shop can't count this. Take the number from your own customer records, such as ERPNext, and don't round it up: the shop rounds it down.
+       */
+      on?: boolean | null;
+      count?: number | null;
+    };
+    sameDay: {
+      /**
+       * A promise to customers. It shows only in the country the goods leave from, and only for products that can be ordered.
+       */
+      on?: boolean | null;
+      areas?: string | null;
+      before: string;
+      days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+      to?: string | null;
+    };
+    /**
+     * The product page then asks whether an order goes there or farther away, and shows what goes for each. Medusa's own answer comes first once it sends one.
+     */
+    area?: string | null;
+    google?: {
+      /**
+       * Copy the figures from your page on Google and keep them up to date: customers can open that page and compare.
+       */
+      on?: boolean | null;
+      url?: string | null;
+      rating?: number | null;
+      count?: number | null;
+    };
+    /**
+     * Shown as small marks. Tick only what your payment page really takes. None: the names of the ways to pay show instead.
+     */
+    marks?: ('visa' | 'mastercard' | 'mtn' | 'telecel' | 'airteltigo')[] | null;
+    place?: {
+      /**
+       * A day you leave out shows as closed. It shows only in the country the goods leave from.
+       */
+      on?: boolean | null;
+      address?: string | null;
+      /**
+       * Left empty, the link searches the map for the address above.
+       */
+      map?: string | null;
+      hours?:
+        | {
+            days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+            from: string;
+            to: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    /**
+     * Shows the invitation and its form once the shop's server knows where to send the requests and customers can sign in. Until then nothing shows.
+     */
+    business?: boolean | null;
   };
   search?: {
     /**
@@ -2625,6 +2704,7 @@ export interface ShopsSelect<T extends boolean = true> {
   look?:
     | T
     | {
+        words?: T;
         design?: T;
         primary?: T;
         accent?: T;
@@ -2766,6 +2846,64 @@ export interface ShopsSelect<T extends boolean = true> {
                     blockName?: T;
                   };
             };
+      };
+  signals?:
+    | T
+    | {
+        sold?:
+          | T
+          | {
+              on?: T;
+              least?: T;
+              days?: T;
+            };
+        viewing?:
+          | T
+          | {
+              on?: T;
+              least?: T;
+            };
+        customers?:
+          | T
+          | {
+              on?: T;
+              count?: T;
+            };
+        sameDay?:
+          | T
+          | {
+              on?: T;
+              areas?: T;
+              before?: T;
+              days?: T;
+              to?: T;
+            };
+        area?: T;
+        google?:
+          | T
+          | {
+              on?: T;
+              url?: T;
+              rating?: T;
+              count?: T;
+            };
+        marks?: T;
+        place?:
+          | T
+          | {
+              on?: T;
+              address?: T;
+              map?: T;
+              hours?:
+                | T
+                | {
+                    days?: T;
+                    from?: T;
+                    to?: T;
+                    id?: T;
+                  };
+            };
+        business?: T;
       };
   search?:
     | T

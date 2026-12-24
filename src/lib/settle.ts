@@ -3,8 +3,8 @@ import { attachCustomer, hasCustomers } from "@/auth/customer"
 import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
 import { carryCodes, codesOf } from "./discount"
 import { goTo, type place } from "./page"
-import { countBasket, sameBasket } from "@/measure/tally"
 import { emailOrder } from "@/order-email/tell"
+import { countBasket, countPieces, sameBasket } from "@/measure/tally"
 import { forget, keep, read } from "./session"
 
 type Where = ReturnType<typeof place>
@@ -17,7 +17,10 @@ async function ordered(w: Where, id: string) {
   const result = await complete(w.shop, id)
   if (result.type !== "order") return false
   // The return page may be opened again, also after this server was started anew.
-  if ((await read(w.shop, "order", w.country)) !== result.order.id) countBasket(w, "order", id)
+  if ((await read(w.shop, "order", w.country)) !== result.order.id) {
+    countBasket(w, "order", id)
+    countPieces(w, id, result.order.items)
+  }
   await keep(w.shop, "order", result.order.id, w.country)
   // After the answer, so nobody waits for an email.
   if (w.shop.orderEmails) after(() => emailOrder(w.shop, result.order.id, "customer"))
