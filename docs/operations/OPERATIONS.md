@@ -22,6 +22,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | Event | Serious? | Do |
 |---|---|---|
 | `complete_failed` | **Yes, if it repeats.** Somebody may have paid | Look up the basket's number in Medusa. If it is paid, Medusa's own message makes the order; if not after some minutes, tell Medusa's team |
+| `server_error` | **Yes, if there are several in a minute** | A page or form failed, and the visitor saw an error. `page`, `reason` and `storefront` say where. "Medusa did not answer" or "Medusa answered 5…": look at Medusa first. Anything else is ours: give the line, with its `digest`, to whoever works on the shop |
 | `shop_away` (Worker) | **Yes** | Open `/healthz`. See "The shop is down" |
 | `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
@@ -36,7 +37,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `vital` | No | Numbers, not a fault |
 | `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
-The log holds no name, address or email. Keep it so.
+Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
 
 ## Copies and recovery
 
@@ -46,8 +47,8 @@ The log holds no name, address or email. Keep it so.
 | Images of releases | GitHub's registry | Go back by release |
 | Orders, customers, payments | Not here: Medusa's team | Medusa's runbook |
 | Prices, stock, product texts | Not here: ERPNext and PIM | Theirs |
-| The dashboard's database, pictures included | Before each release and every 24 hours, kept 14 days, **on the same server** | [The steps](../runbooks/HOSTING.md#the-operator-dashboard), rehearsed |
-| The newsletter's list | Every 24 hours, kept 14 days, **on the same server** | By hand from a copy. Not rehearsed |
+| The dashboard's database, pictures included | Before each release and every 24 hours, kept 14 days and at least the newest 7, **on the same server** | [The steps](../runbooks/HOSTING.md#the-operator-dashboard), rehearsed |
+| The newsletter's list | Every 24 hours, kept 14 days and at least the newest 7, **on the same server** | By hand from a copy. Not rehearsed |
 | `SESSION_SECRET` and the other values typed on the server | **Not copied by us** | The owner keeps them in a password manager. **RECOMMENDED**, and UNKNOWN whether it is done |
 
 ## If a whole part is lost
