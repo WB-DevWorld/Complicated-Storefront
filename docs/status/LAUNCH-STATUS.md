@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 06:37 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 06:21.
+**Last updated: 24 Dec 2026, 06:53 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 06:53.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -118,12 +118,12 @@ Nothing blocking found in their status files at 02:05. Medusa needs our staging 
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 06:21 | Effect on us |
+| Team | State, 24 Dec 06:53 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`ca288fa`) | **Not ready.** Its staging runs `ca288fa` (Medusa 2.24.3) since 03:37, by its page; this is the version it means to launch. Production waits for the owner's yes. Medusa runs on the three new production servers; one server loss must be repeated there after the update. Still to do there: an alert address, products and the practice order | **M1 to M4** hold up our checkout |
 | [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`50148c1`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. It waits for the owner: a signed-in check on staging, then the approval | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
 | [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`81019c2`) | **Not ready.** Now one production update instead of two: PIM 0.30.0 and Bridge 0.23.0. By its page it runs on staging, its full tests and rehearsal passed, and it waits for the owner. Launch stock is not booked | **E1 to E3, P1, P2, B1 to B3** hold up our opening, and all follow its production update |
-| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`45df45a`) | **Not fully ready.** Sign-in works. Its order for production on 24 Dec: Matlao's release, Matlao's client secret, ERPNext's update before 18:45, our shop's sign-in if its staging test has passed, then the hosting update from 18:45 | Sign-in comes after the opening; guests can order |
+| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`a83a82f`) | **Not fully ready.** Sign-in works. Its order for production on 24 Dec: Matlao's release, Matlao's client secret, ERPNext's update before 18:45, our shop's sign-in if its staging test has passed, then the hosting update from 18:45 | Sign-in comes after the opening; guests can order |
 | [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is in Medusa and on staging. Medusa's team reports the delivery check passed there; the staff half of Mobile Money is not tested yet | D1 answered; we start with Matlao's prices |
 
 ## Risks to the launch, seen from here
@@ -145,6 +145,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 06:53 | Read the seven repositories: no change on any production. By their pages, the Matlao, ERPNext and Medusa production updates are ready and wait for the owner. The image with Bridge 0.24.0 is built and goes to staging after the production update. Ours: no change; the staging address still does not exist |
 | 24 Dec 06:37 | No change here: no new merges, no new answers, and the staging address still does not exist |
 | 24 Dec 06:21 | Read the seven repositories. Bridge 0.24.0 (with quantity prices, off) and PIM 0.31.0 are released for staging; their image is being built. Production is unchanged everywhere: three teams' updates wait for the owner. Ours: no change; the staging address still does not exist |
 | 24 Dec 06:05 | No change here: no new merges, no new answers, and the staging address still does not exist |
