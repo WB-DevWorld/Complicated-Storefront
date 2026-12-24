@@ -1,9 +1,10 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { branch, brandHandle, countOfEach, firstOfEach, listing } from "@/lib/catalogue"
+import { branch, brandHandle, countOfEach, firstOfEach, forSale, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
+import { mostSold } from "@/measure/sold"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
 import { ShopData } from "@/seo/structured"
@@ -32,7 +33,7 @@ const HALF = "(min-width: 900px) 40vw, 90vw", CARD = "(min-width: 900px) 29rem, 
 const flat = (list: Branch[]): Branch[] => list.flatMap((c) => [c, ...flat(c.children)])
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "newest" }, { kind: "categories" }, { kind: "shelves" }]
-const NAMES = 5, KINDS = 10, PROMOS = 3, SHELVES = 4, ROW = 10, BRANDS = 14
+const NAMES = 5, KINDS = 10, PROMOS = 3, SHELVES = 4, ROW = 10, BRANDS = 14, /** Fewer best sellers than this are no row. */ BEST = 4
 /** How many letters fill the widest strip once, and how many a text may have before the rest waits behind a button. */
 const WIDE = 260, LONG = 1500
 
@@ -49,7 +50,8 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   const leads = flat(top).filter((c) => bare.includes(`/categories/${c.handle}`))
   // A category may stand in several lists, each time with a picture of its own.
   const ask = (at: string, list: Branch[]) => list.map((c) => ({ id: at + c.id, categoryIds: branch(all, c.id) }))
-  const [got, many] = full ? await Promise.all([firstOfEach(shop, region!, [...ask("name ", names), ...ask("kind ", kinds), ...ask("lead ", leads)], true), countOfEach(shop, region!, ask("", kinds))]) : [new Map<string, Product>(), new Map<string, number>()]
+  const sold = full ? mostSold(shop, ROW * 2) : []
+  const [got, many, best] = full ? await Promise.all([firstOfEach(shop, region!, [...ask("name ", names), ...ask("kind ", kinds), ...ask("lead ", leads)], true), countOfEach(shop, region!, [...ask("", kinds), ...ask("name ", names)]), sold.length < BEST ? [] : forSale(shop, region!, sold, ROW).catch(() => [])]) : [new Map<string, Product>(), new Map<string, number>(), []]
   /** Behind staff's words while they gave no picture: a product of the category the banner leads to, or a new one where it leads to all of them. */
   const fresh = full ? newest!.products.filter((p) => picturesOf(p, null, shop).length) : []
   const still: Still = (b, sizes, i = 0) => {
@@ -57,9 +59,9 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
     const picture = c ? pictureFor(shop, lang, "category", c.handle, got.get(`lead ${c.id}`)) : to === "/products" && star ? picturesOf(star, null, shop)[0] : undefined
     return picture && <Picture picture={picture} alt="" sizes={sizes} />
   }
-  const faced = (at: string, list: Branch[]): Faced[] => list.map((category) => ({ category, face: got.get(at + category.id) ?? null, many: many.get(category.id) }))
+  const faced = (at: string, list: Branch[]): Faced[] => list.map((category) => ({ category, face: got.get(at + category.id) ?? null, many: many.get(category.id) ?? many.get(`name ${category.id}`) }))
   const heads = faced("name ", names), tiles = faced("kind ", kinds)
-  const promos = heads.filter((x) => pictureFor(shop, lang, "category", x.category.handle, x.face)).slice(0, PROMOS)
+  const promos = heads.filter((x) => pictureFor(shop, lang, "category", x.category.handle, x.face)).slice(0, PROMOS), wide = arranged.length ? undefined : heads.slice(PROMOS).find((x) => !promos.includes(x) && pictureFor(shop, lang, "category", x.category.handle, x.face))
   const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }) => full && <Shelf key={tail} selling={selling!} row={{ name, href: path + tail,
     products: async () => (await listing(shop, region!, { ...ask, filters: { inStock: true }, sort: "newest", limit: ROW, offset: 0 })).products }} />
   const shelf = (c: { id: string; name: string; handle: string }, title?: string) => row(title ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })
@@ -71,7 +73,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
       case "promises": return <Promises w={w} part={part} />
       case "words": return <Words w={w} part={part} />
       case "articles": return <HomeArticles w={w} part={part} />
-      case "categories": return <Kinds w={w} tiles={tiles} />
+      case "categories": return <><Kinds w={w} tiles={tiles} />{wide && <Wide w={w} one={wide} />}</>
       case "newest": return <>
         {full ? <section aria-labelledby="newest" className="section">
           <header><h2 id="newest">{t.newest}</h2><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Icon name="next" /><Pending /></Link></header>
@@ -91,6 +93,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   return <>
     <ShopData where={w} />
     <Opening w={w} heroes={heroes} still={still} star={full ? newest!.products.find((p) => picturesOf(p, null, shop).length) : undefined} heads={heads} promises={parts.flatMap((p) => (p.kind === "promises" ? p.promises : []))} />
+    {best.length >= BEST && <section aria-labelledby="best" className="section"><header><h2 id="best">{designText(lang).best}</h2></header><Products list={best} rail {...selling!} /></section>}
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {full && <Brands w={w} names={newest!.facets.brands.map((b) => b.value)} />}
     {!arranged.length && <HomeArticles w={w} />}
@@ -137,6 +140,11 @@ function Kinds({ w: { t, path, lang }, w, tiles }: { w: Where; tiles: Faced[] })
       <span className="name">{c.name}{Boolean(many) && <span className="many">{designText(lang).products(many!)}</span>}</span><Pending /></Link></li>)}</ul>
     <Arrows words={{ prev: t.prev, next: t.nextPage }} />
   </section>
+}
+/** One more category, as wide as the page, where staff arranged nothing. */
+function Wide({ w: { t, path, lang }, w, one: { category: c, face, many } }: { w: Where; one: Faced }) {
+  return <section className={`banner wide ${cut(w, c.handle) ?? ""}`}><span className="still"><Face w={w} handle={c.handle} of={face} sizes={HALF} /></span>
+    <div>{Boolean(many) && <span className="many">{designText(lang).products(many!)}</span>}<h2>{c.name}</h2>{c.description && <p>{c.description}</p>}<Link className="button" href={`${path}/categories/${c.handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {c.name}</span><Pending /></Link></div></section>
 }
 function Promos({ w: { t, path }, w, list }: { w: Where; list: Faced[] }) {
   return <ul className="promos">{list.map(({ category: c, face }) => <li key={c.id}><Link className={cut(w, c.handle)} href={`${path}/categories/${c.handle}`} prefetch={false}>

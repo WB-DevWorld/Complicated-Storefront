@@ -172,7 +172,8 @@
   & .opening .banner:has(> img) > div { position: relative; z-index: 1; }
   & .hero { display: grid; align-content: center; gap: 20px; min-height: 500px; background: var(--wash); border-radius: var(--radius); padding: 40px 20px; overflow: hidden; }
   & .star { position: relative; display: grid; justify-items: center; gap: 10px; color: var(--ink); text-decoration: none; text-align: center; font-size: 0.9375rem; }
-  & .star .pic { max-width: 13rem; border-radius: var(--radius); object-fit: cover; }
+  & .star > span:not(.pic) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  & .star .pic { width: 100%; height: 15rem; aspect-ratio: auto; object-fit: contain; background: none; mix-blend-mode: multiply; filter: contrast(1.04) brightness(1.03); }
   /* The opening, and under it the strip with what the shop promises. */
   & .stage { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); border-radius: var(--radius); overflow: hidden; }
   & .stage > .reel { display: grid; }
@@ -197,7 +198,7 @@
   & .reel .names button[aria-current]::after { background: #fff; }
 
   /* No picture from staff: a product stands on the banner's own colour. Its white ground takes that colour. */
-  & .banner .still { display: grid; min-width: 0; min-height: 0; order: 1; }
+  & .banner .still { display: grid; align-items: center; min-width: 0; min-height: 0; order: 1; }
   & .banner .still .pic { width: 100%; height: 15rem; min-height: 0; aspect-ratio: auto; object-fit: contain; background: none; mix-blend-mode: multiply; filter: contrast(1.04) brightness(1.03); }
   & .opening .banner:has(.still) { align-content: center; }
   & .opening .banner:has(.still) > div { padding-bottom: 0; }
@@ -277,14 +278,16 @@
   & main > .banner { background: var(--wash); color: #333; margin-block: var(--between); }
   & main > .banner h2 { font-size: 1.75rem; line-height: 1.2; }
   & main > .banner .button, & .banners .button { background: var(--card); color: var(--ink); }
+  & .wide .many { display: inline-block; margin-bottom: 15px; padding: 3px 14px; border-radius: 35px; background: var(--card); color: var(--ink); font-size: 0.875rem; }
+  & .wide:not(.cut) .still .pic { height: 100%; object-fit: cover; mix-blend-mode: normal; filter: none; border-radius: var(--radius); }
   & .banners { gap: var(--gap); margin-block: var(--between); }
   & .banners .banner { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; margin: 0; --ground: var(--wash); background: var(--ground); color: #333; }
   & .banners .banner:nth-child(3n + 2) { --ground: var(--wash-2); }
   & .banners .banner:nth-child(3n) { --ground: var(--wash-3); }
-  & .banners .banner > div { align-self: center; text-align: center; padding: 30px; }
+  & .banners .banner > div { align-self: center; text-align: center; padding: 20px; }
   & .banners .banner h2 { font-size: 1.375rem; line-height: 1.3; }
   & .banners .banner:has(img) { aspect-ratio: 452 / 535; }
-  & .banners .banner .still { flex: 1; order: 0; padding: 30px 30px 0; }
+  & .banners .banner .still { flex: 1; order: 0; padding: 20px 20px 0; }
   & .banners .banner .still .pic { height: 100%; }
   & .banners .banner > img { position: absolute; z-index: -2; inset: 0; height: 100%; aspect-ratio: auto; }
   & .banners .banner:has(> img)::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(transparent 35%, color-mix(in srgb, var(--ground) 96%, transparent) 68%); }
@@ -506,6 +509,8 @@
     & .opening .banner .still { padding: 30px 40px 30px 0; }
     & .opening .banner .still .pic { height: min(26rem, 100%); }
     & .hero { grid-template-columns: 1.2fr 1fr; align-items: center; padding: 40px; }
+    /* Three beside each other on a tablet: less room around, more for the picture. */
+    & .promos a { padding: 20px 15px; }
     & main > .banner { min-height: 369px; }
     & main > .banner > div { padding: 40px; }
     & main > .banner > :is(img, .still) { order: 1; }
@@ -584,6 +589,7 @@
 
     & .rail > li, & .faces li { flex-basis: calc((100% - 3 * var(--gap)) / 4); }
     & .grid:not(.rail) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    & .promos a, & .banners .banner > div { padding: 30px; }
     & .promos strong, & .banners .banner h2 { font-size: 1.75rem; }
     & main > .banner { grid-template-columns: 1fr 1fr; }
     & main > .banner h2 { font-size: 2.875rem; }
@@ -657,7 +663,7 @@
     & nav.names a { display: block; width: auto; text-align: left; font: 500 1.75rem/1.2 var(--heading); text-wrap: balance; }
     & nav.names a > span:first-child { margin-right: 10px; transition: color 0.25s; }
     & nav.names .pic { display: inline-block; width: 55px; height: 55px; vertical-align: middle; }
-    & .star .pic { max-width: 22rem; }
+    & .star .pic { height: 22rem; }
     & .rail > li { flex-basis: calc(20% - 22px); }
     & .faces li { flex-basis: calc((100% - 4 * var(--gap)) / 5); }
     & .grid:not(.rail) { grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); }
