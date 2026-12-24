@@ -155,6 +155,7 @@ const en = {
   cannotOrder: "can't be ordered now",
   product: "Product",
   colours: "colours",
+  toChoose: "to choose from",
   suggestions: "Suggestions",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
@@ -314,6 +315,7 @@ const fr: Record<keyof typeof en, string> = {
   cannotOrder: "ne peut pas être commandé pour le moment",
   product: "Produit",
   colours: "couleurs",
+  toChoose: "au choix",
   suggestions: "Suggestions",
 }
 export default { en, fr }

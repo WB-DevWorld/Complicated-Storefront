@@ -78,6 +78,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
     <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
     <AddOrChoose p={p} kinds={kinds} title={title} many={full} w={w} />
     {full && sku && <p className="sku soft"><b>{t.code}:</b> {sku}</p>}
+    {full && kinds.length > 1 && <p className="sku soft">{kinds.length} {t.toChoose}</p>}
     {known.length > 0 && <ul className="few">{known.map((x, i) => <li key={i}><span className="soft">{x.name}:</span> {x.value}</li>)}</ul>}
   </li>
 }

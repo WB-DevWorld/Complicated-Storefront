@@ -84,6 +84,9 @@ it("finds a kind by the shop's own number, and asks when two products have it", 
   expect(await lines("15001, 1")).toContain("Which one")
   const whole = await lines("14707-WEB, 1"); expect(whole).toContain('name="q.v_4"'); expect(whole).not.toContain("Which one")
 })
+it("tells how many kinds there are to choose from, where a card has no number of its own", async () => {
+  const body = (await get("/search?q=bucket")).body.replaceAll("<!-- -->", ""); expect(body).toContain('<p class="sku soft">2 to choose from</p>') // The smallest is sold out.
+})
 it("prints the shop's own number, and keeps the other for search engines", async () => {
   const page = async (path: string) => (await get(path)).body.replaceAll("<!-- -->", "")
   const chosen = await page("/products/bucket?v=b20"); expect(chosen).toContain("Product code: 12093"); expect(chosen).toMatch(/wa\.me[^"]*12093/); expect(chosen).toContain('"sku":"b20"')
@@ -157,7 +160,7 @@ it("sells from a card what comes in one kind, and leads to the choice for the re
   // The first design's fuller card: the stock, how many, and the code when there is one kind.
   expect(tin).toMatch(/class="stock yes">In stock</); expect(tin).toMatch(/<input (?=[^>]*type="number")(?=[^>]*max="5")[^>]*name="quantity"/); expect(tin.replaceAll("<!-- -->", "")).toContain("<b>Product code:</b> T12<")
   expect(tin.replaceAll("<!-- -->", "")).toContain('<ul class="few"><li><span class="soft">Finish:</span> Matt</li></ul>')
-  expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain('class="sku')
+  expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain("Product code:")
   // A country that can't pay yet: nothing to press.
   expect((await visitor()("/shop/tg/fr/search?q=T12")).body).not.toContain('class="act"')
 })
