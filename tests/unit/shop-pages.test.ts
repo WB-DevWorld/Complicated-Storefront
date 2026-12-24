@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { choices, pick, type Choosable } from "@/components/catalogue/choices"
 import { readDescription } from "@/components/catalogue/description"
-import { attachments, specifications } from "@/components/catalogue/facts"
+import { attachments, piecesIn, specifications } from "@/components/catalogue/facts"
 import { inUse, pageNumbers, readQuery, writeQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
 import { asWords, contrast, wordsOn } from "@/components/look"
@@ -47,6 +47,16 @@ describe("choosing a variant", () => {
     expect(choices(p, p.variants[2])[1]!.values[0]).toMatchObject({ value: "White", variant: "a" })
   })
   it("lists variants by name when options can't tell them apart", () => expect(choices({ ...p, options: [] }, p.variants[0])).toMatchObject([{ title: null, values: [{ value: "4L White" }, { value: "4L Blue" }, { value: "20L Blue" }] }]))
+  it("says what else changes when a pack is only sold in another size", () => {
+    const v = (id: string, size: string, pack: string) => ({ id, title: `${size}, ${pack}`, sku: id, manage_inventory: false, allow_backorder: false, calculated_price: { calculated_amount: 1, currency_code: "ghs" }, options: [{ option_id: "s", value: size }, { option_id: "k", value: pack }] })
+    const packs = { options: [{ id: "s", title: "Size" }, { id: "k", title: "Pack size" }], variants: [v("6", "6 mm", "Single"), v("8", "8 mm", "Single"), v("6x50", "6 mm", "Box of 50")] }
+    expect(choices(packs, packs.variants[1])[1]!.values).toEqual([{ value: "Single", variant: "8", selected: true, available: true }, { value: "Box of 50", variant: "6x50", selected: false, available: true, instead: "6 mm" }])
+    expect(choices(packs, packs.variants[0])[1]!.values[1]).not.toHaveProperty("instead")
+  })
+  it("counts the pieces in a pack, and never guesses", () => {
+    expect(piecesIn({ metadata: { cetech_units_in_pack: 50 } })).toBe(50)
+    for (const n of [1, 0, 2.5, "50", null]) expect(piecesIn({ metadata: { cetech_units_in_pack: n } })).toBeUndefined()
+  })
   it("offers no choice of one", () => expect(choices({ variants: [p.variants[0]!] }, p.variants[0])).toEqual([]))
 })
 

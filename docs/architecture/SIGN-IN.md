@@ -1,6 +1,6 @@
 # Sign-in and accounts
 
-**Built, and off for every real shop.** A real AccessLobby sign-in has not been tested. Customers can always order as guests.
+**Built, and off for every real shop.** A real AccessLobby sign-in has not been tested. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
 
 ## How it fits together
 
@@ -10,7 +10,8 @@
 - A session lasts about 15 minutes. After that, a page of the account sends the person to AccessLobby and back, normally without a password. The basket stays.
 - When a different person signs in on the same browser, or somebody signs out, the basket and the last order are removed from it.
 - `session(shop)` in `src/auth/session.ts` says who is signed in. Use it only on pages that are never cached.
-- Orders and addresses come from Medusa, as that customer: see [what Medusa needs](../plan/MEDUSA-CUSTOMER-SIGN-IN.md). `attachCustomer()` puts the customer on the basket and never stops an order.
+- Orders and addresses come from Medusa, as that customer: see [what Medusa needs](../plan/MEDUSA-CUSTOMER-SIGN-IN.md). `attachCustomer()` puts the customer on the basket, when the address is saved and again just before paying, and never stops an order.
+- At checkout a guest is offered sign-in and can carry on without it. A signed-in customer gets their saved address filled in, can pick another, and can keep a new one. If any of that fails, checkout goes on without it.
 
 ## Addresses
 
@@ -28,6 +29,13 @@ Add this to the shop's record, with the values from its registration:
 
 - `organizations: true` shows the business a person chose to share. **Leave it off on AccessLobby's production until it has memberships v0.3**: before that, every sign-in would fail.
 - `medusa.customerKeyEnv` switches on order history and saved addresses. Only after Medusa has the provider.
+- The customer key is made on the server that uses it, and only its public half leaves. This prints the private key on one line for the settings page, then the public half for Medusa:
+
+  ```sh
+  node -e 'const k=require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});console.log("private: "+k.privateKey.export({type:"pkcs8",format:"der"}).toString("base64"));console.log("public:  "+JSON.stringify({cetech:k.publicKey.export({format:"jwk"})}))'
+  ```
+
+- **Order matters.** `customerKeyEnv` makes a release ask for that variable, and refuse to start without it. So: type the key into the server's settings, have Medusa set the public half, then add `customerKeyEnv` to the record.
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
 ## Testing a real sign-in

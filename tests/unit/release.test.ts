@@ -33,3 +33,12 @@ test("staging is production's shop at another address, and search engines may li
   const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, ...rest }: Record<string, unknown>) => rest
   expect(same(staging)).toEqual(same(live))
 })
+
+test("the dashboard gets no public address, and going back runs the image before", () => {
+  const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2))
+  const text = render("dashboard-staging", two)
+  expect(text).toContain(image(2)); expect(text).not.toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@/)
+  expect(text).not.toMatch(/traefik|ports:|dokploy-network/)
+  expect(render("dashboard-staging", back(two))).toContain(image(1))
+  expect(() => render("dashboard-other", two)).toThrow(/staging or production/)
+})

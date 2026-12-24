@@ -9,11 +9,13 @@ import { session } from "./session"
  * ("this AccessLobby person is signed in with me"), and Medusa answers with a token for that
  * customer. People are matched by their AccessLobby ID, never by email.
  */
+/** The key as a PEM, or on one line for a server's settings page: the same key in base64, without the PEM's first and last line. */
+const privateKey = (text: string) => text.includes("BEGIN") ? createPrivateKey(text) : createPrivateKey({ key: Buffer.from(text.trim(), "base64"), format: "der", type: "pkcs8" })
 const part = (x: unknown) => Buffer.from(JSON.stringify(x)).toString("base64url")
-export function note(shop: Storefront, personId: string, keyPem: string, now = Date.now()) {
+export function note(shop: Storefront, personId: string, keyText: string, now = Date.now()) {
   const at = Math.floor(now / 1000)
   const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud: "medusa-customer", sub: personId, iat: at, exp: at + 60, jti: randomUUID() })}`
-  return `${text}.${sign("sha256", Buffer.from(text), { key: createPrivateKey(keyPem), dsaEncoding: "ieee-p1363" }).toString("base64url")}`
+  return `${text}.${sign("sha256", Buffer.from(text), { key: privateKey(keyText), dsaEncoding: "ieee-p1363" }).toString("base64url")}`
 }
 const claims = (token: string) => JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as { actor_id?: string; exp?: number }
 

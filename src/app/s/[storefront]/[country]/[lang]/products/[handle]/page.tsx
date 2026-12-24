@@ -6,7 +6,7 @@ import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
-import { attachments, sellerOf, specifications } from "@/components/catalogue/facts"
+import { attachments, isPackChoice, piecesIn, sellerOf, specifications } from "@/components/catalogue/facts"
 import { Fold } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
@@ -57,6 +57,7 @@ export default async function ProductPage(props: Props) {
   const shown = picturesOf(p, v, shop)
   const stock = v && isAvailable(v)
   const most = (x: Variant) => Math.min(MOST, x.manage_inventory && !x.allow_backorder ? x.inventory_quantity ?? 0 : MOST)
+  const pieces = piecesIn(v)
   const kinds = p.variants.filter((x) => x.calculated_price && isAvailable(x)).slice(0, KINDS)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
   // The longest way down the tree says most about the product.
@@ -76,13 +77,14 @@ export default async function ProductPage(props: Props) {
         <h1>{words.title}</h1>
         <div className="big">
           {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
+          {pieces && price !== undefined && <p>{pieces} {t.piecesInPack}, {money(price / pieces, currency, lang)} {t.forOne}</p>}
           {local && rates && <p className="soft">{t.about} {local}. {t.rateAt} {rates.at.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</p>}
         </div>
         {v && <p className={`stock ${stock ? "yes" : "no"}`}>{!stock ? t.outOfStock : left !== undefined && left <= FEW ? `${t.onlyLeft} ${left}` : t.inStock}{seller && <span> · {t.soldBy} {seller}</span>}</p>}
         {choices(p, v).map((g, i) => <div className="option" key={i}>
-          <h2>{g.title ?? t.choices}{g.chosen && <span>: {g.chosen}</span>}</h2>
+          <h2>{isPackChoice(g.title) ? t.packSize : g.title ?? t.choices}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{c.value}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
+            <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
         <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && m.canPay ? { action: `${path}/basket/add`, variant: v.id, handle, max: most(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, fewer: t.fewer, more: t.more } } : undefined}

@@ -5,6 +5,10 @@ set -euo pipefail
 cd "$1"
 corepack enable
 pnpm install --frozen-lockfile
+# The pretend shop "east" signs its customers in with this key; Medusa gets the public half.
+export SHOP_KEY_FILE="${SHOP_KEY_FILE:-/tmp/shop-key.pem}"
+SHOP_SIGN_IN_KEYS=$(node -e 'const c=require("crypto"),k=c.generateKeyPairSync("ec",{namedCurve:"P-256"});require("fs").writeFileSync(process.env.SHOP_KEY_FILE,k.privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});console.log(JSON.stringify({east:k.publicKey.export({format:"jwk"})}))')
+export SHOP_SIGN_IN_KEYS
 pnpm migrate
 pnpm seed
 pnpm exec medusa user -e ci@example.test -p ci-only-password-0001 || true

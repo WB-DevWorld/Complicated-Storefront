@@ -8,12 +8,12 @@
 2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
-
 5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
+6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
 
-`deploy-staging` and `deploy-production` are written by the workflows. Never edit them by hand.
+The branches that start with `deploy-` are written by the workflows. Never edit them by hand.
 
 ## Set-up, once, by the owner
 
@@ -51,12 +51,34 @@ The website and the shop share one hostname. A small Cloudflare Worker (`edge/wo
 - **Limit:** Cloudflare's free plan allows 100,000 Worker requests a day for the account. Pages and pictures count; scripts and styles don't. Past it, set the route to fail closed, or move to the paid plan before a campaign.
 - **Cloudflare's security rules still apply to `/intl`.** On 24 December a challenge answered 403 to addresses with `per_page` or `add-to-cart` in them, on the whole site. The shop uses neither. The addresses it does use (`page`, `sort`, `brand`, `min`, `max`, `stock`, `q`, the payment return) were not challenged.
 
+## The operator dashboard
+
+It has no public address, and gets one only after a real staff sign-in has been tested. The CETECH shop opens without it, so its set-up can wait. It runs next to its own Postgres 16 database, which holds everything it knows, pictures included.
+
+**Set-up on the staging server, by the owner:** a Dokploy Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains. Two values are needed in its Environment tab, both new random ones (`openssl rand -hex 32`): `DATABASE_PASSWORD`, which can't be changed there later, and `DASHBOARD_SECRET`. The names for sign-in and for the shops are in `deploy/dashboard.yml` and stay empty until then.
+
+**Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Nothing outside the server can check it: look in Dokploy, where the service `dashboard` must be healthy.
+
+**Copies of the database:** one just before every release and one every 24 hours, kept 14 days in the volume `backups`. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
+
+**Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
+
+```
+docker compose stop dashboard
+docker compose exec backup ls /backups
+docker compose exec backup pg_restore --clean --if-exists --single-transaction -d dashboard /backups/<file>
+docker compose up -d dashboard
+```
+
+This loses what staff changed after that copy.
+
 ## When something is wrong
 
 | What you see | Do |
 |---|---|
 | A bad release | "Release to production", action `back`. Staging: merge the repair, or wait: it went back by itself |
 | Stop releases to staging | Repository variable `STAGING_RELEASES` = `off` |
+| Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
 | Which release runs | `https://<hosting name>/healthz` |
@@ -73,3 +95,10 @@ node tests/release/rehearse.mjs shop:production
 It takes about a minute and uses the same router as Dokploy, Cloudflare's own Worker runtime, a pretend Medusa and a pretend website. It covers a missing setting, a first release, a release while customers read, a release that doesn't start, going back, a copy that dies and the whole shop being down.
 
 **Not covered by it:** Dokploy itself, real certificates, Cloudflare's cache and security rules, and real speed. Those need staging.
+
+The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back and restoring.
+
+```
+docker build -f dashboard/Dockerfile -t dashboard:rehearsal .
+node tests/release/rehearse-dashboard.mjs dashboard:rehearsal
+```
