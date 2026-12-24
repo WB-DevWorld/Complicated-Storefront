@@ -3,7 +3,7 @@ import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
-import { ClayCategories, ClayHeader, ClayLead } from "./clay"
+import { ClayCategories, ClayDock, ClayFooter, ClayHeader, ClayLead } from "./clay"
 import { FolioCategories, FolioLead } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
 import { MarketCategories, MarketFooter, MarketHeader, MarketLead, MarketShelves } from "./market"
@@ -34,7 +34,7 @@ const own: Record<Design, Partial<Parts>> = {
   bloom: {},
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
   folio: { Lead: FolioLead, Categories: FolioCategories },
-  clay: { Header: ClayHeader, Lead: ClayLead, Categories: ClayCategories, many: 8 },
+  clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, many: 8 },
 }
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
