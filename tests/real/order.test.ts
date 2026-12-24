@@ -22,17 +22,21 @@ async function add(go: Go, handle: string, quantity: number) {
   const { body } = await go(`${page}/products/${handle}`)
   return go(`${page}/basket/add`, { variant: field(body, "variant"), handle, quantity: String(quantity) })
 }
-async function toPay(go: Go, email: string) {
+async function toPay(go: Go, email: string, station?: string) {
   await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
-  await go(`${page}/checkout/save-delivery`, { option: field((await go(`${page}/checkout/delivery`)).body, "option") })
+  const { body } = await go(`${page}/checkout/delivery`)
+  expect(body).not.toContain("Delivered to your address")
+  const words = station ? "by bus" : "Pick up"
+  const option = body.split('name="option"').slice(1).find((part) => part.includes(words))?.match(/value="([^"]+)"/)?.[1] ?? ""
+  await go(`${page}/checkout/save-delivery`, { option, ...(station ? { station } : {}) })
 }
 async function pay(go: Go) {
   const total = field((await go(`${page}/checkout/pay`)).body, "total")
   const { to } = await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })
   return { total, to: to!, reference: to!.split("/").pop()! }
 }
-type Order = { id: string; total: number; metadata: { storefront?: string } | null; items: { quantity: number; unit_price: number }[] }
-const ordersOf = async (email: string) => (await call(`/admin/orders?q=${encodeURIComponent(email)}&fields=id,total,metadata,*items`)).orders as Order[]
+type Order = { id: string; total: number; shipping_address?: { address_1: string; address_2: string }; items: { quantity: number; unit_price: number }[] }
+const ordersOf = async (email: string) => (await call(`/admin/orders?q=${encodeURIComponent(email)}&fields=id,total,*items,*shipping_address`)).orders as Order[]
 const someone = () => `ama${Date.now()}${Math.floor(Math.random() * 1e6)}@example.test`
 
 it("prices by quantity, and lists by category, brand and search", async () => {
@@ -44,11 +48,13 @@ it("prices by quantity, and lists by category, brand and search", async () => {
 
 it("makes one order from a paid basket, and none before it is paid", async () => {
   const go = visitor(), email = someone()
-  await add(go, "emulsion-paint", 10); await toPay(go, email)
+  await add(go, "emulsion-paint", 10); await toPay(go, email, "VIP, Circle")
   const p = await pay(go)
   expect(p.to).toContain("http://pay.localhost:9922/page/")
   expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/waiting`)
   expect(await ordersOf(email)).toHaveLength(0)
+  // The customer comes back to this shop, never to the other one that shares the Paystack account.
+  expect(bank.started(p.reference)).toEqual({ back: process.env.PAYSTACK_CETECH_CALLBACK_URL ?? "http://localhost:4000/shop/payment/return", label: "cetech-shop" })
   // Looking too early must not spoil the payment page that is still open.
   expect((await pay(go)).to).toBe(p.to)
   bank.pay(p.reference)
@@ -56,7 +62,7 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
   const orders = await ordersOf(email)
   expect(orders).toHaveLength(1)
-  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }] })
+  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" } })
 })
 
 it("refuses a payment of another amount", async () => {

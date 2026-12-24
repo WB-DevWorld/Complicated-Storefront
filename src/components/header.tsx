@@ -4,6 +4,7 @@ import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
 import type { Branch } from "./catalogue/tree"
+import { FooterLinks, ShopLinks, ShopNotice } from "./content"
 import { Menu } from "./menu"
 
 type Where = ReturnType<typeof place>
@@ -14,6 +15,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
   const { phone, whatsapp } = shop.brand
   return <>
     <a className="skip" href="#main">{t.skip}</a>
+    <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
         <Brand shop={shop} href={path} />
@@ -32,6 +34,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
           <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
           <button type="submit" aria-label={t.go}><Icon name="search" /></button>
         </form>
+        <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
@@ -42,8 +45,16 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
     {categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
       <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
       {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-    </li>)}</ul></Menu>}
+    </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>}
   </>
+}
+
+/**
+ * The same for everybody: it never says who is signed in, so that pages can be kept for all.
+ * A plain link, because the account page may go on to another site to sign in.
+ */
+function Account({ w, className }: { w: Where; className?: string }) {
+  return w.shop.signIn ? <a className={className} href={`${w.path}/account`}><Icon name="person" />{w.t.account}</a> : null
 }
 
 /** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */
@@ -53,6 +64,7 @@ export function Dock({ w }: { w: Where }) {
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Account w={w} />
   </nav>
 }
 
@@ -65,6 +77,7 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
     {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
     </ul></div>}
+    <FooterLinks w={w} />
     {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
       {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
       {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}

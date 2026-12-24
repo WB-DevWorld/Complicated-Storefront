@@ -30,6 +30,11 @@ export async function settle(w: Where, paying?: string) {
   return goTo(`${w.url}/waiting`)
 }
 
+/** The copy is the customer's basket now, without a product that can't be had any more. They must see that before going on. */
+export class LeftOut extends Refused {
+  constructor() { super(400, "left_out", "A product was left out of the copy") }
+}
+
 /**
  * Once a basket has been sent to a payment page it is never changed. The page may still be open, and
  * money paid there for a basket that has moved on would belong to no order. The customer carries on
@@ -42,9 +47,10 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
   // Medusa refuses a basket that is not paid. No answer is different: then nothing may be changed.
   const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
-  const id = await copyCart(w.shop, c, w.country, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  const { id, leftOut } = await copyCart(w.shop, c, w.country, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
   await attachCustomer(w.shop, id, c.email)
   await keep(w.shop, "cart", id, w.country)
+  if (leftOut) throw new LeftOut()
   return id
 }
 

@@ -38,6 +38,7 @@ export const goTo = (url: string) => new Response(null, { status: 303, headers: 
 export function errorCode(error: unknown): string {
   if (error instanceof NoAnswer) return "no_answer"
   if (error instanceof Refused) {
+    if (error.type === "left_out") return "left_out"
     if (error.message.startsWith("Not sold in this shop")) return "not_sold"
     if (/inventory|stock/i.test(error.message)) return "stock"
     return "refused"

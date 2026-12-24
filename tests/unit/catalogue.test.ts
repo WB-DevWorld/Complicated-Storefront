@@ -43,3 +43,9 @@ it("shows sizes in one order, whatever order Medusa gives them in", () => {
   expect(names(size("4L", 120, 1), size("20L", 520, 0))).toEqual(["20L", "4L"])
   expect(names(size("10 mm", 5), size("6 mm", 5))).toEqual(["6 mm", "10 mm"])
 })
+
+it("puts what is out of stock last, and keeps the order of a search otherwise", () => {
+  const found = [entry("x", { inStock: false, price: 1 }), entry("y", { price: 9 }), entry("z", { price: 5 })]
+  expect(ids(sorted(found, "relevance"))).toBe("yzx")
+  expect(ids(sorted(found, "price-asc"))).toBe("zyx")
+})

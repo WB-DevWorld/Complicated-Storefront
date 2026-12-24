@@ -18,9 +18,15 @@ export async function seed(call) {
   const [channel] = (await call(`/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`)).sales_channels
   const [profile] = (await call("/admin/shipping-profiles?type=default")).shipping_profiles
   const [store] = (await call(`/admin/stock-locations?name=${encodeURIComponent("Consolidated Businesses store")}`)).stock_locations
+  // Filled again on every run, so the tests can be repeated on one database.
+  const stock = async (product, path, more = {}) => {
+    const { variants } = await call(`/admin/products/${product}/variants?fields=id,inventory_items.inventory_item_id`)
+    for (const v of variants) await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}${path}`, "POST", { ...more, stocked_quantity: 10_000 })
+  }
   for (const g of goods) {
     const handle = g.title.toLowerCase().replaceAll(" ", "-")
-    if ((await call(`/admin/products?handle=${handle}`)).products.length) continue
+    const [made] = (await call(`/admin/products?handle=${handle}`)).products
+    if (made) { await stock(made.id, `/location-levels/${store.id}`); continue }
     const categories = []
     if (g.category) {
       const old = (await call(`/admin/product-categories?handle=${g.category.toLowerCase()}`)).product_categories[0]
@@ -31,7 +37,6 @@ export async function seed(call) {
       variants: g.sizes.map(([name, amount], i) => ({ title: name, sku: `${handle}-${name}`, options: { Size: name }, manage_inventory: true,
         prices: [{ currency_code: "ghs", amount }, ...(i ? [] : g.more.map(([from, less], j) => ({ currency_code: "ghs", amount: less, min_quantity: from, ...(g.more[j + 1] ? { max_quantity: g.more[j + 1][0] - 1 } : {}) })))] })),
     })
-    const { variants } = await call(`/admin/products/${product.id}/variants?fields=id,inventory_items.inventory_item_id`)
-    for (const v of variants) await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 200 })
+    await stock(product.id, "/location-levels", { location_id: store.id })
   }
 }

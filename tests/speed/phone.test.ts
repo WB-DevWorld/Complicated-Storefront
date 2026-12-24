@@ -80,7 +80,7 @@ describe("speed on a mid-range phone", () => {
     process.stdout.write(`${name}: ${JSON.stringify(middle)}\n`)
     for (const mark of Object.keys(MARKS) as (keyof typeof MARKS)[]) expect(middle[mark], mark).toBeLessThanOrEqual(MARKS[mark])
     expect(middle.lcp).toBeGreaterThan(0)
-  })
+  }, 60_000) // Four slow visits take 17 seconds or more. This is only how long the measuring may take.
 })
 
 describe("the installed app without a connection", () => {
