@@ -2,8 +2,22 @@ import { z } from "zod"
 import { ownPicture, pictureSource } from "./picture"
 
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+/** The designs the platform ships (src/components/designs). A new one is a name here and its files there. */
+export const DESIGNS = {
+  market: "Market: a busy shop with many departments",
+  studio: "Studio: soft and rounded, with large pictures",
+  bloom: "Bloom: light and elegant, for beauty and care",
+  volt: "Volt: bold and technical, for electronics",
+  folio: "Folio: quiet and well read, for books",
+  clay: "Clay: earthy and handmade, for pottery and crafts",
+} as const
+export type Design = keyof typeof DESIGNS
+export const designNames = Object.keys(DESIGNS) as Design[]
+
 /** How a shop looks and how customers reach it. */
 export const brandSettings = z.object({
+  /** The whole look: layout, shapes and spacing. The colours, fonts and logo below work with every one. */
+  design: z.enum(designNames).default("market"),
   primary: colour, accent: colour, header: colour,
   /** A pair the platform ships (src/components/fonts.ts). "system" downloads nothing. */
   fonts: z.enum(["system", "mulish-worksans"]).default("system"),

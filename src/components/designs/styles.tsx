@@ -1,0 +1,16 @@
+"use client"
+import dynamic from "next/dynamic"
+import type { Design } from "@/settings/brand"
+
+/** Each stylesheet stands in a file of its own that is asked for only when a shop uses it: no shop downloads another's design. */
+const sheets: Partial<Record<Design, ReturnType<typeof dynamic>>> = {
+  studio: dynamic(() => import("./studio.style")),
+  bloom: dynamic(() => import("./bloom.style")),
+  volt: dynamic(() => import("./volt.style")),
+  folio: dynamic(() => import("./folio.style")),
+  clay: dynamic(() => import("./clay.style")),
+}
+export function DesignStyles({ design }: { design: Design }) {
+  const Sheet = sheets[design]
+  return Sheet ? <Sheet /> : null
+}
