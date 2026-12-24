@@ -37,7 +37,7 @@ function hold(published: Storefront, ours: Storefront | undefined): { shop: Stor
   const { mixedBy: _, ...paid } = published.delivery
   // Customers type a password at the first and business details for the second, the third writes to them and the fourth lowers what they pay, so only the file decides. The dashboard has no field for them.
   // The same for who is told about page views, because the privacy page must say so first.
-  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
+  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
   if (mayFollow(s.id)) return { shop: s }
   const kept = guarded(ours), held = Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k)
   return { shop: { ...s, ...kept }, ...(held.length ? { held: `Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.` } : {}) }
@@ -50,7 +50,7 @@ function needsKeys(s: Storefront) {
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], signIn: undefined, newsletter: undefined, visitors: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 
