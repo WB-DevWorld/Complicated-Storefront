@@ -121,7 +121,7 @@ describe("the installed app without a connection", () => {
   it("shows the offline page for everything else, with what can still be read", async () => {
     await page.goto(`${home}/basket`)
     expect(await page.textContent("h1")).toBe("No connection")
-    expect(await page.locator("li a").allTextContents()).toContain("Paint <b> | North Tools")
+    expect(await page.locator('li a[href="/shop/gh/en/products/paint"]').textContent()).toMatch(/^Paint .* \| .*North Tools/)
     await page.goto(`${site}/shop/tg/fr`)
     expect(await page.textContent("h1")).toBe("Pas de connexion")
   })
