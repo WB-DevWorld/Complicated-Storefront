@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 08:10 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 07:57.
+**Last updated: 24 Dec 2026, 08:13 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 07:57.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -60,8 +60,10 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 |---|---|
 | Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. Next, both from the owner: the address `staging-intl.cetechbpa.com`, which does not exist yet (checked 04:29), and setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
 | Reading the Bridge's `cetech_sellers` field, then `sent_abroad` | Being written, not merged |
-| Order tests on Medusa 2.24.3 (`ca288fa`), and an automatic accessibility check | Being written, not merged |
-| The Bridge's `cetech_search` field on product pages | Being written, not merged |
+| Order tests on Medusa 2.24.3 (`ca288fa`) | [PR 37](https://github.com/WB-DevWorld/Complicated-Storefront/pull/37), open, checks green |
+| Automatic accessibility check | Being written, not merged |
+| An hourly check that the online shops answer | [PR 38](https://github.com/WB-DevWorld/Complicated-Storefront/pull/38), open |
+| The Bridge's `cetech_search` field: approved search title and description | [PR 39](https://github.com/WB-DevWorld/Complicated-Storefront/pull/39), open |
 | Packs of several units | Being tested |
 | Saved addresses at checkout, for signed-in customers | Being written, not merged. Sign-in itself is switched off |
 | Operator dashboard and offline app: what is left | Being closed |
@@ -151,6 +153,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 08:13 | PRs 37 (order tests on Medusa 2.24.3, checks green), 38 (hourly check of the online shops) and 39 (approved search texts) are open. The staging address still does not exist |
 | 24 Dec 08:10 | The owner repeated the go-ahead to build, merge and deploy what does not need them. Six pieces of shop work run in parallel since about 08:07, none merged yet. Wrote to the Bridge team (can quantity prices be tried before staging gets 0.24.0?) and to the Delivery Engine team (is the second address line right for the bus station?) |
 | 24 Dec 07:57 | Read the seven repositories: nothing merged since the last read, and no change on any production. All teams wait for the owner. Ours: no change; the staging address still does not exist |
 | 24 Dec 07:41 | No change here: no new merges, no new answers, and the staging address still does not exist |
