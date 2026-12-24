@@ -130,6 +130,8 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
 it.runIf(process.env.DESIGN === "volt")("changes the tabs and the opening banner by keyboard, and shows both without scripts", async () => {
   context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   await open("")
+  // The rows come after the rest of the page, and on a fast machine the keys would be quicker.
+  await page.locator('[role="tab"]').first().waitFor()
   const shown = () => page.locator('[role="tabpanel"]:not([hidden]) h3').allTextContents()
   expect((await shown()).some((x) => x.startsWith("tools"))).toBe(false)
   await tabTo('[role="tab"][aria-selected="true"]'); await page.keyboard.press("ArrowRight")
