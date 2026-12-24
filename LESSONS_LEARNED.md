@@ -75,7 +75,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** Medusa accepted the shop's signed note, then answered 401 to every request with the customer's token. The shop told the customer that another account had their email address, which was not true.
 3. **Root cause.** The network took the `Authorization` header off requests to that address, and the token travels in it. That the saved key causes this is **INFERRED**: an address with no saved key got the header. The wrong message came from `src/auth/customer.ts`, which read every refusal as a taken email ([PR 99](https://github.com/WB-DevWorld/Complicated-Storefront/pull/99) corrected it).
 4. **Action.** We compared an oversized `Authorization` header with an oversized ordinary one, on both addresses. Where the ordinary one was refused as too large and the other was not, the other had never arrived. The order test moves to the hosted staging shop, whose server talks to Medusa directly.
-5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. A signed-in order on the real staging Medusa is not tested yet.
+5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. The order test passed there too, at 19:31, with manual Mobile Money: the order showed in the account and cancelled itself.
 6. **What we learned.** The road between two systems can change a request. We first suspected Medusa, and it was right all along.
 7. **Do.** When a good token gets a 401, first prove that it arrives. Let an error message name a cause only when the answer names it.
 
