@@ -49,6 +49,7 @@
   & .card .pic { padding: 8%; }
   & .card h3 { order: 1; margin: 0.5rem 0 0.125rem; -webkit-line-clamp: 2; }
   & .card .maker { order: 2; margin: 0 0 0.375rem; font-weight: 400; }
+  & .card .rating { order: 2; }
   & .card .cost { order: 3; }
   & .gone, & .fresh { display: block; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: 999px; padding: 0.125rem 0.7rem; font-size: 0.75rem; font-weight: 700; }
   & .fresh { background: var(--wash-2); color: var(--ink); }
