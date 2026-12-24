@@ -1,12 +1,14 @@
+import { createHash } from "node:crypto"
 import type { Storefront } from "@/lib/config"
 import { COPY } from "@/measure/visitor"
+import { offlineHtml } from "./offline"
 
 /**
  * The offline worker, one for each shop. What it may do:
  *
  * - Pages come from the network, always. Without a connection it shows a copy that was kept, marked
  *   as a copy, or the offline page.
- * - It keeps only the home, category, collection and product pages of a country, and the pages its
+ * - It keeps only the home, category, collection, brand and product pages of a country, and the pages its
  *   staff wrote, such as returns and articles. It fetches the copy
  *   itself, without cookies, so no copy can hold anybody's name, basket or prices.
  * - It never touches a form, basket, checkout, payment, order or account, or an address outside the
@@ -16,7 +18,9 @@ import { COPY } from "@/measure/visitor"
  */
 export function workerSource(shop: Storefront, assetOrigin: string) {
   if (!shop.media.offline) return removal(shop)
-  return `const S = ${JSON.stringify({ base: shop.publicPath, prefix: prefixOf(shop), assets: assetOrigin, languages: shop.languages, language: shop.defaultLanguage }).replace(/</g, "\\u003c")};\n${SOURCE}`
+  // The offline page is fetched when the worker changes, so the worker changes with that page.
+  const page = createHash("sha256").update(shop.languages.map((l) => offlineHtml(shop, l)).join()).digest("hex").slice(0, 12)
+  return `// ${page}\nconst S = ${JSON.stringify({ base: shop.publicPath, prefix: prefixOf(shop), assets: assetOrigin, languages: shop.languages, language: shop.defaultLanguage }).replace(/</g, "\\u003c")};\n${SOURCE}`
 }
 const prefixOf = (shop: Storefront) => `sf:${shop.id}:`
 
@@ -30,7 +34,8 @@ self.addEventListener("activate", (event) => event.waitUntil((async () => {
 const SOURCE = String.raw`
 const SHELL = S.prefix + "shell-1", FILES = S.prefix + "files-1", PAGES = S.prefix + "pages-1", PICTURES = S.prefix + "pictures-1";
 const MOST = { [FILES]: 120, [PAGES]: 40, [PICTURES]: 80 };
-const DAY = 86400000;
+// A copy is renewed when somebody opens the page again after this long, so no copy shows a price much older than the one they last saw.
+const FRESH = 600000;
 const offlineUrl = (lang) => S.base + "/offline?lang=" + lang;
 
 self.addEventListener("install", (event) => event.waitUntil((async () => {
@@ -54,7 +59,7 @@ self.addEventListener("activate", (event) => event.waitUntil((async () => {
 function keptName(url) {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(S.base + "/")) return null;
   const rest = url.pathname.slice(S.base.length).replace(/\/+$/, "");
-  if (!/^\/[a-z]{2}\/[a-z]{2}(\/(products|categories|collections|articles)(\/[^/]+)*|\/pages\/[^/]+)?$/.test(rest) || /\/products\/[^/]+\/review$/.test(rest)) return null;
+  if (!/^\/[a-z]{2}\/[a-z]{2}(\/(products|categories|collections|brands|articles)(\/[^/]+)*|\/pages\/[^/]+)?$/.test(rest) || /\/products\/[^/]+\/review$/.test(rest)) return null;
   const other = [...url.searchParams.keys()].filter((k) => k !== "page" && k !== "v");
   if (other.length) return null;
   const page = url.searchParams.get("page");
@@ -138,7 +143,7 @@ async function keep(address) {
   if (!name) return;
   const cache = await caches.open(PAGES);
   const had = await cache.match(name);
-  if (had && Date.now() - Date.parse(had.headers.get("x-kept-at")) < DAY) return;
+  if (had && Date.now() - Date.parse(had.headers.get("x-kept-at")) < FRESH) return;
   const answer = await fetch(name, { credentials: "omit", cache: "no-store", headers: { "${COPY}": "1" } });
   if (answer.status === 404 || answer.status === 410) { await cache.delete(name); return; }
   if (!answer.ok || answer.redirected || !(answer.headers.get("content-type") ?? "").startsWith("text/html")) return;
