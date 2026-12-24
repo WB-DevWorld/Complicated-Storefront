@@ -36,6 +36,6 @@ it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fit
       }
       await context.close()
     }
-  } finally { shop.stop() }
+  } finally { await shop.stop() }
   expect(found).toEqual([])
 }, 60_000)

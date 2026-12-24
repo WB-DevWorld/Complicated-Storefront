@@ -21,9 +21,10 @@ export async function startShop(real?: { url: string; key: string }, design?: st
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
   const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shops,
     MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only" } })
-  const stop = () => { app.kill(); front.close(); back.server.close() }
+  // The next shop needs the same ports, so whoever starts one waits for this.
+  const stop = async () => { const gone = [new Promise<unknown>((r) => (app.exitCode === null ? app.once("exit", r) : r(0))), ...[front, back.server].map((x) => new Promise((r) => { x.close(r); x.closeAllConnections() }))]; app.kill(); await Promise.all(gone) }
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
-  stop()
+  await stop()
   throw new Error("The app did not start")
 }
 
