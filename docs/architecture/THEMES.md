@@ -32,7 +32,7 @@ src/themes/<name>/                         settings, tokens, presets, components
 
 ## Rules, checked in every pull request
 
-1. No file outside `src/themes/` asks which theme is chosen.
+1. No file outside the themes folder asks which theme is chosen.
 2. No theme imports from another. Copying a part is fine.
 3. Product pages, lists and baskets of two themes share less than 70% of their page structure. That is where our most alike headers stand today.
 4. Price, stock, delivery cost, seller and total stand on every page that owes them to the customer.
