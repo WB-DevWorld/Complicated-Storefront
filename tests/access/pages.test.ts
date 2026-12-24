@@ -109,14 +109,14 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault from the basket to the order, and needs no mouse", async () => {
     const found: string[] = []
-    await open("/products/paint")
+    await openWithHelper("/products/paint")
     await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.tray li"); found.push(...await faults("the basket at the side"))
     await tabTo('dialog.tray button[aria-label^="One more"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("2"))
     await page.keyboard.press("Escape"); await page.waitForSelector("dialog.tray", { state: "detached" })
     // The basket's own link opens it too, and from there it is a page.
-    await open("")
+    await openWithHelper("")
     await page.locator('header a[href$="/basket"]:visible, .dock a[href$="/basket"]:visible').first().focus(); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.tray li"); await press('dialog.tray footer a[href$="/basket"]', "**/basket")
     found.push(...await faults("basket"))
