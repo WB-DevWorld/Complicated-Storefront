@@ -10,7 +10,7 @@ export class NoAnswer extends Error {}
 
 export type Region = { id: string; currency_code: string; countries: { iso_2: string }[] }
 export type Variant = {
-  id: string; title: string; sku: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number
+  id: string; title: string; sku: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
   options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
   calculated_price?: { calculated_amount: number; currency_code: string }; prices?: RawPrice[]
 }
@@ -73,14 +73,22 @@ export async function market(s: Storefront, country: string) {
   return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && s.payments.length > 0 } : null
 }
 
+/** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
+export function inOrder(p: Product): Product {
+  const price = (v: Variant) => v.calculated_price?.calculated_amount ?? Number.MAX_VALUE
+  return { ...p, variants: [...p.variants].sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
+}
+
 export const productFields = "id,title,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
 export async function products(s: Storefront, region: Region, o: { q?: string; limit: number; offset: number }) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(o.limit), offset: String(o.offset), order: "title", fields: productFields, ...(o.q ? { q: o.q } : {}) })
-  return call<{ products: Product[]; count: number }>(s, `/store/products?${query}`)
+  const got = await call<{ products: Product[]; count: number }>(s, `/store/products?${query}`)
+  return { ...got, products: got.products.map(inOrder) }
 }
 export const product = cache(async (s: Storefront, regionId: string, handle: string) => {
   const query = new URLSearchParams({ region_id: regionId, handle, limit: "1", fields: productFields })
-  return (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0] ?? null
+  const found = (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0]
+  return found ? inOrder(found) : null
 })
 export async function handles(s: Storefront, limit: number, offset: number) {
   return call<{ products: { handle: string; updated_at: string }[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at`)
