@@ -138,7 +138,7 @@
 [data-design="market"] .tools { background: var(--plate); padding: 0.625rem 0.75rem; }
 [data-design="market"] .tools select { background-color: transparent; border-color: transparent; }
 [data-design="market"] .tools .open { background: var(--card); }
-[data-design="market"] .filters legend { font-size: 0.9375rem; }
+[data-design="market"] .filters :is(summary, .near h2) { font-size: 0.9375rem; }
 @media (min-width: 900px) {
   [data-design="market"] .filters[popover] { border: 0; padding: 0 1rem 0 0; }
   [data-design="market"] .list.with { grid-template-columns: 270px minmax(0, 1fr); }

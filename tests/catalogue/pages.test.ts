@@ -73,6 +73,13 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
   expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
 })
+it("offers the way to other categories, how many to show", async () => {
+  const { body } = await get("/categories/home?show=12"), panel = body.match(/<nav class="near".*?<\/nav>/s)![0]
+  expect(panel).toContain('href="/shop/gh/en/categories/paint"'); expect(panel).toMatch(/Paint<span class="soft">\d+</)
+  expect(titles(body)).toHaveLength(12); expect(body).toMatch(/<meta name="robots" content="noindex/); expect(body).toMatch(/rel="nofollow[^"]*" href="[^"]*show=12&amp;page=2"/)
+  expect(titles((await get("/categories/home?show=13")).body)).toHaveLength(24)
+  expect(body.match(/<details class="part"/g)!.length).toBe(body.match(/<details class="part" open=""/g)!.length)
+})
 it("answers while somebody types, with the same products as the search page", async () => {
   const hints = async (q: string) => JSON.parse((await get(`/search/suggest?q=${q}`)).body)
   const bucket = await hints("buck")
