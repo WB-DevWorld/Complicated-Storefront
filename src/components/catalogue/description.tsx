@@ -45,6 +45,9 @@ export function readDescription(source: string): ReactNode[] {
   while (open.length > 1) close()
   return root.inside
 }
-export function Description({ source }: { source: string }) {
-  return <div className="description">{readDescription(source)}</div>
+const LONG = 1200
+/** With `more`, a long text starts folded. It is all on the page, and unfolds without scripts. */
+export function Description({ source, more }: { source: string; more?: string }) {
+  const text = <div className="description">{readDescription(source)}</div>
+  return more && source.length > LONG ? <div className="folded">{text}<label className="button quiet"><input type="checkbox" className="unseen" />{more}</label></div> : text
 }

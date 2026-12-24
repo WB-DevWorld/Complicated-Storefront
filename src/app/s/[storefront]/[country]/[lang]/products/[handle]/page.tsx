@@ -100,7 +100,7 @@ export default async function ProductPage(props: Props) {
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         {specs.length > 0 && <section className="facts"><h2>{t.specs}</h2>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
           <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</section>}
-        {words.description && <section className="facts"><h2>{t.description}</h2><Description source={words.description} /></section>}
+        {words.description && <section className="facts"><h2>{t.description}</h2><Description source={words.description} more={t.readAll} /></section>}
         {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <section className="facts" key={name}><h2>{name}</h2>
           <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></section>)}
         {v?.sku && <p className="soft facts">{t.code}: {v.sku}</p>}
