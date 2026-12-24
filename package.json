@@ -16,9 +16,11 @@
     "test:web": "vitest run --dir tests/web",
     "test:real": "vitest run --dir tests/real",
     "test:speed": "vitest run --dir tests/speed",
+    "test:iphone": "vitest run --dir tests/iphone",
     "test:seo": "vitest run --dir tests/seo",
     "test:catalogue": "vitest run --dir tests/catalogue",
-    "seo": "node scripts/seo-audit.ts"
+    "seo": "node scripts/seo-audit.ts",
+    "load": "node scripts/load.ts"
   },
   "dependencies": {
     "countries-list": "3.4.1",
