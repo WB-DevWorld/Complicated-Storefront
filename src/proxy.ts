@@ -10,15 +10,17 @@ const same = (a: string, b: string) => {
 }
 
 /** Only the shop's own scripts run. Forms go to the shop, or on to its payment page. */
-export function policy(shop: Storefront, nonce: string) {
+export function policy(shop: Storefront, nonce: string, worker = false) {
   const assets = process.env.BUILT_ASSET_ORIGIN ?? ""
   const pages = [...new Set(shop.payments.flatMap((p) => p.hosts))].map((h) => `${shop.publicOrigin.startsWith("https:") ? "https" : "http"}://${h}`)
   // Signing out everywhere is a form that ends at AccessLobby.
   if (shop.signIn) pages.push(new URL(shop.signIn.issuer).origin)
+  // The offline worker's own policy: it fetches the shop's files, and follows a picture to its own site.
+  const connect = worker ? `${assets} https:` : ""
   const dev = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
   return Object.entries({
     "default-src": "'self'", "script-src": `'self' ${assets} 'nonce-${nonce}' 'strict-dynamic' ${dev}`, "style-src": `'self' ${assets} 'unsafe-inline'`,
-    "img-src": "'self' https: data:", "font-src": `'self' ${assets}`, "connect-src": "'self'", "worker-src": "'self'", "manifest-src": "'self'",
+    "img-src": "'self' https: data:", "font-src": `'self' ${assets}`, "connect-src": `'self' ${connect}`, "worker-src": "'self'", "manifest-src": "'self'",
     "object-src": "'none'", "base-uri": "'none'", "frame-ancestors": "'none'", "form-action": `'self' ${pages.join(" ")}`,
   }).map(([k, v]) => `${k} ${v.replace(/\s+/g, " ").trim()}`).join("; ")
 }
@@ -43,11 +45,13 @@ export function proxy(request: NextRequest) {
     if (request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
     // The visitor's address counts only when the website in front vouches for it.
     const visitor = fromFront ? request.headers.get("x-client-ip") : null
-    if (visitor && !allow(`${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+    // Speed reports have their own count, so they never use up somebody's forms.
+    const kind = found.path.endsWith("/vitals") ? "vitals|" : ""
+    if (visitor && !allow(`${kind}${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
   const url = request.nextUrl.clone()
   url.pathname = found.path
-  const csp = policy(found.storefront, crypto.randomUUID())
+  const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)
   const headers = new Headers(request.headers)
   headers.set("content-security-policy", csp)
   const answer = NextResponse.rewrite(url, { request: { headers } })

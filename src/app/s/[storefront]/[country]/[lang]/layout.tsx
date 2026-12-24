@@ -5,11 +5,11 @@ import "@/components/style.css"
 import { Brand, Shell } from "@/components"
 import { countryName, languagesFor } from "@/lib/countries"
 import { type Params, where } from "@/lib/page"
-import { countryMetadata } from "@/seo/metadata"
+import { AppShell } from "@/pwa/shell"
+import { countryMeta } from "@/seo/metadata"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const w = await where(params)
-  return countryMetadata(w, countryName(w.country, w.lang))
+  return countryMeta(await where(params))
 }
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Params }) {
@@ -32,5 +32,6 @@ export default async function Layout({ children, params }: { children: ReactNode
       {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
       {email && <a href={`mailto:${email}`}>{email}</a>}
     </div></footer>
+    <AppShell shop={shop} lang={lang} />
   </Shell>
 }
