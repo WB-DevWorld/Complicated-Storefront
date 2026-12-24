@@ -68,6 +68,23 @@ function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
   return { kind, handle: b.handle, title: b.title }
 }
 
+/** Each part is there only once somebody switched it on. A number left empty takes the shop's own. */
+function signalsRecord({ sold, viewing, customers, sameDay, place, business, area, google, marks }: Doc) {
+  return {
+    sold: sold?.on ? { least: sold.least ?? 10, days: Number(sold.days ?? 30) } : undefined,
+    viewing: viewing?.on ? { least: viewing.least ?? 3 } : undefined,
+    customers: customers?.on ? customers.count : undefined,
+    sameDay: sameDay?.on ? { areas: sameDay.areas, before: sameDay.before, days: sameDay.days, to: sameDay.to } : undefined,
+    place: place?.on ? { address: place.address, map: place.map, hours: list(place.hours, (h) => ({ days: h.days, from: h.from, to: h.to })) } : undefined,
+    area: filled(area) ? area : undefined, google: google?.on ? { url: google.url, rating: google.rating, count: google.count } : undefined, marks: marks?.length ? marks : undefined,
+    business: business === false ? false : undefined,
+  }
+}
+const signalsDraft = (x: Doc = {}, lang: "en" | "fr") => ({
+  sold: { on: Boolean(x.sold), least: x.sold?.least, days: x.sold && String(x.sold.days ?? 30) }, viewing: { on: Boolean(x.viewing), least: x.viewing?.least }, customers: { on: Boolean(x.customers), count: x.customers },
+  sameDay: { on: Boolean(x.sameDay), ...x.sameDay, areas: x.sameDay?.areas?.[lang] }, place: { on: Boolean(x.place), ...x.place }, business: x.business ?? true,
+  area: x.area?.[lang], google: { on: Boolean(x.google), ...x.google }, marks: x.marks,
+})
 /** Nothing when both ways are on everywhere, which is what the shop does by itself. Regions count only while the rider may be paid. */
 function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
   const regions = rider && riderRegions?.length ? riderRegions : undefined
@@ -87,13 +104,14 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     redirects: Object.fromEntries(list(search.redirects, (r) => [r.from, r.to])),
     defaultLanguage: selling.defaultLanguage, languages: selling.languages, excludedCountries: selling.excludedCountries, priceCountry: selling.priceCountry, checkoutCountries: selling.checkoutCountries,
     countryLanguages: Object.fromEntries(list(selling.countryLanguages, (c) => [c.country, c.languages])),
-    payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), delivery: deliveryRecord(selling.delivery), ratesUrl: selling.ratesUrl, reviews: selling.reviews ? true : undefined,
-    brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, design: look.design, appName: look.appName, logoUrl: book.find(look.logo)?.src ?? look.logoUrl, icon: book.find(look.icon)?.src, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
+    payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), delivery: deliveryRecord(selling.delivery), ratesUrl: selling.ratesUrl, reviews: selling.reviews ? true : undefined, measure: selling.measure ? true : undefined,
+    brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, design: look.design, words: look.words === "cart" ? "cart" : undefined, appName: look.appName, logoUrl: book.find(look.logo)?.src ?? look.logoUrl, icon: book.find(look.icon)?.src, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
       sameAs: list(look.sameAs, (x) => x.url), icons: { "192": look.icons?.small, "512": look.icons?.large, maskable: look.icons?.maskable } },
     seo: { indexedCountries: selling.indexedCountries, catalogueLanguage: selling.catalogueLanguage, about: search.about, indexNowKey: connection.indexNowKey, returns: selling.returns?.countries?.length ? { ...selling.returns } : undefined,
       lists: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, title: l.title, description: l.description, intro: l.intro, hidden: l.hidden || undefined })),
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
+    signals: signalsRecord(s.signals ?? {}),
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
@@ -105,7 +123,7 @@ export const complete = (r: ReturnType<typeof toRecord>) => ({ publicPath: "", .
 
 /** What only the platform owner may change, to compare what is public with what is about to be. */
 export function ownersPart(r: Doc) {
-  const { name, brand, themeSettings, content, redirects, seo, ...rest } = r
+  const { name, brand, themeSettings, content, redirects, seo, signals, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
@@ -115,13 +133,14 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })
   return {
     key: r.id, name: r.name,
-    look: { themeSettings: r.themeSettings, primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
+    look: { themeSettings: r.themeSettings, primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, words: r.brand.words, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
     content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
-      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews },
+      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews, measure: r.measure },
+    signals: signalsDraft(r.signals, lang),
     connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter },
   }
 }

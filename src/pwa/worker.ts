@@ -1,4 +1,5 @@
 import type { Storefront } from "@/lib/config"
+import { COPY } from "@/measure/visitor"
 
 /**
  * The offline worker, one for each shop. What it may do:
@@ -138,7 +139,7 @@ async function keep(address) {
   const cache = await caches.open(PAGES);
   const had = await cache.match(name);
   if (had && Date.now() - Date.parse(had.headers.get("x-kept-at")) < DAY) return;
-  const answer = await fetch(name, { credentials: "omit", cache: "no-store" });
+  const answer = await fetch(name, { credentials: "omit", cache: "no-store", headers: { "${COPY}": "1" } });
   if (answer.status === 404 || answer.status === 410) { await cache.delete(name); return; }
   if (!answer.ok || answer.redirected || !(answer.headers.get("content-type") ?? "").startsWith("text/html")) return;
   const html = await answer.text();

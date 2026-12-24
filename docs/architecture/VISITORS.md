@@ -1,6 +1,6 @@
 # Visitor statistics
 
-How many people visit, from which country, on what device, and what they look at. The owner decided on 24 December 2026 to use one shared [Umami](https://umami.is/docs) for all the company's sites, on the company's own monitoring server. **Built, and off for every shop.** **VERIFIED** on 24 December 2026 against the code, its tests and a real Umami 3.5.1 on a developer's machine. Not yet tried on a server.
+How many people visit, from which country, on what device, and what they look at. The owner decided on 24 December 2026 to use one shared [Umami](https://umami.is/docs) for all the company's sites, on the company's own monitoring server. **Built. Umami runs since 24 December 2026.** The staging shop's record switches counting on; every live shop is off. **VERIFIED** on 24 December 2026 against the code, its tests and a real Umami 3.5.1 on a developer's machine. A visit to a shop on a server has not been seen in Umami yet.
 
 It is not for money, orders, stock or profit. Those come from Medusa and ERPNext.
 

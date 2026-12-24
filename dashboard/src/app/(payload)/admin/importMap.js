@@ -20,6 +20,7 @@ import { Logo as Logo_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../componen
 import { Renew as Renew_432ec58bdfb94e6787518aabdc439957 } from '../../../components/renew'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { SignIn as SignIn_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
+import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -46,5 +47,6 @@ export const importMap = {
   "/components/renew#Renew": Renew_432ec58bdfb94e6787518aabdc439957,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/login#SignIn": SignIn_cb279351fc49d14b3b2ca4d3a0df9fee,
+  "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

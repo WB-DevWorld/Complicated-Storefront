@@ -13,6 +13,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
 | A trade request that could not be sent | The shop's memory, for that person only | 15 minutes at most |
+| Totals of visits and orders, and which baskets took which step (off) | The shop's memory. The totals then go to the dashboard | Seconds, until sent. Baskets: until 20,000 newer ones |
 | Newsletter addresses | Our list software. Before confirming, only encrypted in the link of one email | Until the person stops, or staff remove them |
 | Orders, addresses, customers | Medusa. Never here | Medusa's rules |
 
@@ -35,9 +36,11 @@ The shop has no database.
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
+| `measure` | Whether the way from a visit to an order is counted. Off when left out | same, and `src/settings/measure.ts` for what is sent |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
-| `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
+| `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
+| `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
@@ -82,6 +85,7 @@ erDiagram
 | `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
+| `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop
@@ -111,6 +115,7 @@ erDiagram
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
 | `/media/<width>/<signature>/<source>/<name>` | Resized pictures |
 | `/vitals` | Receives speed reports |
+| `<country>/<language>/viewing` | An open product page says that it is open, and learns [how many are](TRUST-AND-SERVICE.md#how-viewing-is-counted) |
 | `/visits` | Receives page views for the [visitor statistics](VISITORS.md). 404 while they are off |
 | `/healthz` (no shop's path) | 200 with the release and where settings came from, or 503 |
 
@@ -134,6 +139,9 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Field | Meaning |
 |---|---|
 | `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
+| `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
+| `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
+| `cetech_delivery`, on a delivery choice | The region it is for and the hour to order by. Read already, **not sent yet** |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
@@ -157,6 +165,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
+| `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
+| `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -209,8 +219,11 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, which then shows none |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
+| `sold_unavailable` | The pieces sold could not be read. The last ones stay |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
+| `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `totals_failed` | From the dashboard: a batch of day totals could not be saved |
 | `visit_not_sent` | Umami did not take a page view. At most once in ten minutes for a shop |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |

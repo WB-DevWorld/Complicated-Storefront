@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { Design } from "@/settings/brand"
+import atlas from "./atlas/settings"
 
 /** A theme's own settings: one flat schema, every field with a default. The shop checks values with it, and the dashboard draws its form from it. */
 export type Settings = z.ZodObject
@@ -12,7 +13,7 @@ export type Changed = Record<string, Value>
  * Each theme's settings, from src/themes/<name>/settings.ts. The dashboard reads this file without the
  * themes' pages, so a settings file loads nothing but zod and types.
  */
-export const themeSettings: Partial<Record<Design, Settings>> = {}
+export const themeSettings: Partial<Record<Design, Settings>> = { atlas }
 
 /** The theme's settings for one shop. A value that no longer fits, because the theme has changed since, gives way to the default and never closes the shop. */
 export function valuesOf<S extends Settings>(settings: S, changed: Changed = {}): z.output<S> {

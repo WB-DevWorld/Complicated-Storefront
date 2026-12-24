@@ -1,14 +1,20 @@
-// A pretend operator dashboard: it publishes no shop, and keeps reviews as the real one does (dashboard/src/reviews.ts).
+// A pretend operator dashboard: it publishes no shop, and keeps reviews as the real one does (dashboard/src/reviews.ts). It adds up the totals of visits and orders.
 import http from "node:http"
 export const KEY = "test-only-settings"
 export function board(port) {
-  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]) }
+  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {} }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
     if (req.headers.authorization !== `Bearer ${KEY}`) return send({}, 401)
     if (state.down) return send({}, 500)
     if (req.url === "/published") return send({ storefronts: [], drafts: [] })
+    if (req.url === "/sold") return send({ shops: state.sold })
+    if (req.url === "/totals") {
+      const batch = JSON.parse(raw)
+      if (!state.batches.some((b) => b.batch === batch.batch)) state.batches.push(batch)
+      return state.deaf ? req.socket.destroy() : send({})
+    }
     if (req.url !== "/reviews") return send({}, 404)
     if (req.method === "GET") {
       const shops = {}

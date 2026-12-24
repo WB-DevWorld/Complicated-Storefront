@@ -7,6 +7,7 @@ import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
+import { signalSettings } from "@/settings/signals"
 import { visitorSettings } from "@/settings/visitors"
 
 /**
@@ -84,8 +85,12 @@ export const storefrontSchema = z.object({
   visitors: visitorSettings,
   orderEmails: orderEmailSettings,
   content: contentSettings,
+  /** Sold, viewing now, customers, delivery the same day, opening times. All off until staff fill them in. */
+  signals: signalSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
+  /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */
+  measure: z.boolean().default(false),
   /** Customers may type a discount code. Staff make the codes in Medusa. Only the server's file sets it: read docs/architecture/DISCOUNTS.md first. */
   discountCodes: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */

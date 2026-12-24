@@ -8,11 +8,13 @@ import { checkoutBasket } from "@/lib/basket"
 import { stationOf } from "@/lib/delivery"
 import { countryName } from "@/lib/countries"
 import { one, type Params, type Search } from "@/lib/page"
+import { countBasket } from "@/measure/tally"
 
 export const metadata: Metadata = { robots: { index: false } }
 export default async function Details({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
   const { country, lang, t, path, c } = w
+  countBasket(w, "address", c.id)
   const asked = await searchParams
   const { canSignIn, canSave, email, saved } = await checkoutPerson(w)
   // The address picked here, or the order's own, or the one saved last.
