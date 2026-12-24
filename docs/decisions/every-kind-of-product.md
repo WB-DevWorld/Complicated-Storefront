@@ -66,8 +66,8 @@ After the opening, in this order. No dates are agreed yet, except where one is g
 
 | Point | Waits for |
 |---|---|
-| Points found when every team tested the plan on 24 December: P13 to P18 (AccessLobby), T1 to T5 (Tool Tracker), R1 to R6 (POII), DE1 to DE8 (Delivery Engine), all in issue 157. Among them: must-haves missing where a gap can hurt somebody, a colour family for filters, "can be returned" for each product, details for staff only, and the way of carrying set on one product | PIM and Bridge. The storefront agrees, with a counter-proposal on DE3 |
-| When may a detail become a must-have? Proposed by POII: the law asks for it, its absence can hurt somebody, or the twenty products or real returns show that buyers go wrong without it | PIM and Bridge. The storefront, Tool Tracker and the Delivery Engine accept it |
+| Points found when every team tested the plan on 24 December: P13 to P18 (AccessLobby), T1 to T5 (Tool Tracker), R1 to R6 (POII), DE1 to DE8 (Delivery Engine), all in issue 157. Among them: must-haves missing where a gap can hurt somebody, a colour family for filters, "can be returned" for each product, details for staff only, and the way of carrying set on one product | **Answered on 24 December, 19:01:** the PIM and Bridge team accepts almost all of them. The first repairs are written: seven more kinds, and an empty box that is no longer sent as "no". Medusa and Matlao read an empty mark as "nobody looked" and object to nothing |
+| When may a detail become a must-have? Proposed by POII: the law asks for it, its absence can hurt somebody, or the twenty products or real returns show that buyers go wrong without it | **Accepted by all who answered,** the PIM, Bridge, Medusa and Matlao teams among them, with one addition: move the category or make a fitting kind, and never add a must-have to a mixed kind |
 | Pictures, documents and private papers: PF1 to PF10, [DonLoft issue 122](https://github.com/WB-DevWorld/DonLoft/issues/122). Shop pictures come from the Bridge's store alone | The teams named there. The storefront agrees |
 | A roll that is in several pieces | Nobody has an answer. Whole pieces only until then |
 

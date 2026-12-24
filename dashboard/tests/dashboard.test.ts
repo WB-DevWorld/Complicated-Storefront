@@ -129,7 +129,7 @@ describe("roles", () => {
     expect((await publish(publisher, north, { connection: { newsletter } })).status).toBe(200)
     expect((await live()).north.newsletter).toBeUndefined()
     const half = await publish(owner, north, { connection: { newsletter: { ...newsletter, from: null } } })
-    expect(half.status).toBe(400); expect(JSON.stringify(half.body)).toContain("newsletter")
+    expect(half.status).toBe(400); expect(JSON.stringify(half.body)).toContain("Newsletter")
     expect((await publish(owner, north, { connection: { newsletter } })).status).toBe(200)
     const { north: now } = await live()
     expect(now.newsletter).toEqual(newsletter); expect(parseStorefronts([now])[0]!.newsletter).toMatchObject({ dailyLimit: 100 })
@@ -188,7 +188,7 @@ describe("one brand and another", () => {
     expect(south_.content).toEqual({ notice: { text: { en: "Closed on Friday" } }, menu: [], home: [], pictures: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }],
       pages: [{ name: "returns", title: { en: "South returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "South words", bold: true }] }] } }], articles: [] })
     Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
-    const { list, refused } = merge(file, file, (await published()).body, "http://preview.localhost:3390")
+    const { list, refused } = merge(file, file, (await published()).body, "http://localhost:3390")
     expect(refused).toEqual({}); expect(list.map((s) => s.id).sort()).toEqual(["north", "north--draft", "south", "south--draft"])
   })
 })
@@ -490,7 +490,7 @@ describe("what can't be published", () => {
   it("a link to a page that isn't there", () => refusedFor(north, { content: { footer: [{ label: "Gone", to: "/pages/gone" }] } }, "the page gone"))
   it("another shop's address", async () => { const n = (await live()).north; await refusedFor(south, { address: { publicOrigin: n.publicOrigin, publicPath: n.publicPath, hosts: n.hosts.map((host: string) => ({ host })) } }, "share the same address") })
   it("payment in a country with no shop", () => refusedFor(north, { selling: { excludedCountries: ["gh"] } }, "gh is excluded"))
-  it("an address that runs code", () => refusedFor(north, { content: { noticeTo: "javascript:alert(1)" } }, "noticeTo"))
+  it("an address that runs code", () => refusedFor(north, { content: { noticeTo: "javascript:alert(1)" } }, "The notice"))
   it("taking away a page that a link still needs", async () => {
     const page = (await owner.call("GET", "/pages?where[name][equals]=returns")).body.docs[0].id
     expect((await owner.call("PATCH", `/pages/${page}`, { _status: "draft" })).status).toBe(400)
@@ -511,5 +511,41 @@ describe("the answer to the shop", () => {
     expect((await live()).north.name).toBe("North Tools")
     expect((await owner.call("PATCH", `/shops/${north}`, { _status: "draft" })).status).toBe(200)
     expect(Object.keys(await live())).toEqual(["south"])
+  })
+})
+
+describe("copies", () => {
+  it("start a new shop with the look of another, and nothing that is the other brand's own", async () => {
+    expect((await publisher.call("POST", `/shops/${north}/duplicate`, { _status: "draft" })).status).toBe(403)
+    await draft(owner, north, { look: { phone: "+233 20 000 0000", tagline: "Tools", primary: "#123456" }, content: { menu: [{ label: "All", to: "/products" }], notice: "Closed" } })
+    await draft(owner, north, { signals: { place: { on: true, address: "1 Test Street", hours: [] } } })
+    const made = await owner.call("POST", `/shops/${north}/duplicate`, { _status: "draft" })
+    expect(made.status).toBe(200)
+    const id = made.body.doc.id, copy = (await owner.call("GET", `/shops/${id}?draft=true&depth=0&locale=all`)).body, first = (await owner.call("GET", `/shops/${north}?draft=true&depth=0`)).body
+    expect(copy).toMatchObject({ key: "north-2", _status: "draft", look: { primary: "#123456", design: first.look.design } }); expect(copy.name).toContain("(copy)")
+    expect(copy.content.menu[0].to).toBe("/products")
+    for (const own of [copy.look.phone, copy.signals?.place?.address, copy.signals?.google?.url, copy.look.tagline?.en, copy.look.logo, copy.content.notice?.en, copy.address?.publicOrigin, copy.connection?.urlEnv, copy.connection?.publishableKeyEnv, copy.connection?.signIn?.clientId]) expect(own ?? null).toBeNull()
+    for (const own of [copy.address?.hosts, copy.selling?.checkoutCountries, copy.selling?.indexedCountries, copy.selling?.payments, copy.search?.lists]) expect(own ?? []).toEqual([])
+    // Its short name can be chosen until customers have seen it. North's can't.
+    expect((await draft(owner, id, { key: "west" })).body.doc.key).toBe("west")
+    expect((await draft(owner, north, { key: "stolen" })).body.doc.key).toBe("north")
+    expect((await publish(owner, id)).status).toBeGreaterThanOrEqual(400)
+    expect((await published()).body.storefronts.map((s: { id: string }) => s.id)).not.toContain("west")
+  })
+  it("of a page stay in its shop under a free name", async () => {
+    const made = await owner.call("POST", "/pages?draft=true", { shop: north, name: "sizes", title: "Sizes", body: text("Words") })
+    const names = []
+    for (let i = 0; i < 2; i++) names.push((await editor.call("POST", `/pages/${made.body.doc.id}/duplicate`, { _status: "draft", shop: south })).body.doc)
+    expect(names.map((d) => d.name)).toEqual(["sizes-2", "sizes-3"]); expect(names.map((d) => d.shop.id ?? d.shop)).toEqual([north, north])
+  })
+})
+
+describe("the places a link can go", () => {
+  it("are a shop's own, for its own staff", async () => {
+    const mine = await editor.call("GET", `/shops/${north}/places`)
+    expect(mine.status).toBe(200); expect(mine.body.pages.map((p: { name: string }) => p.name)).toContain("sizes")
+    expect((await editor.call("GET", `/shops/${south}/places`)).status).toBe(404)
+    expect((await stranger.call("GET", `/shops/${north}/places`)).status).toBeGreaterThanOrEqual(401)
+    expect((await fetch(`${ORIGIN}/api/shops/${north}/places`)).status).toBe(401)
   })
 })

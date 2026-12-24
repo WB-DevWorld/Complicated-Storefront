@@ -12,8 +12,9 @@ import { ClayCategories, ClayDock, ClayFooter, ClayHeader, ClayLead } from "./cl
 import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioShelves } from "./folio"
 import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type MakerProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
-import { StudioCategories, StudioCategoryTop, StudioLead, StudioMaker, StudioShelves } from "./studio"
+import { StudioCategoryTop, StudioMaker } from "./studio"
 import { StudioFooter, StudioHeader } from "./studio-frame"
+import { StudioHome } from "./studio-home"
 import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
@@ -48,7 +49,7 @@ const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, order, many: 
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
-  studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Maker: StudioMaker, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
+  studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Maker: StudioMaker, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
@@ -59,5 +60,5 @@ const own: Record<Design, Partial<Parts>> = {
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
 
 /** A design may draw the whole home page, with the parts staff arranged in it. The others share the usual one. */
-const homes: Partial<Record<Design, typeof BloomHome>> = { bloom: BloomHome, atlas: AtlasHome }
+const homes: Partial<Record<Design, typeof BloomHome>> = { bloom: BloomHome, studio: StudioHome, atlas: AtlasHome }
 export const homeOf = (shop: Storefront) => homes[shop.brand.design]

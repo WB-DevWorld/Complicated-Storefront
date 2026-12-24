@@ -14,7 +14,7 @@ const APP = 3390, BOARD = 4390, BACK = 4990, KEY = "test-only-settings"
 process.env.SETTINGS_KEY = KEY
 const [north, south] = JSON.parse(readFileSync("config/test.json", "utf8"))
 const dir = mkdtempSync(join(tmpdir(), "settings-"))
-const board = { answer: { storefronts: [] as unknown[], drafts: [] as unknown[] }, asked: 0, refused: "" }
+const board = { answer: { storefronts: [] as unknown[], drafts: [] as unknown[] } as { storefronts: unknown[]; drafts: unknown[]; dashboard?: string }, asked: 0, refused: "" }
 let app: ChildProcess, back: ReturnType<typeof medusa>, server: Server | undefined
 
 const picture = { bytes: Buffer.alloc(0), hash: "", src: "" }
@@ -38,8 +38,8 @@ async function start() {
   throw new Error("The app did not start")
 }
 const stop = () => new Promise<void>((done) => { app.once("exit", () => done()); app.kill() })
-const get = (host: string, path: string, headers: Record<string, string> = {}) => new Promise<{ status: number; body: string; to?: string; cookie?: string }>((done, fail) => {
-  request({ host: "127.0.0.1", port: APP, path, headers: { host, "x-edge-key": "edge", ...headers } }, (res) => { let body = ""; res.on("data", (x) => (body += x)); res.on("end", () => done({ status: res.statusCode!, body, to: res.headers.location, cookie: res.headers["set-cookie"]?.[0]?.split(";")[0] })) }).on("error", fail).end()
+const get = (host: string, path: string, headers: Record<string, string> = {}) => new Promise<{ status: number; body: string; to?: string; cookie?: string; policy?: string }>((done, fail) => {
+  request({ host: "127.0.0.1", port: APP, path, headers: { host, "x-edge-key": "edge", ...headers } }, (res) => { let body = ""; res.on("data", (x) => (body += x)); res.on("end", () => done({ status: res.statusCode!, body, to: res.headers.location, cookie: res.headers["set-cookie"]?.[0]?.split(";")[0], policy: String(res.headers["content-security-policy"]) })) }).on("error", fail).end()
 })
 const home = () => get("south.localhost:3100", "/gh/en")
 /** The shop asks every 15 seconds. */
@@ -65,8 +65,10 @@ it("shows new settings, pages and previews without a restart", async () => {
   expect((await get("south.localhost:3100", "/gh/en/pages/returns")).body).toContain("Bring it back.")
   expect((await get("south.localhost:3100", "/gh/en/pages/nothing")).status).toBe(404)
   expect((await get("south.localhost:3100", "/sitemaps/gh-en-1.xml")).body).toContain("/gh/en/pages/returns")
+  expect((await get("south.localhost:3100", "/gh/en/products/paint")).body).toMatch(/<ul class="pagelinks"><li><a href="\/gh\/en\/pages\/returns">Returns<\/a><\/li><\/ul>/)
   // The other brand has neither the page nor the notice, and its broken record changed nothing.
   expect((await get("north-host.localhost:3100", "/shop/gh/en/pages/returns")).status).toBe(404)
+  expect((await get("north-host.localhost:3100", "/shop/gh/en/products/paint")).body).not.toContain("pagelinks")
   expect((await get("north-host.localhost:3100", "/shop/gh/en")).body).toContain("North Tools")
   await nextRound()
   expect(JSON.parse(board.refused).north).toContain("publicPath")
@@ -77,6 +79,36 @@ it("shows new settings, pages and previews without a restart", async () => {
   expect(first.to).toBe(`http://${host}/south/gh/en`)
   const draft = await get(host, "/south/gh/en", { cookie: first.cookie! })
   expect(draft.body).toContain("Draft Garden"); expect(draft.body).toContain("noindex"); expect(draft.body).not.toContain("Closed on Friday")
+}, 90_000)
+
+it("lets only the dashboard show a draft in a frame, and shows it as it is now", async () => {
+  const host = "preview.localhost:3390", cookie = `sf_south--draft_preview=${previewPass("south--draft", Date.now() + 60_000)}`
+  const draft = { ...south, name: "Framed Garden", content: {} }
+  // What the dashboard says of itself ends in a header, so only a web address counts, and only its origin.
+  board.answer = { storefronts: [], drafts: [draft], dashboard: "x; script-src *" }
+  expect((await get(host, "/south/gh/en", { cookie })).policy).toContain("frame-ancestors 'none'")
+  board.answer = { storefronts: [], drafts: [draft], dashboard: "https://staff.test/a;b" }
+  const page = await get(host, "/south/gh/en", { cookie })
+  expect(page.body).toContain("Framed Garden"); expect(page.policy).toMatch(/frame-ancestors https:\/\/staff\.test(;|$)/)
+  expect((await get(host, "/south/gh/en")).policy).toBe("frame-ancestors https://staff.test")
+  for (const [shop, path] of [["south.localhost:3100", "/gh/en"], ["north-host.localhost:3100", "/shop/gh/en"]] as const) expect((await get(shop, path)).policy).toContain("frame-ancestors 'none'")
+  // Nobody waits for the next round after saving.
+  board.answer = { ...board.answer, drafts: [{ ...draft, name: "Saved Just Now" }] }
+  expect((await get(host, "/south/gh/en", { cookie })).body).toContain("Saved Just Now")
+  board.answer = { ...board.answer, drafts: [] }
+  expect((await get(host, "/south/gh/en", { cookie })).status).toBe(404)
+}, 90_000)
+
+it("names its lists to the dashboard only", async () => {
+  board.answer = { storefronts: [], drafts: [{ ...south, content: {} }] }
+  await nextRound()
+  const host = "preview.localhost:3390", cookie = `sf_south--draft_preview=${previewPass("south--draft", Date.now() + 60_000)}`
+  back.state.categories = [{ id: "c1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
+  const lists = await get(host, "/south/lists", { cookie })
+  expect(lists.status).toBe(200); expect(Object.keys(JSON.parse(lists.body))).toEqual(["category", "collection", "brand"])
+  expect((await get(host, "/south/lists")).status).toBe(403)
+  expect((await get("south.localhost:3100", "/lists")).status).toBe(404)
+  back.state.categories = []
 }, 90_000)
 
 it("shows staff's own pictures and home page from its own address", async () => {

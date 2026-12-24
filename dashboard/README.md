@@ -28,6 +28,17 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - Every save and publish is kept as a version with the person's name, and can be brought back.
 - Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
 
+## Finding your way
+
+- The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
+- The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
+- **Preview** shows the draft beside its form, as wide as a phone, a tablet or a computer, and new after every save. The button is there on wide screens; the one next to it opens the draft in its own tab. It needs `PREVIEW_ORIGIN`, on the same site as the dashboard.
+- Under every "Goes to" is a menu of the shop's own pages, articles, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.
+- **Make a copy**, under the three dots, starts a new shop with the look, menu and front page of another. Pictures, contact details, address, countries that may pay, ways to pay, search texts and connections are left out (`ownOnly` in `src/shops.ts`). A new setting that is one brand's own must be marked the same way. The owner can choose a shop's short name until it has been public once.
+- Editors and publishers don't see the parts only the platform owner may change.
+- A message about a refused publish names the part and the field as the form does (`src/names.ts`). A new setting needs its words there.
+- The look is `src/app/(payload)/look.css`, over Payload's own, in light and dark.
+
 ## Pictures and the front page
 
 - Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. The mark "made with AI" stays, because Google wants that. SVG files are refused, because they can carry scripts.
@@ -74,7 +85,7 @@ Each shop on the first screen links to its numbers: visits and what brought them
 
 1. The other teams first: a sales channel and key in Medusa, products from the PIM and the Bridge.
 2. Put the shop's keys on the shop's server, with names such as `NEWSHOP_MEDUSA_KEY`.
-3. Shops → Create new. Under Connections, write those names, never the keys.
+3. Shops → New. Under Connections, write those names, never the keys.
 4. Publish. It can be looked at, but nobody can pay until its short name is in `SETTINGS_MAY_SELL` on the shop's server.
 
 ## Running it

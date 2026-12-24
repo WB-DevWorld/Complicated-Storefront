@@ -9,9 +9,9 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon |
 | [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
-| [Releasing](#releasing) | A tool for removing that forgot the way back · Checks that finish out of order · A plan feature we didn't have |
+| [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
 
@@ -75,7 +75,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** Medusa accepted the shop's signed note, then answered 401 to every request with the customer's token. The shop told the customer that another account had their email address, which was not true.
 3. **Root cause.** The network took the `Authorization` header off requests to that address, and the token travels in it. That the saved key causes this is **INFERRED**: an address with no saved key got the header. The wrong message came from `src/auth/customer.ts`, which read every refusal as a taken email ([PR 99](https://github.com/WB-DevWorld/Complicated-Storefront/pull/99) corrected it).
 4. **Action.** We compared an oversized `Authorization` header with an oversized ordinary one, on both addresses. Where the ordinary one was refused as too large and the other was not, the other had never arrived. The order test moves to the hosted staging shop, whose server talks to Medusa directly.
-5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. A signed-in order on the real staging Medusa is not tested yet.
+5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. The order test passed there too, at 19:31, with manual Mobile Money: the order showed in the account and cancelled itself.
 6. **What we learned.** The road between two systems can change a request. We first suspected Medusa, and it was right all along.
 7. **Do.** When a good token gets a 401, first prove that it arrives. Let an error message name a cause only when the answer names it.
 
@@ -108,6 +108,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** A single odd reading no longer decides, and a real slowdown still shows.
 6. **What we learned.** An unreliable check teaches people to ignore it.
 7. **Do.** Repair the measuring before you touch the limit.
+
+### A test that ended before its last report
+
+1. **Context.** The shop answers a page-view report first, and passes it on to the statistics afterwards.
+2. **Challenge.** On GitHub a test failed because it saw a report that it had not sent. The change being checked had nothing to do with it.
+3. **Root cause.** The test before it ended without waiting for its last report. On a slow machine that report arrived after the pretend statistics were switched on again.
+4. **Action.** That test now waits until both of its reports have been tried (`tests/visitors/visitors.test.ts`).
+5. **Outcome.** The suite passes, also with the processors kept busy.
+6. **What we learned.** Work that goes on after an answer belongs to the test that started it.
+7. **Do.** Where the app uses `after()`, wait for its effect before the test ends.
 
 ## Building the app
 
@@ -212,6 +222,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** Nothing was lost. Measuring also showed that the growth comes from how we build, which no clean-up repairs.
 6. **What we learned.** Our own tests ask our own questions. Our tool also ran `docker buildx history ls`, which crashed the shared server that evening when another team used it, although our tests with it had passed.
 7. **Do.** Before you build a tool for a shared server, ask who else is building one. Give the rules to somebody else to break. Look for the cause of the growth first.
+
+### The CDN kept a "not found" for a shop that had just opened
+
+1. **Context.** On 24 December a second test shop went live on staging at `/atlas`. A check reads every shop just before and just after a release.
+2. **Challenge.** The release was reported as failed: `/atlas/sw.js` answered 404. The shop was fine.
+3. **Root cause.** The check before the release asked for that address while the shop didn't exist yet. Our 404 said nothing about caching, and Cloudflare keeps such an answer when the address ends like a file (`.js`, `.png`). The check after the release got the kept one 19 seconds later. We repeated it on another address: the first answer was a "MISS", the next a "HIT".
+4. **Action.** Our plain "not found" answers now say `no-store`, with a test on the built app. ([PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152))
+5. **Outcome.** All 30 checks passed when they were run again. The repair itself is not seen behind Cloudflare yet.
+6. **What we learned.** Looking at an address before it exists can change what it answers afterwards.
+7. **Do.** Give every 404 a cache rule of its own, above all for addresses that will exist later.
+
+### After Docker crashed, the containers stayed down
+
+1. **Context.** The staging server is shared by several teams. Our compose files said `restart: unless-stopped`.
+2. **Challenge.** On 24 December Docker crashed there and was back two seconds later. 71 containers stayed stopped, our shop's among them.
+3. **Root cause.** When only Docker's own service dies, it ends the containers it finds at its next start, and `unless-stopped` then takes them for stopped on purpose. We repeated it on a throwaway Docker 29.10.1: `unless-stopped` stayed at "Exited (0)" and `always` ran again. **LIKELY** for the server: we have no access to it, but the exit codes seen there fit.
+4. **Action.** `restart: always` in all our compose files, and a unit test that keeps it. ([PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152))
+5. **Outcome.** On the throwaway Docker, containers with `always` came back after a crash of Docker, a crash together with containerd, and an orderly restart. One that a release removes stays away. One that somebody stops stays stopped only until Docker next starts.
+6. **What we learned.** A restart setting promises less than its name. An orderly restart passed, so only a crash showed it.
+7. **Do.** Kill Docker's service (`kill -9`) on a throwaway machine and see what comes back. To keep a container with `always` away, remove it; stopping it is not enough.
 
 ### The newest commit is not always the last to finish
 

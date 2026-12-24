@@ -48,7 +48,7 @@ On throwaway engines, 24 December 2026. **VERIFIED** there, not on staging.
 | `always` | runs again | runs again |
 | `unless-stopped` | **stays stopped** | runs again |
 
-Our compose files say `unless-stopped`. `always` would also start a container that somebody stopped on purpose, so the change is a decision for after the opening ([known issues](../plan/KNOWN-ISSUES.md)).
+So our compose files say `always` since [PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152). It also starts a container that somebody stopped on purpose, whenever Docker restarts ([hosting](../runbooks/HOSTING.md)).
 
 ## A command that only reads can stop a server
 

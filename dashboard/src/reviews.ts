@@ -16,7 +16,7 @@ const hidden = (name: string): Field => ({ name, type: "text", required: true, a
 export const Reviews: CollectionConfig = {
   slug: "reviews",
   labels: { singular: "Review", plural: "Reviews" },
-  admin: { useAsTitle: "title", defaultColumns: ["title", "stars", "words", "state", "createdAt", "shop"], listSearchableFields: ["title", "words", "name"],
+  admin: { useAsTitle: "title", defaultColumns: ["title", "stars", "words", "state", "createdAt", "shop"], group: "Customers", hideAPIURL: true, listSearchableFields: ["title", "words", "name"],
     description: "Only people who bought the product can send one. Show every honest review, also one with few stars: hiding bad ones misleads customers, and in many countries it is against the law. Refuse one only for a reason in the list. The customer sees that reason." },
   defaultSort: "-createdAt",
   disableDuplicate: true,
@@ -39,12 +39,11 @@ export const Reviews: CollectionConfig = {
   },
   fields: [
     theirs({ name: "title", label: "Product", type: "text", required: true }),
-    { type: "row", fields: [theirs({ name: "stars", type: "number", required: true, min: 1, max: 5 }), theirs({ name: "name", label: "Name the customer chose", type: "text", required: true }), theirs({ name: "lang", label: "Language", type: "select", required: true, options: [{ label: "English", value: "en" }, { label: "French", value: "fr" }] })] },
-    theirs({ name: "words", label: "What the customer says", type: "textarea", required: true }),
-    { type: "row", fields: [
-      { name: "state", label: "What to do with it", type: "select", required: true, index: true, defaultValue: "waiting", options: [{ label: "Waiting for a look", value: "waiting" }, { label: "Show it", value: "shown" }, { label: "Refuse it", value: "refused" }] },
-      { name: "reason", label: "Why it is refused", type: "select", options: Object.entries(REASONS).map(([value, label]) => ({ value, label })), admin: { condition: (d) => d.state === "refused" } },
-    ] },
+    { type: "row", admin: { className: "said-parts" }, fields: [theirs({ name: "stars", type: "number", required: true, min: 1, max: 5, admin: { components: { Cell: "/components/cells#StarsCell" } } }), theirs({ name: "name", label: "Name the customer chose", type: "text", required: true }), theirs({ name: "lang", label: "Language", type: "select", required: true, options: [{ label: "English", value: "en" }, { label: "French", value: "fr" }] })] },
+    theirs({ name: "words", label: "What the customer says", type: "textarea", required: true, admin: { components: { Field: "/components/said#Said" } } }),
+    // The same three words in the database as a radio or a select.
+    { name: "state", label: "What to do with it", type: "radio", required: true, index: true, defaultValue: "waiting", options: [{ label: "Waiting for a look", value: "waiting" }, { label: "Show it", value: "shown" }, { label: "Refuse it", value: "refused" }], admin: { layout: "horizontal", className: "choice" } },
+    { name: "reason", label: "Why it is refused", type: "select", options: Object.entries(REASONS).map(([value, label]) => ({ value, label })), admin: { condition: (d) => d.state === "refused", description: "The customer sees this reason." } },
     { name: "answer", label: "Answer from the shop", type: "textarea", maxLength: 2000, admin: { description: "Everybody can read it under the review. Leave out what you know about the customer or the order." } },
     theirs({ name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, admin: { position: "sidebar" } }),
     theirs({ name: "said", label: "Sent", type: "date", required: true, admin: { position: "sidebar", date: { pickerAppearance: "dayAndTime" } } }),

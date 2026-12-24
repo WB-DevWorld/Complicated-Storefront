@@ -20,7 +20,6 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | The page can't say that goods are used, what fits which vehicle, or a price for one kilo or litre | Such goods should not be sold here yet | [What our shop lacks](../architecture/PRODUCT-KINDS.md#what-our-shop-lacks) | PIM and Bridge first, then catalogue |
 | Search knows no synonyms | "Spanner" doesn't find "wrench" | A list from the PIM | Catalogue |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
-| After a crash of Docker, the shop doesn't start again by itself (`restart: unless-stopped`) | The shop stays down until somebody starts it. An orderly restart is fine | Decide on `always` after the opening ([tests](../operations/STORAGE.md#what-we-measured)) | Hosting |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
 
 ## Debt

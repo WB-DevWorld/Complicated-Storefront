@@ -23,12 +23,12 @@ export function ThemeSettings({ path, readOnly }: { path: string; readOnly?: boo
     keep(to === field.standard ? rest : { ...rest, [field.name]: to })
   }
   const fields = formOf(settings)
-  return <fieldset className="field-type theme-settings" style={{ border: "1px solid var(--theme-elevation-150)", borderRadius: 4, padding: "0 20px 20px", margin: "0 0 20px" }}>
-    <legend style={{ padding: "0 6px" }}><strong>Settings of {name}</strong></legend>
+  return <fieldset className="field-type theme-settings">
+    <legend>Settings of {name}</legend>
     <p className="field-description">These belong to {name} only. Another design has its own, and what you set here is still there when you come back to it.</p>
     {showError && <p role="alert" style={{ color: "var(--theme-error-500)" }}>{errorMessage}</p>}
     {[...new Set(fields.map((f) => f.group))].map((group) => <div key={group} role="group" aria-label={group || name}>
-      {group && <h4 style={{ margin: "20px 0 0" }}>{group}</h4>}
+      {group && <h4>{group}</h4>}
       {fields.filter((f) => f.group === group).map((f) => <One key={`${design}.${f.name}`} field={f} path={`${path}.${design}.${f.name}`} value={mine[f.name] ?? f.standard} off={off} set={(to) => set(f, to)} />)}
     </div>)}
     {Object.keys(mine).length > 0 && !off && <button type="button" className="btn btn--style-secondary btn--size-small" onClick={() => keep({})}>Back to how {name} comes</button>}

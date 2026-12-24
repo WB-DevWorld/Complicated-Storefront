@@ -41,7 +41,7 @@ When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
 - It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
-- It has no sign-in and no Paystack: both send people back to `/intl`. Mobile Money by hand works, because it needs no page elsewhere. Its orders arrive in the same Medusa staging channel as those of `/intl`.
+- It has no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the cart and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
 - Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
 
 The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.
@@ -101,6 +101,8 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 |---|---|
 | A bad release | "Release to production", action `back`. Staging: merge the repair, or wait: it went back by itself |
 | Stop releases to staging | Repository variable `STAGING_RELEASES` = `off`; for the dashboard `DASHBOARD_RELEASES`. Or disable the workflows "Release to staging" and "Release dashboard to staging" under Actions. A release that has started still finishes |
+| The server's Docker crashed or restarted | Our containers start again by themselves. If they don't, start the existing ones in Dokploy, databases first. Don't clean up before they run: a clean-up removes stopped containers and their images |
+| A service must stay off | Stop it in Dokploy, and stop it again whenever Docker has restarted: `restart: always` brings a stopped container back then |
 | Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
