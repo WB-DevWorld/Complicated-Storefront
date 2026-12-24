@@ -34,9 +34,9 @@ export function AddOrChoose({ p, kinds, title, many, w: { t, path } }: { p: Prod
 
 const DOTS = 5, FACTS = 4
 /** What a shopper can choose and the first specifications, for a card with room for them. */
-function few(p: Product) {
+function few(p: Product, t: Selling["w"]["t"]) {
   const chosen = p.variants.length < 2 ? [] : (p.options ?? []).filter((o) => !isPackChoice(o.title)).map((o) => ({ name: o.title, value: [...new Set(p.variants.flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))].join(", ") }))
-  return [...chosen, ...specifications(p).flatMap((g) => g.specs)].filter((x) => x.value).slice(0, FACTS)
+  return [...chosen, ...specifications(p, t).flatMap((g) => g.specs)].filter((x) => x.value).slice(0, FACTS)
 }
 function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; fresh?: boolean; canPay: boolean }) {
   const { country, lang, t, path } = w
@@ -52,7 +52,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   // Only the colours somebody can have now.
   const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])
   const dots = colours.filter(plainColour).slice(0, DOTS)
-  const known = facts ? few(p) : []
+  const known = facts ? few(p, t) : []
   return <li className="card"><Link href={here} prefetch={false}>
     <span className="pics"><Picture picture={picture} alt="" sizes={wide} priority={first} />{second && other && <Picture picture={other} alt="" sizes={wide} />}</span>
     {brand && <span className="soft maker">{brand}</span>}

@@ -7,7 +7,7 @@ import { NewRow } from "@/components/catalogue/new-row"
 import { offered, sellable } from "@/components/catalogue/offer"
 import { AddOrChoose } from "@/components/catalogue/product-card"
 import { brief } from "@/components/catalogue/brief"
-import { brandOf, productsById, specificationsOf, specificationValue } from "@/lib/catalogue"
+import { brandOf, productsById, specificationLines } from "@/lib/catalogue"
 import { market, type Product } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { Picture } from "@/media/picture"
@@ -25,7 +25,7 @@ export default async function Compare({ params, searchParams }: { params: Params
     <div className="nothing"><p>{t.compareNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>
     {!ids.length && <FromMemory shop={shop.id} list="compare" here={here} />}<NewRow w={w} /></>
   const currency = m.region.currency_code
-  const facts = (p: Product) => new Map(specificationsOf(p).map((s) => [s.name, specificationValue(s)]))
+  const facts = (p: Product) => new Map(specificationLines(p, t).map((s) => [s.name, s.value]))
   const all = list.map((p) => ({ p, b: brief(w, m.region, p), facts: facts(p) }))
   const rows: { name: string; of: (x: (typeof all)[number]) => string | null | undefined }[] = [
     { name: t.brand, of: (x) => brandOf(x.p) }, { name: t.availability, of: (x) => (sellable(shop, currency, x.p).length ? t.inStock : t.outOfStock) },

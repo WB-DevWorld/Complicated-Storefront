@@ -384,8 +384,10 @@ it("shows and changes the basket without leaving the page", async () => {
 it("never sells what has no price: not on its page, not in a list, not through the checkout", async () => {
   const go = visitor()
   shop.back.state.more.push({ id: "prod_0", title: "Vest", handle: "vest", description: "", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd" }, variants: [{ id: "vest_1", title: "M", sku: "V0", manage_inventory: false, allow_backorder: false, calculated_price: { calculated_amount: 0, currency_code: "ghs" }, prices: [{ amount: 0, currency_code: "ghs" }] }] })
-  const vest = await go("/shop/gh/en/products/vest"); expect(vest.status).toBe(200); expect(vest.body).not.toContain("/basket/add")
-  expect(vest.body).not.toMatch(/0\.00/); expect((await go("/shop/gh/en/products")).body).not.toMatch(/₵0\.00/)
+  const vest = await go("/shop/gh/en/products/vest"); expect(vest.status).toBe(200); expect(vest.body).not.toContain('value="vest_1"')
+  // Other products may follow, with their own buttons. The page's own part has none.
+  const own = vest.body.match(/<article class="product">.*?<\/article>/s)?.[0]; expect(own).toContain("Price on request"); expect(own).not.toContain("/basket/add")
+  expect(vest.body).not.toMatch(/[^0-9]0\.00/); expect((await go("/shop/gh/en/products")).body).not.toMatch(/₵0\.00/)
   // Put in by hand, or its price taken away after it went in.
   await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" }); expect((await go("/shop/gh/en/checkout")).status).toBe(200)
   await go("/shop/gh/en/checkout/save-delivery", { option: "so_1" })
