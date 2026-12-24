@@ -135,16 +135,17 @@
   .card > a { position: relative; flex: 1; display: flex; flex-direction: column; gap: 0; padding: 1.25rem 0.9375rem 1rem; }
   .card > a > * { position: relative; z-index: 1; }
   .card h3 { -webkit-line-clamp: 2; order: -2; font: 500 0.9rem/1.4 var(--heading); color: var(--ink); margin: 0; padding: 0; }
-  .card .kind { order: -1; margin: 0.25rem 0 0; font-size: 0.875rem; }
+  .card .kind { order: -1; margin: 0.25rem 0 0; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card .maker { display: none; }
-  .card > a > .pics { position: absolute; z-index: 0; inset: 30% 6% 34%; mix-blend-mode: multiply; }
+  /* The picture takes the room that the words leave. */
+  .card > a > .pics { z-index: 0; flex: 1; min-height: 0; margin: 0.5rem 0; mix-blend-mode: multiply; }
   .card .pics .pic { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; margin: 0; padding: 0; background: none; transition: opacity 0.3s, transform 0.3s; }
   .card :is(.gone, .off, .fresh) { position: absolute; z-index: 2; inset: 7px 7px auto auto; padding: 5px 10px; border-radius: 0; background: var(--primary); color: var(--on-primary); font: 600 0.75rem/1.2 var(--body); text-transform: uppercase; }
   .card .gone { background: var(--card); color: var(--ink); }
   .card :is(.gone, .fresh) ~ .off { top: 34px; }
   .card > a:has(> :is(.gone, .off, .fresh)) h3 { padding-right: 4.5rem; }
   .card .dots { margin: 0.5rem 0 0; order: 2; }
-  .card .cost { order: 1; margin-top: auto; padding: 3.5rem 2.75rem 0 0; }
+  .card .cost { order: 1; margin-top: auto; padding: 0 2.75rem 0 0; }
   .card .cost .soft { font-size: 0.75rem; }
   .card .price { font-size: 0.9rem; }
   .card .cost div:not(:has(.bulk)) { display: none; }
@@ -301,7 +302,7 @@
     .tiles > li { min-width: 200px; }
     .card { aspect-ratio: 333 / 380; }
     .card > a { padding: 1.4375rem 1.5625rem; }
-    .card > a > .pics { inset: 24% 8% 17%; }
+    .card > a > .pics { margin-block: 0.75rem; }
     .card .price { font-size: 1rem; }
     .bulk { font-size: 0.8125rem; }
     .card h3 { font-size: 1rem; }
