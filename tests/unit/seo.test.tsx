@@ -176,6 +176,8 @@ describe("lists", () => {
     expect(listingMeta(gh, { ...o, page: 2 })).toMatchObject({ title: { absolute: "Paint prices in Ghana, page 2 | North Tools" }, description: expect.not.stringContaining("12 products") })
     expect(listingMeta(gh, { ...o, facts: { ...o.facts, price: null } }).title).toBe("Paint")
     expect(listingMeta(gh, { ...o, title: "A very long name of a category that would not fit in a result" }).title).toMatch(/^A very/)
+    expect(listingMeta(gh, { ...o, title: "All products", translated: true }).title).toBe("All products")
+    expect(productMeta(gh, { ...paint, title: "Hinges, 1 pair" }).title).toEqual({ absolute: "Hinges, 1 pair: price in Ghana | North Tools" })
   })
   it("lets staff write a list's words and take it out of search", () => {
     const record = JSON.parse(readFileSync("config/test.json", "utf8"))

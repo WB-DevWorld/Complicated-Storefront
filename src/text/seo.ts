@@ -7,7 +7,7 @@ const en = {
   productDescription: "{product} at {shop} {country}: price, stock and quantity prices.",
   listDescription: "{product} at {shop} {country}. Compare prices, stock and quantity prices.",
   pageDescription: "{product}: information for customers of {shop} {country}.",
-  productTitle: "{product} price in {country}",
+  productTitle: "{product}: price in {country}",
   listTitle: "{product} prices in {country}",
   listPriced: "{count} products from {from} to {to}.",
   listOnePrice: "{count} products at {from}.",

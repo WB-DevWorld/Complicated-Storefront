@@ -66,7 +66,8 @@ export function listingMeta(w: Where, o: { tail: string; title: string; descript
   const written = o.translated || isMainVersion(w.shop, w.country, w.lang)
   const url = written ? w.url + o.tail : versionUrl(w.shop, { country: w.country, lang: catalogueLanguage(w.shop) }, o.tail)
   const nth = number > 1 ? `, ${t.page} ${number}` : ""
-  const full = o.own?.title ? fill(o.own.title, values(w)) + nth : o.facts?.price ? short(fill(t.listTitle, values(w, o.title)) + nth, w) : null
+  // A name of our own, such as "All products", is not what people search a price for.
+  const full = o.own?.title ? fill(o.own.title, values(w)) + nth : o.facts?.price && !o.translated ? short(fill(t.listTitle, values(w, o.title)) + nth, w) : null
   const facts = o.facts && factsText(o.facts, o.facts.currency, w.lang), plainly = fill(t.listDescription, values(w, title))
   const said = o.own?.description ? fill(o.own.description, values(w)) : o.description
   return page(w, {
