@@ -97,7 +97,7 @@ describe("a shop's own words", () => {
     expect(renderToStaticMarkup(<ShopNotice w={fr} />)).toContain('<aside class="shopnotice" lang="en">')
   })
   it("show a page in one language, and say which", () => {
-    expect(pageOf(fr, "returns")).toMatchObject({ title: "Returns", foreign: "en", everywhere: false })
+    expect(pageOf(fr, "returns")).toMatchObject({ title: "Returns", foreign: "en", languages: ["en"] })
     expect(pageOf(en, "nothing")).toBeNull()
     expect(renderToStaticMarkup(<Blocks w={en} blocks={pageOf(en, "returns")!.body} />)).toBe('<h2><span>How long</span></h2><p><span>Ask </span><a href="/shop/gh/en/categories/paint"><strong>us</strong></a><span> &lt;script&gt;</span></p><ol><li><span>One</span></li></ol>')
   })

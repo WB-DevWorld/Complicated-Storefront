@@ -39,7 +39,7 @@ export const pageOf = (w: Where, name: string) => {
   const title = page && said(w.shop, page.title, w.lang), body = page && said(w.shop, page.body, w.lang)
   // One language for the whole page: a French title over an English text reads as a mistake.
   if (!page || !title || !body) return null
-  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), everywhere: w.shop.languages.every((l) => page.body[l]) }
+  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), languages: w.shop.languages.filter((l) => page.body[l]), opening: body.words.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ") }
 }
 function Words({ w, text }: { w: Where; text: Run[] }) {
   return text.map((r, i) => {
