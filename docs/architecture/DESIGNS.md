@@ -27,6 +27,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 - Start with the tokens in `styles/base.css` (`--radius`, `--card`, `--line`, `--gap` and the rest), then the classes that need more. New classes then follow by themselves.
 - Take colours from the shop's record through `--primary`, `--on-primary`, `--link`, `--accent`, `--header` and `--on-header`. An operator may choose any colour, and these keep words readable.
 - The basket, checkout, account, forms, addresses and search-engine data are the same in every design. Only their look may change.
+  The step band is `.way`, the two columns `.till`, the order in short `.sum` (`src/components/checkout.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
 
@@ -35,6 +36,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Part | What a design may style | How it works |
 |---|---|---|
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
+| Fuller card | `.stock`, `.act input`, `.sku` | Only for the designs named in `designs/cards.ts`: the stock under the name, how many beside the button, the product code below it |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
 | Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |

@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
+import { Part, Summary, Way } from "@/components/checkout"
 import { addressDone, checkoutBasket } from "@/lib/basket"
 import { wordsFor } from "@/lib/delivery"
 import { deliveries, taxes } from "@/lib/medusa"
@@ -21,19 +22,19 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const m = (n: number) => money(n, c.currency_code, lang)
   const a = c.shipping_address!
   return <>
+    <Way w={w} at={1} /><Part w={w} n={3} />
     <h1>{t.pay}</h1><Notice t={t} code={one((await searchParams).error)} />
     {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
-    <div className="two">
-      <div className="panel"><table><tbody>
-        {c.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} <span className="soft">{i.variant_title}, {m(i.unit_price)} {t.each}</span></td><td>{m(i.total)}</td></tr>)}
-        <tr><td>{t.delivery}: {delivery} <Link href={`${path}/checkout/delivery`}>{t.change}</Link></td><td>{m(c.shipping_total)}</td></tr>
-        <tr><th scope="row">{t.total}</th><td className="price">{m(c.total)}</td></tr>
-        {sellers.length > 0 && <tr className="soft"><td colSpan={2}>{t.soldBy} {sellers.join(", ")}</td></tr>}
-        {tax.map((x) => <tr className="soft" key={x.code}><td>{t.taxIn}: {x.name} {x.rate}%</td><td>{m(x.amount)}</td></tr>)}
-      </tbody></table></div>
-      <div className="panel">
-        <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}<br />{c.email}<br /><Link href={`${path}/checkout`}>{t.change}</Link></p>
-        <form className="form" method="post" action={`${path}/checkout/start`}>
+    <div className="till">
+      <Summary w={w} of={c} edit delivery={<>{delivery} <Link href={`${path}/checkout/delivery`}>{t.change}<span className="unseen"> ({t.delivery})</span></Link></>}>
+        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
+        {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
+      </Summary>
+      <div>
+        <section className="panel"><h2>{t.deliverTo}</h2>
+          <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}<br />{c.email}</p>
+          <Link href={`${path}/checkout`}>{t.change}<span className="unseen"> ({t.address})</span></Link></section>
+        <form className="form panel" method="post" action={`${path}/checkout/start`}><h2>{t.payWith}</h2>
           <input type="hidden" name="total" value={c.total} />
           {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}
           <button>{t.payNow} {m(c.total)}</button>
