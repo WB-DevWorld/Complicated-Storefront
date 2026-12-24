@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { branch, type Entry, facetsOf, matches, sorted, specificationsOf } from "@/lib/catalogue"
 import { allow } from "@/lib/limit"
+import { inOrder } from "@/lib/medusa"
 
 const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, title: id, created: "2026-01-01", categories: [], collection: null, brand: null, specifications: [], price: 10, inStock: true, ...more })
 const list = [
@@ -33,4 +34,12 @@ it("lets a visitor through again after a minute", () => {
   for (let i = 0; i < 60; i++) expect(allow("v", 0)).toBe(true)
   expect(allow("v", 1)).toBe(false)
   expect(allow("v", 60_000)).toBe(true)
+})
+
+it("shows sizes in one order, whatever order Medusa gives them in", () => {
+  const size = (title: string, amount: number, variant_rank = 0) => ({ id: title, title, sku: null, manage_inventory: false, allow_backorder: false, variant_rank, calculated_price: { calculated_amount: amount, currency_code: "ghs" } })
+  const names = (...variants: ReturnType<typeof size>[]) => inOrder({ id: "p", title: "Paint", handle: "paint", description: null, thumbnail: null, metadata: null, variants }).variants.map((v) => v.title)
+  expect(names(size("20L", 520), size("4L", 120))).toEqual(["4L", "20L"])
+  expect(names(size("4L", 120, 1), size("20L", 520, 0))).toEqual(["20L", "4L"])
+  expect(names(size("10 mm", 5), size("6 mm", 5))).toEqual(["6 mm", "10 mm"])
 })

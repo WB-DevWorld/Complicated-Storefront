@@ -1,22 +1,54 @@
-import { complete, NoAnswer, Refused } from "./medusa"
+import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused } from "./medusa"
 import { goTo, type place } from "./page"
 import { forget, keep, read } from "./session"
 
-/** Turns a paid basket into an order. Safe to repeat: Medusa gives one basket one order. */
-export async function settle(w: ReturnType<typeof place>) {
-  const id = await read(w.shop, "cart", w.country)
+type Where = ReturnType<typeof place>
+
+/** Which basket went to the payment page. It may no longer be the one the customer is filling. */
+export const keepPaying = (w: Where, cartId: string) => keep(w.shop, "pay", `${w.country}/${w.lang}/${cartId}`)
+
+/** Turns one basket into an order if it is paid. Safe to repeat: Medusa gives one basket one order. */
+async function ordered(w: Where, id: string) {
+  const result = await complete(w.shop, id)
+  if (result.type !== "order") return false
+  await keep(w.shop, "order", result.order.id, w.country)
+  if ((await read(w.shop, "cart", w.country)) === id) await forget(w.shop, "cart", w.country)
+  return true
+}
+
+export async function settle(w: Where, paying?: string) {
+  const id = paying ?? (await read(w.shop, "cart", w.country))
   if (!id) return goTo(`${w.url}/${(await read(w.shop, "order", w.country)) ? "order" : "basket"}`)
   try {
-    const result = await complete(w.shop, id)
-    if (result.type === "order") {
-      await keep(w.shop, "order", result.order.id, w.country)
-      await forget(w.shop, "cart", w.country)
-      return goTo(`${w.url}/order`)
-    }
+    if (await ordered(w, id)) return goTo(`${w.url}/order`)
   } catch (error) {
     // The basket is kept: the customer may have paid, and asking again is safe.
     if (!(error instanceof NoAnswer || error instanceof Refused)) throw error
     console.error(JSON.stringify({ event: "complete_failed", storefront: w.shop.id, cart: id, reason: error.message }))
   }
   return goTo(`${w.url}/waiting`)
+}
+
+/**
+ * Once a basket has been sent to a payment page it is never changed. The page may still be open, and
+ * money paid there for a basket that has moved on would belong to no order. The customer carries on
+ * with a copy; the first basket still becomes an order if it is paid.
+ *
+ * Gives "order" when it was paid already, the copy's id, or null when the basket itself may be changed.
+ */
+export async function setAside(w: Where, c: Cart, items: { variant_id: string; quantity: number }[] = c.items) {
+  if (!openPayment(c)) return null
+  // Medusa refuses a basket that is not paid. No answer is different: then nothing may be changed.
+  const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
+  if (paid) return "order"
+  const id = await copyCart(w.shop, c, w.country, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  await keep(w.shop, "cart", id, w.country)
+  return id
+}
+
+/** The basket a form is about. */
+export async function ownCart(w: Where) {
+  const id = await read(w.shop, "cart", w.country)
+  const c = id ? await cart(w.shop, id) : null
+  return c && !c.completed_at ? c : null
 }
