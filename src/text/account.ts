@@ -1,6 +1,7 @@
 /** Words of sign-in and the account pages. */
 const en = {
   account: "Account", yourAccount: "Your account", hello: "Hello", signIn: "Sign in", signInWith: "Sign in with AccessLobby", createAccount: "Create an account",
+  checkoutSignIn: "Sign in to see this order in your account, or carry on without one.", keepAddress: "Keep this address in my account",
   signInWhy: "One account to see your orders and save your addresses. You can also order without one.", signedOutDone: "You are signed out.",
   yourOrders: "Your orders", noOrders: "No orders yet. Orders you make while signed in show here.", placedOn: "Placed on", payment: "Payment", status: "Status", deliverTo: "Delivery address", backToOrders: "All orders",
   yourAddresses: "Your addresses", noAddresses: "No saved addresses for this country yet.", addAddress: "Add an address", saveAddress: "Save address", removeAddress: "Remove",
@@ -20,6 +21,7 @@ const en = {
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: Record<keyof typeof en, string> = {
   account: "Compte", yourAccount: "Votre compte", hello: "Bonjour", signIn: "Se connecter", signInWith: "Se connecter avec AccessLobby", createAccount: "Créer un compte",
+  checkoutSignIn: "Connectez-vous pour retrouver cette commande dans votre compte, ou continuez sans compte.", keepAddress: "Enregistrer cette adresse dans mon compte",
   signInWhy: "Un seul compte pour voir vos commandes et enregistrer vos adresses. Vous pouvez aussi commander sans compte.", signedOutDone: "Vous êtes déconnecté(e).",
   yourOrders: "Vos commandes", noOrders: "Aucune commande pour l’instant. Les commandes passées en étant connecté(e) apparaissent ici.", placedOn: "Passée le", payment: "Paiement", status: "État", deliverTo: "Adresse de livraison", backToOrders: "Toutes les commandes",
   yourAddresses: "Vos adresses", noAddresses: "Aucune adresse enregistrée pour ce pays.", addAddress: "Ajouter une adresse", saveAddress: "Enregistrer l’adresse", removeAddress: "Retirer",
