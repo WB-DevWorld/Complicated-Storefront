@@ -4,9 +4,9 @@
 
 ## What works now
 
-- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
+- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for every design without a page of its own.
 - **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
-- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. No theme is in it yet.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. The first theme in it is Volt (`src/themes/volt/`), which draws its own product page: delivery costs above the price (under it on a phone), the first specifications as tiles under the pictures, and the second picture beside the description. The rest of Volt still stands in `src/components/designs/`.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
 
 Theme settings have their defaults only. Staff can't change them until the dashboard draws the form.

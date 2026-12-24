@@ -66,3 +66,16 @@ it("is a drawer on a phone, with the search, the categories and the other links"
   expect(await wrong(page)).toEqual([])
   await page.context().close()
 })
+
+it("says what delivery costs above the price, and on a phone under it", async () => {
+  const at = async (width: number, height: number) => {
+    const page = await open(width, height)
+    await page.goto(`${site}/shop/gh/en/products/paint`, { waitUntil: "networkidle" })
+    const [sending, price] = await Promise.all([".deal .sending", ".deal .big"].map((x) => page.locator(x).boundingBox()))
+    expect(await wrong(page)).toEqual([])
+    await page.context().close()
+    return sending!.y - price!.y
+  }
+  expect(await at(1440, 900)).toBeLessThan(0)
+  expect(await at(390, 844)).toBeGreaterThan(0)
+})

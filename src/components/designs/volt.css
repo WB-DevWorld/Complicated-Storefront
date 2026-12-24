@@ -15,6 +15,7 @@
   /* From one part of the home page to the next. */
   --apart: 3.875rem;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
+  --van: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.500 17.500h4.500V6H2v11.500h2.500M14 9.500h4l4 4v4h-2.500'/%3E%3Ccircle cx='7' cy='17.500' r='2'/%3E%3Ccircle cx='17' cy='17.500' r='2'/%3E%3C/svg%3E");
   --cart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 4h2.300l2.700 11.500h10.300l1.400-4.500M16.500 2.500v6M13.500 5.500h6'/%3E%3Ccircle cx='9' cy='19.500' r='1.300'/%3E%3Ccircle cx='16.500' cy='19.500' r='1.300'/%3E%3C/svg%3E");
   @media (min-width: 640px) { --gap: 1.25rem; --apart: 5rem; }
   @media (min-width: 900px) { --apart: 7.25rem; }
@@ -209,6 +210,13 @@
   .banner p { color: #505050; font-weight: 600; }
   .banner .button { background: var(--primary); color: var(--on-primary); }
   .stage .banner { margin: 0; height: 100%; }
+  .stand { position: relative; display: grid; }
+  .shows .banner:not(:has(img)) > div { align-self: start; padding-block: 2.5rem 0; }
+  .shows, .shows .banner:not(:has(img)) { background: var(--surface); border-radius: inherit; }
+  .floor { position: absolute; inset: auto 1.25rem 4rem; display: flex; justify-content: center; gap: 1.25rem; pointer-events: none; }
+  .floor .pic { width: 30%; max-width: 13.5rem; aspect-ratio: 1; padding: 0.9375rem; background: #fff; border-radius: var(--radius); object-fit: contain; }
+  .floor .pic:only-child { width: 60%; max-width: 17rem; }
+  @media (max-width: 639px) { .floor { gap: 0.625rem; bottom: 1.25rem; } .floor .pic { width: 47%; } .floor .pic:nth-child(3) { display: none; } }
   .banners { gap: 1.25rem; }
   .banners .banner { margin: 0; }
   @media (min-width: 640px) { .banner h2 { font-size: 2rem; } .banner p { font-size: 1.125rem; } }
@@ -372,6 +380,13 @@
   @media (min-width: 640px) { .list .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (min-width: 760px) and (max-width: 899px) { .list .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 900px) {
+    /* The filters begin beside the title. So the page itself is the grid: ten lines for what stands above the products, and one that takes the rest. */
+    main:has(> .list.with) { display: grid; grid-template: repeat(10, auto) 1fr / clamp(15rem, 24.500vw, 22.5rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+    main:has(> .list.with) > * { grid-column: 1 / -1; min-width: 0; }
+    main > :has(~ .list.with):not(.breadcrumbs) { grid-column: 2; }
+    main > .list.with { display: contents; }
+    main > .list.with > .filters { grid-column: 1; grid-row: 2 / 12; }
+    main > .list.with > :last-child { grid-column: 2; grid-row: 11; min-width: 0; }
     .list.with { grid-template-columns: clamp(15rem, 24.500vw, 22.5rem) minmax(0, 1fr); gap: 2.5rem; }
     .filters[popover] { background: var(--surface); border: 0; padding: 0.625rem 1.875rem; }
     .filters form > :nth-last-child(2) { border-bottom: 0; }
@@ -382,6 +397,21 @@
   }
   @media (min-width: 1200px) { .list .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
+  /* Every category, brand and price list at once */
+  .namelist { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.625rem; }
+  .namelist li { margin: 0; padding: 0; }
+  .namelist a { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; height: 100%; min-height: 56px; padding: 0.5rem 1.125rem; border-radius: 14px; background: var(--surface); color: var(--ink); font-weight: 600; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
+  .namelist a:hover { color: var(--link); }
+  .namelist small { flex: none; color: #5f5f5f; font-weight: 400; }
+  .grid.kinds .panel { background: var(--surface); border: 0; padding: 1.25rem; }
+  .grid.kinds a { text-decoration: none; }
+  .grid.kinds ul a { color: #505050; }
+  .grid.kinds a:hover { color: var(--link); text-decoration: underline; }
+  main > table a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  main > table a:hover { color: var(--link); text-decoration: underline; }
+  main > table td:last-child { color: var(--link); font-weight: 700; white-space: nowrap; }
+  @media (min-width: 640px) { .namelist { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem; } }
+
   /* Product */
   .jump { display: flex; gap: 0.25rem; overflow-x: auto; margin-bottom: 1.25rem; padding: 5px; background: var(--surface); border-radius: var(--pill); scrollbar-width: none; }
   .jump :is(ul, ol) { display: contents; }
@@ -390,9 +420,39 @@
   .jump a:hover, .jump [aria-current] { background: var(--primary); color: var(--on-primary); }
   .product .option h2, .product .steps h2 { font: 600 1rem/1.4 var(--body); }
   article.product { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; gap: 1.875rem; }
-  article.product h1 { font-size: 1.5rem; margin-bottom: 0.9375rem; }
-  .product .maker a { color: inherit; text-decoration: none; }
-  .big { margin-block: 1.25rem; }
+  article.product h1 { font-size: 1.5rem; margin-bottom: 0.625rem; }
+  .ids { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-bottom: 0.625rem; font-size: 0.875rem; font-weight: 600; }
+  .ids .soft { font-weight: 400; }
+  .deal { min-width: 0; }
+  /* On a phone the price comes first, so that it is seen without scrolling far. */
+  @media (max-width: 639px) {
+    .deal { display: flex; flex-direction: column; }
+    .deal > .sending:has(~ .big) { order: 1; margin-block: 0 1.25rem; }
+    .deal > .big ~ :not(.stock) { order: 2; }
+    .deal > .ask { margin-top: 0.625rem; }
+  }
+  /* What delivery costs stands above the price, as the buyer's first question after "is this the one?" */
+  .deal .sending { margin-block: 0.9375rem 0; padding: 0.375rem 0.9375rem 0.75rem; }
+  .deal .sending h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .deal .sending li { border: 0; }
+  .deal .sending li + li { border-top: 1px solid var(--line); }
+  .deal .sending :is(summary, li > div) { grid-template-columns: 24px minmax(0, 1fr) auto 1rem; }
+  .deal .sending :is(summary, li > div)::before { content: ""; width: 24px; height: 24px; background: var(--link); mask: var(--van) center / contain no-repeat; }
+  .deal .sending strong { font-weight: 600; }
+  .deal .sending li p { padding-left: 2.25rem; }
+  .deal .sending > p { font-size: 0.8125rem; }
+  /* The first specifications, as tiles under the pictures. After everything to press on a phone. */
+  .glance { min-width: 0; }
+  .glance header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; margin-bottom: 0.625rem; }
+  .glance h2 { margin: 0; font-size: 1.125rem; }
+  .glance a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 24px; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+  .glance a:hover { text-decoration: underline; }
+  .glance a .icon { width: 14px; height: 14px; }
+  .glance dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin: 0; }
+  .glance dl > div { padding: 0.75rem 0.9375rem; background: var(--surface); border-radius: 14px; }
+  .glance dt { color: #5f5f5f; font-size: 0.8125rem; line-height: 1.4; }
+  .glance dd { margin: 0; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+  .big { margin-block: 0.9375rem; }
   .big .price { font-size: 1.5rem; }
   .slides { border: 0; border-radius: 0; }
   .thumbs { justify-content: safe center; gap: 0.625rem; }
@@ -433,19 +493,28 @@
   .under > .facts { margin-block: var(--apart); background: none; padding: 0; }
   .under > .facts > h2 { margin-bottom: 1.25rem; }
   .under > .facts > :not(h2) { background: var(--surface); padding: 1.25rem; border-radius: var(--radius); max-width: none; }
-  .under > .facts > table { display: block; }
-  .under > .facts > table :is(tbody, tr) { display: grid; }
+  .groups > table { display: block; }
+  .groups > table :is(tbody, tr) { display: grid; }
+  .groups > table:first-child caption { padding-top: 0; }
   .under > .facts tr { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 1rem; }
   .under > .facts :is(th, td) { width: auto; }
   @media (min-width: 900px) { .under > .facts tr { grid-template-columns: 14rem minmax(0, 1fr); } }
-  .under > .facts > table + table { margin-top: -1.25rem; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .read .description { max-width: 75ch; }
+  .read > .pic { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-radius: var(--radius); padding: 0.9375rem; }
+  .pictured { display: grid; gap: 1.25rem; align-items: start; }
+  @media (min-width: 1200px) { .read:not(.pictured) > .description { max-width: none; columns: 2; column-gap: 3.75rem; } .read:not(.pictured) .description > :first-child { margin-top: 0; } }
+  @media (max-width: 639px) { .pictured > .pic { order: -1; } }
+  @media (min-width: 640px) { .pictured { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.875rem; } .pictured > .pic { position: sticky; top: 10.5rem; } }
   .product ~ .section > h2, .recent > h2 { margin-bottom: 1.25rem; }
   @media (min-width: 640px) {
-    article.product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    article.product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .deal { grid-column: 2; grid-row: 1 / span 2; }
+    .glance { grid-column: 1; }
     article.product h1, .big .price { font-size: 2rem; }
   }
   @media (min-width: 900px) {
     article.product { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding: 1.875rem; }
+    .glance dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     article.product h1 { font-size: clamp(2rem, 1rem + 2.200vw, 2.875rem); }
     .big .price { font-size: 2.375rem; }
     .gallery { top: 7rem; }
