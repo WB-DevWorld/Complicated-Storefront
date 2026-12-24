@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 12:14 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 12:13.
+**Last updated: 24 Dec 2026, 12:30 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 12:13.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -16,7 +16,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **On staging:** `a23b7ca` (seen 10:52), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `b34eba5`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, a whole order on staging, load with orders in it, screen readers. Payment is switched off |
+| The CETECH shop's code | **On staging:** `a23b7ca` (seen 10:52), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `4f805d3`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, a whole order on staging, load with orders in it, screen readers. Payment is switched off |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. M1, M2 and M3 are on staging; the other A items are not |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -87,18 +87,20 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Shop: pictures kept for offline use, quicker worker fixes, a tab icon | PR 80 (`d3e6ca6`), merged 11:00 |
 | Shop design: pottery, and an accessibility check of every design | PR 51 (`243617b`), merged 11:43 |
 | Repository: only the checks a change needs | PR 87 (`b34eba5`), merged 11:48. It shortens GitHub's queue |
+| Project documents: architecture, operations, security, standards, plans | PR 81 (`292daf3`), merged 12:15 |
+| Shop: articles, customer reviews and newsletter sign-up, **all switched off** | PRs 72, 75 and 74, merged together 12:17 (`4e32144`). No real newsletter email has been sent |
+| Repository: the live sign-in test can visit a hosted shop; the newsletter in the documents | PR 90 (`187bb86`), merged 12:22, and PR 93 (`4f805d3`), merged 12:24 |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Putting the shop online | Staging is online, and a newer version reached it by itself (`a23b7ca`, seen 10:52 and still running at 12:13; newer versions wait in GitHub's queue). **Opening checkout on staging**, in Paystack's test mode: [PR 89](https://github.com/WB-DevWorld/Complicated-Storefront/pull/89), open. Production needs the same set-up and the owner's yes; steps in `docs/runbooks/HOSTING.md` |
-| Articles, customer reviews and newsletter sign-up | PRs [72](https://github.com/WB-DevWorld/Complicated-Storefront/pull/72), [74](https://github.com/WB-DevWorld/Complicated-Storefront/pull/74) and [75](https://github.com/WB-DevWorld/Complicated-Storefront/pull/75), open. The newsletter runs on our own list software with Forward Email; hidden, and no real email sent yet |
-| Project documents | [PR 81](https://github.com/WB-DevWorld/Complicated-Storefront/pull/81) (it also brings this page to `main`), open |
+| Putting the shop online | Staging is online, and a newer version reached it by itself (`a23b7ca`, seen 10:52 and still running at 12:29; newer versions wait in GitHub's queue). **Opening checkout on staging**, in Paystack's test mode: [PR 89](https://github.com/WB-DevWorld/Complicated-Storefront/pull/89), open. Production needs the same set-up and the owner's yes; steps in `docs/runbooks/HOSTING.md` |
+| Documents, and this page's copy on `main` | PRs [91](https://github.com/WB-DevWorld/Complicated-Storefront/pull/91) and [92](https://github.com/WB-DevWorld/Complicated-Storefront/pull/92), open. [PR 94](https://github.com/WB-DevWorld/Complicated-Storefront/pull/94) fits articles to the pottery design |
 | All shop designs closer to their examples | PRs [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69), [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70) and [83](https://github.com/WB-DevWorld/Complicated-Storefront/pull/83) to [86](https://github.com/WB-DevWorld/Complicated-Storefront/pull/86), open |
 | Price titles that read well with real product names | [PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82), open |
-| Let the live sign-in test visit a hosted shop | [PR 90](https://github.com/WB-DevWorld/Complicated-Storefront/pull/90), open |
+| Sign-in on in the staging shop | [PR 95](https://github.com/WB-DevWorld/Complicated-Storefront/pull/95), open |
 | Never sell what has no price | [PR 88](https://github.com/WB-DevWorld/Complicated-Storefront/pull/88), open. A price of zero counts as no price, and the checkout refuses such a basket. Found in real shop data |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
 
@@ -216,7 +218,7 @@ We have not checked their live systems, except that staging Medusa's health addr
 7. **Everything waits in one line.** ERPNext's update, the hosting update, AccessLobby's secret step and Matlao's release share one production hosting tool. The teams agree on the order: Matlao's release, AccessLobby's secret step, ERPNext's update, then the hosting update; products, stock and the practice order follow ERPNext's.
 8. **No order has gone from end to end** on the launch versions, by the teams' own files.
 9. **New servers.** Medusa's team reports their takeover and restore tests passed, but nobody is alerted yet if one is lost.
-10. **GitHub's shared test machines are full.** At 11:25, nineteen of our runs waited; at 12:13, five. Waiting runs that a newer commit replaced were cancelled, and pull requests now go in turn. Staging is several merges behind `main`.
+10. **GitHub's shared test machines are full.** At 11:25, nineteen of our runs waited; at 12:29, seven, and `main`'s newest commits are not checked yet. Waiting runs that a newer commit replaced were cancelled, and pull requests now go in turn. Staging is several merges behind `main`.
 
 ## Update log
 
@@ -224,6 +226,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 12:30 | PRs 72, 74, 75, 81, 90 and 93 merged; fourteen are open. Closed AccessLobby issue 356: T8 is answered. The Bridge team says its trade price code fits Medusa's limits (read, not run). Staging still runs `a23b7ca`; checks for `main` wait in GitHub's queue. Other teams' status files not read this round |
 | 24 Dec 12:14 | Read the seven repositories. **Sign-in is active on AccessLobby's staging** and ready for our test. Medusa answered: no order messages before our opening; packs accepted, not built; trade prices built, held. Answers passed to the threads that own the work. No new merges; fifteen are open. Staging still runs `a23b7ca` |
 | 24 Dec 11:57 | PRs 51 and 87 merged; fourteen are open. PR 89, which opens checkout on staging with test payments, waits for its checks. Staging still runs `a23b7ca`. No new answers. Other teams' status files not read this round |
 | 24 Dec 11:41 | No change since 11:36: no new merges or answers, and staging still runs `a23b7ca`. Our releases and checks still wait in GitHub's queue. Other teams' status files not read this round |
