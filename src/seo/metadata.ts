@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { type Language, publicBase, type Storefront } from "@/lib/config"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
+import { outside } from "@/media/address"
 import { fill, seoText } from "@/text/seo"
 import { hreflang, isListed, listedVersions, productTail, productVersions, versionUrl, type Where } from "./addresses"
 import { catalogueLanguage, clip, isMainVersion, plain, productWords, writtenIn } from "./words"
@@ -43,7 +44,7 @@ export function homeMeta(w: Where): Metadata {
   const t = seoText(w.lang), own = w.shop.seo.home[w.lang]
   const title = fill(own?.title ?? t.homeTitle, values(w))
   return page(w, {
-    title: { absolute: title }, preview: title, description: fill(own?.description ?? t.homeDescription, values(w)), url: w.url, image: w.shop.brand.logoUrl,
+    title: { absolute: title }, preview: title, description: fill(own?.description ?? t.homeDescription, values(w)), url: w.url, image: outside(w.shop, w.shop.content.home.flatMap((x) => (x.kind === "banner" && x.picture ? [x.picture.src] : []))[0] ?? w.shop.brand.logoUrl),
     languages: { "x-default": publicBase(w.shop), ...hreflang(w.shop, listedVersions(w.shop), "") },
   })
 }

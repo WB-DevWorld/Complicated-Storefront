@@ -2,7 +2,8 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import type { Language, Storefront } from "@/lib/config"
 import type { place } from "@/lib/page"
-import type { Block, Run } from "@/settings/content"
+import { showOwn } from "@/media/pictures"
+import type { Block, Run, Section } from "@/settings/content"
 import { contentText } from "@/text/content"
 
 /** The notice, the links and the pages that a shop's own staff write (src/settings/content.ts). */
@@ -14,8 +15,8 @@ export function said<T>(shop: Storefront, words: Words<T>, lang: Language): { wo
   for (const l of [lang, shop.defaultLanguage, ...shop.languages]) { const found = words[l]; if (found) return { words: found, lang: l } }
   return null
 }
-function Go({ w, to, lang, children }: { w: Where; to: string; lang?: string; children: ReactNode }) {
-  return to.startsWith("/") ? <Link href={w.path + to} prefetch={false} lang={lang}>{children}</Link> : <a href={to} rel="noopener" lang={lang}>{children}</a>
+function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
+  return to.startsWith("/") ? <Link href={w.path + to} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
 }
 const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
 
@@ -41,6 +42,25 @@ export const pageOf = (w: Where, name: string) => {
   if (!page || !title || !body) return null
   return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), languages: w.shop.languages.filter((l) => page.body[l]), opening: body.words.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ") }
 }
+function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { src: string; alt: Words<string> }; sizes: string; main?: boolean; beside?: boolean }) {
+  // Beside a title that says it already, a screen reader needn't hear it twice.
+  const alt = beside ? "" : (said(w.shop, picture.alt, w.lang)?.words ?? "")
+  return <img {...showOwn(w.shop, picture.src)} sizes={sizes} alt={alt} loading={main ? "eager" : "lazy"} fetchPriority={main ? "high" : "auto"} decoding="async" />
+}
+/** `first` is the picture people see before they scroll. */
+export function Banner({ w, banner, first }: { w: Where; banner: Extract<Section, { kind: "banner" }>; first: boolean }) {
+  const title = said(w.shop, banner.title, w.lang)
+  if (!title) return null
+  const text = said(w.shop, banner.text, w.lang), button = banner.button && said(w.shop, banner.button.label, w.lang)
+  return <section className="banner" lang={foreign(w, title.lang)}>
+    {banner.picture && <OwnPicture w={w} picture={banner.picture} sizes="(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw" main={first} beside />}
+    <div><h2>{title.words}</h2>{text && <p>{text.words}</p>}{button && <Go w={w} to={banner.button!.to} className="button">{button.words}</Go>}</div>
+  </section>
+}
+export function HomeWords({ w, part }: { w: Where; part: Extract<Section, { kind: "words" }> }) {
+  const title = said(w.shop, part.title, w.lang), body = said(w.shop, part.body, w.lang)
+  return body && <section className="section written" lang={foreign(w, body.lang)}>{title && <h2>{title.words}</h2>}<Blocks w={w} blocks={body.words} /></section>
+}
 function Words({ w, text }: { w: Where; text: Run[] }) {
   return text.map((r, i) => {
     let part: ReactNode = r.text
@@ -52,6 +72,7 @@ function Words({ w, text }: { w: Where; text: Run[] }) {
 export function Blocks({ w, blocks }: { w: Where; blocks: Block[] }) {
   return blocks.map((b, i) => {
     if (b.kind === "list") { const items = b.items.map((x, n) => <li key={n}><Words w={w} text={x} /></li>); return b.numbered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul> }
+    if (b.kind === "picture") return <OwnPicture key={i} w={w} picture={b} sizes="(min-width: 760px) 44rem, 100vw" />
     const text = <Words w={w} text={b.text} />
     if (b.kind === "paragraph") return <p key={i}>{text}</p>
     return b.level === 2 ? <h2 key={i}>{text}</h2> : <h3 key={i}>{text}</h3>

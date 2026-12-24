@@ -7,6 +7,7 @@ import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
+import { showOwn } from "@/media/pictures"
 import { contentSettings } from "@/settings/content"
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
@@ -104,5 +105,14 @@ describe("a shop's own words", () => {
   it.each(["javascript:alert(1)", "//evil.test", "/\\evil.test", "http://a.test", "https:evil", "pages/x", "/../x", "/a/..", "/pages/%2e%2e/x"])("can't link to %s", (to) => expect(contentSettings.safeParse({ menu: [{ label: { en: "x" }, to }] }).success).toBe(false))
   it("can't link to a page that isn't there", () => expect(contentSettings.safeParse({ ...content, pages: [] }).error?.message).toContain("the page returns"))
   it("can't link to a missing page from inside a text", () => expect(contentSettings.safeParse({ pages: [{ name: "a", title: { en: "A" }, body: { en: [{ kind: "paragraph", text: [{ text: "x", to: "/pages/gone" }] }] } }] }).error?.message).toContain("the page gone"))
+  it("can only show pictures the dashboard gave", () => {
+    const own = `own:///${"a".repeat(64)}/3000x1000/pump.webp`, banner = (src: string, to = "/products") => ({ home: [{ kind: "banner", title: { en: "x" }, picture: { src }, button: { label: { en: "y" }, to } }] })
+    expect(contentSettings.safeParse(banner(own)).success).toBe(true)
+    for (const src of ["https://a.test/x.png", "own:///x", own.replace("///", "//evil.test/"), own.replace("pump", "../pump"), `${own}?x`]) expect(contentSettings.safeParse(banner(src)).success, src).toBe(false)
+    expect(contentSettings.safeParse(banner(own, "/pages/gone")).error?.message).toContain("the page gone")
+    const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
+    expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
+    expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
+  })
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
 })
