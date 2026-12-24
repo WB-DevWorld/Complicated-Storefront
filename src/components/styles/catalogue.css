@@ -166,6 +166,10 @@ span.pic { background: #eceff3; }
 
 /* Lists */
 .intro { max-width: 48rem; }
+/* A long list of names, such as every brand, in as many columns as fit. */
+.namelist { columns: 15rem; gap: 1.5rem; list-style: none; padding: 0; }
+.namelist li { break-inside: avoid; }
+.namelist a { position: relative; display: block; padding: 0.6rem 0; }
 .subs { display: flex; gap: 0.5rem; list-style: none; padding: 0 1rem; margin: 0 -1rem 1rem; overflow-x: auto; scrollbar-width: none; }
 .subs a, .used a { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0.25rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
 .subs a:hover, .used a:hover { border-color: var(--link); }
@@ -344,6 +348,34 @@ span.pic { background: #eceff3; }
 .jump ul { display: flex; gap: 0.25rem; list-style: none; margin: 0 0 1rem; padding: 0; overflow-x: auto; scrollbar-width: none; }
 .jump a { display: flex; align-items: center; min-height: 44px; padding-inline: 1rem; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .jump a:hover { color: var(--link); }
+.counts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0 0 1rem; font-size: 0.9375rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.counts:not(:has(span)) { display: none; }
+.nearby { display: grid; gap: 1.25rem; margin-top: 1rem; font-size: 0.9375rem; }
+.nearby h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.375rem; font-size: 1.0625rem; }
+.nearby p { margin: 0 0 0.375rem; }
+.nearby a { display: inline-block; min-height: 24px; }
+.hours { margin: 0 0 0.375rem; }
+.hours div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding-block: 0.25rem; border-top: 1px solid var(--line); }
+.hours dd { margin: 0; font-variant-numeric: tabular-nums; }
+.customers { display: flex; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+/* Delivery, on the product page and under the total of the basket */
+.sending { margin-top: 1rem; }
+.sending h2 { font-size: 1.0625rem; margin: 0 0 0.5rem; }
+.sending ul { list-style: none; margin: 0; padding: 0; }
+.sending li { border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.sending :is(summary, li > div) { display: grid; grid-template-columns: minmax(0, 1fr) auto 1rem; align-items: center; gap: 0 0.75rem; min-height: 44px; padding-block: 0.375rem; list-style: none; }
+.sending summary { cursor: pointer; }
+.sending summary::-webkit-details-marker { display: none; }
+.sending summary .icon { width: 16px; height: 16px; color: var(--soft); transition: rotate 0.15s; }
+.sending [open] > summary .icon { rotate: 90deg; }
+.sending li p { margin: 0 0 0.625rem; font-size: 0.875rem; }
+.sending .price { font-size: inherit; }
+.sending > p { margin: 0.25rem 0 0; font-size: 0.875rem; }
+.sum .sending { margin-top: 1.25rem; }
+.sum .sending h3 { font-size: 1rem; margin: 0 0 0.5rem; }
+.sum .sending ul { max-height: none; overflow: visible; }
+.sum .sending li { display: block; padding: 0; border-bottom: 0; }
+.sum .sending li > :last-child { color: inherit; }
 details.facts { margin: 0; border-top: 1px solid var(--line); }
 details.facts > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
 details.facts > summary::-webkit-details-marker { display: none; }

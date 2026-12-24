@@ -8,7 +8,7 @@ import { place } from "@/lib/page"
 import type { Section } from "@/settings/content"
 
 process.env.SESSION_SECRET = "test-only"
-vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
+vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, IBM_Plex_Sans: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
 vi.mock("next/link", () => ({ default: ({ href, prefetch: _, ...rest }: { href: string; prefetch?: boolean }) => <a href={href} {...rest} />, useLinkStatus: () => ({ pending: false }) }))
 vi.mock("@/components/catalogue/product-card", () => ({ Products: ({ list }: { list: Product[] }) => <ul>{list.map((p) => <li key={p.id}>{p.title}</li>)}</ul>, WaitingRail: () => null }))
 const { FolioCategories, FolioLead, FolioShelves } = await import("@/components/designs/folio")

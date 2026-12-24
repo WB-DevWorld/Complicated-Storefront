@@ -16,7 +16,8 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Change the words of a picture, or delete one no page shows | No | Own shops | All |
 | Read reviews by customers | Own shops | Own shops | All |
 | Show, refuse or answer a review | No | Own shops | All |
-| Addresses, countries, payments, sign-in, connections, taking reviews at all | No | No | Yes |
+| Addresses, countries, payments, sign-in, connections, taking reviews or counting visits at all | No | No | Yes |
+| See the day totals, from visits to orders | Own shops | Own shops | All |
 | Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 
@@ -27,13 +28,28 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - Every save and publish is kept as a version with the person's name, and can be brought back.
 - Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
 
+## Finding your way
+
+- The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
+- The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
+- **Preview** shows the draft beside its form, as wide as a phone, a tablet or a computer, and new after every save. The button is there on wide screens; the one next to it opens the draft in its own tab. It needs `PREVIEW_ORIGIN`, on the same site as the dashboard.
+- Under every "Goes to" is a menu of the shop's own pages, articles, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.
+- **Make a copy**, under the three dots, starts a new shop with the look, menu and front page of another. Pictures, contact details, address, countries that may pay, ways to pay, search texts and connections are left out (`ownOnly` in `src/shops.ts`). A new setting that is one brand's own must be marked the same way. The owner can choose a shop's short name until it has been public once.
+- Editors and publishers don't see the parts only the platform owner may change.
+- A message about a refused publish names the part and the field as the form does (`src/names.ts`). A new setting needs its words there.
+- The look is `src/app/(payload)/look.css`, over Payload's own, in light and dark.
+
 ## Pictures and the front page
 
-- Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. SVG files are refused, because they can carry scripts.
+- Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. The mark "made with AI" stays, because Google wants that. SVG files are refused, because they can carry scripts.
 - Pictures are in the database. The shop fetches each one once, keeps its own copy and serves it in small sizes, so customers never reach the dashboard.
 - The front page is a list of parts under Words and links: banner, short promises, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
 - A category, collection or brand can have its own picture, under Search engines. Without one, the shop shows a picture of one of its products.
 - Product pictures are the PIM's, not here.
+
+## The design's own settings
+
+Under "Look and contact", below the design: a box with the settings of that design only, once it has any. "Back to how … comes" undoes them all. They are kept when a shop changes its design and comes back. How a design gets settings: [themes](../docs/architecture/THEMES.md#to-make-a-theme).
 
 ## Search engines
 
@@ -41,9 +57,17 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
 - The rule for returns and the IndexNow number are the platform owner's.
 
+## How customers pay for delivery
+
+Under Countries and payment, for the platform owner: with the order, to the rider, or both. One must stay on. The rider can be kept to some of Ghana's regions; a region chosen here must be switched on in Medusa too. A server follows this only for shops in `SETTINGS_MAY_SELL`. How the shop uses it: [DELIVERY-CHOICES.md](../docs/architecture/DELIVERY-CHOICES.md).
+
 ## Reviews
 
 Customers send them from the shop, and only for what they bought. The first screen says how many wait. Show every honest one, good or bad, and refuse one only for a reason in the list. Nobody here can write a review or change a customer's stars or words. How it works: [published settings](../docs/architecture/PUBLISHED-SETTINGS.md#reviews-by-customers).
+
+## From visits to orders
+
+Each shop on the first screen links to its numbers: visits and what brought them, searches that found nothing, and where baskets stop. Switched on for a shop under Countries and payment. What the numbers mean and what they can't say: [measuring](../docs/architecture/MEASURING.md).
 
 ## Articles
 
@@ -61,7 +85,7 @@ Customers send them from the shop, and only for what they bought. The first scre
 
 1. The other teams first: a sales channel and key in Medusa, products from the PIM and the Bridge.
 2. Put the shop's keys on the shop's server, with names such as `NEWSHOP_MEDUSA_KEY`.
-3. Shops → Create new. Under Connections, write those names, never the keys.
+3. Shops → New. Under Connections, write those names, never the keys.
 4. Publish. It can be looked at, but nobody can pay until its short name is in `SETTINGS_MAY_SELL` on the shop's server.
 
 ## Running it

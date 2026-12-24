@@ -1,22 +1,26 @@
 "use client"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
+import { tellBasket } from "../basket-count"
 import { Icon } from "../icons"
 
 const QuickView = dynamic(() => import("./quick"), { ssr: false })
-type Words = Record<"added" | "seeBasket" | "close" | "quickView" | "loading" | "failed", string>
+const BasketPanel = dynamic(() => import("../basket/panel"), { ssr: false })
+type Words = Record<"basket" | "close" | "quickView" | "loading" | "failed", string>
 type Said = { text: string; bad?: boolean; href?: string; link?: string }
 const SHOWN = 8000
 
 /**
  * One helper for every list on the page, so a card needs no script of its own.
- * - A form with `data-add` puts a product in the basket and leaves the shopper where they are.
+ * - A form with `data-add` puts a product in the basket and shows the basket at the side.
+ * - The basket's own link, in the header and the bar of a phone, opens it there too.
  * - A link with `data-quick` shows its product over the page.
  * Without scripts the form goes to the basket and the link to the product.
  */
 export function ShopHelper({ basket, words }: { basket: string; words: Words }) {
   const [said, setSaid] = useState<Said | null>(null)
   const [page, setPage] = useState<string | null>(null)
+  const [side, setSide] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
     const say = (s: Said) => { clearTimeout(timer.current); setSaid(s); if (!s.bad) timer.current = setTimeout(() => setSaid(null), SHOWN) }
@@ -30,9 +34,10 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
         const answer = await fetch(form.action, { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams(new FormData(form) as never) })
         const got = (await answer.json()) as { count?: number | null; words?: string }
         if (!answer.ok || got.words) return say({ text: got.words ?? words.failed, bad: true })
-        if (typeof got.count === "number") dispatchEvent(new CustomEvent("basket", { detail: got.count }))
+        // The panel that opens now says what it all comes to.
+        if (typeof got.count === "number") tellBasket({ count: got.count })
         form.closest("dialog")?.close()
-        say({ text: words.added })
+        setSaid(null); setSide(true)
       } catch { say({ text: words.failed, bad: true }) } finally { button?.removeAttribute("aria-busy") }
     }
     const clicked = (e: MouseEvent) => {
@@ -43,6 +48,14 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
       e.preventDefault()
       setPage(link.pathname)
     }
+    // Before React's own listener, or the link would leave the page. On the basket and in the checkout it stays a link.
+    const toBasket = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.<HTMLAnchorElement>("header a, .dock a")
+      if (!link || link.pathname !== basket || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      if (location.pathname === basket || location.pathname.startsWith(basket.replace(/basket$/, "checkout"))) return
+      e.preventDefault()
+      setSide(true)
+    }
     // A card's second picture is fetched when a mouse first reaches the card, and shown once it is there.
     const shown = (img: HTMLImageElement) => { if (img.complete && img.naturalWidth) img.parentElement!.dataset.ready = "" }
     const over = (e: Event) => {
@@ -50,13 +63,14 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
       if (img && !img.parentElement!.dataset.ready) { img.onload = () => shown(img); shown(img) }
     }
     const told = (e: Event) => say((e as CustomEvent<Said>).detail)
-    addEventListener("said", told)
+    addEventListener("said", told); addEventListener("click", toBasket, true)
     document.addEventListener("submit", submitted); document.addEventListener("click", clicked); document.addEventListener("pointerover", over)
-    return () => { removeEventListener("said", told); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
-  }, [words])
+    return () => { removeEventListener("said", told); removeEventListener("click", toBasket, true); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
+  }, [basket, words])
   return <>
-    <div className="said" role="status">{said && <p data-bad={said.bad || undefined}><span>{said.text}</span>{!said.bad && <a href={said.href ?? basket}>{said.link ?? words.seeBasket}</a>}
+    <div className="said" role="status">{said && !side && <p data-bad={said.bad || undefined}><span>{said.text}</span>{said.href && <a href={said.href}>{said.link}</a>}
       <button type="button" className="plain" aria-label={words.close} onClick={() => setSaid(null)}><Icon name="close" /></button></p>}</div>
+    {side && <BasketPanel basket={basket} words={words} close={() => setSide(false)} />}
     {page && <QuickView key={page} page={page} words={words} close={() => setPage(null)} />}
   </>
 }

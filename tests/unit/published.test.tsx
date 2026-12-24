@@ -3,6 +3,7 @@ import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 import { Blocks, FooterLinks, pageOf, ShopNotice } from "@/components/content"
+import { ContactList, PageLinks } from "@/components/page-links"
 import { partsOf } from "@/components/designs"
 import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
@@ -66,10 +67,31 @@ describe("records from the dashboard", () => {
     const list = (tradeRequests: unknown) => merge(ours, ours, published({ ...north, name: "New", tradeRequests })).list[0]
     for (const given of [undefined, { urlEnv: "EVIL_URL", keyEnv: "SESSION_SECRET" }]) expect(list(given)).toMatchObject({ name: "New", tradeRequests: { urlEnv: "ERP_URL", keyEnv: "TRADE_KEY" } })
   })
+  it("can't start, stop or redirect the visitor statistics", () => {
+    const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, ours = parseStorefronts([{ ...north, visitors }])
+    for (const given of [undefined, { ...visitors, urlEnv: "EVIL_URL" }]) expect(merge(ours, ours, published({ ...north, name: "New", visitors: given })).list[0]).toMatchObject({ name: "New", visitors })
+    expect(merge(file, file, published({ ...north, visitors })).list.find((s) => s.id === "north")?.visitors).toBeUndefined()
+  })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
       expect(merge(ours, ours, published({ ...north, name: "New", earlierShop })).list[0]).toMatchObject({ name: "New", earlierShop: { account: "https://old.test/account" } })
+  })
+  it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
+    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one" } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two" } })
+    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one" }); expect(kept.refused.north).toContain("delivery")
+    process.env.SETTINGS_MAY_SELL = "north"
+    const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL
+    expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one" }); expect(open.refused).toEqual({})
+    expect(none.refused.north).toContain("at least one way")
+    // A shop nobody changed gets no warning.
+    const plain = parseStorefronts([north]); expect(merge(plain, plain, published(north)).refused).toEqual({})
+  })
+  it("can't open a checkout without a way to pay", () => {
+    const ours = parseStorefronts([{ ...north, payments: [], tryCheckout: true }]), more = published({ ...north, tryCheckout: true })
+    process.env.SETTINGS_MAY_SELL = "north"
+    const closed = merge(file, file, more), kept = merge(ours, ours, published(north)); delete process.env.SETTINGS_MAY_SELL
+    expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
   })
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
@@ -129,6 +151,17 @@ describe("a shop's own words", () => {
     const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
     expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
+  })
+  it("are linked where customers need them, by their own titles, and only when they are there", () => {
+    const links = (w: typeof en) => renderToStaticMarkup(<PageLinks w={w} of={["delivery", "returns"]} />)
+    expect(links(en)).toBe('<ul class="pagelinks"><li><a href="/shop/gh/en/pages/returns">Returns</a></li></ul>')
+    expect(links(fr)).toContain('lang="en"')
+    expect(links(place(file[0]!, "gh", "en"))).toBe("")
+  })
+  it("say how to reach the shop from its record, and nothing it doesn't hold", () => {
+    const reach = (brand: object) => renderToStaticMarkup(<ContactList w={place({ ...shop, brand: { ...shop.brand, phone: undefined, whatsapp: undefined, email: undefined, ...brand } }, "gh", "en")} />)
+    expect(reach({ phone: "+233 20 000 0000", whatsapp: "233200000000" })).toBe('<ul class="reach"><li>Phone: <a href="tel:+233200000000">+233 20 000 0000</a></li><li>WhatsApp: <a href="https://wa.me/233200000000" rel="noopener">+233200000000</a></li></ul>')
+    expect(reach({})).toBe("")
   })
   it("give a category staff's own picture, and one of its products without it", () => {
     const own = `own:///${"b".repeat(64)}/1200x800/paint.webp`, [shop] = parseStorefronts([{ ...north, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own, alt: { en: "Tins of paint" } } }] } }]), tin = { thumbnail: "https://files.test/tin.png" }

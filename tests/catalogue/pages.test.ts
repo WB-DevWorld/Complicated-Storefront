@@ -8,7 +8,7 @@ const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m
 
 const thing = (n: number, more: Record<string, unknown> = {}, price: number | null = n, stock = 5) => ({
   id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: null, images: [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
-  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
+  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
   categories: [{ id: "c_paint", name: "Paint", handle: "paint" }], options: [], collection_id: n < 3 ? "col_1" : null,
   variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], ...(price === null ? {} : { calculated_price: { calculated_amount: price, currency_code: "ghs" } }) }], ...more,
 })
@@ -36,6 +36,15 @@ it("sorts and filters on the server, by address alone", async () => {
   expect(titles(narrowed)).toEqual(["Tin 22", "Tin 24", "Tin 26", "Bucket"])
   expect(narrowed).toContain("Clear all filters")
 })
+it("says yes and no in the page's language, and several values in one line", async () => {
+  const page = (await get("/products/tin-26")).body
+  expect(page).toMatch(/Washable<\/th><td>No<\/td>/); expect(page).toMatch(/Surface<\/th><td>Wood, Metal<\/td>/); expect(page.match(/Surface<\/th>/g)).toHaveLength(1)
+  expect(page).toContain('"name":"Washable","value":"No"')
+  expect((await visitor()("/shop/tg/fr/products/tin-27")).body).toMatch(/Washable<\/th><td>Oui<\/td>/)
+  const { body } = await get("/categories/paint?s.Washable=true&sort=price-asc"), plain = body.replaceAll("<!-- -->", "")
+  expect(titles(body)).toEqual(["Tin 27", "Bucket", "Tin 29", "Tin 28"]); expect(plain).toContain("Washable: Yes"); expect(plain).toMatch(/value="true"[^>]*\/><span>Yes<\/span>/)
+  expect((await get("/compare?p=prod_t26,prod_t27")).body).toMatch(/Washable<\/th><td>No<\/td><td>Yes</)
+})
 it("tells crawlers to leave filtered and sorted links alone", async () => {
   const { body } = await get("/categories/paint?brand=Even")
   for (const [a] of body.matchAll(/<a [^>]*href="[^"]*\?[^"]*"[^>]*>/g)) if (/[?;&](brand|sort|stock|min|max|s\.)/.test(a)) expect(a).toContain("nofollow")
@@ -62,6 +71,11 @@ it("opens a product on a size that can be bought, and shows one that can't as so
   expect(body).toContain("GH₵100.00"); expect(body).toContain("Left in stock: 3"); expect(body).toMatch(/name="variant" value="b20"/); expect(body).toMatch(/max="3"/)
   const four = (await get("/products/bucket?v=b4")).body
   expect(four).toContain("Out of stock"); expect(four).not.toContain('class="buy"')
+  for (const page of [body, four]) expect(page).not.toContain("The version in this link was not found")
+})
+it("says so when a link names a size that is gone, instead of quietly showing another", async () => {
+  const { body } = await get("/products/bucket?v=gone")
+  expect(body).toContain("The version in this link was not found"); expect(body).toMatch(/name="variant" value="b20"/)
 })
 it("offers several sizes in one form, without the ones that are gone", async () => {
   const { body } = await get("/products/bucket")
@@ -71,7 +85,7 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   expect(names).toEqual(["handle", "q.b20", "q.b50"])
   const go = visitor()
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(5)
 })
 it("offers the way to other categories, how many to show", async () => {
   const { body } = await get("/categories/home?show=12"), panel = body.match(/<nav class="near".*?<\/nav>/s)![0]
@@ -103,7 +117,7 @@ it("turns a pasted list into an order", async () => {
   expect(body).toContain("Left in stock:"); expect(body).toMatch(/T29: can&#x27;t be ordered now/); expect(body).toMatch(/b4: can&#x27;t be ordered now/); expect(body).toMatch(/zzzz: we found nothing/)
   const go = visitor()
   expect((await go("/shop/gh/en/basket/add", { "q.v_13": "21", "q.v_12": "3", "q.b50": "0" })).to).toMatch(/\/basket\?error=stock$/) // The rest still goes in.
-  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":3}')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(3)
   expect((await visitor()("/shop/tg/fr/quick-order")).body).not.toContain("<textarea")
 })
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
@@ -186,4 +200,21 @@ it("leads the studio design with a product and shows each category by one of its
   expect(list).toMatch(/class="band">[\s\S]*?href="\/gh\/en\/categories"[\s\S]*?<h1>[^<]+<\/h1>/)
   expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
   expect(home.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
+})
+it("opens the studio design's home page with the newest of the whole shop, and of each kind behind it", async () => {
+  const { body } = await visitor()("/gh/en", undefined, { port: 3100, host: "south.localhost:3100" }), block = body.split('aria-labelledby="newest"')[1]?.split("</section>")[0] ?? ""
+  expect(block).toMatch(/role="tab" aria-selected="true"[^>]*>All</); expect(block.match(/role="tab"/g)!.length).toBeGreaterThan(1)
+  expect(body.match(/class="card"/g)!.length).toBeGreaterThan(1)
+  // Everything stands on the page once: the row of newest products isn't there a second time.
+  expect(body.match(/id="newest"/g)).toHaveLength(1)
+})
+it("tells about the maker on a product's page in the studio design, by something else of theirs", async () => {
+  const other = shop.back.state.more.find((p: { handle: string }) => p.handle === "tin-27"), before = { ...other }
+  Object.assign(other, { images: [{ id: "i_27", url: "https://files.test/tin-27.webp", rank: 0 }], thumbnail: "https://files.test/tin-27.webp", created_at: "2027-01-01" })
+  try {
+    const { body } = await visitor()("/gh/en/products/tin-3", undefined, { port: 3100, host: "south.localhost:3100" })
+    const maker = body.split('class="about-maker"')[1]?.split("</section>")[0] ?? ""
+    expect(maker).toMatch(/<h2 id="maker">Odd<\/h2>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
+    expect(maker).toContain("tin-27.webp")
+  } finally { Object.assign(other, before) }
 })

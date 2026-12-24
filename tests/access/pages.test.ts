@@ -19,7 +19,8 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop({ content: await someArticles() })
+  const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
+  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true } })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -29,6 +30,8 @@ beforeAll(async () => {
     metadata: { cetech_brand: "Odd", cetech_specifications: [{ name: "Finish", value: "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }] },
     options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }] }], variants: [size("b4", "4L", 0), size("b20", "20L", 3)],
   }]
+  // Enough of one brand for a price list.
+  shop.back.state.more.push(...Array.from({ length: 8 }, (_, n) => ({ ...shop.back.state.more[0], id: `row${n}`, title: `Row ${n}`, handle: `row-${n}`, categories: [], collection_id: null, options: [], metadata: { cetech_brand: "Row" }, variants: [size(`row${n}`, "4L", n)] })))
   // A design other than the first shows more on its home page, so there is more to look at.
   if (process.env.DESIGN) {
     const [one] = shop.back.state.more
@@ -87,7 +90,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
@@ -109,9 +112,22 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault from the basket to the order, and needs no mouse", async () => {
     const found: string[] = []
-    await open("/products/paint")
-    await press('form[action$="/basket/add"] button:not([type])', "**/basket")
+    await openWithHelper("/products/paint")
+    await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter")
+    await page.waitForSelector("dialog.tray li"); found.push(...await faults("the basket at the side"))
+    await tabTo('dialog.tray button[aria-label^="One more"]'); await page.keyboard.press("Enter")
+    await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("2"))
+    await page.keyboard.press("Escape"); await page.waitForSelector("dialog.tray", { state: "detached" })
+    // The basket's own link opens it too, and from there it is a page.
+    await openWithHelper("")
+    await page.locator('header a[href$="/basket"]:visible, .dock a[href$="/basket"]:visible').first().focus(); await page.keyboard.press("Enter")
+    await page.waitForSelector("dialog.tray li"); await press('dialog.tray footer a[href$="/basket"]', "**/basket")
+    expect(await page.locator("main .pagelinks a").allTextContents()).toEqual(["About delivery", "About returns"])
     found.push(...await faults("basket"))
+    await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
+    await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
+    await tabTo('[name="code"]'); await page.keyboard.type("ten"); await press(".code button", "**/basket")
+    await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
     for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
@@ -121,6 +137,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     found.push(...await faults("delivery"))
     await tabTo('[name="option"]'); await page.keyboard.press("Space")
     await press('form[action$="/checkout/save-delivery"] button', "**/checkout/pay")
+    expect(await page.locator("main .pagelinks a").allTextContents()).toEqual(["About returns", "About privacy", "About contact"])
     found.push(...await faults("pay"))
     await press('form[action$="/checkout/start"] button', "http://pay.localhost:9922/**")
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/waiting`)
@@ -128,6 +145,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.paid = true
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/order`)
     found.push(...await faults("order"))
+    await press('main a[href*="/order/"]', "**/order/*"); found.push(...await faults("the order by its link"))
     expect(found).toEqual([])
   })
 
@@ -137,9 +155,17 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // On a wide screen the few categories stand in the header itself, so there is no menu to open.
     for (const id of viewport.width < 900 ? ["find", "menu"] : ["find"]) {
       await open(bloom); await tabTo(`[popovertarget="${id}"]`); await page.keyboard.press("Enter")
-      expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
+      await page.waitForFunction((x) => document.getElementById(x)!.matches(":popover-open"), id, { timeout: 5000 })
       found.push(...await faults(`bloom ${id}`))
     }
+    // Somebody quick opens the search before the page's scripts have come. It stays open when they do.
+    let arrive = () => {}; const held = new Promise<void>((done) => { arrive = done })
+    await page.route("**/*.js*", async (route) => { await held; await route.continue() })
+    await page.goto(bloom, { waitUntil: "commit" }); await tabTo('[popovertarget="find"]'); await page.keyboard.press("Enter")
+    await page.waitForSelector("#find:popover-open"); arrive()
+    await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
+    expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
+    await page.unroute("**/*.js*")
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
@@ -160,12 +186,23 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(await page.evaluate(() => document.activeElement?.matches("[data-quick]")), "back where they were").toBe(true)
     await page.keyboard.press("Enter"); await page.waitForSelector("dialog.quick h2")
     await tabTo('dialog.quick button:not([type], [name])'); await page.keyboard.press("Enter")
-    await page.waitForSelector(".said p"); expect(await page.textContent('[role="status"].said')).toContain("in your basket")
+    await page.waitForSelector("dialog.tray li"); expect(await page.locator("dialog.quick").count()).toBe(0)
     expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
     await openWithHelper("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
-    await page.waitForSelector(".said p"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
+    await page.waitForSelector("dialog.tray li"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
+    // More than there is: the reason is said inside the panel, and the quantity goes back.
+    const box = page.locator("dialog.tray input[name=quantity]").first(), before = await box.inputValue()
+    await box.fill("5000"); await page.waitForSelector('dialog.tray [role="alert"]'); await page.waitForFunction((v) => document.querySelector<HTMLInputElement>("dialog.tray input[name=quantity]")?.value === v, before)
+    found.push(...await faults("a refusal at the side"))
+    for (const left of [1, 0]) {
+      await tabTo('dialog.tray button[aria-label^="Remove"]'); await page.keyboard.press("Enter")
+      await page.waitForFunction((n) => document.querySelectorAll("dialog.tray li").length === n, left)
+    }
+    expect(await page.isVisible("dialog.tray .nothing")).toBe(true)
+    expect(await page.evaluate(() => !!document.activeElement?.closest("dialog.tray")), "still in the panel").toBe(true)
+    found.push(...await faults("an empty basket at the side"))
     expect(found).toEqual([])
   })
 
@@ -219,11 +256,45 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 })
 
+it.each([320, 360, 390])("keeps the shop's name clear of a long country name on a phone %i px wide", async (width) => {
+  context = await browser.newContext({ viewport: { width, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
+  await open(`${site}/shop/cf/fr`)
+  const over = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll("header.top :is(a, button)")].filter((e) => !e.closest("[popover], form") && e.checkVisibility()).map((e) => ({ name: e.textContent!.trim(), box: e.getBoundingClientRect() })).filter((e) => e.box.width > 1)
+    return seen.flatMap((a, i) => seen.slice(i + 1).filter((b) => Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1).map((b) => `${a.name} / ${b.name}`))
+  })
+  expect(over).toEqual([])
+  await context.close()
+})
+
+it("keeps the bloom design's search open for somebody who opened it before the scripts came", async () => {
+  context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  let come = () => {}; const wait = new Promise<void>((r) => { come = r })
+  await page.route(/\.js(\?|$)/, async (r) => { await wait; await r.continue() })
+  await page.goto(bloom, { waitUntil: "commit" })
+  await page.locator('[popovertarget="find"]:visible').first().press("Enter")
+  await page.waitForSelector("#find:popover-open")
+  come()
+  await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((k) => k.startsWith("__reactProps"))); await page.waitForTimeout(500)
+  expect(await page.locator("#find:popover-open").count()).toBe(1)
+  await context.close()
+})
+
+it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
+  context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  for (const [i, name] of ["bucket", "paint"].entries()) {
+    await openWithHelper(`/products/${name}`)
+    await page.locator('form.buy .go button:not([name="now"]):visible').first().tap({ timeout: 5000 })
+    await page.waitForFunction((n) => document.querySelectorAll("dialog.tray li").length === n, i + 1)
+  }
+  await context.close()
+})
+
 it("fits a very narrow screen, or a page enlarged to four times its size, without scrolling sideways", async () => {
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
-  await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

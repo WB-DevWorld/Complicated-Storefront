@@ -11,8 +11,8 @@ import { previewId } from "./preview"
  * the dashboard is away or sends something that doesn't fit. Without SETTINGS_URL, nothing here runs.
  */
 const EVERY = 15_000, PATIENCE = 5_000, PICTURES = 10_000
-const answerSchema = z.object({ storefronts: z.array(z.unknown()), drafts: z.array(z.unknown()).default([]) })
-export type Answer = z.infer<typeof answerSchema>
+const answerSchema = z.object({ storefronts: z.array(z.unknown()), drafts: z.array(z.unknown()).default([]), dashboard: z.url().transform((u) => new URL(u).origin).optional().catch(undefined) })
+export type Answer = z.input<typeof answerSchema>
 
 const idOf = (raw: unknown) => String((raw as { id?: unknown } | null)?.id ?? "")
 const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : (error as Error).message).slice(0, 300)
@@ -30,12 +30,14 @@ function rightKeys(s: Storefront, ours: Storefront | undefined) {
   for (const [role, name] of Object.entries(namesIn(s)) as [Role, string | undefined][])
     if (name && name !== theirs[role] && !ENDS[role].test(name)) throw new Error(`${name} is not a name this server accepts for ${role}`)
 }
-/** Payment, sign-in, the newsletter and connections follow the dashboard only for the shops named in SETTINGS_MAY_SELL. Any other keeps its file's, and a new one is closed. */
+/** Payment, how delivery is paid, sign-in, the newsletter and connections follow the dashboard only for the shops named in SETTINGS_MAY_SELL. Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).includes(id)
-const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv } : {}) })
+const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 function hold(published: Storefront, ours: Storefront | undefined): { shop: Storefront; held?: string } {
-  // Customers type a password at the one and business details for the other, so only the file says where. The dashboard has no field for them.
-  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests }
+  const { mixedBy: _, ...paid } = published.delivery
+  // Customers type a password at the first and business details for the second, the third writes to them and the fourth lowers what they pay, so only the file decides. The dashboard has no field for them.
+  // The same for who is told about page views, because the privacy page must say so first.
+  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
   if (mayFollow(s.id)) return { shop: s }
   const kept = guarded(ours), held = Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k)
   return { shop: { ...s, ...kept }, ...(held.length ? { held: `Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.` } : {}) }
@@ -48,12 +50,12 @@ function needsKeys(s: Storefront) {
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], signIn: undefined, newsletter: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 
 /** One bad record never holds back the others, and never takes a working shop away. */
-export function merge(file: Storefront[], now: Storefront[], answer: Answer, previewOrigin?: string) {
+export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infer<typeof answerSchema>, "storefronts" | "drafts">, previewOrigin?: string) {
   const refused: Record<string, string> = {}
   const ours = (id: string) => file.find((s) => s.id === id)
   let list = file
@@ -84,8 +86,9 @@ const state: State = { refused: {} }
 const say = (event: string, more: object) => { const line = JSON.stringify({ event, ...more }); if (line !== state.said) console.error(line); state.said = line }
 
 function use(raw: unknown) {
-  const { list, refused } = merge(fromFile(), live.list ?? [], answerSchema.parse(raw), process.env.PREVIEW_ORIGIN)
+  const answer = answerSchema.parse(raw), { list, refused } = merge(fromFile(), live.list ?? [], answer, process.env.PREVIEW_ORIGIN)
   live.list = list
+  live.dashboard = answer.dashboard
   state.refused = refused
   if (Object.keys(refused).length) say("settings_refused", { refused })
 }
@@ -113,6 +116,9 @@ export async function follow() {
   const round = async () => {
     try { await ask(url, key); return true } catch (error) { say("settings_unavailable", { reason: (error as Error).message }); return false }
   }
+  // Whoever looks at a draft wants the one just saved, not the one of 15 seconds ago. One question at a time, and one more waiting at most. A slow dashboard gives them the draft from before.
+  let running: Promise<unknown> = Promise.resolve(), queued: Promise<unknown> | undefined
+  live.refresh = () => Promise.race([queued ??= running.then(() => { queued = undefined; return (running = round()) }), new Promise((r) => setTimeout(r, 2000).unref())])
   const next = () => void setTimeout(() => void round().finally(next), EVERY).unref()
   if (!(await round()) && copy) try { use(JSON.parse(await readFile(copy, "utf8"))); live.from = "copy" } catch { /* no copy yet: the file's records serve */ }
   next()

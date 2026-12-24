@@ -74,6 +74,7 @@
 .foot h2 { font-size: 1rem; }
 .foot ul { list-style: none; margin: 0; padding: 0; }
 .foot li a { display: inline-block; padding: 0.4rem 0; }
+.email { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 700px) { .foot .wrap { grid-template-columns: 2fr; grid-auto-flow: column; grid-auto-columns: 1fr; } }
 
 .countries { columns: 4 200px; padding: 0; list-style: none; }

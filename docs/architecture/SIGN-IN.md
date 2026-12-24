@@ -1,6 +1,6 @@
 # Sign-in and accounts
 
-**Built. On for the CETECH staging shop, off for every live shop.** A real sign-in passed on AccessLobby staging on 24 December 2026 at 12:31 UTC, with two test accounts and a stand-in Medusa (**VERIFIED**, [result](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20)). Not tested when this was written: the staging shop on its own server, an order on staging Medusa, and production. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
+**Built. On for the CETECH staging shop, off for every live shop.** A real sign-in passed on AccessLobby staging on 24 December 2026 at 12:31 UTC, with two test accounts and a stand-in Medusa (**VERIFIED**, [result](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20)). It also passed in the hosted staging shop at 14:13 UTC. That shop names a customer key, so its accounts show orders and saved addresses. A signed-in order on staging Medusa passed at 19:31 UTC: manual Mobile Money, pickup, one saved address. It showed in the account, a second person couldn't open it, and it was marked cancelled when its time ran out. Not tested when this was written: a signed-in order paid through Paystack, and anything on production. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
 
 ## How it fits together
 

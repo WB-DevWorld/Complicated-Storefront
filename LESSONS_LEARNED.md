@@ -8,12 +8,12 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 | Subject | Lessons |
 |---|---|
-| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
-| [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
+| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon |
+| [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
-| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
+| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
 
 ## Money and orders
 
@@ -47,7 +47,27 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** Two correct checks can add up to a wrong answer.
 7. **Do.** Whenever two things for sale share a stock count, test a basket that holds both.
 
+### A signed link can still tell too much
+
+1. **Context.** A guest gets a private link to follow an order.
+2. **Challenge.** A signed link with the order's id in it can't be changed, but it can be read.
+3. **Root cause.** Medusa's store API treats an order's long id as the proof of who may see it, address and phone number included.
+4. **Action.** The link is encrypted, and the page asks Medusa for no personal data (`src/lib/order-link.ts`). The order's id also left the order email's headers.
+5. **Outcome.** Tests check that neither the link nor the page holds the id, also on Medusa's real code.
+6. **What we learned.** Signing stops people changing something. It doesn't stop them reading it.
+7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
+
 ## Tests that tell the truth
+
+### A test that fails now and then had found a real fault
+
+1. **Context.** A keyboard test opens the search panel of the bloom design.
+2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82)).
+3. **Root cause.** The panel opens without scripts. When the scripts arrived later, their first run closed it again. On a slow phone a customer would have seen the same.
+4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
+5. **Outcome.** A test like it failed before the repair and passed after it.
+6. **What we learned.** Running it again would have hidden a customer's problem.
+7. **Do.** When something works without scripts, test the moment when the scripts arrive.
 
 ### A saved key in the test environment took away another key
 
@@ -55,7 +75,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** Medusa accepted the shop's signed note, then answered 401 to every request with the customer's token. The shop told the customer that another account had their email address, which was not true.
 3. **Root cause.** The network took the `Authorization` header off requests to that address, and the token travels in it. That the saved key causes this is **INFERRED**: an address with no saved key got the header. The wrong message came from `src/auth/customer.ts`, which read every refusal as a taken email ([PR 99](https://github.com/WB-DevWorld/Complicated-Storefront/pull/99) corrected it).
 4. **Action.** We compared an oversized `Authorization` header with an oversized ordinary one, on both addresses. Where the ordinary one was refused as too large and the other was not, the other had never arrived. The order test moves to the hosted staging shop, whose server talks to Medusa directly.
-5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. A signed-in order on the real staging Medusa is not tested yet.
+5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. The order test passed there too, at 19:31, with manual Mobile Money: the order showed in the account and cancelled itself.
 6. **What we learned.** The road between two systems can change a request. We first suspected Medusa, and it was right all along.
 7. **Do.** When a good token gets a 401, first prove that it arrives. Let an error message name a cause only when the answer names it.
 
@@ -89,7 +109,37 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** An unreliable check teaches people to ignore it.
 7. **Do.** Repair the measuring before you touch the limit.
 
+### A test that ended before its last report
+
+1. **Context.** The shop answers a page-view report first, and passes it on to the statistics afterwards.
+2. **Challenge.** On GitHub a test failed because it saw a report that it had not sent. The change being checked had nothing to do with it.
+3. **Root cause.** The test before it ended without waiting for its last report. On a slow machine that report arrived after the pretend statistics were switched on again.
+4. **Action.** That test now waits until both of its reports have been tried (`tests/visitors/visitors.test.ts`).
+5. **Outcome.** The suite passes, also with the processors kept busy.
+6. **What we learned.** Work that goes on after an answer belongs to the test that started it.
+7. **Do.** Where the app uses `after()`, wait for its effect before the test ends.
+
 ## Building the app
+
+### A panel opened early shut itself
+
+1. **Context.** The search panel of the bloom design opens without scripts, and closes when a chosen page has come.
+2. **Challenge.** The accessibility test failed once: it opened the panel and found it shut. The change being tested had nothing to do with it.
+3. **Root cause.** The code that closes the panel after a step to another page also ran the first time the scripts started. Whoever opened the search before that saw it shut again, which is easy on a slow phone.
+4. **Action.** It now closes only when the page has really changed (`src/components/designs/bloom-live.tsx`). A test holds the scripts back, opens the panel and lets them come. Two threads met it on the same day and found the same cause. ([PR 101](https://github.com/WB-DevWorld/Complicated-Storefront/pull/101))
+5. **Outcome.** The new test failed before the fix and passes after it.
+6. **What we learned.** The test that failed "by chance" had found a real fault. Running it again would have hidden it.
+7. **Do.** An effect in React also runs at the start. For anything that works before the scripts, test it with the scripts held back.
+
+### A fact left out without a word
+
+1. **Context.** Specifications come from the PIM through the Bridge as lines with a name and a value. The shop leaves out a line of an unexpected shape, so that nothing broken is ever shown.
+2. **Challenge.** Every yes-or-no fact was missing from the page, the filters and the search data, and nobody noticed.
+3. **Root cause.** The shop kept words and numbers only. The Bridge sends yes or no as `true` or `false`, "for the storefront to word", which stood in its code and in no test of ours.
+4. **Action.** Such a value is kept and printed in the page's language. A fact with several values, which arrives as several lines, is printed as one (`specificationLines` in `src/lib/catalogue.ts`).
+5. **Outcome.** Covered by unit tests and by the tests of the built app. **NOT TESTED** with the Bridge's real data, because its switch for specifications is still off.
+6. **What we learned.** "Leave out what looks wrong" also hides what we forgot to support.
+7. **Do.** Read the sender's code for every form it can send, and put one example of each into the test data.
 
 ### Loading a design lazily on the server did not split its scripts
 
@@ -100,6 +150,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The two designs we tried, Volt and Bloom, each got a small file that only their shops download, with the same pages as before. It is a trial, not in the app yet ([themes](docs/architecture/THEMES.md#what-we-tested)).
 6. **What we learned.** A green build and a right page say nothing about what is downloaded.
 7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
+
+### A class name of a new page changed a button far away
+
+1. **Context.** The theme `atlas` draws its own pages and uses shared parts, such as the save and compare buttons, inside them.
+2. **Challenge.** The compare button broke over two lines, and the footer had large gaps. Neither had been touched.
+3. **Root cause.** The theme's home page had a class `beside`, and its product page a class `about`. The shared compare button and the theme's own footer used the same two words. Everything stands under the same `[data-design]`, so the rules met.
+4. **Action.** The theme's classes got other names. Styles for one page's part now start from that page's own class, such as `.deal .keep`.
+5. **Outcome.** Both faults were gone in the next pictures. **VERIFIED** on 24 December 2026.
+6. **What we learned.** `[data-design]` keeps designs apart. It does not keep the parts of one design apart.
+7. **Do.** Search `src/` for a class name before you give it to a new part, and look at whole pages after each round of styles.
+
+### "In the spirit of" was not what the picture said
+
+1. **Context.** The owner gave one finished picture of a product page. The first version of `atlas` took over its ideas.
+2. **Challenge.** It was a tidy page and still looked like another one: larger letters, taller bars, wider gaps, and five cards where the picture has four.
+3. **Root cause.** It was compared by eye, at another width, from memory.
+4. **Action.** Both were put side by side at the picture's own width, and each part was measured: heights, gaps, letter sizes, colours, and which facts share a card.
+5. **Outcome.** The parts now stand where the picture has them. What still differs has a reason: words dark enough to read, a discount rounded down, and data nobody has sent. **VERIFIED** on 24 December 2026.
+6. **What we learned.** A picture is a specification. Its density is part of the design.
+7. **Do.** Take the first screenshot at the reference's width, and measure before writing styles.
 
 ### New styles on the usual parts did not make another design
 
@@ -142,6 +212,36 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
 
 ## Releasing
+
+### A tool for removing that forgot the way back
+
+1. **Context.** Staging's disk was filling. Several teams each built a clean-up tool on the same day, 24 December 2026, and so did we.
+2. **Challenge.** Ours passed all its tests. Another team then found a case that we had never tried: release 4 runs, 5 and 6 failed. Ours kept the newest images, so it would have removed release 3, the last one to go back to.
+3. **Root cause.** It counted by age, and for a whole team. What matters is the running release and the healthy ones before it, for each image name.
+4. **Action.** We repeated the case, found that they were right, and withdrew the tool before it ran anywhere. The teams agreed on one report that can't remove anything. ([Storage](docs/operations/STORAGE.md))
+5. **Outcome.** Nothing was lost. Measuring also showed that the growth comes from how we build, which no clean-up repairs.
+6. **What we learned.** Our own tests ask our own questions. Our tool also ran `docker buildx history ls`, which crashed the shared server that evening when another team used it, although our tests with it had passed.
+7. **Do.** Before you build a tool for a shared server, ask who else is building one. Give the rules to somebody else to break. Look for the cause of the growth first.
+
+### The CDN kept a "not found" for a shop that had just opened
+
+1. **Context.** On 24 December a second test shop went live on staging at `/atlas`. A check reads every shop just before and just after a release.
+2. **Challenge.** The release was reported as failed: `/atlas/sw.js` answered 404. The shop was fine.
+3. **Root cause.** The check before the release asked for that address while the shop didn't exist yet. Our 404 said nothing about caching, and Cloudflare keeps such an answer when the address ends like a file (`.js`, `.png`). The check after the release got the kept one 19 seconds later. We repeated it on another address: the first answer was a "MISS", the next a "HIT".
+4. **Action.** Our plain "not found" answers now say `no-store`, with a test on the built app. ([PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152))
+5. **Outcome.** All 30 checks passed when they were run again. The repair itself is not seen behind Cloudflare yet.
+6. **What we learned.** Looking at an address before it exists can change what it answers afterwards.
+7. **Do.** Give every 404 a cache rule of its own, above all for addresses that will exist later.
+
+### After Docker crashed, the containers stayed down
+
+1. **Context.** The staging server is shared by several teams. Our compose files said `restart: unless-stopped`.
+2. **Challenge.** On 24 December Docker crashed there and was back two seconds later. 71 containers stayed stopped, our shop's among them.
+3. **Root cause.** When only Docker's own service dies, it ends the containers it finds at its next start, and `unless-stopped` then takes them for stopped on purpose. We repeated it on a throwaway Docker 29.10.1: `unless-stopped` stayed at "Exited (0)" and `always` ran again. **LIKELY** for the server: we have no access to it, but the exit codes seen there fit.
+4. **Action.** `restart: always` in all our compose files, and a unit test that keeps it. ([PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152))
+5. **Outcome.** On the throwaway Docker, containers with `always` came back after a crash of Docker, a crash together with containerd, and an orderly restart. One that a release removes stays away. One that somebody stops stays stopped only until Docker next starts.
+6. **What we learned.** A restart setting promises less than its name. An orderly restart passed, so only a crash showed it.
+7. **Do.** Kill Docker's service (`kill -9`) on a throwaway machine and see what comes back. To keep a container with `always` away, remove it; stopping it is not enough.
 
 ### The newest commit is not always the last to finish
 
@@ -207,6 +307,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** Ownership of files prevents more collisions than care does.
 7. **Do.** Split by area before the work splits. Give each area its own file in every shared folder.
 
+### A test that counted the wrong questions
+
+1. **Context.** One test publishes new settings on a pretend dashboard, waits until the shop has asked twice, and looks at the page.
+2. **Challenge.** It passed for hours, then failed once on GitHub on a change that had nothing to do with it.
+3. **Root cause.** Reviews were added later, and the shop asks for them at the same address. One question for settings and one for reviews made two, so the test looked before the new settings were in use.
+4. **Action.** The test counts only the questions for settings (`tests/web/published.test.ts`).
+5. **Outcome.** With the pretend dashboard slowed by 1.5 seconds, three of its four tests failed before the change and all pass after it.
+6. **What we learned.** "It fails by chance" has a cause, and slowing one side down is a quick way to find it.
+7. **Do.** Wait for the exact thing that must have happened. When a stand-in gets a second kind of visitor, look at everything that counts visits.
+
 ### A tool that edits files you didn't touch
 
 1. **Context.** Running `next dev` with this version of Next.js.
@@ -236,3 +346,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** From a fresh copy to a shop with products in two terminals, without any key.
 6. **What we learned.** Authors can't see what their own machine already has.
 7. **Do.** Run the instructions on an empty machine, and again at each review.
+
+### Eight teams that agreed too easily
+
+1. **Context.** On 24 December 2026 all teams debated the ideal product and commerce system in [issue 141](https://github.com/WB-DevWorld/Complicated-Storefront/issues/141). Every speaker was a Claude session on the same underlying model.
+2. **Challenge.** The first positions were much alike. That looked like agreement and proved little.
+3. **Root cause.** The same model reaches the same answer, and the same mistake, eight times.
+4. **Action.** Each team was asked for its own weakest point and then tried it: a restored backup, a break-in between two businesses, a basket with a box and loose pieces.
+5. **Outcome.** The trials changed more than the arguments did. Nearly every team took back something it had held an hour before, and several faults in running systems came to light ([what changed minds](docs/decisions/product-and-commerce-architecture.md#what-changed-minds)).
+6. **What we learned.** Ten yeses from one model are one yes. A small test on made-up data is worth more, if its limits are written beside it.
+7. **Do.** Write first positions without seeing the others. Ask each side to break its own proposal. Record who was *not* heard, and never count silence.

@@ -4,7 +4,8 @@
 # At every deployment: "install" makes or updates the tables, "setup" writes the settings, and then
 # the app starts. So a new address, password or shop needs only the Environment tab and Deploy.
 x-safe: &safe
-  restart: unless-stopped
+  # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
+  restart: always
   security_opt: ["no-new-privileges:true"]
   logging:
     driver: json-file

@@ -110,6 +110,11 @@ it("gives an approved business customer their own prices, nobody else, and only 
     await ama(`${page}/checkout/save-address`, { email: typed, ...address })
     await ama(`${page}/checkout/save-delivery`, { option: field((await ama(`${page}/checkout/delivery`)).body, "option") })
     const before = Number(field((await ama(`${page}/checkout/pay`)).body, "total"))
+    // A long list goes in all at once, at her prices too.
+    const again = browser(); await signIn(again, shopper)
+    const ids = (await Promise.all(["emulsion-paint", "work-gloves", "wall-plug"].map((h) => call(`/admin/products?handle=${h}&fields=variants.id`)))).flatMap((r) => r.products[0].variants.map((v: { id: string }) => v.id)).slice(0, 5)
+    expect((await again(`${page}/basket/add`, { [`q.${variant}`]: "5", ...Object.fromEntries(ids.map((id: string) => [`q.${id}`, "1"])) })).to).toBe(`${site}${page}/basket`)
+    expect((await again(`${page}/basket`)).body).toContain("GH₵1,850.00")
     // Not approved any more: the old basket doesn't keep the price, and she sees the new total before paying.
     await call(`/admin/customer-groups/${group.id}/customers`, "POST", { remove: [customer.id] })
     expect((await ama(at)).body).toContain("GH₵450.00")

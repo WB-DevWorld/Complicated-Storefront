@@ -33,8 +33,11 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
 | `newsletter_full` | If it is a surprise | Somebody may be sending many addresses. Otherwise raise the shop's daily limit |
 | `renew_failed` | If there are many | Medusa is slow or away |
+| `delivery_ahead_failed` | If it goes on | Medusa is slow or away, or its delivery set-up for that country is broken |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
+| `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
+| `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
 
@@ -60,7 +63,7 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | A bad release | Doesn't take over, or is put back | By itself on staging, one action for production | Goal: 10 minutes. Not tested on a server |
 | The shop's server | The Worker shows "Back in a moment" | New server, Dokploy, the same settings, the branch `deploy-production`, new DNS address | UNKNOWN |
 | The dashboard's server | Shops go on. Staff can't publish | New server, newest copy, **if a copy was kept elsewhere** | UNKNOWN |
-| `SESSION_SECRET` | Every basket is empty; no order is lost | A new value | Minutes |
+| `SESSION_SECRET` | Every basket is empty and private order links stop working; no order is lost | A new value | Minutes |
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 
@@ -98,6 +101,6 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 |---|---|
 | Every day, once open | Red runs on GitHub; `complete_failed` in the log |
 | Every week | Findings of the nightly search check; updates of packages with security repairs |
-| Every month | Space on the server; that the newest copy of the dashboard's database exists |
+| Every month | Space on the server ([rules](STORAGE.md)); that the newest copy of the dashboard's database exists |
 | Every three months | Put a copy back on a test machine; who may still publish, release or sign in to the servers |
 | Before a campaign | The Worker's daily limit; `pnpm load` at a quiet time, after asking |
