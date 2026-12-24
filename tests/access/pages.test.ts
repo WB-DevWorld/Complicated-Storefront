@@ -40,6 +40,8 @@ afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
 async function faults(where: string) {
   // Without the styles, sizes and colours mean nothing.
   expect(await page.evaluate(() => getComputedStyle(document.body).margin), `${where}: the styles`).toBe("0px")
+  // React holds late parts of a page back for a moment, and axe passes over what is hidden.
+  await page.waitForFunction(() => !document.querySelector('template[id^="B:"], [hidden][id^="S:"]'))
   await page.evaluate(axe.source)
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values } }), RULES)
   return violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id}: ${n.target.join(" ")}: ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`))
@@ -172,6 +174,8 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
 it.runIf(process.env.DESIGN === "volt")("changes the tabs and the opening banner by keyboard, and shows both without scripts", async () => {
   context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   await open("")
+  // React may hold back a part that came late for up to 300 ms, and this test presses Tab 120 times in less. A key does nothing before React has taken the tab over.
+  await page.waitForFunction(() => { const tab = document.querySelector('[role="tab"]'); return tab?.checkVisibility() && Object.keys(tab).some((k) => k.startsWith("__reactProps")) })
   const shown = () => page.locator('[role="tabpanel"]:not([hidden]) h3').allTextContents()
   expect((await shown()).some((x) => x.startsWith("tools"))).toBe(false)
   await tabTo('[role="tab"][aria-selected="true"]'); await page.keyboard.press("ArrowRight")
