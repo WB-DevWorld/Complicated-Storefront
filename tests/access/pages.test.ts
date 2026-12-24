@@ -40,6 +40,8 @@ afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
 async function faults(where: string) {
   // Without the styles, sizes and colours mean nothing.
   expect(await page.evaluate(() => getComputedStyle(document.body).margin), `${where}: the styles`).toBe("0px")
+  // React holds late parts of a page back for a moment, and axe passes over what is hidden.
+  await page.waitForFunction(() => !document.querySelector('template[id^="B:"], [hidden][id^="S:"]'))
   await page.evaluate(axe.source)
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values } }), RULES)
   return violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id}: ${n.target.join(" ")}: ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`))
