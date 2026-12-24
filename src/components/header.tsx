@@ -11,29 +11,18 @@ type Where = ReturnType<typeof place>
 const SHELVES = 7
 
 export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
-  const { phone, whatsapp } = shop.brand
+  const { shop, t, path } = w
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
         <Brand shop={shop} href={path} />
-        <div className="places calls">
-          {phone && <a href={`tel:${phone}`}>{phone}</a>}
-          {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
-        </div>
-        <div className="places">
-          <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
-          {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
-        </div>
+        <Places w={w} />
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
-        <form action={`${path}/search`} role="search">
-          <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
-          <button type="submit" aria-label={t.go}><Icon name="search" /></button>
-        </form>
+        <SearchForm w={w} />
         <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
@@ -42,18 +31,44 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
         {categories.slice(0, SHELVES).map((c) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link>)}
       </div></nav>}
     </header>
-    {categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
-      <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
-      {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-    </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>}
+    <CategoryMenu w={w} categories={categories} />
   </>
+}
+
+/** How to reach the shop, and which country and language this is. */
+export function Places({ w: { shop, country, lang, t } }: { w: Where }) {
+  const { phone, whatsapp } = shop.brand
+  return <>
+    <div className="places calls">
+      {phone && <a href={`tel:${phone}`}>{phone}</a>}
+      {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
+    </div>
+    <div className="places">
+      <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+      {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+    </div>
+  </>
+}
+/** `ready` is for one that people open: they type at once. */
+export function SearchForm({ w: { t, path }, ready }: { w: Where; ready?: boolean }) {
+  return <form action={`${path}/search`} role="search">
+    <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} autoFocus={ready} />
+    <button type="submit" aria-label={t.go}><Icon name="search" /></button>
+  </form>
+}
+export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { t, path } = w
+  return categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
+    <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
+    {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
+  </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>
 }
 
 /**
  * The same for everybody: it never says who is signed in, so that pages can be kept for all.
  * A plain link, because the account page may go on to another site to sign in.
  */
-function Account({ w, className }: { w: Where; className?: string }) {
+export function Account({ w, className }: { w: Where; className?: string }) {
   return w.shop.signIn ? <a className={className} href={`${w.path}/account`}><Icon name="person" />{w.t.account}</a> : null
 }
 

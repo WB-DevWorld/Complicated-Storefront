@@ -12,7 +12,7 @@ export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number;
 export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number }
 export type Count = { value: string; count: number }
 export type Specification = { group?: string; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; pictured?: boolean }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 export const brandOf = (p: Pick<Product, "metadata">) => words(p.metadata?.cetech_brand)
@@ -47,7 +47,7 @@ async function remember<T>(key: string, read: () => Promise<T>): Promise<T> {
 }
 
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
-  const fields = "id,title,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
+  const fields = "id,title,thumbnail,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
@@ -57,7 +57,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   return list.map((p) => {
     const prices = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? [])
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: specificationsOf(p),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)) }
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)), pictured: Boolean(p.thumbnail) }
   })
 }
 
@@ -122,6 +122,21 @@ export async function productsById(s: Storefront, region: Region, ids: string[])
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
   return ids.flatMap((id) => products.find((p) => p.id === id) ?? []).map(inOrder)
+}
+
+/**
+ * One product to stand for each group of categories: the newest in stock with a picture, and not the
+ * same one twice while there is another. Null for a group without one.
+ */
+export async function faces(s: Storefront, region: Region, groups: string[][]): Promise<(Product | null)[]> {
+  const able = sorted((await index(s, region)).filter((e) => e.inStock && e.pictured), "newest"), used = new Set<string>()
+  const ids = groups.map((g) => {
+    const fit = able.filter((e) => e.categories.some((c) => g.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? fit[0]
+    if (e) used.add(e.id)
+    return e?.id
+  })
+  const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))
+  return ids.map((id) => (id && found.get(id)) || null)
 }
 
 /** The categories, with everything above them, and the collections that have a product now. */

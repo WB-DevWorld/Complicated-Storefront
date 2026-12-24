@@ -11,7 +11,7 @@ import { Pending } from "../pending"
 
 export type Selling = { w: ReturnType<typeof place>; currency: string; rates: Rates | null }
 
-function Card({ p, first, w, currency, rates }: Selling & { p: Product; first?: boolean }) {
+function Card({ p, first, fresh, w, currency, rates }: Selling & { p: Product; first?: boolean; fresh?: boolean }) {
   const { country, lang, t, path } = w
   const priced = p.variants.filter((v) => v.calculated_price).sort((a, b) => a.calculated_price!.calculated_amount - b.calculated_price!.calculated_amount)
   const low = priced[0]
@@ -32,12 +32,13 @@ function Card({ p, first, w, currency, rates }: Selling & { p: Product; first?: 
       </>}
     </div>
     {p.variants.length > 0 && !p.variants.some(isAvailable) && <span className="gone">{t.outOfStock}</span>}
+    {fresh && <span className="fresh">{t.isNew}</span>}
     <Pending />
   </Link></li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */
-export function Products({ list, rail, first, ...selling }: Selling & { list: Product[]; rail?: boolean; first?: boolean }) {
-  return <ul className={rail ? "grid rail" : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} {...selling} />)}</ul>
+export function Products({ list, rail, first, fresh, ...selling }: Selling & { list: Product[]; rail?: boolean; first?: boolean; fresh?: boolean }) {
+  return <ul className={rail ? "grid rail" : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} fresh={fresh} {...selling} />)}</ul>
 }
 export function WaitingRail() {
   return <ul className="grid rail" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <li className="card" key={i}><a><span className="pic wait" /><h3><span className="wait">&nbsp;</span></h3><span className="wait">&nbsp;</span></a></li>)}</ul>

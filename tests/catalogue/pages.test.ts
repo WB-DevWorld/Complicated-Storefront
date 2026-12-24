@@ -74,3 +74,22 @@ it("says when a price is missing instead of showing nought", async () => {
   const { body } = await get("/products/tin-28")
   expect(body).toContain("Price on request"); expect(body).not.toContain("GH₵0")
 })
+
+// The third test shop has the bloom design, and the same goods.
+const bloom = async (path = "") => visitor()(`/gh/en${path}`, undefined, { port: 3100, host: "spring.localhost:3100" })
+it("draws the bloom home page: pictures for categories, the newest product, no more than one first picture", async () => {
+  shop.back.state.categories.push({ id: "c_wood", name: "Wood", handle: "wood", parent_category_id: null, rank: 1 })
+  shop.back.state.more.push(thing(31, { thumbnail: "http://127.0.0.1:4950/a.jpg", images: [{ url: "http://127.0.0.1:4950/a.jpg" }], created_at: "2027-01-01", categories: [{ id: "c_wood" }] }))
+  const { status, body } = await bloom()
+  expect(status).toBe(200)
+  expect(body).toContain('data-design="bloom"'); expect(body.replace(/<!-- -->/g, "")).toContain("<h1>Spring Beauty Ghana</h1>"); expect(body).toContain("Gentle care for skin and hair.")
+  expect(body.match(/<h1/g)).toHaveLength(1); expect((body.match(/fetchPriority="high"/gi) ?? []).length).toBeLessThanOrEqual(1)
+  const names = body.match(/<nav class="names".*?<\/nav>/s)![0]
+  expect(names).toContain('href="/gh/en/categories/wood"'); expect(names).toContain("a.webp")
+})
+it("searches, sorts and sells in the bloom design as everywhere", async () => {
+  expect((await bloom()).body).toMatch(/id="find"[^>]*popover.*?<form role="search" action="\/gh\/en\/search"/s)
+  expect(titles((await bloom("/categories/paint?sort=price-asc")).body).slice(0, 2)).toEqual(["Tin 1", "Tin 2"])
+  const { body } = await bloom("/products/tin-3")
+  expect(body).toMatch(/<details class="facts"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
+})
