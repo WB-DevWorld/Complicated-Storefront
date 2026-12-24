@@ -1,7 +1,7 @@
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
 import { DESIGNS, FONTS } from "@/settings/brand"
-import { TARGET } from "@/settings/content"
+import { PROMISE_ICONS, TARGET } from "@/settings/content"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
 import { check, previewLink, remember } from "./publish"
 import { written } from "./writing"
@@ -13,6 +13,7 @@ const https = fits(HTTPS, "An address that starts with https://")
 export const target = fits(TARGET, "A page of the shop, such as /pages/returns, or an address that starts with https://")
 const keyName = (name: string, label: string, required = false): Field => ({ name, label, type: "text", required, validate: fits(KEY_NAME, "The NAME of a setting on the server, in capitals. Never the key itself.") })
 const choices = (names: Record<string, string>) => Object.entries(names).map(([value, label]) => ({ label, value }))
+const LISTS = { category: "Category", collection: "Collection", brand: "Brand" }
 const languages = [{ label: "English", value: "en" }, { label: "French", value: "fr" }]
 const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
 const hosts = (label: string): Field => ({ name: "hosts", label, type: "array", fields: [{ name: "host", type: "text", required: true, validate: fits(/^[a-z0-9.-]+(:\d+)?$/, "Only the host name, such as shop.example.com") }] })
@@ -31,6 +32,9 @@ const bannerFields: Field[] = [
 const homeParts: Block[] = [
   { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields },
   { slug: "banners", labels: { singular: "Several banners side by side", plural: "Several banners side by side" }, fields: [{ name: "banners", label: false, type: "array", required: true, minRows: 1, maxRows: 4, labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields }] },
+  { slug: "promises", labels: { singular: "Short promises", plural: "Short promises" }, fields: [{ name: "promises", label: false, type: "array", required: true, minRows: 1, maxRows: 6, labels: { singular: "Promise", plural: "Promises" }, admin: { description: "Such as how you deliver, how customers pay and which brands you sell. Three or four fit best. Write only what the shop really does." }, fields: [
+    { type: "row", fields: [{ name: "title", type: "text", localized: true, required: true, maxLength: 60 }, { name: "icon", label: "Drawing", type: "select", options: choices(PROMISE_ICONS) }] },
+    { name: "text", type: "text", localized: true, maxLength: 140 }, { name: "to", label: "Goes to", type: "text", validate: target }] }] },
   { slug: "words", labels: { singular: "Text", plural: "Texts" }, fields: [{ name: "title", type: "text", localized: true, maxLength: 120 }, { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() }] },
   { slug: "categories", labels: { singular: "All categories", plural: "All categories" }, fields: [] },
   { slug: "newest", labels: { singular: "New products", plural: "New products" }, fields: [] },
@@ -98,9 +102,19 @@ export const Shops: CollectionConfig = {
         { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
       ] }] },
       { label: "Search engines", fields: [{ name: "search", label: false, type: "group", fields: [
+        { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#ShopAdvice" } } },
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },
         { name: "homeDescription", label: "Description of the home page", type: "textarea", localized: true },
         { name: "about", label: "About the business, in one or two true sentences", type: "textarea" },
+        { name: "lists", label: "Categories, collections and brands", type: "array", maxRows: 2000, labels: { singular: "List", plural: "Lists" }, admin: { description: "Your own words and picture for one list of products. What you leave empty is written from the products themselves." }, fields: [
+          { type: "row", fields: [{ name: "kind", label: "Kind of list", type: "select", required: true, defaultValue: "category", options: choices(LISTS) },
+            { name: "handle", label: "Name in its address", type: "text", required: true, admin: { placeholder: "hand-tools" }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") }] },
+          picture("picture", "Picture", "For its tile or circle in the shop. Empty: a picture of one of its products."),
+          { name: "title", label: "Title in search results", type: "text", localized: true, maxLength: 120, admin: { description: "About 15 to 65 letters. {shop} and {country} are filled in." } },
+          { name: "description", label: "Description in search results", type: "textarea", localized: true, maxLength: 300, admin: { description: "About 70 to 155 letters. {shop} and {country} are filled in." } },
+          { name: "intro", label: "Introduction, above the products", type: "textarea", localized: true, maxLength: 1500 },
+          { name: "hidden", label: "Keep out of search engines", type: "checkbox", defaultValue: false, admin: { description: "Customers can still open the page." } },
+        ] },
         { name: "redirects", label: "Moved pages", type: "array", labels: { singular: "Moved page", plural: "Moved pages" }, fields: [{ type: "row", fields: [
           { name: "from", type: "text", required: true, validate: fits(/^\/[^\s?#]+$/, "Starts with /, such as /gh/en/old") }, { name: "to", type: "text", required: true, validate: fits(/^\/[^\s]+$/, "Starts with /, such as /gh/en/new") }] }] },
       ] }] },
@@ -123,10 +137,17 @@ export const Shops: CollectionConfig = {
           { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },
         { name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } },
         { name: "ratesUrl", label: "Address of the exchange rates", type: "text", validate: https },
+        { name: "returns", label: "Rule for returns, for search engines", type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
+          { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },
+          { type: "row", fields: [{ name: "days", label: "Days after delivery (0: nothing can be sent back)", type: "number", min: 0, max: 365 }, { name: "paidBy", label: "Who pays to send it back", type: "select", options: [{ label: "The shop", value: "shop" }, { label: "The customer", value: "customer" }] }] },
+          { type: "row", fields: [{ name: "how", label: "How goods come back", type: "select", hasMany: true, options: [{ label: "Sent back", value: "mail" }, { label: "Brought to a store", value: "store" }] },
+            { name: "page", label: "The shop's page about it", type: "text", admin: { placeholder: "returns" }, validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Only the page's name, such as returns") }] },
+        ] },
       ] })] },
       { label: "Connections", description: "Only the platform owner can change this. Write the NAMES of settings on the shop's server here, never a key.", fields: [owners({ name: "connection", label: false, fields: [
         { type: "row", fields: [keyName("urlEnv", "Medusa's address", true), keyName("publishableKeyEnv", "This shop's Medusa key", true), keyName("customerKeyEnv", "Key that proves a customer to Medusa")] },
         { name: "salesChannelId", label: "Medusa sales channel", type: "text" },
+        { name: "indexNowKey", label: "IndexNow number", type: "text", admin: { description: "Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers." }, validate: fits(/^[a-zA-Z0-9-]{8,128}$/, "8 to 128 letters, numbers and dashes") },
         { name: "media", label: "Pictures", type: "group", fields: [hosts("Sites whose pictures may be resized"), { name: "fieldPrefix", label: "How the Bridge's field names begin", type: "text", validate: fits(/^[a-z0-9]+$/, "Small letters and numbers") }, { name: "salesChannelId", label: "Sales channel for pictures", type: "text" }, { name: "offline", label: "Works without a connection", type: "checkbox", defaultValue: true }] },
         { name: "signIn", label: "Customer sign-in with AccessLobby", type: "group", admin: { description: "Leave the client number empty and customers order as guests." }, fields: [
           { name: "clientId", label: "Client number", type: "text" }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: https }, { name: "website", type: "text", validate: https },

@@ -3,7 +3,7 @@ import { Suspense } from "react"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
@@ -99,7 +99,7 @@ export function MarketLead({ w, top, banner, newest, examples, counts }: LeadPro
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
   const small = told.length > SIDES ? told.slice(-SIDES) : told.slice(1), large = told.slice(0, told.length - small.length)
-  const shown = small.length ? [] : top.filter((c) => { const p = examples.get(c.id); return p && picturesOf(p, null, shop).length > 0 }).slice(0, SIDES)
+  const shown = small.length ? [] : top.flatMap((c) => { const picture = pictureFor(shop, lang, "category", c.handle, examples.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, SIDES)
   const star = newest.find((p) => picturesOf(p, null, shop).length)
   const wide = "(min-width: 900px) 55rem, 100vw"
   return <div className="opening">
@@ -111,8 +111,8 @@ export function MarketLead({ w, top, banner, newest, examples, counts }: LeadPro
           {star && <Link className="show" href={`${path}/products/${encodeURIComponent(star.handle)}`} prefetch={false} aria-label={star.title}><Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 28rem, 60vw" priority /><Pending /></Link>}</div>}
     </div>
     {small.length > 0 && <div className="sides">{small.map(({ b }, i) => <Banner key={i} w={w} banner={b} sizes="(min-width: 900px) 28rem, 100vw" />)}</div>}
-    {shown.length > 0 && <div className="sides">{shown.map((c) => <Link className="side" key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>
-      <span><strong>{c.name}</strong><span>{designText(lang).products(counts.get(c.id) ?? 0)}</span></span><Picture picture={picturesOf(examples.get(c.id)!, null, shop)[0]} alt="" sizes="14rem" /><Pending />
+    {shown.length > 0 && <div className="sides">{shown.map(({ c, picture }) => <Link className="side" key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>
+      <span><strong>{c.name}</strong><span>{designText(lang).products(counts.get(c.id) ?? 0)}</span></span><Picture picture={picture} alt="" sizes="14rem" /><Pending />
     </Link>)}</div>}
   </div>
 }
@@ -123,9 +123,9 @@ export function MarketCategories({ w, top, examples, counts }: CategoriesProps) 
   return <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}<Pending /></Link></header>
     <ul className="circles">{top.map((c) => {
-      const p = examples.get(c.id), n = counts.get(c.id)
+      const n = counts.get(c.id)
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
-        <span className="round"><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="7rem" /></span><strong>{c.name}</strong>{n !== undefined && <span className="soft">{designText(lang).products(n)}</span>}<Pending />
+        <span className="round"><Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="7rem" /></span><strong>{c.name}</strong>{n !== undefined && <span className="soft">{designText(lang).products(n)}</span>}<Pending />
       </Link></li>
     })}</ul>
   </section>

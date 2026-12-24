@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A quiet test server hides a race · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -90,6 +90,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Repair the measuring before you touch the limit.
 
 ## Building the app
+
+### Loading a design lazily on the server did not split its scripts
+
+1. **Context.** A shop uses one design. We tried to have it download only that design's scripts.
+2. **Challenge.** Each design was loaded with `await import()` in server code. The build passed and the pages were right, but every shop still downloaded the scripts of all six.
+3. **Root cause.** Lazy loading in Next.js splits client components. An `import()` in server code does not make a file of its own for the client components behind it.
+4. **Action.** In a trial copy, we put a design's interactive parts behind `next/dynamic` in a file marked "use client".
+5. **Outcome.** The two designs we tried, Volt and Bloom, each got a small file that only their shops download, with the same pages as before. It is a trial, not in the app yet ([themes](docs/architecture/THEMES.md#what-we-tested)).
+6. **What we learned.** A green build and a right page say nothing about what is downloaded.
+7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
 
 ### New styles on the usual parts did not make another design
 
