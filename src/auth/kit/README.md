@@ -1,0 +1,1 @@
+AccessLobby's own sign-in kit, copied unchanged from `packages/node-kit` of WB-DevWorld/AccessLobby at `fdd479e` (24 December 2026). It is not on npm. Do not edit it here: copy a newer version over it, then run the tests. `../service.ts` fits it to a shop that lives under a path.

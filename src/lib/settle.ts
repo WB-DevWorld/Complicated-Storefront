@@ -1,3 +1,4 @@
+import { attachCustomer } from "@/auth/customer"
 import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused } from "./medusa"
 import { goTo, type place } from "./page"
 import { forget, keep, read } from "./session"
@@ -42,6 +43,7 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
   const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
   const id = await copyCart(w.shop, c, w.country, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  await attachCustomer(w.shop, id, c.email)
   await keep(w.shop, "cart", id, w.country)
   return id
 }

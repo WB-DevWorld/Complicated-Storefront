@@ -1,0 +1,228 @@
+// Sign-in and accounts through the built app, with a pretend AccessLobby and a pretend Medusa.
+// The shop's address is https here, as in life, so the cookies are the real ones.
+import { type ChildProcess, spawn } from "node:child_process"
+import { generateKeyPairSync } from "node:crypto"
+import { request } from "node:http"
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
+import { accessLobby } from "./accesslobby.mjs"
+import { customers } from "./customers.mjs"
+import { edge } from "./edge.mjs"
+import { medusa } from "./medusa.mjs"
+
+const APP = 3110, FRONT = 4010, BACK = 4901, CUSTOMERS = 4902, LOBBY = 4910
+const site = "https://company.example.test"
+let app: ChildProcess, front: { close(): void }, back: ReturnType<typeof medusa>, buyers: ReturnType<typeof customers>, lobby: Awaited<ReturnType<typeof accessLobby>>
+
+function browser() {
+  const jar = new Map<string, string>(), set: string[] = []
+  const go = (path: string, form?: Record<string, string>, origin = site) => new Promise<{ status: number; to: string; body: string }>((done, fail) => {
+    const url = new URL(path, site), data = form && new URLSearchParams(form).toString()
+    const r = request({ host: "127.0.0.1", port: FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(data !== undefined ? { origin, "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
+      for (const c of res.headers["set-cookie"] ?? []) {
+        set.push(c)
+        const [pair = ""] = c.split(";"), cut = pair.indexOf("=")
+        if (/max-age=0/i.test(c)) jar.delete(pair.slice(0, cut)); else jar.set(pair.slice(0, cut), pair.slice(cut + 1))
+      }
+      let body = ""; res.on("data", (x) => (body += x)); res.on("end", () => done({ status: res.statusCode!, to: res.headers.location ?? "", body: body.replaceAll("<!-- -->", "") }))
+    })
+    r.on("error", fail); r.end(data)
+  })
+  return { go, jar, set }
+}
+type Browser = ReturnType<typeof browser>
+/** Presses "Sign in", agrees at AccessLobby, and comes back. Returns where the shop then sends the browser. */
+async function signIn(b: Browser, returnTo = "/shop/gh/en/account") {
+  const away = await b.go(`/shop/account/sign-in?returnTo=${encodeURIComponent(returnTo)}`)
+  return b.go(lobby.approve(away.to))
+}
+const address = { email: "typed@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" }
+async function order(b: Browser) {
+  back.state.paid = true
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })
+  await b.go("/shop/gh/en/checkout/save-address", address)
+  await b.go("/shop/gh/en/checkout/save-delivery", { option: "so_1" })
+  await b.go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "1150" })
+  return b.go("/shop/payment/return")
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+beforeAll(async () => {
+  const key = generateKeyPairSync("ec", { namedCurve: "P-256" })
+  back = medusa(BACK, "http://pay.localhost:9922")
+  buyers = customers(CUSTOMERS, BACK, key.publicKey)
+  lobby = await accessLobby(LOBBY, "east-shop")
+  front = edge({ port: FRONT, to: APP, host: "east-host.localhost:3110", path: "/shop", key: "test-only-edge-key" })
+  app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: `${process.cwd()}/config/test-accounts.json`,
+    MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: "pk_east", EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await wait(200) }
+  throw new Error("The app did not start")
+})
+afterAll(() => { app?.kill(); front?.close(); back?.server.close(); buyers?.server.close(); lobby?.server.close() })
+beforeEach(() => { Object.assign(lobby.state, { down: false, refuse: null, organization: null, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.foreign = null })
+
+it("signs a person in and brings them back to the page they left", async () => {
+  const b = browser()
+  expect((await b.go("/shop/gh/en/account")).to).toBe(`${site}/shop/gh/en/account/sign-in?returnTo=%2Fshop%2Fgh%2Fen%2Faccount`)
+  const away = await b.go("/shop/account/sign-in?returnTo=/shop/gh/en/products/paint")
+  const asked = lobby.asked(away.to)
+  expect([asked.get("redirect_uri"), asked.get("code_challenge_method"), asked.get("client_id")]).toEqual([`${site}/shop/account/callback`, "S256", "east-shop"])
+  expect((await b.go(lobby.approve(away.to))).to).toBe(`${site}/shop/gh/en/products/paint`)
+  const page = (await b.go("/shop/gh/en/account")).body
+  expect(page).toContain(lobby.state.person.name); expect(page).toContain(lobby.state.person.email); expect(page).toContain("noindex")
+})
+
+it("keeps every cookie inside the shop's path, so the website beside it never gets them", async () => {
+  const b = browser()
+  await signIn(b); await b.go("/shop/account/sign-out", {})
+  expect(b.set.length).toBeGreaterThan(4)
+  for (const c of b.set) { expect(c).toMatch(/; Path=\/shop;/); expect(c).toContain("HttpOnly"); expect(c).toContain("Secure"); expect(c).toMatch(/SameSite=Lax/i); expect(c).toMatch(/^(__Secure-)?sf_east_/) }
+})
+
+it("never sends a person to another site, or to the website it shares its address with", async () => {
+  for (const to of ["https://evil.test/", "//evil.test", "/shop/../gh/", "/gh/", "/shopping/gh/en", "/shop/gh/en/../../../x", "/shop/zz/en", "/shop\\gh\\en"]) expect((await signIn(browser(), to)).to, to).toBe(`${site}/shop/gh/en/account`)
+})
+
+it("refuses an answer that this browser did not ask for", async () => {
+  const away = await browser().go("/shop/account/sign-in")
+  const other = browser()
+  expect((await other.go(lobby.approve(away.to))).to).toContain("/shop/gh/en/account/sign-in?problem=expired")
+  expect((await other.go("/shop/gh/en/account")).status).toBe(307)
+})
+
+it("says each refusal in the shop's own words, in the language of the page", async () => {
+  for (const [code, kind, words] of [["application_entry_denied", "denied", "n’a pas accepté"], ["identity_suspended", "suspended", "suspendu"], ["application_signup_closed", "signup_closed", "nouveaux comptes"]] as const) {
+    lobby.state.refuse = code
+    const b = browser(), end = await signIn(b, "/shop/tg/fr/account")
+    expect(end.to).toBe(`${site}/shop/tg/fr/account/sign-in?problem=${kind}`)
+    expect((await b.go(end.to)).body).toContain(words)
+    expect([...b.jar.keys()].some((k) => k.endsWith("_signin"))).toBe(false)
+  }
+})
+
+it("signs out here, and everywhere, only by a form of the shop", async () => {
+  const b = browser()
+  await signIn(b)
+  expect((await b.go("/shop/account/sign-out", {}, "https://evil.test")).status).toBe(403)
+  expect((await b.go("/shop/account/sign-out")).status).toBe(404)
+  expect((await b.go("/shop/gh/en/account")).status).toBe(200)
+  expect((await b.go((await b.go("/shop/account/sign-out", {})).to)).to).toBe(`${site}/shop/gh/en/account/sign-in?done=1`)
+  expect((await b.go("/shop/gh/en/account")).to).toContain("/account/sign-in?returnTo=")
+  await signIn(b)
+  const away = await b.go("/shop/account/sign-out", { everywhere: "1" })
+  expect(new URL(away.to).pathname).toBe("/realms/one/logout")
+  expect(lobby.asked(away.to).get("post_logout_redirect_uri")).toBe(`${site}/shop/account/signed-out`)
+  expect(lobby.state.ended.size).toBeGreaterThan(0)
+})
+
+it("ends when AccessLobby says so, and an outage is not a sign-out", async () => {
+  const b = browser()
+  await signIn(b); await wait(1100)
+  const late = browser(), away = await late.go("/shop/account/sign-in?returnTo=/shop/gh/en/account"), back = lobby.approve(away.to)
+  lobby.state.down = true
+  expect((await b.go("/shop/gh/en/account")).status).toBe(200)
+  expect((await late.go(back)).to).toContain("problem=unavailable")
+  lobby.state.down = false
+  await signIn(b); await wait(1100)
+  for (const r of lobby.state.receipts.keys()) lobby.state.ended.add(r)
+  // Known here, so straight back to AccessLobby and to the same page.
+  expect((await b.go("/shop/gh/en/account/orders")).to).toBe(`${site}/shop/account/sign-in?returnTo=%2Fshop%2Fgh%2Fen%2Faccount%2Forders`)
+})
+
+it("keeps the customer and the typed email on the copy of a basket that was sent to payment", async () => {
+  const b = browser(), form = (html: string, name: string) => html.match(new RegExp(`name="${name}"[^>]*value="([^"]+)"`))?.[1] ?? ""
+  await signIn(b)
+  back.state.paid = false
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })
+  await b.go("/shop/gh/en/checkout/save-address", address)
+  await b.go("/shop/gh/en/checkout/save-delivery", { option: "so_1" })
+  await b.go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "1150" })
+  const first = [...back.state.carts.keys()].at(-1)
+  await b.go("/shop/gh/en/basket/update", { line: form((await b.go("/shop/gh/en/basket")).body, "line"), quantity: "2" })
+  const copy = [...back.state.carts.values()].at(-1)
+  expect(copy.id).not.toBe(first); expect(copy.email).toBe("typed@example.test")
+  await b.go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "290" })
+  back.state.paid = true
+  expect((await b.go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
+  expect((await b.go("/shop/gh/en/account/orders")).body).toContain(`/account/orders/order_${copy.id}`)
+})
+
+it("shows a person their own orders, and nobody else's", async () => {
+  const ama = browser()
+  await signIn(ama)
+  expect((await ama.go("/shop/gh/en/account/orders")).body).toContain("No orders yet")
+  expect((await order(ama)).to).toBe(`${site}/shop/gh/en/order`)
+  const placed = [...back.state.orders.values()].at(-1)
+  expect(placed.email).toBe("typed@example.test")
+  buyers.state.foreign = { ...placed, id: "order_foreign", display_id: 9977, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "north" } }
+  const list = (await ama.go("/shop/gh/en/account/orders")).body
+  expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toContain("9977")
+  expect((await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body).toContain("Being prepared")
+  expect((await ama.go("/shop/gh/en/account/orders/order_foreign")).status).toBe(404)
+  buyers.state.foreign = null
+  lobby.state.person = lobby.person("Kofi Test")
+  const kofi = browser()
+  await signIn(kofi)
+  expect((await kofi.go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(404)
+  expect((await browser().go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(307)
+})
+
+it("keeps a guest's basket when they sign in, and empties it for the next person", async () => {
+  const b = browser()
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "3" })
+  await signIn(b)
+  expect((await b.go("/shop/gh/en/basket")).body).toContain("Paint")
+  // The same person comes back after the short session has run out.
+  b.jar.delete("__Secure-sf_east_signin"); await signIn(b)
+  expect((await b.go("/shop/gh/en/basket")).body).toContain("Paint")
+  lobby.state.person = lobby.person("Esi Test")
+  b.jar.delete("__Secure-sf_east_signin"); await signIn(b)
+  expect((await b.go("/shop/gh/en/basket")).body).toContain("Your basket is empty")
+})
+
+it("lets a guest, and a signed-in person, order while AccessLobby is down", async () => {
+  const guest = browser(), known = browser()
+  await signIn(known); await wait(1100)
+  lobby.state.down = true
+  expect((await order(guest)).to).toBe(`${site}/shop/gh/en/order`)
+  expect((await order(known)).to).toBe(`${site}/shop/gh/en/order`)
+})
+
+it("matches people by their ID, never by email", async () => {
+  const first = browser(), person = lobby.state.person
+  await signIn(first); await first.go("/shop/gh/en/account/orders")
+  lobby.state.person = lobby.person("Other Person", { email: person.email })
+  const second = browser()
+  await signIn(second)
+  expect((await second.go("/shop/gh/en/account/orders")).body).toContain("Another customer account already uses your email address")
+  lobby.state.person = lobby.person("New Person", { verified: false })
+  const third = browser()
+  await signIn(third)
+  expect((await third.go("/shop/gh/en/account/orders")).body).toContain("Confirm your email address")
+})
+
+it("saves and removes an address, only the person's own", async () => {
+  const b = browser(), page = "/shop/gh/en/account/addresses"
+  await signIn(b)
+  const { email: _, ...a } = address
+  expect((await b.go(`${page}/save`, { ...a, phone: "x" })).to).toBe(`${site}${page}?error=details`)
+  expect((await b.go(`${page}/save`, a)).to).toBe(`${site}${page}`)
+  const id = (await b.go(page)).body.match(/name="id" value="(\w+)"/)![1]!
+  lobby.state.person = lobby.person("Yaw Test")
+  const other = browser()
+  await signIn(other)
+  expect((await other.go(page)).body).not.toContain("1 Test Street")
+  expect((await other.go(`${page}/remove`, { id })).to).toContain("error=")
+  expect((await b.go(page)).body).toContain("1 Test Street")
+  await b.go(`${page}/remove`, { id })
+  expect((await b.go(page)).body).not.toContain("1 Test Street")
+})
+
+it("shows the one business a person chose to share", async () => {
+  const b = browser()
+  await signIn(b)
+  expect((await b.go("/shop/gh/en/account")).body).toContain("http://127.0.0.1:4911/apps/connected/east-shop/organization")
+  lobby.state.organization = { id: crypto.randomUUID(), name: "Ama <b>Builders", role: "owner", organizationStatus: "suspended", organizationType: "business", typeStatus: "self_described", businessCategory: null }
+  await signIn(b)
+  const page = (await b.go("/shop/gh/en/account")).body
+  expect(page).toContain("Ama &lt;b&gt;Builders"); expect(page).toContain("suspended in AccessLobby")
+})
