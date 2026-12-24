@@ -8,7 +8,9 @@ import { signedIn } from "@/auth/session"
 import { tradeForm } from "@/auth/trade-request"
 import { type Params, where } from "@/lib/page"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: (await where(params)).t.yourAccount, robots: { index: false } }
+}
 export default async function Account({ params }: { params: Params }) {
   const w = await where(params)
   const { shop, t, path } = w
