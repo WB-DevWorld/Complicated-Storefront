@@ -17,6 +17,7 @@ import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
+import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
 import { brandHandle, brandOf, listing, type Scope } from "@/lib/catalogue"
@@ -133,6 +134,7 @@ export default async function ProductPage(props: Props) {
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
+        <PageLinks w={w} of={["delivery", "returns"]} />
         {!look.below && look.folded !== "panels" && facts}
       </div>
     </article>

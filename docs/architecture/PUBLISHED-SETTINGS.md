@@ -46,3 +46,13 @@ Release the shop before the dashboard when a record gets something new: an older
 ## The shop's own words
 
 `src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+
+Four page names have a meaning of their own (`src/components/page-links.tsx`). Without the page, nothing is shown.
+
+| Name | What the shop does with it |
+|---|---|
+| `delivery`, `returns` | Linked from every product page, by the page's own title |
+| `privacy` (or `privacy-policy`) | Linked from the newsletter form |
+| `contact` | Shows the phone, WhatsApp and email of the shop's record under its words, so don't write them in the page |
+
+Links from the basket and the payment page are planned: they wait for [PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105). The rule in `seo.returns`, which search engines read, must say the same as the page `returns`.
