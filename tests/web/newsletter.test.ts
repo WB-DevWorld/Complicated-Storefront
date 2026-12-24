@@ -1,17 +1,16 @@
-// Newsletter sign-up in the built app, with a pretend mail service. No email leaves the computer.
-import { spawn } from "node:child_process"
+// Newsletter sign-up in the built app, with pretend list software. No email leaves the computer.
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
-import { MAIL, site, startShop, visitor } from "./start"
+import { site, startShop, visitor } from "./start"
 
 let shop: Awaited<ReturnType<typeof startShop>>
 const page = "/shop/gh/en/newsletter", at = site + page
 const join = (email: string, more: Record<string, string> = {}, ip?: string, go = visitor()) => go(`${page}/join`, { email, ...more }, { ip })
-const linkIn = (mail: { htmlContent: string }) => mail.htmlContent.match(/href="([^"]+)"/)![1]!.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+const linkIn = (mail: { data: { html: string } }) => mail.data.html.match(/href="([^"]+)"/)![1]!.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
 const passOf = (link: string) => new URL(link).searchParams.get("pass")!
 
 beforeAll(async () => { shop = await startShop() })
 afterAll(() => shop?.stop())
-beforeEach(() => { shop.mail.state.mails = []; shop.mail.state.contacts.clear(); shop.mail.state.down = false })
+beforeEach(() => { shop.mail.state.mails = []; shop.mail.state.people = []; shop.mail.state.down = false })
 
 it("offers it on every page of a shop that has a mail service, and nowhere in one that has none", async () => {
   for (const path of ["", "/products/paint"]) expect((await visitor()(`/shop/gh/en${path}`)).body).toContain(`action="/shop/gh/en/newsletter/join"`)
@@ -24,21 +23,22 @@ it("offers it on every page of a shop that has a mail service, and nowhere in on
 it("adds somebody only after the button in the email's page was pressed", async () => {
   expect((await join("ama@example.test")).to).toBe(`${at}?sent=1`)
   const [mail] = shop.mail.state.mails as any[], link = linkIn(mail)
-  expect(mail).toMatchObject({ sender: { name: "North Tools", email: "news@north.test" }, to: [{ email: "ama@example.test" }] })
+  expect(mail).toMatchObject({ from_email: '"North Tools" <news@north.test>', subscriber_mode: "external", subscriber_emails: ["ama@example.test"] })
   expect(link.startsWith(`${at}?pass=`)).toBe(true); expect(link).not.toContain("ama")
   const seen = await visitor()(link)
   expect(seen.body).toContain("ama@example.test"); expect(seen.body).toContain("noindex")
   // Mail programs open links on their own: that adds nobody.
-  expect(shop.mail.state.contacts.size).toBe(0)
+  expect(shop.mail.state.people).toHaveLength(0)
   expect((await visitor()(`${page}/confirm`, { pass: passOf(link) })).to).toBe(`${at}?done=1`)
-  expect(shop.mail.state.contacts.get("ama@example.test")).toMatchObject({ listIds: [7], attributes: { SHOP_LANGUAGE: "en", SHOP_COUNTRY: "GH" } })
+  expect(shop.mail.state.people).toMatchObject([{ email: "ama@example.test", lists: { 7: "confirmed" }, attribs: { north: { language: "en", country: "gh" } } }])
 })
 
 it("brings somebody back who had stopped, and none of the other brands' emails with it", async () => {
-  shop.mail.state.contacts.set("back@example.test", { emailBlacklisted: true, listIds: [3, 7, 9] })
+  const had = { id: 1, email: "back@example.test", status: "blocklisted", attribs: { other: {} }, lists: { 3: "unsubscribed", 7: "unsubscribed" } }
+  ;(shop.mail.state.people as object[]).push(had, { ...had, id: 2, email: "xback@example.test" })
   await join("back@example.test")
   await visitor()(`${page}/confirm`, { pass: passOf(linkIn(shop.mail.state.mails[0] as any)) })
-  expect(shop.mail.state.contacts.get("back@example.test")).toMatchObject({ emailBlacklisted: false, listIds: [7] })
+  expect(shop.mail.state.people).toMatchObject([{ status: "enabled", lists: { 3: "unsubscribed", 7: "confirmed" }, attribs: { other: {}, north: {} } }, { status: "blocklisted" }])
 })
 
 it("refuses a link that was changed, and keeps the button after a failure", async () => {
@@ -73,17 +73,4 @@ it("stops one visitor after ten, and the whole shop at its daily limit", async (
   expect(last).toBe(`${at}?error=wait`); expect(shop.mail.state.mails).toHaveLength(10)
   for (let i = 0; i < 20; i++) last = (await join(`more${i}@example.test`)).to
   expect(last).toBe(`${at}?error=failed`); expect(shop.mail.state.mails.length).toBeLessThan(20)
-})
-
-it("prepares the mail service once, however often the set-up runs", async () => {
-  const run = async (from = "news@north.test") => {
-    const child = spawn("node", ["scripts/newsletter-setup.ts", "North", from, "NORTH_NEWSLETTER_KEY"], { env: { ...process.env, BREVO_KEY: "test-only-mail-key", BREVO_URL: `http://127.0.0.1:${MAIL}` } })
-    let out = ""; child.stdout.on("data", (x) => (out += x))
-    return { code: await new Promise((done) => child.on("close", done)), out }
-  }
-  const first = await run(), { folders, lists, attributes } = shop.mail.state as any
-  expect(JSON.parse(first.out).newsletter).toEqual({ service: "brevo", list: 7, keyEnv: "NORTH_NEWSLETTER_KEY", from: "news@north.test" })
-  expect(await run()).toEqual(first)
-  expect([folders.length, lists.length, attributes.length]).toEqual([1, 1, 3])
-  expect((await run("other@north.test")).code).not.toBe(0)
 })

@@ -1919,6 +1919,15 @@ export interface Shop {
       privateKeyEnv?: string | null;
       organizations?: boolean | null;
     };
+    /**
+     * Leave everything empty and the shop shows no sign-up. The addresses are kept in Brevo, never here.
+     */
+    newsletter?: {
+      list?: number | null;
+      from?: string | null;
+      keyEnv?: string | null;
+      dailyLimit?: number | null;
+    };
   };
   updatedAt: string;
   createdAt: string;
@@ -2327,6 +2336,14 @@ export interface ShopsSelect<T extends boolean = true> {
               website?: T;
               privateKeyEnv?: T;
               organizations?: T;
+            };
+        newsletter?:
+          | T
+          | {
+              list?: T;
+              from?: T;
+              keyEnv?: T;
+              dailyLimit?: T;
             };
       };
   updatedAt?: T;

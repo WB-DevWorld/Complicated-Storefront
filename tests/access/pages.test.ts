@@ -79,8 +79,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await open("/products/paint")
     await tabTo('.news [name="email"]'); await page.keyboard.type(email)
     await press(".news button", "**/newsletter?sent=1"); found.push(...await faults("sent"))
-    const mail = shop.mail.state.mails.at(-1) as unknown as { htmlContent: string }
-    await open(mail.htmlContent.match(/href="([^"]+)"/)![1]!.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))); found.push(...await faults("confirm"))
+    const mail = shop.mail.state.mails.at(-1) as unknown as { data: { html: string } }
+    await open(mail.data.html.match(/href="([^"]+)"/)![1]!.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))); found.push(...await faults("confirm"))
     await press(".joining button", "**/newsletter?done=1"); found.push(...await faults("done"))
     expect(await page.locator(".news").isVisible()).toBe(false)
     expect(found).toEqual([])

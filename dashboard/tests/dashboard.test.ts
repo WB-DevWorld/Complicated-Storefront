@@ -114,6 +114,18 @@ describe("roles", () => {
     expect((await live()).north).toEqual(before)
     expect((await publish(owner, north, { selling: { checkoutCountries: ["gh", "us"] } })).status).toBe(200)
   })
+  it("lets only the owner connect a newsletter, and refuses half of one", async () => {
+    const newsletter = { list: 7, from: "news@north.test", urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY" }
+    expect((await publish(publisher, north, { connection: { newsletter } })).status).toBe(200)
+    expect((await live()).north.newsletter).toBeUndefined()
+    const half = await publish(owner, north, { connection: { newsletter: { ...newsletter, from: null } } })
+    expect(half.status).toBe(400); expect(JSON.stringify(half.body)).toContain("newsletter")
+    expect((await publish(owner, north, { connection: { newsletter } })).status).toBe(200)
+    const { north: now } = await live()
+    expect(now.newsletter).toEqual(newsletter); expect(parseStorefronts([now])[0]!.newsletter).toMatchObject({ dailyLimit: 100 })
+    expect((await publish(owner, north, { connection: { newsletter: { list: null, from: null, urlEnv: null, keyEnv: null } } })).status).toBe(200)
+    expect((await live()).north.newsletter).toBeUndefined()
+  })
   it("lets a publisher bring back an old look, but not the payments that went with it", async () => {
     const count = async () => (await owner.call("GET", `/shops/versions?where[parent][equals]=${north}&sort=-updatedAt&limit=1`)).body.docs[0].id
     expect((await publish(owner, north, { look: { tagline: "Old look" }, selling: { checkoutCountries: ["gh", "us", "ng"] } })).status).toBe(200)

@@ -8,16 +8,16 @@ import { emailIn, passFor } from "@/newsletter/pass"
 import { confirmMail, newsletterOf } from "@/newsletter/service"
 
 const [north, south] = JSON.parse(readFileSync("config/test.json", "utf8"))
-const newsletter = { service: "brevo", list: 7, keyEnv: "NORTH_NEWSLETTER_KEY", from: "news@north.test", dailyLimit: 3 }
+const newsletter = { urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY", list: 7, from: "news@north.test", dailyLimit: 3 }
 const [a, b] = parseStorefronts([{ ...north, newsletter }, south]) as [any, any]
 const DAY = 86_400_000
 
-beforeEach(() => { Object.assign(process.env, { SESSION_SECRET: "test-only", MEDUSA_URL: "http://m", NORTH_KEY: "a", SOUTH_KEY: "b", NORTH_EDGE_KEY: "c", NORTH_NEWSLETTER_KEY: "d" }) })
+beforeEach(() => { Object.assign(process.env, { SESSION_SECRET: "test-only", MEDUSA_URL: "http://m", NORTH_KEY: "a", SOUTH_KEY: "b", NORTH_EDGE_KEY: "c", NEWSLETTER_URL: "http://l", NEWSLETTER_KEY: "d" }) })
 afterEach(() => { delete process.env.SETTINGS_MAY_SELL })
 
 it("shows only where the record names a list and the server has the key", () => {
   expect(newsletterOf(a)).toMatchObject({ list: 7 }); expect(newsletterOf(b)).toBeUndefined(); expect(newsletterOf(asPreview(a, "https://preview.test"))).toBeUndefined()
-  delete process.env.NORTH_NEWSLETTER_KEY
+  delete process.env.NEWSLETTER_KEY
   expect(newsletterOf(a)).toBeUndefined()
 })
 describe("the link to confirm", () => {
@@ -36,7 +36,7 @@ it("counts again after a day", () => {
 it("escapes a shop's name in the email, in both languages", () => {
   for (const lang of ["en", "fr"] as const) {
     const mail = confirmMail(place({ ...a, name: `A&B <i>` }, "gh", lang), "https://x.test/?a=1&b=2")
-    expect(mail.htmlContent).not.toContain("<i>"); expect(mail.htmlContent).not.toContain("{shop}"); expect(mail.subject).toContain("A&B <i>")
+    expect(mail.html).not.toContain("<i>"); expect(mail.html).not.toContain("{shop}"); expect(mail.subject).toContain("A&B <i>")
   }
 })
 it("follows the dashboard only for a shop this server names, and only with a newsletter key", () => {
@@ -44,5 +44,5 @@ it("follows the dashboard only for a shop this server names, and only with a new
   expect(said({}).list.find((s) => s.id === "north")!.newsletter).toBeUndefined(); expect(said({}).refused.north).toContain("newsletter")
   process.env.SETTINGS_MAY_SELL = "north"
   expect(said({}).list.find((s) => s.id === "north")!.newsletter).toMatchObject({ list: 7 })
-  expect(said({ keyEnv: "SESSION_SECRET" }).refused.north).toContain("SESSION_SECRET")
+  for (const bad of [{ keyEnv: "SESSION_SECRET" }, { urlEnv: "SESSION_SECRET" }, { keyEnv: "NEWSLETTER_URL" }]) expect(said(bad).refused.north).toContain(Object.values(bad)[0])
 })

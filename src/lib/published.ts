@@ -22,9 +22,9 @@ const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues
  * payment, send sign-ins elsewhere or give Medusa a key that isn't its own. Each kind of key has its
  * own ending. A shop in the file may also use the names the file gives it.
  */
-type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv" | "keyEnv"
-const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, keyEnv: /^[A-Z0-9_]+_NEWSLETTER_KEY$/ }
-const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv, keyEnv: s?.newsletter?.keyEnv })
+type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv" | "listsUrlEnv" | "listsKeyEnv"
+const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, listsUrlEnv: /^([A-Z0-9_]+_)?NEWSLETTER_URL$/, listsKeyEnv: /^([A-Z0-9_]+_)?NEWSLETTER_KEY$/ }
+const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv, listsUrlEnv: s?.newsletter?.urlEnv, listsKeyEnv: s?.newsletter?.keyEnv })
 function rightKeys(s: Storefront, ours: Storefront | undefined) {
   const theirs = namesIn(ours)
   for (const [role, name] of Object.entries(namesIn(s)) as [Role, string | undefined][])

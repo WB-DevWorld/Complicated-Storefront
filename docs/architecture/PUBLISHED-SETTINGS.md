@@ -18,7 +18,7 @@
 
 `/healthz` says where the settings came from: `file`, `dashboard` or `copy`. The shop sends the reasons for refusals back with its next request, in `x-refused`.
 
-**Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. Names of keys must end in `_MEDUSA_KEY`, `_CUSTOMER_KEY`, `_EDGE_KEY`, `_SIGNIN_KEY` or `_NEWSLETTER_KEY`, and the address in `MEDUSA_URL`, each in its own place. No other setting of the server can be named.
+**Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. Names of keys must end in `_MEDUSA_KEY`, `_CUSTOMER_KEY`, `_EDGE_KEY`, `_SIGNIN_KEY` or `NEWSLETTER_KEY`, and the addresses in `MEDUSA_URL` and `NEWSLETTER_URL`, each in its own place. No other setting of the server can be named.
 
 A record holds the **names** of secrets, never the secrets. A new brand therefore still needs its Medusa key put on the server.
 

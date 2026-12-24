@@ -4,17 +4,17 @@ import { type IncomingHttpHeaders, request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect } from "vitest"
-import { brevo } from "./brevo.mjs"
 import { edge } from "./edge.mjs"
+import { lists } from "./lists.mjs"
 import { medusa } from "./medusa.mjs"
 
 export const APP = 3100, FRONT = 4000, BACK = 4900, MAIL = 4960
 export const site = "http://company.localhost:4000"
 
 /** The shops to test with; the first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
-export function shopsFile() {
+export function shopsFile(list = 7) {
   const shops = JSON.parse(readFileSync(`${process.cwd()}/config/test.json`, "utf8")), design = process.env.DESIGN
-  shops[0].newsletter = { service: "brevo", list: 7, keyEnv: "NORTH_NEWSLETTER_KEY", from: "news@north.test", dailyLimit: 20 }
+  shops[0].newsletter = { urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY", list, from: "news@north.test", dailyLimit: 20 }
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"), save = () => { writeFileSync(file, JSON.stringify(shops)); return file }
   if (!design) return save()
   const banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
@@ -23,11 +23,11 @@ export function shopsFile() {
   return save()
 }
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
-export async function startShop(real?: { url: string; key: string }) {
-  const back = medusa(BACK, "http://pay.localhost:9922"), mail = brevo(MAIL)
+export async function startShop(real?: { url: string; key: string }, news?: { url: string; key: string; list: number }) {
+  const back = medusa(BACK, "http://pay.localhost:9922"), mail = lists(MAIL)
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
-    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", NORTH_NEWSLETTER_KEY: "test-only-mail-key", BREVO_URL: `http://127.0.0.1:${MAIL}` } })
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(news?.list),
+    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", NEWSLETTER_KEY: news?.key ?? "test-only-mail-key", NEWSLETTER_URL: news?.url ?? `http://127.0.0.1:${MAIL}` } })
   const stop = () => { app.kill(); front.close(); back.server.close(); mail.server.close() }
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, mail, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
   stop()

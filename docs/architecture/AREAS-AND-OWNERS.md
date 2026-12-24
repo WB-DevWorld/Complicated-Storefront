@@ -11,7 +11,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Search engines and AI search | `src/seo/`, `sitemap`, robots, `llms.txt`, `src/settings/seo.ts` | One metadata function for each kind of page, and structured data as components |
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
-| Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until a mail service is set |
+| Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 
@@ -42,5 +42,5 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Who a person is | AccessLobby | | Keeps a session |
 | A customer's orders and addresses | Medusa | | Shows them to the signed-in person only |
 | A shop's address, look, countries and page wording | This app | | Owns it |
-| Who gets the newsletter | The mail service | | Asks people to confirm. Keeps no address |
+| Who gets the newsletter | Our list software (listmonk) | | Asks people to confirm. Keeps no address |
 | Exchange rates for "about" amounts | The rate source in the shop's record | | Never used for a payment |

@@ -14,6 +14,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --dir tests/unit",
     "test:web": "vitest run --dir tests/web --no-file-parallelism",
+    "test:newsletter": "vitest run --dir tests/newsletter",
     "test:real": "vitest run --dir tests/real --no-file-parallelism",
     "test:speed": "vitest run --dir tests/speed",
     "test:iphone": "vitest run --dir tests/iphone",

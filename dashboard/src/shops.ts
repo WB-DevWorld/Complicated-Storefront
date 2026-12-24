@@ -129,6 +129,9 @@ export const Shops: CollectionConfig = {
         { name: "signIn", label: "Customer sign-in with AccessLobby", type: "group", admin: { description: "Leave the client number empty and customers order as guests." }, fields: [
           { name: "clientId", label: "Client number", type: "text" }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: https }, { name: "website", type: "text", validate: https },
           keyName("privateKeyEnv", "Private key"), { name: "organizations", label: "Business accounts", type: "checkbox", defaultValue: false }] },
+        { name: "newsletter", label: "Newsletter", type: "group", admin: { description: "Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here." }, fields: [
+          { type: "row", fields: [keyName("urlEnv", "List software's address"), keyName("keyEnv", "The shops' key to it")] },
+          { type: "row", fields: [{ name: "list", label: "Number of this shop's list", type: "number", min: 1 }, { name: "from", label: "Sender's address", type: "email" }, { name: "dailyLimit", label: "Confirming emails a day, at most", type: "number", min: 1, admin: { placeholder: "100" } }] }] },
       ] })] },
     ] },
   ],
