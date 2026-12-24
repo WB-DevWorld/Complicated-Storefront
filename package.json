@@ -21,6 +21,7 @@
     "test:seo": "vitest run --dir tests/seo",
     "test:catalogue": "vitest run --dir tests/catalogue",
     "seo": "node scripts/seo-audit.ts",
+    "seo:news": "node scripts/index-now.ts",
     "load": "node scripts/load.ts"
   },
   "dependencies": {

@@ -20,9 +20,11 @@ export type LeadProps = {
   banner?: Extract<Section, { kind: "banner" | "banners" }>
   /** In stock, newest first, and the makers with most of them. Both empty when nothing can be sold here. */
   newest: Product[]; brands: Count[]; selling: Selling | null
+  /** One product of each category, for its picture, and how many products each has. Empty unless the design draws its own Categories. */
+  examples: Map<string, Product>; counts: Map<string, number>
 }
 /** `examples` holds one product of each category, for its picture. */
-export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product> }
+export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product>; counts: Map<string, number> }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type ShelvesProps = { rows: Row[]; selling: Selling }
 
