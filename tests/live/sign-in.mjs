@@ -205,6 +205,10 @@ async function order(page) {
   await page.locator("label.radio", { hasText: /pick ?up/i }).first().click()
   await press("Continue")
   await page.waitForURL(/\/checkout\/pay/)
+  // Only manual Mobile Money. The first choice can be Paystack, which must never get a made-up email.
+  const manual = page.locator("form[action$='/checkout/start'] input[name=provider][value=pp_momo_momo]")
+  if (!check("the shop offers manual Mobile Money", await manual.count() > 0)) return null
+  await manual.check()
   await page.locator("form[action$='/checkout/start'] button").click()
   await page.waitForURL(/\/order$|\/waiting$|error=/)
   if (!check("the order is placed, for the email typed at checkout", page.url().endsWith("/order") && (await main()).includes(typed))) { console.log(`      at ${page.url()}: ${(await main()).slice(0, 200)}`); return null }
