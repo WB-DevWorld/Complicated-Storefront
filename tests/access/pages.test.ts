@@ -151,6 +151,14 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(found).toEqual([])
   })
 
+  it("orders many products at once", async () => {
+    await open("/quick-order"); const found = await faults("quick order")
+    await page.fill("textarea", "P4, 2\nbucket\nno-such-thing"); await Promise.all([page.waitForURL(/list=/), page.click(".lines button")])
+    found.push(...await faults("the lines found"))
+    await Promise.all([page.waitForURL("**/basket"), page.click(".sizes > button")])
+    expect(found).toEqual([])
+  })
+
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
@@ -160,7 +168,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

@@ -51,7 +51,7 @@ export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[]
   return categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
     <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
     {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-  </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>
+  </li>)}<li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="menu" /></ul></Menu>
 }
 
 /**
@@ -84,7 +84,8 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
   const { phone, whatsapp, email, tagline } = shop.brand
   return <footer className="foot"><div className="wrap">
     <div><h2>{shop.name}</h2>{tagline[lang] && <p>{tagline[lang]}</p>}
-      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
+      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+      <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
     {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
     </ul></div>}

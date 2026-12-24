@@ -48,6 +48,8 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
 const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
+/** The whole index, to look several things up at once. */
+export const products = index
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false

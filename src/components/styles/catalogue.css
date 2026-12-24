@@ -81,6 +81,11 @@ span.pic { background: #eceff3; }
   .follow strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
+.lines { display: grid; gap: 0.5rem; justify-items: start; }
+.lines textarea { width: 100%; font-family: ui-monospace, monospace; }
+.lines p { margin: 0; }
+.short { color: var(--bad); font-size: 0.875rem; font-weight: 600; }
+
 /* Home */
 .welcome { margin-bottom: 1.25rem; }
 .welcome p { max-width: 40rem; margin: 0; font-size: 1.0625rem; }

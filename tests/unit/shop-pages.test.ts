@@ -1,3 +1,4 @@
+import { readLines } from "@/components/catalogue/lines"
 import { offered } from "@/components/catalogue/offer"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
@@ -96,4 +97,13 @@ describe("what a list offers", () => {
 it("gives a dot to plain colours only, never to a maker's own shade", () => {
   expect(plainColour(" White ")).toBe("#ffffff"); expect(plainColour("Bleu")).toBeDefined(); expect(plainColour("Sand Dune")).toBeUndefined(); expect(plainColour("Off White")).toBeUndefined()
   expect([isColour("Color"), isColour("Emulsion Paint Colour"), isColour("Couleur"), isColour("Size"), isColour(null)]).toEqual([true, true, true, false, false])
+})
+
+it("reads an order as people write it, or paste it from a spreadsheet", () => {
+  const read = (s: string) => readLines(s).map((l) => [l.text, l.quantity])
+  expect(read("ABC-12, 5\r\n\nABC-13\t20\nABC-14 x 3\n ABC-15;2 ")).toEqual([["ABC-12", 5], ["ABC-13", 20], ["ABC-14", 3], ["ABC-15", 2]])
+  // Only the catalogue can tell whether this number is part of the name.
+  expect(readLines("white paint 3")).toEqual([{ text: "white paint 3", quantity: null, loose: { text: "white paint", quantity: 3 } }])
+  expect(read("ABC-12, 0\nPaint 20L")).toEqual([["ABC-12, 0", null], ["Paint 20L", null]])
+  expect(readLines(Array(80).fill("a").join("\n"))).toHaveLength(50)
 })
