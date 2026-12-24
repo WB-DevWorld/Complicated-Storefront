@@ -1,3 +1,4 @@
+import { WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { riderPaid } from "@/lib/delivery"
@@ -38,7 +39,7 @@ export const LinePicture = ({ w, line, sizes = "5rem" }: { w: Where; line: Pick<
   <Picture picture={picturesOf({ thumbnail: line.thumbnail }, null, w.shop)[0]} alt="" sizes={sizes} />
 
 export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null) =>
-  <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br />{email}</>}</p>
+  <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
 
 /** The order in short, beside the forms. `children` come below the total. */
 export function Summary({ w, of: c, delivery, delivered, edit, children }: {
