@@ -10,6 +10,7 @@
     "medusa": {
       "urlEnv": "MEDUSA_URL",
       "publishableKeyEnv": "CETECH_MEDUSA_KEY",
+      "customerKeyEnv": "CETECH_CUSTOMER_KEY",
       "salesChannelId": "sc_01MA4T47TBH1ZVXBK5QG0C9VM8",
       "shipsFrom": "gh"
     },
@@ -32,6 +33,13 @@
         "hosts": [
           "checkout.paystack.com"
         ]
+      },
+      {
+        "provider": "pp_momo_momo",
+        "label": {
+          "en": "Mobile Money (manual)",
+          "fr": "Mobile Money (manuel)"
+        }
       }
     ],
     "content": {
