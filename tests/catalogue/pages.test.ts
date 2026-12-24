@@ -71,7 +71,7 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   expect(names).toEqual(["handle", "q.b20", "q.b50"])
   const go = visitor()
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(5)
 })
 it("offers the way to other categories, how many to show", async () => {
   const { body } = await get("/categories/home?show=12"), panel = body.match(/<nav class="near".*?<\/nav>/s)![0]
@@ -103,7 +103,7 @@ it("turns a pasted list into an order", async () => {
   expect(body).toContain("Left in stock:"); expect(body).toMatch(/T29: can&#x27;t be ordered now/); expect(body).toMatch(/b4: can&#x27;t be ordered now/); expect(body).toMatch(/zzzz: we found nothing/)
   const go = visitor()
   expect((await go("/shop/gh/en/basket/add", { "q.v_13": "21", "q.v_12": "3", "q.b50": "0" })).to).toMatch(/\/basket\?error=stock$/) // The rest still goes in.
-  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":3}')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(3)
   expect((await visitor()("/shop/tg/fr/quick-order")).body).not.toContain("<textarea")
 })
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {

@@ -1,6 +1,7 @@
 "use client"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { tellBasket } from "../basket-count"
 import type { Panel } from "./panel-data"
 import { Icon } from "../icons"
 
@@ -20,7 +21,7 @@ function useChange({ action, line, done }: Props) {
       if (got.to) return location.assign(got.to)
       if (got.words) dispatchEvent(new CustomEvent("said", { detail: { text: got.words, bad: true } }))
       if (got.panel) {
-        dispatchEvent(new CustomEvent("basket", { detail: got.panel.count }))
+        tellBasket(got.panel)
         if (done) done(got.panel); else router.refresh()
       }
       return got.words === undefined
