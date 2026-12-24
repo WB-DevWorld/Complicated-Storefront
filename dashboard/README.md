@@ -1,6 +1,6 @@
 # The operator dashboard
 
-Where staff change a shop's look, words, links and pages, look at a preview, and publish. The platform owner also sets addresses, countries, payments and connections, and adds shops and staff.
+Where staff change a shop's look, words, links, pictures, pages and front page, look at a preview, and publish. The platform owner also sets addresses, countries, payments and connections, and adds shops and staff.
 
 **Built and tested here, not deployed.** A real AccessLobby sign-in has not been tested. Until it has, give this no public address. The shop doesn't need it: see [how published settings reach the shop](../docs/architecture/PUBLISHED-SETTINGS.md).
 
@@ -12,6 +12,8 @@ Where staff change a shop's look, words, links and pages, look at a preview, and
 | Save drafts, look at the preview | Own shops | Own shops | All |
 | Publish, unpublish, restore | No | Look, words, links, pages, search texts | Everything |
 | Publish a shop for the first time | No | No | Yes |
+| Upload a picture | Own shops | Own shops | All |
+| Change the words of a picture, or delete one no page shows | No | Own shops | All |
 | Addresses, countries, payments, sign-in, connections | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 
@@ -21,6 +23,13 @@ Where staff change a shop's look, words, links and pages, look at a preview, and
 - Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
 - Every save and publish is kept as a version with the person's name, and can be brought back.
 - Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
+
+## Pictures and the front page
+
+- Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. SVG files are refused, because they can carry scripts.
+- Pictures are in the database. The shop fetches each one once, keeps its own copy and serves it in small sizes, so customers never reach the dashboard.
+- The front page is a list of parts under Words and links: banner, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
+- Product pictures are the PIM's, not here.
 
 ## Why Payload
 
@@ -41,8 +50,11 @@ Settings: [.env.example](.env.example). It needs a Postgres database of its own 
 docker build -f dashboard/Dockerfile .          # from the top of the repository
 pnpm install --ignore-workspace && pnpm build   # in dashboard/, after pnpm install at the top
 TEST_DATABASE_URL=postgres://… pnpm test        # needs both apps built, psql and Chrome
+node tests/live/sign-in.mjs rehearse            # a whole staff sign-in on a pretend AccessLobby
 pnpm types                                      # after changing a field
 pnpm payload migrate:create <name>              # and commit what it writes
 ```
+
+**Before it gets a public address,** run `node tests/live/sign-in.mjs settings.json` against AccessLobby staging. What it needs is written at the top of the file.
 
 The first owner: copy the owner's number from their AccessLobby account page into `OWNER_PERSON_ID`, start the dashboard and sign in. If the registration admits only approved people, approve the owner's account there first.

@@ -142,5 +142,8 @@ jobs:
       - name: Roles, brands kept apart, publishing, and the shop beside it
         run: pnpm test
         working-directory: dashboard
+      - name: The staff sign-in test for a real AccessLobby, rehearsed on a pretend one
+        run: node tests/live/sign-in.mjs rehearse
+        working-directory: dashboard
       - run: pnpm audit --prod --audit-level high
         working-directory: dashboard

@@ -11,7 +11,7 @@ import { KEY, LOBBY, ORIGIN, PORT, startDashboard } from "./start"
 const SHOP = 3390, BACK = 4990
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
 const pictures = process.env.PICTURES
-const look = async (name: string) => { if (pictures) await page.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
+const look = async (name: string, on = page) => { if (pictures) await on.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
 const customer = (path: string, host = "south.localhost:3100") => new Promise<{ status: number; body: string }>((done) => {
   request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
@@ -125,6 +125,8 @@ it("shows a draft on the preview address, and not to customers", async () => {
     if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
   }
   expect(seen).toContain("Only a draft")
+  await preview.setViewportSize({ width: 1280, height: 900 }); await look("10-draft-shop", preview)
+  await preview.setViewportSize({ width: 390, height: 844 }); await look("11-draft-shop-phone", preview)
   expect((await customer("/gh/en")).body).not.toContain("Only a draft")
   expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
 }, 60_000)
