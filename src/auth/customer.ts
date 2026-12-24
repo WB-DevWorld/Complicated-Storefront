@@ -36,13 +36,20 @@ async function tokenFor(shop: Storefront, person: Person, known = false) {
     // An address nobody proved could be somebody else's.
     if (!person.email || !person.emailVerified) throw new NoCustomer("email")
     const [first_name, ...rest] = (person.name ?? "").trim().split(/\s+/)
+    let refused: Refused | undefined
     try {
       await makeCustomer(shop, token, { email: person.email, ...(first_name ? { first_name } : {}), ...(rest.length ? { last_name: rest.join(" ") } : {}) })
     } catch (error) {
-      if (!(error instanceof Refused)) throw error // Two pages may have asked at once. The next answer tells.
+      if (!(error instanceof Refused)) throw error
+      refused = error // Two pages may have asked at once. The next answer tells.
     }
     token = await ask()
-    if (!claims(token).actor_id) throw new NoCustomer("taken")
+    if (!claims(token).actor_id) {
+      // Only 422 means that the email has an account. Anything else is a fault, and must not be told as that.
+      if (refused?.status === 422) throw new NoCustomer("taken")
+      console.error(JSON.stringify({ event: "customer_not_made", storefront: shop.id, status: refused?.status, type: refused?.type }))
+      throw refused ?? new Error("Medusa made a customer, but its token doesn't name one")
+    }
   }
   const ends = (claims(token).exp ?? 0) * 1000
   if (kept.size >= 5000) kept.delete(kept.keys().next().value!)

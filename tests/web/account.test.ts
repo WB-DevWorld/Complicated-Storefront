@@ -269,6 +269,19 @@ it("matches people by their ID, never by email", async () => {
   expect((await third.go("/shop/gh/en/account/orders")).body).toContain("Confirm your email address")
 })
 
+it("never says that the email is taken when Medusa refused for another reason", async () => {
+  const b = browser()
+  await signIn(b); buyers.state.refuse = 401
+  try {
+    const page = await b.go("/shop/gh/en/account/orders")
+    expect(page.body).not.toContain("Another customer account already uses your email address")
+    expect(page.body).not.toContain("No orders yet")
+    // The order itself goes on without the account.
+    expect((await order(b)).to).toBe(`${site}/shop/gh/en/order`)
+  } finally { buyers.state.refuse = 0 }
+  expect((await b.go("/shop/gh/en/account/orders")).body).not.toContain("Another customer account")
+})
+
 it("lets a signed-in customer review what they ordered, once, and nobody else", async () => {
   const b = browser(), form = "/shop/gh/en/products/paint/review", said = { stars: "5", words: "Very good", name: "Ama" }
   const asked = (await b.go(form)).body
