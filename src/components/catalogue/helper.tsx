@@ -1,6 +1,7 @@
 "use client"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
+import { tellBasket } from "../basket-count"
 import { Icon } from "../icons"
 
 const QuickView = dynamic(() => import("./quick"), { ssr: false })
@@ -33,7 +34,8 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
         const answer = await fetch(form.action, { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams(new FormData(form) as never) })
         const got = (await answer.json()) as { count?: number | null; words?: string }
         if (!answer.ok || got.words) return say({ text: got.words ?? words.failed, bad: true })
-        if (typeof got.count === "number") dispatchEvent(new CustomEvent("basket", { detail: got.count }))
+        // The panel that opens now says what it all comes to.
+        if (typeof got.count === "number") tellBasket({ count: got.count })
         form.closest("dialog")?.close()
         setSaid(null); setSide(true)
       } catch { say({ text: words.failed, bad: true }) } finally { button?.removeAttribute("aria-busy") }
