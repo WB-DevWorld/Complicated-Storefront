@@ -56,6 +56,12 @@ async function tabTo(selector: string) {
   }
   throw new Error(`The keyboard never reaches ${selector} on ${page.url()}`)
 }
+/** The search box in sight. A design may keep it in the menu on a phone. */
+async function searchBox() {
+  const box = page.locator('[role="combobox"]:visible').first()
+  if (!await box.count()) await page.locator('[popovertarget="menu"]:visible').first().press("Enter")
+  await box.waitFor(); return box
+}
 const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }
 
 describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
@@ -117,15 +123,15 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    await open("/categories"); await page.click('[role="combobox"]'); await page.keyboard.type("buck")
+    await open("/categories"); await (await searchBox()).click(); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
-    await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]')).toBe(false)
+    await page.keyboard.press("Escape"); expect(await page.locator('[role="listbox"]:visible').count()).toBe(0)
     await page.keyboard.type("e"); await page.waitForSelector('[role="option"].product')
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await (await searchBox()).fill("bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {

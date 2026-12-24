@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -80,6 +80,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Repair the measuring before you touch the limit.
 
 ## Building the app
+
+### New styles on the usual parts did not make another design
+
+1. **Context.** Each shop design started as a stylesheet over the same page parts.
+2. **Challenge.** Colours and corners matched the example, and the owner still found it too far away.
+3. **Root cause.** We compared pictures. What made the example what it is were its parts: their order, their heights, what slides and what the mouse brings up. A stylesheet can't add those.
+4. **Action.** The `folio` design measures the example first (heights, gaps, letter sizes, at three widths), draws its own header, menu, home page and footer, and leaves prices, the basket and search to the shared parts.
+5. **Outcome.** The sections of the home page now start within about 4% of the example's places on a computer. **VERIFIED** on 24 December 2026 with real products on a test shop.
+6. **What we learned.** The order and size of the sections decide the impression. Letters and colours come after.
+7. **Do.** List the sections with their heights before you write a style. Measure again after each round, with real products and not with tidy examples.
 
 ### A shop that shares its host name with another website
 

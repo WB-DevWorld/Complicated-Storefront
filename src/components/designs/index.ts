@@ -3,7 +3,7 @@ import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
-import { FolioCategories, FolioLead } from "./folio"
+import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioShelves } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
 import { MarketCategories, MarketFooter, MarketHeader, MarketLead, MarketShelves } from "./market"
 import { StudioCategories, StudioLead } from "./studio"
@@ -24,15 +24,17 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   many: number
   /** How many categories the home page shows. */
   kinds: number
+  /** How many of them `Shelves` gets a row for. */
+  rails: number
 }
-const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kinds: 10 }
+const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kinds: 10, rails: 4 }
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Lead: MarketLead, Categories: MarketCategories, Shelves: MarketShelves, many: 10, kinds: 12 },
   studio: { Lead: StudioLead, Categories: StudioCategories },
   bloom: {},
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
-  folio: { Lead: FolioLead, Categories: FolioCategories },
+  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: {},
 }
 
