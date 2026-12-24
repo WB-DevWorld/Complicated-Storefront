@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 03:09 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 03:09.
+**Last updated: 24 Dec 2026, 03:25 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 03:09.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -46,6 +46,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Published settings taken from a dashboard without a restart; a shop's own notice, links and pages | [PR 25](https://github.com/WB-DevWorld/Complicated-Storefront/pull/25), `74fc2ed`. Merged, not deployed |
 | Carry on when a product leaves the shop during payment; tests against Medusa's return address for each shop | [PR 28](https://github.com/WB-DevWorld/Complicated-Storefront/pull/28), `db4f37b`. Merged, not deployed |
 | Account link in the header | [PR 26](https://github.com/WB-DevWorld/Complicated-Storefront/pull/26), `57e8356`. Merged, not deployed |
+| New sign-in settings without a restart | [PR 30](https://github.com/WB-DevWorld/Complicated-Storefront/pull/30), `1872238`. Merged, not deployed |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
@@ -53,7 +54,6 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | What | State |
 |---|---|
 | Operator dashboard | [PR 29](https://github.com/WB-DevWorld/Complicated-Storefront/pull/29), open |
-| New sign-in settings without a restart | [PR 30](https://github.com/WB-DevWorld/Complicated-Storefront/pull/30), open |
 | Page languages for search engines; several sizes in one form; fairer speed marks | PRs [31](https://github.com/WB-DevWorld/Complicated-Storefront/pull/31), [32](https://github.com/WB-DevWorld/Complicated-Storefront/pull/32) and [33](https://github.com/WB-DevWorld/Complicated-Storefront/pull/33), open |
 | Putting the shop online: image, staging and production releases, `/intl` switch | [PR 27](https://github.com/WB-DevWorld/Complicated-Storefront/pull/27), open. There is no server yet |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
@@ -102,7 +102,7 @@ Every item, with the reason and how we know it is done, is in [the requests](../
 | ERPNext | E1 products with price and stock, E2 quantity prices, E3 the selling company | E4 to E6: dollar company, its stock, exchange rate | **Answered 24 Dec 02:20** in [issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116): **not by 26 December.** CETECH Ghana sells in cedis and a new company in dollars, one seller for each currency. Missing: the first products chosen, approved and counted, quantity prices entered, the account that receives the sales. Staging tests of our shop from **28 December, a target**. The fields for the seller, the daily rate, specifications and search words are agreed in outline, not final |
 | PIM | P1 a sales surface for the shop, P2 names, descriptions, pictures | P3 to P5 | **Answered 24 Dec 02:20** in [issue 97](https://github.com/WB-DevWorld/cetech_pim/issues/97): not by 26 December. Approval starts once the owner has chosen the first products. They will not be Matlao's launch products |
 | Bridge | B1 send quantity prices, B2 the shop's channel and products, B3 its orders tagged | B4 to B7 | **Answered** in [issue 84](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/84): not by 26 December, no date yet. Quantity prices now have their own change ([PR 85](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/85), a draft, not tried on a real Medusa), switched on shop by shop, so Matlao gets none. The owner agreed at 02:20 that they may go out before Matlao's launch, for our shop only; its team is checking what that changes. Our channel's staging line exists, without a sales surface; order tagging is built, not tested with our channel |
-| Medusa | M1 a Paystack return address for each channel, M2 a payment label for each channel, M3 the channel's keys, M4 the selling company on it | M5 to M7 | **M1 and M2 are on Medusa staging** (its team, 03:08; [PR 49](https://github.com/WB-DevWorld/CETECH_Medusa/pull/49), `76cb4ba`). Our payments are refused there until our return address is entered. Its team will do that, with a Paystack test payment, once our staging shop is online. Production is unchanged and waits for the owner. **M7** (customer sign-in, [PR 57](https://github.com/WB-DevWorld/CETECH_Medusa/pull/57)) is merged, not switched on. M3: the key should already exist. M4: the channel is still on Consolidated Businesses. **M5 and M6 can't be done by our dates.** Production also needs products and the live Paystack key |
+| Medusa | M1 a Paystack return address for each channel, M2 a payment label for each channel, M3 the channel's keys, M4 the selling company on it | M5 to M7 | **M1 and M2 are on Medusa staging** (its team, 03:08; staging reported `d710b04` when we looked at 03:25; [PR 49](https://github.com/WB-DevWorld/CETECH_Medusa/pull/49), `76cb4ba`). Our payments are refused there until our return address is entered. Its team will do that, with a Paystack test payment, once our staging shop is online. Production is unchanged and waits for the owner. **M7** (customer sign-in, [PR 57](https://github.com/WB-DevWorld/CETECH_Medusa/pull/57)) is merged, not switched on. M3: the key should already exist. M4: the channel is still on Consolidated Businesses. **M5 and M6 can't be done by our dates.** Production also needs products and the live Paystack key |
 | AccessLobby | None: customers can order as guests on the first day | L1 a registration, L2 the DNS proof | **Answered.** A registration under `cetechbpa.com/intl` is possible, and sign-in is now an aim for 26 December, not a promise. Nothing is filed yet: the owner has to sign in, name the company that runs the shop, and add two DNS records. Production follows only after a staging test. Guest orders do not depend on it |
 | Delivery Engine and Delivery HQ | D1 confirm today's Ghana delivery prices for this shop | D2, D3 | **Answered** ([their answers](../plan/DELIVERY-ANSWERS.md), PR 19). D1: the choices show on our channel at the right prices, tested on a local Medusa; we start with the same prices as Matlao, unless the owner says otherwise. D2 is a proposal, D3 a draft. Three small questions back in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285) |
 | Whoever runs `cetechbpa.com` | W1 the `/intl` route, W2 no page caching there, W3 a server and DNS name | None | None yet |
@@ -142,6 +142,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 03:25 | PR 30 merged here; six are open. Medusa's staging answers with `d710b04`, which holds M1, M2 and M7. No new answers. Other teams' status files not read this round |
 | 24 Dec 03:09 | Other teams read (03:09). M1 and M2 are on Medusa's staging, by its team; they wait for our staging address. PR 26 merged here. **Our staging name and server are now the next step for payment, sign-in and order tests** |
 | 24 Dec 02:55 | All tests reported passing on `main` at `db4f37b`, including whole orders on Medusa's code with its new return address. Still not deployed |
 | 24 Dec 02:53 | PRs 25 and 28 merged here; PRs 26, 27, 29 and 30 are open. No new answers from other teams. Other teams' status files not read this round |
