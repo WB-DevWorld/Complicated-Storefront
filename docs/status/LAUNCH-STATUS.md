@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 15:42 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 15:27.
+**Last updated: 24 Dec 2026, 15:59 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 15:59.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -252,6 +252,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 15:59 | Read the seven repositories. PRs 101, 110 and 117 merged; eleven are open. **Two sellers are to be ready for our first orders**, and Medusa asks two changes in our checkout. ERPNext matches the 25 recommended products and prepares the quantity price test. AccessLobby switches on our production sign-in, on the owner's yes. Matlao's first paid practice order reached ERPNext on staging. Our staging still runs `4483d62`; fifteen runs wait at GitHub |
 | 24 Dec 15:42 | Our build thread tested Medusa's repair of the promotion fault: everyone who paid got one order, at the price paid. ERPNext built key features and sale prices for our shop, switched off. PR 117 opened; thirteen are open, no new merges. Staging still runs `4483d62`; nineteen runs wait at GitHub. Other teams' status files not read this round |
 | 24 Dec 15:27 | Read the seven repositories. PR 106 merged; twelve are open. Medusa repaired the promotion fault and built the guest order search, both for after its opening. A sale price for one shop only is on its list, without a date. ERPNext's full test run on staging passed. Staging still runs `4483d62`; ten runs wait at GitHub |
 | 24 Dec 15:11 | Medusa confirmed the promotion fault (issue 78) and repairs it; production has no promotions. Our question on discounts led ERPNext to a fault in its order drafts, with a repair open (Bridge PR 106). Agreed with Medusa how a guest's order is found (issue 76). PR 116 opened; thirteen are open. Staging runs `4483d62`; seventeen runs wait at GitHub. Other teams' status files not read this round |
