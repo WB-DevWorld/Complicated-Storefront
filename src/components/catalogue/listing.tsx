@@ -28,7 +28,7 @@ export async function Listing({ w, tail, title, query, scope = {}, nothing }: { 
     q: query.q, ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: PER_PAGE, offset: (query.page - 1) * PER_PAGE,
     filters: asFilters(query),
   })
-  const { products, count, facets } = found
+  const { products, count, facets, partly } = found
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
   const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && s.values.length > 1)).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
@@ -42,6 +42,7 @@ export async function Listing({ w, tail, title, query, scope = {}, nothing }: { 
   if (!count && !narrowed) return nothing ?? <div className="nothing"><p>{t.empty}</p></div>
 
   return <>
+    {partly && count > 0 && <p>{t.closest}</p>}
     {!query.q && !isFiltered(query) && <ListingData where={w} tail={tail} title={title} products={products} start={(query.page - 1) * PER_PAGE + 1} />}
     <ListFrame className={filterable ? "list with" : "list"}>
     {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} />}
