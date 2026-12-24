@@ -1,6 +1,6 @@
 # Visitor statistics
 
-How many people visit, from which country, on what device, and what they look at. The owner decided on 24 December 2026 to use one shared [Umami](https://umami.is/docs) for all the company's sites, on the company's own monitoring server. **Built. Umami runs since 24 December 2026.** The staging shop's record switches counting on; every live shop is off. **VERIFIED** on 24 December 2026 against the code, its tests and a real Umami 3.5.1 on a developer's machine. A visit to a shop on a server has not been seen in Umami yet.
+How many people visit, from which country, on what device, and what they look at. The owner decided on 24 December 2026 to use one shared [Umami](https://umami.is/docs) for all the company's sites, on the company's own monitoring server. **Built. Umami runs since 24 December 2026.** The staging shop at `/intl` counts since 20:53 UTC that day; every live shop is off. **VERIFIED** on 24 December 2026 against the code, its tests and a real Umami 3.5.1 on a developer's machine. A visit to the staging shop from Ghana arrived in Umami with its pages, country and browser. A second shop on the same host name, with no `visitors` in its record, was visited too and did not appear.
 
 It is not for money, orders, stock or profit. Those come from Medusa and ERPNext.
 
@@ -51,5 +51,6 @@ To switch it off, take the part out of the record.
 ## What we found out
 
 - **Everybody can look like one visitor.** The router in front of Umami replaces `X-Forwarded-For` with the address of the server that calls. Tried on 24 December 2026: two visitors became one. So the shop sends the address in `X-Visitor-Ip`, which Umami is set to read, and doesn't count a view without an address.
+- **Our own browser tests of staging are counted as visitors**, mostly from the United States. So staging's figures show that counting works, not how many people come.
 - **The Worker must run in front of a live shop.** It is what says the visitor's address (`x-client-ip`). A shop with an edge key and no Worker counts nobody.
 - A browser test that adds a header to every request breaks the shop's files once the offline worker runs, because the browser asks the other host for permission first. It looks as if pages stop counting.
