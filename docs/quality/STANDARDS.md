@@ -79,7 +79,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 ## Continuous integration and delivery
 
 - **Why it applies.** Many small changes a day by many hands.
-- **State: followed as far as staging.** Every change to the code passes five groups of checks, and every change to a document the quick ones. A green `main` becomes an image, is rehearsed, and moves staging's branch. Going back is built.
+- **State: followed as far as staging.** Every change to the code passes five groups of checks, and every change to a document the quick ones. A green `main` becomes an image, is rehearsed, and moves staging's branch. Going back was practised on staging on 24 December.
 - **Evidence.** `.github/workflows/`, `tests/release/rehearse.mjs`.
 - **Gaps.** Production has never been released. At busy times the checks wait in a queue.
 - **Next (1).** Practise going back on staging. (2) Skip the browser suites for a change to documents only.
@@ -115,7 +115,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 | Performance | Limits in every pull request; real visits not measured |
 | Compatibility | Chrome and the iPhone's engine; Firefox is not tested |
 | Interaction capability | WCAG above; two languages |
-| Reliability | Two copies, going back, last known settings. Not practised on the server |
+| Reliability | Two copies, going back, last known settings. Practised on staging in 13 seconds; not in production |
 | Security | Above |
 | Maintainability | Areas, types, tests, these documents |
 | Flexibility | A new shop by settings. Not yet proven with a second real brand |
