@@ -22,10 +22,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: The safety check stops what it should
+      - name: The checks below find what they should
         run: python3 -m unittest discover -s tests -v
       - name: Nothing private in this public repository
         run: python3 scripts/check_public_safe.py
+      - name: The documents match the repository
+        run: python3 scripts/check_docs.py
       - name: Shell script syntax
         run: bash -n scripts/team-status.sh
 
