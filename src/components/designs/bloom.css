@@ -122,14 +122,7 @@
   & .count button:first-child { border-radius: 999px 0 0 999px; }
   & .count button:last-child { border-radius: 0 999px 999px 0; }
   & .count input[type="number"] { border-radius: 0; padding-inline: 0; }
-  & details.facts { margin: 0; border-top: 1px solid var(--line); }
   & .files + details.facts, & .ask + details.facts { margin-top: 1.5rem; }
-  & details.facts > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
-  & details.facts > summary::-webkit-details-marker { display: none; }
-  & details.facts > summary h2 { margin: 0; font-size: 1.0625rem; }
-  & details.facts > summary .icon { width: 18px; height: 18px; color: var(--soft); transition: transform 0.15s; }
-  & details.facts[open] > summary .icon { transform: rotate(90deg); }
-  & details.facts[open] { padding-bottom: 1rem; }
 
   @media (max-width: 639px) {
     & .promos { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
