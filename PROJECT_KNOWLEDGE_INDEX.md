@@ -37,6 +37,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) | Who owns which files, and which system owns which fact |
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
+| [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what is still open |
 
 ## Architecture
 
@@ -47,6 +48,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
 | [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page built, the rest planned |
 | [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
+| [Product pages for every kind of product](docs/architecture/PRODUCT-KINDS.md) | What a shopper must see, choose and filter for 59 kinds of product, what our page lacks, and what we asked the other teams for |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
 | [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |

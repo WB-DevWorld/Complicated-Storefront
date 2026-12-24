@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { type Facets, listing, type Scope } from "@/lib/catalogue"
+import { type Facets, inWords, listing, type Scope } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -45,7 +45,7 @@ export async function Listing({ w, tail, title, query, scope = {}, near = [], no
   const narrowed = isNarrowed(query)
   const filterable = narrowed || facets.brands.length > 1 || specs.length > 0 || (facets.price !== null && facets.price.min < facets.price.max)
   const link = (q: Query) => here + writeQuery(q)
-  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${f.value}` : f.value
+  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${inWords(f.value, t)}` : f.value
   if (!count && !narrowed) return nothing ?? <div className="nothing"><p>{t.empty}</p></div>
 
   return <>
@@ -107,7 +107,7 @@ function Filters({ w: { t, lang }, here, query, currency, facets, near, folded }
     const all = [...values, ...on.filter((x) => !values.some((v) => v.value === x)).map((value) => ({ value, count: 0 }))]
     return <>{all.length > MANY && <input type="search" className="narrow" data-narrow="" aria-label={`${t.findIn} ${group}`} placeholder={`${t.findIn} ${group}`} />}
       <div className="many">{all.map((v) => <label className="tick" key={v.value}>
-        <input type="checkbox" name={name} value={v.value} defaultChecked={on.includes(v.value)} />{isColour(group) && <Swatch value={v.value} />}<span>{v.value}</span><span className="soft">{v.count}</span>
+        <input type="checkbox" name={name} value={v.value} defaultChecked={on.includes(v.value)} />{isColour(group) && <Swatch value={v.value} />}<span>{inWords(v.value, t)}</span><span className="soft">{v.count}</span>
       </label>)}</div></>
   }
   const { price } = facets

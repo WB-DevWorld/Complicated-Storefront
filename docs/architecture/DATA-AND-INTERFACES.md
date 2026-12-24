@@ -136,7 +136,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 
 | Field | Meaning |
 |---|---|
-| `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit |
+| `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |

@@ -23,9 +23,21 @@ const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<strin
 export const brandOf = (p: Pick<Product, "metadata">) => words(p.metadata?.cetech_brand)
 export function specificationsOf(p: Pick<Product, "metadata">): Specification[] {
   const list = p.metadata?.cetech_specifications
-  return Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number"))).map((x) => ({ ...x, value: String(x.value) })) : []
+  return Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
 }
 export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${s.unit}` : s.value)
+/** The Bridge sends yes or no as true or false. Filters and addresses keep that, and a page says it in its own language. */
+export const inWords = (value: string, t: { yes: string; no: string }) => (value === "true" ? t.yes : value === "false" ? t.no : value)
+/** Specifications as a page prints them. One with several values comes from the Bridge as several, and is one line here. */
+export function specificationLines(p: Pick<Product, "metadata">, t: { yes: string; no: string }) {
+  const lines = new Map<string, { group: string; name: string; values: string[] }>()
+  for (const s of specificationsOf(p)) {
+    const group = s.group ?? "", key = JSON.stringify([group, s.name]), value = inWords(specificationValue(s), t), line = lines.get(key)
+    if (!line) lines.set(key, { group, name: s.name, values: [value] })
+    else if (!line.values.includes(value)) line.values.push(value)
+  }
+  return [...lines.values()].map(({ group, name, values }) => ({ group, name, value: values.join(", ") }))
+}
 
 const PAGE = 200, AT_ONCE = 4
 
@@ -42,7 +54,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
-      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.map((f) => f.value), ...(p.categories ?? []).map((c) => c.name)] }),
+      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
       price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail),
       kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
   })
