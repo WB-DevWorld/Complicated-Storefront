@@ -10,16 +10,22 @@ import { medusa } from "./medusa.mjs"
 export const APP = 3100, FRONT = 4000, BACK = 4900
 export const site = "http://company.localhost:4000"
 
+/** The shops to test with. A design, such as DESIGN=volt, is given to the first one, with a home page that opens with two banners. */
+export function shopsFile(design = process.env.DESIGN) {
+  const usual = `${process.cwd()}/config/test.json`
+  if (!design) return usual
+  const shops = JSON.parse(readFileSync(usual, "utf8")), banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
+  Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
+  shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
+  const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
+  writeFileSync(file, JSON.stringify(shops))
+  return file
+}
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
 export async function startShop(real?: { url: string; key: string }, design?: string) {
-  let shops = `${process.cwd()}/config/test.json`
-  if (design) {
-    const list = JSON.parse(readFileSync(shops, "utf8")).map((s: { brand: object }) => ({ ...s, brand: { ...s.brand, design } }))
-    shops = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"); writeFileSync(shops, JSON.stringify(list))
-  }
   const back = medusa(BACK, "http://pay.localhost:9922")
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shops,
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(design),
     MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0" } })
   // The next shop needs the same ports, so whoever starts one waits for this.
   const stop = async () => { const gone = [new Promise<unknown>((r) => (app.exitCode === null ? app.once("exit", r) : r(0))), ...[front, back.server].map((x) => new Promise((r) => { x.close(r); x.closeAllConnections() }))]; app.kill(); await Promise.all(gone) }

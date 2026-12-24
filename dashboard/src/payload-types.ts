@@ -224,6 +224,22 @@ export interface Shop {
               blockType: 'banner';
             }
           | {
+              banners: {
+                title: string;
+                text?: string | null;
+                /**
+                 * Wide pictures fit best. Keep words out of the picture: phones make them too small to read.
+                 */
+                picture?: (number | null) | Picture;
+                label?: string | null;
+                to?: string | null;
+                id?: string | null;
+              }[];
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'banners';
+            }
+          | {
               title?: string | null;
               body: {
                 root: {
@@ -2159,6 +2175,22 @@ export interface ShopsSelect<T extends boolean = true> {
                     picture?: T;
                     label?: T;
                     to?: T;
+                    id?: T;
+                    blockName?: T;
+                  };
+              banners?:
+                | T
+                | {
+                    banners?:
+                      | T
+                      | {
+                          title?: T;
+                          text?: T;
+                          picture?: T;
+                          label?: T;
+                          to?: T;
+                          id?: T;
+                        };
                     id?: T;
                     blockName?: T;
                   };

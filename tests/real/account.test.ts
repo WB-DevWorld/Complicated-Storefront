@@ -82,3 +82,41 @@ it("keeps the order of somebody who signs in only before paying", async () => {
   const [id] = await orders(go)
   expect((await call(`/admin/orders/${id}?fields=email`)).order.email).toBe(typed)
 }, 60_000)
+
+it("gives an approved business customer their own prices, nobody else, and only while approved", async () => {
+  const ama = browser(), kofi = browser(), guest = browser(), shopper = someone("Akua Trade"), at = `${page}/products/angle-grinder`
+  await signIn(ama, shopper); await signIn(kofi, someone("Yaw Retail"))
+  await ama(`${page}/account/orders`); await kofi(`${page}/account/orders`) // Their customer records are made here.
+  const [customer] = (await call(`/admin/customers?email=${encodeURIComponent(shopper.email)}`)).customers
+  const variant = field((await guest(at)).body, "variant")
+  const { customer_group: group } = await call("/admin/customer-groups", "POST", { name: `Trade ${mark}` })
+  const { price_list: list } = await call("/admin/price-lists", "POST", { title: `Trade ${mark}`, description: "Test", type: "override", status: "active", rules: { "customer.groups.id": [group.id] },
+    prices: [{ variant_id: variant, currency_code: "ghs", amount: 390 }, { variant_id: variant, currency_code: "ghs", amount: 370, min_quantity: 5 }] })
+  try {
+    await call(`/admin/customer-groups/${group.id}/customers`, "POST", { add: [customer.id] })
+    const hers = (await ama(at)).body
+    expect(hers).toContain("GH₵390.00"); expect(hers).toContain("Your business price")
+    // The public steps are not hers, and what search engines read stays the public price.
+    expect(hers).not.toContain("GH₵420.00"); expect(hers).toMatch(/"price":450/); expect(hers).not.toMatch(/"price":390/)
+    expect((await ama(`${page}/search?q=grinder`)).body).toContain("GH₵390.00")
+    // Asked right after her, so an answer kept from her visit would show here.
+    for (const other of [kofi, guest]) for (const path of [at, `${page}/search?q=grinder`, page]) {
+      const { body } = await other(path)
+      expect(body, path).not.toContain("GH₵390.00"); expect(body, path).not.toContain("Your business price")
+      if (path !== page) expect(body, path).toContain("GH₵450.00")
+    }
+    await ama(`${page}/basket/add`, { variant, handle: "angle-grinder", quantity: "5" })
+    expect((await ama(`${page}/basket`)).body).toContain("GH₵1,850.00")
+    await ama(`${page}/checkout/save-address`, { email: typed, ...address })
+    await ama(`${page}/checkout/save-delivery`, { option: field((await ama(`${page}/checkout/delivery`)).body, "option") })
+    const before = Number(field((await ama(`${page}/checkout/pay`)).body, "total"))
+    // Not approved any more: the old basket doesn't keep the price, and she sees the new total before paying.
+    await call(`/admin/customer-groups/${group.id}/customers`, "POST", { remove: [customer.id] })
+    expect((await ama(at)).body).toContain("GH₵450.00")
+    expect((await pay(ama)).to).toBe(`${site}${page}/checkout/pay?error=total`)
+    expect(Number(field((await ama(`${page}/checkout/pay`)).body, "total"))).toBe(before + 5 * (420 - 370))
+    expect((await pay(ama)).to).toBe(`${site}${page}/order`)
+  } finally {
+    await call(`/admin/price-lists/${list.id}`, "DELETE"); await call(`/admin/customer-groups/${group.id}`, "DELETE")
+  }
+}, 60_000)

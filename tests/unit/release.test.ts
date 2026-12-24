@@ -29,9 +29,11 @@ test("staging is production's shop at another address, and search engines may li
   const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
-  // These may differ: the address, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, ...rest }: Record<string, unknown>) => rest
+  // These may differ: the address, Medusa's channel number, and what is tried on staging before it is opened to customers.
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
+  for (const shop of [staging, live]) expect(shop.media.salesChannelId).toBe(shop.medusa.salesChannelId)
+  expect(staging.medusa.salesChannelId).not.toBe(live.medusa.salesChannelId)
 })
 
 test("the dashboard gets no public address, and going back runs the image before", () => {

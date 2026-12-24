@@ -26,12 +26,13 @@ export class NoCustomer extends Error {
 export const hasCustomers = (shop: Storefront) => Boolean(shop.signIn && shop.medusa.customerKeyEnv)
 
 const kept = new Map<string, { token: string; until: number }>()
-async function tokenFor(shop: Storefront, person: Person) {
+async function tokenFor(shop: Storefront, person: Person, known = false) {
   const key = `${shop.id}|${person.id}`, had = kept.get(key)
   if (had && had.until > Date.now()) return had.token
   const ask = () => customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!)))
   let token = await ask()
   if (!claims(token).actor_id) {
+    if (known) return null
     // An address nobody proved could be somebody else's.
     if (!person.email || !person.emailVerified) throw new NoCustomer("email")
     const [first_name, ...rest] = (person.name ?? "").trim().split(/\s+/)
@@ -50,12 +51,17 @@ async function tokenFor(shop: Storefront, person: Person) {
 }
 
 /** Runs one request as this customer. A token that Medusa no longer takes is replaced once. */
-export async function asCustomer<T>(shop: Storefront, person: Person, work: (token: string) => Promise<T>): Promise<T> {
+export const asCustomer = async <T>(shop: Storefront, person: Person, work: (token: string) => Promise<T>): Promise<T> =>
+  withToken(shop, person, () => tokenFor(shop, person), (token) => work(token!))
+/** The same for somebody who has a customer record already. Looking around never makes one: then the token is null. */
+export const asKnownCustomer = async <T>(shop: Storefront, person: Person, work: (token: string | null) => Promise<T>): Promise<T> =>
+  withToken(shop, person, () => tokenFor(shop, person, true), work)
+async function withToken<T>(shop: Storefront, person: Person, token: () => Promise<string | null>, work: (token: string | null) => Promise<T>) {
   try {
-    return await work(await tokenFor(shop, person))
+    return await work(await token())
   } catch (error) {
     if (!(error instanceof Refused) || error.status !== 401 || !kept.delete(`${shop.id}|${person.id}`)) throw error
-    return work(await tokenFor(shop, person))
+    return work(await token())
   }
 }
 

@@ -53,6 +53,10 @@ jobs:
         run: pnpm test:speed
       - name: The pages against WCAG 2.2 AA, and an order by keyboard alone, in a real browser
         run: pnpm test:access
+      - name: The same pages and order in the electronics design
+        run: pnpm test:access
+        env:
+          DESIGN: volt
       - run: pnpm audit --prod --audit-level high
 
   # The engine of every iPhone browser. A job of its own, because the browser takes a while to fetch.

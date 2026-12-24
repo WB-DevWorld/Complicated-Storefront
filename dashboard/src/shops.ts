@@ -23,12 +23,14 @@ const links = (name: string, label: string): Field => ({ name, label, type: "arr
 const picture = (name: string, label: string, description?: string): Field => ({ name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id }) => (id ? { shop: { equals: id } } : false), admin: { description } })
 const handle = (what: string): Field => ({ name: "handle", label: `${what} in Medusa`, type: "text", required: true, admin: { placeholder: "hand-tools", description: "The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show." }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") })
 const title: Field = { name: "title", type: "text", localized: true, maxLength: 80, admin: { description: "Empty: its own name." } }
+const bannerFields: Field[] = [
+  { name: "title", type: "text", localized: true, required: true, maxLength: 80 }, { name: "text", type: "textarea", localized: true, maxLength: 240 },
+  picture("picture", "Picture", "Wide pictures fit best. Keep words out of the picture: phones make them too small to read."),
+  { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", validate: target }] }]
 /** The parts a home page can have. Each slug is a `kind` in the shop's settings/content.ts. */
 const homeParts: Block[] = [
-  { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: [
-    { name: "title", type: "text", localized: true, required: true, maxLength: 80 }, { name: "text", type: "textarea", localized: true, maxLength: 240 },
-    picture("picture", "Picture", "Wide pictures fit best. Keep words out of the picture: phones make them too small to read."),
-    { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", validate: target }] }] },
+  { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields },
+  { slug: "banners", labels: { singular: "Several banners side by side", plural: "Several banners side by side" }, fields: [{ name: "banners", label: false, type: "array", required: true, minRows: 1, maxRows: 4, labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields }] },
   { slug: "words", labels: { singular: "Text", plural: "Texts" }, fields: [{ name: "title", type: "text", localized: true, maxLength: 120 }, { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() }] },
   { slug: "categories", labels: { singular: "All categories", plural: "All categories" }, fields: [] },
   { slug: "newest", labels: { singular: "New products", plural: "New products" }, fields: [] },

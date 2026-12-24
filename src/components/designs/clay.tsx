@@ -6,9 +6,9 @@ import { picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
-import { Banner, ShopLinks, ShopNotice } from "../content"
+import { Banner, Banners, ShopLinks, ShopNotice } from "../content"
 import { Menu } from "../menu"
-import type { CategoriesProps, LeadProps } from "."
+import type { CategoriesProps, LeadProps } from "./home"
 
 type Where = ReturnType<typeof place>
 /** Beside the button that opens all of them. */
@@ -61,7 +61,8 @@ export function ClayLead({ w, banner }: LeadProps) {
   const { shop, country, lang } = w, tagline = shop.brand.tagline[lang]
   return <>
     <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
-    {banner && <Banner w={w} banner={banner} first sizes="100vw" />}
+    {banner?.kind === "banner" && <Banner w={w} banner={banner} first sizes="100vw" />}
+    {banner?.kind === "banners" && <Banners w={w} part={banner} first />}
   </>
 }
 
