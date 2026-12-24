@@ -56,10 +56,10 @@ it("lets a country without payment look but not buy", async () => {
 it("tells search engines which versions exist", async () => {
   const gh = (await visitor()("/shop/gh/en/products/paint")).body
   expect(gh).toContain(`rel="canonical" href="${site}/shop/gh/en/products/paint"`)
-  expect(gh).toMatch(/hrefLang="fr-TG"/i); expect(gh).not.toContain("noindex")
+  expect(gh).toMatch(/hrefLang="en-TG"/i); expect(gh).not.toContain("noindex")
   expect((await visitor()("/shop/us/en")).body).toContain("noindex")
-  const map = (await visitor()("/shop/sitemap.xml")).body
-  expect(map).toContain(`${site}/shop/tg/fr/products/paint`); expect(map).not.toContain("/us/")
+  const map = (await visitor()("/shop/sitemaps/tg-en-1.xml")).body
+  expect(map).toContain(`${site}/shop/tg/en/products/paint`); expect(map).not.toContain("/us/")
 })
 
 it("sends people at the hosting address to the public one", async () => {

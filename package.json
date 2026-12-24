@@ -14,7 +14,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --dir tests/unit",
     "test:web": "vitest run --dir tests/web",
-    "test:real": "vitest run --dir tests/real"
+    "test:real": "vitest run --dir tests/real",
+    "test:seo": "vitest run --dir tests/seo",
+    "seo": "node scripts/seo-audit.ts"
   },
   "dependencies": {
     "countries-list": "3.4.1",

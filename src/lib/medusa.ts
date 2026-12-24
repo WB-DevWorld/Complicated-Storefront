@@ -91,7 +91,7 @@ export const product = cache(async (s: Storefront, regionId: string, handle: str
   return found ? inOrder(found) : null
 })
 export async function handles(s: Storefront, limit: number, offset: number) {
-  return call<{ products: { handle: string; updated_at: string }[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at`)
+  return call<{ products: Pick<Product, "handle" | "updated_at" | "thumbnail" | "metadata">[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at,thumbnail,%2Bmetadata`)
 }
 
 const CART = "+items.total,+items.variant_id,*shipping_methods,+completed_at"
