@@ -38,13 +38,13 @@ export type Tax = { code: string; name: string; rate: number; amount: number }
 export const isAvailable = (v: Variant) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0
 
 /** The only way out to Medusa. Used by the files in src/lib. */
-export async function call<T>(s: Storefront, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function call<T>(s: Storefront, path: string, init: { method?: string; body?: unknown; customer?: string } = {}): Promise<T> {
   let answer: Response
   let text: string
   try {
     answer = await fetch(secret(s.medusa.urlEnv) + path, {
       method: init.method ?? "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
-      headers: { "x-publishable-api-key": secret(s.medusa.publishableKeyEnv), ...(init.body ? { "content-type": "application/json" } : {}) },
+      headers: { "x-publishable-api-key": secret(s.medusa.publishableKeyEnv), ...(init.body ? { "content-type": "application/json" } : {}), ...(init.customer ? { authorization: `Bearer ${init.customer}` } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
     })
     text = await answer.text()
@@ -119,6 +119,7 @@ export const setSecondLine = (s: Storefront, c: Cart, id: string, country: strin
   const a = { ...addressOf(c, country), address_2 }
   return post(s, `/store/carts/${id}`, { shipping_address: a, billing_address: a })
 }
+export const setEmail = (s: Storefront, id: string, email: string) => post(s, `/store/carts/${id}`, { email })
 export const deliveries = async (s: Storefront, id: string) =>
   (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}`)).shipping_options
 export const setDelivery = (s: Storefront, id: string, option_id: string) => post(s, `/store/carts/${id}/shipping-methods`, { option_id })
@@ -141,3 +142,15 @@ export const openPayment = (c: Cart) => c.payment_collection?.payment_sessions?.
 export const complete = (s: Storefront, id: string) =>
   post<{ type: "order"; order: Order } | { type: "cart"; error?: { message: string } }>(s, `/store/carts/${id}/complete`)
 export const order = async (s: Storefront, id: string) => (await orNull(call<{ order: Order }>(s, `/store/orders/${encodeURIComponent(id)}`)))?.order ?? null
+
+// Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
+export type SavedAddress = Address & { id: string }
+export type PastOrder = Order & { created_at: string; fulfillment_status?: string; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
+export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
+export const makeCustomer = (s: Storefront, customer: string, body: { email: string; first_name?: string; last_name?: string }) => call(s, "/store/customers", { method: "POST", body, customer })
+export const cartToCustomer = (s: Storefront, customer: string, id: string) => call(s, `/store/carts/${encodeURIComponent(id)}/customer`, { method: "POST", body: {}, customer })
+export const customerOrders = (s: Storefront, customer: string, o: { id?: string; limit: number; offset: number }) =>
+  call<{ orders: PastOrder[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: "id,display_id,email,created_at,total,shipping_total,currency_code,metadata,payment_status,fulfillment_status,*items,*shipping_address", ...(o.id ? { id: o.id } : {}) })}`, { customer })
+export const savedAddresses = async (s: Storefront, customer: string) => (await call<{ addresses: SavedAddress[] }>(s, "/store/customers/me/addresses?limit=50", { customer })).addresses
+export const saveAddress = (s: Storefront, customer: string, body: Address) => call(s, "/store/customers/me/addresses", { method: "POST", body, customer })
+export const dropAddress = (s: Storefront, customer: string, id: string) => call(s, `/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE", customer })

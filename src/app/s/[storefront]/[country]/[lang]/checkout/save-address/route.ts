@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { attachCustomer } from "@/auth/customer"
 import { stationOf, withStation } from "@/lib/delivery"
 import { setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
@@ -21,6 +22,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const moved = await setAside(w, c)
     if (moved === "order") return goTo(`${w.url}/order`)
     const id = moved ?? c.id
+    if (!moved) await attachCustomer(w.shop, id)
     // The country is the page's, never the form's: it decides the prices.
     // A bus station chosen earlier stays with the order.
     const address_2 = withStation(stationOf(address.address_2).rest, stationOf(c.shipping_address?.address_2).station)
