@@ -27,6 +27,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 - Start with the tokens in `styles/base.css` (`--radius`, `--card`, `--line`, `--gap` and the rest), then the classes that need more. New classes then follow by themselves.
 - Take colours from the shop's record through `--primary`, `--on-primary`, `--link`, `--accent`, `--header` and `--on-header`. An operator may choose any colour, and these keep words readable.
 - The basket, checkout, account, forms, addresses and search-engine data are the same in every design. Only their look may change.
+  The step band is `.way`, the two columns `.till`, the order in short `.sum` (`src/components/checkout.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
 
