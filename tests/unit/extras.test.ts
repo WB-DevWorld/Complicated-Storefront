@@ -41,8 +41,8 @@ it("says when a sale ends only while there is one and it is not over", () => {
 })
 it("puts the groups of specifications in the PIM's order", () => {
   const of = (group: string, group_order?: number) => ({ group, group_order, name: `n${group}`, value: "1" })
-  expect(specifications(product({ cetech_specifications: [of("C"), of("B", 20), of("A", 10)] })).map((g) => g.group)).toEqual(["A", "B", "C"])
-  expect(specifications(product({ cetech_specifications: [of("C"), of("B")] })).map((g) => g.group)).toEqual(["C", "B"])
+  expect(specifications(product({ cetech_specifications: [of("C"), of("B", 20), of("A", 10)] }), { yes: "Yes", no: "No" }).map((g) => g.group)).toEqual(["A", "B", "C"])
+  expect(specifications(product({ cetech_specifications: [of("C"), of("B")] }), { yes: "Yes", no: "No" }).map((g) => g.group)).toEqual(["C", "B"])
 })
 it("opens with whole sentences, and never with a heading", () => {
   expect(openingOf("<h2>GEM Cistern – Durable</h2><p>The GEM cistern is a strong one for homes and offices. It flushes well with one push of the button on the top. It lasts.</p>", 115)).toBe("The GEM cistern is a strong one for homes and offices. It flushes well with one push of the button on the top.")

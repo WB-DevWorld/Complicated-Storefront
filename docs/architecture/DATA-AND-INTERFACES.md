@@ -138,7 +138,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 
 | Field | Meaning |
 |---|---|
-| `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit |
+| `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
 | `cetech_delivery`, on a delivery choice | The region it is for and the hour to order by. Read already, **not sent yet** |
