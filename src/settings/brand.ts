@@ -10,6 +10,7 @@ export const DESIGNS = {
   volt: "Volt: bold and technical, for electronics",
   folio: "Folio: bold colour and square corners, for books",
   clay: "Clay: earthy and handmade, for pottery and crafts",
+  atlas: "Atlas: clear and international, with every fact beside the product",
 } as const
 export type Design = keyof typeof DESIGNS
 export const designNames = Object.keys(DESIGNS) as Design[]
@@ -23,6 +24,7 @@ export const FONTS = {
   "instrument-cabin": "Instrument Sans and Cabin",
   "figtree-inter": "Figtree and Inter",
   "albert-sans": "Albert Sans",
+  "plex-sans": "IBM Plex Sans",
 } as const
 export type Fonts = keyof typeof FONTS
 
