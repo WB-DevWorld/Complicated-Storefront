@@ -16,6 +16,7 @@ Where staff change a shop's look, words, links and pages, look at a preview, and
 | Add shops and staff | No | No | Yes |
 
 - Signing in with AccessLobby gives no access by itself. The page shows the person's number, and the owner adds it under Staff. There are no passwords.
+- If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. Staging and production numbers differ.
 - Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
 - Every save and publish is kept as a version with the person's name, and can be brought back.
 - Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
@@ -43,4 +44,4 @@ pnpm types                                      # after changing a field
 pnpm payload migrate:create <name>              # and commit what it writes
 ```
 
-The first owner: start it with everything but `OWNER_PERSON_ID`, sign in, copy the number from the page, set it and restart.
+The first owner: start it with everything but `OWNER_PERSON_ID`, sign in, copy the number from the page, set it and restart. If the registration admits only approved people, approve the owner's account in AccessLobby first.

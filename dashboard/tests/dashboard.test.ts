@@ -41,6 +41,17 @@ describe("coming in", () => {
     expect(page).toContain("/admin/login"); expect(page).not.toContain("North Tools")
     expect((await fetch(`${ORIGIN}/api/staff/first-register`, { method: "POST" })).status).toBeGreaterThanOrEqual(400)
   })
+  it("tells a person AccessLobby has not approved what to do, and lets them no further", async () => {
+    const { lobby } = board
+    lobby.state.refuse = "application_entry_denied"; lobby.state.person = lobby.person("Adjoa Unapproved")
+    try {
+      const asked = await fetch(`${ORIGIN}/auth/sign-in?returnTo=/admin`, { redirect: "manual" })
+      const cookie = asked.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ")
+      const answer = await fetch(lobby.approve(asked.headers.get("location")!), { redirect: "manual", headers: { cookie } })
+      expect(answer.status).toBe(403); expect(await answer.text()).toContain("you are not approved for this dashboard")
+      expect(answer.headers.getSetCookie().filter((c) => c.startsWith("al-session=") && !/max-age=0/i.test(c))).toEqual([])
+    } finally { lobby.state.refuse = null }
+  })
   it("gives a person who only signed in no access, and tells them their number", async () => {
     expect((await stranger.call("GET", "/shops")).status).toBe(403)
     expect(await (await stranger.go("/admin/login")).text()).toContain("You have no access yet")
