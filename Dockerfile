@@ -12,9 +12,11 @@ RUN pnpm build
 FROM node:22-bookworm-slim
 WORKDIR /app
 ARG RELEASE=unknown
+# Each copy may use 640 MB (deploy/compose.yml). With this limit on its own objects, 50 people loading
+# pages without a pause stayed under 490 MB, which leaves room for resizing large photographs.
 # HOSTNAME must be 0.0.0.0. With 127.0.0.1, Next.js 16.5.3 sends its own rewrites out as new
 # requests with another host name, and every page answers 404.
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE NODE_OPTIONS=--max-old-space-size=256
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/config ./config

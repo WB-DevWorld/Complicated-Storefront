@@ -41,6 +41,10 @@ Only after staging works. The same three steps with DNS name `intl`, the product
 | `CLOUDFLARE_API_TOKEN` | A token from Cloudflare's template "Edit Cloudflare Workers", limited to the zone `cetechbpa.com` |
 | `CLOUDFLARE_ACCOUNT_ID` | From the overview page of `cetechbpa.com` in Cloudflare |
 
+### A new setting, such as the customer sign-in key
+
+A shop record that names a new variable makes the next release ask for it, and refuse to start without it. So type the value into Dokploy's Environment tab first, and merge the change to the record after. For the customer sign-in key, Medusa must also have its public half before that: the command and the order are in [Sign-in and accounts](../architecture/SIGN-IN.md#switching-it-on-for-a-shop).
+
 ## `cetechbpa.com/intl`
 
 The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.

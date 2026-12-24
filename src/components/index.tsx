@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import type { Storefront } from "@/lib/config"
 import { errorText, type text } from "@/lib/text"
-import { DesignStyles } from "./designs/styles"
 import { showOwn } from "@/media/pictures"
+import { DesignStyles } from "./designs/styles"
 import { fontClass } from "./fonts"
 import { colours } from "./look"
 
