@@ -10,7 +10,7 @@ let browser: Browser, shop: Awaited<ReturnType<typeof startShop>>
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop(undefined, "volt")
+  shop = await startShop({ design: "volt" })
   shop.back.state.categories = [
     { id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 },
     { id: "c_3", name: "Varnish", handle: "varnish", parent_category_id: "c_2", rank: 0 }, { id: "c_4", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 }, { id: "c_5", name: "Hammers", handle: "hammers", parent_category_id: "c_4", rank: 0 },

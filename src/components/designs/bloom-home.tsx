@@ -11,6 +11,7 @@ import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
 import { Icon, Pending } from ".."
 import { Arrows } from "../arrows"
+import { HomeArticles } from "../articles"
 import { Products, type Selling } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
 import { Recent } from "../catalogue/recent"
@@ -52,6 +53,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
       case "banner": return <Banner w={w} banner={part} />
       case "banners": return <Banners w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
+      case "articles": return <HomeArticles w={w} part={part} />
       case "categories": return <Kinds w={w} tiles={tiles} />
       case "newest": return <>
         {full ? <section aria-labelledby="newest" className="section">
@@ -74,6 +76,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
     <Opening w={w} heroes={heroes} star={full ? newest!.products.find((p) => picturesOf(p, null, shop).length) : undefined} heads={heads} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {full && <Brands w={w} names={newest!.facets.brands.map((b) => b.value)} />}
+    {!arranged.length && <HomeArticles w={w} />}
     {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>
 }

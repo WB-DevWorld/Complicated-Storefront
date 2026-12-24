@@ -1,7 +1,7 @@
 // The built app read the way a search engine reads it. Build first, as for tests/web.
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { audit, ofType, read } from "../../scripts/seo-audit"
-import { APP, site, startShop, visitor } from "../web/start"
+import { APP, site, someArticles, startShop, visitor } from "../web/start"
 
 const base = `${site}/shop`
 let shop: Awaited<ReturnType<typeof startShop>>
@@ -16,7 +16,7 @@ const thing = (i: number, more = {}) => ({ id: `prod_x${i}`, title: `Thing ${i}`
 const MADE = ["Ace", "Ace", "Ace", "Bolt", "ACE", "Bolt"]
 
 beforeAll(async () => {
-  shop = await startShop()
+  shop = await startShop({ content: await someArticles() })
   shop.back.state.more = [
     thing(1, { options: [{ id: "opt", title: "Colour" }], variants: [variant("red", "Red", 5, { options: [{ value: "Red", option_id: "opt" }] }), variant("blue", "Blue", 6, { options: [{ value: "Blue", option_id: "opt" }] })] }),
     thing(2, { metadata: { cetech_local_texts: [{ kind: "everywhere", locale: "fr", text: { title: "Chose 2", long_description: "Une chose pour un essai de longues listes." } }] } }),
@@ -36,16 +36,28 @@ it("finds nothing wrong in the whole shop", async () => {
   expect(result.wrong).toEqual([])
   // Two English versions with 61 products, one French version with the one product written in French, and for each
   // of the three a home page, all products, all categories and all brands. Two categories, a collection, a brand and
-  // that brand's hammers, in English only.
-  expect(result).toMatchObject({ sitemaps: 3, listed: 145, read: 145 })
+  // that brand's hammers, in English only. Three articles and their list in English twice, one and the list in French.
+  expect(result).toMatchObject({ sitemaps: 3, listed: 155, read: 155 })
   // Advice for people, which fails nothing: the pretend products have no pictures.
   expect(result.weak["Product without a picture"]!.length).toBeGreaterThan(100)
   expect(result.weak["Page no other page links to"]).toBeUndefined()
   expect(result.weak["Link that goes round by a redirect"]).toBeUndefined()
 })
 
+it("offers an article only once its day has come, in the languages it is written in", async () => {
+  const map = async (v: string) => (await get(`${base}/sitemaps/${v}-1.xml`)).body
+  expect(await map("gh-en")).toContain("/gh/en/articles/choose-a-brush</loc><lastmod>2026-04-05"); expect(await map("gh-en")).not.toContain("not-yet"); expect(await map("tg-fr")).not.toContain("store-paint")
+  expect((await get(`${base}/gh/en/articles/not-yet`)).status).toBe(404)
+  const own = await page("/gh/en/articles/choose-a-brush"), [post] = ofType(own.data, "BlogPosting")
+  expect(post).toMatchObject({ headline: own.h1[0], datePublished: "2026-03-02T09:00:00.000Z", dateModified: "2026-04-05T09:00:00.000Z", author: { "@type": "Person", name: "A. Writer" }, publisher: { name: "North Tools" } })
+  expect((await get(post!.image[0])).status).toBe(200)
+  expect([...own.versions.keys()].sort()).toEqual(["en-GH", "en-TG", "fr-TG"])
+  expect((await page("/tg/fr/articles/store-paint")).canonicals).toEqual([`${base}/tg/en/articles/store-paint`])
+  expect(ofType((await page("/gh/en/articles/store-paint")).data, "BlogPosting")[0]!.author["@type"]).toBe("Organization")
+})
+
 it("has real 404s, so there are no endless pages", async () => {
-  for (const path of ["/gh/en/products/none", "/gh/en?page=2", "/gh/en/products?page=4", "/gh/en/products?page=9999", "/gh/en/categories/none", "/gh/en/collections/none", "/gh/en/none", "/sitemaps/us-en-1.xml", "/sitemaps/gh-en-2.xml"]) expect((await get(base + path)).status, path).toBe(404)
+  for (const path of ["/gh/en/products/none", "/gh/en?page=2", "/gh/en/products?page=4", "/gh/en/products?page=9999", "/gh/en/categories/none", "/gh/en/collections/none", "/gh/en/none", "/gh/en/articles/none", "/gh/en/articles?page=2", "/sitemaps/us-en-1.xml", "/sitemaps/gh-en-2.xml"]) expect((await get(base + path)).status, path).toBe(404)
   expect((await get(`${base}/gh/en/products?page=3`)).status).toBe(200)
 })
 

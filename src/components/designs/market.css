@@ -428,3 +428,6 @@
     .bykind .rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 }
+/* Articles */
+[data-design="market"] .story { border: 0; background: var(--plate); }
+[data-design="market"] .story > div { padding: 1.25rem; }

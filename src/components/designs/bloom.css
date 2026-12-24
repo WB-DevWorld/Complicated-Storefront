@@ -88,7 +88,7 @@
   & .card { border: 0; }
   & .card > a { padding: 0 0 15px; }
   & .card .pic { padding: 0; aspect-ratio: 7 / 8; border-radius: var(--radius) var(--radius) 0 0; transition: transform 0.4s; }
-  & .card > a > :is(h3, .kind, .maker, .cost, .dots, .stock) { margin: 0; padding-inline: 15px; }
+  & .card > a > :is(h3, .kind, .rating, .maker, .cost, .dots, .stock) { margin: 0; padding-inline: 15px; }
   & .card h3 { order: 1; padding-top: 15px; font-size: 1rem; line-height: 1.4; -webkit-line-clamp: 1; color: #333; }
   & .grid:not(.rail) .card h3 { -webkit-line-clamp: 2; }
   & .card .maker { order: 2; padding-top: 4px; font-size: 0.9375rem; font-weight: 500; }
@@ -99,6 +99,7 @@
   & .card .was { font-size: 0.875rem; }
   & .card .off { left: 10px; top: 10px; border-radius: 35px; font-weight: 600; line-height: 24px; padding: 0 10px; }
   & .card :is(.gone, .fresh) ~ .off { top: 39px; }
+  & .card .rating { order: 2; padding-top: 4px; }
   & .card .dots { order: 3; padding-top: 6px; }
   & .card .cost { order: 4; margin-top: auto; padding-top: 6px; line-height: 1.4; }
   & .card .cost .price { font-size: 1rem; }
@@ -119,8 +120,8 @@
   /* With a mouse the words move up, and the button and the closer look come in under them. */
   @media (hover: hover) {
     & .card .act { position: absolute; inset: auto 60px 0 0; padding-right: 0; opacity: 0; transform: translateY(12px); transition: opacity 0.25s, transform 0.25s; }
-    & .card > a > :is(h3, .kind, .maker, .cost, .dots, .stock) { position: relative; background: var(--card); transition: transform 0.25s; }
-    & .card:has(.act):is(:hover, :focus-within) > a > :is(h3, .kind, .maker, .cost, .dots, .stock) { transform: translateY(-46px); }
+    & .card > a > :is(h3, .kind, .rating, .maker, .cost, .dots, .stock) { position: relative; background: var(--card); transition: transform 0.25s; }
+    & .card:has(.act):is(:hover, :focus-within) > a > :is(h3, .kind, .rating, .maker, .cost, .dots, .stock) { transform: translateY(-46px); }
     & .card:is(:hover, :focus-within) .act { opacity: 1; transform: none; }
     & .peek a { top: auto; bottom: 13px; right: 12px; }
   }
@@ -172,6 +173,10 @@
   & .reel .names button { position: relative; width: 32px; min-height: 32px; padding: 0; background: none; overflow: hidden; color: transparent; font-size: 0; }
   & .reel .names button::after { content: ""; width: 10px; height: 10px; border: 2px solid #fff; outline: 1px solid rgb(0 0 0 / 0.55); border-radius: 50%; background: rgb(0 0 0 / 0.4); }
   & .reel .names button[aria-current]::after { background: #fff; }
+
+  /* Articles */
+  & .story { border-color: transparent; }
+  & .story > div { padding: 1.25rem; }
 
   & nav.names ul { list-style: none; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); display: flex; gap: 15px; overflow-x: auto; scrollbar-width: none; }
   & nav.names a { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; width: 5.75rem; color: var(--ink); text-decoration: none; text-align: center; font-size: 0.8125rem; line-height: 1.2; hyphens: auto; }

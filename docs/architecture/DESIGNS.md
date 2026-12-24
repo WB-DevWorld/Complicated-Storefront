@@ -49,8 +49,11 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
+| Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
+| Articles | `.story` for a card, `.stories` for the grid, `.reading` for the page | `<HomeArticles>` stands at the end of the usual home page, or where staff put it. A design that draws its whole home page adds it. It draws nothing while a shop has no articles |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
+| Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a newsletter list |
 
 A design that draws its own card keeps these by using the same two attributes. `offered()` in `catalogue/offer.ts` says what can be ordered: price, stock, seller, and whether it may be sent to the country.
 

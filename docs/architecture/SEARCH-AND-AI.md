@@ -19,7 +19,7 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | Staff can write a list's title, description and introduction, and take a list or a page of their own out of search (`seo.lists`, `content.pages[].hidden`). What they leave out is written from the products | `src/settings/seo.ts`, `src/settings/content.ts` |
 | A barcode is passed on only when it is a real maker's number with a right last digit | `gtinOf` in `src/seo/structured.tsx` |
 | The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
-| Structured data says only what the page shows. No invented ratings, return rules or delivery times | `src/seo/structured.tsx` |
+| Structured data says only what the page shows. No invented return rules or delivery times. The rating is the average of the approved reviews on that page | `src/seo/structured.tsx` |
 
 A new filter's parameter also goes in `ENDLESS` in `src/seo/files.ts`.
 
@@ -72,7 +72,7 @@ Read on 24 December 2026.
 Left out on purpose:
 
 - **Question-and-answer markup.** [Google stopped showing it](https://www.seroundtable.com/google-drops-faq-rich-results-41298.html). Answers belong in the page's text.
-- **Ratings.** The shop has no reviews yet, and made-up ones break Google's rules.
+- **Ratings without reviews.** Built, but taking reviews is off for every shop. A product without an approved review gets no rating: made-up ones break Google's rules.
 - **A page for each seller.** With two sellers, each page would repeat most of the catalogue. The seller is named on the product and in its data.
 - **Pages for each town.** Near copies of one page count as spam.
 - **A product feed for ChatGPT.** [OpenAI's feed](https://developers.openai.com/commerce/specs/file-upload/products) shows products in the United States only for now. ChatGPT's search reads the ordinary pages.

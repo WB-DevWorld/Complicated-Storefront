@@ -11,6 +11,7 @@ import { cardOf, slides } from "../designs/shared"
 import { Arrows } from "../arrows"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
+import { Stars } from "../reviews"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
 import { isPackChoice, specifications } from "./facts"
@@ -56,6 +57,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
     <span className="pics"><Picture picture={picture} alt="" sizes={wide} priority={first} />{second && other && <Picture picture={other} alt="" sizes={wide} />}</span>
     {brand && <span className="soft maker">{brand}</span>}
     <h3>{title}</h3>
+    <Stars shop={w.shop} product={p.id} t={t} lang={lang} />
     {group && <span className="soft kind">{group}</span>}
     {full && <span className={`stock ${has ? "yes" : "no"}`}>{has ? t.inStock : t.outOfStock}</span>}
     {dots.length > 1 && <span className="dots soft">{dots.map((c) => <Swatch key={c} value={c} />)}{colours.length > dots.length && <span aria-hidden>+{colours.length - dots.length}</span>}<span className="unseen">{colours.length} {t.colours}</span></span>}

@@ -1,0 +1,18 @@
+/* The newsletter sign-up: a band above the footer (.news), and its own page (.joining). A design may style both. */
+.news { background: var(--card); border-top: 1px solid var(--line); }
+.news .wrap { display: grid; gap: 0.75rem 2.5rem; padding-block: 1.75rem; }
+.news h2 { margin: 0; }
+.join { display: grid; gap: 0.75rem; }
+.join label { display: grid; gap: 0.25rem; font-weight: 600; }
+.join input { font-weight: 400; }
+.join p { margin: 0; }
+.join .trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 560px) {
+  .join { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .join p { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) { .news .wrap { grid-template-columns: 2fr 3fr; align-items: center; } }
+.joining { max-width: 40rem; }
+.joining strong { overflow-wrap: anywhere; }
+/* Nothing stands beside an order that is being made, and the form isn't on one page twice. A kept copy can't send it. */
+body:has(main :is(form[action*="/checkout/"], .joining)) .news, html[data-kept] .news { display: none; }

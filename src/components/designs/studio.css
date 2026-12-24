@@ -420,3 +420,9 @@
     .drops > li:nth-child(n + 7) { display: block; }
   }
 }
+/* Articles */
+[data-design="studio"] .story { border: 0; border-radius: 20px; padding: 0.625rem; transition: box-shadow 0.25s; }
+[data-design="studio"] .story:hover { box-shadow: var(--lift); }
+[data-design="studio"] .story img { border-radius: 14px; }
+[data-design="studio"] .story > div { padding: 1rem 0.625rem 0.625rem; }
+[data-design="studio"] .reading > img { border-radius: 24px; }
