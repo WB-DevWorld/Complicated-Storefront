@@ -7,21 +7,23 @@ import type { Rates } from "@/lib/rates"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
+import { fullCard } from "../designs/cards"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
 import { Stars } from "../reviews"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
-import { offered } from "./offer"
+import { inStock, mostOf, offered } from "./offer"
 import { isColour, plainColour, Swatch } from "./swatch"
 
 export type Selling = { w: ReturnType<typeof place>; currency: string; rates: Rates | null }
 
-/** What goes into the basket at once when there is one kind, and the choice when there are several. Nothing when nobody can order it. */
-export function AddOrChoose({ p, kinds, title, w: { t, path } }: { p: Product; kinds: Variant[]; title: string; w: Selling["w"] }) {
+/** What goes into the basket at once when there is one kind, and the choice when there are several. Nothing when nobody can order it. `many` asks how many. */
+export function AddOrChoose({ p, kinds, title, many, w: { t, path } }: { p: Product; kinds: Variant[]; title: string; many?: boolean; w: Selling["w"] }) {
   return kinds.length > 0 && <div className="act">{p.variants.length === 1
     ? <form method="post" action={`${path}/basket/add`} data-add="">
-      <input type="hidden" name="variant" value={kinds[0]!.id} /><input type="hidden" name="handle" value={p.handle} /><input type="hidden" name="quantity" value="1" />
+      <input type="hidden" name="variant" value={kinds[0]!.id} /><input type="hidden" name="handle" value={p.handle} />
+      {many ? <input type="number" name="quantity" aria-label={`${t.quantity}: ${title}`} min={1} max={mostOf(kinds[0]!)} step={1} inputMode="numeric" required defaultValue={1} /> : <input type="hidden" name="quantity" value="1" />}
       <button>{t.add}<span className="unseen">: {title}</span></button></form>
     : <a className="button" href={`${path}/products/${encodeURIComponent(p.handle)}`} data-quick="">{t.choices}<span className="unseen">: {title}</span></a>}</div>
 }
@@ -36,6 +38,7 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
   const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
   const brand = brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
+  const full = fullCard(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && p.variants[0]!.sku
   // Only the colours somebody can have now.
   const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])
   const dots = colours.filter(plainColour).slice(0, DOTS)
@@ -44,6 +47,7 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
     {brand && <span className="soft maker">{brand}</span>}
     <h3>{title}</h3>
     <Stars shop={w.shop} product={p.id} t={t} lang={lang} />
+    {full && <span className={`stock ${has ? "yes" : "no"}`}>{has ? t.inStock : t.outOfStock}</span>}
     {dots.length > 1 && <span className="dots soft">{dots.map((c) => <Swatch key={c} value={c} />)}{colours.length > dots.length && <span aria-hidden>+{colours.length - dots.length}</span>}<span className="unseen">{colours.length} {t.colours}</span></span>}
     <div className="cost">
       {amount === undefined ? <span className="soft">{t.noPrice}</span> : <>
@@ -54,11 +58,12 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
         {step && step.amount < amount && <div><span className="bulk">{money(step.amount, currency, lang)} {t.bulkFrom} {step.from}{step.to === null ? "+" : ` – ${step.to}`}</span></div>}
       </>}
     </div>
-    {p.variants.length > 0 && !p.variants.some(isAvailable) && <span className="gone">{t.outOfStock}</span>}
+    {!full && p.variants.length > 0 && !p.variants.some(isAvailable) && <span className="gone">{t.outOfStock}</span>}
     <Pending />
   </Link>
     <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
-    <AddOrChoose p={p} kinds={kinds} title={title} w={w} />
+    <AddOrChoose p={p} kinds={kinds} title={title} many={full} w={w} />
+    {full && sku && <p className="sku soft">{t.code}: {sku}</p>}
   </li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */

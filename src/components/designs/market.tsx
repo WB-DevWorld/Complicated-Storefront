@@ -121,7 +121,8 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
     </div></div>}
     <div className="wrap columns">
       <div><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
+        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+        <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
       {categories.length > 0 && <div className="twice"><h2>{t.categories}</h2><ul>
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
       </ul></div>}
