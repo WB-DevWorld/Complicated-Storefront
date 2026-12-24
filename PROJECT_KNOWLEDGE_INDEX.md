@@ -1,0 +1,144 @@
+# Project knowledge index
+
+**Start here.** Every document of this project, by subject, and where to find each decision, discovery, procedure and lesson. A document that isn't listed here fails the checks.
+
+The project in one sentence: one installable web shop that serves many brands, where a new brand is a record and not new code. Its first shop is CETECH's. **State on 24 December 2026: built and tested, not online.** The state of today is in [the status file](docs/status/LAUNCH-STATUS.md) and its [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md).
+
+## Where do I look?
+
+| You want to | Read |
+|---|---|
+| Understand the project | The project (being written), then the architecture (being written) |
+| Work here for the first time | [AGENTS.md](AGENTS.md), CONTRIBUTING.md (being written), the development guide (being written) |
+| Know why something is as it is | Decisions (being written) |
+| Put it online, or go back | [Hosting](docs/runbooks/HOSTING.md) |
+| Repair something that is broken | Operations (being written), then [hosting, "When something is wrong"](docs/runbooks/HOSTING.md#when-something-is-wrong) |
+| Open a shop for customers | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md), [pass marks](docs/plan/PASS-MARKS.md) |
+| Report a security problem | SECURITY.md (being written) |
+| Take something for your own project | For other teams (being written) |
+
+## The project
+
+| Document | What it holds |
+|---|---|
+| [README.md](README.md) | The short introduction and first commands |
+| The project (being written) | Purpose, vision, scope, users, systems around it, state |
+| History (being written) | What happened when, with pull requests |
+| Glossary (being written) | Words and names used here |
+| [Status](docs/status/LAUNCH-STATUS.md) | The living record. On `main` it is only as new as the last merge |
+
+## Rules and ways of working
+
+| Document | What it holds |
+|---|---|
+| [AGENTS.md](AGENTS.md) | The rules for everybody who works here |
+| CONTRIBUTING.md (being written) | From an idea to a merged pull request |
+| [DOCUMENTATION_MAINTENANCE.md](DOCUMENTATION_MAINTENANCE.md) | Which document changes with which code, labels, reviews, merging and reporting |
+| [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) | Who owns which files, and which system owns which fact |
+| Decisions (being written) | Every significant decision, why, and what else was looked at |
+
+## Architecture
+
+| Document | What it holds |
+|---|---|
+| Architecture (being written) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
+| Data and interfaces (being written) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
+| [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another |
+| [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
+| [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |
+| [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
+| [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
+| [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
+| [The dashboard](dashboard/README.md) | Staff roles, publishing, adding a shop, running it |
+| [AccessLobby's kit](src/auth/kit/README.md) | Where the copied sign-in code comes from |
+
+## Building and testing
+
+| Document | What it holds |
+|---|---|
+| Development (being written) | Set-up, settings, code style, packages, automatic checks, troubleshooting |
+| Testing (being written) | What each test proves, how to run it, what nobody has tested |
+| Standards (being written) | Standards that matter here: state, evidence, gaps |
+
+## Running it
+
+| Document | What it holds |
+|---|---|
+| [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
+| Operations (being written) | Watching, logs, copies, recovery, incidents |
+| Security and privacy (being written) | Protections, and the personal data held |
+| SECURITY.md (being written) | How to report a weakness |
+
+## Plans
+
+| Document | What it holds |
+|---|---|
+| Roadmap (being written) | What comes next, and what is recommended |
+| Known issues (being written) | Open faults, debt and risks |
+| [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |
+| [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
+| [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |
+| [Delivery answers](docs/plan/DELIVERY-ANSWERS.md) | Delivery prices, other countries, goods that can't travel |
+| [Medusa customer sign-in](docs/plan/MEDUSA-CUSTOMER-SIGN-IN.md) | What Medusa needed for order history |
+
+## Lessons
+
+| Document | What it holds |
+|---|---|
+| [LESSONS_LEARNED.md](LESSONS_LEARNED.md) | This project's own lessons, kept up to date |
+| For other teams (being written) | What to reuse, what to avoid, how to start |
+| [Lessons from the other teams](docs/lessons/README.md) | The eight teams' advice, with the pages below |
+| AccessLobby | [Lessons](docs/lessons/from-accesslobby.md), [sign-in with AccessLobby](docs/lessons/sign-in-with-accesslobby.md) |
+| Delivery Engine | [Overview](docs/lessons/delivery-engine/README.md), [starting well](docs/lessons/delivery-engine/STARTING-WELL.md), [storefront lessons](docs/lessons/delivery-engine/STOREFRONT-LESSONS.md) |
+| DonLoft, POII, Tool Tracker | [DonLoft](docs/lessons/from-donloft.md), [POII](docs/lessons/from-poii.md), [Tool Tracker](docs/lessons/from-tool-tracker.md) |
+| ERPNext, PIM and Bridge | [Overview](docs/from-erpnext-team/README.md), [start here](docs/from-erpnext-team/START_HERE.md), [lessons](docs/from-erpnext-team/LESSONS.md), [their systems](docs/from-erpnext-team/OUR_SYSTEMS.md), [history](docs/from-erpnext-team/HISTORY.md) |
+| Matlao | [Overview](docs/lessons/matlao/README.md), [building the storefront](docs/lessons/matlao/BUILDING-THE-STOREFRONT.md), [first steps](docs/lessons/matlao/FIRST-STEPS.md), [working with AI agents](docs/lessons/matlao/WORKING-WITH-AI-AGENTS.md) |
+| Medusa | [Overview](docs/lessons/medusa/README.md), [before you start](docs/lessons/medusa/BEFORE_YOU_START.md), [building on this Medusa](docs/lessons/medusa/BUILDING_ON_THIS_MEDUSA.md), [general lessons](docs/lessons/medusa/GENERAL_LESSONS.md), [what happened](docs/lessons/medusa/WHAT_HAPPENED.md) |
+
+## Technical discoveries
+
+Facts that cost somebody time to find. The page on the right explains each.
+
+| Discovery | Where |
+|---|---|
+| Medusa drops the payment session when a basket's total changes | [Lesson](LESSONS_LEARNED.md#a-customer-can-pay-for-a-basket-that-has-changed) |
+| Medusa keeps the price a line was added at | [Lesson](LESSONS_LEARNED.md#an-old-basket-keeps-its-old-price) |
+| Medusa checks stock line by line, not for the whole basket | [Lesson](LESSONS_LEARNED.md#packs-and-single-pieces-can-sell-the-same-stock-twice) |
+| Medusa returns a product's sizes in no fixed order | [Lesson](LESSONS_LEARNED.md#the-pretend-medusa-was-kinder-than-the-real-one) |
+| `variants.prices` also holds prices that aren't public | [Areas and owners, rule 7](docs/architecture/AREAS-AND-OWNERS.md#rules-between-areas) |
+| Next.js answers 404 to its own rewrites when `HOSTNAME` is 127.0.0.1 | [Lesson](LESSONS_LEARNED.md#the-address-the-server-listens-on-changed-every-page-to-not-found) |
+| `next dev` writes into `AGENTS.md` | [Lesson](LESSONS_LEARNED.md#a-tool-that-edits-files-you-didnt-touch) |
+| A cookie's path is not a wall between two sites on one host name | [Sign-in](docs/architecture/SIGN-IN.md#how-it-fits-together) |
+| A host header override in Cloudflare needs an Enterprise plan | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
+| Cloudflare challenges addresses with `per_page` or `add-to-cart` on that website | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
+| Google no longer shows question-and-answer markup, and `llms.txt` brings no clear gain | [Search and AI](docs/architecture/SEARCH-AND-AI.md#what-we-learned-from-others-and-what-we-left-out) |
+
+## Procedures
+
+| Procedure | Where |
+|---|---|
+| Start the shop on your own computer | Development (being written) |
+| Release to staging and production, and go back | [Hosting](docs/runbooks/HOSTING.md#how-a-change-reaches-customers) |
+| Rehearse a release | [Hosting](docs/runbooks/HOSTING.md#rehearse-it-on-your-own-computer) |
+| Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
+| Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
+| Put a copy of the dashboard's database back | [Hosting](docs/runbooks/HOSTING.md#the-operator-dashboard) |
+| Handle an incident | Operations (being written) |
+| Switch sign-in on for a shop | [Sign-in](docs/architecture/SIGN-IN.md#switching-it-on-for-a-shop) |
+| Add a shop | [Dashboard](dashboard/README.md#adding-a-shop) |
+| Add a design | [Designs](docs/architecture/DESIGNS.md#adding-one) |
+| Move from an old shop | [Search and AI](docs/architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
+
+## What we don't keep, and why
+
+- **A changelog and release notes.** Every pull request says what changed and how it was tested, and the history (being written) sums it up. One shared list would collide with about ten people writing at once. When there are versions that customers or other teams depend on, start release notes on GitHub.
+- **A disaster plan of its own.** It is a section of operations (being written), because the shop itself stores almost nothing.
+- **Anything private.** This repository is public. Keys, server addresses, customer data and business figures are kept elsewhere by the owner.
+
+## Last full review
+
+| Date | Commit | What was done |
+|---|---|---|
+| 24 December 2026 | `ea10edc` | First version of this index. Code, documents, history, pull requests and the owner's local copy were read. The documented commands were run (results (being written)) |
+
+How sure each document is: the [labels](DOCUMENTATION_MAINTENANCE.md#labels) say it where it matters.

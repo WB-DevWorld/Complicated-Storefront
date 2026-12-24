@@ -12,13 +12,14 @@ import { medusa } from "./medusa.mjs"
 export const APP = 3100, FRONT = 4000, BACK = 4900
 export const site = "http://company.localhost:4000"
 
-/** The shops to test with. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
+/** The shops to test with: the two usual ones, and one for each design they don't show. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
 export function shopsFile(content?: object) {
-  const usual = `${process.cwd()}/config/test.json`, design = process.env.DESIGN
-  if (!design && !content) return usual
-  const shops = JSON.parse(readFileSync(usual, "utf8")), banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
-  if (design) Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
-  if (design) shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }, ...(content ? [{ kind: "articles", title: { en: "Good to know" } }] : [])] }
+  const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8")), design = process.env.DESIGN
+  const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
+  if (design) {
+    Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
+    shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }, ...(content ? [{ kind: "articles", title: { en: "Good to know" } }] : [])] }
+  }
   Object.assign((shops[0].content ??= {}), content)
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
   writeFileSync(file, JSON.stringify(shops))

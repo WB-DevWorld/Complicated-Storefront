@@ -1,0 +1,198 @@
+# Lessons learned
+
+What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The eight other teams wrote down their own: [lessons from the other teams](docs/lessons/README.md). A short version for people starting a similar project: for other teams (being written).
+
+**How sure:** every lesson here is **VERIFIED** unless it says otherwise: it happened, and the pull request shows it. "Do" is our advice. Nothing here has met a real customer yet, because the shop is not online.
+
+**Adding one:** put it first under its subject, with the same seven parts. Write one only when it would change what somebody does next time.
+
+| Subject | Lessons |
+|---|---|
+| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Building the app](#building-the-app) | Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
+| [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
+| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
+
+## Money and orders
+
+### A customer can pay for a basket that has changed
+
+1. **Context.** A customer leaves for the payment page and can still change the basket in another tab.
+2. **Challenge.** Paying on the page that was still open brought in money with no order.
+3. **Root cause.** Medusa deletes a payment session when the basket's total changes. The payment page doesn't know that.
+4. **Action.** Once a basket has gone to a payment page, the shop never changes it. The customer carries on with a copy (`src/lib/settle.ts`). The return from payment proves nothing either: the shop asks Medusa. ([PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18))
+5. **Outcome.** The first basket still becomes an order when it is paid, even if the customer never returns. Tested on Medusa's real code with a pretend Paystack. Not tested with the real Paystack.
+6. **What we learned.** The dangerous moment is not the payment but the time between leaving and returning. A copy can fail too: Medusa refused the whole copy when one product had sold out, so now the copy leaves that product out and the customer is told ([PR 28](https://github.com/WB-DevWorld/Complicated-Storefront/pull/28)).
+7. **Do.** Freeze what was sent to be paid. Make "finish this order" safe to repeat. Test two tabs, a closed browser and a sold-out product before you test the happy path.
+
+### An old basket keeps its old price
+
+1. **Context.** Approved businesses can have their own prices.
+2. **Challenge.** A customer whose approval had ended still paid the trade price from an old basket.
+3. **Root cause.** Medusa keeps the price a line had when it was added.
+4. **Action.** When payment starts, the shop has Medusa look up every price again. If the total moved, the customer sees it and must confirm. The Medusa team was asked to close it for every shop. ([PR 60](https://github.com/WB-DevWorld/Complicated-Storefront/pull/60), request T7 in [the requests](docs/plan/REQUESTS-TO-TEAMS.md))
+5. **Outcome.** Tested on Medusa's real code. It also protects the public prices.
+6. **What we learned.** A right that ends must be tested at its end, not only at its start.
+7. **Do.** Look prices up again at the last moment before money moves, and show the customer any change.
+
+### Packs and single pieces can sell the same stock twice
+
+1. **Context.** A box of 50 and its single piece share one stock count.
+2. **Challenge.** With 120 pieces in stock, one basket could buy 130.
+3. **Root cause.** Medusa checks each line of a basket alone. Nothing adds the lines up.
+4. **Action.** Reproduced on Medusa's real code and reported with the numbers (requests M8 and B8). The switch that sends packs stays off. ([PR 42](https://github.com/WB-DevWorld/Complicated-Storefront/pull/42))
+5. **Outcome.** Open. The shop shows packs correctly, and none are sent to it yet.
+6. **What we learned.** Two correct checks can add up to a wrong answer.
+7. **Do.** Whenever two things for sale share a stock count, test a basket that holds both.
+
+## Tests that tell the truth
+
+### The pretend Medusa was kinder than the real one
+
+1. **Context.** Most tests run against a small stand-in for Medusa, because it is fast.
+2. **Challenge.** Everything passed, and three things were wrong with the real one: categories came back empty, "not paid" was answered in another way, and sizes came in no fixed order.
+3. **Root cause.** The stand-in was written from what we expected, not from what Medusa does.
+4. **Action.** The job `real-medusa` runs whole orders on CETECH Medusa's real code at a fixed commit, and the stand-in was corrected to match. ([PR 15](https://github.com/WB-DevWorld/Complicated-Storefront/pull/15), [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18))
+5. **Outcome.** The real one now runs on every change.
+6. **What we learned.** A stand-in tests your belief about a system, not the system.
+7. **Do.** Keep the fast stand-in, and run the few flows that matter most on the real code from the first week. Correct the stand-in each time they differ.
+
+### A check that looks too early passes
+
+1. **Context.** The accessibility check opens each page in a browser and lists faults.
+2. **Challenge.** It reported dozens of false faults when it ran before the styles had loaded. Later it did the opposite: on some runs it never looked at the tabs of one design.
+3. **Root cause.** React can hold back a late part of a page, and the check passes over what is hidden.
+4. **Action.** It now waits until the styles are there and nothing is held back. ([PR 41](https://github.com/WB-DevWorld/Complicated-Storefront/pull/41), [PR 63](https://github.com/WB-DevWorld/Complicated-Storefront/pull/63))
+5. **Outcome.** The tabs were seen at all 6 checks, where 2 of 6 had missed them before.
+6. **What we learned.** "No faults found" can mean "nothing looked at".
+7. **Do.** Break the thing on purpose once and see the check fail. Wait for a state of the page, never for a number of seconds.
+
+### One odd reading failed a good change
+
+1. **Context.** The speed check visits each page three times on a shared machine.
+2. **Challenge.** Good changes failed now and then.
+3. **Root cause.** All marks came from one visit, chosen by its main-picture time. One slow moment in that visit failed another mark.
+4. **Action.** Each mark is judged by the middle of its own three readings. The limits stayed as they were, and every reading is in the log. ([PR 33](https://github.com/WB-DevWorld/Complicated-Storefront/pull/33))
+5. **Outcome.** A single odd reading no longer decides, and a real slowdown still shows.
+6. **What we learned.** An unreliable check teaches people to ignore it.
+7. **Do.** Repair the measuring before you touch the limit.
+
+## Building the app
+
+### A shop that shares its host name with another website
+
+1. **Context.** The first shop lives at a path of an existing website, to keep that website's standing in search.
+2. **Challenge.** Cookies, scripts, the offline worker and `robots.txt` belong to a host name, not to a path.
+3. **Root cause.** Browsers and crawlers treat one host name as one site.
+4. **Action.** Cookies are renamed for each shop and limited to its path. Scripts load from the app's own address (`ASSET_ORIGIN`). The offline worker sits under the shop's path. Passwords are only ever typed at AccessLobby. ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), [sign-in](docs/architecture/SIGN-IN.md))
+5. **Outcome.** Rehearsed with a pretend website in front. Not seen on the real one yet.
+6. **What we learned.** A path is a convenience, not a wall.
+7. **Do.** Settle the public address before the first line of sign-in or basket code. If you can choose, a host name of its own is simpler.
+
+### The address the server listens on changed every page to "not found"
+
+1. **Context.** Next.js runs in a container and sends each request on to the right shop inside the app.
+2. **Challenge.** Every page answered 404 in the container and worked everywhere else.
+3. **Root cause.** With `HOSTNAME=127.0.0.1`, Next.js 16.5.3 sends its own rewrites out as new requests with another host name, and this app finds the shop by host name.
+4. **Action.** The image sets `HOSTNAME=0.0.0.0`, with the reason beside it in the `Dockerfile`.
+5. **Outcome.** The release rehearsal, with the real image, covers it on each change to the image.
+6. **What we learned.** An app that depends on the host name must be tested in the container it ships in.
+7. **Do.** Rehearse with the real image and the real router, and write the reason next to an odd setting.
+
+### A setting that never reached the app
+
+1. **Context.** A new setting for how long prices are kept was added to the code.
+2. **Challenge.** Typing it on the server would have done nothing.
+3. **Root cause.** The server's compose file passes on only the names it lists, and nobody had added this one.
+4. **Action.** Added, with its default. ([PR 58](https://github.com/WB-DevWorld/Complicated-Storefront/pull/58))
+5. **Outcome.** Found by reading, before anything was online. The names for the dashboard are still not passed to the shop: see known issues (being written).
+6. **What we learned.** A setting has a chain: code, example file, compose file, runbook. Each link can be the missing one.
+7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
+
+## Releasing
+
+### The newest commit is not always the last to finish
+
+1. **Context.** Each green commit on `main` starts a release to staging.
+2. **Challenge.** On a busy day the checks finish out of order, so an older commit could replace a newer one.
+3. **Root cause.** "Checks finished" says nothing about age.
+4. **Action.** The release asks for the newest green commit and skips an older one ([PR 36](https://github.com/WB-DevWorld/Complicated-Storefront/pull/36)). Checks of a replaced commit in a pull request stop, and those on `main` always finish, because a release needs them ([PR 34](https://github.com/WB-DevWorld/Complicated-Storefront/pull/34)).
+5. **Outcome.** `deploy-staging` follows the newest green commit. Nothing is online yet.
+6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
+7. **Do.** Have a release compare ages before it moves anything.
+
+### A plan feature we didn't have
+
+1. **Context.** The website's host name must send one path to another server.
+2. **Challenge.** The obvious Cloudflare rule was not available.
+3. **Root cause.** Changing the host header in a rule needs an Enterprise plan.
+4. **Action.** A small Worker does it, with a switch, a "back in a moment" page and a way to turn itself off when its check fails (`edge/worker.mjs`). ([PR 27](https://github.com/WB-DevWorld/Complicated-Storefront/pull/27))
+5. **Outcome.** Rehearsed in Cloudflare's own Worker runtime. Its free plan has a daily limit, which is in [the runbook](docs/runbooks/HOSTING.md).
+6. **What we learned.** Read which plan a feature needs before you design around it.
+7. **Do.** Write the limit of each outside service next to the design that depends on it.
+
+## Public repository and secrets
+
+### A database file was committed, and the safety check never looked at it
+
+1. **Context.** Tests ran a local Redis in the repository's folder.
+2. **Challenge.** Its data file went into this public repository with two pull requests.
+3. **Root cause.** The file type was not ignored, and the safety check skipped every file that isn't text.
+4. **Action.** The file was read and held only made-up data. It was removed, the types are ignored, and the check now fails on any file nobody can read, except pictures and fonts. ([PR 54](https://github.com/WB-DevWorld/Complicated-Storefront/pull/54))
+5. **Outcome.** The check stops that very file. The file stays in git's history, which was left alone because it holds nothing private.
+6. **What we learned.** A check that skips what it can't read reports success about something it never saw.
+7. **Do.** Run local databases outside the repository. Make a safety check fail on the unknown.
+
+### A secret scanner stopped sentences and placeholders
+
+1. **Context.** An outside scanner reads each pull request.
+2. **Challenge.** It took a password placeholder in a database address for a password, and later a sentence for customers whose variable name had "Password" in it.
+3. **Root cause.** It judges by names and shapes.
+4. **Action.** The names were changed, the password is passed on separately, and the pull requests say why it was a false alarm. ([PR 40](https://github.com/WB-DevWorld/Complicated-Storefront/pull/40), [PR 59](https://github.com/WB-DevWorld/Complicated-Storefront/pull/59))
+5. **Outcome.** Both pull requests were clean before the merge, and no secret was ever in them.
+6. **What we learned.** A false alarm is cheap to avoid and expensive to argue with.
+7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
+
+## Working in parallel, people and AI agents
+
+### Files that everybody edits collide
+
+1. **Context.** About ten pieces of work run at the same time.
+2. **Challenge.** Eight changes to one README at once collided, and design work keeps meeting in one page.
+3. **Root cause.** A shared list invites everybody to write on its last line.
+4. **Action.** Each area owns its files, its settings file and its words file ([areas and owners](docs/architecture/AREAS-AND-OWNERS.md)). The status file has one writer. There is no shared changelog.
+5. **Outcome.** More than 60 pull requests were merged in the first twelve hours, many of them side by side.
+6. **What we learned.** Ownership of files prevents more collisions than care does.
+7. **Do.** Split by area before the work splits. Give each area its own file in every shared folder.
+
+### A tool that edits files you didn't touch
+
+1. **Context.** Running `next dev` with this version of Next.js.
+2. **Challenge.** `AGENTS.md` gained a block of text nobody wrote.
+3. **Root cause.** The development server adds its own advice for AI agents to that file.
+4. **Action.** `git checkout AGENTS.md`, and a note in the development guide (being written).
+5. **Outcome.** Seen on 24 December 2026 and put back before a commit.
+6. **What we learned.** "I didn't change that file" is not the same as "that file didn't change".
+7. **Do.** Read `git status` and the whole diff before each commit, and add files by name.
+
+### A yes that was read too widely
+
+1. **Context.** Decisions reach the owner as a question with options.
+2. **Challenge.** One question offered "merge this and later payment changes", and it was closed that way by mistake. Without a note, it would have read as a standing permission for payment code.
+3. **Root cause.** One option held two decisions, one of them permanent.
+4. **Action.** It was written down that the owner never gave that permission. Money and sign-in code still wait for a yes each time ([AGENTS.md](AGENTS.md), rule 7).
+5. **Outcome.** No payment change was merged because of it, as far as the project's notes show.
+6. **What we learned.** An approval is only as wide as the question.
+7. **Do.** One decision for each question. Name the exact change, and never offer a permanent yes beside a single one.
+
+### Instructions nobody had run
+
+1. **Context.** The README's first commands, tried word for word on 24 December 2026.
+2. **Challenge.** The app started and could not show a page.
+3. **Root cause.** The commands left out a Medusa and the keys that the test shops name. Everybody who wrote code already had them.
+4. **Action.** The development guide (being written) has a recipe that was run as written, with the stand-in Medusa.
+5. **Outcome.** From a fresh copy to a shop with products in two terminals, without any key.
+6. **What we learned.** Authors can't see what their own machine already has.
+7. **Do.** Run the instructions on an empty machine, and again at each review.
