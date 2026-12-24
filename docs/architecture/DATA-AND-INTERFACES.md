@@ -37,6 +37,7 @@ The shop has no database.
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
 | `measure` | Whether the way from a visit to an order is counted. Off when left out | same, and `src/settings/measure.ts` for what is sent |
+| `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
@@ -59,7 +60,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
-The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket and changes every picture's address.
+The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.
 
 ## The dashboard's tables
 
@@ -97,11 +98,13 @@ erDiagram
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
 | `…/products/<handle>/review`, `…/review/save` | A buyer writes, changes or deletes a review |
 | `…/categories`, `…/categories/<handle>`, `…/categories/<handle>/<brand>`, `…/collections/<handle>`, `…/brands`, `…/brands/<handle>` | Lists |
+| `…/prices`, `…/prices/<category>`, `…/prices/<category>/<brand or size>`, `…/prices/brands/<brand>` | Price lists, made from today's prices. Only those with enough products exist |
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
+| `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/pages/<name>` | Pages written by staff |
@@ -111,6 +114,7 @@ erDiagram
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
 | `/media/<width>/<signature>/<source>/<name>` | Resized pictures |
 | `/vitals` | Receives speed reports |
+| `/visits` | Receives page views for the [visitor statistics](VISITORS.md). 404 while they are off |
 | `/healthz` (no shop's path) | 200 with the release and where settings came from, or 503 |
 
 Every address that changes something takes a form (POST), only from the shop's own pages, and answers with a redirect.
@@ -124,6 +128,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Browsing | regions, products, categories, collections |
 | Basket | make, read, add and change lines, address, email, look prices up again |
 | Checkout | delivery choices, delivery, taxes, payment session, complete |
+| Following an order by its link | the order by its id, without email, address or phone |
 | Delivery on the product page | delivery choices again, for one empty basket the shop makes for each country and keeps while it runs (`src/lib/delivery-ahead.ts`). Medusa answers only for a basket. Kept 5 minutes; after a fault it asks again a minute later |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
 
@@ -172,11 +177,12 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `STOREFRONTS_FILE` | The file of shop records | Yes |
 | `ASSET_ORIGIN` | The app's own address. Read when the app is **built** | Yes |
 | `MEDUSA_URL`, `<SHOP>_MEDUSA_KEY` | Medusa's address, and each shop's publishable key | Yes |
-| `SESSION_SECRET` | Signs cookies and picture addresses. The same on every copy | Yes |
+| `SESSION_SECRET` | Signs cookies and picture addresses, and locks the private order links. The same on every copy | Yes |
 | `<SHOP>_EDGE_KEY` | The website in front proves itself with it | When the record names it |
 | `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
 | The two names in `tradeRequests` | The ERPNext server's address, and a key that can only receive these requests | When the record names them |
 | `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |
+| `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
 | `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
@@ -211,5 +217,6 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
+| `visit_not_sent` | Umami did not take a page view. At most once in ten minutes for a shop |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |

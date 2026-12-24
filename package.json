@@ -21,6 +21,7 @@
     "test:access": "vitest run --dir tests/access --no-file-parallelism",
     "test:reviews": "vitest run --dir tests/reviews",
     "test:measure": "vitest run --dir tests/measure",
+    "test:visitors": "vitest run --dir tests/visitors",
     "test:seo": "vitest run --dir tests/seo",
     "test:catalogue": "vitest run --dir tests/catalogue",
     "seo": "node scripts/seo-audit.ts",

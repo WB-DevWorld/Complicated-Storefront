@@ -29,6 +29,8 @@ beforeAll(async () => {
     metadata: { cetech_brand: "Odd", cetech_specifications: [{ name: "Finish", value: "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }] },
     options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }] }], variants: [size("b4", "4L", 0), size("b20", "20L", 3)],
   }]
+  // Enough of one brand for a price list.
+  shop.back.state.more.push(...Array.from({ length: 8 }, (_, n) => ({ ...shop.back.state.more[0], id: `row${n}`, title: `Row ${n}`, handle: `row-${n}`, categories: [], collection_id: null, options: [], metadata: { cetech_brand: "Row" }, variants: [size(`row${n}`, "4L", n)] })))
   // A design other than the first shows more on its home page, so there is more to look at.
   if (process.env.DESIGN) {
     const [one] = shop.back.state.more
@@ -87,7 +89,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
@@ -140,6 +142,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.paid = true
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/order`)
     found.push(...await faults("order"))
+    await press('main a[href*="/order/"]', "**/order/*"); found.push(...await faults("the order by its link"))
     expect(found).toEqual([])
   })
 
@@ -280,7 +283,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

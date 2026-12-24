@@ -36,6 +36,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
+| Visitor statistics | Built and switched off ([how](../architecture/VISITORS.md)). Umami on the monitoring server, and a privacy page |
 | Articles | Built. The dashboard online, and articles the owner approved |
 | Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M12 and E7 |
 | The dashboard online | Staging first, then a tested staff sign-in |
