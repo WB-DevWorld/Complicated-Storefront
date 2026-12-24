@@ -2,7 +2,7 @@ import Link from "next/link"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
@@ -113,11 +113,11 @@ export function ClayLead({ w, banner, newest }: LeadProps) {
 
 /** One ruled row, each name beside one of its products. */
 export function ClayCategories({ w, top, examples }: CategoriesProps) {
-  const { shop, t, path } = w
+  const { shop, lang, t, path } = w
   return <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
     <ul className="tiles">{top.map((c) => {
-      const p = examples.get(c.id), picture = p && picturesOf(p, null, shop)[0]
+      const picture = pictureFor(shop, lang, "category", c.handle, examples.get(c.id))
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{picture && <Picture picture={picture} alt="" sizes="4rem" />}{c.name}<Pending /></Link></li>
     })}</ul>
   </section>
