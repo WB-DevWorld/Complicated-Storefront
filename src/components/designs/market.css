@@ -92,7 +92,7 @@
 [data-design="market"] .card .maker { margin-top: 0; }
 [data-design="market"] .card h3 { font: 700 0.9375rem/1.4 var(--heading); -webkit-line-clamp: 2; }
 [data-design="market"] .price { color: var(--link); font-weight: 700; }
-[data-design="market"] .card:hover { box-shadow: 0 0 12px rgb(16 24 40 / 0.14); z-index: 1; }
+[data-design="market"] .card:is(:hover, :focus-within) { box-shadow: 0 0 12px rgb(16 24 40 / 0.14); z-index: 1; }
 [data-design="market"] .gone { top: 1.1rem; left: 1.1rem; }
 [data-design="market"] .act { padding: 0 0.75rem 0.75rem; }
 [data-design="market"] .act .many { border-radius: 0; }
