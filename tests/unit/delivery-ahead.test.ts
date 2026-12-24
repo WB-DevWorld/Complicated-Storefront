@@ -6,7 +6,7 @@ import { text } from "@/lib/text"
 
 const { deliveries, makeCart } = vi.hoisted(() => ({ deliveries: vi.fn(), makeCart: vi.fn() }))
 vi.mock("@/lib/medusa", async (original) => ({ ...await original<typeof import("@/lib/medusa")>(), deliveries, makeCart }))
-const shop = { id: "s" } as Storefront, choice = { id: "so", name: "Next day", amount: 50, type: { code: "x-delivery-next-day", description: "" } }
+const shop = { id: "s", delivery: { ways: ["order", "rider"], riderRegions: ["Volta"] } } as Storefront, choice = { id: "so", name: "Next day", amount: 50, type: { code: "x-delivery-next-day", description: "" } }
 let ahead: typeof import("@/lib/delivery-ahead")["deliveryAhead"]
 let made = 0
 
@@ -20,6 +20,8 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 it("asks with one basket for each country, and keeps the answer", async () => {
   expect(await ahead(shop, "r", "gh")).toEqual([choice]); await ahead(shop, "r", "gh"); await ahead(shop, "r", "tg")
   expect(made).toBe(2); expect(deliveries).toHaveBeenCalledTimes(2)
+  // Medusa tells of the rider only for a region that has one.
+  expect(makeCart.mock.calls.map((x) => x[4])).toEqual(["Volta", undefined])
   // Much later the answer is asked for again, with the same basket.
   vi.advanceTimersByTime(2 * 60 * 60_000); await ahead(shop, "r", "gh")
   expect(made).toBe(2); expect(deliveries).toHaveBeenLastCalledWith(shop, "c1")

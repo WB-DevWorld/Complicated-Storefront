@@ -14,6 +14,7 @@
       "salesChannelId": "sc_01MA70KH0WNCETX18B80CYKJ7K",
       "shipsFrom": "gh"
     },
+    "delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" },
     "defaultLanguage": "en",
     "languages": [
       "en",
