@@ -17,7 +17,7 @@ export async function startDashboard() {
   let app: ChildProcess
   const start = async () => {
     app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
-      DASHBOARD_ORIGIN: ORIGIN, DASHBOARD_SECRET: "test-only-test-only-test-only-test-only", OWNER_PERSON_ID: owner.id, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: "http://preview.localhost:3390", IMPORT_FILE: resolve("../config/test.json"),
+      DASHBOARD_ORIGIN: ORIGIN, DASHBOARD_SECRET: "test-only-test-only-test-only-test-only", OWNER_PERSON_ID: owner.id, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: "http://localhost:3390", IMPORT_FILE: resolve("../config/test.json"),
       ACCESSLOBBY_ISSUER: `http://127.0.0.1:${LOBBY}/realms/one`, ACCESSLOBBY_API: `http://127.0.0.1:${LOBBY}`, ACCESSLOBBY_CLIENT_ID: "dashboard-test" } })
     for (let i = 0; i < 200; i++) { try { if ((await fetch(`${ORIGIN}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
     throw new Error("The dashboard did not start")

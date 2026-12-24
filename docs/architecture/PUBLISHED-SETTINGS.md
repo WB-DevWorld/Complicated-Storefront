@@ -5,7 +5,7 @@
 ## The path
 
 1. The shop starts from the records in `STOREFRONTS_FILE`.
-2. It asks `SETTINGS_URL/published` with `Authorization: Bearer SETTINGS_KEY`, once at the start and then every 15 seconds. The answer is `{ "storefronts": [records], "drafts": [records] }`, each in the shape of `storefrontSchema` in `src/lib/config.ts`.
+2. It asks `SETTINGS_URL/published` with `Authorization: Bearer SETTINGS_KEY`, once at the start and then every 15 seconds. The answer is `{ "storefronts": [records], "drafts": [records], "dashboard": "its own address" }`, each record in the shape of `storefrontSchema` in `src/lib/config.ts`.
 3. A published record takes the place of the file's record with the same `id`, or adds a shop. When a record is no longer published, the file's record returns, or the shop closes if no file has it.
 
 ## What can't go wrong for customers
@@ -25,6 +25,11 @@ A record holds the **names** of secrets, never the secrets. A new brand therefor
 ## Previews
 
 A draft becomes one more shop at `PREVIEW_ORIGIN/<shop id>`. It has no checkout, payments or sign-in, and search engines can't list it. It opens only with a link signed with `SETTINGS_KEY`, which holds for some hours and for that one shop.
+
+- **Beside its form.** The dashboard shows a draft in a frame. A preview allows that to the address the dashboard gives for itself in its answer, and to nobody else (`frame-ancestors`). A public shop can't be shown in any frame. The answer counts only as a plain web origin, so it can't add anything to the rule.
+- **As it is now.** Each look at a draft asks the dashboard first, one question at a time and two seconds at most, so staff see what they just saved. After a save the dashboard tells the page in the frame, and the page draws itself again. The page listens to that one address.
+- **Same site.** The browser keeps the pass in a cookie that it sends inside a frame only when both addresses are of one site, such as `shops.example.com` and `preview.example.com`.
+- **Lists.** `PREVIEW_ORIGIN/<shop id>/lists` names the shop's categories, collections and brands, for the menus in the dashboard's forms. It needs the same pass, and a public shop doesn't have it.
 
 ## Reviews by customers
 
