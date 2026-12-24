@@ -2,7 +2,9 @@ import type { Filters, Sort } from "@/lib/catalogue"
 import { one } from "@/lib/page"
 
 export const SORTS: Sort[] = ["relevance", "newest", "price-asc", "price-desc", "name"]
-export type Query = { q?: string; sort?: Sort; page: number; brands: string[]; inStock: boolean; min?: number; max?: number; specs: Record<string, string[]> }
+export type Query = { q?: string; sort?: Sort; page: number; /** How many on a page, when it isn't the usual number. */ show?: number; brands: string[]; inStock: boolean; min?: number; max?: number; specs: Record<string, string[]> }
+export const SHOW = [12, 24, 48] as const
+export const PER_PAGE = 24
 type Raw = Record<string, string | string[] | undefined>
 
 const SPEC = "s."
@@ -17,6 +19,7 @@ export function readQuery(raw: Raw): Query {
     q: one(raw.q)?.trim().slice(0, 100) || undefined,
     sort: SORTS.find((s) => s === one(raw.sort)),
     page: Number.isInteger(page) && page > 1 ? Math.min(page, 10_000) : 1,
+    show: SHOW.find((n) => String(n) === one(raw.show) && n !== PER_PAGE),
     brands: many(raw.brand), inStock: one(raw.stock) === "1", min: amount(raw.min), max: amount(raw.max),
     specs: Object.fromEntries(specs),
   }
@@ -31,6 +34,7 @@ export function writeQuery(q: Query): string {
   if (q.min !== undefined) u.set("min", String(q.min))
   if (q.max !== undefined) u.set("max", String(q.max))
   for (const name of Object.keys(q.specs).sort()) for (const v of [...q.specs[name]!].sort()) u.append(SPEC + name, v)
+  if (q.show) u.set("show", String(q.show))
   if (q.page > 1) u.set("page", String(q.page))
   const s = u.toString()
   return s && `?${s}`
@@ -39,8 +43,8 @@ export const specField = (name: string) => SPEC + name
 export const isNarrowed = (q: Query) => q.brands.length > 0 || q.inStock || q.min !== undefined || q.max !== undefined || Object.keys(q.specs).length > 0
 export const asFilters = (q: Query): Filters => ({ brands: q.brands, inStock: q.inStock, minPrice: q.min, maxPrice: q.max, specifications: q.specs })
 /** Whether this view is anything other than the plain list. */
-export const isFiltered = (q: Query) => q.sort !== undefined || isNarrowed(q)
-export const cleared = (q: Query): Query => ({ q: q.q, sort: q.sort, page: 1, brands: [], inStock: false, specs: {} })
+export const isFiltered = (q: Query) => q.sort !== undefined || q.show !== undefined || isNarrowed(q)
+export const cleared = (q: Query): Query => ({ q: q.q, sort: q.sort, show: q.show, page: 1, brands: [], inStock: false, specs: {} })
 
 /** Every filter in use, each with the list that remains when it is taken off. */
 export function inUse(q: Query): { kind: "brand" | "stock" | "min" | "max" | "spec"; name?: string; value: string; without: Query }[] {
