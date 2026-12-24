@@ -48,6 +48,8 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
 const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
+/** The whole index, to look several things up at once. */
+export const products = index
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
@@ -178,6 +180,14 @@ export async function firstOfEach(s: Storefront, region: Region, groups: { id: s
     const list = sorted((await index(s, region)).filter((e) => e.inStock), "newest"), taken = new Map<string, string>()
     for (const g of groups) { const e = list.find((x) => !taken.has(x.id) && x.categories.some((c) => g.categoryIds.includes(c))); if (e) taken.set(e.id, g.id) }
     return new Map((await productsById(s, region, [...taken.keys()])).map((p) => [taken.get(p.id)!, p]))
+  } catch { return new Map() }
+}
+
+/** How many products each group has here. For a word under its name, so never a reason to lose a page. */
+export async function countOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[]): Promise<Map<string, number>> {
+  try {
+    const list = await index(s, region)
+    return new Map(groups.map((g) => [g.id, list.filter((e) => e.categories.some((c) => g.categoryIds.includes(c))).length]))
   } catch { return new Map() }
 }
 
