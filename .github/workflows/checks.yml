@@ -118,6 +118,9 @@ jobs:
       PAYSTACK_SECRET_KEY: sk_test_ci_never_charges
       PAYSTACK_CALLBACK_URL: http://localhost:4000/another-shop/return
       PAYSTACK_CETECH_CALLBACK_URL: http://localhost:4000/shop/payment/return
+      # Medusa's signed notice of an order, which starts the shop's order email.
+      BRIDGE_WEBHOOK_URL: http://localhost:4000/shop/order-placed
+      BRIDGE_WEBHOOK_SECRET: test-only-bridge-webhook-secret-0000000001
     steps:
       - uses: actions/checkout@v7
         with:

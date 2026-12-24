@@ -31,7 +31,8 @@ it.each([["home", ""], ["product", "/products/paint"], ["category", "/categories
 
 it("a product goes into the basket and on to the checkout", async () => {
   await page.goto(`${home}/products/paint`)
-  await page.click("text=Add to basket"); await page.waitForURL("**/basket")
+  await page.click("text=Add to basket"); await page.waitForSelector("dialog.tray li")
+  await page.click('dialog.tray footer a[href$="/basket"]'); await page.waitForURL("**/basket")
   expect(await page.textContent("main")).toContain("Paint")
   await page.locator('main a[href$="/checkout"]').first().click(); await page.waitForURL("**/checkout")
   await page.locator('main form input[name="email"]').waitFor()

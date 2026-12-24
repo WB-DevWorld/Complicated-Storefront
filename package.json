@@ -30,6 +30,7 @@
     "countries-list": "3.4.1",
     "jose": "6.3.1",
     "next": "16.5.3",
+    "nodemailer": "11.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "0.35.6",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
+    "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.0.0",
     "axe-core": "4.14.1",
