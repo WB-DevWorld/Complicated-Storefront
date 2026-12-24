@@ -4,7 +4,7 @@ import { brandHandle } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
@@ -145,7 +145,7 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
     {told.length > 0 && <h1 className="shopname">{name}</h1>}
     <div className={shape}>
       {top.length > 0 && <nav className="kinds-side" aria-label={t.categories}><ul>
-        {top.slice(0, KINDS).map((c) => { const p = examples.get(c.id); return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="2rem" />{c.name}<Pending /></Link></li> })}
+        {top.slice(0, KINDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="2rem" />{c.name}<Pending /></Link></li>)}
       </ul></nav>}
       <div className="stage">
         {told.length > 1 ? <Slides label={name} names={told.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={WIDE} />)}</Slides>
@@ -161,13 +161,12 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
 
 /** Categories with a picture, because the list beside the opening has their names already. */
 export function VoltCategories({ w, top, examples }: CategoriesProps) {
-  const { shop, t, path } = w
+  const { shop, lang, t, path } = w
   return <section aria-labelledby="kinds" className="section">
     <header><VoltTitle id="kinds">{t.categories}</VoltTitle><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
     <ul className="kindpics">{top.map((c) => {
-      const p = examples.get(c.id)
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
-        <Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 640px) 10rem, 45vw" /><span>{c.name}</span><Pending />
+        <Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="(min-width: 640px) 10rem, 45vw" /><span>{c.name}</span><Pending />
       </Link></li>
     })}</ul>
   </section>
