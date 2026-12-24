@@ -229,7 +229,8 @@
   main:has(> .product) > .breadcrumbs { background: var(--card); margin-inline: var(--bleed); padding: 0.75rem max(1rem, 50vw - 685px) 0.5rem; }
   .breadcrumbs ol { margin-bottom: 0.5rem; }
   main:has(> .product) > .breadcrumbs ol { margin-bottom: 0; }
-  .product { position: relative; isolation: isolate; }
+  /* Above what follows, because the buying buttons fixed to the bottom of a phone are in it. Below the header, which is 20. */
+  .product { position: relative; z-index: 19; }
   .product { padding-bottom: 2.5rem; }
   .product::before { content: ""; position: absolute; z-index: -1; inset: 0 var(--bleed); background: var(--card); }
   .slides, .thumbs button { border: 0; }
@@ -402,6 +403,15 @@
     .thumbs { display: none; }
     .under:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; align-items: start; }
     .under > #specs { order: -1; }
+  }
+}
+[data-design="studio"] {
+  /* On a tablet the buying buttons have room under the price, so the bar at the bottom stays the menu. */
+  @media (min-width: 700px) and (max-width: 899px) {
+    &:has(.buy) { --bottom-bar: calc(55px + env(safe-area-inset-bottom)); }
+    &:has(.buy) .dock { visibility: visible; }
+    .buy { flex-wrap: wrap; }
+    .buy .go { position: static; flex: 1 0 100%; padding: 0; border: 0; background: none; }
   }
 }
 [data-design="studio"] {

@@ -207,6 +207,15 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 })
 
+it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
+  context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  for (const name of ["bucket", "paint"]) {
+    await open(`/products/${name}`)
+    await Promise.all([page.waitForURL("**/basket"), page.locator('form.buy .go button:not([name="now"]):visible').first().tap({ timeout: 5000 })])
+  }
+  await context.close()
+})
+
 it("fits a very narrow screen, or a page enlarged to four times its size, without scrolling sideways", async () => {
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
