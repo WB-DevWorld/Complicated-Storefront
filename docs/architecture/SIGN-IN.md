@@ -35,7 +35,15 @@ Add this to the shop's record, with the values from its registration:
   node -e 'const k=require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});console.log("private: "+k.privateKey.export({type:"pkcs8",format:"der"}).toString("base64"));console.log("public:  "+JSON.stringify({cetech:k.publicKey.export({format:"jwk"})}))'
   ```
 
-- **Order matters.** `customerKeyEnv` makes a release ask for that variable, and refuse to start without it. So: type the key into the server's settings, have Medusa set the public half, then add `customerKeyEnv` to the record.
+**In two steps, because only the second needs the server:**
+
+1. Add `signIn`. No server setting is needed. People can sign in and out, and the account has no orders or saved addresses yet.
+2. Add order history, in this order. `customerKeyEnv` makes a release ask for that variable, and refuse to start without it.
+   1. In a terminal inside the running shop's container, run the command above.
+   2. Type the private line's value into the service's Environment tab, as `CETECH_CUSTOMER_KEY` for that shop, and save. Nothing uses it yet.
+   3. Give Medusa's team the public line, and wait until they say it is live. It is no secret. Medusa holds one key for each shop, so a test that used an older key stops working.
+   4. Merge the change that adds `customerKeyEnv`.
+
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
 ## Customers of an earlier shop
@@ -53,6 +61,8 @@ Add this to the shop's record, with the values from its registration:
 ## Testing a real sign-in
 
 `tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks.
+
+After sign-in is switched on in a hosted shop, run it again with `"hosted": true` in its settings. Then it only opens a browser and visits that shop, so the real server, Cloudflare and the shop's own Medusa are tested too.
 
 ## Not built
 
