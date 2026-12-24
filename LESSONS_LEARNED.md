@@ -11,7 +11,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon |
 | [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
-| [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
+| [Releasing](#releasing) | Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
 
@@ -212,6 +212,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
 
 ## Releasing
+
+### The CDN kept a "not found" for a shop that had just opened
+
+1. **Context.** On 24 December a second test shop went live on staging at `/atlas`. A check reads every shop just before and just after a release.
+2. **Challenge.** The release was reported as failed: `/atlas/sw.js` answered 404. The shop was fine.
+3. **Root cause.** The check before the release asked for that address while the shop didn't exist yet. Our 404 said nothing about caching, and Cloudflare keeps such an answer when the address ends like a file (`.js`, `.png`). The check after the release got the kept one 19 seconds later. We repeated it on another address: the first answer was a "MISS", the next a "HIT".
+4. **Action.** Our plain "not found" answers now say `no-store`, with a test on the built app. ([PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152))
+5. **Outcome.** All 30 checks passed when they were run again. The repair itself is not seen behind Cloudflare yet.
+6. **What we learned.** Looking at an address before it exists can change what it answers afterwards.
+7. **Do.** Give every 404 a cache rule of its own, above all for addresses that will exist later.
+
+### After Docker crashed, the containers stayed down
+
+1. **Context.** The staging server is shared by several teams. Our compose files said `restart: unless-stopped`.
+2. **Challenge.** On 24 December Docker crashed there and was back two seconds later. 71 containers stayed stopped, our shop's among them.
+3. **Root cause.** When only Docker's own service dies, it ends the containers it finds at its next start, and `unless-stopped` then takes them for stopped on purpose. We repeated it on a throwaway Docker 29.10.1: `unless-stopped` stayed at "Exited (0)" and `always` ran again. **LIKELY** for the server: we have no access to it, but the exit codes seen there fit.
+4. **Action.** `restart: always` in all our compose files, and a unit test that keeps it. ([PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152))
+5. **Outcome.** On the throwaway Docker, containers with `always` came back after a crash of Docker, a crash together with containerd, and an orderly restart. One that a release removes stays away. One that somebody stops stays stopped only until Docker next starts.
+6. **What we learned.** A restart setting promises less than its name. An orderly restart passed, so only a crash showed it.
+7. **Do.** Kill Docker's service (`kill -9`) on a throwaway machine and see what comes back. To keep a container with `always` away, remove it; stopping it is not enough.
 
 ### The newest commit is not always the last to finish
 
