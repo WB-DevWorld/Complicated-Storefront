@@ -1,6 +1,6 @@
 import { cache } from "react"
 import type { Storefront } from "./config"
-import { call, type Category, type Collection, isAvailable, type Product, productFields, type Region } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, type Region } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -118,7 +118,7 @@ export async function productsById(s: Storefront, region: Region, ids: string[])
   const query = new URLSearchParams({ region_id: region.id, limit: String(ids.length), fields: productFields })
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
-  return ids.flatMap((id) => products.find((p) => p.id === id) ?? [])
+  return ids.flatMap((id) => products.find((p) => p.id === id) ?? []).map(inOrder)
 }
 
 /** The categories, with everything above them, and the collections that have a product now. */
