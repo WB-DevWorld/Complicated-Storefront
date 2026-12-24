@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 09:34 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 09:33.
+**Last updated: 24 Dec 2026, 09:49 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 09:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -16,7 +16,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **Merged on `main`, not deployed** (`6662a86`). The newest commit whose checks passed and which is prepared for staging is `e9e84d4`. The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, staging Medusa, a real server, load, screen readers. Payment is switched off |
+| The CETECH shop's code | **Merged on `main`, not deployed** (`e87d50c`). The newest commit whose checks passed and which is prepared for staging is `e9e84d4`. The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, staging Medusa, a real server, load, screen readers. Payment is switched off |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. No A item is on staging yet |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -71,6 +71,8 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Shop design: electronics | PR 55 (`93afb0d`), merged 09:09 |
 | Shop: tells customers of the earlier shop where their old orders are | PR 59 (`036837b`), merged 09:16 |
 | Shop: buying from lists, search while typing, saving and comparing | PR 57 (`6662a86`), merged 09:33 |
+| Shop design: the bookshop's front page | PR 61 (`e7ed993`), merged 09:35, and PR 67 (`e87d50c`), merged 09:47 |
+| Repository: a steadier accessibility check; who approves trade customers | PR 63 (`84147fd`), merged 09:37, and PR 62 (`3836cdf`, documents), merged 09:38 |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
@@ -78,8 +80,11 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | What | State |
 |---|---|
 | Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. Next, both from the owner: the address `staging-intl.cetechbpa.com`, which does not exist yet (checked 04:29), and setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
-| Brand pages, search settings for staff, a fuller front page for the first design, and a steadier accessibility check | PRs [65](https://github.com/WB-DevWorld/Complicated-Storefront/pull/65), [64](https://github.com/WB-DevWorld/Complicated-Storefront/pull/64) and [63](https://github.com/WB-DevWorld/Complicated-Storefront/pull/63), open |
-| More shop designs: pottery and beauty; the bookshop's front page | PRs [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [52](https://github.com/WB-DevWorld/Complicated-Storefront/pull/52) and [61](https://github.com/WB-DevWorld/Complicated-Storefront/pull/61), open |
+| Brand pages, live facts on lists, search settings for staff | [PR 65](https://github.com/WB-DevWorld/Complicated-Storefront/pull/65), open |
+| Basket and checkout with pictures, steps and a summary | [PR 71](https://github.com/WB-DevWorld/Complicated-Storefront/pull/71), open |
+| Quick order from a pasted list | [PR 66](https://github.com/WB-DevWorld/Complicated-Storefront/pull/66), open |
+| Trade account request form | Being written, to be switched off at first |
+| Shop designs: pottery, beauty, and fuller front pages | PRs [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [52](https://github.com/WB-DevWorld/Complicated-Storefront/pull/52), [64](https://github.com/WB-DevWorld/Complicated-Storefront/pull/64), [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69) and [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70), open |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
 
 ## Outstanding
@@ -166,6 +171,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 09:49 | PRs 61, 62, 63 and 67 merged; nine are open. ERPNext gave the limits and errors for the trade account request; its side is a held draft (Bridge PR 93). The staging address still does not exist |
 | 24 Dec 09:34 | Read the seven repositories: no change on any production. ERPNext and the Bridge answered on trade prices (agreed, after the launch), packs (stay off) and the Google feed (held until our pages answer). PR 57 merged. The staging address still does not exist |
 | 24 Dec 09:17 | PRs 55, 58, 59 and 60 merged. The owner decided that CETECH's sales team approves trade customers, in ERPNext; ERPNext and the Bridge are told. The staging address still does not exist |
 | 24 Dec 09:01 | Read the seven repositories: no change on any production; all three production updates wait for the owner. Ours: PR 56 merged, seven more are open. No new answers; the staging address still does not exist |
