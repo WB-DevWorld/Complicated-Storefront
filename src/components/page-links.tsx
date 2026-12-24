@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { place } from "@/lib/page"
 import { pageOf } from "./content"
+import { Email } from "./email"
 
 type Where = ReturnType<typeof place>
 /** The shop's own pages that customers need at a certain moment, known by their name in the address. */
@@ -21,6 +22,6 @@ export function ContactList({ w }: { w: Where }) {
   return phone || whatsapp || email ? <ul className="reach">
     {phone && <li>{w.t.phone}: <a href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a></li>}
     {whatsapp && <li>WhatsApp: <a href={`https://wa.me/${whatsapp}`} rel="noopener">+{whatsapp}</a></li>}
-    {email && <li>{w.t.email}: <a href={`mailto:${email}`}>{email}</a></li>}
+    {email && <li>{w.t.email}: <Email to={email} /></li>}
   </ul> : null
 }
