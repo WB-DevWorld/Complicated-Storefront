@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { publicBase, secret, type Storefront } from "@/lib/config"
+import { OWN } from "@/settings/picture"
 
 /**
  * Addresses of resized pictures. Each is signed for one shop, so nobody can use this server to
@@ -19,6 +20,7 @@ export function fileName(source: string) {
 }
 
 export function mayResize(shop: Storefront, source: string) {
+  if (OWN.test(source)) return true
   if (!URL.canParse(source)) return false
   const { protocol, hostname, port } = new URL(source)
   // Only a shop that is itself on plain http, on a developer's machine, may read pictures over it.
@@ -31,6 +33,9 @@ export function resizedPath(shop: Storefront, width: number, source: string) {
 /** One size of a picture with its full address, for structured data and social previews. */
 export const resizedUrl = (shop: Storefront, width: (typeof WIDTHS)[number], source: string) =>
   mayResize(shop, source) ? publicBase(shop) + resizedPath(shop, width, source).slice(shop.publicPath.length) : source
+
+/** A picture's address for others, such as search engines. One from the dashboard has only the shop's own. */
+export const outside = (shop: Storefront, source: string | undefined) => (source && OWN.test(source) ? resizedUrl(shop, 960, source) : source)
 
 export type Asked = { width: string; sig: string; source: string; name: string }
 /** The picture an address asks for, or null when we did not write the address. */

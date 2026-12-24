@@ -2,6 +2,7 @@
 import { type ChildProcess, spawn } from "node:child_process"
 import { request } from "node:http"
 import { resolve } from "node:path"
+import sharp from "sharp"
 import { type Browser, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { medusa } from "../../tests/web/medusa.mjs"
@@ -66,10 +67,38 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
+  await page.goto(`${ORIGIN}/admin/collections/pictures/create`)
+  await page.setInputFiles("input[type=file]", { name: "banner.png", mimeType: "image/png", buffer: await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#1d6b3a" } }).png().toBuffer() })
+  await page.fill("#field-title", "Rows of seedlings")
+  await page.locator("#field-shop .rs__control").click()
+  await page.getByRole("option", { name: "South Garden" }).click()
+  await look("8-picture")
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Words and links" }).click()
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "Banner" }).click()
+  await page.fill("#field-content__home__0__title", "Planting season is here")
+  await page.getByRole("button", { name: "Choose from existing" }).last().click()
+  await page.getByRole("button", { name: /webp/ }).first().click()
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "New products" }).click()
+  await look("9-home-page")
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
   let body = ""
-  for (let i = 0; i < 100 && !body.includes("Closed on Friday"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  for (let i = 0; i < 100 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
   expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
   expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
+
+  // The customer's picture comes from the shop, smaller, and never from the dashboard.
+  const picture = /<section class="banner"[^>]*><img[^>]* src="([^"]+)"/.exec(body)?.[1]
+  expect(picture).toMatch(/^\/media\/960\//); expect(body).not.toContain(ORIGIN)
+  expect((await customer(picture!)).status).toBe(200)
 
   await page.goto(`${ORIGIN}/admin`)
   await page.getByText("The shop's server is connected.").waitFor()

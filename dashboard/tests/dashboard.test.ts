@@ -1,9 +1,11 @@
 // The built dashboard, end to end: who may do what, what reaches the shop, and one brand kept apart from another.
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
+import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import { merge } from "@/lib/published"
-import { ORIGIN, published, startDashboard } from "./start"
+import { KEY, ORIGIN, published, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
 let board: Awaited<ReturnType<typeof startDashboard>>
@@ -162,11 +164,62 @@ describe("one brand and another", () => {
     expect((await owner.call("PATCH", `/pages/${page}`, { _status: "published" })).status).toBe(200)
     expect((await publish(owner, south, { content: { notice: "Closed on Friday", footer: [{ label: "Returns", to: "/pages/returns" }] } })).status).toBe(200)
     const south_ = (await live()).south
-    expect(south_.content).toEqual({ notice: { text: { en: "Closed on Friday" } }, menu: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }],
+    expect(south_.content).toEqual({ notice: { text: { en: "Closed on Friday" } }, menu: [], home: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }],
       pages: [{ name: "returns", title: { en: "South returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "South words", bold: true }] }] } }] })
     Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
     const { list, refused } = merge(file, file, (await published()).body, "http://preview.localhost:3390")
     expect(refused).toEqual({}); expect(list.map((s) => s.id).sort()).toEqual(["north", "north--draft", "south", "south--draft"])
+  })
+})
+
+describe("pictures and the home page", () => {
+  const photo = (background: string) => sharp({ create: { width: 3000, height: 1500, channels: 3, background } }).withExif({ IFD0: { Copyright: "Secret place" } }).jpeg().toBuffer()
+  const key = { headers: { authorization: `Bearer ${KEY}` } }
+  let mine: any, theirs: any
+  it("draws an upload again, smaller and without what the camera wrote", async () => {
+    const made = await editor.upload(north, "A yellow pump", await photo("#ffcc00"), "Our Pump (1).JPG", "image/jpeg")
+    expect(made.status, JSON.stringify(made.body)).toBe(201); mine = made.body.doc
+    expect(mine).toMatchObject({ width: 2400, height: 1200, mimeType: "image/webp" }); expect(mine.filename).not.toContain("ump")
+    const seen = await editor.go(`/api/pictures/file/${mine.filename}`), bytes = Buffer.from(await seen.arrayBuffer())
+    expect(seen.status).toBe(200); expect((await sharp(bytes).metadata()).exif).toBeUndefined(); expect(bytes.toString("latin1")).not.toContain("Secret place")
+  })
+  it("refuses what is not a picture, whatever it says it is", async () => {
+    for (const [body, name, type] of [["<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>", "a.png", "image/png"], ["hello", "a.jpg", "image/jpeg"], ["<html>", "a.html", "text/html"]] as const)
+      expect((await editor.upload(north, "x", Buffer.from(body), name, type)).status, name).toBe(400)
+  })
+  it("keeps pictures in their shop, and away from strangers", async () => {
+    const made = await owner.upload(south, "South's own", await photo("#00aa00")); theirs = made.body.doc
+    expect((await editor.upload(south, "Not mine", await photo("#000000"))).status).toBeGreaterThanOrEqual(400)
+    expect((await editor.call("GET", "/pictures")).body.docs.map((p: any) => p.id)).toEqual([mine.id])
+    expect((await editor.go(`/api/pictures/file/${theirs.filename}`)).status).toBeGreaterThanOrEqual(403)
+    expect((await owner.go(`/api/pictures/file/${theirs.filename}`)).status).toBe(200)
+    expect((await stranger.go(`/api/pictures/file/${mine.filename}`)).status).toBe(403)
+    expect((await stranger.upload(north, "x", await photo("#000000"))).status).toBe(403)
+    for (const who of [editor, owner]) expect((await who.call("GET", "/picture-files")).status).toBe(403)
+    expect((await fetch(`${ORIGIN}/pictures/${"0".repeat(64)}`)).status).toBe(401)
+    // Another shop's picture in this one's draft is never sent to the shop, and can't be published.
+    await draft(owner, north, { look: { logo: theirs.id } })
+    expect(JSON.stringify((await published()).body.drafts)).not.toContain("south-s-own")
+    expect((await publish(owner, north, { look: { logo: theirs.id } })).status).toBe(400)
+    await draft(owner, north, { look: { logo: null } })
+  })
+  it("puts out a logo and a home page that the shop accepts, with the picture's own bytes", async () => {
+    const home = [{ blockType: "banner", title: "Pumps are here", text: "All sizes", picture: mine.id, label: "See them", to: "/categories/pumps" }, { blockType: "newest" }, { blockType: "category", handle: "paint", title: "Paint" }, { blockType: "words", title: "Why us", body: text("Since 1990") }]
+    expect((await publish(publisher, north, { look: { logo: mine.id, icon: mine.id }, content: { home } })).status).toBe(200)
+    const { north: shop } = await live(), src = shop.brand.logoUrl
+    expect(src).toMatch(/^own:\/\/\/[0-9a-f]{64}\/2400x1200\/our-pump-1\.webp$/); expect(shop.brand.icon).toBe(src)
+    expect(shop.content.home).toMatchObject([{ kind: "banner", title: { en: "Pumps are here" }, picture: { src, alt: { en: "A yellow pump" } }, button: { label: { en: "See them" }, to: "/categories/pumps" } }, { kind: "newest" }, { kind: "category", handle: "paint" }, { kind: "words", body: { en: [{ kind: "paragraph" }] } }])
+    expect(parseStorefronts([shop])[0]!.content.home).toHaveLength(4)
+    const hash = src.split("/")[3], answer = await fetch(`${ORIGIN}/pictures/${hash}`, key)
+    expect(createHash("sha256").update(Buffer.from(await answer.arrayBuffer())).digest("hex")).toBe(hash)
+  })
+  it("doesn't lose a picture the shop shows, or let an editor change its public words", async () => {
+    expect((await owner.call("DELETE", `/pictures/${mine.id}`)).status).toBe(400)
+    expect((await editor.call("PATCH", `/pictures/${mine.id}`, { title: "Rude" })).status).toBeGreaterThanOrEqual(403)
+    expect((await publisher.call("PATCH", `/pictures/${mine.id}`, { title: "A pump", hash: "0".repeat(64), shop: south })).status).toBe(200)
+    expect((await live()).north.content.home[0].picture).toMatchObject({ src: expect.stringContaining(mine.hash ?? "own:"), alt: { en: "A pump" } })
+    expect((await publish(owner, north, { look: { logo: null, icon: null }, content: { home: [] } })).status).toBe(200)
+    expect((await owner.call("DELETE", `/pictures/${mine.id}`)).status).toBe(200)
   })
 })
 

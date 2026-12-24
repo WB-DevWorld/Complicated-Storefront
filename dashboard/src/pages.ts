@@ -1,8 +1,8 @@
-import { BoldFeature, FixedToolbarFeature, HeadingFeature, ItalicFeature, lexicalEditor, LinkFeature, OrderedListFeature, ParagraphFeature, UnorderedListFeature } from "@payloadcms/richtext-lexical"
 import { type CollectionConfig, isolateObjectProperty } from "payload"
 import { changeIn, guardPublic, idOf, inMyShops, isOwner, noteDraft, refuse, restoring, shopsOf } from "./access"
 import { check, remember } from "./publish"
 import { fits } from "./shops"
+import { written } from "./writing"
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -33,8 +33,7 @@ export const Pages: CollectionConfig = {
     ] },
     { name: "title", type: "text", required: true, localized: true, maxLength: 120 },
     { name: "description", label: "For search engines, in one sentence", type: "textarea", localized: true, maxLength: 300 },
-    { name: "body", label: "Text", type: "richText", localized: true, required: true,
-      editor: lexicalEditor({ features: [ParagraphFeature(), HeadingFeature({ enabledHeadingSizes: ["h2", "h3"] }), BoldFeature(), ItalicFeature(), UnorderedListFeature(), OrderedListFeature(), LinkFeature({ enabledCollections: [] }), FixedToolbarFeature()] }) },
+    { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } },
   ],
 }
