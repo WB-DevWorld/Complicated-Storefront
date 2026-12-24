@@ -131,13 +131,13 @@
   .section.written p { color: var(--soft); }
 
   /* Cards: the product fills the tile, its name above and its price below, and what can be done at its corner. */
-  .card { position: relative; display: flex; flex-direction: column; aspect-ratio: 175 / 200; min-width: 0; background: var(--tile); border: 0; }
+  .card { position: relative; display: flex; flex-direction: column; aspect-ratio: 175 / 230; min-width: 0; background: var(--tile); border: 0; }
   .card > a { position: relative; flex: 1; display: flex; flex-direction: column; gap: 0; padding: 1.25rem 0.9375rem 1rem; }
   .card > a > * { position: relative; z-index: 1; }
   .card h3 { -webkit-line-clamp: 2; order: -2; font: 500 0.9rem/1.4 var(--heading); color: var(--ink); margin: 0; padding: 0; }
   .card .kind { order: -1; margin: 0.25rem 0 0; font-size: 0.875rem; }
   .card .maker { display: none; }
-  .card > a > .pics { position: absolute; z-index: 0; inset: 33% 12% 24% 6%; mix-blend-mode: multiply; }
+  .card > a > .pics { position: absolute; z-index: 0; inset: 30% 6% 34%; mix-blend-mode: multiply; }
   .card .pics .pic { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; margin: 0; padding: 0; background: none; transition: opacity 0.3s, transform 0.3s; }
   .card :is(.gone, .off, .fresh) { position: absolute; z-index: 2; inset: 7px 7px auto auto; padding: 5px 10px; border-radius: 0; background: var(--primary); color: var(--on-primary); font: 600 0.75rem/1.2 var(--body); text-transform: uppercase; }
   .card .gone { background: var(--card); color: var(--ink); }
@@ -281,6 +281,12 @@
   /* A small tile has room for a name of two lines and nothing under it. */
   @media (max-width: 639px) { .card .kind { display: none; } }
   @media (max-width: 599px) {
+    /* Of four pictures the middle two share a line. */
+    .banners:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .banners:has(> :nth-child(4)) > :nth-child(3n + 1) { grid-column: 1 / -1; }
+    .banners:has(> :nth-child(4)) > :nth-child(3n + 1) img { aspect-ratio: 4 / 3; }
+    .banners:has(> :nth-child(4)) > :not(:nth-child(3n + 1)) h2 { font-size: 1.125rem; }
+    .banners:has(> :nth-child(4)) .banner > div { padding: 5rem 0.75rem 0.75rem; }
     .way li:not([aria-current]) { display: none; }
     .way [aria-current]::before { display: none; }
     .way [aria-current] > span:last-child { border: 0; }
