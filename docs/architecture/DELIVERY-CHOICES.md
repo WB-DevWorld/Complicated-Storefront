@@ -15,6 +15,7 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 "delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" }
 ```
 
+- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy` is only in the file.
 - `ways` needs at least one. Left out, both are on, and Medusa decides what there is. Picking up is always offered.
 - `riderRegions` can only make Medusa's own area smaller. Medusa offers the rider in Greater Accra only, so **another region must be switched on in Medusa too**. It counts for nothing while `"rider"` is off. Left out, the product page doesn't mention the rider, because no region is known there.
 - With `"order"` off, a customer outside those regions can only pick up.
