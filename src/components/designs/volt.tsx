@@ -1,13 +1,17 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
-import { brandHandle } from "@/lib/catalogue"
+import { kindOf } from "@/commerce/extras"
+import { brandHandle, listing } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
+import { market, sale } from "@/lib/medusa"
+import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf, type Shown } from "@/media/pictures"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
+import { brief } from "../catalogue/brief"
 import { BasketCount } from "../basket-count"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
@@ -24,6 +28,8 @@ import { Email } from "../email"
 type Where = ReturnType<typeof place>
 /** TABS categories share one place, and the next ones get a row of ROW products each, but the one at FEATURE a panel. ROW fills a wide screen from side to side. */
 const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, UNDER = 8, LINKS = 6, SHOWN = 3
+/** Lower prices get a place of their own when at least LEAST products have one: the best large, OFFERS more beside it. */
+const LEAST = 4, OFFERS = 6, LOOKED = 60
 
 /** The banner fills its frame, which is taller than most pictures. */
 const WIDE = "(min-width: 900px) 60rem, 150vw"
@@ -85,15 +91,15 @@ function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, t, path } = w, { phone, whatsapp } = shop.brand
   const to = (c: Branch) => `${path}/categories/${c.handle}`
   return <HoverMenu label={t.mainMenu} sides={categories.length > 0 ? [t.categories, designText(w.lang).menu] : undefined} close={t.close} search={<SearchForm w={w} />}>
-    {categories.length > 0 && <ul className="first">{categories.map((c) => <li key={c.id}>
-      <Link href={to(c)} prefetch={false}>{c.name}{c.children.length > 0 && <Icon name="next" />}</Link>
+    {categories.length > 0 && <ul className="first">{categories.map((c) => { const own = pictureFor(shop, w.lang, "category", c.handle); return <li key={c.id}>
+      <Link href={to(c)} prefetch={false}>{own && <Picture picture={own} alt="" sizes="2rem" />}<span>{c.name}</span>{c.children.length > 0 && <Icon name="next" />}</Link>
       <div className="below">
         <Link className="title" href={to(c)} prefetch={false}>{c.name}</Link>
         {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={to(x)} prefetch={false}>{x.name}</Link>
           {x.children.length > 0 && <ul>{x.children.slice(0, UNDER).map((y) => <li key={y.id}><Link href={to(y)} prefetch={false}>{y.name}</Link></li>)}</ul>}
         </li>)}</ul>}
       </div>
-    </li>)}</ul>}
+    </li> })}</ul>}
     <div className="second"><ul>
       <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
       <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
@@ -163,8 +169,8 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
       </div>
       {stars.length > 0 && <section className="star" aria-labelledby="star"><h2 id="star">{t.newest}</h2><Products list={stars} {...selling!} /></section>}
     </div>
-    {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b.value); return <li key={b.value}>
-      <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{b.value}<Pending /></Link></li> })}</ul></nav>}
+    {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b.value), mark = own && pictureFor(shop, lang, "brand", own); return <li key={b.value}>
+      <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{mark ? <><Picture picture={mark} alt="" sizes="8rem" /><span className="unseen">{b.value}</span></> : b.value}<Pending /></Link></li> })}</ul></nav>}
   </>
 }
 
@@ -186,14 +192,33 @@ export function VoltCategories({ w, top, examples }: CategoriesProps) {
   </section>
 }
 
-/** The first categories in one place, a tab for each with two rows of products. Then a row for each of the next ones, and one of them large between the rows. */
+/** The first categories in one place, a tab for each with two rows of products. Then a row for each of the next ones, and between them the lower prices, or else one category large. */
 export function VoltShelves({ rows, selling }: ShelvesProps) {
   const words = designText(selling.w.lang).byCategory
   return <>
     <Suspense fallback={<section className="section"><header><VoltTitle>{words}</VoltTitle></header><WaitingRail /></section>}><Filled rows={rows.slice(0, TABS)} words={words} selling={selling} /></Suspense>
-    {rows.slice(TABS).map((r, i) => i === FEATURE ? <Suspense key={r.href}><Feature row={r} selling={selling} /></Suspense>
+    {rows.slice(TABS).map((r, i) => i === FEATURE ? <Suspense key={r.href}><OffersOr row={r} selling={selling} /></Suspense>
       : <Shelf key={r.href} row={{ ...r, products: async () => (await r.products()).slice(0, ROW) }} selling={selling} Heading={VoltTitle} />)}
   </>
+}
+/** What costs less now, the largest drop first. A day stands beside it only when that is the last one for all of them. Without enough of them it is `row`, large. */
+async function OffersOr({ row, selling }: { row: Row; selling: Selling }) {
+  const { w, currency } = selling, { shop, lang, t, path } = w, words = designText(lang)
+  const m = await market(shop, w.country)
+  const found = m && await listing(shop, m.region, { filters: { sale: true, inStock: true }, sort: "newest", limit: LOOKED, offset: 0 }).catch(() => null)
+  const all = (found?.products ?? []).flatMap((p) => { const best = p.variants.flatMap((v) => { const s = sale(v); return s ? [{ ...s, v }] : [] }).sort((a, b) => b.off - a.off)[0]; return best ? [{ p, ...best }] : [] }).sort((a, b) => b.off - a.off)
+  const [first, ...rest] = all.slice(0, OFFERS + 1)
+  if (!m || !first || all.length < LEAST) return <Feature row={row} selling={selling} />
+  const { name, href, picture } = brief(w, m.region, first.p), ends = all.map((x) => kindOf(x.v, lang).saleEnds), day = ends[0]
+  const until = day && ends.every((d) => d?.getTime() === day.getTime()) && <time dateTime={day.toISOString()}>{day.toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time>
+  return <section className="section feature offers" aria-labelledby="offers">
+    <header><div><VoltTitle id="offers">{words.offers}</VoltTitle><p>{until ? <>{words.until} {until}</> : words.offersMore}</p></div>
+      <Link href={`${path}/products${writeQuery({ page: 1, brands: [], inStock: false, sale: true, specs: {} })}`} prefetch={false}>{t.seeAll}<span className="unseen">: {words.offers}</span><Pending /></Link></header>
+    <Link href={href} prefetch={false}><span><strong>{name}</strong>
+      <span><s className="was"><span className="unseen">{t.priceBefore}: </span>{money(first.was, currency, lang)}</s> <span className="price">{money(first.v.calculated_price!.calculated_amount, currency, lang)}</span></span></span>
+      {picture && <Picture picture={picture} alt="" sizes="(min-width: 1200px) 45rem, 100vw" />}{first.off > 0 && <span className="off">−{first.off}%</span>}<Pending /></Link>
+    <Products list={rest.map((x) => x.p)} {...selling} />
+  </section>
 }
 async function Feature({ row: { name, href, products }, selling }: { row: Row; selling: Selling }) {
   const list = (await products()).slice(0, ROW), { shop, t } = selling.w

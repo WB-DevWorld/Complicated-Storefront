@@ -34,7 +34,7 @@ export default async function Home({ params, searchParams }: Props) {
   const [m, rates, all, sets] = await Promise.all([market(shop, country), ratesFor(shop), menuCategories(shop),
     shop.content.home.some((p) => p.kind === "collection") ? collections(shop).catch(() => []) : []])
   const top = tree(all)
-  const { Lead, Title, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails } = partsOf(shop)
+  const { Lead, Title, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails, stories } = partsOf(shop)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? many : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
   const Own = homeOf(shop)
@@ -75,7 +75,7 @@ export default async function Home({ params, searchParams }: Props) {
       }
       case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
-      case "articles": return <HomeArticles w={w} part={part} />
+      case "articles": return <HomeArticles w={w} part={part} most={stories} Heading={Title} />
       case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} counts={counts} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>
@@ -95,7 +95,7 @@ export default async function Home({ params, searchParams }: Props) {
     <ShopData where={w} />
     <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} brands={full ? newest.facets.brands : []} selling={selling} examples={examples} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
-    {!shop.content.home.length && <HomeArticles w={w} />}
+    {!shop.content.home.length && <HomeArticles w={w} most={stories} Heading={Title} />}
     {m && !m.canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>
 }

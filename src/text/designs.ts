@@ -11,6 +11,9 @@ const en = {
   picks: "Worth a look",
   picksMore: "The newest arrivals from different corners of the shop.",
   pause: "Stop the moving words",
+  offers: "Special offers",
+  offersMore: "These cost less than before.",
+  until: "Until",
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
@@ -22,6 +25,9 @@ const fr: typeof en = {
   picks: "À découvrir",
   picksMore: "Les derniers arrivages de plusieurs rayons.",
   pause: "Arrêter le texte qui défile",
+  offers: "Offres spéciales",
+  offersMore: "Ces produits coûtent moins cher qu’avant.",
+  until: "Jusqu’au",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const designText = (language: Language) => all[language]

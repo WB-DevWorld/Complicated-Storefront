@@ -3,7 +3,7 @@ import { cpSync } from "node:fs"
 import axe from "axe-core"
 import { type Browser, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { site, startShop } from "../web/start"
+import { site, someArticles, startShop } from "../web/start"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 let browser: Browser, shop: Awaited<ReturnType<typeof startShop>>
@@ -92,6 +92,49 @@ it("shows what goes with a product beside it, once, with a button that says what
     expect(await box.getByRole("heading", { level: 3 }).allTextContents()).toEqual(["Bucket"])
     expect(await page.getByText("Washes clean").isVisible()).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await wrong(page)).toEqual([])
+    await page.context().close()
+  }
+})
+
+/** Four products that cost less now, one more each time. */
+const lowered = (ends: string[]) => ends.map((day, i) => ({ id: `prod_l${i}`, title: `Lamp ${i}`, handle: `lamp-${i}`, description: "", thumbnail: null, images: [], created_at: `2026-01-0${i + 1}`, collection_id: null, categories: [{ id: `c_${i % 2 ? 1 : 4}`, name: "Lamps" }], metadata: {}, options: [],
+  variants: [{ id: `v_l${i}`, title: "One", sku: `L${i}`, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], metadata: day ? { cetech_sale_ends: day } : {}, calculated_price: { calculated_amount: 90 - 10 * i, original_amount: 100, currency_code: "ghs", calculated_price: { price_list_type: "sale" } } }] }))
+async function shopWith(more: object[], content = {}) {
+  await shop.stop(); const { back } = shop
+  shop = await startShop({ design: "volt", content }); shop.back.state.more = more
+  shop.back.state.categories = back.state.categories.length ? back.state.categories : Array.from({ length: 6 }, (_, i) => ({ id: `c_${i + 1}`, name: `Kind ${i + 1}`, handle: `kind-${i + 1}`, parent_category_id: null, rank: i }))
+}
+it("gives lower prices a place on the front page, the largest drop first, with a day only when all of them end on it", async () => {
+  const later = new Date(Date.now() + 9 * 86400e3).toISOString(), other = new Date(Date.now() + 5 * 86400e3).toISOString()
+  shop.back.state.categories = []
+  for (const [ends, says] of [[[later, later, later, later], "Until"], [[later, later, later, other], "less than before"], [[later, later, later], null]] as const) {
+    await shopWith(lowered([...ends]))
+    const page = await open(390, 844), box = page.locator(".offers")
+    if (!says) expect(await box.count()).toBe(0)
+    else {
+      await box.waitFor()
+      expect(await box.locator("> a strong").textContent()).toBe("Lamp 3")
+      expect(await box.locator("> header p").textContent()).toContain(says)
+      expect(await wrong(page)).toEqual([])
+      await page.setViewportSize({ width: 1440, height: 900 }); expect(await wrong(page)).toEqual([])
+    }
+    await page.context().close()
+  }
+})
+it("can be read by everybody where there is little to show: nothing saved, no such page, articles, and products while typing", async () => {
+  await shopWith(lowered(["", "", "", ""]), await someArticles())
+  for (const [width, height] of [[1440, 900], [320, 640]] as const) {
+    const page = await open(width, height)
+    for (const tail of ["", "/saved", "/compare", "/no-such-page", "/articles", "/articles/choose-a-brush"]) {
+      await page.goto(`${site}/shop/gh/en${tail}`, { waitUntil: "networkidle" })
+      expect([tail, await wrong(page)]).toEqual([tail, []])
+      expect([tail, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) > 0]).toEqual([tail, false])
+    }
+    await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
+    if (width < 900) await page.locator(".masthead .open").last().click()
+    await page.locator('input[name="q"]').locator("visible=true").first().fill("lamp")
+    await page.getByRole("option", { name: /Lamp 3/ }).first().waitFor()
     expect(await wrong(page)).toEqual([])
     await page.context().close()
   }
