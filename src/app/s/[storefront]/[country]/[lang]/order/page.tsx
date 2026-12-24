@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Summary, Way } from "@/components/checkout"
 import { order } from "@/lib/medusa"
+import { orderLink } from "@/lib/order-link"
 import { type Params, where } from "@/lib/page"
 import { sellerOn } from "@/lib/seller"
 import { read } from "@/lib/session"
@@ -20,6 +21,7 @@ export default async function OrderPage({ params }: { params: Params }) {
     <Way w={w} at={2} />
     <div className="till">
       <div className="panel"><h1>{t.thanks}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong></p><p>{t.keepOrder} {!shop.orderEmails && t.noOrderEmail}</p><p>{shop.orderEmails ? t.orderEmail : t.sentTo} {o.email}</p>
+        <p><a href={orderLink(url, shop, o.id)}>{t.follow}</a><br /><span className="soft">{t.followWhy} {t.linkPrivate}</span></p>
         <p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
       <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}</Summary>
     </div>

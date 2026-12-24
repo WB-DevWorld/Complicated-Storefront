@@ -30,7 +30,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 |---|---|
 | `MEDUSA_URL` | Medusa staging's https address, no slash at the end |
 | `CETECH_MEDUSA_KEY` | Medusa staging's publishable key "CETECH Next.js API" |
-| `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket |
+| `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket and ends every private order link |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
 When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.

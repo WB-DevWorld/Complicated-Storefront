@@ -126,6 +126,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.paid = true
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/order`)
     found.push(...await faults("order"))
+    await press('main a[href*="/order/"]', "**/order/*"); found.push(...await faults("the order by its link"))
     expect(found).toEqual([])
   })
 

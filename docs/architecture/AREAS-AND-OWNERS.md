@@ -12,6 +12,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
 | Order emails | `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/` | The one email about a new order, until Medusa sends its own |
+| Following an order | `src/lib/order-link.ts`, the page `order/[link]` | `orderLink()`: the private address of one order |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
 | Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |

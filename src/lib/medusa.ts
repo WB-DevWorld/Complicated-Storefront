@@ -183,12 +183,16 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
   return new Map(products.flatMap((p) => p.variants.flatMap((v) => (realPrice(v.calculated_price) ? [[v.id, v.calculated_price!] as const] : []))))
 }
 
+/** One order without anything about the person: Medusa is not even asked for the email, address or phone number. */
+export const followedOrder = async (s: Storefront, id: string) => (await orNull(call<{ order: Followed }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,display_id,created_at,currency_code,total,shipping_total,payment_status,fulfillment_status,*items`)))?.order ?? null
+export type Followed = Omit<PastOrder, "email" | "metadata" | "shipping_address">
+
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
 export type SavedAddress = Address & { id: string }
 export type PastOrder = Order & { created_at: string; fulfillment_status?: string; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
 /** One order, with the shop and language it was made in. Medusa keeps an order's own tags to itself here, so they come from its basket. */
-export async function placedOrder(s: Storefront, id: string): Promise<(Order & { created_at?: string; metadata: PastOrder["metadata"] }) | null> {
-  const o = (await orNull(call<{ order: Order & { created_at?: string; cart?: { id: string } | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id`)))?.order
+export async function placedOrder(s: Storefront, id: string): Promise<(Order & { created_at?: string; shipping_address?: Partial<Address> | null; metadata: PastOrder["metadata"] }) | null> {
+  const o = (await orNull(call<{ order: Order & { created_at?: string; shipping_address?: Partial<Address> | null; cart?: { id: string } | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id`)))?.order
   const basket = o?.cart && (await orNull(call<{ cart: Pick<PastOrder, "metadata"> }>(s, `/store/carts/${encodeURIComponent(o.cart.id)}?fields=id,metadata`)))
   return o ? { ...o, metadata: basket ? basket.cart.metadata : null } : null
 }

@@ -58,7 +58,7 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | A bad release | Doesn't take over, or is put back | By itself on staging, one action for production | Goal: 10 minutes. Not tested on a server |
 | The shop's server | The Worker shows "Back in a moment" | New server, Dokploy, the same settings, the branch `deploy-production`, new DNS address | UNKNOWN |
 | The dashboard's server | Shops go on. Staff can't publish | New server, newest copy, **if a copy was kept elsewhere** | UNKNOWN |
-| `SESSION_SECRET` | Every basket is empty; no order is lost | A new value | Minutes |
+| `SESSION_SECRET` | Every basket is empty and private order links stop working; no order is lost | A new value | Minutes |
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 

@@ -15,6 +15,8 @@ export function medusa(port, payOrigin) {
     const item_total = items.reduce((n, i) => n + i.total, 0), shipping_total = c.option ? 50 : 0
     return { ...c, payment_collection: { payment_sessions: c.sessions }, currency_code: "ghs", region_id: "reg_gh", items, item_total, shipping_total, tax_total: 0, total: item_total + shipping_total, shipping_methods: c.option ? [{ shipping_option_id: c.option, name: "Next day", amount: 50 }] : [] }
   }
+  // A list of names gives those and no others. Names with a + come on top of the usual ones.
+  const only = (o, fields) => { if (!fields || /^[+]/.test(fields)) return o; const names = fields.split(",").map((f) => f.replace(/^[*]/, "")); return Object.fromEntries(Object.entries(o).filter(([k]) => names.includes(k))) }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const body = raw ? JSON.parse(raw) : {}, url = new URL(req.url, "http://x"), path = url.pathname
@@ -35,7 +37,7 @@ export function medusa(port, payOrigin) {
     if (pay) { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { paystackTxAuthorizationUrl: `${payOrigin}/${c.id}/${++state.source}` } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
     const gone = [...(body.items ?? []), body].some((x) => state.gone.has(x.variant_id)) && { type: "not_allowed", message: 'Not sold in this shop: "Paint". Remove it from your basket to continue.' }
     if (path === "/store/carts") { if (gone) return send(gone, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null, metadata: body.metadata ?? null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
-    const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: state.orders.get(o[1]) }) : send({ type: "not_found" }, 404)
+    const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: only(state.orders.get(o[1]), url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404)
     const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
     if (!c) return send({ type: "not_found", message: "no" }, 404)
     if (m[2] === "tax-split") return send({ tax_split: { taxes: [{ code: "VAT", name: "VAT", rate: 15, amount: 1 }] } })

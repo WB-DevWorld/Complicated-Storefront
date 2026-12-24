@@ -26,6 +26,22 @@ Two limits to know:
 - **An email can be missing.** Medusa tries three times within seconds and then stops, and without its notice somebody who closes the browser gets none. The order page therefore still asks people to write down their number.
 - **A restart forgets the marks.** A second email needs a restart between two askings: within seconds for a notice, within ten minutes for a customer who opens the return page again. Both would carry the same Message-ID.
 
+## The private link
+
+**Built.** A guest can come back to an order from any browser, with the link on the order page and in the email. It works without the email switched on.
+
+| | |
+|---|---|
+| The page shows | Order number, day, payment, products, totals, seller. "On its way" and the like only once Medusa has such a state: nobody sends one yet, so the page doesn't say "not sent" |
+| It never shows | Name, address, phone number, email. The shop doesn't ask Medusa for them |
+| The link | Made in `src/lib/order-link.ts`, with a key from `SESSION_SECRET`. It works for one order in one shop. A changed link, another shop's and one that is too old all get the same words |
+| It ends | Half a year after the order, or when `SESSION_SECRET` changes |
+| Copies | Never kept by a browser, a CDN or the offline app, and closed to search engines |
+
+**Why it is encrypted and not only signed.** Medusa gives an order's address and phone number to anybody who has its long id and a shop's public key. So the id must not be readable in the link.
+
+Somebody who has lost the link needs help from staff. Finding an order by its number and phone waits for Medusa's team ([request M10](../plan/REQUESTS-TO-TEAMS.md)).
+
 ## What the log says
 
 `order_email_sent`, `order_email_failed` (surely not sent, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order.
@@ -49,4 +65,4 @@ To switch it off, remove the part.
 
 ## Taking it out
 
-Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, `placedOrder` in `src/lib/medusa.ts`, two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.
+Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.
