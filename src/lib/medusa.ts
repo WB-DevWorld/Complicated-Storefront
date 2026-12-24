@@ -98,10 +98,13 @@ const CART = "+items.total,+items.variant_id,*shipping_methods,+completed_at"
 export const cart = async (s: Storefront, id: string) => (await orNull(call<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}?fields=${CART}`)))?.cart ?? null
 export const makeCart = async (s: Storefront, regionId: string, country: string) =>
   (await post<{ cart: Cart }>(s, "/store/carts", { region_id: regionId, shipping_address: { country_code: country }, metadata: { storefront: s.id } })).cart
+const addressOf = (c: Cart, country: string) => {
+  const a = c.shipping_address ?? {}
+  return { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
+}
 /** The same basket again, with these pieces in it: country, address, email and delivery come along. */
 export async function copyCart(s: Storefront, c: Cart, country: string, items: { variant_id: string; quantity: number }[]) {
-  const a = c.shipping_address ?? {}
-  const address = { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
+  const address = addressOf(c, country)
   const made = (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items, metadata: { storefront: s.id } })).cart
   const option = c.shipping_methods[0]?.shipping_option_id
   if (option && items.length) await setDelivery(s, made.id, option).catch((e) => { if (!(e instanceof Refused)) throw e })
@@ -111,6 +114,11 @@ export const addLine = (s: Storefront, id: string, variant_id: string, quantity:
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
 export const setAddress = (s: Storefront, id: string, email: string, a: Address) => post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a })
+/** Only the second address line changes. The email stays as it is. */
+export const setSecondLine = (s: Storefront, c: Cart, id: string, country: string, address_2: string) => {
+  const a = { ...addressOf(c, country), address_2 }
+  return post(s, `/store/carts/${id}`, { shipping_address: a, billing_address: a })
+}
 export const deliveries = async (s: Storefront, id: string) =>
   (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}`)).shipping_options
 export const setDelivery = (s: Storefront, id: string, option_id: string) => post(s, `/store/carts/${id}/shipping-methods`, { option_id })

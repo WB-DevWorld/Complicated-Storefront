@@ -23,8 +23,28 @@ export function specificationsOf(p: Pick<Product, "metadata">): Specification[] 
 export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${s.unit}` : s.value)
 
 const FRESH = 5 * 60_000, PAGE = 200, AT_ONCE = 4
-const kept = new Map<string, { at: number; list: Entry[]; renewing: boolean }>()
-const first = new Map<string, Promise<Entry[]>>()
+const kept = new Map<string, { at: number; value: unknown; renewing: boolean }>()
+const first = new Map<string, Promise<unknown>>()
+
+/** Keeps an answer for a few minutes, and renews it while people still get the old one. The key must name the shop. */
+async function remember<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const had = kept.get(key)
+  if (had) {
+    if (Date.now() - had.at > FRESH && !had.renewing) {
+      had.renewing = true
+      read().then((value) => kept.set(key, { at: Date.now(), value, renewing: false }), (error) => {
+        had.renewing = false
+        console.error(JSON.stringify({ event: "renew_failed", key, reason: String(error.message) }))
+      })
+    }
+    return had.value as T
+  }
+  const reading = first.get(key) ?? read()
+    .then((value) => { kept.set(key, { at: Date.now(), value, renewing: false }); return value })
+    .finally(() => first.delete(key))
+  first.set(key, reading)
+  return reading as Promise<T>
+}
 
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const fields = "id,title,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
@@ -42,25 +62,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
-async function index(s: Storefront, region: Region): Promise<Entry[]> {
-  const key = `${s.id}|${region.id}`
-  const had = kept.get(key)
-  if (had) {
-    if (Date.now() - had.at > FRESH && !had.renewing) {
-      had.renewing = true
-      readIndex(s, region).then((list) => kept.set(key, { at: Date.now(), list, renewing: false }), (error) => {
-        had.renewing = false
-        console.error(JSON.stringify({ event: "index_failed", storefront: s.id, reason: String(error.message) }))
-      })
-    }
-    return had.list
-  }
-  const reading = first.get(key) ?? readIndex(s, region)
-    .then((list) => { kept.set(key, { at: Date.now(), list, renewing: false }); return list })
-    .finally(() => first.delete(key))
-  first.set(key, reading)
-  return reading
-}
+const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, () => readIndex(s, region))
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
@@ -92,7 +94,8 @@ export function sorted(list: Entry[], sort: Sort): Entry[] {
     "price-asc": (a, b) => price(a, Infinity) - price(b, Infinity) || 0, "price-desc": (a, b) => price(b, -Infinity) - price(a, -Infinity) || 0,
   }
   const how = by[sort]
-  return how ? [...list].sort((a, b) => how(a, b) || a.id.localeCompare(b.id)) : list
+  // What can't be bought now comes last, whatever the order.
+  return [...list].sort((a, b) => Number(b.inStock) - Number(a.inStock) || (how ? how(a, b) || a.id.localeCompare(b.id) : 0))
 }
 
 const MOST_FOUND = 500
@@ -130,7 +133,7 @@ export async function inUse(s: Storefront, region: Region) {
 }
 
 /** The whole category tree, flat. `parent_category_id` joins it. */
-export const categories = cache(async (s: Storefront): Promise<Category[]> => {
+export const categories = (s: Storefront) => remember(`categories|${s.id}`, async () => {
   const list: Category[] = []
   for (;;) {
     const got = await call<{ product_categories: Category[]; count: number }>(s, `/store/product-categories?limit=${PAGE}&offset=${list.length}&fields=id,name,handle,description,parent_category_id,rank,+metadata`)

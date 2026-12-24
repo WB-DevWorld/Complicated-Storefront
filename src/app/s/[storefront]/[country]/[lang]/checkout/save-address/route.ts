@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { stationOf, withStation } from "@/lib/delivery"
 import { setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { ownCart, setAside } from "@/lib/settle"
@@ -21,7 +22,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
     if (moved === "order") return goTo(`${w.url}/order`)
     const id = moved ?? c.id
     // The country is the page's, never the form's: it decides the prices.
-    await setAddress(w.shop, id, email, { ...address, country_code: w.country })
+    // A bus station chosen earlier stays with the order.
+    const address_2 = withStation(stationOf(address.address_2).rest, stationOf(c.shipping_address?.address_2).station)
+    await setAddress(w.shop, id, email, { ...address, address_2, country_code: w.country })
   } catch (error) {
     return goTo(`${w.url}/checkout?error=${errorCode(error)}`)
   }

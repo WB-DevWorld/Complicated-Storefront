@@ -31,7 +31,7 @@ it("shows a category with everything under it, and the way to it", async () => {
 })
 it("sorts and filters on the server, by address alone", async () => {
   expect(titles((await get("/categories/paint?sort=price-asc")).body).slice(0, 3)).toEqual(["Tin 1", "Tin 2", "Tin 3"])
-  expect(titles((await get("/categories/paint?sort=price-desc")).body)[0]).toBe("Tin 29")
+  expect(titles((await get("/categories/paint?sort=price-desc")).body)[0]).toBe("Bucket") // Tin 29 costs more, but is out of stock
   const narrowed = (await get("/categories/paint?brand=Even&min=20&stock=1&s.Finish=Gloss&sort=price-asc")).body
   expect(titles(narrowed)).toEqual(["Tin 22", "Tin 24", "Tin 26", "Bucket"])
   expect(narrowed).toContain("Clear all filters")
