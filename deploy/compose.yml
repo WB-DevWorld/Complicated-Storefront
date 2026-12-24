@@ -8,7 +8,8 @@
 #
 # Settings are typed in Dokploy's Environment tab. A missing one stops the release and names itself.
 x-shop: &shop
-  restart: unless-stopped
+  # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
+  restart: always
   init: true
   read_only: true
   tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
