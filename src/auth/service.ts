@@ -10,11 +10,13 @@ import { anyPlace, placeOf, returnPath } from "./place"
  * and limited to the shop's path. The kit itself is unchanged.
  */
 export type SignIn = NonNullable<Storefront["signIn"]>
-const services = new Map<string, AccessLobby>()
+const services = new Map<string, { settings: string; made: AccessLobby }>()
 
 function kit(shop: Storefront, auth: SignIn) {
+  // The shop's record can change while the app runs: then its kit is made again.
+  const settings = JSON.stringify([shop.publicOrigin, shop.publicPath, auth])
   const had = services.get(shop.id)
-  if (had) return had
+  if (had?.settings === settings) return had.made
   const made = createAccessLobby({
     issuer: auth.issuer, api: auth.api, clientId: auth.clientId, origin: shop.publicOrigin,
     cookieSecret: createHmac("sha256", secret("SESSION_SECRET")).update(`accesslobby|${shop.id}`).digest("hex"),
@@ -27,7 +29,7 @@ function kit(shop: Storefront, auth: SignIn) {
     onError: ({ kind, code, requestId }) => console.error(JSON.stringify({ event: "sign_in_failed", storefront: shop.id, kind, code, requestId })),
     errorPage: (error, request) => goTo(problemUrl(shop, request, error.kind)),
   })
-  services.set(shop.id, made)
+  services.set(shop.id, { settings, made })
   return made
 }
 
