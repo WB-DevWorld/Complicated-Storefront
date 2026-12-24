@@ -1,5 +1,5 @@
 // The built app, reached through a stand-in for the website in front of it, with a pretend Medusa.
-// Run `pnpm build` first. No browser: every form works without scripts.
+// Run `ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build` first. No browser: every form works without scripts.
 import { type ChildProcess, spawn } from "node:child_process"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { edge } from "./edge.mjs"
@@ -61,6 +61,13 @@ it("shows a country's own price and the quantity table", async () => {
   expect(gh).toContain("GH₵120.00"); expect(gh).toContain("GH₵110.00"); expect(gh).toContain("10 or more"); expect(gh).toContain("Seller Ltd")
   const us = (await visitor()("/shop/us/en/products/paint")).body
   expect(us).toContain("$9.00"); expect(us).not.toContain("GH₵")
+})
+
+it("loads its styles from the app's own address, not from the website in front", async () => {
+  const { body } = await visitor()("/shop/gh/en")
+  const styles = [...body.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]!)
+  expect(styles.length).toBeGreaterThan(0)
+  for (const s of styles) expect(s).toMatch(/^http:\/\/north-host\.localhost:3100\/_next\//)
 })
 
 it("escapes what the catalogue sends", async () => {

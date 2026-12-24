@@ -26,7 +26,7 @@ STOREFRONTS_FILE=config/test.json pnpm dev   # settings: .env.example
 
 ```sh
 pnpm typecheck && pnpm test            # rules for shops, addresses, prices and cookies
-pnpm build && pnpm test:web             # a whole order through the built app, with a pretend Medusa
+ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build && pnpm test:web  # a whole order through the built app, with a pretend Medusa
 python3 -m unittest discover -s tests   # proves the safety check stops keys and addresses
 python3 scripts/check_public_safe.py    # nothing private in tracked files
 scripts/team-status.sh "35 minutes ago" # reads the other launch repositories, never writes

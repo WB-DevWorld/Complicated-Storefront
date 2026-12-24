@@ -9,6 +9,8 @@ const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   assetPrefix: assetOrigin || undefined,
+  // Kept in the build, so the running app can tell when it was built without it (healthz).
+  env: { BUILT_ASSET_ORIGIN: assetOrigin ?? "" },
   headers: async () => [
     { source: "/_next/static/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     {
