@@ -82,7 +82,7 @@ Each record has the nine fields that the owner asked for: question, proposals, a
 |---|---|---|
 | A million products in Medusa | Reading known products is fast. Asking "which products?" takes seconds with ten shoppers | Small machine, development mode |
 | Two sellers, new and used, one barcode, one basket | Works when each offer is its own variant | One engine. Tax and delivery not tried |
-| A box and loose pieces in one basket | **Medusa sold 15 of 10.** A repair was tried | Local engine |
+| A box and loose pieces in one basket | **Medusa sold 15 of 10** ([issue 63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63)). The repair is built and waits for release. Two lines of the same piece pass the same way, says the Medusa team | Local engine. On 24 December nothing on its production shared stock |
 | A last piece, 50 buyers at once | "Check, then write" sold 999 of 1,000 pieces more than once. One locked row: none | Not our real systems |
 | Fifty waiting changes in the Bridge | **They stopped every shop.** The repair is in the Bridge's pull request 117 | Test site |
 | A source on each value, in Frappe's form | No slower | One user |
