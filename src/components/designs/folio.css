@@ -12,12 +12,13 @@
   --page: #fff;
   --radius: 0px;
 
+  .wrap { max-width: 1420px; }
   :where(h1, h2, h3, h4) { font-weight: 500; letter-spacing: -0.015em; }
   :where(h1) { font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem); }
   :where(h2) { font-size: 1.5rem; }
   .brand { font-weight: 700; font-size: 1.5rem; color: var(--ink); }
   /* Written out, because the shared styles round each of these by itself. */
-  button, .button, input, select, textarea, .radio, .pic, .bulk, .gone, .choices a, .subs a, .used a, .pages a, .pages span { border-radius: 0; }
+  button, .button, input, select, textarea, .radio, .pic, .bulk, .peek a, .quick, .hints li, .gone, .choices a, .subs a, .used a, .pages a, .pages span { border-radius: 0; }
   button, .button { font-weight: 500; }
 
   /* Header */
@@ -67,7 +68,7 @@
   .opening p { font-size: 1.125rem; }
   .opening .button { background: var(--card); color: var(--ink); }
   /* Our own pattern of half circles. It never stands behind words, only behind the covers. */
-  .opening ul { display: flex; justify-content: center; align-items: center; list-style: none; margin: 0; padding: 1.75rem 1rem; min-height: 7.5rem; background: radial-gradient(circle at 50% 100%, var(--accent) 2.45rem, transparent 2.5rem) 0 0 / 5rem 2.5rem; }
+  .opening ul { display: flex; justify-content: center; align-items: center; list-style: none; margin: 0; padding: 1.75rem 1rem; min-height: 7.5rem; background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--accent) 30%, var(--primary)) 2.45rem, transparent 2.5rem) 0 0 / 5rem 2.5rem; }
   .opening li { position: relative; width: 36%; max-width: 13rem; }
   .opening li:first-child { z-index: 1; order: 1; }
   .opening li:nth-child(2) { rotate: -7deg; margin-right: -7%; }
@@ -80,11 +81,12 @@
   .section > header h2 { font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem); }
   .section > header a { display: inline-flex; align-items: center; min-height: 44px; border: 1px solid var(--ink); background: var(--card); color: var(--ink); padding: 0.375rem 1.125rem; font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
   .section > header a:hover { background: var(--ink); color: var(--card); }
-  /* The categories as a list of large words. */
-  .tiles { gap: 0 1.5rem; }
-  .tiles a { border: 0; border-bottom: 1px solid var(--line); background: none; padding-inline: 0; font: 500 1.25rem/1.25 var(--heading); }
-  .tiles a:hover { color: var(--ink); border-color: var(--ink); }
-  .tiles .icon { color: inherit; }
+  /* The categories, each with the cover of one of its products. The last row fills the page too. */
+  .kinds { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0 1px 1px 0; }
+  .kinds li { flex: 1 1 40%; min-width: 0; margin: 0 -1px -1px 0; border: 1px solid var(--line); }
+  .kinds a { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.75rem; height: 100%; padding: 1rem; color: var(--ink); font: 500 1.0625rem/1.25 var(--heading); text-decoration: none; overflow-wrap: anywhere; }
+  .kinds a:hover { text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+  .kinds .pic { width: 5.5rem; height: 5.5rem; aspect-ratio: auto; flex: none; }
 
   /* Every third row of products stands in a panel. The waiting one does too, so nothing moves when products arrive. */
   .section:nth-of-type(3n + 1):has(> .rail):has(> header h2:not([id])) { padding: 1.5rem 1rem 1rem; background: color-mix(in srgb, var(--primary) 20%, white); }
@@ -97,6 +99,8 @@
     .opening > div { padding: 3rem; align-self: center; }
     .opening p { font-size: 1.25rem; margin-bottom: 1.5rem; }
     .section { margin-block: 4.5rem; }
+    .kinds li { flex-basis: 17rem; }
+    .kinds a { flex-direction: row; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; font-size: 1.25rem; }
     .section:nth-of-type(3n + 1):has(> .rail):has(> header h2:not([id])) { padding: 2.5rem; }
   }
 
@@ -109,6 +113,10 @@
   .banners .banner { grid-template-rows: 1fr auto; }
   .banners .banner > div { order: -1; align-self: start; padding: 1.75rem 1.5rem; }
   .banners .banner img { aspect-ratio: 5 / 4; }
+  /* The banners are the opening, so the shop's name above them stays small. */
+  .welcome:has(+ .front) { margin-bottom: 1rem; }
+  .welcome:has(+ .front) h1 { font-size: 1.25rem; margin-bottom: 0.125rem; }
+  .welcome:has(+ .front) p { font-size: 1rem; }
   .front nav { display: none; }
   @media (min-width: 1100px) {
     .front:has(nav) { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; margin-bottom: 3.5rem; }
@@ -118,6 +126,9 @@
     .front nav a { position: relative; display: block; padding-block: 0.625rem; color: var(--ink); font: 500 1.5rem/1.25 var(--heading); text-decoration: none; overflow-wrap: anywhere; }
     .front nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
   }
+
+  /* Four products or more fill the row. Fewer keep their size. */
+  @media (min-width: 640px) { .rail:has(> li:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
 
   /* Lists and the product page */
   .filters legend { font-weight: 500; font-size: 1.125rem; }

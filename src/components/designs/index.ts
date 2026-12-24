@@ -3,7 +3,7 @@ import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
-import { FolioLead } from "./folio"
+import { FolioCategories, FolioLead } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
 import { MarketCategories, MarketFooter, MarketHeader, MarketLead, MarketShelves } from "./market"
 import { StudioCategories, StudioLead } from "./studio"
@@ -32,7 +32,7 @@ const own: Record<Design, Partial<Parts>> = {
   studio: { Lead: StudioLead, Categories: StudioCategories },
   bloom: {},
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
-  folio: { Lead: FolioLead },
+  folio: { Lead: FolioLead, Categories: FolioCategories },
   clay: {},
 }
 
