@@ -9,8 +9,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
+<<<<<<< HEAD
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
 | [Building the app](#building-the-app) | Sharing a host name · The address the server listens on · A setting that never arrived |
+=======
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+>>>>>>> origin/main
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -55,7 +60,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** Medusa accepted the shop's signed note, then answered 401 to every request with the customer's token. The shop told the customer that another account had their email address, which was not true.
 3. **Root cause.** The network took the `Authorization` header off requests to that address, and the token travels in it. That the saved key causes this is **INFERRED**: an address with no saved key got the header. The wrong message came from `src/auth/customer.ts`, which reads every refusal as a taken email.
 4. **Action.** We compared an oversized `Authorization` header with an oversized ordinary one, on both addresses. The one that never causes an error never arrives. The order test moves to the hosted staging shop, whose server talks to Medusa directly.
-5. **Outcome.** The real sign-in passed on 24 December 2026, 15 of 15 checks, with a stand-in for Medusa. A signed-in order on the real staging Medusa is not tested yet.
+5. **Outcome.** The real sign-in passed on 24 December 2026: 15 of 15 checks with a stand-in for Medusa, then 11 of 11 in the hosted staging shop. A signed-in order on the real staging Medusa is not tested yet.
 6. **What we learned.** The road between two systems can change a request. We first suspected Medusa, and it was right all along.
 7. **Do.** When a good token gets a 401, first prove that it arrives. Let an error message name a cause only when the answer names it.
 
@@ -90,6 +95,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Repair the measuring before you touch the limit.
 
 ## Building the app
+
+### Loading a design lazily on the server did not split its scripts
+
+1. **Context.** A shop uses one design. We tried to have it download only that design's scripts.
+2. **Challenge.** Each design was loaded with `await import()` in server code. The build passed and the pages were right, but every shop still downloaded the scripts of all six.
+3. **Root cause.** Lazy loading in Next.js splits client components. An `import()` in server code does not make a file of its own for the client components behind it.
+4. **Action.** In a trial copy, we put a design's interactive parts behind `next/dynamic` in a file marked "use client".
+5. **Outcome.** The two designs we tried, Volt and Bloom, each got a small file that only their shops download, with the same pages as before. It is a trial, not in the app yet ([themes](docs/architecture/THEMES.md#what-we-tested)).
+6. **What we learned.** A green build and a right page say nothing about what is downloaded.
+7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
+
+### New styles on the usual parts did not make another design
+
+1. **Context.** Each shop design started as a stylesheet over the same page parts.
+2. **Challenge.** Colours and corners matched the example, and the owner still found it too far away.
+3. **Root cause.** We compared pictures. What made the example what it is were its parts: their order, their heights, what slides and what the mouse brings up. A stylesheet can't add those.
+4. **Action.** The `folio` design measures the example first (heights, gaps, letter sizes, at three widths), draws its own header, menu, home page and footer, and leaves prices, the basket and search to the shared parts.
+5. **Outcome.** The sections of the home page now start within about 4% of the example's places on a computer. **VERIFIED** on 24 December 2026 with real products on a test shop.
+6. **What we learned.** The order and size of the sections decide the impression. Letters and colours come after.
+7. **Do.** List the sections with their heights before you write a style. Measure again after each round, with real products and not with tidy examples.
 
 ### A shop that shares its host name with another website
 

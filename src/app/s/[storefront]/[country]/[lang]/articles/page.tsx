@@ -27,7 +27,7 @@ export default async function Articles(props: Props) {
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail }]} />
     <h1>{t.articles}</h1>
-    {list.length ? <><ArticlesData where={w} list={list} /><ArticleCards w={w} list={list} first /></> : <div className="nothing"><p>{t.none}</p></div>}
+    {list.length ? <><ArticleCards w={w} list={list} first /><ArticlesData where={w} list={list} /></> : <div className="nothing"><p>{t.none}</p></div>}
     {last > 1 && <nav className="pages" aria-label={w.t.pages}>
       {page > 1 && <a rel="prev" href={at(page - 1)}>{w.t.prev}</a>}
       {pageNumbers(page, last).map((n, i) => n === null ? <span key={`gap${i}`} aria-hidden>…</span>

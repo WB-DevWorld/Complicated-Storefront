@@ -10,6 +10,7 @@
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
 5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
+7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again.
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
 

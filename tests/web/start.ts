@@ -13,14 +13,16 @@ import { medusa } from "./medusa.mjs"
 export const APP = 3100, FRONT = 4000, BACK = 4900, MAIL = 4960
 export const site = "http://company.localhost:4000"
 
-/** The shops to test with: the two usual ones, and one for each design they don't show. The first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
+/** The shops to test with: the two usual ones, and one for each design they don't show. The first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners and says a few things about the shop. */
 export function shopsFile({ design = process.env.DESIGN, list = 7, content }: { design?: string; list?: number; content?: object } = {}) {
   const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8"))
   const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   shops[0].newsletter = { urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY", list, from: "news@north.test", dailyLimit: 20 }
   if (design) {
     Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
-    shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }, ...(content ? [{ kind: "articles", title: { en: "Good to know" } }] : [])] }
+    shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "promises", promises: [{ icon: "delivery", title: { en: "Test delivery" }, text: { en: "How this shop sends goods" }, to: "/products" }, { icon: "payment", title: { en: "Test payment" }, text: { en: "How customers pay here" } }, { icon: "brands", title: { en: "Test brands" } }] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }, ...(content ? [{ kind: "articles", title: { en: "Good to know" } }] : [])] }
+    // This one draws rows behind the newest products as tabs, and two banners beside the products of a category.
+    if (design === "market") shops[0].content.home.splice(3, 0, { kind: "collection", handle: "best" }, { kind: "banners", banners: [{ ...banner("Walls"), button: { label: { en: "See walls" }, to: "/categories/paint" } }, banner("Advice")] })
   }
   Object.assign((shops[0].content ??= {}), content)
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")

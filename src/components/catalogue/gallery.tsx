@@ -1,5 +1,6 @@
 "use client"
 import { useRef, useState, type ReactNode } from "react"
+import { Arrows } from "../arrows"
 import { Icon } from "../icons"
 
 /** The pictures come drawn from the server. Without scripts they are still a row to swipe. */
@@ -14,6 +15,7 @@ export function Gallery({ slides, thumbs, large, words }: { slides: ReactNode[];
   return <div className="gallery">
     <div className="slides" ref={row} tabIndex={slides.length > 1 ? 0 : undefined} role="group" aria-label={words.pictures}
       onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>{slides.map((s, i) => <div key={i} onClick={() => { if (large[i]) enlarge(i) }}>{s}</div>)}</div>
+    {slides.length > 1 && <Arrows words={{ prev: words.prev, next: words.next }} />}
     {large.length > 0 && <button type="button" className="look" aria-label={words.zoom} onClick={() => enlarge(at)}><Icon name="zoom" /></button>}
     {thumbs.length > 1 && <div className="thumbs">{thumbs.map((s, i) => <button key={i} type="button" aria-label={`${words.picture} ${i + 1}`} aria-current={i === at || undefined}
       onClick={() => row.current?.scrollTo({ left: i * row.current.clientWidth, behavior: "smooth" })}>{s}</button>)}</div>}

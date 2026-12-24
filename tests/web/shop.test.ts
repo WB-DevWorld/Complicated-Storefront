@@ -60,6 +60,11 @@ it("escapes what the catalogue sends", async () => {
   expect(body).not.toContain("Paint <b>"); expect(body).not.toContain("Good </script>")
 })
 
+it("shows all products where categories would be, until there are some", async () => {
+  const { status, to } = await visitor()("/shop/gh/en/categories")
+  expect(status).toBe(307); expect(to).toMatch(/\/gh\/en\/products$/)
+})
+
 it("lets a country without payment look but not buy", async () => {
   const go = visitor()
   const { body } = await go("/shop/ng/en/products/paint")
