@@ -34,6 +34,10 @@ class Documents(unittest.TestCase):
 	def test_leaves_examples_and_patterns_alone(self):
 		self.assertEqual(check(a="```\n[x](gone.md) `src/gone.ts`\n```\n`[x](gone.md)` `src/<name>.ts` `deploy-staging`\n"), [])
 
+	def test_lets_a_document_name_a_file_git_ignores(self):
+		documents = {INDEX: "[a](docs/a.md)", "docs/a.md": "`docs/live.md` `docs/gone.md`"}
+		self.assertEqual(problems_in(documents, FILES, lambda path: path == "docs/live.md"), ["docs/a.md:1: there is no docs/gone.md in this repository"])
+
 	def test_leaves_other_teams_file_names_alone(self):
 		name = "docs/lessons/b.md"
 		self.assertEqual(problems_in({INDEX: f"[b]({name})", name: "`src/theirs.ts`"}, FILES | {name}), [])
