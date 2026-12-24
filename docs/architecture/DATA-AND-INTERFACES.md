@@ -31,6 +31,7 @@ The shop has no database.
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop | same |
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
+| `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets; only the server's file sets it | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
@@ -121,7 +122,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Basket | make, read, add and change lines, address, email, look prices up again |
 | Checkout | delivery choices, delivery, taxes, payment session, complete |
 | Delivery on the product page | delivery choices again, for one empty basket the shop makes for each country and keeps while it runs (`src/lib/delivery-ahead.ts`). Medusa answers only for a basket. Kept 5 minutes; after a fault it asks again a minute later |
-| Delivery in the basket | delivery choices for the customer's own basket, asked on each view and never kept. The page waits a second at most, then shows none |
+| Delivery in the basket | delivery choices for the customer's own basket and the facts of its products, asked on each view and never kept ([the rules](DELIVERY-CHOICES.md#before-the-checkout)). The page waits a second at most, then shows none |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
 
 **Fields read from Medusa's metadata**, written there by the Bridge or the other teams:

@@ -5,14 +5,16 @@ import { Icon, Notice } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { Products, type Selling } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
-import { LinePicture, Way } from "@/components/checkout"
+import { Code, LinePicture, Off, Way } from "@/components/checkout"
 import { listing, productsById } from "@/lib/catalogue"
-import { deliveryNow } from "@/lib/delivery-ahead"
+import { deliveryInBasket } from "@/lib/delivery-ahead"
+import { sums } from "@/lib/discount"
 import { type Cart, cart, market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { read } from "@/lib/session"
+import { soldBy } from "@/lib/sold-by"
 
 /** As many as fit in one row on a wide screen. */
 const MORE = 6
@@ -21,11 +23,12 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const w = await where(params)
   const { shop, country, lang, t, path } = w
   const id = await read(shop, "cart", country)
-  const [c, rates, sending] = await Promise.all([id ? cart(shop, id) : null, ratesFor(shop), id ? deliveryNow(shop, id) : []])
+  const [c, rates] = await Promise.all([id ? cart(shop, id) : null, ratesFor(shop)])
   const notice = <Notice t={t} code={one((await searchParams).error)} />
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
-  const local = about(rates, c.item_total, c.currency_code, country, lang), m = (n: number) => money(n, c.currency_code, lang)
+  const [sellers, sending] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c)])
+  const local = about(rates, c.item_total, c.currency_code, country, lang), m = (n: number) => money(n, c.currency_code, lang), s = sums(c, false)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
     <Way w={w} at={0} />
@@ -39,14 +42,17 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2><p className="soft">{i.variant_title}</p></div>
           <p><span className="label">{t.price}</span>{m(i.unit_price)}</p>
           <div><span className="label" aria-hidden>{t.quantity}</span><LineQuantity {...line(i.id, i.product_title)} quantity={i.quantity} /></div>
-          <p><span className="label">{t.subtotal}</span><span className="price">{m(i.total)}</span></p>
+          <p><span className="label">{t.subtotal}</span><span className="price">{m(i.original_total ?? i.total)}</span></p>
         </li>)}</ul>
+        <Code w={w} codes={s.codes} at="basket" />
       </section>
       <section className="panel sum"><h2>{t.basketTotal}</h2>
-        <dl><div><dt>{t.subtotal}</dt><dd>{m(c.item_total)}</dd></div>
+        <dl><div><dt>{t.subtotal}</dt><dd>{m(s.goods)}</dd></div>
           <div><dt>{t.delivery}</dt><dd className="soft">{t.deliveryNext}</dd></div>
-          <div className="all"><dt>{t.total}</dt><dd className="price">{m(c.item_total)}</dd></div></dl>
+          <Off t={t} s={s} m={m} />
+          <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
+        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
         <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p><p><Link href={path}>{t.keepShopping}</Link></p>
         <SendingBasket w={w} list={sending} currency={c.currency_code} />
       </section>

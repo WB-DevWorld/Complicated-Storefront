@@ -4,8 +4,8 @@ import { redirect } from "next/navigation"
 import { Summary, Way } from "@/components/checkout"
 import { order } from "@/lib/medusa"
 import { type Params, where } from "@/lib/page"
-import { sellerOn } from "@/lib/seller"
 import { read } from "@/lib/session"
+import { soldBy } from "@/lib/sold-by"
 
 export const metadata: Metadata = { robots: { index: false } }
 /** The order this browser made. Its number is never taken from the address. */
@@ -15,7 +15,7 @@ export default async function OrderPage({ params }: { params: Params }) {
   const id = await read(shop, "order", country)
   const o = id ? await order(shop, id) : null
   if (!o) redirect(`${url}/basket`)
-  const sellers = [...new Set(o.items.flatMap((i) => sellerOn(i) ?? []))]
+  const sellers = await soldBy(shop, o)
   return <>
     <Way w={w} at={2} />
     <div className="till">
