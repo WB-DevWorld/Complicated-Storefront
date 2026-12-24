@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 07:57 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 07:57.
+**Last updated: 24 Dec 2026, 08:10 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 07:57.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -59,6 +59,12 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | What | State |
 |---|---|
 | Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. Next, both from the owner: the address `staging-intl.cetechbpa.com`, which does not exist yet (checked 04:29), and setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
+| Reading the Bridge's `cetech_sellers` field, then `sent_abroad` | Being written, not merged |
+| Order tests on Medusa 2.24.3 (`ca288fa`), and an automatic accessibility check | Being written, not merged |
+| The Bridge's `cetech_search` field on product pages | Being written, not merged |
+| Packs of several units | Being tested |
+| Saved addresses at checkout, for signed-in customers | Being written, not merged. Sign-in itself is switched off |
+| Operator dashboard and offline app: what is left | Being closed |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
 
 ## Outstanding
@@ -81,7 +87,7 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 1. Accept a later opening, or try a small one on 26 December.
 2. Choose the first products from our list, so that counting and approval can start.
 3. Say which account receives CETECH Ghana's sales.
-4. A server for the shop, the names `staging-intl.cetechbpa.com` (staging) and `intl.cetechbpa.com`, and the `/intl` route on `cetechbpa.com` (W1 to W3).
+4. **First, because it unblocks the most:** the DNS record `staging-intl.cetechbpa.com` and one service on the existing staging server ([steps](../runbooks/HOSTING.md)). Our staging tests, Medusa's Paystack test payment and the sign-in test wait for it. Later, for production: `intl.cetechbpa.com` and the `/intl` route on `cetechbpa.com` (W1 to W3).
 5. Put the live Paystack key on production Medusa, and set our payment return address there (M1).
 6. The Bridge's quantity prices ([PR 85](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/85)) are merged there, so its code needs no approval now. Its team may still ask before it switches them on for our shop on production.
 7. ERPNext's production update, and the first CETECH products approved with prices and stock.
@@ -145,6 +151,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 08:10 | The owner repeated the go-ahead to build, merge and deploy what does not need them. Six pieces of shop work run in parallel since about 08:07, none merged yet. Wrote to the Bridge team (can quantity prices be tried before staging gets 0.24.0?) and to the Delivery Engine team (is the second address line right for the bus station?) |
 | 24 Dec 07:57 | Read the seven repositories: nothing merged since the last read, and no change on any production. All teams wait for the owner. Ours: no change; the staging address still does not exist |
 | 24 Dec 07:41 | No change here: no new merges, no new answers, and the staging address still does not exist |
 | 24 Dec 07:25 | Read the seven repositories: nothing merged since the last read, and no change on any production. All teams wait for the owner. Ours: no change; the staging address still does not exist |
