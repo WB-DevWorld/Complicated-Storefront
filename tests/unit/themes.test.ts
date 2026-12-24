@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "vitest"
+import { lower } from "@/commerce/product"
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const f = join(dir, n); return statSync(f).isDirectory() ? files(f) : /\.tsx?$/.test(n) ? [f] : [] })
 const read = (f: string) => readFileSync(f, "utf8")
@@ -44,4 +45,7 @@ it.each(themes)("keeps the theme %s to itself, with its facts from the foundatio
     const far = imports(f).filter((i) => /components\/designs/.test(i) || (/themes\//.test(i) && !/themes\/contract$/.test(i) && !i.includes(`themes/${name}`)) || /lib\/medusa$/.test(i))
     expect(far, f).toEqual([])
   }
+})
+it("says how much lower a price for more pieces is, and nothing when it isn't", () => {
+  expect([85, 83.73, 82.88, 82.45, 90].map((now) => lower(85, now, "en"))).toEqual([undefined, "1.5%", "2.5%", "3%", undefined])
 })

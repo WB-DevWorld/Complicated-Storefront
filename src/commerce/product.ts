@@ -33,6 +33,12 @@ export async function findProduct(params: Params) {
   return { ...w, m, p, handle }
 }
 
+/** By how many percent `now` is below `one`, to a tenth. Undefined when that is nothing. */
+export function lower(one: number, now: number, lang: string) {
+  const part = Math.round((1 - now / one) * 1000)
+  return part > 0 ? (part / 1000).toLocaleString(lang, { style: "percent", maximumFractionDigits: 1 }) : undefined
+}
+
 /**
  * Everything a product page says and does, for whichever design draws it: words, prices ready to
  * print, and the addresses its forms go to. Nothing in here has a class name, a colour or a place on the page.
@@ -56,6 +62,7 @@ export async function productFacts(params: Params, search: Search) {
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
+  const steps = quantitySteps(v?.prices, currency), single = steps.find((x) => x.from === 1)?.amount
   const kinds = canBuy ? sellable(shop, currency, p).slice(0, KINDS) : []
   return {
     w, selling: { w, currency, rates }, region: m.region,
@@ -79,8 +86,8 @@ export async function productFacts(params: Params, search: Search) {
       pack: pieces ? { pieces, each: print(amount / pieces) } : undefined,
       local: local && rates ? { amount: local, at: `${dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` } : undefined,
     },
-    /** What one costs when more are bought. */
-    steps: quantitySteps(v?.prices, currency).map(({ from, to, amount: a }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: print(a) })),
+    /** What one costs when more are bought. `less` is how much lower that is than the price of one, ready to print, where it is lower. */
+    steps: steps.map(({ from, to, amount: a }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: print(a), less: single && lower(single, a, lang) })),
     stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: seller.name ?? undefined },
     choices: choices(p, v).map((g) => ({ title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
     /** The form that puts it in the basket: `variant`, `handle` and `quantity`, and `now` = 1 to go straight to checkout. Undefined when it can't be bought. */
