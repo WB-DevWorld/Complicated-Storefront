@@ -122,6 +122,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Basket | make, read, add and change lines, address, email, look prices up again |
 | Checkout | delivery choices, delivery, taxes, payment session, complete |
 | Following an order by its link | the order by its id, without email, address or phone |
+| Delivery on the product page | delivery choices again, for one empty basket the shop makes for each country and keeps while it runs (`src/lib/delivery-ahead.ts`). Medusa answers only for a basket. Kept 5 minutes; after a fault it asks again a minute later |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
 
 **Fields read from Medusa's metadata**, written there by the Bridge or the other teams:
@@ -193,6 +194,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 
 | Event | Written when |
 |---|---|
+| `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
 | `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
@@ -200,6 +202,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
+| `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, which then shows none |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |

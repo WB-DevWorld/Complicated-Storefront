@@ -1,11 +1,13 @@
 name: Checks
 
-# A pull request that only changes documents gets documents.yml instead, which takes seconds.
+# A change to documents only, in a pull request or on main, gets documents.yml instead, which takes
+# seconds. So it never replaces code that waits here for its checks and its release.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
@@ -37,7 +39,8 @@ jobs:
 
   shop:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # It took a little over 10 minutes on 24 December, with three rounds in a real browser.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,12 +64,13 @@ jobs:
         run: pnpm test:speed
       - name: The pages against WCAG 2.2 AA, and an order by keyboard alone, in a real browser
         run: pnpm test:access
+      # Only the file that DESIGN changes. The others choose their designs themselves, so they ran in full above.
       - name: The same in the first design, with a home page that staff arranged
-        run: pnpm test:access
+        run: pnpm test:access pages.test
         env:
           DESIGN: market
       - name: The same pages and order in the electronics design
-        run: pnpm test:access
+        run: pnpm test:access pages.test
         env:
           DESIGN: volt
       - run: pnpm audit --prod --audit-level high

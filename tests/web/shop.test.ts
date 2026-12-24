@@ -33,6 +33,18 @@ it("shows a country's own price and the quantity table", async () => {
   expect(us).toContain("$9.00"); expect(us).not.toContain("GH₵")
 })
 
+it("shows what delivery costs before anything is in the basket, at the prices of the checkout", async () => {
+  const lines = (body: string) => body.replaceAll("<!-- -->", "").match(/<section class="panel sending".*?<\/section>/s)?.[0] ?? ""
+  const gh = lines((await visitor()("/shop/gh/en/products/paint")).body)
+  expect(gh).toMatch(/Next day<.*GH₵50\.00.*Order by 5 pm.*By bus<.*GH₵30\.00.*The station calls/s)
+  // The old flat price is never offered, here or at the checkout.
+  expect(gh).not.toContain(">Delivery</strong>")
+  // One basket for everybody who looks, and none where nobody can pay.
+  const made = () => shop.back.state.calls.filter((c) => c.method === "POST" && c.path === "/store/carts").length, before = made()
+  await visitor()("/shop/gh/en/products/paint"); expect(lines((await visitor()("/shop/ng/en/products/paint")).body)).toBe("")
+  expect(made()).toBe(before)
+})
+
 it("loads its styles from the app's own address, not from the website in front", async () => {
   const { body } = await visitor()("/shop/gh/en")
   const styles = [...body.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]!)
@@ -298,6 +310,16 @@ it("keeps the basket when Medusa does not answer after paying", async () => {
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/waiting`)
   shop.back.state.down = false; shop.back.state.paid = true
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
+})
+
+it("writes one line about a page that failed, without the visitor's words", async () => {
+  shop.back.state.down = true
+  const from = shop.log().length
+  expect((await visitor()("/shop/gh/en/products?q=ama%40north.test")).status).toBe(500)
+  const said = shop.log().slice(from)
+  const lines = said.split("\n").filter((l) => l.includes('"server_error"')).map((l) => JSON.parse(l))
+  expect(lines).toEqual([expect.objectContaining({ storefront: "north", page: "/[country]/[lang]/products", method: "GET", reason: "Medusa answered 500 to /store/regions" })])
+  expect(said).not.toContain("north.test")
 })
 
 it("runs only its own scripts, and lets a form lead to the payment page", async () => {

@@ -51,6 +51,15 @@ async function faults(where: string) {
 }
 const open = async (path: string, status = 200) => expect((await page.goto(path.startsWith("http") ? path : home + path))?.status(), path).toBe(status)
 
+/** Opens a page and waits until its helper listens. Before that, "add" and "look" lead to another page, as they do without scripts. */
+async function openWithHelper(path: string) {
+  await page.addInitScript(() => {
+    const add = window.addEventListener
+    window.addEventListener = function (this: Window, ...a: Parameters<typeof add>) { if (a[0] === "said") document.documentElement.dataset.helper = ""; return add.apply(this, a) } as typeof add
+  })
+  await open(path); await page.waitForSelector("html[data-helper]")
+}
+
 /** Presses Tab until the thing has the focus, as a person without a mouse does. */
 async function tabTo(selector: string) {
   for (let i = 0; i < 120; i++) {
@@ -71,6 +80,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   beforeEach(async () => {
     shop.back.state.paid = false
     context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+    // Shorter than the whole test may take, so a failure names the line that waited.
+    page.setDefaultTimeout(10_000)
     return () => context.close()
   })
 
@@ -152,7 +163,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("lets everybody buy from a list, and look at a product without leaving it", async () => {
-    await open("/categories/paint")
+    await openWithHelper("/categories/paint")
     await tabTo('a.button[data-quick]'); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.quick h2")
     const found = await faults("quick view")
@@ -164,7 +175,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
-    await open("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
+    await openWithHelper("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
     await page.waitForSelector("dialog.tray li"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
     // More than there is: the reason is said inside the panel, and the quantity goes back.
     const box = page.locator("dialog.tray input[name=quantity]").first(), before = await box.inputValue()
@@ -228,6 +239,29 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
+})
+
+it("keeps the bloom design's search open for somebody who opened it before the scripts came", async () => {
+  context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  let come = () => {}; const wait = new Promise<void>((r) => { come = r })
+  await page.route(/\.js(\?|$)/, async (r) => { await wait; await r.continue() })
+  await page.goto(bloom, { waitUntil: "commit" })
+  await page.locator('[popovertarget="find"]:visible').first().press("Enter")
+  await page.waitForSelector("#find:popover-open")
+  come()
+  await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((k) => k.startsWith("__reactProps"))); await page.waitForTimeout(500)
+  expect(await page.locator("#find:popover-open").count()).toBe(1)
+  await context.close()
+})
+
+it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
+  context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  for (const [i, name] of ["bucket", "paint"].entries()) {
+    await openWithHelper(`/products/${name}`)
+    await page.locator('form.buy .go button:not([name="now"]):visible').first().tap({ timeout: 5000 })
+    await page.waitForFunction((n) => document.querySelectorAll("dialog.tray li").length === n, i + 1)
+  }
+  await context.close()
 })
 
 it("fits a very narrow screen, or a page enlarged to four times its size, without scrolling sideways", async () => {
