@@ -5,6 +5,7 @@ import { Back, CantCheck, customerPart, word } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
+import { kindOf } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { where } from "@/lib/page"
 import { mayWrite } from "@/lib/reviews"
@@ -28,7 +29,7 @@ export default async function PastOrder({ params }: { params: Promise<{ storefro
       <h1>{t.orderNo} {o.display_id}</h1>
       <div className="two">
         <div className="panel"><table><tbody>
-          {o.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} <span className="soft">{i.variant_title}</span>{mayWrite(shop) && i.product_handle && <><br /><a href={`${path}/products/${encodeURIComponent(i.product_handle)}/review`} rel="nofollow">{t.writeReview}<span className="unseen">: {i.product_title}</span></a></>}</td><td>{m(i.original_total ?? i.total)}</td></tr>)}
+          {o.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}{mayWrite(shop) && i.product_handle && <><br /><a href={`${path}/products/${encodeURIComponent(i.product_handle)}/review`} rel="nofollow">{t.writeReview}<span className="unseen">: {i.product_title}</span></a></>}</td><td>{m(i.original_total ?? i.total)}</td></tr>)}
           <tr><td>{t.delivery}</td><td>{riderPaid(o) ? t.toRider : m(delivery)}</td></tr>
           {off > 0 && <tr><td>{t.discount}{codes.length > 0 && ` (${codes.join(", ")})`}</td><td>−{m(off)}</td></tr>}
           <tr><th scope="row">{t.total}</th><td className="price">{m(o.total)}</td></tr>

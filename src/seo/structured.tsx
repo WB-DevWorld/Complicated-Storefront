@@ -1,7 +1,7 @@
 import { publicBase } from "@/lib/config"
 import { type Article, articleTail, changedOn } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
-import { brandOf, specificationsOf } from "@/lib/catalogue"
+import { brandOf, inWords, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
@@ -76,7 +76,7 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
     description: clip(plain(words.description), 5000) || undefined, image: images,
     ...(kinds.length ? { category: kinds.join(" > ") } : {}),
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
-    ...(facts.length ? { additionalProperty: facts.map((f) => ({ "@type": "PropertyValue", name: f.name, value: f.value, unitText: f.unit })) } : {}),
+    ...(facts.length ? { additionalProperty: facts.map((f) => ({ "@type": "PropertyValue", name: f.name, value: inWords(f.value, w.t), unitText: f.unit })) } : {}),
     // On the whole product, never on one kind of it: people review the product.
     ...(rating ? {
       aggregateRating: { "@type": "AggregateRating", ratingValue: rating.average, bestRating: 5, reviewCount: rating.count },

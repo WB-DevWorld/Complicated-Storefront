@@ -12,6 +12,7 @@ A shop's record names its design in `brand.design`. Changing it changes the whol
 | `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search |
 | `folio` | Bold colour and square corners, for books |
 | `clay` | Earthy and handmade, for pottery and crafts |
+| `atlas` | Clear and international: thin white cards, one strong bar in the shop's header colour, pale circles behind small drawings, and every fact beside the product. From the owner's own picture of a product page. Goes best with the fonts `plex-sans`. The first [theme](THEMES.md) with a folder of its own |
 
 A design whose stylesheet is still empty has the plain, usual look.
 
@@ -20,7 +21,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 ## How it works
 
 1. `Shell` writes the name on the page: `<html data-design="studio">`.
-2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this.
+2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this. `atlas` keeps its styles in `src/themes/atlas/styles/`, one file for each kind of page, with one `[data-design="atlas"] { … }` around everything.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
 4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, `Title` (the heading of a row), and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `Newest` (the newest products, with the categories and collections staff put right behind them, which it may show in the same place), `Scene` (two banners further down, when the first leads to a category), `order` (what follows when staff arranged nothing), `many` (products in a row), `kinds` (categories shown) and `rails` (categories `Shelves` gets); and `CategoryTop`, the top of a category's page. `Slides`, `Tabs` and `Drops` (menu rows that open) are there for every design. A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does. Short promises (`.promises`) are the same list in every design; give them another look in the stylesheet.
 
@@ -34,6 +35,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
   The step names are `.way`, the two columns `.till`, the basket's table `.bag`, the checkout's numbered parts `.part` (`data-at` says now, done or later), the order in short `.sum`, and the basket at the side `.tray` (`src/components/basket/`, `src/components/checkout.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
+- Print an email address with `Email`, or `WithEmail` for words that hold one (`src/components/email.tsx`). Cloudflare rewrites a bare address, and the link then opens nothing.
 
 ## Parts every design has
 

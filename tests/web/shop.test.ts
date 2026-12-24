@@ -381,6 +381,14 @@ it("shows and changes the basket without leaving the page", async () => {
   expect(JSON.parse((await go("/shop/gh/en/basket/update", { line: p.lines[0].id, remove: "1" }, stay)).body).panel.count).toBe(0)
 })
 
+it("says a product's name once when its only kind has the same name", async () => {
+  const go = visitor(), kinds = async () => [JSON.parse((await go("/shop/gh/en/basket/panel")).body).lines[0].kind, ...(await Promise.all(["basket", "checkout"].map(async (x) => (await go(`/shop/gh/en/${x}`)).body))).map((b) => /<(?:p|span) class="soft">(4L|paint)<\//i.exec(b)?.[1] ?? "")]
+  await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+  expect(await kinds()).toEqual(["4L", "4L", "4L"])
+  shop.back.state.kind = "PAINT"
+  try { expect(await kinds()).toEqual(["", "", ""]) } finally { shop.back.state.kind = "4L" }
+})
+
 it("never sells what has no price: not on its page, not in a list, not through the checkout", async () => {
   const go = visitor()
   shop.back.state.more.push({ id: "prod_0", title: "Vest", handle: "vest", description: "", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd" }, variants: [{ id: "vest_1", title: "M", sku: "V0", manage_inventory: false, allow_backorder: false, calculated_price: { calculated_amount: 0, currency_code: "ghs" }, prices: [{ amount: 0, currency_code: "ghs" }] }] })

@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -111,6 +111,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Building the app
 
+### A panel opened early shut itself
+
+1. **Context.** The search panel of the bloom design opens without scripts, and closes when a chosen page has come.
+2. **Challenge.** The accessibility test failed once: it opened the panel and found it shut. The change being tested had nothing to do with it.
+3. **Root cause.** The code that closes the panel after a step to another page also ran the first time the scripts started. Whoever opened the search before that saw it shut again, which is easy on a slow phone.
+4. **Action.** It now closes only when the page has really changed (`src/components/designs/bloom-live.tsx`). A test holds the scripts back, opens the panel and lets them come. Two threads met it on the same day and found the same cause. ([PR 101](https://github.com/WB-DevWorld/Complicated-Storefront/pull/101))
+5. **Outcome.** The new test failed before the fix and passes after it.
+6. **What we learned.** The test that failed "by chance" had found a real fault. Running it again would have hidden it.
+7. **Do.** An effect in React also runs at the start. For anything that works before the scripts, test it with the scripts held back.
+
+### A fact left out without a word
+
+1. **Context.** Specifications come from the PIM through the Bridge as lines with a name and a value. The shop leaves out a line of an unexpected shape, so that nothing broken is ever shown.
+2. **Challenge.** Every yes-or-no fact was missing from the page, the filters and the search data, and nobody noticed.
+3. **Root cause.** The shop kept words and numbers only. The Bridge sends yes or no as `true` or `false`, "for the storefront to word", which stood in its code and in no test of ours.
+4. **Action.** Such a value is kept and printed in the page's language. A fact with several values, which arrives as several lines, is printed as one (`specificationLines` in `src/lib/catalogue.ts`).
+5. **Outcome.** Covered by unit tests and by the tests of the built app. **NOT TESTED** with the Bridge's real data, because its switch for specifications is still off.
+6. **What we learned.** "Leave out what looks wrong" also hides what we forgot to support.
+7. **Do.** Read the sender's code for every form it can send, and put one example of each into the test data.
+
 ### Loading a design lazily on the server did not split its scripts
 
 1. **Context.** A shop uses one design. We tried to have it download only that design's scripts.
@@ -120,6 +140,26 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The two designs we tried, Volt and Bloom, each got a small file that only their shops download, with the same pages as before. It is a trial, not in the app yet ([themes](docs/architecture/THEMES.md#what-we-tested)).
 6. **What we learned.** A green build and a right page say nothing about what is downloaded.
 7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
+
+### A class name of a new page changed a button far away
+
+1. **Context.** The theme `atlas` draws its own pages and uses shared parts, such as the save and compare buttons, inside them.
+2. **Challenge.** The compare button broke over two lines, and the footer had large gaps. Neither had been touched.
+3. **Root cause.** The theme's home page had a class `beside`, and its product page a class `about`. The shared compare button and the theme's own footer used the same two words. Everything stands under the same `[data-design]`, so the rules met.
+4. **Action.** The theme's classes got other names. Styles for one page's part now start from that page's own class, such as `.deal .keep`.
+5. **Outcome.** Both faults were gone in the next pictures. **VERIFIED** on 24 December 2026.
+6. **What we learned.** `[data-design]` keeps designs apart. It does not keep the parts of one design apart.
+7. **Do.** Search `src/` for a class name before you give it to a new part, and look at whole pages after each round of styles.
+
+### "In the spirit of" was not what the picture said
+
+1. **Context.** The owner gave one finished picture of a product page. The first version of `atlas` took over its ideas.
+2. **Challenge.** It was a tidy page and still looked like another one: larger letters, taller bars, wider gaps, and five cards where the picture has four.
+3. **Root cause.** It was compared by eye, at another width, from memory.
+4. **Action.** Both were put side by side at the picture's own width, and each part was measured: heights, gaps, letter sizes, colours, and which facts share a card.
+5. **Outcome.** The parts now stand where the picture has them. What still differs has a reason: words dark enough to read, a discount rounded down, and data nobody has sent. **VERIFIED** on 24 December 2026.
+6. **What we learned.** A picture is a specification. Its density is part of the design.
+7. **Do.** Take the first screenshot at the reference's width, and measure before writing styles.
 
 ### New styles on the usual parts did not make another design
 
