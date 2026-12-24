@@ -104,10 +104,19 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("has no fault in the bloom design either, with its menu and search open too", async () => {
     const found: string[] = []
     for (const path of ["", "/products", "/categories/paint", "/products/paint", "/products/bucket"]) { await open(bloom + path); found.push(...await faults(`bloom ${path || "home"}`)) }
-    for (const id of ["find", "menu"]) {
+    // On a wide screen the few categories stand in the header itself, so there is no menu to open.
+    for (const id of viewport.width < 900 ? ["find", "menu"] : ["find"]) {
       await open(bloom); await tabTo(`[popovertarget="${id}"]`); await page.keyboard.press("Enter")
       expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
       found.push(...await faults(`bloom ${id}`))
+    }
+    await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
+    await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
+    await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
+    // With a mouse, nothing may lie over the button for a closer look.
+    if (viewport.width >= 900) {
+      await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
+      await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
     }
     expect(found).toEqual([])
   })
@@ -131,9 +140,16 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    // Some designs keep the box in the menu on a phone.
-    const box = '[role="combobox"]:visible', reach = async () => { if (!(await page.isVisible(box))) await page.click('[popovertarget="menu"]:visible') }
-    await open("/categories"); await reach(); await page.click(box); await page.keyboard.type("buck")
+    // A design may keep the box behind a button of its own, where it is ready to type in once it opens, or in the menu on a phone.
+    const box = '[role="combobox"]:visible', reach = async () => {
+      if (!(await page.isVisible(box))) {
+        const own = await page.isVisible('[popovertarget="find"]')
+        await tabTo(own ? '[popovertarget="find"]' : '[popovertarget="menu"]'); await page.keyboard.press("Enter")
+        if (own) await page.waitForSelector('[role="combobox"]:focus')
+      }
+      await page.click(box)
+    }
+    await open("/categories"); await reach(); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
     await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]:visible')).toBe(false)
@@ -141,7 +157,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await reach(); await page.fill(box, "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await page.waitForFunction(() => !document.querySelector("[popover]:popover-open")); await reach(); await page.fill(box, "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {

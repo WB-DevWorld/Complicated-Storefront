@@ -40,13 +40,14 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.perrow` | `designs/shared.ts`: beside or above the list, folded or open, how many in a row to choose from. On phones they come in from the side |
 | A few facts on a card | `.few` | `designs/shared.ts`, `facts`: the choices and the first specifications, under the card while a mouse or the keyboard is on it. The card needs `overflow: visible` |
 | Rows that slide | `.rail.slide` with `--row`, `.arrows` with `.back` and `.on` | `designs/shared.ts` names the designs. `<Arrows>` works for anything that scrolls sideways: put it right after the row |
-| Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open or folded, and a row of links to them |
+| Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open, folded or in panels from the side, and a row of links to them |
 | Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
 | Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
+| Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |

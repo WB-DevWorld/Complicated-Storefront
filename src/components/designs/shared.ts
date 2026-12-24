@@ -40,13 +40,13 @@ export const listOf = (design: Design): ListLook => lists[design]
 export type PageLook = {
   /** Description, specifications and files under the picture and the price, as wide as the page, instead of beside the picture. */
   below?: boolean
-  /** They fold: all start closed, or some start open. */
-  folded?: "all" | "some"
+  /** They fold: all start closed, or some start open. Or each opens in a panel from the side, by a list above the buying form. */
+  folded?: "all" | "some" | "panels"
   /** A row of links to them above the picture. */
   jump?: boolean
 }
 const pages: Record<Design, PageLook> = {
-  market: { below: true }, studio: { below: true }, bloom: { folded: "some" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {},
+  market: { below: true }, studio: { below: true }, bloom: { folded: "panels" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {},
 }
 export const pageOf = (design: Design): PageLook => pages[design]
 

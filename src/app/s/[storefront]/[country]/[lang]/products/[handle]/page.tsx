@@ -87,7 +87,7 @@ export default async function ProductPage(props: Props) {
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
   ].filter((x) => !!x)
-  const facts = parts.map((x) => <Fold key={x.id} shop={shop} id={x.id} title={x.title} open={x.id === "description"}>{x.inside}</Fold>)
+  const facts = parts.map((x) => <Fold key={x.id} shop={shop} id={x.id} title={x.title} open={x.id === "description"} close={t.close}>{x.inside}</Fold>)
   return <>
     <ProductData where={w} product={w.p} canPay={canBuy} kinds={way.map((c) => c.name)} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
@@ -115,6 +115,7 @@ export default async function ProductPage(props: Props) {
             <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.title) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
+        {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
         <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />}
@@ -129,7 +130,7 @@ export default async function ProductPage(props: Props) {
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
-        {!look.below && facts}
+        {!look.below && look.folded !== "panels" && facts}
       </div>
     </article>
     {look.below && parts.length > 0 && <div className="under">{facts}</div>}
