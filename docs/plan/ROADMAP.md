@@ -10,7 +10,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 
 - A measured load ([how](PASS-MARKS.md)), real phones, a screen reader.
 - A test-mode payment through the real Paystack.
-- A real sign-in for staff, and for a customer on production. A customer's passed on AccessLobby staging on 24 December 2026.
+- A real sign-in for staff, and for a customer on production. A customer's passed on AccessLobby staging on 24 December 2026, also in the hosted staging shop. A signed-in order there is not tested yet.
 - An order that reaches ERPNext with the right company, tax and total.
 
 ## 2. Open Ghana
@@ -41,6 +41,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |
 | Packs | M8 and B8 |
+| Independent themes, each with its own pages and settings | [Decided](../decisions/independent-themes.md). Five phases, the first after the first shop is steady ([order of work](../architecture/THEMES.md#order-of-work)) |
 
 ## 5. Recommended, not decided
 
