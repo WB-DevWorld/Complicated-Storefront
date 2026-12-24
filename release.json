@@ -1,8 +1,8 @@
 {
   "a": {
-    "commit": "242b265a9717f8d816e826f0a84c4f5d6307408f",
-    "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:28dadc88394ab8cf4b053c686a830385fb6f8273f5bbbed4fdce109288f433e0",
-    "order": 3
+    "commit": "fafc26394751bc02dcfd0e27c4825ef31dd9e2ad",
+    "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:f3aa8b38cc7f73e15022fdfcee3fed56107b3ebef96ebdad9836b2da0dd4f23a",
+    "order": 5
   },
   "b": {
     "commit": "9dd1007de75a766de59ef2d68933500ab69a25a4",
