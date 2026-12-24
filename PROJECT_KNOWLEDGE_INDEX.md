@@ -79,6 +79,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
 

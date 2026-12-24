@@ -11,7 +11,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon |
 | [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
-| [Releasing](#releasing) | Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
+| [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
 
@@ -212,6 +212,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
 
 ## Releasing
+
+### A tool for removing that forgot the way back
+
+1. **Context.** Staging's disk was filling. Several teams each built a clean-up tool on the same day, 24 December 2026, and so did we.
+2. **Challenge.** Ours passed all its tests. Another team then found a case that we had never tried: release 4 runs, 5 and 6 failed. Ours kept the newest images, so it would have removed release 3, the last one to go back to.
+3. **Root cause.** It counted by age, and for a whole team. What matters is the running release and the healthy ones before it, for each image name.
+4. **Action.** We repeated the case, found that they were right, and withdrew the tool before it ran anywhere. The teams agreed on one report that can't remove anything. ([Storage](docs/operations/STORAGE.md))
+5. **Outcome.** Nothing was lost. Measuring also showed that the growth comes from how we build, which no clean-up repairs.
+6. **What we learned.** Our own tests ask our own questions. Our tool also ran `docker buildx history ls`, which crashed the shared server that evening when another team used it, although our tests with it had passed.
+7. **Do.** Before you build a tool for a shared server, ask who else is building one. Give the rules to somebody else to break. Look for the cause of the growth first.
 
 ### The CDN kept a "not found" for a shop that had just opened
 
