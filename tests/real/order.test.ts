@@ -43,6 +43,7 @@ it("prices by quantity, and lists by category, brand and search", async () => {
   const { body } = await visitor()(`${page}/products/emulsion-paint`)
   for (const price of ["GH₵120.00", "GH₵110.00", "GH₵100.00"]) expect(body).toContain(price)
   expect((await visitor()(`${page}/search?q=paint`)).body).toContain("Emulsion paint")
+  for (const typed of ["test brand", "paints emulsion", "emulsoin"]) expect((await visitor()(`${page}/search?q=${encodeURIComponent(typed)}`)).body, typed).toContain("Emulsion paint")
   expect((await visitor()(`${page}/categories/paint`)).body).toContain("Emulsion paint")
 })
 

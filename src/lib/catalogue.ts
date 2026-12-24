@@ -1,5 +1,6 @@
 import { cache } from "react"
 import type { Storefront } from "./config"
+import { find, type Words, wordsOf } from "./find"
 import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, type Region } from "./medusa"
 
 /**
@@ -12,9 +13,10 @@ export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number;
 export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number }
 export type Count = { value: string; count: number }
 export type Specification = { group?: string; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; pictured?: boolean }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words; pictured?: boolean }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
+const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
 export const brandOf = (p: Pick<Product, "metadata">) => words(p.metadata?.cetech_brand)
 export function specificationsOf(p: Pick<Product, "metadata">): Specification[] {
   const list = p.metadata?.cetech_specifications
@@ -47,7 +49,7 @@ async function remember<T>(key: string, read: () => Promise<T>): Promise<T> {
 }
 
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
-  const fields = "id,title,thumbnail,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
+  const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
@@ -56,7 +58,10 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const list = [...new Map(found.map((p) => [p.id, p])).values()]
   return list.map((p) => {
     const prices = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? [])
-    return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: specificationsOf(p),
+    const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
+    const facts = specificationsOf(p)
+    return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
+      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.map((f) => f.value), ...(p.categories ?? []).map((c) => c.name)] }),
       price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)), pictured: Boolean(p.thumbnail) }
   })
 }
@@ -99,20 +104,23 @@ export function sorted(list: Entry[], sort: Sort): Entry[] {
 }
 
 const MOST_FOUND = 500
-export async function listing(s: Storefront, region: Region, o: { q?: string; categoryIds?: string[]; collectionId?: string; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets }> {
+export async function listing(s: Storefront, region: Region, o: { q?: string; categoryIds?: string[]; collectionId?: string; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean }> {
   const [all, found] = await Promise.all([
     index(s, region),
-    // Medusa does the searching, so words are matched the same way everywhere.
+    // Medusa also reads the descriptions, which the index leaves out.
     o.q ? call<{ products: { id: string }[] }>(s, `/store/products?${new URLSearchParams({ q: o.q, limit: String(MOST_FOUND), fields: "id" })}`) : null,
   ])
   const known = new Map(all.map((e) => [e.id, e]))
-  let list = found ? found.products.flatMap((p) => known.get(p.id) ?? []) : all
+  const ours = o.q ? find(all, o.q) : null, theirs = found?.products.flatMap((p) => known.get(p.id) ?? []) ?? []
+  // Something Medusa found has every word, so it comes before a product that only has some.
+  const partly = Boolean(ours?.partly && !theirs.length)
+  let list = ours ? [...new Set(ours.partly && theirs.length ? theirs : [...ours.list, ...theirs])] : all
   if (o.categoryIds) { const wanted = new Set(o.categoryIds); list = list.filter((e) => e.categories.some((c) => wanted.has(c))) }
   if (o.collectionId) list = list.filter((e) => e.collection === o.collectionId)
   const filters = o.filters ?? {}
   const chosen = sorted(list.filter((e) => matches(e, filters)), o.sort ?? (o.q ? "relevance" : "name"))
   const ids = chosen.slice(o.offset, o.offset + o.limit).map((e) => e.id)
-  return { products: await productsById(s, region, ids), count: chosen.length, facets: facetsOf(list, filters) }
+  return { products: await productsById(s, region, ids), count: chosen.length, facets: facetsOf(list, filters), partly }
 }
 
 /** These products, in this order, with price and stock as Medusa has them now. */
