@@ -5,6 +5,7 @@ import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
 import type { Branch } from "./catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "./content"
+import { Finder } from "./finder"
 import { Menu } from "./menu"
 
 type Where = ReturnType<typeof place>
@@ -30,11 +31,9 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
-        <form action={`${path}/search`} role="search">
-          <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
-          <button type="submit" aria-label={t.go}><Icon name="search" /></button>
-        </form>
+        <SearchForm w={w} />
         <Account w={w} className="desk tobasket" />
+        <Link className="desk tobasket" href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
@@ -63,12 +62,18 @@ export function Account({ w, className }: { w: Where; className?: string }) {
   return w.shop.signIn ? <a className={className} href={`${w.path}/account`}><Icon name="person" />{w.t.account}</a> : null
 }
 
+/** The search box, with products while somebody types. `ready` is for one that people open: they type at once. */
+export function SearchForm({ w: { t, path }, ready }: { w: Where; ready?: boolean }) {
+  return <Finder action={`${path}/search`} words={{ search: t.search, searchHint: t.searchHint, go: t.go, categories: t.categories, allResults: t.allResults, suggestions: t.suggestions }} ready={ready} />
+}
+
 /** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */
 export function Dock({ w }: { w: Where }) {
   const { t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
     <Account w={w} />
   </nav>
