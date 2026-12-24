@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { type Facets, listing } from "@/lib/catalogue"
+import { type Facets, listing, type Scope } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -14,7 +14,6 @@ import { Products } from "./product-card"
 
 const PER_PAGE = 24
 type Where = ReturnType<typeof place>
-type Scope = { categoryIds?: string[]; collectionId?: string }
 /** So many specifications have a filter, those most products carry first. */
 const SPECS = 6
 
