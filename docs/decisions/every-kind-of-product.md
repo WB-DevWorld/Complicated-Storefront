@@ -28,6 +28,7 @@ The details are in [Product pages for every kind of product](../architecture/PRO
 | Notices | One table in the shared part of the shop. A safety detail that the table doesn't know is shown as a notice. Allergens count too, though the PIM keeps them with food | D7, D12 |
 | Restricted goods | Not released until a person releases them for a shop and a country. Medusa checks this and the stock again just before payment, for collection too. Signing in and ticking a box don't prove an age | D8, P7, P8 |
 | Delivery | Delivery HQ decides which deliveries fit the goods and what they cost. Medusa asks it. The PIM alone says where goods may be *sold*. Until HQ runs, the present choices stay, and the page promises no day for bulky goods | D13, P11 |
+| "Verified" | Nobody counts as verified because of an AccessLobby account. "Verified purchase" comes from the order. A badge says what was checked | AccessLobby |
 | Refusals | A fixed code and a plain sentence. Each shop may use its own words | D17 |
 
 ## How disagreements were settled
@@ -65,13 +66,14 @@ After the opening, in this order. No dates are agreed yet, except where one is g
 
 | Point | Waits for |
 |---|---|
-| Products on sale when a must-have list changes: we asked that they stay on sale with a warning for staff, except for the lowest age. Specifications in the family's order | PIM and Bridge to confirm |
+| AccessLobby's review of 24 December, P13 to P18: must-haves still missing where a gap can hurt somebody; three answers for flammable and battery (yes, no, nobody looked); a colour family for filters beside the maker's name; who enforces all this in a WooCommerce shop; "can be returned" for each product; details that are for staff only, such as a car's full VIN | PIM and Bridge, Matlao, Medusa and the Delivery Engine. The storefront agrees |
 | A roll that is in several pieces | Nobody has an answer. Whole pieces only until then |
 
 ## For the owner
 
 | Choice | Until then | The teams suggest |
 |---|---|---|
+| Which goods can't be returned after a change of mind? | The shop's general return rule | A mark on each family: yes, no, only unopened |
 | May the work begin after the opening, in the order above? | Only the PIM's lists and this page exist | Yes |
 | Are medicine, pesticide, alcohol, tobacco, adult goods, weapons or live animals sold at all? | They stay off every shop | Ask a lawyer first |
 | Do riders check a document at the door? | No goods with a lowest age | Decide it with the line above |
