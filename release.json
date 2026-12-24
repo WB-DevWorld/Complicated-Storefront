@@ -1,0 +1,7 @@
+{
+  "a": {
+    "commit": "94e2baa0db86175f8f86ba5723904c3092d503d6",
+    "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:a809b078ce5d848d6a3c50d20aa298ea996f791ed04a3ec48a7c23607d5ca00b",
+    "order": 1
+  }
+}

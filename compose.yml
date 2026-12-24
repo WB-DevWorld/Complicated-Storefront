@@ -1,0 +1,44 @@
+# Written by deploy/render.mjs. Change deploy/compose.yml on main instead.
+x-shop: &shop
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 640m
+  stop_grace_period: 15s
+  networks: [dokploy-network]
+  logging:
+    driver: json-file
+    options: {max-size: "20m", max-file: "5"}
+  environment:
+    STOREFRONTS_FILE: config/cetech-staging.json
+    MEDUSA_URL: ${MEDUSA_URL:?Set MEDUSA_URL in the Environment tab}
+    SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the Environment tab}
+    CETECH_MEDUSA_KEY: ${CETECH_MEDUSA_KEY:?Set CETECH_MEDUSA_KEY in the Environment tab}
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 60s
+    start_interval: 1s
+
+services:
+  storefront-staging-a:
+    <<: *shop
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:a809b078ce5d848d6a3c50d20aa298ea996f791ed04a3ec48a7c23607d5ca00b
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.storefront-staging-a.rule: "Host(`staging-intl.cetechbpa.com`)"
+      traefik.http.routers.storefront-staging-a.priority: "1001"
+      traefik.http.routers.storefront-staging-a.entrypoints: websecure
+      traefik.http.routers.storefront-staging-a.tls.certresolver: letsencrypt
+      traefik.http.routers.storefront-staging-a.service: storefront-staging-a
+      traefik.http.services.storefront-staging-a.loadbalancer.server.port: "3000"
+
+networks:
+  dokploy-network:
+    external: true
