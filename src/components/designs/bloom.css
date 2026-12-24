@@ -316,12 +316,12 @@
   /* All categories: one quiet card each, filling the columns whatever their length. */
   & .kinds { display: block; columns: 260px 5; column-gap: var(--gap); }
   & .kinds .panel { break-inside: avoid; margin-bottom: var(--gap); }
-  & .kinds h2 { margin: 0; font-size: 1.25rem; }
-  & .kinds a { text-decoration: none; }
-  & .kinds h2 a { position: relative; display: block; padding-block: 5px; color: var(--ink); }
-  & .kinds h2:has(+ ul) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-  & .kinds li a { padding-block: 6px; color: var(--soft); }
-  & .kinds a:hover { color: var(--link); }
+  & .kinds h2 .pic { width: 4.5rem; height: 4.5rem; padding: 0; object-fit: contain; }
+  & .kinds h2 small { font-weight: 500; }
+  & .kinds li a:hover { text-decoration: none; }
+  & .brandlist { gap: var(--gap); }
+  & .brandlist a { padding: 12px 20px; border-color: transparent; font-weight: 500; }
+  & .letters a { border-color: transparent; border-radius: 35px; font-weight: 500; }
 
   /* Side by side */
   & .beside-each-other { border: 0; padding: 0 20px; }
