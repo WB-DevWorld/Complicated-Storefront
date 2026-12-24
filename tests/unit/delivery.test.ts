@@ -43,3 +43,23 @@ it("has French words for it that name no price", () => {
   expect(wordsFor({ ...one, name: "Delivery in Greater Accra from One Ltd, paid to the rider" }, text("fr"), "fr").name).toBe("Livraison payée au livreur (Greater Accra)")
   expect(name).toBe("Livraison payée au livreur"); expect(description).toContain("vous le payez à son arrivée"); expect(text("fr").toRider).toBe("Payée au livreur")
 })
+it("tells somebody who picks up to wait until the order is ready, in every language", () => {
+  const one = { ...choice("one-pickup", 0), name: "Pick up at the One Ltd store", type: { code: "one-pickup", description: "Collect it yourself, free" } }
+  expect(wordsFor(one, text("en"), "en")).toEqual({ name: "Pick up at the One Ltd store", description: "Free. Come once we have confirmed that your order is ready." })
+  expect(wordsFor(one, text("fr"), "fr").description).toContain("est prête")
+})
+it("doesn't offer a delivery inside one region to an address in another", () => {
+  const near = (code: string, name: string, more = {}) => ({ ...choice(code), name, ...more })
+  const list = [
+    near("one-pickup", "Pick up at the One Ltd store"), near("one-delivery-station", "Outside Greater Accra, by bus from One Ltd"),
+    near("one-delivery-next-day", "Next-day delivery in Greater Accra from One Ltd"), near("one-delivery-same-day", "Same-day delivery in Greater Accra"),
+  ]
+  const ask = (region?: string, l = list) => codes(offeredFor(shop(), { companies: ["one"], region }, l))
+  expect(ask("Volta")).toEqual(["one-pickup", "one-delivery-station"])
+  expect(ask("Greater Accra")).toHaveLength(4); expect(ask()).toHaveLength(4)
+  expect(offeredFor(shop(), { companies: ["one"], region: "Volta" }, list, "any")).toHaveLength(4)
+  // Medusa's own fact goes before the name, and a name without a region hides nothing.
+  const fact = (inside: boolean) => [near("one-delivery-next-day", "Next-day delivery in Volta from One Ltd", { metadata: { cetech_delivery: { area: { province: "Oti", inside } } } })]
+  expect(ask("Volta", fact(true))).toEqual([]); expect(ask("Oti", fact(true))).toHaveLength(1); expect(ask("Volta", fact(false))).toHaveLength(1)
+  expect(ask("Volta", [near("one-delivery-next-day", "Next-day delivery")])).toHaveLength(1)
+})
