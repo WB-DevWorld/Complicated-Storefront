@@ -394,6 +394,13 @@
   .sum .button { min-height: 42px; }
   @media (min-width: 1100px) { .till { grid-template-columns: minmax(0, 1fr) 330px; gap: 77px; } }
 
+  /* Promises: each on its own pale tile, the drawing above the words */
+  .promises { margin-block: 4rem; padding: 0; gap: 10px; background: none; border: 0; }
+  .promises li { flex-direction: column; align-items: center; justify-content: center; gap: 15px; padding: 30px 20px; background: #f9f9fa; text-align: center; }
+  .promises .icon { width: 44px; height: 44px; color: var(--ink); stroke-width: 1.25; }
+  .promises strong { font: 500 1.125rem/1.4 var(--heading); color: #242424; }
+  @media (min-width: 1100px) { .promises { margin-block: 100px; gap: 20px; } .promises strong { font-size: 1.25rem; } }
+
   /* Stars: in the corner of a cover on a wide screen, beside the maker on the product page */
   .product > div:last-child > .rating { order: 2; margin-bottom: 15px; }
   .product > div:last-child:has(> .rating) > .maker { margin-bottom: 0; }
