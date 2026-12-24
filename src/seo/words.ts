@@ -47,10 +47,22 @@ export function localWords(p: Pick<Product, "metadata">, country: string, lang: 
   }
   return out
 }
+/**
+ * The product's own approved words for search results (`metadata.cetech_search`, one entry for each
+ * language such as `en-GH`). This country's entry is used first, then any other in the same language.
+ */
+function searchWords(p: Pick<Product, "metadata">, country: string, lang: Language) {
+  const all = p.metadata?.cetech_search
+  if (!all || typeof all !== "object" || Array.isArray(all)) return {}
+  const rows = Object.entries(all).map(([locale, words]) => ({ parts: locale.toLowerCase().split(/[-_]/), words })).filter((r) => r.parts[0] === lang)
+  rows.sort((a, b) => Number(b.parts.at(-1) === country) - Number(a.parts.at(-1) === country))
+  const first = (field: "title" | "description") => rows.map((r) => r.words?.[field]).find((x): x is string => typeof x === "string" && x.trim() !== "")
+  return { title: first("title"), description: first("description") }
+}
 /** What to call and how to describe a product here. The page and its structured data both use it, so they agree. */
 export function productWords(p: Product, country: string, lang: Language) {
-  const local = localWords(p, country, lang)
-  return { title: local.title ?? p.title, description: local.long_description ?? local.short_description ?? p.description, seoTitle: local.seo_title, metaDescription: local.meta_description }
+  const local = localWords(p, country, lang), search = searchWords(p, country, lang)
+  return { title: local.title ?? p.title, description: local.long_description ?? local.short_description ?? p.description, seoTitle: local.seo_title ?? search.title, metaDescription: local.meta_description ?? search.description }
 }
 export const catalogueLanguage = (shop: Storefront): Language => shop.seo.catalogueLanguage ?? shop.defaultLanguage
 /** Whether a country's version in this language is the one the catalogue's main words belong to: written in them, or with no version that is. */
