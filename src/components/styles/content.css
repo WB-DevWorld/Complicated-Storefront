@@ -1,0 +1,7 @@
+.shopnotice { background: var(--primary); color: var(--on-primary); text-align: center; font-size: 0.9375rem; }
+.shopnotice .wrap { padding-block: 0.5rem; }
+.shopnotice a { color: inherit; }
+.written { max-width: 44rem; overflow-wrap: anywhere; }
+.written h2 { margin-top: 2rem; }
+.written h3 { margin-top: 1.5rem; }
+.written li { margin-bottom: 0.4rem; }

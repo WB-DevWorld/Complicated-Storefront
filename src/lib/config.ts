@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs"
 import { z } from "zod"
 import { authSettings } from "@/settings/auth"
 import { brandSettings } from "@/settings/brand"
+import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { seoSettings } from "@/settings/seo"
 
 /**
  * Every shop is a record here, never code. The records are read from the file named by
- * STOREFRONTS_FILE. A later version reads them from the operator dashboard's database through the
- * same `storefronts()` call. Keys are never in the record: it names the environment variable.
+ * STOREFRONTS_FILE. Records published from the operator dashboard take their place (published.ts).
+ * Keys are never in the record: it names the environment variable.
  */
 const path = z.string().regex(/^(\/[a-z0-9-]+)*$/, "a path such as /shop, or empty")
 const country = z.string().regex(/^[a-z]{2}$/)
@@ -49,6 +50,9 @@ export const storefrontSchema = z.object({
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
+  content: contentSettings,
+  /** Set by the app on a draft that is shown on the preview address. */
+  preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {
   if (!s.languages.includes(s.defaultLanguage)) ctx.addIssue({ code: "custom", message: "defaultLanguage must be in languages" })
   for (const c of [...s.checkoutCountries, ...s.seo.indexedCountries]) if (s.excludedCountries.includes(c)) ctx.addIssue({ code: "custom", message: `${c} is excluded` })
@@ -68,13 +72,15 @@ export function parseStorefronts(json: unknown): Storefront[] {
   return list
 }
 
-let loaded: Storefront[] | undefined
-export function storefronts(): Storefront[] {
-  if (loaded) return loaded
+/** On globalThis, because Next.js bundles the proxy and the pages apart and each would keep its own. */
+export const live = ((globalThis as { __storefronts?: { list?: Storefront[]; from: "file" | "dashboard" | "copy" } }).__storefronts ??= { from: "file" })
+
+export function fromFile(): Storefront[] {
   const file = process.env.STOREFRONTS_FILE
   if (!file) throw new Error("STOREFRONTS_FILE is not set")
-  return (loaded = parseStorefronts(JSON.parse(readFileSync(file, "utf8"))))
+  return parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
 }
+export const storefronts = (): Storefront[] => (live.list ??= fromFile())
 
 export function storefront(id: string): Storefront | undefined {
   return storefronts().find((s) => s.id === id)

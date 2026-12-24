@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
 import { secret, type Storefront, storefronts } from "./lib/config"
 import { allow } from "./lib/limit"
+import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
 
 const same = (a: string, b: string) => {
@@ -31,6 +32,10 @@ export function proxy(request: NextRequest) {
   if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } })
   if (found.kind === "redirect") return NextResponse.redirect(found.to + search, found.permanent ? 308 : 307)
 
+  if (found.storefront.preview) {
+    const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
+    if (stop) return stop
+  }
   // The hosting address is not a second public copy of the shop: people there go to the public one.
   const { edgeKeyEnv, publicOrigin } = found.storefront
   const fromFront = Boolean(edgeKeyEnv) && same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv!))
