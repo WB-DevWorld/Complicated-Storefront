@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Brand, Icon, Pending } from "@/components"
 import { BasketCount } from "@/components/basket-count"
 import { KeptCount } from "@/components/catalogue/keep"
+import { Email } from "@/components/email"
 import type { Branch } from "@/components/catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "@/components/content"
 import { SearchForm } from "@/components/header"
@@ -107,7 +108,7 @@ export function Reach({ w }: { w: Where }) {
   return <ul className="reach">
     {phone && <li><span className="dot"><Icon name="help" /></span><a href={`tel:${phone.replace(/\s/g, "")}`}><small>{words.call}</small>{phone}</a></li>}
     {whatsapp && <li><span className="dot"><Mark name="chat" /></span><a href={`https://wa.me/${whatsapp}`} rel="noopener"><small>WhatsApp</small>+{whatsapp}</a></li>}
-    {email && <li><span className="dot"><Mark name="mail" /></span><a href={`mailto:${email}`}><small>{words.write}</small>{email}</a></li>}
+    {email && <li><span className="dot"><Mark name="mail" /></span><div><small>{words.write}</small><Email to={email} /></div></li>}
   </ul>
 }
 export function AtlasFooter({ w, categories }: Props) {
