@@ -80,6 +80,14 @@
   .welcome + .banner img { height: clamp(26rem, 45vw, 40rem); max-height: 78vh; }
   .welcome + .banner > div { padding-inline: max(1rem, calc(50vw - 704px)); }
 
+  /* Several side by side: a large and a small one, then a small and a large one. */
+  .banners { grid-template-columns: 1fr; margin-block: clamp(2.5rem, 5vw, 5rem); }
+  .banners .banner { margin: 0; align-content: stretch; }
+  .banners .banner img { height: 100%; aspect-ratio: 1; }
+  .banners .banner > div { padding: 9rem 1.25rem 1.25rem; }
+  .banners .banner:not(:has(img)) > div { padding-top: 1.25rem; }
+  .banners .banner h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); }
+
   /* The categories: one ruled row from edge to edge. More than fit are swiped to. */
   .section:has(> .tiles) { margin: 0 calc(50% - 50vw); }
   .section:has(> .tiles) > header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -92,6 +100,11 @@
   .tiles a:focus-visible { outline-offset: -4px; }
   .tiles a:hover { background: var(--tile); }
   .tiles .icon { color: inherit; }
+  .tiles .pic { flex: none; width: 60px; background: none; mix-blend-mode: multiply; }
+  .tiles a:has(.pic) { justify-content: flex-start; gap: 1rem; padding-block: 0.5rem; }
+
+  /* The newest products take two rows. The others are one row, to swipe on a phone. */
+  .section:has(> header > #newest) .rail { display: grid; grid-auto-rows: auto; row-gap: var(--gap); overflow: visible; margin-inline: 0; padding-inline: 0; }
 
   /* Words that staff write: the title on one side, the text on the other. */
   .section.written { max-width: none; }
@@ -156,7 +169,7 @@
   .foot a:hover { text-decoration: underline; }
 
   @media (min-width: 640px) {
-    .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tiles > li { min-width: 200px; }
     .card > a { padding: 1.5rem; }
   }
@@ -178,14 +191,20 @@
     .ways a, .tools-top > .wide { display: inline-flex; }
     .ways button span { all: unset; }
     .tools-top > .tobasket { border-left: var(--rule); margin-left: 0.5rem; padding-inline: 1.25rem 0.75rem; }
+    .banners { grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
+    .banners .banner:nth-child(4n + 2), .banners .banner:nth-child(4n + 3) { width: 64%; justify-self: center; }
+    .banners .banner:has(img) h2, .banners .banner:has(img) p { max-width: none; }
+    .banners .banner:has(img) > div::before { mask-image: linear-gradient(transparent, #000 9rem); }
     .gallery { top: calc(var(--bar) + 1rem); }
     .list.with { grid-template-columns: 230px minmax(0, 1fr); gap: 2.5rem; }
     .filters[popover] { border: 0; padding: 0; }
   }
   @media (min-width: 1200px) {
     .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* Six fill two rows of three. */
+    .section:has(> header > #newest) .rail:not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tools-top > .places { display: flex; }
     .tools-top button span { all: unset; }
   }
-  @media (max-width: 1199px) { .ways a:nth-of-type(n + 3) { display: none; } }
+  @media (max-width: 1199px) { .ways a:nth-of-type(n + 3), .section:has(> header > #newest) .rail > li:nth-child(n + 7) { display: none; } }
 }

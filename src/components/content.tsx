@@ -47,13 +47,13 @@ function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { 
   const alt = beside ? "" : (said(w.shop, picture.alt, w.lang)?.words ?? "")
   return <img {...showOwn(w.shop, picture.src)} sizes={sizes} alt={alt} loading={main ? "eager" : "lazy"} fetchPriority={main ? "high" : "auto"} decoding="async" />
 }
-/** `first` is the picture people see before they scroll. */
-export function Banner({ w, banner, first }: { w: Where; banner: Extract<Section, { kind: "banner" }>; first: boolean }) {
+/** `first` is the picture people see before they scroll. A design that shows it wider or narrower gives its own `sizes`. */
+export function Banner({ w, banner, first, sizes = "(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw" }: { w: Where; banner: Extract<Section, { kind: "banner" }>; first: boolean; sizes?: string }) {
   const title = said(w.shop, banner.title, w.lang)
   if (!title) return null
   const text = said(w.shop, banner.text, w.lang), button = banner.button && said(w.shop, banner.button.label, w.lang)
   return <section className="banner" lang={foreign(w, title.lang)}>
-    {banner.picture && <OwnPicture w={w} picture={banner.picture} sizes="(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw" main={first} beside />}
+    {banner.picture && <OwnPicture w={w} picture={banner.picture} sizes={sizes} main={first} beside />}
     <div><h2>{title.words}</h2>{text && <p>{text.words}</p>}{button && <Go w={w} to={banner.button!.to} className="button">{button.words}</Go>}</div>
   </section>
 }

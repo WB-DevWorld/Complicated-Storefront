@@ -1,18 +1,21 @@
 import Link from "next/link"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
+import { Picture } from "@/media/picture"
+import { picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
-import { ShopLinks, ShopNotice } from "../content"
+import { Banner, ShopLinks, ShopNotice } from "../content"
 import { Menu } from "../menu"
+import type { CategoriesProps, LeadProps } from "."
 
 type Where = ReturnType<typeof place>
 /** Beside the button that opens all of them. */
 const SHELVES = 3
 
 /** One line: the ways in on the left, the name in the middle, and search and the basket on the right. */
-export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
+export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const places = <>
     <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
@@ -51,4 +54,25 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
       <div className="places">{places}</div>
     </Menu>
   </>
+}
+
+/** The opening banner fills the width of the page. The name above it is then for screen readers and search engines (clay.css). */
+export function ClayLead({ w, banner }: LeadProps) {
+  const { shop, country, lang } = w, tagline = shop.brand.tagline[lang]
+  return <>
+    <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
+    {banner && <Banner w={w} banner={banner} first sizes="100vw" />}
+  </>
+}
+
+/** One ruled row, each name beside one of its products. */
+export function ClayCategories({ w, top, examples }: CategoriesProps) {
+  const { shop, t, path } = w
+  return <section aria-labelledby="kinds" className="section">
+    <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
+    <ul className="tiles">{top.map((c) => {
+      const p = examples.get(c.id), picture = p && picturesOf(p, null, shop)[0]
+      return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{picture && <Picture picture={picture} alt="" sizes="4rem" />}{c.name}<Pending /></Link></li>
+    })}</ul>
+  </section>
 }
