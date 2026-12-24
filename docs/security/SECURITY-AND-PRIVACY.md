@@ -43,6 +43,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
 | Business name, contact, phone, town, tax number, from a request for trade prices (off) | So that the sales team can decide | ERPNext | Passes through; 15 minutes in memory if it could not be sent |
 | Stars, words and the name a customer chose for a review (off) | To show it to other customers | The dashboard's database, and the shop's memory and copy file once approved. No email, phone, address or order number | Until the customer or the owner deletes it |
+| Email address for the newsletter (off) | To send it, after the person confirmed | Our list software, with the country, language and day | Passes through; encrypted in the link for 3 days |
 | Visitor's internet address | To limit floods of forms | Memory | A minute or somewhat more |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
