@@ -12,7 +12,7 @@ export function initials(name: string) {
   return (words.length > 1 ? words.slice(0, 2).map((w) => [...w][0]).join("") : [...name].slice(0, 2).join("")).toUpperCase()
 }
 export const appName = (shop: Storefront) => shop.brand.appName ?? shop.name
-export const appleIcon = (shop: Storefront) => shop.brand.icons?.["192"] ?? `${shop.publicPath}/icons/apple-180.png`
+export const appleIcon = (shop: Storefront) => (shop.brand.icon ? undefined : shop.brand.icons?.["192"]) ?? `${shop.publicPath}/icons/apple-180.png`
 
 /**
  * One app for each shop: the id never changes, and the scope ends in a slash, so the app never
@@ -20,7 +20,7 @@ export const appleIcon = (shop: Storefront) => shop.brand.icons?.["192"] ?? `${s
  */
 export function manifest(shop: Storefront, at?: ReturnType<typeof place>) {
   const scope = `${shop.publicPath}/`
-  const own = shop.brand.icons
+  const own = shop.brand.icon ? undefined : shop.brand.icons
   return {
     id: scope, scope, start_url: at ? at.path : scope, name: shop.name, short_name: appName(shop), lang: at?.lang ?? shop.defaultLanguage,
     display: "standalone", theme_color: shop.brand.header, background_color: "#ffffff", prefer_related_applications: false,

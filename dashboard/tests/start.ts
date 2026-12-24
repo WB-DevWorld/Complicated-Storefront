@@ -29,7 +29,7 @@ export async function startDashboard() {
   async function signIn(person: typeof owner) {
     const jar = new Map<string, string>()
     const go = async (path: string, init: RequestInit = {}) => {
-      const answer = await fetch(new URL(path, ORIGIN), { redirect: "manual", ...init, headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), origin: ORIGIN, ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers } })
+      const answer = await fetch(new URL(path, ORIGIN), { redirect: "manual", ...init, headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), origin: ORIGIN, ...(typeof init.body === "string" ? { "content-type": "application/json" } : {}), ...init.headers } })
       for (const c of answer.headers.getSetCookie()) { const [pair = ""] = c.split(";"), cut = pair.indexOf("="); if (/max-age=0/i.test(c)) jar.delete(pair.slice(0, cut)); else jar.set(pair.slice(0, cut), pair.slice(cut + 1)) }
       return answer
     }
@@ -41,7 +41,13 @@ export async function startDashboard() {
       const text = await answer.text()
       return { status: answer.status, body: text ? JSON.parse(text) : null }
     }
-    return { go, call, jar }
+    const upload = async (shop: number, title: string, file: Buffer, name = "Our Banner.PNG", type = "image/png") => {
+      const form = new FormData()
+      form.set("file", new File([new Uint8Array(file)], name, { type })); form.set("_payload", JSON.stringify({ shop, title }))
+      const answer = await go("/api/pictures", { method: "POST", body: form })
+      return { status: answer.status, body: await answer.json().catch(() => null) }
+    }
+    return { go, call, jar, upload }
   }
   const stop = async () => { await halt(); lobby.server.close(); sql(`drop database ${database}`) }
   return { lobby, owner, signIn, stop }

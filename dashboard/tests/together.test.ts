@@ -2,6 +2,7 @@
 import { type ChildProcess, spawn } from "node:child_process"
 import { request } from "node:http"
 import { resolve } from "node:path"
+import sharp from "sharp"
 import { type Browser, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { medusa } from "../../tests/web/medusa.mjs"
@@ -10,7 +11,7 @@ import { KEY, LOBBY, ORIGIN, PORT, startDashboard } from "./start"
 const SHOP = 3390, BACK = 4990
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
 const pictures = process.env.PICTURES
-const look = async (name: string) => { if (pictures) await page.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
+const look = async (name: string, on = page) => { if (pictures) await on.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
 const customer = (path: string, host = "south.localhost:3100") => new Promise<{ status: number; body: string }>((done) => {
   request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
@@ -21,7 +22,8 @@ beforeAll(async () => {
   back = medusa(BACK, "http://pay.localhost:9922")
   shop = spawn("node", ["../.next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: resolve("../config/test.json"),
     MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://preview.localhost:${SHOP}` } })
-  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
+  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), // The shop was built for port 3100; its styles come from the copy running here.
+    args: ["--no-sandbox", `--host-resolver-rules=MAP north-host.localhost:3100 127.0.0.1:${SHOP}`] })
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(10_000)
   page.on("pageerror", (e) => errors.push(e.message))
@@ -66,10 +68,38 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
+  await page.goto(`${ORIGIN}/admin/collections/pictures/create`)
+  await page.setInputFiles("input[type=file]", { name: "banner.png", mimeType: "image/png", buffer: await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#1d6b3a" } }).png().toBuffer() })
+  await page.fill("#field-title", "Rows of seedlings")
+  await page.locator("#field-shop .rs__control").click()
+  await page.getByRole("option", { name: "South Garden" }).click()
+  await look("8-picture")
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Words and links" }).click()
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "Banner" }).click()
+  await page.fill("#field-content__home__0__title", "Planting season is here")
+  await page.getByRole("button", { name: "Choose from existing" }).last().click()
+  await page.getByRole("button", { name: /webp/ }).first().click()
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "New products" }).click()
+  await look("9-home-page")
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
   let body = ""
-  for (let i = 0; i < 100 && !body.includes("Closed on Friday"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  for (let i = 0; i < 100 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
   expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
   expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
+
+  // The customer's picture comes from the shop, smaller, and never from the dashboard.
+  const picture = /<section class="banner"[^>]*><img[^>]* src="([^"]+)"/.exec(body)?.[1]
+  expect(picture).toMatch(/^\/media\/960\//); expect(body).not.toContain(ORIGIN)
+  expect((await customer(picture!)).status).toBe(200)
 
   await page.goto(`${ORIGIN}/admin`)
   await page.getByText("The shop's server is connected.").waitFor()
@@ -96,6 +126,8 @@ it("shows a draft on the preview address, and not to customers", async () => {
     if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
   }
   expect(seen).toContain("Only a draft")
+  await preview.setViewportSize({ width: 1280, height: 900 }); await look("10-draft-shop", preview)
+  await preview.setViewportSize({ width: 390, height: 844 }); await look("11-draft-shop-phone", preview)
   expect((await customer("/gh/en")).body).not.toContain("Only a draft")
   expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
 }, 60_000)

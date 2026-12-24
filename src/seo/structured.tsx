@@ -2,6 +2,7 @@ import { publicBase } from "@/lib/config"
 import { countryName } from "@/lib/countries"
 import { brandOf, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
+import { outside } from "@/media/address"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
 import { clip, plain, productWords } from "./words"
@@ -19,7 +20,7 @@ export function ShopData({ where: w }: { where: Where }) {
   const contact = { telephone: brand.phone, email: brand.email }
   return <Data value={{ "@graph": [
     {
-      "@type": "OnlineStore", "@id": shopId(w), name, url: publicBase(w.shop), logo: brand.logoUrl, description: seo.about, ...contact,
+      "@type": "OnlineStore", "@id": shopId(w), name, url: publicBase(w.shop), logo: outside(w.shop, brand.logoUrl), description: seo.about, ...contact,
       ...(contact.telephone || contact.email ? { contactPoint: { "@type": "ContactPoint", contactType: "customer service", ...contact } } : {}),
       ...(brand.sameAs?.length ? { sameAs: brand.sameAs } : {}),
     },

@@ -6,3 +6,14 @@
 .written h3 { margin-top: 1.5rem; }
 .written p { white-space: pre-line; }
 .written li { margin-bottom: 0.4rem; }
+.written img { width: auto; height: auto; border-radius: var(--radius); margin-block: 0.5rem 1rem; display: block; }
+.banner { display: grid; background: var(--primary); color: var(--on-primary); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.75rem; }
+.banner img { width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.banner > div { padding: 1.25rem; align-self: center; }
+.banner h2 { font-size: clamp(1.375rem, 1.1rem + 1.4vw, 2rem); }
+.banner p { max-width: 34rem; }
+.banner .button { background: var(--on-primary); color: var(--primary); }
+@media (min-width: 760px) {
+  .banner:has(img) { grid-template-columns: 3fr 2fr; }
+  .banner > div { padding: 2rem; }
+}
