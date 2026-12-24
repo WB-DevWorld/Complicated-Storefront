@@ -1,51 +1,22 @@
 // The built app in a real browser, slowed down to a mid-range phone on a mobile network, with a
 // pretend Medusa and large pretend photographs. Run `ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build` first.
 // CHROME names the browser's file; without it, the installed Google Chrome is used.
-import { type ChildProcess, spawn } from "node:child_process"
-import { cpSync } from "node:fs"
-import http from "node:http"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
-import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { edge } from "../web/edge.mjs"
-import { medusa } from "../web/medusa.mjs"
+import { startShop } from "./start"
 
 /** The pass marks. The first three are Google's own for a "good" page; blocking time stands in for INP, which needs real people. */
 const MARKS = { lcp: 2500, cls: 0.1, blocking: 200, scriptKB: 200, pictureKB: 500 }
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const site = "http://company.localhost:4000", home = `${site}/shop/gh/en`, product = `${home}/products/paint`
 
-let app: ChildProcess, front: http.Server, back: ReturnType<typeof medusa>, patched: http.Server, photos: http.Server, browser: Browser
+let stop: () => void, browser: Browser
 
 beforeAll(async () => {
-  const photo = await sharp({ create: { width: 2000, height: 2000, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 30 } } }).blur(3).jpeg({ quality: 90 }).toBuffer()
-  photos = http.createServer((req, res) => { if (req.url?.includes("gone")) { res.writeHead(404); return res.end() } res.writeHead(200, { "content-type": "image/jpeg" }); res.end(photo) }).listen(4950)
-  back = medusa(4901, "http://pay.localhost:9922")
-  back.state.categories = [{ id: "pcat_1", name: "Paints", handle: "paints", description: "Paint for walls, wood and metal.", parent_category_id: null, rank: 0 }]
-  // The same pretend Medusa, with a full page of products that have photographs.
-  patched = http.createServer(async (req, res) => {
-    const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer)
-    const answer = await fetch(`http://127.0.0.1:4901${req.url}`, { method: req.method, headers: { "x-publishable-api-key": String(req.headers["x-publishable-api-key"]) }, body: chunks.length ? Buffer.concat(chunks) : undefined })
-    let text = await answer.text()
-    if (answer.ok && req.url?.startsWith("/store/products?")) {
-      const body = JSON.parse(text), one = body.products[0]
-      if (one) {
-        const with_ = (n: number) => ({ ...one, categories: [{ id: "pcat_1", name: "Paints", handle: "paints" }], id: `prod_${n}`, handle: n ? `paint-${n}` : "paint", title: n ? `Paint ${n}` : one.title, thumbnail: `http://127.0.0.1:4950/photo-${n}.jpg`, images: [{ url: `http://127.0.0.1:4950/photo-${n}.jpg` }] })
-        body.products = req.url.includes("handle=") ? [with_(0)] : Array.from({ length: 24 }, (_, n) => with_(n)); body.count = body.products.length
-      }
-      text = JSON.stringify(body)
-    }
-    res.writeHead(answer.status, { "content-type": "application/json" }); res.end(text)
-  }).listen(4900)
-  front = edge({ port: 4000, to: 3100, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  // As the Dockerfile does.
-  cpSync(".next/static", ".next/standalone/.next/static", { recursive: true })
-  app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", PORT: "3100", HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: `${process.cwd()}/config/test.json`,
-    MEDUSA_URL: "http://127.0.0.1:4900", NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only" } })
-  for (let i = 0; ; i++) { try { if ((await fetch("http://127.0.0.1:3100/healthz")).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
+  stop = await startShop()
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-afterAll(async () => { await browser?.close(); app?.kill(); for (const s of [front, patched, photos, back?.server]) s?.close() })
+afterAll(async () => { await browser?.close(); stop?.() })
 
 async function measure(url: string) {
   const context = await browser.newContext({ ...PHONE, serviceWorkers: "block" }), page = await context.newPage()
@@ -94,6 +65,17 @@ describe("the installed app without a connection", () => {
     await page.goto(home); await kept("/shop/gh/en")
   })
   afterAll(() => context?.close())
+
+  it("offers nothing to install on this phone until the browser does, and tells an iPhone how", async () => {
+    // Chrome with the one property that only Apple's browsers have.
+    const apple = await browser.newContext({ ...PHONE, serviceWorkers: "block" }), at = await apple.newPage(), hint = at.locator("text=Add to Home Screen")
+    await at.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false }))
+    const look = async () => { await at.goto(home); await at.waitForLoadState("networkidle"); expect(await hint.count()).toBe(0); await at.locator('main a[href*="/products/"]').first().click(); await at.waitForURL("**/products/**") }
+    await look(); await hint.waitFor()
+    await at.click("text=Not now"); expect(await hint.count()).toBe(0)
+    await look(); await at.waitForTimeout(500); expect(await hint.count()).toBe(0)
+    await apple.close()
+  })
 
   it("can be installed, and claims only the shop's own path", async () => {
     const cdp = await context.newCDPSession(page)
