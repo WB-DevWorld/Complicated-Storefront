@@ -166,6 +166,10 @@ span.pic { background: #eceff3; }
 
 /* Lists */
 .intro { max-width: 48rem; }
+/* A long list of names, such as every brand, in as many columns as fit. */
+.namelist { columns: 15rem; gap: 1.5rem; list-style: none; padding: 0; }
+.namelist li { break-inside: avoid; }
+.namelist a { position: relative; display: block; padding: 0.6rem 0; }
 .subs { display: flex; gap: 0.5rem; list-style: none; padding: 0 1rem; margin: 0 -1rem 1rem; overflow-x: auto; scrollbar-width: none; }
 .subs a, .used a { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0.25rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
 .subs a:hover, .used a:hover { border-color: var(--link); }

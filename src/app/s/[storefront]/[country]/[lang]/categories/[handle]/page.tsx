@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Description } from "@/components/catalogue/description"
-import { AboutList, ByBrand, factsFor } from "@/components/catalogue/about-list"
+import { AboutList, ByBrand, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
 import { kindsNear, Subs } from "@/components/catalogue/near"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
@@ -30,7 +30,7 @@ async function find({ params, searchParams }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { w, category, tail, query, scope, own } = await find(props)
   const m = await market(w.shop, w.country)
-  return listingMeta(w, { tail, title: category.name, description: category.description, own, facts: await factsFor(w, scope), page: query.page, filtered: isFiltered(query), empty: !m || !(await inUse(w.shop, m.region)).categories.has(category.id) })
+  return listingMeta(w, { tail, title: category.name, description: category.description, own, facts: await factsFor(w, scope), as: (await pricesFor(w, encodeURIComponent(category.handle))) && "shop", page: query.page, filtered: isFiltered(query), empty: !m || !(await inUse(w.shop, m.region)).categories.has(category.id) })
 }
 export default async function CategoryPage(props: Props) {
   const { w, steps, category, scope, own, tail, query } = await find(props)
@@ -38,7 +38,7 @@ export default async function CategoryPage(props: Props) {
   const { CategoryTop } = partsOf(w.shop), selling = first || CategoryTop ? await market(w.shop, w.country) : null, m = first ? selling : null
   const example = CategoryTop && selling ? (await firstOfEach(w.shop, selling.region, [{ id: category.id, ...scope }])).get(category.id) : undefined
   const { after } = listOf(w.shop.brand.design)
-  const about = m && <><AboutList w={w} scope={scope} /><ByBrand w={w} tail={tail} title={category.name} brands={(await brands(w.shop, m.region)).inCategory.get(category.id) ?? []} /></>
+  const about = m && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={encodeURIComponent(category.handle)} /><ByBrand w={w} tail={tail} title={category.name} brands={(await brands(w.shop, m.region)).inCategory.get(category.id) ?? []} /></>
   return <>
     <Breadcrumbs where={w} items={steps.map((c) => ({ name: c.name, tail: tailOf(c.handle) }))} />
     {CategoryTop ? <CategoryTop w={w} title={category.name} example={example} up={above ? { name: above.name, tail: tailOf(above.handle) } : { name: w.t.allCategories, tail: "/categories" }} /> : <h1>{category.name}</h1>}

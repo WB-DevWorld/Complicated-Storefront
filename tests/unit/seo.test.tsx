@@ -8,6 +8,8 @@ import { llmsTxt, readSitemapName, robotsTxt, sitemap, sitemapNames } from "@/se
 import { chooseMeta, countryMeta, homeMeta, listingMeta, productMeta, searchMeta, writtenMeta } from "@/seo/metadata"
 import { brandHandle, brandsIn, type Entry } from "@/lib/catalogue"
 import { weakWords } from "@/seo/advice"
+import { priceListsIn } from "@/lib/price-lists"
+import { measures, sizesOf } from "@/lib/sizes"
 import { factsText, listWords } from "@/seo/lists"
 import { gtinOf, ProductData, ShopData } from "@/seo/structured"
 import { clip, plain, productWords } from "@/seo/words"
@@ -228,5 +230,30 @@ describe("news for search engines", () => {
     expect(sent).toEqual([{ host: "company.localhost:4000", key: "abcdef123456", keyLocation: `${base}/indexnow.txt`, urlList: [`${base}/a&b`] }])
     delete answers[`${base}/sitemaps/1.xml`]
     await expect(tell(base, since, false, get)).rejects.toThrow("404")
+  })
+})
+
+describe("price lists", () => {
+  it("reads a size however it is spelled, and only one that stands alone", () => {
+    for (const [text, size] of [["Azar paint 20 Litres", ["20 L"]], ["Paint 20L", ["20 L"]], ["Lever - 13 millimeters", ["13 mm"]], ["Drill 18V 2.0Ah", ["18 V", "2 Ah"]], ["1,500W heater", ["1500 W"]], ["0,5 L tin", ["0.5 L"]], ['4" brush', ["4 inch"]], ["5 kg", ["5 kg"]]] as const) expect(measures(text), text).toEqual(size)
+    for (const text of ["Tile 600 x 600mm", "Lamp 220-240V", "1/2 inch elbow", 'Nails 1"–4"', "3M tape", "2 in 1", "P240 disc", "A53W", "NX-RF-90HU", "10 to 20 kg", "6 x 5L"]) expect(measures(text), text).toEqual([])
+    expect(sizesOf({ title: "Paint 1L to order" }, { title: "Red / 4L" })).toEqual(["4 L"]); expect(sizesOf({ title: "Paint 4L" }, { title: "Red" })).toEqual(["4 L"])
+  })
+  const tree = [{ id: "a", name: "Home", handle: "home" }, { id: "b", name: "Paint", handle: "paint", parent_category_id: "a" }, { id: "c", name: "Tools", handle: "tools" }]
+  const entry = (n: number, category: string, brand: string | null, kinds: [number, string[]][]) => ({ id: `e${n}`, title: `T${n}`, categories: [category], brand, kinds: kinds.map(([price, sizes], i) => ({ id: `e${n}v${i}`, price, sizes })) }) as unknown as Entry
+  const paints = Array.from({ length: 12 }, (_, i) => entry(i, "b", i < 9 ? "Ace" : "Bolt", [[40 - i, ["4 L"]], [100 + i, ["20 L"]]]))
+  const made = (list: Entry[]) => priceListsIn(list, tree, brandsIn(list, tree.map((c) => ({ id: c.id, parent_category_id: c.parent_category_id ?? null }))).brands)
+  it("makes a list for a category, a brand and a size, and never two with the same prices", () => {
+    const lists = made([...paints, ...Array.from({ length: 7 }, (_, i) => entry(50 + i, "c", null, [[i + 1, []]])), entry(70, "c", null, [])])
+    // Home holds just the paint, all of Ace is paint, Bolt has three products, and one of the eight tools has no price.
+    expect([...lists.values()].map((l) => [l.path, l.name, l.count])).toEqual([["paint", "Paint", 12], ["brands/ace", "Ace", 9], ["paint/4-l", "Paint 4 L", 12], ["paint/20-l", "Paint 20 L", 12]])
+    expect(lists.get("paint/20-l")!.products[0]!.id).toBe("e0"); expect(lists.get("paint/4-l")!.products[0]!.id).toBe("e11")
+  })
+  it("gives the shopping page and the price list titles of their own", () => {
+    const facts = { count: 12, inStock: 0, price: { min: 5 }, brands: [], currency: "ghs" }
+    expect(listingMeta(gh, { tail: "/prices/paint", title: "Paint", facts, as: "prices" })).toMatchObject({ title: { absolute: "Paint price list in Ghana | North Tools" }, description: expect.stringMatching(/^Paint price list: 12 products from GH₵\s?5\.00\. Today's prices of Paint at/) })
+    // Too long for the whole title, and still not the same as the shopping page's.
+    expect(listingMeta(gh, { tail: "/prices/x", title: "Drill and screwdriver accessories for metal", facts, as: "prices" }).title).toBe("Drill and screwdriver accessories for metal price list")
+    expect(listingMeta(gh, { tail: "/categories/paint", title: "Paint", facts, as: "shop" }).title).toEqual({ absolute: "Buy Paint in Ghana | North Tools" })
   })
 })

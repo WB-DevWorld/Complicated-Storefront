@@ -23,7 +23,8 @@ const robots = (w: Where, index: boolean): Metadata["robots"] => (isListed(w) ? 
 /** The page's own words, cut to what a result shows. Very short ones are helped by a plain sentence. */
 function describe(own: string | null | undefined, plainly: string) {
   const text = clip(plain(own), 155)
-  return text.length >= 50 ? text : text ? `${text.replace(/[.…]$/, "")}. ${plainly}` : plainly
+  // A very long product name would make even the plain sentence too long.
+  return text.length >= 50 ? text : clip(text ? `${text.replace(/[.…]$/, "")}. ${plainly}` : plainly, 200)
 }
 /** A title a result shows whole, or nothing: the plain one is better than one cut in the middle. */
 const short = (title: string, w: Where) => { const whole = `${title} | ${w.shop.name}`; return whole.length <= 65 ? whole : null }
@@ -59,18 +60,21 @@ export function homeMeta(w: Where): Metadata {
  * /categories/paint. `filtered` says that a filter or a sort is on: that view works, but it is not
  * a page of its own for search engines. `empty` says that the list has no product at all today.
  * `facts` are today's prices and brands, for the title and the description. `own` is what staff wrote.
+ * `as` tells two pages about the same products apart, so that they don't answer the same search: the
+ * price list (`prices`), and the list to shop from where there is a price list too (`shop`).
  * `translated` says that the list's name is in this page's
  * language; without it, a second language is a copy of the version the catalogue is written in.
  */
-export function listingMeta(w: Where, o: { tail: string; title: string; description?: string | null; page?: number; filtered?: boolean; empty?: boolean; translated?: boolean; image?: string | null; facts?: (ListFacts & { currency: string }) | null; own?: ListWords }): Metadata {
+export function listingMeta(w: Where, o: { tail: string; title: string; description?: string | null; page?: number; filtered?: boolean; empty?: boolean; translated?: boolean; image?: string | null; facts?: (ListFacts & { currency: string }) | null; own?: ListWords; as?: "shop" | "prices" }): Metadata {
   const t = seoText(w.lang), number = o.page && o.page > 1 ? o.page : 1
-  const title = number > 1 ? `${o.title}, ${t.page} ${number}` : o.title
+  const plainName = o.as === "prices" ? fill(t.priceOf, { product: o.title }) : o.title
+  const title = number > 1 ? `${plainName}, ${t.page} ${number}` : plainName
   const written = o.translated || isMainVersion(w.shop, w.country, w.lang)
   const url = written ? w.url + o.tail : versionUrl(w.shop, { country: w.country, lang: catalogueLanguage(w.shop) }, o.tail)
   const nth = number > 1 ? `, ${t.page} ${number}` : ""
   // A name of our own, such as "All products", is not what people search a price for.
-  const full = o.own?.title ? fill(o.own.title, values(w)) + nth : o.facts?.price && !o.translated ? short(fill(t.listTitle, values(w, o.title)) + nth, w) : null
-  const facts = o.facts && factsText(o.facts, o.facts.currency, w.lang), plainly = fill(t.listDescription, values(w, title))
+  const full = o.own?.title ? fill(o.own.title, values(w)) + nth : o.facts?.price && !o.translated ? short(fill(o.as === "prices" ? t.priceTitle : o.as === "shop" ? t.shopTitle : t.listTitle, values(w, o.title)) + nth, w) : null
+  const facts = o.facts && factsText(o.facts, o.facts.currency, w.lang), plainly = o.as === "prices" ? fill(t.priceDescription, values(w, o.title)) : fill(t.listDescription, values(w, title))
   const said = o.own?.description ? fill(o.own.description, values(w)) : o.description
   return page(w, {
     title: full ? { absolute: full } : title, preview: title, image: o.image, index: !o.filtered && !o.empty && !o.own?.hidden,

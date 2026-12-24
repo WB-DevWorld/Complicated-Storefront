@@ -93,6 +93,7 @@ erDiagram
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
 | `…/products/<handle>/review`, `…/review/save` | A buyer writes, changes or deletes a review |
 | `…/categories`, `…/categories/<handle>`, `…/categories/<handle>/<brand>`, `…/collections/<handle>`, `…/brands`, `…/brands/<handle>` | Lists |
+| `…/prices`, `…/prices/<category>`, `…/prices/<category>/<brand or size>`, `…/prices/brands/<brand>` | Price lists, made from today's prices. Only those with enough products exist |
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
