@@ -156,6 +156,14 @@ span.pic { background: #eceff3; }
 .kinds li a { position: relative; display: block; padding: 0.55rem 0; color: var(--ink); }
 .maker { margin: 0; font-weight: 600; }
 .ask { margin-top: 1rem; }
+.sizes { margin-top: 1rem; }
+.sizes summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
+.sizes summary::-webkit-details-marker { display: none; }
+.sizes summary .icon { width: 18px; height: 18px; transition: transform 0.15s; }
+.sizes[open] summary .icon { transform: rotate(90deg); }
+.sizes td { vertical-align: middle; }
+.sizes input { width: 5.5rem !important; text-align: center; }
+.sizes button { width: 100%; margin-top: 0.75rem; }
 .folded:not(:has(:checked)) .description { max-height: 22rem; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
 .folded:has(:checked) label { display: none; }
 .folded label { margin-top: 0.75rem; }
