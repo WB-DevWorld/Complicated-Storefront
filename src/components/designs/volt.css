@@ -463,8 +463,7 @@
   .way { justify-content: flex-start; gap: 0.5rem 0.9375rem; margin-block: 1.25rem 2rem; padding: 0; background: none; color: var(--ink); border-radius: 0; font: 700 1rem/1.4 var(--heading); }
   .way { flex-wrap: wrap; }
   .way li { flex: none; flex-direction: row; gap: 0.9375rem; }
-  .way li:not([aria-current], [data-done]) { font-weight: 700; color: var(--soft); }
-  .way .count { display: none; }
+  .way li:not([aria-current]) { font-weight: 700; color: var(--soft); }
   .way li + li::before { content: ""; position: static; width: 16px; height: 16px; margin: 0; border: 0; background: var(--soft); mask: var(--chevron) center / contain; }
   .way a { text-decoration: none; }
   .way [aria-current] > span:last-child { border-bottom: 2px solid var(--link); }

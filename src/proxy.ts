@@ -4,6 +4,8 @@ import { secret, type Storefront, storefronts } from "./lib/config"
 import { allow } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
+import { countVisit, measures } from "./measure/tally"
+import { isPerson, opensPage, sourceOf } from "./measure/visitor"
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b)
@@ -26,6 +28,14 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
   }).map(([k, v]) => `${k} ${v.replace(/\s+/g, " ").trim()}`).join("; ")
 }
 
+/** A visit begins with a page opened from outside the shop. Coming back from paying is not one. */
+function visited(shop: Storefront, path: string, request: NextRequest) {
+  const [, , , country = "", , part = ""] = path.split("/"), { headers } = request
+  if (!measures(shop) || (country !== "choose" && country.length !== 2) || /^(checkout|order|waiting|account)$/.test(part) || !opensPage(headers) || !isPerson(headers)) return
+  const source = sourceOf(shop, request.nextUrl.searchParams, headers)
+  if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
+}
+
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz") return NextResponse.next()
@@ -46,14 +56,15 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(publicOrigin + pathname + search, { status: 308, headers: { "cache-control": "no-store" } })
   }
   if (request.method !== "GET" && request.method !== "HEAD") {
-    // A form may only be sent from the shop's own pages.
-    if (request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
+    // A form may only be sent from the shop's own pages. Medusa's notice is no form: it is signed instead.
+    if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
     // The visitor's address counts only when the website in front vouches for it.
     const visitor = fromFront ? request.headers.get("x-client-ip") : null
-    // Speed reports have their own count, so they never use up somebody's forms.
-    const kind = found.path.endsWith("/vitals") ? "vitals|" : ""
-    if (visitor && !allow(`${kind}${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+    // Speed reports, page views and open pages have their own counts, so they never use up somebody's forms.
+    const kind = /\/(vitals|visits|viewing)$/.exec(found.path)?.[1] ?? ""
+    if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
+  if (request.method === "GET") visited(found.storefront, found.path, request)
   const url = request.nextUrl.clone()
   url.pathname = found.path
   const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)

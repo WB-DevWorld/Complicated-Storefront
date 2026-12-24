@@ -8,7 +8,7 @@ const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m
 
 const thing = (n: number, more: Record<string, unknown> = {}, price: number | null = n, stock = 5) => ({
   id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: null, images: [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
-  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
+  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
   categories: [{ id: "c_paint", name: "Paint", handle: "paint" }], options: [], collection_id: n < 3 ? "col_1" : null,
   variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], ...(price === null ? {} : { calculated_price: { calculated_amount: price, currency_code: "ghs" } }) }], ...more,
 })
@@ -35,6 +35,15 @@ it("sorts and filters on the server, by address alone", async () => {
   const narrowed = (await get("/categories/paint?brand=Even&min=20&stock=1&s.Finish=Gloss&sort=price-asc")).body
   expect(titles(narrowed)).toEqual(["Tin 22", "Tin 24", "Tin 26", "Bucket"])
   expect(narrowed).toContain("Clear all filters")
+})
+it("says yes and no in the page's language, and several values in one line", async () => {
+  const page = (await get("/products/tin-26")).body
+  expect(page).toMatch(/Washable<\/th><td>No<\/td>/); expect(page).toMatch(/Surface<\/th><td>Wood, Metal<\/td>/); expect(page.match(/Surface<\/th>/g)).toHaveLength(1)
+  expect(page).toContain('"name":"Washable","value":"No"')
+  expect((await visitor()("/shop/tg/fr/products/tin-27")).body).toMatch(/Washable<\/th><td>Oui<\/td>/)
+  const { body } = await get("/categories/paint?s.Washable=true&sort=price-asc"), plain = body.replaceAll("<!-- -->", "")
+  expect(titles(body)).toEqual(["Tin 27", "Bucket", "Tin 29", "Tin 28"]); expect(plain).toContain("Washable: Yes"); expect(plain).toMatch(/value="true"[^>]*\/><span>Yes<\/span>/)
+  expect((await get("/compare?p=prod_t26,prod_t27")).body).toMatch(/Washable<\/th><td>No<\/td><td>Yes</)
 })
 it("tells crawlers to leave filtered and sorted links alone", async () => {
   const { body } = await get("/categories/paint?brand=Even")
@@ -71,7 +80,7 @@ it("offers several sizes in one form, without the ones that are gone", async () 
   expect(names).toEqual(["handle", "q.b20", "q.b50"])
   const go = visitor()
   expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(5)
 })
 it("offers the way to other categories, how many to show", async () => {
   const { body } = await get("/categories/home?show=12"), panel = body.match(/<nav class="near".*?<\/nav>/s)![0]
@@ -103,7 +112,7 @@ it("turns a pasted list into an order", async () => {
   expect(body).toContain("Left in stock:"); expect(body).toMatch(/T29: can&#x27;t be ordered now/); expect(body).toMatch(/b4: can&#x27;t be ordered now/); expect(body).toMatch(/zzzz: we found nothing/)
   const go = visitor()
   expect((await go("/shop/gh/en/basket/add", { "q.v_13": "21", "q.v_12": "3", "q.b50": "0" })).to).toMatch(/\/basket\?error=stock$/) // The rest still goes in.
-  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":3}')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(3)
   expect((await visitor()("/shop/tg/fr/quick-order")).body).not.toContain("<textarea")
 })
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
