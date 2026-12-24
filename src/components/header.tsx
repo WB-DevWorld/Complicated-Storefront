@@ -34,6 +34,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
           <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} />
           <button type="submit" aria-label={t.go}><Icon name="search" /></button>
         </form>
+        <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
@@ -48,6 +49,14 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
   </>
 }
 
+/**
+ * The same for everybody: it never says who is signed in, so that pages can be kept for all.
+ * A plain link, because the account page may go on to another site to sign in.
+ */
+function Account({ w, className }: { w: Where; className?: string }) {
+  return w.shop.signIn ? <a className={className} href={`${w.path}/account`}><Icon name="person" />{w.t.account}</a> : null
+}
+
 /** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */
 export function Dock({ w }: { w: Where }) {
   const { t, path } = w
@@ -55,6 +64,7 @@ export function Dock({ w }: { w: Where }) {
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Account w={w} />
   </nav>
 }
 

@@ -58,6 +58,8 @@ it("keeps the catalogue's tags but not its scripts, and links only safe files", 
   const { body } = await get("/products/tin-3")
   expect(body).toContain("<p>Good <strong>tin</strong></p>"); expect(body).toContain('href="https://files.test/a.pdf"'); expect(body).not.toMatch(/href="javascript:/)
 })
+it("offers no account in a shop without sign-in", async () => expect((await get("")).body).not.toContain("/gh/en/account"))
+
 it("says when a price is missing instead of showing nought", async () => {
   const { body } = await get("/products/tin-28")
   expect(body).toContain("Price on request"); expect(body).not.toContain("GH₵0")

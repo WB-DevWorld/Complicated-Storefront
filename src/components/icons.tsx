@@ -9,6 +9,7 @@ const paths = {
   next: "M9 5l7 7-7 7",
   file: "M6 3h8l4 4v14H6zM14 3v4h4",
   zoom: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l4.5 4.5M11 8v6M8 11h6",
+  person: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21c0-4 3.500-6 8-6s8 2 8 6",
   place: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11ZM12 7.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z",
 } as const
 /** Always beside words or inside something with a label, so readers skip it. */
