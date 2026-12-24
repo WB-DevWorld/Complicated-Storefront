@@ -42,6 +42,10 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
 - The rule for returns and the IndexNow number are the platform owner's.
 
+## How customers pay for delivery
+
+Under Countries and payment, for the platform owner: with the order, to the rider, or both. One must stay on. The rider can be kept to some of Ghana's regions; a region chosen here must be switched on in Medusa too. A server follows this only for shops in `SETTINGS_MAY_SELL`. How the shop uses it: [DELIVERY-CHOICES.md](../docs/architecture/DELIVERY-CHOICES.md).
+
 ## Reviews
 
 Customers send them from the shop, and only for what they bought. The first screen says how many wait. Show every honest one, good or bad, and refuse one only for a reason in the list. Nobody here can write a review or change a customer's stars or words. How it works: [published settings](../docs/architecture/PUBLISHED-SETTINGS.md#reviews-by-customers).

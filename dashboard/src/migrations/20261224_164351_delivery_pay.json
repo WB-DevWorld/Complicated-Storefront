@@ -3525,6 +3525,89 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.shops_selling_delivery_rider_regions": {
+      "name": "shops_selling_delivery_rider_regions",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_shops_selling_delivery_rider_regions",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "shops_selling_delivery_rider_regions_order_idx": {
+          "name": "shops_selling_delivery_rider_regions_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shops_selling_delivery_rider_regions_parent_idx": {
+          "name": "shops_selling_delivery_rider_regions_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shops_selling_delivery_rider_regions_parent_fk": {
+          "name": "shops_selling_delivery_rider_regions_parent_fk",
+          "tableFrom": "shops_selling_delivery_rider_regions",
+          "tableTo": "shops",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.shops_selling_returns_countries": {
       "name": "shops_selling_returns_countries",
       "schema": "",
@@ -3954,15 +4037,22 @@
           "primaryKey": false,
           "notNull": false
         },
-        "selling_reviews": {
-          "name": "selling_reviews",
+        "selling_delivery_order": {
+          "name": "selling_delivery_order",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
-          "default": false
+          "default": true
         },
-        "selling_measure": {
-          "name": "selling_measure",
+        "selling_delivery_rider": {
+          "name": "selling_delivery_rider",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "selling_reviews": {
+          "name": "selling_reviews",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -8042,6 +8132,89 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._shops_v_version_selling_delivery_rider_regions": {
+      "name": "_shops_v_version_selling_delivery_rider_regions",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__shops_v_version_selling_delivery_rider_regions",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_shops_v_version_selling_delivery_rider_regions_order_idx": {
+          "name": "_shops_v_version_selling_delivery_rider_regions_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_shops_v_version_selling_delivery_rider_regions_parent_idx": {
+          "name": "_shops_v_version_selling_delivery_rider_regions_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_shops_v_version_selling_delivery_rider_regions_parent_fk": {
+          "name": "_shops_v_version_selling_delivery_rider_regions_parent_fk",
+          "tableFrom": "_shops_v_version_selling_delivery_rider_regions",
+          "tableTo": "_shops_v",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._shops_v_version_selling_returns_countries": {
       "name": "_shops_v_version_selling_returns_countries",
       "schema": "",
@@ -8483,15 +8656,22 @@
           "primaryKey": false,
           "notNull": false
         },
-        "version_selling_reviews": {
-          "name": "version_selling_reviews",
+        "version_selling_delivery_order": {
+          "name": "version_selling_delivery_order",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
-          "default": false
+          "default": true
         },
-        "version_selling_measure": {
-          "name": "version_selling_measure",
+        "version_selling_delivery_rider": {
+          "name": "version_selling_delivery_rider",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_selling_reviews": {
+          "name": "version_selling_reviews",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -11491,193 +11671,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.total_rows": {
-      "name": "total_rows",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "shop_id": {
-          "name": "shop_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "country": {
-          "name": "country",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "count": {
-          "name": "count",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "total_rows_shop_idx": {
-          "name": "total_rows_shop_idx",
-          "columns": [
-            {
-              "expression": "shop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "total_rows_day_idx": {
-          "name": "total_rows_day_idx",
-          "columns": [
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shop_day_country_kind_name_idx": {
-          "name": "shop_day_country_kind_name_idx",
-          "columns": [
-            {
-              "expression": "shop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "country",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "total_rows_shop_id_shops_id_fk": {
-          "name": "total_rows_shop_id_shops_id_fk",
-          "tableFrom": "total_rows",
-          "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.total_batches": {
-      "name": "total_batches",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "batch": {
-          "name": "batch",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "total_batches_batch_idx": {
-          "name": "total_batches_batch_idx",
-          "columns": [
-            {
-              "expression": "batch",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payload_kv": {
       "name": "payload_kv",
       "schema": "",
@@ -11879,18 +11872,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
-        },
-        "total_rows_id": {
-          "name": "total_rows_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "total_batches_id": {
-          "name": "total_batches_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -12043,36 +12024,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "payload_locked_documents_rels_total_rows_id_idx": {
-          "name": "payload_locked_documents_rels_total_rows_id_idx",
-          "columns": [
-            {
-              "expression": "total_rows_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_total_batches_id_idx": {
-          "name": "payload_locked_documents_rels_total_batches_id_idx",
-          "columns": [
-            {
-              "expression": "total_batches_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -12173,32 +12124,6 @@
           "tableTo": "picture_files",
           "columnsFrom": [
             "picture_files_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_total_rows_fk": {
-          "name": "payload_locked_documents_rels_total_rows_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "total_rows",
-          "columnsFrom": [
-            "total_rows_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_total_batches_fk": {
-          "name": "payload_locked_documents_rels_total_batches_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "total_batches",
-          "columnsFrom": [
-            "total_batches_id"
           ],
           "columnsTo": [
             "id"
@@ -13590,6 +13515,28 @@
         "ye",
         "zm",
         "zw"
+      ]
+    },
+    "public.enum_shops_selling_delivery_rider_regions": {
+      "name": "enum_shops_selling_delivery_rider_regions",
+      "schema": "public",
+      "values": [
+        "Ahafo",
+        "Ashanti",
+        "Bono",
+        "Bono East",
+        "Central",
+        "Eastern",
+        "Greater Accra",
+        "North East",
+        "Northern",
+        "Oti",
+        "Savannah",
+        "Upper East",
+        "Upper West",
+        "Volta",
+        "Western",
+        "Western North"
       ]
     },
     "public.enum_shops_selling_returns_countries": {
@@ -15502,6 +15449,28 @@
         "zw"
       ]
     },
+    "public.enum__shops_v_version_selling_delivery_rider_regions": {
+      "name": "enum__shops_v_version_selling_delivery_rider_regions",
+      "schema": "public",
+      "values": [
+        "Ahafo",
+        "Ashanti",
+        "Bono",
+        "Bono East",
+        "Central",
+        "Eastern",
+        "Greater Accra",
+        "North East",
+        "Northern",
+        "Oti",
+        "Savannah",
+        "Upper East",
+        "Upper West",
+        "Volta",
+        "Western",
+        "Western North"
+      ]
+    },
     "public.enum__shops_v_version_selling_returns_countries": {
       "name": "enum__shops_v_version_selling_returns_countries",
       "schema": "public",
@@ -16445,6 +16414,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b7479652-8e97-4a46-bd21-5a06a29338eb",
+  "id": "e615ecf6-7e0e-4785-96f9-0547439b04b7",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
