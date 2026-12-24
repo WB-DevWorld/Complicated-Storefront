@@ -45,6 +45,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | A few facts on a card | `.few` | `designs/shared.ts`, `facts`: the choices and the first specifications, under the card while a mouse or the keyboard is on it. The card needs `overflow: visible` |
 | Rows that slide | `.rail.slide` with `--row`, `.arrows` with `.back` and `.on` | `designs/shared.ts` names the designs. `<Arrows>` works for anything that scrolls sideways: put it right after the row |
 | Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open, folded or in panels from the side, and a row of links to them |
+| Delivery on the product page | `.sending` | `<Sending>`. The names, prices and times come from Medusa, for a small order. Nothing shows where Medusa offers no choice or nobody can order |
 | Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |

@@ -33,6 +33,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
 | `newsletter_full` | If it is a surprise | Somebody may be sending many addresses. Otherwise raise the shop's daily limit |
 | `renew_failed` | If there are many | Medusa is slow or away |
+| `delivery_ahead_failed` | If it goes on | Medusa is slow or away, or its delivery set-up for that country is broken |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
 | `vital` | No | Numbers, not a fault |
 
