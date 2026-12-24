@@ -5,10 +5,13 @@ import { addressLines, Parts, Summary, Way } from "@/components/checkout"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, priceOf, stationOf, wordsFor } from "@/lib/delivery"
 import { money } from "@/lib/money"
-import { one, type Params, type Search } from "@/lib/page"
+import { one, type Params, type Search, where } from "@/lib/page"
 import { countBasket } from "@/measure/tally"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: `${t.checkout}: ${t.delivery}`, robots: { index: false } }
+}
 export default async function DeliveryPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
   const { shop, lang, t, path, url, c, companies } = w
