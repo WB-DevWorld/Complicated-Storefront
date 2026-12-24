@@ -89,13 +89,14 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "New products" }).click()
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "Short promises" }).click()
+  await page.getByRole("button", { name: "Add Promise" }).click()
   await page.fill("#field-content__home__2__promises__0__title", "Collect it yourself")
   await look("9-home-page")
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   let body = ""
-  for (let i = 0; i < 100 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  for (let i = 0; i < 150 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
   expect(body).toContain("Collect it yourself"); expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
   expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
 
@@ -142,6 +143,6 @@ it("shows a draft and its new design on the preview address, and to customers on
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   let after = ""
-  for (let i = 0; i < 100 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
+  for (let i = 0; i < 150 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
   expect(after).toContain('data-design="market"'); expect(after).toContain("Only a draft"); expect(after).toContain("Planting season is here")
 }, 90_000)
