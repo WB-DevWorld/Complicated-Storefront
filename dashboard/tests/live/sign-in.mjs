@@ -144,7 +144,14 @@ async function run() {
   check("the session still holds after AccessLobby was asked again", (await call(one, "GET", "/shops")).status === 200)
 
   await one.goto(`${origin}/admin`)
-  const leave = async (name) => { if (!await one.getByRole("button", { name, exact: true }).isVisible()) await one.locator(".nav-toggler").first().click(); await one.getByRole("button", { name, exact: true }).click() }
+  // The menu opens by itself on a wide screen, a moment after the page. Clicking its button then closes it, so look again.
+  const leave = async (name) => {
+    const button = one.getByRole("button", { name, exact: true })
+    for (let tries = 0; tries < 5; tries++) {
+      try { return await button.click({ timeout: 2_000 }) } catch (error) { if (tries === 4) throw error }
+      await one.locator(".nav-toggler").first().click()
+    }
+  }
   await leave("Sign out")
   await one.waitForURL(/\/admin\/login/)
   check("signing out ends it", (await call(one, "GET", "/shops")).status === 403)

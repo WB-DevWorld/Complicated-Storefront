@@ -8,7 +8,7 @@ A shop's record names its design in `brand.design`. Changing it changes the whol
 | `studio` | Soft and rounded, with large pictures |
 | `bloom` | Light and elegant, for beauty and care |
 | `volt` | Bold and technical, for electronics |
-| `folio` | Quiet and well read, for books |
+| `folio` | Bold colour and square corners, for books |
 | `clay` | Earthy and handmade, for pottery and crafts |
 
 A design whose stylesheet is still empty looks like `market`.
