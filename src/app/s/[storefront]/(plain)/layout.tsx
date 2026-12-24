@@ -10,6 +10,6 @@ export default async function Layout({ children, params }: { children: ReactNode
   if (!shop) notFound()
   return <Shell shop={shop} lang={shop.defaultLanguage}>
     <header className="top"><div className="wrap"><Brand shop={shop} href={shop.publicPath || "/"} /></div></header>
-    <main className="wrap">{children}</main>
+    <main id="main" className="wrap">{children}</main>
   </Shell>
 }

@@ -38,7 +38,8 @@ const someone = () => `ama${Date.now()}${Math.floor(Math.random() * 1e6)}@exampl
 it("prices by quantity, and lists by category, brand and search", async () => {
   const { body } = await visitor()(`${page}/products/emulsion-paint`)
   for (const price of ["GH₵120.00", "GH₵110.00", "GH₵100.00"]) expect(body).toContain(price)
-  expect((await visitor()(`${page}?q=paint`)).body).toContain("Emulsion paint")
+  expect((await visitor()(`${page}/search?q=paint`)).body).toContain("Emulsion paint")
+  expect((await visitor()(`${page}/categories/paint`)).body).toContain("Emulsion paint")
 })
 
 it("makes one order from a paid basket, and none before it is paid", async () => {
