@@ -3,6 +3,8 @@ import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { Dock, Footer, Header } from "../header"
+import { BloomHeader } from "./bloom-header"
+import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayHeader, ClayLead } from "./clay"
 import { FolioCategories, FolioLead } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
@@ -31,10 +33,14 @@ const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kind
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Lead: MarketLead, Categories: MarketCategories, Shelves: MarketShelves, many: 10, kinds: 12 },
   studio: { Lead: StudioLead, Categories: StudioCategories },
-  bloom: {},
+  bloom: { Header: BloomHeader },
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
   folio: { Lead: FolioLead, Categories: FolioCategories },
   clay: { Header: ClayHeader, Lead: ClayLead, Categories: ClayCategories, many: 8 },
 }
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
+
+/** A design may draw the whole home page, with the parts staff arranged in it. The others share the usual one. */
+const homes: Partial<Record<Design, typeof BloomHome>> = { bloom: BloomHome }
+export const homeOf = (shop: Storefront) => homes[shop.brand.design]

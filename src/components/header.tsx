@@ -12,22 +12,14 @@ type Where = ReturnType<typeof place>
 const SHELVES = 7
 
 export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
-  const { phone, whatsapp } = shop.brand
+  const { shop, t, path } = w
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
         <Brand shop={shop} href={path} />
-        <div className="places calls">
-          {phone && <a href={`tel:${phone}`}>{phone}</a>}
-          {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
-        </div>
-        <div className="places">
-          <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
-          {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
-        </div>
+        <Places w={w} />
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="desk"><Brand shop={shop} href={path} /></div>
@@ -45,6 +37,20 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
   </>
 }
 
+/** How to reach the shop, and which country and language this is. */
+export function Places({ w: { shop, country, lang, t } }: { w: Where }) {
+  const { phone, whatsapp } = shop.brand
+  return <>
+    <div className="places calls">
+      {phone && <a href={`tel:${phone}`}>{phone}</a>}
+      {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
+    </div>
+    <div className="places">
+      <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+      {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+    </div>
+  </>
+}
 /** Everything the shop sells, by kind. A button with popoverTarget="menu" opens it. */
 export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { t, path } = w

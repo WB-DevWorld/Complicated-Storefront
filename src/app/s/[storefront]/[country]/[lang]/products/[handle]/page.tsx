@@ -8,6 +8,7 @@ import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
+import { Fold } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
@@ -113,11 +114,11 @@ export default async function ProductPage(props: Props) {
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
-        {specs.length > 0 && <section className="facts"><h2>{t.specs}</h2>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-          <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</section>}
-        {words.description && <section className="facts"><h2>{t.description}</h2><Description source={words.description} more={t.readAll} /></section>}
-        {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <section className="facts" key={name}><h2>{name}</h2>
-          <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></section>)}
+        {specs.length > 0 && <Fold shop={shop} title={t.specs}>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
+          <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</Fold>}
+        {words.description && <Fold shop={shop} title={t.description} open><Description source={words.description} more={t.readAll} /></Fold>}
+        {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <Fold shop={shop} title={name} key={name}>
+          <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></Fold>)}
         {v?.sku && <p className="soft facts">{t.code}: {v.sku}</p>}
       </div>
     </article>
