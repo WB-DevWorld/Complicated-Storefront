@@ -5,7 +5,7 @@
 ## How a change reaches customers
 
 1. A pull request passes "Checks". One that touches the image, `deploy/`, `edge/` or the shop records also passes "Release rehearsal".
-2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch.
+2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch. A merge that changes only documents starts no checks of the shop and no release: the image holds no documents.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
 5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
@@ -30,10 +30,21 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 |---|---|
 | `MEDUSA_URL` | Medusa staging's https address, no slash at the end |
 | `CETECH_MEDUSA_KEY` | Medusa staging's publishable key "CETECH Next.js API" |
-| `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket |
+| `CETECH_CUSTOMER_KEY` | The private half of the shop's customer key, made on this server ([how](../architecture/SIGN-IN.md#switching-it-on-for-a-shop)). Medusa has the public half |
+| `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket and ends every private order link |
+| `VISITS_URL` | Umami's https address, no slash at the end ([visitor statistics](../architecture/VISITORS.md)). Not a secret |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
 When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
+
+**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+
+- `/intl` stays first in the file: the release workflow reads the address of the first record.
+- It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
+- It has no sign-in and no Paystack: both send people back to `/intl`. Mobile Money by hand works, because it needs no page elsewhere. Its orders arrive in the same Medusa staging channel as those of `/intl`.
+- Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
+
+The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.
 
 ### Production
 
@@ -67,7 +78,7 @@ It has no public address, and gets one only after a real staff sign-in has been 
 
 **Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Nothing outside the server can check it: look in Dokploy, where the service `dashboard` must be healthy.
 
-**Copies of the database:** one just before every release and one every 24 hours, kept 14 days in the volume `backups`. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
+**Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
 
@@ -89,7 +100,8 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | What you see | Do |
 |---|---|
 | A bad release | "Release to production", action `back`. Staging: merge the repair, or wait: it went back by itself |
-| Stop releases to staging | Repository variable `STAGING_RELEASES` = `off` |
+| Stop releases to staging | Repository variable `STAGING_RELEASES` = `off`; for the dashboard `DASHBOARD_RELEASES`. Or disable the workflows "Release to staging" and "Release dashboard to staging" under Actions. A release that has started still finishes |
+| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |

@@ -12,6 +12,7 @@ A shop's record names its design in `brand.design`. Changing it changes the whol
 | `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search |
 | `folio` | Bold colour and square corners, for books |
 | `clay` | Earthy and handmade, for pottery and crafts |
+| `atlas` | Clear and international: thin white cards, one strong bar in the shop's header colour, pale circles behind small drawings, and every fact beside the product. From the owner's own picture of a product page. Goes best with the fonts `plex-sans`. The first [theme](THEMES.md) with a folder of its own |
 
 A design whose stylesheet is still empty has the plain, usual look.
 
@@ -20,7 +21,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 ## How it works
 
 1. `Shell` writes the name on the page: `<html data-design="studio">`.
-2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this.
+2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this. `atlas` keeps its styles in `src/themes/atlas/styles/`, one file for each kind of page, with one `[data-design="atlas"] { … }` around everything.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
 4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, `Title` (the heading of a row), and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `Newest` (the newest products, with the categories and collections staff put right behind them, which it may show in the same place), `Scene` (two banners further down, when the first leads to a category), `order` (what follows when staff arranged nothing), `many` (products in a row), `kinds` (categories shown) and `rails` (categories `Shelves` gets); and `CategoryTop`, the top of a category's page. `Slides`, `Tabs` and `Drops` (menu rows that open) are there for every design. A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does. Short promises (`.promises`) are the same list in every design; give them another look in the stylesheet.
 
@@ -31,20 +32,22 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 - Start with the tokens in `styles/base.css` (`--radius`, `--card`, `--line`, `--gap` and the rest), then the classes that need more. New classes then follow by themselves.
 - Take colours from the shop's record through `--primary`, `--on-primary`, `--link`, `--accent`, `--header` and `--on-header`. An operator may choose any colour, and these keep words readable.
 - The basket, checkout, account, forms, addresses and search-engine data are the same in every design. Only their look may change.
-  The step band is `.way`, the two columns `.till`, the order in short `.sum` (`src/components/checkout.tsx`, `styles/checkout.css`).
+  The step names are `.way`, the two columns `.till`, the basket's table `.bag`, the checkout's numbered parts `.part` (`data-at` says now, done or later), the order in short `.sum`, and the basket at the side `.tray` (`src/components/basket/`, `src/components/checkout.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
+- Print an email address with `Email`, or `WithEmail` for words that hold one (`src/components/email.tsx`). Cloudflare rewrites a bare address, and the link then opens nothing.
 
 ## Parts every design has
 
 | Part | What a design may style | How it works |
 |---|---|---|
-| Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
+| Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and opens the basket at the side; without scripts it goes to the basket |
 | Card | `.pics` (two pictures), `.kind` (category), `.was` and `.off` (a sale in Medusa), `.act .icon` (hidden), `.stock`, `.act .many`, `.sku` | `designs/shared.ts` says for each design which of these a card has |
 | Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.perrow` | `designs/shared.ts`: beside or above the list, folded or open, how many in a row to choose from, and whether the words about the list come after it (`after`). On phones they come in from the side |
 | A few facts on a card | `.few` | `designs/shared.ts`, `facts`: the choices and the first specifications, under the card while a mouse or the keyboard is on it. The card needs `overflow: visible` |
 | Rows that slide | `.rail.slide` with `--row`, `.arrows` with `.back` and `.on` | `designs/shared.ts` names the designs. `<Arrows>` works for anything that scrolls sideways: put it right after the row |
 | Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open, folded or in panels from the side, and a row of links to them |
+| Delivery on the product page | `.sending` | `<Sending>`. The names, prices and times come from Medusa, for a small order. Nothing shows where Medusa offers no choice or nobody can order |
 | Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |

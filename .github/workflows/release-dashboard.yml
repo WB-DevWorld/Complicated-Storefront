@@ -9,27 +9,39 @@ on:
     workflows: [Checks]
     types: [completed]
     branches: [main]
+  # By hand: after releases were held, for the newest green commit of main.
+  workflow_dispatch:
+    inputs:
+      commit: {description: "The full commit; its checks must have passed on main", type: string, required: true}
 permissions:
   contents: read
 concurrency:
   group: dashboard-staging
   cancel-in-progress: false
 env:
-  COMMIT: ${{ github.event.workflow_run.head_sha }}
+  COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha }}
   IMAGE: ghcr.io/wb-devworld/complicated-storefront
 jobs:
   release:
     # Only a finished, green run on this repository's own main; never a pull request's.
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      vars.DASHBOARD_RELEASES != 'off'
+      vars.DASHBOARD_RELEASES != 'off' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions: {contents: write, packages: write}
+    permissions: {contents: write, packages: write, actions: read}
     steps:
+      - name: Started by hand, only a commit whose checks passed on main
+        if: github.event_name == 'workflow_dispatch'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full commit."; exit 1; }
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=main&event=push&status=success&head_sha=$COMMIT" --jq .total_count)
+          [ "$green" -gt 0 ] || { echo "The checks of $COMMIT did not pass on main."; exit 1; }
       - uses: actions/checkout@v7
         with: {ref: "${{ env.COMMIT }}", fetch-depth: 0}
       - name: Is there anything new to release

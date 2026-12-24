@@ -37,11 +37,11 @@
   button, .button { border-radius: var(--round); padding-inline: 1.25rem; min-height: 42px; font-size: 0.8125rem; font-weight: 600; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
   button.plain { padding-inline: 0.5rem; }
   button.quiet, .button.quiet { border-color: var(--line); }
-  input, select { border-radius: var(--round); padding-inline: 1rem; border-color: rgb(0 0 0 / 0.1); min-height: 42px; font-size: 0.875rem; }
+  input:not([type="radio"], [type="checkbox"]), select { border-radius: var(--round); padding-inline: 1rem; border-color: rgb(0 0 0 / 0.1); min-height: 42px; font-size: 0.875rem; }
   @media (max-width: 899px) { input, select { font-size: 1rem; } }
   textarea { border-radius: var(--radius); }
   input[type="checkbox"] { border-radius: 4px; }
-  .form :is(input, select, textarea) { border-color: var(--edge); }
+  :is(.form, .join) :is(input, select, textarea) { border-color: var(--edge); }
   .radio { border-radius: var(--radius); }
   .count button { width: 26px; border-color: rgb(0 0 0 / 0.1); font-size: 1rem; }
   .count button:first-child { border-radius: var(--round) 0 0 var(--round); }
@@ -229,7 +229,8 @@
   main:has(> .product) > .breadcrumbs { background: var(--card); margin-inline: var(--bleed); padding: 0.75rem max(1rem, 50vw - 685px) 0.5rem; }
   .breadcrumbs ol { margin-bottom: 0.5rem; }
   main:has(> .product) > .breadcrumbs ol { margin-bottom: 0; }
-  .product { position: relative; isolation: isolate; }
+  /* Above what follows, because the buying buttons fixed to the bottom of a phone are in it. Below the header, which is 20. */
+  .product { position: relative; z-index: 19; }
   .product { padding-bottom: 2.5rem; }
   .product::before { content: ""; position: absolute; z-index: -1; inset: 0 var(--bleed); background: var(--card); }
   .slides, .thumbs button { border: 0; }
@@ -260,11 +261,24 @@
   .facts tr:last-child > * { border-bottom: 0; }
   .under { display: grid; gap: var(--gap); margin-top: 2.5rem; }
   .under .facts { margin: 0; padding: 1.25rem; min-width: 0; }
+  .about-maker { display: grid; gap: 1.25rem; margin-top: 2.5rem; padding: 1.25rem; background: var(--card); border-radius: var(--radius); }
+  /* The white behind a product's picture takes the colour under it. */
+  .stage { display: grid; place-items: center; overflow: hidden; isolation: isolate; background: color-mix(in srgb, var(--calm) 45%, var(--card)); border-radius: var(--radius); }
+  .stage .pic { width: 72%; height: 88%; aspect-ratio: auto; background: none; border-radius: 0; mix-blend-mode: multiply; min-height: 0; }
+  .about-maker > .stage { aspect-ratio: 3 / 2; }
+  .about-maker header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0; }
+  .about-maker h2 { margin: 0; }
+  .about-maker p { margin: 0.75rem 0 0; }
+  .about-maker ul { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 1rem; }
+  .about-maker li a { display: grid; justify-items: center; gap: 0.75rem; color: var(--ink); font: 700 0.9375rem/1.3 var(--heading); text-align: center; text-decoration: none; }
+  .about-maker li a:hover { color: var(--link); }
+  .about-maker li .stage { width: 5.5rem; aspect-ratio: 1; border-radius: 50%; }
+  .about-maker li .pic { height: 72%; }
+  .about-maker .stage.full .pic { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
+  @media (min-width: 700px) { .about-maker { grid-template-columns: 1fr 1fr; gap: 1.875rem; } }
 
   /* Basket and checkout */
-  .way { margin: 0 var(--bleed) 2rem; padding: 0.75rem max(1rem, 50vw - 685px); background: var(--calm); color: var(--ink); border-radius: 0; font-size: clamp(0.875rem, 0.6rem + 1vw, 1.375rem); }
-  .way .count { font-size: 0.75rem; border-width: 1px; }
-  .way [aria-current] .count, .way [data-done] .count { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .way { --soft: color-mix(in srgb, var(--ink) 75%, var(--calm)); margin: 0 var(--bleed) 2rem; padding: 0.75rem max(1rem, 50vw - 685px); background: var(--calm); color: var(--ink); border-radius: 0; font-size: clamp(0.875rem, 0.6rem + 1vw, 1.375rem); }
   .way li + li::before { border-top-width: 1px; }
   .bag h2 { font-size: 1rem; }
   .bag .pic { border-radius: 6.7px; }
@@ -340,7 +354,9 @@
     .wide { padding-inline: 1rem; }
     .bagged { background: rgb(16 16 16 / 0.95); color: #fff; }
     .bagged:hover { background: #000; }
-    .bagged .name { position: static; width: auto; height: auto; clip-path: none; }
+    /* Wide enough for most sums, so the search box keeps its place when the sum comes. */
+    .bagged { min-width: 8.5rem; justify-content: center; }
+    .bagged .name { position: static; width: auto; height: auto; clip-path: none; white-space: nowrap; }
     .shelves .wrap { overflow: visible; height: 45px; gap: 1.5rem; }
     .shelves button { padding: 0; }
     .shelves :is(a, button) { font: 600 0.875rem/1.3 var(--heading); color: var(--ink); padding-inline: 0; transition: color 0.25s; }
@@ -402,6 +418,15 @@
     .thumbs { display: none; }
     .under:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; align-items: start; }
     .under > #specs { order: -1; }
+  }
+}
+[data-design="studio"] {
+  /* On a tablet the buying buttons have room under the price, so the bar at the bottom stays the menu. */
+  @media (min-width: 700px) and (max-width: 899px) {
+    &:has(.buy) { --bottom-bar: calc(55px + env(safe-area-inset-bottom)); }
+    &:has(.buy) .dock { visibility: visible; }
+    .buy { flex-wrap: wrap; }
+    .buy .go { position: static; flex: 1 0 100%; padding: 0; border: 0; background: none; }
   }
 }
 [data-design="studio"] {

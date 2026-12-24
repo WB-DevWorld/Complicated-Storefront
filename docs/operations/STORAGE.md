@@ -1,92 +1,59 @@
 # Storage on a Docker server
 
-How we find out what fills a server's disk, and how old build cache and old images can be removed without touching anything that is needed. The aim is a disk that stays inside agreed limits, not the lowest number.
+How we keep a server's disk from filling, and what may be removed from it. The shop stores nothing that lasts, so on a server it owns only its images and logs. Staging is shared with other teams, and most of these rules protect them.
 
-**State on 24 December 2026:** built, and tested on an empty Docker. **Not installed on any server, and cleaning is switched off** in [the policy](../../ops/storage/policy.staging.json). The first run on a shared server needs that server's owner. Each team decides about its own images.
+**The agreement between the teams** is in [AccessLobby issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367). All nine teams agreed to the draft of 24 December 2026. If this page and the final text differ, the final text counts.
 
-## The parts
+## The rules
 
-| File | Does | Changes anything? |
-|---|---|---|
-| [`server-report.sh`](../../ops/storage/server-report.sh) | Reads the whole server once: disks, folders, logs, Docker | No |
-| [`storage_care.py`](../../ops/storage/storage_care.py) `report` | What Docker holds, by project, with what uses it, and how long builds take. `--json` for a baseline | No |
-| `storage_care.py plan` | What cleaning would remove, and the reason for every image it keeps | No |
-| `storage_care.py clean` | Trims the build cache to its limit, and removes a team's own old images | Only what the policy allows |
-| `storage_care.py verify` | Shows whether somebody changed the log | No |
-| [`policy.staging.json`](../../ops/storage/policy.staging.json) | Who owns which images, the limits, and who agreed to cleaning | |
-
-It needs Python 3.9 or newer and Docker's own commands, nothing else. Where Docker is too old to say whether a build is running, it stops with an error and removes nothing.
-
-## What it can never remove
-
-Volumes, containers, networks and files. This isn't a setting: the program holds a list of the Docker commands it may run, and only two of them remove anything (`docker image rm` without force, and `docker buildx prune` down to a limit). Data that people uploaded, databases and their copies are therefore out of its reach. A volume without a container is shown for a person to review.
-
-It must run as somebody who may use Docker, and such a user has full control of the server. So the protection is this short list and its review, not the user's rights. Never give the program an address on the network.
-
-## When an image may go
-
-All of these, looked at again just before each removal:
-
-1. No container uses it, running or stopped, and no Swarm service, also not as the version it would roll back to.
-2. All its names belong to one team in the policy, and that team has `clean: true`.
-3. It isn't among the newest `keep` images of that team (never fewer than two).
-4. No file under `references` names it. Those are the files where a team notes the releases it may go back to. If one can't be read, nothing of that team goes.
-5. It has been unused for `wait_hours` (never under 24) since it was first seen unused. Use in between starts the time again.
-
-Every doubt means it stays. In production, `clean` also needs `--approve` with the name of the exact plan that a person read.
-
-The build cache is shared by all teams. It is trimmed only above its limit or when the disk is short of space, the least recently used first, and not while something is building.
-
-## Watching and stopping it
-
-- **Log:** `log.jsonl` in the state folder. It says what was removed, whose it was and why, before and after. Each line carries a fingerprint of the one before it.
-- **Figures:** `storage_care.prom`, for the node exporter's textfile collector.
-- **Stop:** create a file named `STOP` in the state folder, or send Ctrl+C. It stops before the next removal. After a crash, the next run starts from a fresh look.
-
-## What the tests show
-
-**VERIFIED** on 24 December 2026, Docker 29.10.2 and 29.4.2, with `ops/storage/test_with_docker.py`. It runs in "Storage tools" when these files change.
-
-| Promise | How it is tested |
+| | |
 |---|---|
-| Running applications are unaffected | Same containers, start times and restarts; a running application doesn't miss a second; a stopped one still starts |
-| Application and user data are protected | Every file in used and unused volumes has the same fingerprint after cleaning |
-| Builds and releases are protected | Cleaning during a build leaves the cache alone, and the build finishes; a release named in a file stays; a Swarm service can still roll back |
-| Useful cache is kept | The build used last still takes 0.4 s after trimming, and 3.1 s after emptying everything |
-| Ownership and permissions | Other teams' images, unknown ones and shared ones stay; production refuses without a yes to the plan; a policy that others can write is refused |
-| No unsafe races | An image that is put to use, or gets a second name, after the plan stays; a second run is refused; containers start and stop all the while without an error |
-| Can be watched, checked and stopped | Stopped by file, by signal and by force in the middle; the next run finishes; a changed log is found |
+| **Our own clean-up** | None. No team installs or runs one. One shared report, from Tool Tracker, looks and can't remove anything |
+| **Unknown things** | They stay. "Unused", "old" or "no name" doesn't prove that nobody needs something |
+| **Volumes** | None is removed on a shared server without the owner's written yes that lists each volume by name, the team's word that it is theirs, and an entry in the log that says which project removed it. The only exception is a volume that a test made itself in the same run. **Decided by the owner** |
+| **Commands** | Never `docker volume prune`, `docker system prune`, or a "clean" button. **Never `docker buildx history` on a shared server** ([why](#a-command-that-only-reads-can-stop-a-server)) |
+| **Low space** | Below 10 GB free, as `df -h` shows it, builds on that server that can wait do wait |
+| **Order** | Stop the growth first: build on GitHub, packages in a layer of their own, limits on logs. Whether anything needs a remover is decided after seven daily reports |
 
-**Not tested:** a Dokploy server, Docker before 29 with the whole set, a server with hundreds of images.
+## What the nightly clean-up removes
 
-## Docker versions that don't hold a cache limit
+Dokploy has its own clean-up, on for staging at 23:50 UTC. By [its source](https://github.com/Dokploy/dokploy/blob/canary/packages/server/src/utils/docker/utils.ts), read on 24 December 2026, it removes:
 
-Found on 24 December 2026, by building the same three images on ten versions, with their base image stored on the server:
+1. every stopped container,
+2. then every image that no container uses, also those of stopped apps and older releases,
+3. all unused build cache and networks.
 
-| Docker | Image store | A limit on the cache |
+It leaves volumes alone. So **a stopped container or an image that exists only on the server is not a way back**, and the clean-up mustn't run while apps are down. Our releases are all in GitHub's registry and can be downloaded again.
+
+## What we measured
+
+On throwaway engines, 24 December 2026. **VERIFIED** there, not on staging.
+
+**Build cache.** Docker 28.5.0 already trims its cache by itself. On an empty 75 GB disk it went from 12 GB to 7.5 GB within 90 seconds of the last build. A limit of 10 GB then freed nothing, and 5 GB freed 3 GB.
+
+**A limit set by command** (`docker buildx prune --max-used-space`) doesn't work everywhere:
+
+| Docker | Image store | The limit |
 |---|---|---|
-| 28.5.2 | overlay2 | works |
-| 29.4.2 | overlay2 | works |
-| 29.0.4 to 29.9.3 (seven versions tried) | containerd | **has no effect** |
-| 29.10.0 and 29.10.2 | containerd | works |
+| 28.5.0, 28.5.2, 29.4.2 | overlay2 | works |
+| 29.0.4 to 29.9.3 (seven versions tried) | containerd | **has no effect, and no error** |
+| 29.10.0, 29.10.2 | containerd | works |
 
-Those versions count a build's working layers as part of an image, and leave them out of the limit. We didn't find it in the release notes we could read. Docker's own automatic limit may have the same gap; that isn't tested. So look at the "Engine" and "Storage" lines of `server-report.sh` before stage 3: "overlayfs" there is the containerd image store, "overlay2" the older one. The program can't mend this: it writes `cache not trimmed` in the log and ends as failed. The way out is Docker 29.10 or newer, which needs the server owner's yes, because an update restarts Docker.
+**After a crash of Docker** (killed hard, then started again):
 
-## Stages
+| Restart setting | 28.5.0, 28.5.2, 29.10.2 | An orderly restart, 28.5.0 |
+|---|---|---|
+| `always` | runs again | runs again |
+| `unless-stopped` | **stays stopped** | runs again |
 
-1. **Look.** Run `server-report.sh` and `storage_care.py report --json`, twice, a week apart. Keep the results outside this repository.
-2. **Dry run.** Run `plan` every day for two weeks. Every team reads what it would remove.
-3. **Cache limit,** after the owner's yes: `cache.clean: true`. Compare the build times in `report` for a week before and after.
-4. **Images,** team by team, each with its own yes.
-5. **Production:** reports only for 30 days, then one approved plan at a time.
+Our compose files say `unless-stopped`. `always` would also start a container that somebody stopped on purpose, so the change is a decision for after the opening ([known issues](../plan/KNOWN-ISSUES.md)).
 
-Going back at any stage: stop the scheduled job, or set `clean` to `false`. A removed image is fetched again from its registry; an image that was only built on the server must be built again.
+## A command that only reads can stop a server
 
-## Run the tests
+On 24 December 2026 at 20:01 UTC another team ran `docker buildx history ls` on the shared staging server, to see whether a build was running. It crashed Docker 28.5.0 there, and 71 containers of several teams stayed stopped. Nobody could repeat the crash on a throwaway engine.
 
-```sh
-python3 -m unittest tests.test_storage_care
-STORAGE_TEST_DOCKER=throwaway python3 ops/storage/test_with_docker.py
-```
+**If it happens again:** start the *existing* containers, databases first (`docker start`). Don't deploy again and don't clean up until every team has written that its apps run. Switch the nightly clean-up off for that night, with the owner's yes.
 
-The second makes and removes containers and volumes. Never run it where anything matters; it refuses when it finds a container or a volume.
+## What we still owe
+
+By 9 January 2027: measure what a release adds to the disk, mark each healthy release in the registry with its commit and digest, and practise going back on staging. The practice also comes before production starts.

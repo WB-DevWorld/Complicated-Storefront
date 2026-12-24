@@ -1,17 +1,21 @@
 import { newCart } from "@/auth/trade"
-import { addLine, cart, market, Refused } from "@/lib/medusa"
+import { addLine, cart, joined, market, Refused } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
-import { ownCart, setAside } from "@/lib/settle"
+import { addMany, ownCart, setAside } from "@/lib/settle"
+import { countBasket } from "@/measure/tally"
 
 const MOST = 100
-/** One size (`variant` and `quantity`), or a table of them for bulk buyers: a field `q.<variant>` for each size. */
+/** Up to here, one line at a time is quick enough, and the basket stays the same one. */
+const FEW = 4
+/** One size (`variant` and `quantity`), or a table of them for bulk buyers: a field `q.<variant>` for each size. A size named twice counts once, with both quantities. */
 function wanted(form: FormData) {
   const table = [...form].flatMap(([k, v]) => (k.startsWith("q.") && Number(v) !== 0 ? [{ variant: k.slice(2), quantity: Number(v) }] : []))
   const list = table.length || !form.has("variant") ? table : [{ variant: String(form.get("variant")), quantity: Number(form.get("quantity")) }]
   const good = list.length > 0 && list.length <= MOST && list.every((x) => x.variant && Number.isInteger(x.quantity) && x.quantity >= 1 && x.quantity <= 100_000)
-  return good ? list : null
+  const all = good ? joined(list.map((x) => ({ variant_id: x.variant, quantity: x.quantity }))).map((x) => ({ variant: x.variant_id, quantity: x.quantity })) : []
+  return good && all.every((x) => x.quantity <= 100_000) ? all : null
 }
 
 export async function POST(request: Request, { params }: { params: Params }) {
@@ -38,7 +42,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
       await keep(w.shop, "cart", id, w.country)
     }
     let refused: unknown, added = 0
-    for (const x of list) {
+    const whole = list.length > FEW ? await cart(w.shop, id) : null
+    if (whole) ({ id, refused, added } = await addMany(w, whole, list))
+    else for (const x of list) {
       // One product that can't be had doesn't cost the rest of a long list. No answer does: it may be in, or not.
       try {
         await addLine(w.shop, id, x.variant, x.quantity)
@@ -49,6 +55,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
         return failed(errorCode(error), `${w.url}/basket`)
       }
     }
+    // The first product makes it a basket.
+    if (added && (moved === "order" || !usable?.items.length)) countBasket(w, "basket", id)
     // With something in already, the basket is shown, so nothing is added twice.
     if (refused && added) return failed(errorCode(refused), `${w.url}/basket`)
     if (refused) throw refused

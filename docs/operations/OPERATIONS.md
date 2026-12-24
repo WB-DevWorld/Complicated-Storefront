@@ -22,6 +22,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | Event | Serious? | Do |
 |---|---|---|
 | `complete_failed` | **Yes, if it repeats.** Somebody may have paid | Look up the basket's number in Medusa. If it is paid, Medusa's own message makes the order; if not after some minutes, tell Medusa's team |
+| `server_error` | **Yes, if there are several in a minute** | A page or form failed, and the visitor saw an error. `page`, `reason` and `storefront` say where. "Medusa did not answer" or "Medusa answered 5…": look at Medusa first. Anything else is ours: give the line, with its `digest`, to whoever works on the shop |
 | `shop_away` (Worker) | **Yes** | Open `/healthz`. See "The shop is down" |
 | `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
@@ -32,10 +33,13 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
 | `newsletter_full` | If it is a surprise | Somebody may be sending many addresses. Otherwise raise the shop's daily limit |
 | `renew_failed` | If there are many | Medusa is slow or away |
+| `delivery_ahead_failed` | If it goes on | Medusa is slow or away, or its delivery set-up for that country is broken |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
+| `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
+| `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
-The log holds no name, address or email. Keep it so.
+Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
 
 ## Copies and recovery
 
@@ -45,8 +49,8 @@ The log holds no name, address or email. Keep it so.
 | Images of releases | GitHub's registry | Go back by release |
 | Orders, customers, payments | Not here: Medusa's team | Medusa's runbook |
 | Prices, stock, product texts | Not here: ERPNext and PIM | Theirs |
-| The dashboard's database, pictures included | Before each release and every 24 hours, kept 14 days, **on the same server** | [The steps](../runbooks/HOSTING.md#the-operator-dashboard), rehearsed |
-| The newsletter's list | Every 24 hours, kept 14 days, **on the same server** | By hand from a copy. Not rehearsed |
+| The dashboard's database, pictures included | Before each release and every 24 hours, kept 14 days and at least the newest 7, **on the same server** | [The steps](../runbooks/HOSTING.md#the-operator-dashboard), rehearsed |
+| The newsletter's list | Every 24 hours, kept 14 days and at least the newest 7, **on the same server** | By hand from a copy. Not rehearsed |
 | `SESSION_SECRET` and the other values typed on the server | **Not copied by us** | The owner keeps them in a password manager. **RECOMMENDED**, and UNKNOWN whether it is done |
 
 ## If a whole part is lost
@@ -59,7 +63,7 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | A bad release | Doesn't take over, or is put back | By itself on staging, one action for production | Goal: 10 minutes. Not tested on a server |
 | The shop's server | The Worker shows "Back in a moment" | New server, Dokploy, the same settings, the branch `deploy-production`, new DNS address | UNKNOWN |
 | The dashboard's server | Shops go on. Staff can't publish | New server, newest copy, **if a copy was kept elsewhere** | UNKNOWN |
-| `SESSION_SECRET` | Every basket is empty; no order is lost | A new value | Minutes |
+| `SESSION_SECRET` | Every basket is empty and private order links stop working; no order is lost | A new value | Minutes |
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 
@@ -97,6 +101,6 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 |---|---|
 | Every day, once open | Red runs on GitHub; `complete_failed` in the log |
 | Every week | Findings of the nightly search check; updates of packages with security repairs |
-| Every month | Space on the server ([how](STORAGE.md)); that the newest copy of the dashboard's database exists |
+| Every month | Space on the server ([rules](STORAGE.md)); that the newest copy of the dashboard's database exists |
 | Every three months | Put a copy back on a test machine; who may still publish, release or sign in to the servers |
 | Before a campaign | The Worker's daily limit; `pnpm load` at a quiet time, after asking |

@@ -1,0 +1,68 @@
+# Order emails
+
+**Built, and switched off in every shop.** A customer gets one email when an order is placed. It is a stopgap: CETECH's Medusa team will send such messages itself later ([request M9](../plan/REQUESTS-TO-TEAMS.md)). Tested with CETECH Medusa's real code and a pretend mail service. It has never sent a real email.
+
+## How it works
+
+1. Medusa makes the order. It can then send a short signed notice to `<the shop's address>/order-placed`, with the order's id and no details of the customer. It has the form and signature of the notice it already sends to the Commerce Bridge.
+2. The shop checks the signature and that the notice is less than five minutes old. It reads the order from Medusa, with the shop and language it was made in.
+3. It writes one email with the order's number, products and totals, and hands it to the mail service.
+
+The same email also goes out when a customer comes back from paying, without any notice. Whichever comes first sends it, and the other finds it done. On this way only an order less than ten minutes old gets one, so a page opened again later sends nothing.
+
+The notice still matters, because a customer may pay and close the browser. Paystack then tells Medusa, the order is made, and no page of the shop ever sees it.
+
+## What it promises
+
+| | |
+|---|---|
+| An order is never lost or delayed | Medusa has made the order before the shop hears of it. No page waits for an email |
+| Never two emails for one order | An order's id is marked before sending. Medusa is asked to try again only when the mail service said no or was never reached. When the line drops after the message was handed over, nobody can know, so it is not sent again |
+| Little is kept | Order ids, in memory, for a day. No address, no email text, and no address in the log |
+| The email says little | No postal address, no phone number, and never "paid": a Mobile Money order is placed before it is paid |
+
+Two limits to know:
+
+- **An email can be missing.** Medusa tries three times within seconds and then stops, and without its notice somebody who closes the browser gets none. The order page therefore still asks people to write down their number.
+- **A restart forgets the marks.** A second email needs a restart between two askings: within seconds for a notice, within ten minutes for a customer who opens the return page again. Both would carry the same Message-ID.
+
+## The private link
+
+**Built.** A guest can come back to an order from any browser, with the link on the order page and in the email. It works without the email switched on.
+
+| | |
+|---|---|
+| The page shows | Order number, day, payment, products, totals, seller. "On its way" and the like only once Medusa has such a state: nobody sends one yet, so the page doesn't say "not sent" |
+| It never shows | Name, address, phone number, email, or a discount code (only what it took off). The shop doesn't ask Medusa for them |
+| The link | Made in `src/lib/order-link.ts`, with a key from `SESSION_SECRET`. It works for one order in one shop. A changed link, another shop's and one that is too old all get the same words |
+| It ends | Half a year after the order, or when `SESSION_SECRET` changes |
+| Copies | Never kept by a browser, a CDN or the offline app, and closed to search engines |
+
+**Why it is encrypted and not only signed.** Medusa gives an order's address and phone number to anybody who has its long id and a shop's public key. So the id must not be readable in the link.
+
+Somebody who has lost the link needs help from staff. Finding an order by its number and phone waits for Medusa's team ([request M10](../plan/REQUESTS-TO-TEAMS.md)).
+
+## What the log says
+
+`order_email_sent`, `order_email_failed` (surely not sent, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order.
+
+## Switching it on
+
+It needs the owner's yes, because customers get real emails.
+
+1. **Medusa's notice, when it is there.** Their team has built it for this shop's sales channel and will release it after the opening, with the owner's approval. It needs `CETECH_ORDER_WEBHOOK_URL` (`<the shop's public address>/order-placed`) and `CETECH_ORDER_WEBHOOK_SECRET` on their server. Until then leave `noticeKeyEnv` out: customers who come back from paying get the email, and the others don't.
+2. **The mail service:** an address for the sender, for example `orders@`, with its own password. Not the account's API key, which opens every address. The domain must be ready for sending (DKIM, Return-Path, DMARC).
+3. **The shop server's settings,** typed by the owner: the password, and the same secret as in step 1. Add them before the record changes.
+4. **The shop's record,** in the server's file. The dashboard can't set this part:
+
+```json
+"orderEmails": { "host": "smtp.example.com", "port": 465, "from": "orders@example.com", "passwordEnv": "ORDER_MAIL_PASSWORD", "noticeKeyEnv": "ORDER_NOTICE_KEY" }
+```
+
+5. Try it on staging with your own address: one order in each language, and one where the browser is closed right after paying.
+
+To switch it off, remove the part.
+
+## Taking it out
+
+Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.

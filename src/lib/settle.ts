@@ -1,6 +1,10 @@
-import { attachCustomer } from "@/auth/customer"
-import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused } from "./medusa"
+import { after } from "next/server"
+import { attachCustomer, hasCustomers } from "@/auth/customer"
+import { type Cart, cart, complete, copyCart, doubled, joined, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
+import { carryCodes, codesOf } from "./discount"
 import { goTo, type place } from "./page"
+import { emailOrder } from "@/order-email/tell"
+import { countBasket, countPieces, sameBasket } from "@/measure/tally"
 import { forget, keep, read } from "./session"
 
 type Where = ReturnType<typeof place>
@@ -12,7 +16,14 @@ export const keepPaying = (w: Where, cartId: string) => keep(w.shop, "pay", `${w
 async function ordered(w: Where, id: string) {
   const result = await complete(w.shop, id)
   if (result.type !== "order") return false
+  // The return page may be opened again, also after this server was started anew.
+  if ((await read(w.shop, "order", w.country)) !== result.order.id) {
+    countBasket(w, "order", id)
+    countPieces(w, id, result.order.items)
+  }
   await keep(w.shop, "order", result.order.id, w.country)
+  // After the answer, so nobody waits for an email.
+  if (w.shop.orderEmails) after(() => emailOrder(w.shop, result.order.id, "customer"))
   if ((await read(w.shop, "cart", w.country)) === id) await forget(w.shop, "cart", w.country)
   return true
 }
@@ -40,18 +51,53 @@ export class LeftOut extends Refused {
  * money paid there for a basket that has moved on would belong to no order. The customer carries on
  * with a copy; the first basket still becomes an order if it is paid.
  *
+ * A basket with two lines of one variant is never changed or paid either: its copy has them in one.
+ *
  * Gives "order" when it was paid already, the copy's id, or null when the basket itself may be changed.
  */
 export async function setAside(w: Where, c: Cart, items: { variant_id: string; quantity: number }[] = c.items) {
-  if (!openPayment(c)) return null
+  if (!openPayment(c) && !doubled(c)) return null
   // Medusa refuses a basket that is not paid. No answer is different: then nothing may be changed.
-  const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
+  const paid = openPayment(c) && await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
-  const { id, leftOut } = await copyCart(w.shop, c, w.country, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  const { id, leftOut } = await copyCart(w.shop, c, w, items)
+  sameBasket(c.id, id)
   await attachCustomer(w.shop, id, c.email)
+  // Now, as a code may ask for the delivery or for who the customer is.
+  await carryCodes(w.shop, id, codesOf(c))
   await keep(w.shop, "cart", id, w.country)
   if (leftOut) throw new LeftOut()
   return id
+}
+
+/**
+ * Puts a long list in the basket. Medusa takes one line at a time into a basket (50 took 17 seconds),
+ * but makes a new basket with all of them in under a second. So the customer gets a copy of the
+ * basket with everything in it. What there is not enough of stays as it was, and the first reason
+ * comes back; the rest goes in.
+ */
+export async function addMany(w: Where, c: Cart, list: { variant: string; quantity: number }[]) {
+  const all = new Map(joined(c.items).map((i) => [i.variant_id, i.quantity]))
+  const stock = await stockOf(w.shop, [...new Set(list.map((x) => x.variant))])
+  let refused: Refused | undefined, added = 0
+  for (const x of list) {
+    const total = (all.get(x.variant) ?? 0) + x.quantity, most = stock.get(x.variant)
+    if (most === undefined) refused ??= new Refused(400, "not_found", "Not sold in this shop")
+    else if (total > most) refused ??= new Refused(400, "insufficient_inventory", "Not enough stock")
+    else { all.set(x.variant, total); added++ }
+  }
+  if (added) {
+    const { id, leftOut } = await copyCart(w.shop, c, w, [...all].map(([variant_id, quantity]) => ({ variant_id, quantity })))
+    sameBasket(c.id, id)
+    await attachCustomer(w.shop, id, c.email)
+    await carryCodes(w.shop, id, codesOf(c))
+    // A signed-in customer's own prices.
+    if (hasCustomers(w.shop)) await reprice(w.shop, { id, region_id: c.region_id })
+    await keep(w.shop, "cart", id, w.country)
+    if (leftOut) refused ??= new LeftOut()
+    return { id, refused, added }
+  }
+  return { id: c.id, refused, added }
 }
 
 /** The basket a form is about. */

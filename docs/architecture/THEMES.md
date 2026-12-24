@@ -1,6 +1,25 @@
 # Themes: independent design systems on one foundation
 
-**RECOMMENDED**, 24 December 2026. The direction is [decided](../decisions/independent-themes.md); nothing on this page is built yet unless it says so. How shops look different **today** is in [designs](DESIGNS.md).
+**RECOMMENDED**, 24 December 2026, and begun. The direction is [decided](../decisions/independent-themes.md). Built so far is under [what works now](#what-works-now); the rest of this page is the plan. How the six designs work is in [designs](DESIGNS.md).
+
+## What works now
+
+- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
+- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. `atlas` is the first theme in it.
+- **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
+- **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Header, home and category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
+- **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
+
+A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard has no gallery of themes and no ready-made starting looks yet.
+
+### To make a theme
+
+1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Product })`.
+2. `settings` stands in `settings.ts` in that folder, as its default export, with its line in `src/themes/settings.ts`. It is a flat Zod object. Every field has a default, limits where they make sense, and `.meta({ title, description, ui: { group, options } })` for the form; `colour()` makes a colour. The file loads nothing but zod, because the dashboard reads it without the theme's pages. A new setting needs no step in the dashboard's database.
+3. `Product` gets `facts` and `settings`. Draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
+4. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
+5. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 
 ## Who owns what
 
@@ -47,16 +66,16 @@ src/themes/<name>/                         settings, tokens, presets, components
 - **Loading one theme only.** `import()` in server code was not enough: the scripts of all six designs stayed in one file. Putting a design's interactive parts behind `next/dynamic` in a client file gave Volt and Bloom, the two tried, a small file of their own, which only their shops download. The pages stayed the same.
 - **One schema for shop and form.** Zod's JSON Schema output kept defaults, limits, labels and our own notes for the form.
 
-**Not tested:** separate styles for each theme without shared class names, the step for old settings, the form in the dashboard, and anything with shoppers or staff.
+**Not tested:** separate styles for each theme without shared class names, and anything with shoppers or staff.
 
 ## Order of work
 
 | Phase | What | Go on when |
 |---|---|---|
 | 1 | Facts and actions for every page, the contract, the checks. The six designs run through one adapter | All six look and work as before |
-| 2 | One new theme from scratch, checkout included. Recommended: trade and industrial, which differs most from what we have | It passes the rules above |
+| 2 | The first theme from scratch: "International Dreams" (`atlas`), from the owner's own picture of a product page. A theme for trade and industry comes later | It passes the rules above |
 | 3 | Theme Settings in the dashboard: gallery, form, preview sizes, versions. May start beside phase 2 | Staff change theme and back, and nothing is lost |
 | 4 | The six designs, one at a time, the first shop's design last | The option tables and the adapter are gone |
 | 5 | Themes for new trades | A real brand is waiting for one |
 
-Phase 1 starts after the first shop is steady. No theme work touches a live shop's pages before that.
+Phase 1 began on 24 December 2026 with the product page. The first shop keeps its design until the owner chooses another.

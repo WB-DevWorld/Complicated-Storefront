@@ -1,11 +1,13 @@
 name: Checks
 
-# A pull request that only changes documents gets documents.yml instead, which takes seconds.
+# A change to documents only, in a pull request or on main, gets documents.yml instead, which takes
+# seconds. So it never replaces code that waits here for its checks and its release.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
@@ -37,7 +39,8 @@ jobs:
 
   shop:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # It took a little over 10 minutes on 24 December, with three rounds in a real browser.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,12 +64,13 @@ jobs:
         run: pnpm test:speed
       - name: The pages against WCAG 2.2 AA, and an order by keyboard alone, in a real browser
         run: pnpm test:access
+      # Only the file that DESIGN changes. The others choose their designs themselves, so they ran in full above.
       - name: The same in the first design, with a home page that staff arranged
-        run: pnpm test:access
+        run: pnpm test:access pages.test
         env:
           DESIGN: market
       - name: The same pages and order in the electronics design
-        run: pnpm test:access
+        run: pnpm test:access pages.test
         env:
           DESIGN: volt
       - run: pnpm audit --prod --audit-level high
@@ -74,7 +78,7 @@ jobs:
   # The engine of every iPhone browser. A job of its own, because the browser takes a while to fetch.
   iphone:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,7 +88,16 @@ jobs:
       - run: pnpm build
         env:
           ASSET_ORIGIN: http://north-host.localhost:3100
-      - run: pnpm exec playwright-core install --with-deps webkit
+      # On 24 December the runner's nearby package mirror sent less than 100 kB a second, twice, and the job ran out of
+      # time before its test. After 3 minutes this goes on with Ubuntu's own server. What had arrived is kept.
+      - name: What the iPhone's browser engine needs
+        run: |
+          needs() { sudo env "PATH=$PATH" timeout "$1" node node_modules/playwright-core/cli.js install-deps webkit; }
+          needs 180 && exit 0
+          sudo dpkg --configure -a
+          echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt
+          needs 300
+      - run: pnpm exec playwright-core install webkit
       - name: The shop in the iPhone's browser engine
         run: pnpm test:iphone
 
@@ -118,6 +131,9 @@ jobs:
       PAYSTACK_SECRET_KEY: sk_test_ci_never_charges
       PAYSTACK_CALLBACK_URL: http://localhost:4000/another-shop/return
       PAYSTACK_CETECH_CALLBACK_URL: http://localhost:4000/shop/payment/return
+      # Medusa's signed notice of an order, which starts the shop's order email.
+      BRIDGE_WEBHOOK_URL: http://localhost:4000/shop/order-placed
+      BRIDGE_WEBHOOK_SECRET: test-only-bridge-webhook-secret-0000000001
     steps:
       - uses: actions/checkout@v7
         with:
@@ -180,6 +196,10 @@ jobs:
           cd "$GITHUB_WORKSPACE" && LISTMONK="$RUNNER_TEMP/lists/listmonk" pnpm test:newsletter
       - name: Its hosting file starts, twice
         run: bash tests/newsletter/hosting.sh
+      - name: Each step from a visit to an order counts once, in a real browser
+        run: pnpm test:measure
+      - name: What a page view tells the visitor statistics, in a real browser
+        run: pnpm test:visitors
       - run: pnpm install --frozen-lockfile --ignore-workspace
         working-directory: dashboard
       - run: pnpm typecheck && pnpm build

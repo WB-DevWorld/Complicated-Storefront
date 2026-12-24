@@ -58,7 +58,7 @@ The passwords and keys are typed by the owner into server settings, never writte
 
 These settings are written again at every deployment, so change them in the Environment tab, not on the software's own settings page. A new shop is one more entry in `NEWSLETTER_LISTS`, then Deploy.
 
-The database is copied every day and kept 14 days, on the same server. A copy elsewhere still has to be arranged, because losing the server would lose the list.
+The database is copied every day and kept 14 days and at least the newest 7, on the same server. A copy elsewhere still has to be arranged, because losing the server would lose the list.
 
 ## Switching it on for a shop
 

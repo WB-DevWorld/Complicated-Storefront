@@ -1,5 +1,6 @@
 import sharp from "sharp"
 import { OWN } from "@/settings/picture"
+import { madeHow } from "./made-how"
 import { readOwn } from "./own"
 
 const MOST_BYTES = 25_000_000
@@ -37,11 +38,14 @@ async function download(source: string): Promise<Buffer> {
 }
 
 async function make(source: string, width: number) {
-  const image = sharp(await download(source), { limitInputPixels: 60_000_000, autoOrient: true })
-  const { format } = await image.metadata()
+  const file = await download(source)
+  const image = sharp(file, { limitInputPixels: 60_000_000, autoOrient: true })
+  const { format, xmp } = await image.metadata()
   // An SVG can hold links and scripts. Only photographs and drawings made of pixels are read.
   if (!format || !["jpeg", "png", "webp", "gif", "heif", "tiff"].includes(format)) throw new Error("Not a picture we resize")
   // A clear background becomes white, as in the Bridge's own copies.
+  const made = madeHow(xmp, file)
+  if (made) image.withXmp(made)
   return image.flatten({ background: "#ffffff" }).resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).timeout({ seconds: 10 }).toBuffer()
 }
 

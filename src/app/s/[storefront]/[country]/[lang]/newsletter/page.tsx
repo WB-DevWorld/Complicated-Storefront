@@ -1,3 +1,4 @@
+import { WithEmail } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -21,7 +22,7 @@ export default async function Newsletter({ params, searchParams }: { params: Par
     <h1>{on ? t[`${on}Title`] : t.title}</h1>
     {problem && <p className="notice" role="alert">{problem}</p>}
     {on && <p>{t[`${on}Body`]}</p>}
-    {email && <form method="post" action={`${w.path}/newsletter/confirm`}><p><strong>{email}</strong></p><input type="hidden" name="pass" value={pass} /><button>{t.confirm}</button></form>}
+    {email && <form method="post" action={`${w.path}/newsletter/confirm`}><p><strong><WithEmail>{email}</WithEmail></strong></p><input type="hidden" name="pass" value={pass} /><button>{t.confirm}</button></form>}
     {on ? on !== "confirm" && <p><Link href={w.path}>{t.keepShopping}</Link></p> : <JoinForm w={w} />}
   </div>
 }

@@ -1,15 +1,19 @@
 name: Documents
-# The quick checks for a pull request that changes documents. When it changes nothing else, these are
-# all it needs, and checks.yml stays out. On main, checks.yml always runs everything.
+# The quick checks for a change to documents, in a pull request or on main. When it changes nothing
+# else, these are all it needs, and checks.yml stays out. The shop's image holds no documents, so
+# such a change needs no release.
 on:
   pull_request:
+    paths: ["docs/**", "**/*.md"]
+  push:
+    branches: [main]
     paths: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: documents-${{ github.event.pull_request.number }}
+  group: documents-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:

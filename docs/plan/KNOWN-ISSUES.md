@@ -9,16 +9,18 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | What | Effect | Way out | Who |
 |---|---|---|---|
 | Production is not set up, and `/intl` is not switched on | No customer can reach the shop | [The set-up](../runbooks/HOSTING.md#production), after the tests on staging | Owner |
-| No message goes to a customer about an order | They only have the page in the browser | A sender, in Medusa or beside it | Medusa's team, with the owner's choice of service |
+| No message goes to a customer about an order | They only have the order page, and its private link if they saved it | For a new order: switch on [the order email](../architecture/ORDER-EMAILS.md), which is built. For sent and cancelled: a sender in Medusa | Owner, then Medusa's team |
 | A paid basket whose page was closed becomes an order only through Paystack's message to Medusa, or "Check again" | An order can be late if that message is lost. Medusa's alarm reports it | A timer | Medusa's team or us |
 | Two lines of one basket can take the same stock, when packs and single pieces are both sold | More is sold than there is | M8 in [the requests](REQUESTS-TO-TEAMS.md). Packs stay off | Medusa's team |
 | The shop's compose file doesn't pass on `SETTINGS_URL` and the other names for the dashboard | A dashboard that is online would still not reach the shops | Add the names to `deploy/compose.yml` when it goes online | Hosting |
 | Lists sort and filter by the public price | A business with its own prices sees them out of order | Accepted for now | Catalogue |
 | A basket filled before sign-in shows public prices until the address is saved | Surprise, never a wrong charge | Accepted for now | Sign-in |
+| A guest who lost the private link can't find the order again | They must contact staff | M10 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
 | An order made as a guest can't be added to an account | The customer doesn't find it there | Not planned | Sign-in |
+| The page can't say that goods are used, what fits which vehicle, or a price for one kilo or litre | Such goods should not be sold here yet | [What our shop lacks](../architecture/PRODUCT-KINDS.md#what-our-shop-lacks) | PIM and Bridge first, then catalogue |
 | Search knows no synonyms | "Spanner" doesn't find "wrench" | A list from the PIM | Catalogue |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
-| Old images of the shop stay on its server after each release | The disk fills slowly, on a server that several teams share | [The storage tools](../operations/STORAGE.md), built and not installed. Needs the server's owner | Hosting, owner |
+| After a crash of Docker, the shop doesn't start again by itself (`restart: unless-stopped`) | The shop stays down until somebody starts it. An orderly restart is fine | Decide on `always` after the opening ([tests](../operations/STORAGE.md#what-we-measured)) | Hosting |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
 
 ## Debt
