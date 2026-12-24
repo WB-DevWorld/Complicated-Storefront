@@ -208,6 +208,19 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 })
 
+it("keeps the bloom design's search open for somebody who opened it before the scripts came", async () => {
+  context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  let come = () => {}; const wait = new Promise<void>((r) => { come = r })
+  await page.route(/\.js(\?|$)/, async (r) => { await wait; await r.continue() })
+  await page.goto(bloom, { waitUntil: "commit" })
+  await page.locator('[popovertarget="find"]:visible').first().press("Enter")
+  await page.waitForSelector("#find:popover-open")
+  come()
+  await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((k) => k.startsWith("__reactProps"))); await page.waitForTimeout(500)
+  expect(await page.locator("#find:popover-open").count()).toBe(1)
+  await context.close()
+})
+
 it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
   context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   for (const name of ["bucket", "paint"]) {
