@@ -1,5 +1,5 @@
 import { attachCustomer } from "@/auth/customer"
-import { looked } from "@/lib/basket"
+import { addressDone, looked } from "@/lib/basket"
 import { cart, type Cart, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { countBasket } from "@/measure/tally"
@@ -16,6 +16,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const [own, m] = await Promise.all([ownCart(w), market(w.shop, w.country)])
     c = own
     if (!c || !m?.canPay || !c.shipping_methods.length) return goTo(`${w.url}/basket`)
+    if (!addressDone(c)) return goTo(`${w.url}/checkout?error=details`)
     // The page may have been open since before a seller or a rule changed.
     const { stop } = await looked(w.shop, w.country, c)
     if (stop) return goTo(`${w.url}/basket?error=${stop}`)
@@ -38,6 +39,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
     }
   } catch (error) {
     const code = errorCode(error)
+    // Only a change to the basket helps here: Medusa counts the whole basket once more as a payment starts.
+    if (["stock", "not_sold", "seller"].includes(code)) return goTo(`${w.url}/basket?error=${code}`)
     return goTo(`${w.url}/checkout/pay?error=${code === "no_answer" ? "pay_no_answer" : code}`)
   }
   await keepPaying(w, c.id)

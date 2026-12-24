@@ -56,8 +56,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(publicOrigin + pathname + search, { status: 308, headers: { "cache-control": "no-store" } })
   }
   if (request.method !== "GET" && request.method !== "HEAD") {
-    // A form may only be sent from the shop's own pages.
-    if (request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
+    // A form may only be sent from the shop's own pages. Medusa's notice is no form: it is signed instead.
+    if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
     // The visitor's address counts only when the website in front vouches for it.
     const visitor = fromFront ? request.headers.get("x-client-ip") : null
     // Speed reports have their own count, so they never use up somebody's forms.

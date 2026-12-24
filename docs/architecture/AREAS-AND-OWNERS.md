@@ -11,6 +11,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Search engines and AI search | `src/seo/`, `sitemap`, robots, `llms.txt`, `src/settings/seo.ts` | One metadata function for each kind of page, and structured data as components |
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
+| Order emails | `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/` | The one email about a new order, until Medusa sends its own |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
 | Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
 | Measuring | `src/measure/`, `src/settings/measure.ts`, `dashboard/src/totals.ts` ([how it works](MEASURING.md)) | `countBasket()` and the other counts. One line in a page or form, which can't break it |

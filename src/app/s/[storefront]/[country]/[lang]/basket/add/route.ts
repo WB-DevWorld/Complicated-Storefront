@@ -3,10 +3,12 @@ import { addLine, cart, market, Refused } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
+import { addMany, ownCart, setAside } from "@/lib/settle"
 import { countBasket } from "@/measure/tally"
-import { ownCart, setAside } from "@/lib/settle"
 
 const MOST = 100
+/** Up to here, one line at a time is quick enough, and the basket stays the same one. */
+const FEW = 4
 /** One size (`variant` and `quantity`), or a table of them for bulk buyers: a field `q.<variant>` for each size. */
 function wanted(form: FormData) {
   const table = [...form].flatMap(([k, v]) => (k.startsWith("q.") && Number(v) !== 0 ? [{ variant: k.slice(2), quantity: Number(v) }] : []))
@@ -39,7 +41,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
       await keep(w.shop, "cart", id, w.country)
     }
     let refused: unknown, added = 0
-    for (const x of list) {
+    const whole = list.length > FEW ? await cart(w.shop, id) : null
+    if (whole) ({ id, refused, added } = await addMany(w, whole, list))
+    else for (const x of list) {
       // One product that can't be had doesn't cost the rest of a long list. No answer does: it may be in, or not.
       try {
         await addLine(w.shop, id, x.variant, x.quantity)

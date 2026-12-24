@@ -25,7 +25,7 @@ async function settled() {
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  till.listen(9922); desk = board(BOARD); shop = await startShop({ env: { SETTINGS_URL: `http://127.0.0.1:${BOARD}`, SETTINGS_KEY: KEY }, first: { measure: true } })
+  till.listen(9922); desk = board(BOARD); shop = await startShop({ env: { SETTINGS_URL: `http://127.0.0.1:${BOARD}`, SETTINGS_KEY: KEY }, record: { measure: true } })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); await shop?.stop(); desk?.server.close(); till.close() })
