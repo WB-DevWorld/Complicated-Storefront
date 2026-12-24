@@ -87,7 +87,7 @@ export async function productFacts(params: Params, search: Search) {
       local: local && rates ? { amount: local, at: `${dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` } : undefined,
     },
     /** What one costs when more are bought. `less` is how much lower that is than the price of one, ready to print, where it is lower. */
-    steps: steps.map(({ from, to, amount: a }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: print(a), less: single && lower(single, a, lang) })),
+    steps: steps.map(({ from, to, amount: a }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: print(a), less: single === undefined ? undefined : lower(single, a, lang) })),
     stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: seller.name ?? undefined },
     choices: choices(p, v).map((g) => ({ title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
     /** The form that puts it in the basket: `variant`, `handle` and `quantity`, and `now` = 1 to go straight to checkout. Undefined when it can't be bought. */
