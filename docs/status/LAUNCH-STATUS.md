@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 01:52 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 01:33.
+**Last updated: 24 Dec 2026, 02:06 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 02:05.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -18,7 +18,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 |---|---|
 | The CETECH shop's code | **First version merged, not deployed**: [PR 14](https://github.com/WB-DevWorld/Complicated-Storefront/pull/14), `762dfd6`, 24 Dec 01:47. Checks green on `main`. The build thread also reports orders placed by hand against CETECH Medusa's code (`6a3b246`) on a local machine, with made-up products and a pretend Paystack. **Not tested:** the real Paystack, staging Medusa, a real server, the Docker image, load, screen readers. Nobody can pay until Medusa's return address (M1) is live |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
-| Requests to the other teams | **Written and merged** (PR 12, `c92f156`, 01:17). **No team's file mentions them at 01:33**, although four of the five files say they had just read the other repositories |
+| Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. No A item is on staging yet |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
 
 ## What this repository owns
@@ -37,14 +37,18 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Requests to every team, with dates | [PR 12](https://github.com/WB-DevWorld/Complicated-Storefront/pull/12), `c92f156`, merged 24 Dec 01:17 |
 | The shop's first version: countries, quantity prices, basket, checkout, orders | [PR 14](https://github.com/WB-DevWorld/Complicated-Storefront/pull/14), `762dfd6`. Merged, not deployed; what was not tested is listed above |
 | Categories, filters, sorting, a content security policy and a limit on form posts | [PR 15](https://github.com/WB-DevWorld/Complicated-Storefront/pull/15), `cd3d4f8`. Merged, not deployed. The build thread reports 36 unit and 16 web tests passed, and lists and search tried against CETECH Medusa's code on a local machine |
+| Search and AI visibility: metadata, structured data, sitemaps | [PR 16](https://github.com/WB-DevWorld/Complicated-Storefront/pull/16), `d136b52`. Merged 01:58, not deployed |
+| Pictures, installable offline app, speed checks | [PR 17](https://github.com/WB-DevWorld/Complicated-Storefront/pull/17), `010f13e`. Merged 02:03, not deployed |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Catalogue and design; SEO and AI search; offline app, speed and images; AccessLobby sign-in | Four more pieces of work started (reported 24 Dec 01:45). Nothing to show yet. The owner expects full AccessLobby access at about 09:45 on 24 December |
-| Getting the requests to the teams | Sent to the Medusa and AccessLobby teams (reported 24 Dec 01:42). **Not sent** to ERPNext, the PIM, the Bridge or the Delivery Engine; they can read them here |
+| Payments kept safe when the basket changes; test orders on the real Medusa code | [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18), open |
+| Sign-in with AccessLobby, accounts and order history | [PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), open; stays off until tested. The owner expects full AccessLobby access at about 09:45 on 24 December |
+| Catalogue pages and design | Being built; no pull request yet |
+| Getting the requests to the teams | Every team except the PIM shows, in writing or in its work, that it has them |
 
 ## Outstanding
 
@@ -64,10 +68,12 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 1. How customers outside Ghana pay: dollar price with the card charged in cedis, or wait for a dollar account. Medusa's team says neither the dollar region (M5) nor the cedi charge (M6) can be ready by our dates.
 2. Which company sells on this shop on the first day (request E3).
 3. A server for the shop, the name `intl.cetechbpa.com`, the staging name we propose, `staging-intl.cetechbpa.com`, and the `/intl` route on `cetechbpa.com` (requests W1 to W3).
-4. Approve Medusa's merge of M1 and M2 when that team asks, and put the live Paystack key on production.
+4. Approve Medusa's merge of its PR 49 (M1 and M2, ready now), and put the live Paystack key on production.
 5. Agree to file the production sign-in registration with AccessLobby. This does not hold up the opening.
-6. Bring [the requests](../plan/REQUESTS-TO-TEAMS.md) to the ERPNext, PIM, Bridge and Delivery Engine teams, which we cannot message.
+6. Decide the first countries, carrier and prices for delivery abroad (D2). This does not hold up Ghana.
 7. Agree to the protection of `main`.
+8. Say whether this shop uses the same Ghana delivery prices as Matlao (D1).
+9. Say whether Matlao's customers also get quantity prices. Until then they must stay off Matlao's products.
 
 ## Dependencies
 
@@ -75,33 +81,33 @@ Every item, with the reason and how we know it is done, is in [the requests](../
 
 | Team | A items | B and C items | Answer seen |
 |---|---|---|---|
-| ERPNext | E1 products with price and stock, E2 quantity prices, E3 the selling company | E4 to E6: dollar company, its stock, exchange rate | None yet |
+| ERPNext | E1 products with price and stock, E2 quantity prices, E3 the selling company | E4 to E6: dollar company, its stock, exchange rate | No written answer. Its work shows it: a set-up script for a company that sells in dollars is merged (`1408112`, E4), not run anywhere that we know of. Nothing seen for E1 to E3 |
 | PIM | P1 a sales surface for the shop, P2 names, descriptions, pictures | P3 to P5 | None yet |
-| Bridge | B1 send quantity prices, B2 the shop's channel and products, B3 its orders tagged | B4 to B7 | None yet |
-| Medusa | M1 a Paystack return address for each channel, M2 a payment label for each channel, M3 the channel's keys, M4 the selling company on it | M5 to M7 | **Answered 24 Dec 01:44** (by message). M1 and M2 are starting, aimed at staging by 24 Dec 18:00, if the owner approves their merge and we give our staging return address (proposed: `https://staging-intl.cetechbpa.com/intl/payment/return`; the name does not exist yet). M3: the key should already exist. M4: the channel stays on Consolidated Businesses unless the owner chooses otherwise. **M5 and M6 can't be done by our dates.** Production also needs products and the live Paystack key |
+| Bridge | B1 send quantity prices, B2 the shop's channel and products, B3 its orders tagged | B4 to B7 | No written answer. On a branch, not merged: quantity prices, off until ticked (B1, `3d4a264`), and orders in dollars (B5, `07f75ff`). Matlao asks that quantity prices stay off its products until the owner decides; one tick box covers the whole store |
+| Medusa | M1 a Paystack return address for each channel, M2 a payment label for each channel, M3 the channel's keys, M4 the selling company on it | M5 to M7 | **Answered 24 Dec 01:44.** M1 and M2 are built in its PR 49 (`f8bee16`), all checks passed, **waiting for the owner to approve the merge**. It needs our staging return address. M3: the key should already exist. M4: the channel stays on Consolidated Businesses unless the owner chooses otherwise. **M5 and M6 can't be done by our dates.** Production also needs products and the live Paystack key |
 | AccessLobby | None: customers can order as guests on the first day | L1 a registration, L2 the DNS proof | **Answered 24 Dec 01:45** (by message). A registration under `cetechbpa.com/intl` is possible. Nothing is filed yet: staging needs a public staging address of its own (not `intl.cetechbpa.com`) and a DNS record; production needs the owner. Each brand address needs its own registration. Their advice: open with guest orders and don't plan on customer sign-in by 26 December |
-| Delivery Engine and Delivery HQ | D1 confirm today's Ghana delivery prices for this shop | D2, D3 | None yet |
+| Delivery Engine and Delivery HQ | D1 confirm today's Ghana delivery prices for this shop | D2, D3 | **Answered** ([their answers](../plan/DELIVERY-ANSWERS.md), PR 19). D1: the choices show on our channel at the right prices, tested on a local Medusa; whether we use the same prices **waits for the owner**. D2 is a proposal, D3 a draft |
 | Whoever runs `cetechbpa.com` | W1 the `/intl` route, W2 no page caching there, W3 a server and DNS name | None | None yet |
 
 ## What other teams need from us
 
-Nothing found in their status files at 01:33. Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
+Nothing blocking found in their status files at 02:05. Medusa needs our staging return address; the Delivery Engine asks us to hide the old GHS 30 delivery choice and to ask for the bus station. Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
 
 ## The other teams, as their files say
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 01:33 | Effect on us |
+| Team | State, 24 Dec 02:05 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`6a3b246`) | **Not ready.** Medusa runs on the three new production servers and answers at its address again, with the old production data. Its team reports that a restore from the off-site backup and the crash tests passed (each server in turn, longest pause 30 seconds, 00:26). Still to do there: an alert address, products and the practice order. The opening waits for them, even past 26 December | **M1 to M4** hold up our checkout |
-| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release is no longer on hold and goes first. It waits for a signed-in check on staging and the owner's typed approval | Goes first. Our shop must leave it as it is |
+| [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release is no longer on hold and goes first. It waits for a signed-in check on staging and the owner's typed approval | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
 | [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`9199d47`) | **Not ready.** Production was not updated: the two Deploys did not come, and the old versions went back on at 22:44. Its team reports all tests of the launch version passed (00:19). Next try planned for 24 Dec, before 18:45, and it waits for the owner. Launch stock is not booked | **E1 to E3, P1, P2, B1 to B3** hold up our opening, and all follow its production update |
 | [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`fdd479e`) | **Not fully ready.** Sign-in works. Matlao's client secret step comes on 24 Dec after Matlao's release, then the hosting update, proposed from 18:45 with the owner's yes | Sign-in comes after the opening; guests can order |
-| [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is merged in Medusa and on staging, not yet tested there. The plugin is not part of the launch | **D1**, one written answer |
+| [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`0af0f30`) | Its launch part is merged in Medusa and on staging, not yet tested there. The plugin is not part of the launch | D1 answered; the prices wait for the owner |
 
 ## Risks to the launch, seen from here
 
-1. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday. At 01:33 no team's file showed that it knows about our requests.
+1. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday.
 2. **Nothing to sell yet on production.** ERPNext, the PIM and the Bridge still wait for their production update, and production Medusa holds no products.
 3. **Outside Ghana will probably not be able to pay on 26 December.** Medusa's team says the dollar region and the cedi charge can't be done by our dates.
 4. **Payment returns to the wrong shop** until Medusa has a return address for each channel. CETECH's checkout must stay closed until then.
@@ -116,6 +122,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 02:06 | Other teams read (02:05). Our requests are getting answers: Medusa's PR 49 is ready for approval, delivery answered (PR 19 merged here), and the Bridge and ERPNext are building. PRs 16 and 17 merged here. Nothing is deployed |
 | 24 Dec 01:52 | PR 15 merged (`cd3d4f8`): categories, filters, sorting and security limits. Nothing is deployed. Other teams not read this round |
 | 24 Dec 01:49 | The shop's first version is merged (PR 14, `762dfd6`, 01:47; checks green on main). Not deployed: it has no server yet. Other teams not read this round |
 | 24 Dec 01:46 | AccessLobby's team answered: sign-in under `/intl` is possible, but should not be planned for 26 December. The shop opens with guest orders |
