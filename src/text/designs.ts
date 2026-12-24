@@ -7,6 +7,9 @@ const en = {
   help: "Not sure which one you need?",
   helpMore: "Ask us before you buy. We are glad to help.",
   menu: "Menu",
+  picks: "Worth a look",
+  picksMore: "The newest arrivals from different corners of the shop.",
+  pause: "Stop the moving words",
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
@@ -14,6 +17,9 @@ const fr: typeof en = {
   help: "Vous hésitez entre plusieurs produits ?",
   helpMore: "Demandez-nous conseil avant d’acheter.",
   menu: "Menu",
+  picks: "À découvrir",
+  picksMore: "Les derniers arrivages de plusieurs rayons.",
+  pause: "Arrêter le texte qui défile",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const designText = (language: Language) => all[language]

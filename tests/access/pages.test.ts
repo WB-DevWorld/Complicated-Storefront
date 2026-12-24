@@ -59,6 +59,12 @@ async function tabTo(selector: string) {
   }
   throw new Error(`The keyboard never reaches ${selector} on ${page.url()}`)
 }
+/** The search box, in sight and ready to type in. A design may keep it behind a button of its own, or in the menu on a phone. */
+async function searchBox() {
+  const box = page.locator('[role="combobox"]:visible').first()
+  if (!await box.count()) { await tabTo(await page.isVisible('[popovertarget="find"]:visible') ? '[popovertarget="find"]' : '.top [popovertarget="menu"][aria-label]'); await page.keyboard.press("Enter") }
+  await box.click(); return box
+}
 const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }
 
 describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
@@ -140,16 +146,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    // A design may keep the box behind a button of its own, where it is ready to type in once it opens, or in the menu on a phone.
-    const box = '[role="combobox"]:visible', reach = async () => {
-      if (!(await page.isVisible(box))) {
-        const own = await page.isVisible('[popovertarget="find"]:visible')
-        await tabTo(own ? '[popovertarget="find"]' : '.top [popovertarget="menu"][aria-label]'); await page.keyboard.press("Enter")
-        if (own) await page.waitForSelector('[role="combobox"]:focus')
-      }
-      await page.click(box)
-    }
-    await open("/categories"); await reach(); await page.keyboard.type("buck")
+    await open("/categories"); await searchBox(); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
     await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]:visible')).toBe(false)
@@ -157,7 +154,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await page.waitForFunction(() => !document.querySelector("[popover]:popover-open")); await reach(); await page.fill(box, "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await page.waitForFunction(() => !document.querySelector("[popover]:popover-open")); await (await searchBox()).fill("bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
