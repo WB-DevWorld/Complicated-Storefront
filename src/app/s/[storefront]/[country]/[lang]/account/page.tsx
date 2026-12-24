@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { hasCustomers } from "@/auth/customer"
 import { Business, CantCheck, EarlierOrders } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
+import { tradeForm } from "@/auth/trade-request"
 import { type Params, where } from "@/lib/page"
 
 export const metadata: Metadata = { robots: { index: false } }
@@ -22,6 +23,7 @@ export default async function Account({ params }: { params: Params }) {
       <p><a href={`${shop.signIn.website}/identity#account-settings`}>{t.detailsAt}</a><br /><span className="soft">{t.detailsWhere}</span></p>
     </section>
     <EarlierOrders w={w} />
+    {tradeForm(w) && <section className="panel"><h2>{t.trade}</h2><p>{t.tradeWhy}</p><p><Link href={`${path}/account/trade`} prefetch={false}>{t.tradeGo}</Link></p></section>}
     {organization && <Business w={w} organization={organization} />}
     <form className="panel row" method="post" action={`${shop.publicPath}/account/sign-out`}>
       <button>{t.signOutHere}</button><button className="plain" name="everywhere" value="1">{t.signOutAll}</button>

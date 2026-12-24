@@ -34,8 +34,8 @@ function rightKeys(s: Storefront, ours: Storefront | undefined) {
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).includes(id)
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv } : {}) })
 function hold(published: Storefront, ours: Storefront | undefined): { shop: Storefront; held?: string } {
-  // Customers are sent there to type a password, so only the file says where. The dashboard has no field for it.
-  const s = { ...published, earlierShop: ours?.earlierShop }
+  // Customers type a password at the one and business details for the other, so only the file says where. The dashboard has no field for them.
+  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests }
   if (mayFollow(s.id)) return { shop: s }
   const kept = guarded(ours), held = Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k)
   return { shop: { ...s, ...kept }, ...(held.length ? { held: `Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.` } : {}) }
