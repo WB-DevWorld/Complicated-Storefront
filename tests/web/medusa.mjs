@@ -1,17 +1,17 @@
 // A pretend Medusa with just what the shop asks for. Its answers copy the shape of the real one.
 import http from "node:http"
 export function medusa(port, payOrigin) {
-  const state = { calls: [], down: false, paid: false, paidCarts: new Set(), gone: new Set(), carts: new Map(), orders: new Map(), source: 0, more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { calls: [], down: false, paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
-  const region = { id: "reg_gh", currency_code: "ghs", countries: [{ iso_2: "gh" }] }
+  const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
   const usd = { id: "reg_us", currency_code: "usd", countries: [{ iso_2: "us" }] }
-  const product = (r) => ({ id: "prod_1", title: "Paint <b>", handle: "paint", description: "Good </script> paint", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd" }, updated_at: "2026-12-24T00:00:00Z",
+  const product = (r) => ({ id: "prod_1", title: "Paint <b>", handle: "paint", description: "Good </script> paint", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd", ...state.facts }, updated_at: "2026-12-24T00:00:00Z",
     variants: [{ id: "variant_1", title: "4L", sku: "P4", manage_inventory: true, allow_backorder: false, inventory_quantity: 20,
       calculated_price: { calculated_amount: r === "reg_us" ? 9 : 120, currency_code: r === "reg_us" ? "usd" : "ghs" },
       prices: tiers.map(([from, amount]) => ({ amount, currency_code: "ghs", min_quantity: from === 1 ? null : from, max_quantity: null, price_list_id: null, rules_count: 0 })) }] })
   const view = (c) => {
-    const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: l.quantity, unit_price: priceOf(l.quantity), total: priceOf(l.quantity) * l.quantity }))
+    const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: l.quantity, unit_price: priceOf(l.quantity), total: priceOf(l.quantity) * l.quantity }))
     const item_total = items.reduce((n, i) => n + i.total, 0), shipping_total = c.option ? 50 : 0
     return { ...c, payment_collection: { payment_sessions: c.sessions }, currency_code: "ghs", region_id: "reg_gh", items, item_total, shipping_total, tax_total: 0, total: item_total + shipping_total, shipping_methods: c.option ? [{ shipping_option_id: c.option, name: "Next day", amount: 50 }] : [] }
   }
@@ -22,7 +22,9 @@ export function medusa(port, payOrigin) {
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
     if (state.down) return send({ message: "down" }, 500)
     if (path === "/store/regions") return send({ regions: [region, usd] })
-    if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
+    if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); // Asked for facts alone: every size a basket here can hold.
+      if (url.searchParams.get("fields") === "id,+metadata,*variants,+variants.metadata") return send({ products: list.map((p) => ({ ...p, variants: [1, 2, 3, 4].map((n) => ({ id: `variant_${n}`, metadata: null })) })), count: list.length })
+      return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
     if (path === "/store/product-categories") return send({ product_categories: state.categories, count: state.categories.length })
     if (path === "/store/collections") return send({ collections: state.collections })
     if (path === "/store/shipping-options") return send({ shipping_options: [{ id: "so_1", name: "Next day", amount: 50, type: { code: "co-delivery-next-day", description: "Order by 5 pm" } }, { id: "so_old", name: "Delivery", amount: 30, type: { code: "co-delivery", description: "Old" } }, { id: "so_bus", name: "By bus", amount: 30, type: { code: "co-delivery-station", description: "The station calls" } }] })

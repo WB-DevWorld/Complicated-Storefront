@@ -11,7 +11,6 @@ export function specifications(p: Product) {
   for (const s of specificationsOf(p)) { const g = s.group ?? ""; groups.set(g, [...(groups.get(g) ?? []), { name: s.name, value: specificationValue(s) }]) }
   return [...groups].map(([group, specs]) => ({ group, specs }))
 }
-export const sellerOf = (p: Product) => word(p.metadata?.company_name)
 
 export type Attachment = { title: string; url: string }
 export const attachments = (p: Product, kind: "documents" | "videos"): Attachment[] =>

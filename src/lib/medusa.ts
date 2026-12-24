@@ -8,7 +8,7 @@ export class Refused extends Error {
 /** Medusa did not answer. Not the same as a refusal: what we asked for may have happened. */
 export class NoAnswer extends Error {}
 
-export type Region = { id: string; currency_code: string; countries: { iso_2: string }[] }
+export type Region = { id: string; currency_code: string; countries: { iso_2: string }[]; metadata?: Record<string, unknown> | null }
 export type Variant = {
   id: string; title: string; sku: string | null; thumbnail?: string | null; metadata?: Record<string, unknown> | null; inventory_quantity?: number; variant_rank?: number | null
   options?: { value: string; option_id?: string }[]; manage_inventory: boolean; allow_backorder: boolean
@@ -23,7 +23,7 @@ export type Product = {
 export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
-export type Line = { id: string; variant_id: string; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number }
+export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number }
 export type Cart = {
   id: string; email: string | null; currency_code: string; region_id: string; total: number; item_total: number; shipping_total: number; tax_total: number
   items: Line[]; shipping_address: Partial<Address> | null; shipping_methods: { shipping_option_id: string; name: string; amount: number }[]
@@ -61,8 +61,8 @@ const orNull = async <T,>(work: Promise<T>): Promise<T | null> => {
   try { return await work } catch (e) { if (e instanceof Refused && e.status === 404) return null; throw e }
 }
 
-const regions = cache(async (s: Storefront) =>
-  (await call<{ regions: Region[] }>(s, "/store/regions?limit=100&fields=id,currency_code,*countries")).regions)
+export const regions = cache(async (s: Storefront) =>
+  (await call<{ regions: Region[] }>(s, "/store/regions?limit=100&fields=id,currency_code,metadata,*countries")).regions)
 
 /** The region that prices a country, and whether the country really belongs to it. */
 export async function market(s: Storefront, country: string) {
@@ -90,6 +90,12 @@ export const product = cache(async (s: Storefront, regionId: string, handle: str
   const found = (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0]
   return found ? inOrder(found) : null
 })
+/** What decides whether the products of a basket may be sold: their own facts, and their variants'. */
+export async function productFacts(s: Storefront, ids: string[]) {
+  const query = new URLSearchParams({ limit: String(ids.length), fields: "id,+metadata,*variants,+variants.metadata" })
+  ids.forEach((id) => query.append("id[]", id))
+  return ids.length ? (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products : []
+}
 export async function handles(s: Storefront, limit: number, offset: number) {
   return call<{ products: Pick<Product, "handle" | "updated_at" | "thumbnail" | "metadata">[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at,thumbnail,%2Bmetadata`)
 }

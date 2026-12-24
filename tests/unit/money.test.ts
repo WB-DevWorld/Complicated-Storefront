@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { money, quantitySteps, type RawPrice } from "@/lib/money"
-import { convert, readRates } from "@/lib/rates"
+import { convert, dated, readRates, withBooks } from "@/lib/rates"
 import { seal, unseal } from "@/lib/session"
 
 const price = (amount: number, min: number | null = null, more: Partial<RawPrice> = {}): RawPrice => ({ amount, currency_code: "ghs", min_quantity: min, max_quantity: null, price_list_id: null, rules_count: 0, ...more })
@@ -27,6 +27,28 @@ describe("local estimates", () => {
     expect(convert(rates, 25, "ghs", "xof", now)).toBeNull()
     expect(readRates({ rates: { GHS: 1 } })).toBeNull()
     expect(readRates(null)).toBeNull()
+  })
+})
+
+describe("ERPNext's own rate", () => {
+  const market = readRates({ base: "USD", date: "2026-12-24", rates: { GHS: 12.5, NGN: 1500 } })
+  const sent = { from: "usd", to: "ghs", rate: "12", date: "2026-12-23", valid_until: "2026-12-26", source: "ERPNext" }
+  const at = (day: string) => Date.parse(`${day}T10:00:00Z`)
+  it("wins over the market's, and others follow it", () => {
+    const r = withBooks(market, sent, at("2026-12-24"))
+    expect(convert(r, 10, "usd", "ghs", at("2026-12-24"))).toBe(120)
+    expect(convert(r, 24, "ghs", "ngn", at("2026-12-24"))).toBe(3000)
+    expect(dated(r!, "ghs", "ngn").toISOString()).toContain("2026-12-23")
+    expect(dated(r!, "usd", "ngn").toISOString()).toContain("2026-12-24")
+  })
+  it("works alone, through its last day and no longer", () => {
+    const r = withBooks(null, sent, at("2026-12-26"))
+    expect(convert(r, 10, "usd", "ghs", at("2026-12-26"))).toBe(120)
+    expect(convert(r, 10, "usd", "ghs", at("2026-12-27"))).toBeNull()
+    expect(withBooks(null, sent, at("2026-12-27"))).toBeNull()
+  })
+  it("ignores one that is broken, or from tomorrow", () => {
+    for (const bad of [null, {}, { ...sent, rate: "0" }, { ...sent, rate: "x" }, { ...sent, valid_until: "soon" }, { ...sent, to: "usd" }, { ...sent, date: "2026-12-25" }]) expect(withBooks(market, bad, at("2026-12-24"))).toBe(market)
   })
 })
 
