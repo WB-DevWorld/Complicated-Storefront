@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import { publicBase, type Storefront } from "@/lib/config"
-import { countryName } from "@/lib/countries"
+import { type Language, publicBase, type Storefront } from "@/lib/config"
+import { countryName, languagesFor } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
 import { fill, seoText } from "@/text/seo"
 import { hreflang, isListed, listedVersions, productTail, productVersions, versionUrl, type Where } from "./addresses"
@@ -65,6 +65,16 @@ export function listingMeta(w: Where, o: { tail: string; title: string; descript
     // Each numbered page is its own page. Its neighbours are found by the links on it.
     url: number > 1 ? `${url}?page=${number}` : url,
     languages: number > 1 || o.filtered || o.empty || !written ? undefined : hreflang(w.shop, listedVersions(w.shop).filter((v) => o.translated || isMainVersion(w.shop, v.country, v.lang)), o.tail),
+  })
+}
+/** A page the shop's staff wrote, such as returns. `languages` are the ones it is written in; in any other it is a copy. */
+export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[] }): Metadata {
+  const spoken = languagesFor(w.shop, w.country)
+  const lang = o.languages.includes(w.lang) ? w.lang : (o.languages.find((l) => spoken.includes(l)) ?? w.lang)
+  return page(w, {
+    title: o.title, preview: o.title, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
+    url: versionUrl(w.shop, { country: w.country, lang }, o.tail),
+    languages: o.languages.includes(w.lang) ? hreflang(w.shop, listedVersions(w.shop).filter((v) => o.languages.includes(v.lang)), o.tail) : undefined,
   })
 }
 /** Search results: useful to people, endless to a crawler. */

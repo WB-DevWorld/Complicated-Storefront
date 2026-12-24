@@ -1,0 +1,41 @@
+# One environment of the storefront, for a Dokploy "Compose" service. This is the pattern:
+# deploy/render.mjs fills in the @NAMES@ and deploy/release.mjs puts the result on the environment's
+# branch, which Dokploy follows. Set-up and use: docs/runbooks/HOSTING.md.
+#
+# Two copies run, "a" and "b": the newest release and the one before it. The router sends every
+# request to the newest that answers its health check. So a release takes over only once it works,
+# all at once, and if it stops working the one before it takes over by itself.
+#
+# Settings are typed in Dokploy's Environment tab. A missing one stops the release and names itself.
+x-shop: &shop
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 640m
+  stop_grace_period: 15s
+  networks: [dokploy-network]
+  logging:
+    driver: json-file
+    options: {max-size: "20m", max-file: "5"}
+  environment:
+    STOREFRONTS_FILE: @RECORDS@
+    MEDUSA_URL: ${MEDUSA_URL:?Set MEDUSA_URL in the Environment tab}
+    SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the Environment tab}
+@SECRETS@
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 60s
+    start_interval: 1s
+
+services:
+@COPIES@
+
+networks:
+  dokploy-network:
+    external: true

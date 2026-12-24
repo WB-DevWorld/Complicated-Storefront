@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs"
+import { expect, test } from "vitest"
+import { back, byAge, publish } from "../../deploy/release.mjs"
+import { render } from "../../deploy/render.mjs"
+import { parseStorefronts } from "@/lib/config"
+
+const c = (n: number) => String(n).repeat(40), image = (n: number) => `ghcr.io/x/shop@sha256:${String(n).repeat(64)}`
+type Copies = Record<string, { commit: string; image: string; order: number }>
+const commits = (copies: Copies) => byAge(copies).map(([, copy]: [string, { commit: string }]) => copy.commit)
+
+test("a release replaces the copy that is not serving, and going back the one that is", () => {
+  const one: Copies = publish({}, c(1), image(1)), two: Copies = publish(one, c(2), image(2)), three: Copies = publish(two, c(3), image(3))
+  expect(two.a).toEqual(one.a); expect(commits(two)).toEqual([c(2), c(1)])
+  expect(three.b).toEqual(two.b); expect(commits(three)).toEqual([c(3), c(2)])
+  const undone: Copies = back(three)
+  expect(undone.b).toEqual(three.b); expect(commits(undone)).toEqual([c(2), c(2)])
+  expect(() => back(one)).toThrow(/no release before/)
+  expect(() => publish({}, "main", image(1))).toThrow(/full commit/)
+})
+
+test("the compose file asks for every key a shop record names, and holds none", () => {
+  const text = render("production", publish({}, c(1), image(1)))
+  expect(text).toContain("CETECH_EDGE_KEY: ${CETECH_EDGE_KEY:?"); expect(text).toContain('rule: "Host(`intl.cetechbpa.com`)"'); expect(text).toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@/)
+  expect(render("staging", publish({}, c(1), image(1)))).not.toContain("intl.cetechbpa.com`) ||")
+  expect(() => render("staging", { a: { image: "x\n  privileged: true", order: 1 } })).toThrow(/not a copy/)
+})
+
+test("staging is production's shop at another address, and search engines may list none of it", () => {
+  const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
+  parseStorefronts([staging])
+  expect(staging.seo.indexedCountries).toEqual([])
+  // These may differ: the address, and what is tried on staging before it is opened to customers.
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, ...rest }: Record<string, unknown>) => rest
+  expect(same(staging)).toEqual(same(live))
+})

@@ -54,6 +54,16 @@ it("opens a product on a size that can be bought, and shows one that can't as so
   const four = (await get("/products/bucket?v=b4")).body
   expect(four).toContain("Out of stock"); expect(four).not.toMatch(/name="variant"/)
 })
+it("offers several sizes in one form, without the ones that are gone", async () => {
+  const { body } = await get("/products/bucket")
+  expect(body).toContain('name="q.b20"'); expect(body).toContain('name="q.b50"'); expect(body).not.toContain('name="q.b4"')
+  // The basket takes exactly the fields this page sends.
+  const form = body.match(/<details class="panel sizes">.*?<\/details>/s)![0], names = [...form.matchAll(/name="([^"]+)"/g)].map((m) => m[1]!)
+  expect(names).toEqual(["handle", "q.b20", "q.b50"])
+  const go = visitor()
+  expect((await go(form.match(/action="([^"]+)"/)![1]!, { handle: "bucket", "q.b20": "2", "q.b50": "3" })).to).toMatch(/\/basket$/)
+  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":5}')
+})
 it("keeps the catalogue's tags but not its scripts, and links only safe files", async () => {
   const { body } = await get("/products/tin-3")
   expect(body).toContain("<p>Good <strong>tin</strong></p>"); expect(body).toContain('href="https://files.test/a.pdf"'); expect(body).not.toMatch(/href="javascript:/)

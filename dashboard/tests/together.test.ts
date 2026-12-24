@@ -1,0 +1,101 @@
+// A person at the dashboard in a real browser, and the built shop beside it: from typing a page to a customer reading it.
+import { type ChildProcess, spawn } from "node:child_process"
+import { request } from "node:http"
+import { resolve } from "node:path"
+import { type Browser, chromium, type Page } from "playwright-core"
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { medusa } from "../../tests/web/medusa.mjs"
+import { KEY, LOBBY, ORIGIN, PORT, startDashboard } from "./start"
+
+const SHOP = 3390, BACK = 4990
+let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
+const pictures = process.env.PICTURES
+const look = async (name: string) => { if (pictures) await page.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
+const customer = (path: string, host = "south.localhost:3100") => new Promise<{ status: number; body: string }>((done) => {
+  request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
+})
+const errors: string[] = []
+
+beforeAll(async () => {
+  board = await startDashboard()
+  back = medusa(BACK, "http://pay.localhost:9922")
+  shop = spawn("node", ["../.next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: resolve("../config/test.json"),
+    MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://preview.localhost:${SHOP}` } })
+  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
+  page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(10_000)
+  page.on("pageerror", (e) => errors.push(e.message))
+})
+afterAll(async () => { await browser?.close(); shop?.kill(); back?.server.close(); await board?.stop() })
+
+it("takes a person from sign-in to a page that customers read", async () => {
+  board.lobby.state.person = board.owner
+  await page.goto(ORIGIN)
+  await page.getByRole("link", { name: "Sign in with AccessLobby" }).waitFor()
+  await look("1-sign-in")
+  await page.getByRole("link", { name: "Sign in with AccessLobby" }).click()
+  await page.waitForURL(`http://127.0.0.1:${LOBBY}/**`)
+  await page.goto(board.lobby.approve(page.url())) // what the person does on AccessLobby's own page
+  await page.getByRole("heading", { name: "Your shops" }).waitFor()
+  await look("2-home")
+
+  await page.goto(`${ORIGIN}/admin/collections/pages/create`)
+  await page.locator("#field-shop .rs__control").click()
+  await page.getByRole("option", { name: "South Garden" }).click()
+  await page.fill("#field-name", "returns")
+  await page.fill("#field-title", "Returns and refunds")
+  await page.locator("[contenteditable=true]").first().click()
+  await page.keyboard.type("Bring it back within seven days.")
+  await look("3-page")
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.fill("#field-look__tagline", "Seeds and tools for every garden")
+  await look("4-shop-look")
+  await page.getByRole("button", { name: "Words and links" }).click()
+  await page.fill("#field-content__notice", "Closed on Friday")
+  await look("5-shop-words")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await look("5-shop-words-phone")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByRole("button", { name: "Countries and payment" }).click()
+  await look("6-shop-countries")
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
+  let body = ""
+  for (let i = 0; i < 100 && !body.includes("Closed on Friday"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
+  expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
+
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByText("The shop's server is connected.").waitFor()
+  await look("7-home-after")
+  expect(errors).toEqual([])
+}, 90_000)
+
+it("shows a draft on the preview address, and not to customers", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Look and contact" }).click()
+  await page.fill("#field-look__tagline", "Only a draft")
+  await page.getByRole("button", { name: "Save Draft" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByText("Published, with changes that are not public yet").waitFor()
+  const link = await page.getByRole("link", { name: "See the latest draft" }).last().getAttribute("href")
+  const preview = await browser.newPage()
+  let seen = ""
+  for (let i = 0; i < 25 && !seen.includes("Only a draft"); i++) {
+    await preview.goto(link!)
+    await preview.goto(`http://preview.localhost:${SHOP}/south/gh/en`)
+    seen = await preview.content()
+    if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
+  }
+  expect(seen).toContain("Only a draft")
+  expect((await customer("/gh/en")).body).not.toContain("Only a draft")
+  expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
+}, 60_000)

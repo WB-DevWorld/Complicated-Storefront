@@ -12,7 +12,7 @@ This repository is public. No secrets, server addresses, personal names or busin
 
 ## How it works
 
-- A shop is a record in [`config/`](config), found from the host name and path of the request ([`resolve.ts`](src/lib/resolve.ts)). Adding one needs no code. The operator dashboard will replace these files.
+- A shop is a record in [`config/`](config), found from the host name and path of the request ([`resolve.ts`](src/lib/resolve.ts)). Adding one needs no code. The [operator dashboard](dashboard/README.md) can publish changes over these files; it is built, not deployed.
 - An address is `<shop>/<country>/<language>`, such as `/intl/gh/en`. Without a country there is only a page for choosing one.
 - Products, prices, baskets, delivery, tax and orders are read from Medusa on every request. The app stores none of them.
 - The basket and the order a browser made are kept in signed cookies limited to the shop's path.

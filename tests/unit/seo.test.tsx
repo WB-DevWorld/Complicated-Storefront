@@ -5,7 +5,7 @@ import { parseStorefronts } from "@/lib/config"
 import type { Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
 import { llmsTxt, readSitemapName, robotsTxt, sitemap, sitemapNames } from "@/seo/files"
-import { chooseMeta, countryMeta, homeMeta, listingMeta, productMeta, searchMeta } from "@/seo/metadata"
+import { chooseMeta, countryMeta, homeMeta, listingMeta, productMeta, searchMeta, writtenMeta } from "@/seo/metadata"
 import { ProductData } from "@/seo/structured"
 import { clip, plain, productWords } from "@/seo/words"
 import { mayCrawl, ofType, read } from "../../scripts/seo-audit"
@@ -57,6 +57,14 @@ describe("what a page says about itself", () => {
     expect(listingMeta(gh, { ...list, page: 2 })).toMatchObject({ title: "Paint, page 2", alternates: { canonical: `${base}/gh/en/categories/paint?page=2` } })
     expect(listingMeta(gh, { ...list, filtered: true }).robots).toEqual({ index: false, follow: true })
     expect(searchMeta(gh, "x").robots).toEqual({ index: false, follow: true })
+  })
+  it("offers a page the staff wrote only in the languages it is written in", () => {
+    const words = { tail: "/pages/returns", title: "Returns", description: "Bring it back." }
+    expect(writtenMeta(gh, { ...words, languages: ["en"] })).toMatchObject({ description: "Bring it back. Returns: information for customers of North Tools Ghana.", alternates: { languages: { "en-GH": `${base}/gh/en/pages/returns`, "en-TG": `${base}/tg/en/pages/returns` } } })
+    expect(writtenMeta(togo, { ...words, languages: ["en"] }).alternates).toEqual({ canonical: `${base}/tg/en/pages/returns` })
+    // Written only in French, in a shop whose main language is English.
+    expect(writtenMeta(place(north, "tg", "en"), { ...words, languages: ["fr"] }).alternates).toEqual({ canonical: `${base}/tg/fr/pages/returns` })
+    expect(writtenMeta(gh, { ...words, languages: ["fr"] }).alternates).toEqual({ canonical: `${base}/gh/en/pages/returns` })
   })
   it("offers the chooser to everybody no version fits", () => {
     expect(homeMeta(gh).alternates?.languages).toHaveProperty("x-default", base)
