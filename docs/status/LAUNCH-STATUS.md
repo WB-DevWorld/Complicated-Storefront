@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 16:15 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 15:59.
+**Last updated: 24 Dec 2026, 16:16 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 15:59.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -257,6 +257,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 16:16 | The release batches are made again after ERPNext's check, and checked by us against its answer: 3,334 products in 67 batches, 479 held back with the reason, the first 25 unchanged ([list](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/release-batches/batches-2026-12-24.csv)). It replaces the list of 16:03 and goes to ERPNext on issue 116 |
 | 24 Dec 16:15 | ERPNext compared our whole batch list with production ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116), 16:09): 3,440 of 3,813 numbers match and are switched on, 334 are switched off there, 7 are a different product, and 32 have no such code. We asked for the batches to be made again with this. PR 113 merged. Staging still answers on `4483d62`. GitHub's queue: 19 waiting, 1 running |
 | 24 Dec 16:03 | The owner approved the ranking of the opening products and wants all products released in batches of 50. The batches are made (3,693 products in 74 batches, 120 held back) and go to ERPNext on issue 116: [list](https://github.com/WB-DevWorld/Complicated-Storefront/blob/308511a/docs/status/release-batches/batches-2026-12-24.csv) |
 | 24 Dec 15:59 | Read the seven repositories. PRs 101, 110 and 117 merged; eleven are open. **Two sellers are to be ready for our first orders**, and Medusa asks two changes in our checkout. ERPNext matches the 25 recommended products and prepares the quantity price test. AccessLobby switches on our production sign-in, on the owner's yes. Matlao's first paid practice order reached ERPNext on staging. Our staging still runs `4483d62`; fifteen runs wait at GitHub |
