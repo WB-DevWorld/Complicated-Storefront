@@ -4,6 +4,7 @@ import { authSettings } from "@/settings/auth"
 import { brandSettings } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
+import { newsletterSettings } from "@/settings/newsletter"
 import { seoSettings } from "@/settings/seo"
 
 /**
@@ -52,6 +53,7 @@ export const storefrontSchema = z.object({
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
+  newsletter: newsletterSettings,
   /** A shop customers used before this one. Its accounts and orders stay there, so the account pages link to it. */
   earlierShop: z.object({
     /** Its account page, where the old password still works. */
@@ -59,7 +61,16 @@ export const storefrontSchema = z.object({
     /** Where somebody who ordered there without an account finds an order. */
     track: z.url({ protocol: /^https$/ }).optional(),
   }).optional(),
+  /** Where a business's request for trade prices goes. Left out, the shop has no form for it. Only the server's file sets it. */
+  tradeRequests: z.object({
+    /** Names the variable with the address of the server that takes the request. */
+    urlEnv: z.string(),
+    /** Names the variable with that server's key and secret, as "key:secret". */
+    keyEnv: z.string(),
+  }).optional(),
   content: contentSettings,
+  /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
+  reviews: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

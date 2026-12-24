@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { articlesOf } from "@/lib/articles"
 import type { Language, Storefront } from "@/lib/config"
 import type { place } from "@/lib/page"
 import { showOwn } from "@/media/pictures"
@@ -19,31 +20,38 @@ export function said<T>(shop: Storefront, words: Words<T>, lang: Language): { wo
 function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
   return to.startsWith("/") ? <Link href={w.path + to} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
 }
-const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
+export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
 
 export function ShopNotice({ w }: { w: Where }) {
   const { notice } = w.shop.content, text = notice && said(w.shop, notice.text, w.lang)
   if (!text) return null
   return <aside className="shopnotice" lang={foreign(w, text.lang)}><div className="wrap">{notice.to ? <Go w={w} to={notice.to}>{text.words}</Go> : text.words}</div></aside>
 }
+/** What staff chose, and the articles once there are any, so nobody has to add that link. */
+function linksOf({ shop }: Where, from: "menu" | "footer") {
+  const own = shop.content[from]
+  return own.some((l) => l.to === "/articles") || !articlesOf(shop).length ? own : [...own, { label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }]
+}
 export function ShopLinks({ w, from }: { w: Where; from: "menu" | "footer" }) {
-  return w.shop.content[from].map((l, i) => {
+  return linksOf(w, from).map((l, i) => {
     const label = said(w.shop, l.label, w.lang)
     return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{label.words}</Go></li>
   })
 }
 export function FooterLinks({ w }: { w: Where }) {
-  return w.shop.content.footer.length > 0 && <div><h2>{contentText(w.lang).information}</h2><ul><ShopLinks w={w} from="footer" /></ul></div>
+  return linksOf(w, "footer").length > 0 && <div><h2>{contentText(w.lang).information}</h2><ul><ShopLinks w={w} from="footer" /></ul></div>
 }
 
+/** The first words of a text, for when nobody wrote a summary. */
+export const openingOf = (blocks: Block[]) => blocks.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ")
 export const pageOf = (w: Where, name: string) => {
   const page = w.shop.content.pages.find((p) => p.name === name)
   const title = page && said(w.shop, page.title, w.lang), body = page && said(w.shop, page.body, w.lang)
   // One language for the whole page: a French title over an English text reads as a mistake.
   if (!page || !title || !body) return null
-  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), hidden: page.hidden, languages: w.shop.languages.filter((l) => page.body[l]), opening: body.words.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ") }
+  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), hidden: page.hidden, languages: w.shop.languages.filter((l) => page.body[l]), opening: openingOf(body.words) }
 }
-function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { src: string; alt: Words<string> }; sizes: string; main?: boolean; beside?: boolean }) {
+export function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { src: string; alt: Words<string> }; sizes: string; main?: boolean; beside?: boolean }) {
   // Beside a title that says it already, a screen reader needn't hear it twice.
   const alt = beside ? "" : (said(w.shop, picture.alt, w.lang)?.words ?? "")
   return <img {...showOwn(w.shop, picture.src)} sizes={sizes} alt={alt} loading={main ? "eager" : "lazy"} fetchPriority={main ? "high" : "auto"} decoding="async" />

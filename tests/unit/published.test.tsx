@@ -1,14 +1,20 @@
 import { readFileSync } from "node:fs"
 import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { Blocks, FooterLinks, pageOf, ShopNotice } from "@/components/content"
+import { partsOf } from "@/components/designs"
 import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
 import { pictureFor, showOwn } from "@/media/pictures"
+import { articlesOf, changedOn } from "@/lib/articles"
+import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
+
+// Only a build can fetch fonts.
+vi.mock("@/components/fonts", () => ({ fontClass: () => undefined }))
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const file = parseStorefronts(raw)
@@ -54,6 +60,11 @@ describe("records from the dashboard", () => {
     const bad = { ...west, medusa: { ...west.medusa, publishableKeyEnv: name } }
     const { list, refused } = merge(file, file, { storefronts: [bad], drafts: [bad] }, "https://preview.test")
     expect(list).toEqual(file); expect(refused.west).toContain(name); expect(refused["west--draft"]).toContain(name)
+  })
+  it("can't change where a business's request goes", () => {
+    const ours = parseStorefronts([{ ...north, tradeRequests: { urlEnv: "ERP_URL", keyEnv: "TRADE_KEY" } }])
+    const list = (tradeRequests: unknown) => merge(ours, ours, published({ ...north, name: "New", tradeRequests })).list[0]
+    for (const given of [undefined, { urlEnv: "EVIL_URL", keyEnv: "SESSION_SECRET" }]) expect(list(given)).toMatchObject({ name: "New", tradeRequests: { urlEnv: "ERP_URL", keyEnv: "TRADE_KEY" } })
   })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
@@ -124,5 +135,40 @@ describe("a shop's own words", () => {
     expect(pictureFor(shop!, "fr", "category", "paint", tin)).toMatchObject({ width: 1200, height: 800, alt: "Tins of paint" })
     for (const [kind, handle] of [["brand", "paint"], ["category", "tools"]] as const) { expect(pictureFor(shop!, "en", kind, handle, tin)?.src).toContain("tin.png"); expect(pictureFor(shop!, "en", kind, handle)).toBeUndefined() }
   })
+  it("show staff's own picture of a category in every design that draws its categories", () => {
+    const own = `own:///${"c".repeat(64)}/1200x800/paint.webp`, paint = { id: "pcat_1", handle: "paint", name: "Paint", children: [] } as never
+    const drawn = designNames.flatMap((design) => {
+      const [shop] = parseStorefronts([{ ...north, brand: { ...north.brand, design }, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own } }] } }]), { Categories } = partsOf(shop!)
+      return Categories ? [renderToStaticMarkup(<Categories w={place(shop!, "gh", "en")} top={[paint]} examples={new Map()} counts={new Map()} />)] : []
+    })
+    expect(drawn.length).toBeGreaterThan(3); for (const html of drawn) expect(html).toContain("/paint.webp")
+  })
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
+})
+
+describe("articles", () => {
+  const body = { en: [{ kind: "paragraph" as const, text: [{ text: "Paint dries." }] }] }
+  const one = (name: string, date: string, more = {}) => ({ name, title: { en: name }, date, body, ...more })
+  const shopWith = (articles: object[], more = {}) => parseStorefronts([{ ...north, content: { articles, ...more } }])[0]!
+  const old = one("old", "2026-01-01T00:00:00Z"), fresh = one("fresh", "2026-02-01T00:00:00Z"), later = one("later", "2099-01-01T00:00:00Z")
+  it("come newest first, and not before their day, except in a preview", () => {
+    const shop = shopWith([old, later, fresh])
+    expect(articlesOf(shop).map((a) => a.name)).toEqual(["fresh", "old"]); expect(articlesOf(shop, Date.parse("2099-01-02")).map((a) => a.name)).toEqual(["later", "fresh", "old"])
+    expect(articlesOf({ ...shop, preview: true })).toHaveLength(3)
+  })
+  it("get a link of their own once there are any, unless staff gave one", () => {
+    const links = (shop: typeof north) => renderToStaticMarkup(<FooterLinks w={place(shop as never, "gh", "en")} />)
+    expect(links(shopWith([old]) as never)).toContain("/gh/en/articles"); expect(links(shopWith([later]) as never)).toBe("")
+    expect(links(shopWith([old], { footer: [{ label: { en: "Our blog" }, to: "/articles" }] }) as never).match(/articles/g)).toHaveLength(1)
+  })
+  it("are refused with one name twice, a link to one that isn't there, or too many", () => {
+    const why = (c: object) => contentSettings.safeParse(c).error?.message
+    expect(why({ articles: [old, old] })).toContain("Two articles are called old")
+    expect(why({ articles: [old], menu: [{ label: { en: "x" }, to: "/articles/gone" }] })).toContain("the article gone")
+    expect(why({ articles: Array.from({ length: 201 }, (_, i) => one(`a${i}`, old.date)) })).toContain("Unpublish an old one first")
+  })
+  it("were changed on the day staff say, and never before they came out", () => {
+    const [a] = articlesOf(shopWith([{ ...fresh, updated: "2025-01-01T00:00:00Z" }])), [b] = articlesOf(shopWith([{ ...fresh, updated: "2026-03-01T00:00:00Z" }]))
+    expect([changedOn(a!), changedOn(b!)]).toEqual([fresh.date, "2026-03-01T00:00:00Z"])
+  })
 })

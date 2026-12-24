@@ -1,0 +1,18 @@
+/* Stars and reviews. A design may change --star; keep it at 3:1 or more against the card. */
+:root { --star: #a85b00; }
+.rating { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.4rem; margin: 0 0 0.5rem; font-size: 0.875rem; line-height: 1.4; }
+.rating > a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-height: 44px; color: inherit; text-decoration: none; }
+.rating > a .soft { text-decoration: underline; }
+.stars { display: inline-block; font: 1rem/1 system-ui, sans-serif; letter-spacing: 0.05em; white-space: nowrap; color: transparent; background: linear-gradient(90deg, var(--star) var(--full), #c3c9d3 var(--full)); background-clip: text; -webkit-background-clip: text; }
+.card .rating { margin: 0 0 0.25rem; font-size: 0.8125rem; }
+.card .stars { font-size: 0.875rem; }
+@media (forced-colors: active) { .stars { color: CanvasText; background: none; } }
+.reviews { list-style: none; margin: 0; padding: 0; max-width: 48rem; }
+.reviews > li { padding-block: 1rem; border-top: 1px solid var(--line); }
+.reviews .words { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.reviews blockquote { margin: 0.75rem 0 0; padding: 0.75rem 1rem; border-left: 3px solid var(--line); background: var(--card); }
+.reviews blockquote p { margin: 0; }
+#reviews details > summary { cursor: pointer; padding-block: 0.75rem; font-weight: 600; }
+.starpick { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.starpick legend { padding: 0; margin-bottom: 0.25rem; }
+.starpick .radio { align-items: center; padding-block: 0.5rem; background: var(--card); }

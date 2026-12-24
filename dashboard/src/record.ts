@@ -55,6 +55,8 @@ export function blocks(state: { root?: Node } | null | undefined, book: Book): B
 const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: (v: any) => T) => Object.fromEntries(Object.entries(value ?? {}).map(([l, v]) => [l, of(v)]).filter(([, v]) => !Array.isArray(v) || v.length))
 
 const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) })
+/** Only one with a name and a date: a draft may still miss them, and would keep the shop's whole draft from being shown. */
+const articleRecord = (a: Doc, book: Book) => (a.name && a.date ? [{ ...pageRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, hidden: a.hidden || undefined }] : [])
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
 const bannerRecord = (b: Doc, book: Book) => ({ title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined })
 /** The parts of the home page. The names of Payload's blocks are the shop's own kinds. */
@@ -67,7 +69,7 @@ function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
 }
 
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
+export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([])) {
   const { look, content, search, address, selling, connection } = s
   const link = (l: Doc) => ({ label: l.label, to: l.to })
   return tidy({
@@ -77,7 +79,7 @@ export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
     redirects: Object.fromEntries(list(search.redirects, (r) => [r.from, r.to])),
     defaultLanguage: selling.defaultLanguage, languages: selling.languages, excludedCountries: selling.excludedCountries, priceCountry: selling.priceCountry, checkoutCountries: selling.checkoutCountries,
     countryLanguages: Object.fromEntries(list(selling.countryLanguages, (c) => [c.country, c.languages])),
-    payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), ratesUrl: selling.ratesUrl,
+    payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), ratesUrl: selling.ratesUrl, reviews: selling.reviews ? true : undefined,
     brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, design: look.design, appName: look.appName, logoUrl: book.find(look.logo)?.src ?? look.logoUrl, icon: book.find(look.icon)?.src, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
       sameAs: list(look.sameAs, (x) => x.url), icons: { "192": look.icons?.small, "512": look.icons?.large, maskable: look.icons?.maskable } },
     seo: { indexedCountries: selling.indexedCountries, catalogueLanguage: selling.catalogueLanguage, about: search.about, indexNowKey: connection.indexNowKey, returns: selling.returns?.countries?.length ? { ...selling.returns } : undefined,
@@ -85,8 +87,9 @@ export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
+    newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
-      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)) },
+      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
   }, ) as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.
@@ -98,7 +101,7 @@ export function ownersPart(r: Doc) {
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
-/** An existing record as a draft, in one language. Pages, uploaded pictures and the home page's parts aren't imported: no file has any. */
+/** An existing record as a draft, in one language. Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
 export function fromRecord(r: Doc, lang: "en" | "fr") {
   const hosts = (xs: string[] | undefined) => (xs ?? []).map((host) => ({ host }))
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })
@@ -110,7 +113,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
-      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns },
-    connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn },
+      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, reviews: r.reviews },
+    connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter },
   }
 }

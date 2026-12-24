@@ -6,7 +6,7 @@ import http from "node:http"
 import axe from "axe-core"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { site, startShop } from "../web/start"
+import { site, someArticles, startShop } from "../web/start"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }
@@ -19,10 +19,11 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop()
+  shop = await startShop({ content: await someArticles() })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
+  if (process.env.DESIGN === "market") shop.back.state.categories.push({ id: "c_gloss", name: "Gloss", handle: "gloss", parent_category_id: "c_paint", rank: 0 })
   shop.back.state.more = [{
     id: "prod_b", title: "Bucket", handle: "bucket", description: "<p>A bucket</p>", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: "col_1", categories: [{ id: "c_paint", name: "Paint", handle: "paint" }],
     metadata: { cetech_brand: "Odd", cetech_specifications: [{ name: "Finish", value: "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }] },
@@ -36,7 +37,7 @@ beforeAll(async () => {
   }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
+afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop() })
 
 /** The faults on the page as it is now, in words that say where to look. */
 async function faults(where: string) {
@@ -58,6 +59,12 @@ async function tabTo(selector: string) {
   }
   throw new Error(`The keyboard never reaches ${selector} on ${page.url()}`)
 }
+/** The search box, in sight and ready to type in. A design may keep it behind a button of its own, or in the menu on a phone. */
+async function searchBox() {
+  const box = page.locator('[role="combobox"]:visible').first()
+  if (!await box.count()) { await tabTo(await page.isVisible('[popovertarget="find"]:visible') ? '[popovertarget="find"]' : '.top [popovertarget="menu"]'); await page.keyboard.press("Enter") }
+  await box.click(); return box
+}
 const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }
 
 describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
@@ -69,11 +76,23 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/basket", `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
     await open("/products/none", 404); found.push(...await faults("not found"))
+    expect(found).toEqual([])
+  })
+
+  it("has no fault while somebody signs up for the newsletter by keyboard", async () => {
+    const found: string[] = [], email = `${screen}@example.test`
+    await open("/products/paint")
+    await tabTo('.news [name="email"]'); await page.keyboard.type(email)
+    await press(".news button", "**/newsletter?sent=1"); found.push(...await faults("sent"))
+    const mail = shop.mail.state.mails.at(-1) as unknown as { data: { html: string } }
+    await open(mail.data.html.match(/href="([^"]+)"/)![1]!.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))); found.push(...await faults("confirm"))
+    await press(".joining button", "**/newsletter?done=1"); found.push(...await faults("done"))
+    expect(await page.locator(".news").isVisible()).toBe(false)
     expect(found).toEqual([])
   })
 
@@ -104,10 +123,19 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("has no fault in the bloom design either, with its menu and search open too", async () => {
     const found: string[] = []
     for (const path of ["", "/products", "/categories/paint", "/products/paint", "/products/bucket"]) { await open(bloom + path); found.push(...await faults(`bloom ${path || "home"}`)) }
-    for (const id of ["find", "menu"]) {
+    // On a wide screen the few categories stand in the header itself, so there is no menu to open.
+    for (const id of viewport.width < 900 ? ["find", "menu"] : ["find"]) {
       await open(bloom); await tabTo(`[popovertarget="${id}"]`); await page.keyboard.press("Enter")
       expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
       found.push(...await faults(`bloom ${id}`))
+    }
+    await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
+    await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
+    await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
+    // With a mouse, nothing may lie over the button for a closer look.
+    if (viewport.width >= 900) {
+      await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
+      await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
     }
     expect(found).toEqual([])
   })
@@ -122,24 +150,24 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.keyboard.press("Enter"); await page.waitForSelector("dialog.quick h2")
     await tabTo('dialog.quick button:not([type], [name])'); await page.keyboard.press("Enter")
     await page.waitForSelector(".said p"); expect(await page.textContent('[role="status"].said')).toContain("in your basket")
-    expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator(".badge").first().textContent()).toContain("1")
+    expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
-    await open("/products"); await tabTo('form[data-add] button'); await page.keyboard.press("Enter")
-    await page.waitForSelector(".said p"); expect(await page.locator(".badge").first().textContent()).toContain("2")
+    await open("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
+    await page.waitForSelector(".said p"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
     expect(found).toEqual([])
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    await open("/categories"); await page.click('[role="combobox"]'); await page.keyboard.type("buck")
+    await open("/categories"); await searchBox(); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
-    await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]')).toBe(false)
+    await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]:visible')).toBe(false)
     await page.keyboard.type("e"); await page.waitForSelector('[role="option"].product')
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await page.waitForFunction(() => !document.querySelector("[popover]:popover-open")); await (await searchBox()).fill("bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
@@ -184,7 +212,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)
@@ -209,5 +237,28 @@ it.runIf(process.env.DESIGN === "volt")("changes the tabs and the opening banner
   context = await browser.newContext({ javaScriptEnabled: false }); page = await context.newPage()
   await open("")
   expect(await page.locator('[role="tab"]', { hasText: "Tools" }).getAttribute("href")).toBe("/shop/gh/en/categories/tools")
+  await context.close()
+})
+
+it.runIf(process.env.DESIGN === "market")("opens the categories under a resting mouse, folds them on a phone, and puts rows and banners together", async () => {
+  context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  await open("")
+  expect(await page.locator('.tabbed [role="tab"]').allTextContents()).toEqual(["New in the shop", "Best"])
+  expect(await page.locator(".scene h2").allTextContents()).toEqual(["Walls", "Paint", "Advice"])
+  expect(await page.locator(".scene .card").count()).toBeGreaterThan(0)
+  const button = page.locator(".finder .all"), menu = page.locator("#menu")
+  await page.waitForFunction(() => Object.keys(document.getElementById("menu")!).some((k) => k.startsWith("__reactProps")))
+  await button.hover(); await menu.waitFor({ state: "visible" })
+  await button.click(); expect(await menu.isVisible(), "a press just after it opened keeps it open").toBe(true)
+  await menu.hover(); await page.mouse.move(5, 5); await menu.waitFor({ state: "hidden" })
+  await button.focus(); await page.keyboard.press("Enter"); expect(await menu.isVisible()).toBe(true)
+  await page.keyboard.press("Escape"); expect(await menu.isVisible()).toBe(false)
+  await context.close()
+  context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  await open("")
+  await page.locator('.dock [popovertarget="menu"]').click()
+  const inside = page.locator("#menu a", { hasText: "Gloss" })
+  expect(await inside.isVisible()).toBe(false)
+  await page.locator("#menu .fold").first().click(); expect(await inside.isVisible()).toBe(true)
   await context.close()
 })

@@ -14,7 +14,10 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Publish a shop for the first time | No | No | Yes |
 | Upload a picture | Own shops | Own shops | All |
 | Change the words of a picture, or delete one no page shows | No | Own shops | All |
-| Addresses, countries, payments, sign-in, connections | No | No | Yes |
+| Read reviews by customers | Own shops | Own shops | All |
+| Show, refuse or answer a review | No | Own shops | All |
+| Addresses, countries, payments, sign-in, connections, taking reviews at all | No | No | Yes |
+| Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 
 - Signing in with AccessLobby gives no access by itself. The page shows the person's number, and the owner adds it under Staff. There are no passwords.
@@ -37,6 +40,18 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - Under "Search engines", staff write titles and descriptions for the home page and for any category, collection or brand, an introduction above its products, or keep it out of search engines. What they leave empty is written from the products.
 - The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
 - The rule for returns and the IndexNow number are the platform owner's.
+
+## Reviews
+
+Customers send them from the shop, and only for what they bought. The first screen says how many wait. Show every honest one, good or bad, and refuse one only for a reason in the list. Nobody here can write a review or change a customer's stars or words. How it works: [published settings](../docs/architecture/PUBLISHED-SETTINGS.md#reviews-by-customers).
+
+## Articles
+
+- Under Articles: a title, a summary, a picture and the text, for one shop. The same roles as pages: an editor saves drafts, a publisher makes them public.
+- The address comes from the title. The date says from when customers see it, so an article can be published ahead.
+- "Updated on" is set by hand, and only when the article says something new: readers and search engines see it.
+- "Written by" is a person's name. Leave it empty and the shop is named as the author for search engines.
+- They show at `/articles`, in the menu and the footer, and at the end of the usual home page. In a home page that staff arranged, add the part "Newest articles".
 
 ## Why Payload
 

@@ -1,12 +1,13 @@
 [
   {
-    "id": "east", "name": "East Supplies", "publicOrigin": "https://company.example.test", "publicPath": "/shop",
+    "id": "east", "name": "East Supplies", "publicOrigin": "https://company.example.test", "reviews": true, "publicPath": "/shop",
     "hosts": ["east-host.localhost:3110"], "edgeKeyEnv": "EAST_EDGE_KEY",
     "medusa": { "urlEnv": "MEDUSA_URL", "publishableKeyEnv": "EAST_KEY", "customerKeyEnv": "EAST_CUSTOMER_KEY" },
     "defaultLanguage": "en", "languages": ["en", "fr"], "checkoutCountries": ["gh"],
     "payments": [{ "provider": "pp_matlao-paystack_paystack", "label": { "en": "Card", "fr": "Carte" }, "hosts": ["pay.localhost:9922"] }],
     "brand": { "primary": "#1246AB", "accent": "#5FAB12", "header": "#0FABBB" },
     "signIn": { "issuer": "http://127.0.0.1:4910/realms/one", "api": "http://127.0.0.1:4910", "website": "http://127.0.0.1:4911", "clientId": "east-shop", "organizations": true },
-    "earlierShop": { "account": "https://old.example.test/my-account/", "track": "https://old.example.test/track/" }
+    "earlierShop": { "account": "https://old.example.test/my-account/", "track": "https://old.example.test/track/" },
+    "tradeRequests": { "urlEnv": "EAST_ERP_URL", "keyEnv": "EAST_TRADE_KEY" }
   }
 ]

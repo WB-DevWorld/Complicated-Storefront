@@ -1,6 +1,7 @@
 import type { ServerProps } from "payload"
 import { advice, heard, previewLink } from "../publish"
 import { Advice } from "./advice"
+import { waiting } from "../reviews"
 
 /** The first page: each of the person's shops, what is public, and whether the shop took it. */
 const STATE = { new: "Not published", same: "Published", changed: "Published, with changes that are not public yet" }
@@ -10,9 +11,11 @@ export async function Home({ payload, user }: ServerProps) {
   const [drafts, main] = [await payload.find({ ...ask, draft: true }), await payload.find({ ...ask, draft: false })]
   const weak = await advice(payload)
   const asked = heard.at ? Math.round((Date.now() - heard.at) / 1000) : null
+  const look = await waiting(payload, user)
   return <section style={{ marginBottom: 40 }}>
     <h2>Your shops</h2>
     <p>{asked === null ? "The shop's server has not asked for settings yet. Until it does, it uses its own file." : asked > 60 ? `The shop's server last asked for settings ${Math.round(asked / 60)} minutes ago. It keeps its last settings.` : "The shop's server is connected."}</p>
+    {look > 0 && <p><a href="/admin/collections/reviews?where[state][equals]=waiting">{look === 1 ? "1 review waits" : `${look} reviews wait`} for a look</a></p>}
     <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 12 }}>
       {drafts.docs.map((s) => {
         const open = main.docs.find((m) => m.id === s.id)?._status === "published", state = !open ? "new" : s._status === "published" ? "same" : "changed"

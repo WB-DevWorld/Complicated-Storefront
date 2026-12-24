@@ -3,97 +3,197 @@ import { Suspense } from "react"
 import { brandHandle } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
+import { Picture } from "@/media/picture"
+import { pictureFor, picturesOf } from "@/media/pictures"
+import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
 import type { Branch } from "../catalogue/tree"
-import { Banner, said, ShopNotice } from "../content"
-import { Account, CategoryMenu, SearchForm } from "../header"
-import type { LeadProps, ShelvesProps } from "./home"
+import { Banner, said, ShopLinks, ShopNotice } from "../content"
+import { Account, SearchForm } from "../header"
+import { type CategoriesProps, type LeadProps, type Row, Shelf, type ShelvesProps, type TitleProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
+import { Fold, HoverMenu, KeptCount } from "./volt-parts"
 
 /** "Volt": a shop for machines and electronics. Grey header, rounded panels, and a start with everything at hand. */
 type Where = ReturnType<typeof place>
-const KINDS = 8, BRANDS = 7, FEW = 3
+/** TABS categories share one place, and the next ones get a row of ROW products each, but the one at FEATURE a panel. ROW fills a wide screen from side to side. */
+const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, UNDER = 8, LINKS = 6
+
+/** The banner fills its frame, which is taller than most pictures. */
+const WIDE = "(min-width: 900px) 60rem, 150vw"
 
 /** The first word in the shop's colour, as a mark of this design. */
-function Title({ children, id }: { children: string; id?: string }) {
+export function VoltTitle({ children, id }: TitleProps) {
   const [first, ...rest] = children.split(" ")
   return <h2 id={id}><span className="spark">{first}</span>{rest.length > 0 && ` ${rest.join(" ")}`}</h2>
 }
 
+/** Beside the name in the top line: the country and the other languages. */
+function Places({ w: { shop, country, lang, t } }: { w: Where }) {
+  return <>
+    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+  </>
+}
+/** On a phone one line with the menu, the name and the search, which opens the menu too. On a computer a thin line, and under it the one that stays. */
 export function VoltHeader({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
+  const { shop, t, path } = w
   const { phone, whatsapp } = shop.brand
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
-        {categories.length > 0 ? <button type="button" className="open" popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button> : <span />}
+        <button type="button" className="open" popoverTarget="menu" aria-label={t.mainMenu}><Icon name="menu" /></button>
         <Brand shop={shop} href={path} />
         <div className="places calls">
           {phone && <a href={`tel:${phone}`}>{phone}</a>}
           {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
         </div>
-        <div className="places">
-          <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span><span className="name">{countryName(country, lang)}</span></a>
-          {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+        <div className="places wide">
+          {shop.content.menu.length > 0 && <nav aria-label={t.mainMenu}><ul><ShopLinks w={w} from="menu" /></ul></nav>}
+          <Places w={w} />
         </div>
+        <div className="places short"><button type="button" className="open" popoverTarget="menu" aria-label={t.search}><Icon name="search" /></button><Account w={w} /></div>
       </div></div>
       <div className="finder"><div className="wrap">
-        <div className="desk"><Brand shop={shop} href={path} /></div>
-        {categories.length > 0 && <button type="button" className="desk all" popoverTarget="menu"><Icon name="grid" />{t.categories}</button>}
+        <Brand shop={shop} href={path} />
+        {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Icon name="grid" />{t.categories}<Icon name="next" /></button>}
         <SearchForm w={w} />
-        <Account w={w} className="desk round" />
-        <Link className="desk round" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><Pending /></Link>
-        <Link className="desk round dark" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="outline" href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link>
+        <Account w={w} className="round" />
+        <Link className="round" href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span className="unseen">{t.compare}</span><KeptCount shop={shop.id} list="compare" /><Pending /></Link>
+        <Link className="round" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><KeptCount shop={shop.id} list="saved" /><Pending /></Link>
+        <Link className="round dark" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
     </header>
-    <CategoryMenu w={w} categories={categories} />
+    <VoltMenu w={w} categories={categories} />
   </>
 }
 
+/**
+ * One menu, two shapes. On a computer the first level stands on the shop's colour, and what is under the
+ * chosen one beside it. On a phone it is a drawer: the search, then the categories or the other links.
+ */
+function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, t, path } = w, { phone, whatsapp } = shop.brand
+  const to = (c: Branch) => `${path}/categories/${c.handle}`
+  return <HoverMenu label={t.mainMenu} sides={categories.length > 0 ? [t.categories, designText(w.lang).menu] : undefined} close={t.close} search={<SearchForm w={w} />}>
+    {categories.length > 0 && <ul className="first">{categories.map((c) => <li key={c.id}>
+      <Link href={to(c)} prefetch={false}>{c.name}{c.children.length > 0 && <Icon name="next" />}</Link>
+      <div className="below">
+        <Link className="title" href={to(c)} prefetch={false}>{c.name}</Link>
+        {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={to(x)} prefetch={false}>{x.name}</Link>
+          {x.children.length > 0 && <ul>{x.children.slice(0, UNDER).map((y) => <li key={y.id}><Link href={to(y)} prefetch={false}>{y.name}</Link></li>)}</ul>}
+        </li>)}</ul>}
+      </div>
+    </li>)}</ul>}
+    <div className="second"><ul>
+      <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
+      <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+      <ShopLinks w={w} from="menu" />
+      {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
+      {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
+    </ul><div className="places"><Places w={w} /></div></div>
+  </HoverMenu>
+}
+
+/** At the thumb: the menu, and the three lists somebody fills, each with how many are on it. */
+export function VoltDock({ w }: { w: Where }) {
+  const { shop, t, path } = w
+  return <nav className="dock" aria-label={t.mainMenu}>
+    <button type="button" popoverTarget="menu"><Icon name="menu" />{designText(w.lang).menu}</button>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" /><Pending /></Link>
+    <Link href={`${path}/compare`} prefetch={false}><Icon name="compare" />{t.compare}<KeptCount shop={shop.id} list="compare" /><Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+  </nav>
+}
+
+/** The shop on the left, two lists of links, and a card in the shop's colour with the ways to ask. */
+export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w
+  const { phone, whatsapp, email, tagline } = shop.brand
+  const words = designText(lang), pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  return <footer className="foot">
+    <div className="wrap">
+      <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
+        <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={shop.publicPath || "/"}>{t.changeCountry}</a></p>
+        {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><a href={`mailto:${email}`}>{email}</a></>}</p>}</div>
+      <Fold name={contentText(lang).information}><ul><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="footer" /></ul></Fold>
+      {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}
+      {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>
+        {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <a className="button" href={`mailto:${email}`}>{email}</a>}</div>}
+    </div>
+    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
+  </footer>
+}
+
 /** The first screen: the kinds of product, the shop's banners or its name, and the newest product. */
-export function VoltLead({ w, top, banner, newest, brands: makers, selling }: LeadProps) {
+export function VoltLead({ w, top, banner, newest, brands: makers, selling, examples }: LeadProps) {
   const { shop, country, lang, t, path } = w
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
-  const star = selling && newest.length > FEW ? newest[0] : undefined
+  const stars = selling && newest.length > FEW ? newest.slice(0, STARS) : []
   const brands = makers.slice(0, BRANDS)
-  const shape = ["lead", top.length > 0 && "kinds-too", star && "star-too"].filter(Boolean).join(" ")
+  const shape = ["lead", top.length > 0 && "kinds-too", stars.length > 0 && "star-too"].filter(Boolean).join(" ")
   return <>
     {told.length > 0 && <h1 className="shopname">{name}</h1>}
     <div className={shape}>
       {top.length > 0 && <nav className="kinds-side" aria-label={t.categories}><ul>
-        {top.slice(0, KINDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}
-        {top.length > KINDS && <li><Link href={`${path}/categories`} prefetch={false}>{t.allCategories}<Icon name="next" /><Pending /></Link></li>}
+        {top.slice(0, KINDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="2rem" />{c.name}<Pending /></Link></li>)}
       </ul></nav>}
       <div className="stage">
-        {told.length > 1 ? <Slides label={name} names={told.map((x) => x.name)}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} />)}</Slides>
-          : told[0] ? <Banner w={w} banner={told[0].b} first />
+        {told.length > 1 ? <Slides label={name} names={told.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={WIDE} />)}</Slides>
+          : told[0] ? <Banner w={w} banner={told[0].b} first sizes={WIDE} />
           : <div className="hello"><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>}
       </div>
-      {star && <section className="star" aria-labelledby="star"><h2 id="star">{t.newest}</h2><Products list={[star]} {...selling!} /></section>}
+      {stars.length > 0 && <section className="star" aria-labelledby="star"><h2 id="star">{t.newest}</h2><Products list={stars} {...selling!} /></section>}
     </div>
     {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b.value); return <li key={b.value}>
       <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{b.value}<Pending /></Link></li> })}</ul></nav>}
   </>
 }
 
-/** The first categories in one place, a tab for each, instead of row under row. */
+/** Categories with a picture, because the list beside the opening has their names already. */
+export function VoltCategories({ w, top, examples }: CategoriesProps) {
+  const { shop, lang, t, path } = w
+  return <section aria-labelledby="kinds" className="section">
+    <header><VoltTitle id="kinds">{t.categories}</VoltTitle><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
+    <ul className="kindpics">{top.map((c) => {
+      return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
+        <Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="(min-width: 640px) 10rem, 45vw" /><span>{c.name}</span><Pending />
+      </Link></li>
+    })}</ul>
+  </section>
+}
+
+/** The first categories in one place, a tab for each with two rows of products. Then a row for each of the next ones, and one of them large between the rows. */
 export function VoltShelves({ rows, selling }: ShelvesProps) {
   const words = designText(selling.w.lang).byCategory
-  return <Suspense fallback={<section className="section"><header><Title>{words}</Title></header><WaitingRail /></section>}><Filled rows={rows} words={words} selling={selling} /></Suspense>
+  return <>
+    <Suspense fallback={<section className="section"><header><VoltTitle>{words}</VoltTitle></header><WaitingRail /></section>}><Filled rows={rows.slice(0, TABS)} words={words} selling={selling} /></Suspense>
+    {rows.slice(TABS).map((r, i) => i === FEATURE ? <Suspense key={r.href}><Feature row={r} selling={selling} /></Suspense>
+      : <Shelf key={r.href} row={{ ...r, products: async () => (await r.products()).slice(0, ROW) }} selling={selling} Heading={VoltTitle} />)}
+  </>
+}
+async function Feature({ row: { name, href, products }, selling }: { row: Row; selling: Selling }) {
+  const list = (await products()).slice(0, ROW), { shop, t } = selling.w
+  const picture = list.map((p) => picturesOf(p, null, shop)[0]).find(Boolean)
+  return list.length < 2 ? null : <section className="section feature" aria-label={name}>
+    <Link href={href} prefetch={false}><span><strong>{name}</strong><span className="button">{t.seeAll}</span></span>{picture && <Picture picture={picture} alt="" sizes="(min-width: 1200px) 45rem, 100vw" />}<Pending /></Link>
+    <Products list={list} {...selling} />
+  </section>
 }
 async function Filled({ rows, words, selling }: ShelvesProps & { words: string }) {
-  const all = (await Promise.all(rows.map(async (r) => ({ ...r, list: await r.products() })))).filter((r) => r.list.length > 1)
+  const all = (await Promise.all(rows.map(async (r) => ({ ...r, list: (await r.products()).slice(0, 2 * ROW) })))).filter((r) => r.list.length > 1)
   if (!all.length) return null
   return <section className="section tabbed" aria-labelledby="by-kind">
-    <header><Title id="by-kind">{words}</Title></header>
+    <header><VoltTitle id="by-kind">{words}</VoltTitle></header>
     <Tabs label={words} tabs={all.map(({ name, href }) => ({ name, href }))}>{all.map((r) => <Products key={r.href} list={r.list} rail {...selling} />)}</Tabs>
   </section>
 }

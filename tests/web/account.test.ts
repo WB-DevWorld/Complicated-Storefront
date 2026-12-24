@@ -2,16 +2,23 @@
 // The shop's address is https here, as in life, so the cookies are the real ones.
 import { type ChildProcess, spawn } from "node:child_process"
 import { generateKeyPairSync } from "node:crypto"
-import { request } from "node:http"
+import http, { request } from "node:http"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { accessLobby } from "./accesslobby.mjs"
+import { board, KEY } from "./board.mjs"
 import { customers } from "./customers.mjs"
 import { edge } from "./edge.mjs"
 import { medusa } from "./medusa.mjs"
 
-const APP = 3110, FRONT = 4010, BACK = 4901, CUSTOMERS = 4902, LOBBY = 4910
+const APP = 3110, FRONT = 4010, BACK = 4901, CUSTOMERS = 4902, LOBBY = 4910, BOARD = 4912, ERP = 4920
 const site = "https://company.example.test"
-let app: ChildProcess, front: { close(): void }, back: ReturnType<typeof medusa>, buyers: ReturnType<typeof customers>, lobby: Awaited<ReturnType<typeof accessLobby>>
+let app: ChildProcess, front: { close(): void }, back: ReturnType<typeof medusa>, buyers: ReturnType<typeof customers>, lobby: Awaited<ReturnType<typeof accessLobby>>, desk: ReturnType<typeof board>
+
+let erp: http.Server
+/** The pretend ERPNext: what reached it, and what it answers. */
+const leads: { path: string; key?: string; body: Record<string, string> }[] = []
+const took = { status: 200, answer: { message: { received: true, reference: "CRM-LEAD-0007" } } as unknown }
+const trade = { ...took }
 
 function browser() {
   const jar = new Map<string, string>(), set: string[] = []
@@ -51,15 +58,20 @@ beforeAll(async () => {
   const key = generateKeyPairSync("ec", { namedCurve: "P-256" })
   back = medusa(BACK, "http://pay.localhost:9922")
   buyers = customers(CUSTOMERS, BACK, key.publicKey)
-  lobby = await accessLobby(LOBBY, "east-shop")
+  lobby = await accessLobby(LOBBY, "east-shop"); desk = board(BOARD)
+  erp = http.createServer(async (req, res) => {
+    let raw = ""; for await (const x of req) raw += x
+    leads.push({ path: req.url!, key: req.headers.authorization, body: JSON.parse(raw) })
+    res.writeHead(trade.status, { "content-type": "application/json" }); res.end(JSON.stringify(trade.answer))
+  }).listen(ERP)
   front = edge({ port: FRONT, to: APP, host: "east-host.localhost:3110", path: "/shop", key: "test-only-edge-key" })
   app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: `${process.cwd()}/config/test-accounts.json`,
-    MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: "pk_east", EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
+    MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: "pk_east", SETTINGS_URL: `http://127.0.0.1:${BOARD}`, SETTINGS_KEY: KEY, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_ERP_URL: `http://127.0.0.1:${ERP}`, EAST_TRADE_KEY: "test-only:trade", EAST_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await wait(200) }
   throw new Error("The app did not start")
 })
-afterAll(() => { app?.kill(); front?.close(); back?.server.close(); buyers?.server.close(); lobby?.server.close() })
-beforeEach(() => { Object.assign(lobby.state, { down: false, refuse: null, organization: null, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.foreign = null })
+afterAll(() => { app?.kill(); front?.close(); back?.server.close(); buyers?.server.close(); lobby?.server.close(); erp?.close(); desk?.server.close() })
+beforeEach(() => { leads.length = 0; Object.assign(trade, took); Object.assign(lobby.state, { down: false, refuse: null, organization: null, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.foreign = null })
 
 it("signs a person in and brings them back to the page they left", async () => {
   const b = browser()
@@ -257,6 +269,31 @@ it("matches people by their ID, never by email", async () => {
   expect((await third.go("/shop/gh/en/account/orders")).body).toContain("Confirm your email address")
 })
 
+it("lets a signed-in customer review what they ordered, once, and nobody else", async () => {
+  const b = browser(), form = "/shop/gh/en/products/paint/review", said = { stars: "5", words: "Very good", name: "Ama" }
+  const asked = (await b.go(form)).body
+  expect(asked).toContain("Sign in, and we find your order"); expect(asked).toContain("returnTo=%2Fshop%2Fgh%2Fen%2Fproducts%2Fpaint%2Freview")
+  await signIn(b); await order(b)
+  buyers.state.more = { fulfillment_status: "delivered" }
+  try {
+    expect((await b.go("/shop/gh/en/account/orders/" + (await b.go("/shop/gh/en/account/orders")).body.match(/orders\/(order_\w+)/)![1])).body).toContain(`href="${form}"`)
+    await b.go(`${form}/save`, said)
+    // The same person in another browser, without that browser's own order.
+    const again = browser(); await signIn(again)
+    expect((await again.go(form)).body).toContain("Very good")
+    await again.go(`${form}/save`, { ...said, stars: "3" })
+    expect(desk.state.reviews).toMatchObject([{ shop: "east", stars: 3 }])
+    expect(JSON.stringify(desk.state.asks)).not.toContain(lobby.state.person.id); expect(JSON.stringify(desk.state.asks)).not.toContain(lobby.state.person.email)
+    lobby.state.person = lobby.person("Esi Other")
+    const other = browser(); await signIn(other)
+    expect((await other.go(form)).body).toContain("We found no order of this product")
+    await other.go(`${form}/save`, said); expect(desk.state.reviews).toHaveLength(1)
+    // An order of this person in another shop of the platform is no order here.
+    buyers.state.foreign = { id: "order_far", items: [{ product_id: "prod_1" }], metadata: { storefront: "west" }, created_at: "2026-01-01T00:00:00Z", payment_status: "captured", fulfillment_status: "delivered" }
+    await other.go("/shop/gh/en/account/orders"); expect((await other.go(form)).body).toContain("We found no order of this product")
+  } finally { buyers.state.more = {} }
+})
+
 it("saves and removes an address, only the person's own", async () => {
   const b = browser(), page = "/shop/gh/en/account/addresses"
   await signIn(b)
@@ -282,4 +319,52 @@ it("shows the one business a person chose to share", async () => {
   await signIn(b)
   const page = (await b.go("/shop/gh/en/account")).body
   expect(page).toContain("Ama &lt;b&gt;Builders"); expect(page).toContain("suspended in AccessLobby")
+})
+
+const asks = { business_name: "Test Builders", contact_name: "Ama Test", phone: "+233 20 000 0000", town: "Accra", region: "Greater Accra", tin: "C0000000000", registration_number: "", what_the_business_does: "Builds houses", what_and_how_much: "Paint, 200 tins a month" }
+const formId = (page: string) => page.match(/name="request_id"[^>]*value="([^"]+)"/)![1]!
+it("passes a business's request for trade prices to the sales team, with the customer the sign-in proves", async () => {
+  const b = browser(), page = "/shop/gh/en/account/trade"
+  expect((await b.go(page)).to).toContain("/account/sign-in")
+  expect((await b.go(`${page}/send`, asks)).to).toContain("/account/sign-in"); expect(leads).toHaveLength(0)
+  await signIn(b)
+  expect((await b.go("/shop/gh/en/account")).body).toContain(`href="${page}"`)
+  const request_id = formId((await b.go(page)).body)
+  const done = await b.go(`${page}/send`, { ...asks, request_id, email: "typed@example.test", medusa_customer_id: "cus_of_somebody_else" })
+  expect(leads).toEqual([{ path: "/api/method/cetech_commerce_bridge.trade_requests.receive", key: "token test-only:trade", body: { ...asks, request_id, email: lobby.state.person.email, medusa_customer_id: buyers.state.customers.get(lobby.state.person.id)!.id } }])
+  expect((await b.go(done.to)).body).toContain("CRM-LEAD-0007")
+  // The link shows nothing to anybody else, and a made-up one shows nothing at all.
+  expect((await b.go(`${page}?sent=CRM-LEAD-0001`)).body).not.toContain("We have your request")
+  expect(formId((await b.go(page)).body)).not.toBe(request_id)
+})
+it("never says a request was sent when it was not, and keeps what was typed for another try", async () => {
+  const b = browser(), page = "/shop/gh/en/account/trade"
+  await signIn(b)
+  const request_id = formId((await b.go(page)).body)
+  expect((await b.go(`${page}/send`, { ...asks, request_id, tin: "" })).to).toContain("error=details"); expect(leads).toHaveLength(0)
+  for (const wrong of [{ status: 500, answer: {} }, { status: 417, answer: { exc_type: "ValidationError" } }, { status: 403, answer: { exc_type: "PermissionError" } }, { status: 200, answer: { message: { received: false } } }, { status: 200, answer: {} }]) {
+    Object.assign(trade, wrong)
+    const { to } = await b.go(`${page}/send`, { ...asks, request_id })
+    expect(to).toContain("error=not_sent")
+    const { body } = await b.go(to)
+    expect(body).toContain("was not sent"); expect(body).toContain("Paint, 200 tins a month"); expect(formId(body)).toBe(request_id)
+  }
+  Object.assign(trade, took)
+  expect((await b.go(`${page}/send`, { ...asks, request_id })).to).toContain("sent=")
+  expect(new Set(leads.map((l) => l.body.request_id))).toEqual(new Set([request_id]))
+  // Somebody else on this device does not see it.
+  const other = browser(); lobby.state.person = lobby.person("Other Person"); await signIn(other)
+  expect((await other.go(page)).body).not.toContain("Test Builders")
+})
+it("has no form for trade prices where nobody can pay", async () => {
+  const b = browser(); await signIn(b)
+  expect((await b.go("/shop/tg/fr/account/trade")).status).toBe(404)
+  expect((await b.go("/shop/tg/fr/account")).body).not.toContain("prix professionnels")
+})
+it("asks nothing of the sales team for an email its owner has not confirmed", async () => {
+  lobby.state.person = { ...lobby.person("Not Confirmed"), verified: false }
+  const b = browser(), page = "/shop/gh/en/account/trade"; await signIn(b)
+  expect((await b.go(page)).body).toContain("Confirm your email address")
+  expect((await b.go(`${page}/send`, { ...asks, request_id: crypto.randomUUID() })).to).toBe(site + page)
+  expect(leads).toHaveLength(0)
 })

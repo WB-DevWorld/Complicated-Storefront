@@ -1,6 +1,6 @@
 # Putting the shop online, and going back
 
-**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Nobody can pay or sign in there yet. Production waits for the owner's set-up below and an explicit yes.
+**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Ghana can check out there with Paystack's **test** payments only, on the owner's yes of 24 December, and every page says it is a test shop. Nobody can sign in there yet. Production waits for the owner's set-up below and an explicit yes.
 
 ## How a change reaches customers
 
@@ -10,6 +10,7 @@
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
 5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
+7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again.
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
 
@@ -32,7 +33,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 | `SESSION_SECRET` | A new random value (`openssl rand -hex 32`). Keep it: changing it empties every basket |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
-When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). It has only been measured on test machines.
+When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
 
 ### Production
 
@@ -78,6 +79,10 @@ docker compose up -d dashboard
 ```
 
 This loses what staff changed after that copy.
+
+## The newsletter's list software
+
+A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
 
 ## When something is wrong
 

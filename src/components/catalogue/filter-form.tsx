@@ -1,6 +1,6 @@
 "use client"
 import { useRouter } from "next/navigation"
-import { createContext, useContext, useTransition, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useTransition, type ReactNode } from "react"
 
 const Going = createContext<{ busy: boolean; go: (form: HTMLFormElement) => void }>({ busy: false, go: () => {} })
 
@@ -16,7 +16,14 @@ export function ListFrame({ className, children }: { className: string; children
   const router = useRouter()
   const [busy, start] = useTransition()
   const go = (form: HTMLFormElement) => start(() => router.push(address(form), { scroll: false }))
-  return <Going value={{ busy, go }}><div className={className} aria-busy={busy}>{children}</div></Going>
+  const list = useRef<HTMLDivElement>(null)
+  // Filters above the list open over it, so a click anywhere else closes them.
+  useEffect(() => {
+    const away = (e: MouseEvent) => { if (list.current?.classList.contains("above") && matchMedia("(min-width: 900px)").matches) list.current.querySelectorAll<HTMLDetailsElement>(".part[open]").forEach((x) => { if (!x.contains(e.target as Node)) x.open = false }) }
+    document.addEventListener("click", away)
+    return () => document.removeEventListener("click", away)
+  }, [])
+  return <Going value={{ busy, go }}><div ref={list} className={className} aria-busy={busy}>{children}</div></Going>
 }
 /**
  * A plain GET form that also works without scripts. With them, a wide screen applies each change at
@@ -25,5 +32,12 @@ export function ListFrame({ className, children }: { className: string; children
 export function FilterForm({ action, eager, children }: { action: string; eager?: boolean; children: ReactNode }) {
   const { go } = useContext(Going)
   return <form action={action} onSubmit={(e) => { e.preventDefault(); e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); go(e.currentTarget) }}
-    onChange={(e) => { if ((eager || matchMedia("(min-width: 900px)").matches) && !(e.target instanceof HTMLInputElement && e.target.type === "number")) go(e.currentTarget) }}>{children}</form>
+    onInput={(e) => {
+      const box = e.target as HTMLInputElement, typed = box.value.trim().toLowerCase()
+      if ("narrow" in box.dataset) box.parentElement!.querySelectorAll<HTMLElement>(".tick").forEach((x) => { x.hidden = !x.textContent!.toLowerCase().includes(typed) && !x.querySelector("input")!.checked })
+    }}
+    onChange={(e) => {
+      // A price waits for its button, and looking for a value isn't choosing one.
+      if ((eager || matchMedia("(min-width: 900px)").matches) && !(e.target instanceof HTMLInputElement && ["number", "search"].includes(e.target.type))) go(e.currentTarget)
+    }}>{children}</form>
 }

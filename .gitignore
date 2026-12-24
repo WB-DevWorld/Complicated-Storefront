@@ -12,3 +12,7 @@ next-env.d.ts
 *.rdb
 *.aof
 *.dump
+
+# The local copy of the live status page, and the file that brings main to a computer without GitHub access
+docs/status/LAUNCH-STATUS-LIVE.md
+.sync/

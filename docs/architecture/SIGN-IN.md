@@ -1,6 +1,6 @@
 # Sign-in and accounts
 
-**Built, and off for every real shop.** A real AccessLobby sign-in has not been tested. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
+**Built. On for the CETECH staging shop, off for every live shop.** A real sign-in passed on AccessLobby staging on 24 December 2026 at 12:31 UTC, with two test accounts and a stand-in Medusa (**VERIFIED**, [result](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20)). Not tested when this was written: the staging shop on its own server, an order on staging Medusa, and production. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
 
 ## How it fits together
 
@@ -35,17 +35,35 @@ Add this to the shop's record, with the values from its registration:
   node -e 'const k=require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});console.log("private: "+k.privateKey.export({type:"pkcs8",format:"der"}).toString("base64"));console.log("public:  "+JSON.stringify({cetech:k.publicKey.export({format:"jwk"})}))'
   ```
 
-- **Order matters.** `customerKeyEnv` makes a release ask for that variable, and refuse to start without it. So: type the key into the server's settings, have Medusa set the public half, then add `customerKeyEnv` to the record.
+**In two steps, because only the second needs the server:**
+
+1. Add `signIn`. No server setting is needed. People can sign in and out, and the account has no orders or saved addresses yet.
+2. Add order history, in this order. `customerKeyEnv` makes a release ask for that variable, and refuse to start without it.
+   1. In a terminal inside the running shop's container, run the command above.
+   2. Type the private line's value into the service's Environment tab, as `CETECH_CUSTOMER_KEY` for that shop, and save. Nothing uses it yet.
+   3. Give Medusa's team the public line, and wait until they say it is live. It is no secret. Medusa holds one key for each shop, so a test that used an older key stops working.
+   4. Merge the change that adds `customerKeyEnv`.
+
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
 ## Customers of an earlier shop
 
 `earlierShop` in the shop's record holds the address of the old shop's account page, and of its page for tracking an order. With it, the sign-in page says that the old password won't work here, and the account pages link to the old orders. Nothing is copied, and nobody is matched by email. Remove it when the old shop's account pages close. Only the server's file sets it, never the dashboard, because customers type a password there.
 
+## Asking for trade prices
+
+`tradeRequests` in the shop's record names two variables: the address of the ERPNext server, and a key there that can do nothing but receive these requests (`key:secret`). With it, and with customers switched on, the account page offers a form for a business. The shop's server passes the request to the Bridge, which makes a Lead for the sales team. They decide in ERPNext; the shop decides nothing.
+
+- The customer's Medusa ID and email come from the sign-in, never from the form. An email its owner has not confirmed sends nothing.
+- Anything but `received: true` counts as not sent. The page then says so and keeps what was typed, in memory, for 15 minutes. Trying again uses the same request number, so ERPNext makes no second Lead.
+- No documents yet. Only the server's file sets it, never the dashboard. No real shop has it until the Bridge's side is on staging and one request has arrived there.
+
 ## Testing a real sign-in
 
 `tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks.
 
+After sign-in is switched on in a hosted shop, run it again with `"hosted": true` in its settings. Then it only opens a browser and visits that shop, so the real server, Cloudflare and the shop's own Medusa are tested too.
+
 ## Not built
 
-Business prices, buying limits and approvals: they need rules in ERPNext and Medusa first. Linking an order made as a guest to an account. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.
+Buying limits and approvals inside a business: they need rules in ERPNext and Medusa first. Linking an order made as a guest to an account. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.
