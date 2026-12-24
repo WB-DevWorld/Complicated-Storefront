@@ -21,7 +21,7 @@ beforeAll(async () => {
     thing(1, { options: [{ id: "opt", title: "Colour" }], variants: [variant("red", "Red", 5, { options: [{ value: "Red", option_id: "opt" }] }), variant("blue", "Blue", 6, { options: [{ value: "Blue", option_id: "opt" }] })] }),
     thing(2, { metadata: { cetech_local_texts: [{ kind: "everywhere", locale: "fr", text: { title: "Chose 2", long_description: "Une chose pour un essai de longues listes." } }] } }),
     thing(3, { categories: [{ id: "c2" }], collection_id: "k1" }),
-    ...Array.from({ length: 57 }, (_, i) => thing(i + 4, { categories: i < 4 ? [{ id: "c2" }] : [], metadata: i in MADE ? { cetech_brand: MADE[i] } : {} })),
+    ...Array.from({ length: 57 }, (_, i) => thing(i + 4, { categories: i < 4 ? [{ id: "c2", handle: "hammers" }] : [], metadata: i in MADE ? { cetech_brand: MADE[i] } : {} })),
   ]
   shop.back.state.categories = [
     { id: "c1", name: "Tools", handle: "tools", description: "<p>Every tool we sell.</p>", parent_category_id: null },
@@ -57,6 +57,9 @@ it("keeps a category or a collection with no product out of search, and still sh
 
 it("gives a brand its page, and one in a category where it isn't a copy of another page", async () => {
   const brand = await page("/gh/en/brands/ace")
+  const made = await page("/gh/en/products/thing-8")
+  expect(made.anchors.map((a) => a.href)).toEqual(expect.arrayContaining(["/shop/gh/en/brands/ace"]))
+  expect(ofType((await page("/gh/en/products/thing-4")).data, "Product")[0]!.category).toBe("Tools > Hammers")
   expect([brand.h1, brand.titles, brand.canonicals]).toEqual([["Ace"], ["Ace prices in Ghana | North Tools"], [`${base}/gh/en/brands/ace`]])
   expect(brand.text).toContain("4 products from GH₵4.00 to GH₵8.00. 4 in stock now.")
   expect(brand.anchors.map((a) => a.href)).toContain("/shop/gh/en/categories/hammers/ace")
