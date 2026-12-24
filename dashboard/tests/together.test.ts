@@ -12,8 +12,8 @@ const SHOP = 3390, BACK = 4990
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
 const pictures = process.env.PICTURES
 const look = async (name: string, on = page) => { if (pictures) await on.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
-const customer = (path: string, host = "south.localhost:3100") => new Promise<{ status: number; body: string }>((done) => {
-  request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
+const customer = (path: string, host = "south.localhost:3100", more: Record<string, string> = {}) => new Promise<{ status: number; body: string }>((done) => {
+  request({ host: "127.0.0.1", port: SHOP, path, headers: { host, ...more } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
 const errors: string[] = []
 /** The editor hands its text to the form when the browser is idle, up to half a second later. Publishing before that sends an empty text, so this waits its turn behind the editor. */
@@ -27,7 +27,7 @@ beforeAll(async () => {
   board = await startDashboard()
   back = medusa(BACK, "http://pay.localhost:9922")
   shop = spawn("node", ["../.next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: resolve("../config/test.json"),
-    MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://preview.localhost:${SHOP}` } })
+    MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://localhost:${SHOP}` } })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), // The shop was built for port 3100; its styles come from the copy running here.
     args: ["--no-sandbox", `--host-resolver-rules=MAP north-host.localhost:3100 127.0.0.1:${SHOP}`] })
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
@@ -54,7 +54,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.fill("#field-title", "Returns and refunds")
   await write("Bring it back within seven days.")
   await look("3-page")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin/collections/articles/create`)
@@ -64,7 +64,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.fill("#field-description", "What to sow, and how to keep it wet.")
   await write("Water early in the morning.")
   await look("3-article")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin`)
@@ -91,7 +91,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.locator(".search-advice").waitFor({ state: "detached" })
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await look("6-shop-countries")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin/collections/pictures/create`)
@@ -109,8 +109,8 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "Banner", exact: true }).click()
   await page.fill("#field-content__home__0__title", "Planting season is here")
-  await page.getByRole("button", { name: "Choose from existing" }).last().click()
-  await page.getByRole("button", { name: /webp/ }).first().click()
+  await page.getByRole("button", { name: "Choose one you have" }).last().click()
+  await page.getByRole("button", { name: /Rows of seedlings/ }).first().click()
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "New products" }).click()
   await page.getByRole("button", { name: "Add Part" }).click()
@@ -118,7 +118,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Add Promise" }).click()
   await page.fill("#field-content__home__2__promises__0__title", "Collect it yourself")
   await look("9-home-page")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   let body = ""
@@ -145,10 +145,9 @@ it("shows a draft and its new design on the preview address, and to customers on
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.fill("#field-look__tagline", "Only a draft")
-  await page.locator("#field-look__design .rs__control").click()
+  await page.getByRole("radio", { name: /^Market/ }).check()
   await look("12-designs")
-  await page.getByRole("option", { name: /^Market/ }).click()
-  await page.getByRole("button", { name: "Save Draft" }).click()
+  await page.getByRole("button", { name: "Save draft" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   await page.goto(`${ORIGIN}/admin`)
   await page.getByText("Published, with changes that are not public yet").waitFor()
@@ -157,7 +156,7 @@ it("shows a draft and its new design on the preview address, and to customers on
   let seen = ""
   for (let i = 0; i < 25 && !seen.includes("Only a draft"); i++) {
     await preview.goto(link!)
-    await preview.goto(`http://preview.localhost:${SHOP}/south/gh/en`)
+    await preview.goto(`http://localhost:${SHOP}/south/gh/en`)
     seen = await preview.content()
     if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
   }
@@ -166,22 +165,68 @@ it("shows a draft and its new design on the preview address, and to customers on
   await preview.setViewportSize({ width: 390, height: 844 }); await look("11-draft-shop-phone", preview)
   const before = (await customer("/gh/en")).body
   expect(before).not.toContain("Only a draft"); expect(before).toContain('data-design="studio"')
-  expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
+  expect((await customer("/south/gh/en", `localhost:${SHOP}`)).status).toBe(403)
 
   await page.getByRole("link", { name: "South Garden" }).first().click()
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
   let after = ""
   for (let i = 0; i < 150 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
   expect(after).toContain('data-design="market"'); expect(after).toContain("Only a draft"); expect(after).toContain("Planting season is here")
 }, 90_000)
 
+it("shows the draft beside its form, new at every save, and offers the shop's own places for a link", async () => {
+  back.state.categories = [{ id: "c1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("#live-preview-toggler").click()
+  const beside = page.frameLocator("iframe")
+  await beside.getByText("Only a draft").first().waitFor()
+  await page.getByRole("button", { name: "Look and contact" }).click()
+  await page.fill("#field-look__tagline", "Seen beside the form")
+  await page.getByRole("button", { name: "Save draft" }).click()
+  await beside.getByText("Seen beside the form").first().waitFor()
+  await look("14-beside")
+  await page.getByRole("button", { name: "Words and links" }).click()
+  const to = page.locator("#field-content__noticeTo"), choose = page.getByRole("combobox", { name: "Choose where it goes" }).first()
+  await choose.selectOption({ label: "Returns and refunds" })
+  expect(await to.inputValue()).toBe("/pages/returns")
+  await to.fill("/pages/nowhere")
+  await page.getByText("This shop has no page with this address yet.").waitFor()
+  await page.locator("#live-preview-toggler").click()
+  await page.locator("iframe").waitFor({ state: "hidden" })
+  expect(errors).toEqual([])
+}, 90_000)
+
+it("fills a part that was added while an answer was on its way", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "North Tools" }).first().click()
+  await page.getByRole("button", { name: "Words and links" }).click()
+  await page.locator("form[data-form-ready=true]").first().waitFor()
+  // Holds the answer to the first part until the second one has just been added.
+  let caught = () => {}, letGo = () => {}, first = true
+  const held = new Promise<void>((done) => { caught = done }), added = new Promise<void>((done) => { letGo = done })
+  await page.route("**/admin/**", async (route) => {
+    if (!first || route.request().method() !== "POST" || !route.request().postData()?.includes('"blockType":"newest"')) return route.fallback()
+    first = false
+    const answer = await route.fetch(); caught(); await added; await route.fulfill({ response: answer })
+  })
+  const add = async (part: string) => { await page.getByRole("button", { name: "Add Part" }).click(); await page.getByRole("button", { name: part }).click() }
+  await add("New products"); await held
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "Short promises" }).click().then(letGo)
+  await page.getByRole("button", { name: "Add Promise" }).click()
+  await page.locator("#field-content__home__1__promises__0__title").waitFor()
+  await page.unroute("**/admin/**")
+  expect(errors).toEqual([])
+}, 60_000)
+
 it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {
   await page.goto(`${ORIGIN}/admin`)
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await page.getByLabel("Customers may review what they bought").check()
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
   const sent = (words: string) => fetch(`${ORIGIN}/reviews`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ do: "save", shop: "south", product: "prod_1", by: "b".repeat(43), proof: "p".repeat(43), title: "Paint", stars: 4, words, name: "Ama", lang: "en" }) })
   expect((await sent("Covers well in one coat.")).status).toBe(200)
@@ -191,10 +236,10 @@ it("takes a customer's review to staff, and to the product's page once somebody 
   await look("13-reviews")
   await page.locator("tbody a").first().click()
   await page.locator("#field-words").waitFor()
-  expect(await page.locator("#field-words").isDisabled()).toBe(true)
+  // The customer's words are there to read, not to change.
+  expect(await page.locator("#field-words blockquote").textContent()).toBe("Covers well in one coat."); expect(await page.locator("#field-words").locator("input, textarea").count()).toBe(0)
   const show = async () => {
-    await page.locator("#field-state .rs__control").click()
-    await page.getByRole("option", { name: "Show it" }).click()
+    await page.getByText("Show it", { exact: true }).click()
     await page.getByRole("button", { name: "Save", exact: true }).click()
   }
   // The customer changes it while it is open here: nobody approves words they never read.
@@ -209,3 +254,28 @@ it("takes a customer's review to staff, and to the product's page once somebody 
   await page.setViewportSize({ width: 390, height: 844 }); await look("15-review-phone"); await page.setViewportSize({ width: 1280, height: 900 })
   expect(errors).toEqual([])
 }, 60_000)
+
+it("shows staff the visits and baskets the shop counted", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Countries and payment" }).click()
+  await page.getByLabel("Count visits, baskets and orders").check()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  // A person comes from a search engine until the shop has the new setting, and what it counted has arrived.
+  const visitor = { "user-agent": "Mozilla/5.0 (Linux; Android 14)", accept: "text/html", referer: "https://www.google.com/" }
+  const row = page.getByRole("row", { name: /Search engines/ })
+  for (let i = 0; i < 40 && !(await row.count()); i++) { await customer("/gh/en/products/paint", undefined, visitor); await customer("/gh/en/search?q=purple+ladder", undefined, visitor); await new Promise((r) => setTimeout(r, 1000)); await page.goto(`${ORIGIN}/admin/totals?shop=south&days=7`) }
+  await row.waitFor()
+  // Numbers as in a busy shop, for the picture only.
+  if (pictures) {
+    const day = new Date().toISOString().slice(0, 10)
+    await fetch(`${ORIGIN}/totals`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ batch: crypto.randomUUID(), totals: [{ shop: "south", day, country: "gh", steps: { visit: 1240, product: 2310, search: 402, empty: 61, basket: 180, address: 121, delivery: 96, pay: 88, sent: 71, order: 58 }, sources: { search: 610, chat: 240, direct: 205, social: 130, own: 40, ai: 15 }, emptyFor: { "purple ladder": 9, "water tank": 21 } }] }) })
+    await page.reload()
+  }
+  await look("16-totals")
+  await page.setViewportSize({ width: 390, height: 844 }); await look("17-totals-phone")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  expect(errors).toEqual([])
+}, 90_000)

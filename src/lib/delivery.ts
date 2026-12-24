@@ -24,6 +24,14 @@ export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies:
   })
 }
 export const priceOf = (o: Delivery) => o.amount ?? o.calculated_price?.calculated_amount
+/** What Medusa will say about a choice in figures (its `cetech_delivery`). Until then only the words of its description do. */
+export function termsOf(o: Delivery) {
+  const m = o.metadata?.cetech_delivery
+  if (typeof m !== "object" || m === null) return {}
+  const { area, order_by: before } = m as { area?: unknown; order_by?: unknown }
+  const { province, inside } = (typeof area === "object" && area !== null ? area : {}) as { province?: unknown; inside?: unknown }
+  return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined }
+}
 export const byBus = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-station"))
 /** Nothing on the order, and not free: the customer pays the rider. */
 export const byRider = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-rider"))

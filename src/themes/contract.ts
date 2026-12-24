@@ -1,9 +1,7 @@
 import type { ReactNode } from "react"
 import type { z } from "zod"
 import type { ProductFacts } from "@/commerce/product"
-
-/** A theme's own settings: one schema, every field with a default. The shop checks values with it, and the dashboard's form is to be drawn from it. */
-export type Settings = z.ZodObject
+import type { Settings } from "./settings"
 
 /**
  * What a theme gives the shop. The foundation hands each page its facts and the addresses of its
@@ -12,6 +10,7 @@ export type Settings = z.ZodObject
  * The rules: docs/architecture/THEMES.md.
  */
 export type Theme<S extends Settings = Settings> = {
+  /** The default of the theme's settings.ts, which also has its line in themes/settings.ts. */
   settings: S
   Product?: (p: { facts: ProductFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 }

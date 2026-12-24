@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs"
+import { createServer } from "node:http"
+import type { AddressInfo } from "node:net"
+import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import { fileName, readAddress, resizedPath } from "@/media/address"
 import { picturesOf } from "@/media/pictures"
+import { madeHow } from "@/media/made-how"
+import { resized } from "@/media/resize"
 import { manifest } from "@/pwa/manifest"
 import { workerSource } from "@/pwa/worker"
 import { place } from "@/lib/page"
@@ -32,6 +37,38 @@ describe("resized pictures", () => {
   it("always has a file name", () => { expect(fileName("https://a.test/%E0%A4%A")).toBe("e0-a4-a.webp"); expect(fileName("https://a.test/")).toBe("picture.webp") })
 })
 
+describe("what a smaller copy keeps of a photo's hidden data", () => {
+  const ai = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+  const xmp = (inside: string) => `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/"><dc:creator>Private Name</dc:creator>${inside}</rdf:Description></rdf:RDF></x:xmpmeta>`
+  it.each([`<Iptc4xmpExt:DigitalSourceType>${ai}</Iptc4xmpExt:DigitalSourceType>`, `<Iptc4xmpExt:DigitalSourceType rdf:resource="${ai}"/>`])("keeps that it was made with AI, and no name", async (mark) => {
+    const photo = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#c33" } }).withXmp(xmp(mark)).jpeg().toBuffer()
+    const server = createServer((_, r) => r.end(photo)).listen(0, "127.0.0.1")
+    await new Promise((go) => server.once("listening", go))
+    try {
+      const copy = await sharp(await resized(`http://127.0.0.1:${(server.address() as AddressInfo).port}/a.jpg`, 30)).metadata()
+      expect(copy).toMatchObject({ format: "webp", width: 30 })
+      expect(copy.xmp?.toString()).toContain(ai)
+      expect(copy.xmp?.toString()).not.toContain("Private")
+    } finally { server.close() }
+  })
+  const none = Buffer.alloc(0)
+  it("reads the mark in single quotes, too", () =>
+    expect(madeHow(Buffer.from(`<rdf:Description Iptc4xmpExt:DigitalSourceType='${ai}'/>`), none)).toContain(`"${ai}"`))
+  it("reads the mark from a signed record when the photo has it nowhere else", () => {
+    // In such a record the next field follows at once, and its first byte can look like a letter.
+    const file = Buffer.concat([Buffer.from([0xff, 0xd8, 0x78, 0x46]), Buffer.from(`${ai}kdescription`), Buffer.from([0, 0xff])])
+    expect(madeHow(undefined, file)).toContain(`"${ai}"`)
+    expect(madeHow(Buffer.from(xmp("")), file)).toContain(`"${ai}"`)
+    expect(madeHow(undefined, Buffer.from(ai.replace("trainedA", "compositeWithTrainedA")))).toContain("compositeWithTrainedAlgorithmicMedia\"")
+  })
+  it("writes nothing for other pictures, or for a word that isn't one", () => {
+    expect(madeHow(undefined, none)).toBeUndefined()
+    expect(madeHow(Buffer.from(xmp("")), none)).toBeFalsy()
+    expect(madeHow(undefined, Buffer.from(ai.replace("trainedAlgorithmicMedia", "digitalCapture")))).toBeFalsy()
+    expect(madeHow(Buffer.from(xmp(`<Iptc4xmpExt:DigitalSourceType>${ai}&quot;/&gt;</Iptc4xmpExt:DigitalSourceType>`)), none)).toBeFalsy()
+  })
+})
+
 describe("which pictures a product shows", () => {
   const cdn = (n: string) => ({ url: `https://media.test/${n}-1600.webp`, sizes: [400, 1600].map((w) => ({ url: `https://media.test/${n}-${w}.webp`, width: w, height: w })), alt: `Picture ${n}` })
   const product = { thumbnail: cdn("a").url, images: [{ url: cdn("b").url }, { url: cdn("a").url }], metadata: { pim_pictures: [cdn("a"), cdn("b")] } as Record<string, unknown> }
@@ -51,6 +88,7 @@ describe("which pictures a product shows", () => {
   })
   it("resizes only from named sites, and never links to anything but a web address", () => {
     expect(picturesOf({ thumbnail: `${site}/x.jpg` }, null, north)[0]?.srcSet).toContain("/shop/media/240/")
+    expect(picturesOf({ images: [{ url: "https://else.test/x.jpg" }], metadata: { pim_picture_words: { "https://else.test/x.jpg": "The box, front" } } }, null, north)[0]?.alt).toBe("The box, front")
     expect(picturesOf({ thumbnail: "https://else.test/x.jpg" }, null, north)).toEqual([{ src: "https://else.test/x.jpg", alt: undefined }])
     expect(picturesOf({ thumbnail: "javascript:alert(1)" }, null, north)).toEqual([])
     expect(picturesOf({ thumbnail: null, images: null, metadata: null }, null, north)).toEqual([])

@@ -7,6 +7,7 @@ import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
+import { signalSettings } from "@/settings/signals"
 import { visitorSettings } from "@/settings/visitors"
 
 /**
@@ -49,6 +50,8 @@ export const storefrontSchema = z.object({
   countryLanguages: z.record(country, z.array(language).min(1)).default({}),
   /** Medusa payment providers this shop may use, with the names customers see. */
   payments: z.array(z.object({ provider: z.string(), label: z.record(language, z.string()), hosts: z.array(z.string()).default([]) })).default([]),
+  /** For a test shop with no way to pay: the basket and the checkout open all the same, and the last step says that nobody can pay. Only the server's file sets it. */
+  tryCheckout: z.boolean().default(false),
   /** How customers may pay for delivery. Medusa sets the prices and where each choice is offered; this can only leave choices out. */
   delivery: z.object({
     /** The agreed fee with the order, the rider directly, or both: then the customer chooses. Picking up is always offered. */
@@ -61,6 +64,8 @@ export const storefrontSchema = z.object({
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),
   brand: brandSettings,
+  /** What staff changed in each theme, by the theme's name. Each theme keeps its own, so going back to one loses nothing. The theme checks them (src/themes/settings.ts). */
+  themeSettings: z.record(z.string(), z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()]))).default({}),
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
@@ -82,8 +87,12 @@ export const storefrontSchema = z.object({
   visitors: visitorSettings,
   orderEmails: orderEmailSettings,
   content: contentSettings,
+  /** Sold, viewing now, customers, delivery the same day, opening times. All off until staff fill them in. */
+  signals: signalSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
+  /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */
+  measure: z.boolean().default(false),
   /** Customers may type a discount code. Staff make the codes in Medusa. Only the server's file sets it: read docs/architecture/DISCOUNTS.md first. */
   discountCodes: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
@@ -107,8 +116,15 @@ export function parseStorefronts(json: unknown): Storefront[] {
   return list
 }
 
+type Live = {
+  list?: Storefront[]; from: "file" | "dashboard" | "copy"
+  /** The dashboard's own address, as it says itself. Only that one may show a draft in a frame. */
+  dashboard?: string
+  /** Asks the dashboard now, for somebody who looks at a draft. */
+  refresh?: () => Promise<unknown>
+}
 /** On globalThis, because Next.js bundles the proxy and the pages apart and each would keep its own. */
-export const live = ((globalThis as { __storefronts?: { list?: Storefront[]; from: "file" | "dashboard" | "copy" } }).__storefronts ??= { from: "file" })
+export const live = ((globalThis as { __storefronts?: Live }).__storefronts ??= { from: "file" })
 
 export function fromFile(): Storefront[] {
   const file = process.env.STOREFRONTS_FILE

@@ -48,9 +48,12 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | A page view (off): page, country, region, city, device, language, the website somebody came from | To know what people look at and where they come from | The company's own Umami, without a name, cookie or internet address ([what exactly](../architecture/VISITORS.md#what-umami-is-told)) | 25 months; the visitor's number changes every day |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
+| Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times | 90 days |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
-There is no advertising and no tracking by others in the code today. The [visitor statistics](../architecture/VISITORS.md) are our own, use no cookie and are off; the privacy page must name them first. So no cookie banner was built. **When somebody adds advertising or another counter,** that changes: ask first about consent and the law of each country.
+A shop can show [how many pieces were sold and how many people look at a product now](../architecture/TRUST-AND-SERVICE.md). Both are bare counts: no cookie, no address, no customer.
+
+There is no advertising and no tracking by others in the code today. Two ways of counting are built, and both are off for every shop: [totals of a day](../architecture/MEASURING.md) of the steps from a visit to an order, which say nothing about a person, and our own [visitor statistics](../architecture/VISITORS.md). Neither puts anything on the visitor's device, and the privacy page must name each before it is switched on. So no cookie banner was built. Cloudflare, which carries the websites, can add its own visitor figures; that is a setting there, not code here, and a shop's privacy page must name it while it is on. **When somebody adds advertising or another counter,** that changes: ask first about consent and the law of each country.
 
 ## Secrets
 

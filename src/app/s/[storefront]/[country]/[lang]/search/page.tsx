@@ -1,11 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Listing } from "@/components/catalogue/listing"
-import { readQuery } from "@/components/catalogue/query"
+import { isNarrowed, readQuery } from "@/components/catalogue/query"
 import { tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
 import { categories } from "@/lib/catalogue"
 import { type Params, type Search, where } from "@/lib/page"
+import { countSearch } from "@/measure/tally"
 import { searchMeta } from "@/seo/metadata"
 
 type Props = { params: Params; searchParams: Search }
@@ -23,7 +24,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
   return <>
     <h1>{t.searchFor} “{query.q}”</h1>
     {Shelf && <Shelf w={w} />}
-    <Listing w={w} tail="/search" title={t.searchFor} query={query} nothing={<div className="nothing"><h2>{t.noneFor} “{query.q}”</h2><p>{t.tryThis}</p><Kinds /></div>} />
+    <Listing w={w} tail="/search" title={t.searchFor} query={query} counted={query.page === 1 && !isNarrowed(query) ? (n) => countSearch(w, `${path}/search`, query.q!, n) : undefined} nothing={<div className="nothing"><h2>{t.noneFor} “{query.q}”</h2><p>{t.tryThis}</p><Kinds /></div>} />
   </>
 
   async function Kinds() {
