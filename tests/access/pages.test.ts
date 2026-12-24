@@ -62,7 +62,7 @@ async function tabTo(selector: string) {
 /** The search box, in sight and ready to type in. A design may keep it behind a button of its own, or in the menu on a phone. */
 async function searchBox() {
   const box = page.locator('[role="combobox"]:visible').first()
-  if (!await box.count()) { await tabTo(await page.isVisible('[popovertarget="find"]:visible') ? '[popovertarget="find"]' : '.top [popovertarget="menu"][aria-label]'); await page.keyboard.press("Enter") }
+  if (!await box.count()) { await tabTo(await page.isVisible('[popovertarget="find"]:visible') ? '[popovertarget="find"]' : '.top [popovertarget="menu"]'); await page.keyboard.press("Enter") }
   await box.click(); return box
 }
 const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }

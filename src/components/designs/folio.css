@@ -300,6 +300,7 @@
   .breadcrumbs a:hover, .breadcrumbs [aria-current] { color: var(--ink); }
   .breadcrumbs [aria-current] { font-weight: 600; }
   .breadcrumbs li + li::before { color: var(--ink); }
+  .subs { margin-inline: -15px; padding-inline: 15px; }
   .subs a, .used a { border-color: var(--line); font: 500 0.9375rem/1.2 var(--heading); }
   .subs a:hover, .used a:hover { border-color: var(--ink); }
   @media (min-width: 600px) { .tools select { width: auto; } }
@@ -375,8 +376,8 @@
     .product > div:last-child > .keep { top: 51px; }
     .gallery { top: 110px; }
     .big .price { font-size: 1.75rem; }
-    .buy .go { flex: none; }
-    .buy .go button { min-width: 198px; }
+    .buy .go { flex: 0 1 406px; min-width: 0; }
+    .buy .go button { min-width: 0; }
     .facts h2, details.facts > summary h2 { font-size: 1.5rem; }
   }
 
