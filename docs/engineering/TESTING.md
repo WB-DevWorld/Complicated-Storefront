@@ -1,0 +1,60 @@
+# Testing
+
+What each test proves, how to run it, and what nobody has tested. What must pass before a shop opens is in [pass marks](../plan/PASS-MARKS.md).
+
+## The suites
+
+Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build`. Run them one after the other, because they share ports.
+
+| Command | | Proves | Against |
+|---|---|---|---|
+| `pnpm typecheck` | | Types, and every word in both languages | |
+| `pnpm test` | | Rules: shops, addresses, prices, cookies, search data, settings | Nothing outside |
+| `pnpm test:web` | B | A whole order, sign-in and accounts, settings from a dashboard | Pretend Medusa, Paystack and AccessLobby |
+| `pnpm test:seo` | B | The shop read as a search engine reads it | Pretend Medusa |
+| `pnpm test:catalogue` | B | Lists, filters, product page | same |
+| `pnpm test:speed` | B | Speed limits, pictures, offline use, on a slowed Chrome | same |
+| `pnpm test:access` | B | WCAG 2.2 AA with axe, an order by keyboard alone, 320 pixels wide. The main pages of every design. `DESIGN=volt` runs the whole set in another design | same |
+| `pnpm test:iphone` | B | The engine of the iPhone's browser | same |
+| `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts | **CETECH Medusa's real code** with a pretend Paystack |
+| `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it | A real Postgres |
+| `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
+| `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies | The real image and database |
+| `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
+| `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
+
+**By hand, never in the checks:** `pnpm load <address>` (50 people for a minute; ask first), `pnpm seo <address>` (reads a running shop), and `tests/live/sign-in.mjs` (a real AccessLobby; needs a test account).
+
+The settings for `test:real` are in the job `real-medusa` of `.github/workflows/checks.yml`.
+
+## Last full run
+
+**VERIFIED** on 24 December 2026, about 10:05 Ghana time, commit `5cc54e8`, in a fresh Linux container:
+
+| Ran here, passed | Not run here |
+|---|---|
+| Types, unit tests, web, seo, catalogue, access (one test skips itself unless a design is named), the Python tests, the public-safety check, the build | speed, iphone, real Medusa, the dashboard, the rehearsals, load |
+
+The suites on the right, except load, run on GitHub. They passed for the last commits on `main` whose checks had finished by then.
+
+## How we test
+
+- **The path of money first:** two tabs, a closed browser, a message that comes twice, a product that sells out.
+- **On the real Medusa too.** The pretend one is quick, and it has been wrong ([why](../../LESSONS_LEARNED.md#the-pretend-medusa-was-kinder-than-the-real-one)). When they differ, correct the pretend one.
+- **See a new test fail once** before you trust it.
+- **Wait for a state, not for seconds.**
+- **Repair a flaky test, never skip it.** A limit changes only with a reason in the pull request.
+- **Two made-up brands** in `config/test.json`: one under a path with a website in front, one on its own host name. A new feature should work for both.
+
+## What nobody has tested
+
+| Not tested | What it needs |
+|---|---|
+| The real Paystack | Test keys on staging |
+| A real AccessLobby sign-in, for customers and for staff | A registration and test accounts |
+| Real phones: installing, offline, speed | A phone and the staging address |
+| A person with a screen reader | That person, on staging |
+| Load and going back on the real server; Cloudflare's Worker on the live website | A quiet hour on staging; the owner's yes |
+| French words, read by a French speaker | That person |
+| An attack by an outside tester | A decision and a budget |
+| Percentage of code covered | **UNKNOWN**, not measured. We judge by the paths above |
