@@ -1,0 +1,90 @@
+name: Release to staging
+# After "Checks" passes on main: build the images, rehearse a release with the real one, publish
+# them, move the deploy-staging branch (Dokploy follows it), read the live shop from outside, and put
+# the release before back if that fails. Set-up and use: docs/runbooks/HOSTING.md.
+#   STAGING_RELEASES   repository variable; "off" stops releases to staging
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: staging
+  cancel-in-progress: false
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha }}
+  IMAGE: ghcr.io/wb-devworld/complicated-storefront
+jobs:
+  images:
+    # Only a finished, green run on this repository's own main; never a pull request's.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      vars.STAGING_RELEASES != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read, packages: write}
+    outputs:
+      staging: ${{ steps.push.outputs.staging }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ env.COMMIT }}", persist-credentials: false}
+      - name: Build
+        # Each environment has its own image: the address of its scripts and styles is fixed in it.
+        run: |
+          for environment in staging production; do
+            host=$(node -p "JSON.parse(require('fs').readFileSync('$([ $environment = staging ] && echo config/cetech-staging.json || echo config/cetech.json)'))[0].hosts[0]")
+            docker build -t "$IMAGE:$COMMIT-$environment" --build-arg "ASSET_ORIGIN=https://$host" --build-arg "RELEASE=$COMMIT" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$COMMIT" .
+          done
+      - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
+      - name: Rehearse a release with it
+        run: node tests/release/rehearse.mjs "$IMAGE:$COMMIT-production"
+      - name: Publish the images
+        id: push
+        env: {TOKEN: "${{ github.token }}"}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for environment in staging production; do
+            docker push -q "$IMAGE:$COMMIT-$environment"
+            echo "$environment=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$COMMIT-$environment")" >> "$GITHUB_OUTPUT"
+          done
+          docker logout ghcr.io
+      - name: The server can fetch it without signing in
+        run: docker manifest inspect "${{ steps.push.outputs.staging }}" > /dev/null
+
+  staging:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ env.COMMIT }}", fetch-depth: 0}
+      - name: What is on staging now, and is it healthy
+        id: before
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          now=$(node deploy/release.mjs now staging); echo "Staging has: ${now:-nothing}"
+          # A re-run of an old check must not take staging back to an older main.
+          if [ -n "$now" ] && git merge-base --is-ancestor "$COMMIT" "$now"; then echo "Staging already has it, or a newer one."; echo "skip=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if WAIT_SECONDS=20 node deploy/check-live.mjs staging; then echo "healthy=yes" >> "$GITHUB_OUTPUT"; fi
+          host=$(node -p "JSON.parse(require('fs').readFileSync('config/cetech-staging.json'))[0].hosts[0]")
+          if getent hosts "$host" > /dev/null; then echo "exists=yes" >> "$GITHUB_OUTPUT"; else echo "::warning::$host does not exist yet. The release is ready on the deploy-staging branch, but nothing is online and nothing was checked."; fi
+      - name: Release
+        if: steps.before.outputs.skip != 'yes'
+        env: {STAGING: "${{ needs.images.outputs.staging }}"}
+        run: node deploy/release.mjs publish staging "$COMMIT" "$STAGING"
+      - name: Read the live shop from outside
+        id: check
+        if: steps.before.outputs.skip != 'yes' && steps.before.outputs.exists == 'yes'
+        run: node deploy/check-live.mjs staging "$COMMIT"
+      - name: Put the release before back
+        # Not when staging was already failing: this release did not cause that.
+        if: failure() && steps.check.conclusion == 'failure' && steps.before.outputs.healthy == 'yes'
+        run: node deploy/check-live.mjs staging "$(node deploy/release.mjs back staging)"

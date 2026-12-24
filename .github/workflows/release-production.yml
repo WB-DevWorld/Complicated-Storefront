@@ -1,0 +1,63 @@
+name: Release to production
+# Started by hand, only after the owner said yes. It releases what staging runs now, reads the live
+# shop, and goes back by itself if that fails. docs/runbooks/HOSTING.md.
+#   CETECH_EDGE_KEY   secret; used to read the shop's server directly while /intl is not switched on
+on:
+  workflow_dispatch:
+    inputs:
+      action: {description: "release, or back to the release before", type: choice, options: [release, back], default: release}
+      commit: {description: "release: the full commit, which staging must be running", type: string}
+      approval: {description: "Link to the owner's message that says yes", type: string, required: true}
+permissions:
+  contents: write
+concurrency:
+  group: production
+  cancel-in-progress: false
+env:
+  COMMIT: ${{ inputs.commit }}
+  IMAGE: ghcr.io/wb-devworld/complicated-storefront
+  EDGE_SECRET: ${{ secrets.CETECH_EDGE_KEY }}
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - name: Is this allowed
+        env: {APPROVAL: "${{ inputs.approval }}"}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [[ "$APPROVAL" == https://* ]] || { echo "Link the owner's yes."; exit 1; }
+          if [ "${{ inputs.action }}" = release ]; then
+            [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full commit."; exit 1; }
+            [ "$(node deploy/release.mjs now staging)" = "$COMMIT" ] || { echo "Staging does not run this commit."; exit 1; }
+            WAIT_SECONDS=30 node deploy/check-live.mjs staging "$COMMIT"
+          fi
+      - name: How is production now
+        id: before
+        run: |
+          # While the website does not send /intl to the shop, ask the shop's server directly.
+          base=$(node -p "const [s] = JSON.parse(require('fs').readFileSync('config/cetech.json')); s.publicOrigin + s.publicPath")
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base")" != 200 ]; then
+            echo "$base does not show the shop yet: checking the server directly."
+            [ -n "$EDGE_SECRET" ] || { echo "The secret CETECH_EDGE_KEY is needed for that."; exit 1; }
+            echo "EDGE_KEY=$EDGE_SECRET" >> "$GITHUB_ENV"; export EDGE_KEY="$EDGE_SECRET"
+          fi
+          if WAIT_SECONDS=20 node deploy/check-live.mjs production; then echo "healthy=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Release
+        if: inputs.action == 'release'
+        run: |
+          # The code that writes the branch is the release's own, so its settings match its image.
+          git checkout -q "$COMMIT"
+          image="$IMAGE@$(docker buildx imagetools inspect "$IMAGE:$COMMIT-production" --format '{{.Manifest.Digest}}')"
+          node deploy/release.mjs publish production "$COMMIT" "$image"
+      - name: Read the live shop from outside
+        id: check
+        if: inputs.action == 'release'
+        run: node deploy/check-live.mjs production "$COMMIT"
+      - name: Go back
+        if: (inputs.action == 'back') || (failure() && steps.check.conclusion == 'failure' && steps.before.outputs.healthy == 'yes')
+        run: node deploy/check-live.mjs production "$(node deploy/release.mjs back production)"

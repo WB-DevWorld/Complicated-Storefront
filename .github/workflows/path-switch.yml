@@ -1,0 +1,49 @@
+name: Switch the shop's path on or off
+# "on" makes Cloudflare send cetechbpa.com/intl, and nothing else, to the shop's server. "off" gives
+# the path back to the website. This changes the live website: only after the owner said yes.
+# docs/runbooks/HOSTING.md. Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CETECH_EDGE_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      state: {description: "on or off", type: choice, options: ["on", "off"], required: true}
+      approval: {description: "Link to the owner's message that says yes", type: string, required: true}
+permissions:
+  contents: read
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  switch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
+      - name: The shop's server works before anybody is sent there
+        if: inputs.state == 'on'
+        env: {EDGE_KEY: "${{ secrets.CETECH_EDGE_KEY }}", APPROVAL: "${{ inputs.approval }}"}
+        run: |
+          [[ "$APPROVAL" == https://* ]] || { echo "Link the owner's yes."; exit 1; }
+          [ -n "$EDGE_KEY" ] || { echo "The secret CETECH_EDGE_KEY is missing."; exit 1; }
+          WAIT_SECONDS=30 node deploy/check-live.mjs production
+      - name: Switch on
+        if: inputs.state == 'on'
+        working-directory: edge
+        env: {EDGE_KEY: "${{ secrets.CETECH_EDGE_KEY }}"}
+        run: |
+          umask 077; jq -n '{EDGE_KEY: env.EDGE_KEY}' > "$RUNNER_TEMP/secrets.json"
+          pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"; rm "$RUNNER_TEMP/secrets.json"
+      - name: Read the shop and the website from outside
+        id: check
+        if: inputs.state == 'on'
+        run: sleep 20 && WAIT_SECONDS=60 node deploy/check-live.mjs production
+      - name: Switch off
+        if: inputs.state == 'off' || (failure() && steps.check.conclusion == 'failure')
+        working-directory: edge
+        run: pnpm exec wrangler delete --name shop-path --force

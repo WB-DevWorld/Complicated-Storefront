@@ -1,0 +1,140 @@
+// A whole release on this computer, with the real image, the real compose file, the same router
+// (Traefik) as Dokploy, the real /intl Worker in Cloudflare's own runtime, a pretend Medusa and a
+// pretend website.
+//   node tests/release/rehearse.mjs <image built with production's ASSET_ORIGIN>
+// It needs Docker and `pnpm install --ignore-workspace` in edge/.
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import https from "node:https"
+import { tmpdir } from "node:os"
+import { check } from "../../deploy/check-live.mjs"
+import { back as goBack, byAge, publish } from "../../deploy/release.mjs"
+import { render } from "../../deploy/render.mjs"
+import { medusa } from "../web/medusa.mjs"
+
+const { convertV4MiniflareOptions, Miniflare, Response: WorkerResponse } = createRequire(new URL("../../edge/package.json", import.meta.url))("miniflare")
+const built = process.argv[2]
+const root = new URL("../..", import.meta.url).pathname, dir = mkdtempSync(`${tmpdir()}/release-`)
+const [shop] = JSON.parse(readFileSync(`${root}config/cetech.json`, "utf8")), hosting = shop.hosts[0], base = shop.publicOrigin + shop.publicPath
+const KEY = "test-only-edge-key", PORT = 8443, BACK = 4900
+const docker = (...a) => execFileSync("docker", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
+const quiet = (...a) => { try { return docker(...a) } catch { return "" } }
+const compose = (...a) => docker("compose", "-p", "shop-rehearsal", "--env-file", `${dir}/.env`, "-f", `${dir}/compose.yml`, ...a)
+const step = (words) => console.log(`\n== ${words}`)
+
+/** The road from Cloudflare to the server: the shop's host goes to Traefik, everything else is the website. */
+const seen = []
+async function outside(request) {
+  const url = new URL(request.url)
+  seen.push({ host: url.host, path: url.pathname, headers: Object.fromEntries(request.headers), cache: request.headers.get("cache-control") })
+  if (url.host !== hosting) return new WorkerResponse(`the website: ${url.pathname}${url.search}`)
+  const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined
+  return new Promise((done, fail) => {
+    const headers = Object.fromEntries([...request.headers].filter(([k]) => !["host", "transfer-encoding", "content-length"].includes(k)))
+    if (body) headers["content-length"] = body.length
+    const out = https.request({ host: "127.0.0.1", port: PORT, servername: hosting, rejectUnauthorized: false, method: request.method, path: url.pathname + url.search, headers: { ...headers, host: hosting, "accept-encoding": "identity" }, timeout: 20_000 }, (r) => {
+      const parts = []; r.on("data", (x) => parts.push(x)); r.on("end", () => {
+        const back = new Headers(); for (const [k, v] of Object.entries(r.headers)) if (!["connection", "transfer-encoding", "keep-alive"].includes(k)) for (const x of [v].flat()) back.append(k, x)
+        done(new WorkerResponse([204, 304].includes(r.statusCode) || request.method === "HEAD" ? null : Buffer.concat(parts), { status: r.statusCode, headers: back }))
+      }); r.on("error", fail)
+    })
+    out.on("error", fail); out.on("timeout", () => out.destroy(new Error("timeout"))); out.end(body)
+  })
+}
+
+const back = medusa(BACK, "https://pay.invalid")
+const made = quiet("network", "inspect", "dokploy-network") ? false : Boolean(docker("network", "create", "dokploy-network"))
+const gateway = docker("network", "inspect", "dokploy-network", "-f", "{{(index .IPAM.Config 0).Gateway}}")
+// A bundle would do the same; the Worker is one file with no imports.
+const edge = new Miniflare(convertV4MiniflareOptions({ modules: true, scriptPath: `${root}edge/worker.mjs`, compatibilityDate: "2026-12-01", bindings: { SHOP_PATH: shop.publicPath, SHOP_HOST: hosting, EDGE_KEY: KEY }, outboundService: outside }))
+/** A visitor: the website's address goes through the Worker, the hosting address straight to the server. */
+const get = async (url, init = {}) => {
+  const { signal: _, ...rest } = init
+  return new URL(url).host === hosting ? outside(new Request(url, { ...rest, redirect: "manual" })) : edge.dispatchFetch(url, { redirect: "manual", ...rest })
+}
+const image = {}, sha = { one: "1".repeat(40), two: "2".repeat(40), broken: "3".repeat(40) }
+const release = (name, dockerfile) => { execFileSync("docker", ["build", "-q", "-t", `shop-rehearsal:${name}`, "-"], { input: `FROM ${built}\n${dockerfile}\n`, stdio: ["pipe", "ignore", "inherit"] }); return `shop-rehearsal:${name}` }
+// The real record keeps payment closed, so nobody can fill a basket. Here Ghana is open.
+const open = `RUN node -e 'const fs = require("fs"), f = "config/cetech.json", r = JSON.parse(fs.readFileSync(f)); r[0].checkoutCountries = ["gh"]; r[0].payments = [{ provider: "test", label: { en: "Test", fr: "Test" } }]; fs.writeFileSync(f, JSON.stringify(r))'`
+let copies = {}
+const write = () => writeFileSync(`${dir}/compose.yml`, render("production", copies))
+const put = (name) => { copies = publish(copies, sha[name], image[name]); write() }
+
+try {
+  quiet("rm", "-f", "shop-rehearsal-router")
+  docker("run", "-d", "--name", "shop-rehearsal-router", "--network", "dokploy-network", "-p", `127.0.0.1:${PORT}:443`, "-v", "/var/run/docker.sock:/var/run/docker.sock:ro", "traefik:v3.6",
+    "--providers.docker=true", "--providers.docker.exposedbydefault=false", "--providers.docker.network=dokploy-network", "--entrypoints.websecure.address=:443",
+    // No certificate can be made here, so Traefik uses its own. The caller above does not check it.
+    "--certificatesresolvers.letsencrypt.acme.tlschallenge=true", "--certificatesresolvers.letsencrypt.acme.storage=/acme.json", "--certificatesresolvers.letsencrypt.acme.caserver=https://127.0.0.1:1/none")
+  for (const name of ["one", "two"]) image[name] = release(name, `ENV RELEASE=${sha[name]}\n${open}`)
+  image.broken = release("broken", 'CMD ["node", "-e", "setTimeout(() => {}, 1e9)"]')
+
+  step("A missing setting stops the release and names itself")
+  put("one")
+  writeFileSync(`${dir}/.env`, `MEDUSA_URL=http://${gateway}:${BACK}\nSESSION_SECRET=test-only\nCETECH_EDGE_KEY=${KEY}\n`)
+  assert.throws(() => compose("up", "-d"), /Set CETECH_MEDUSA_KEY in the Environment tab/)
+  writeFileSync(`${dir}/.env`, `MEDUSA_URL=http://${gateway}:${BACK}\nSESSION_SECRET=test-only\nCETECH_EDGE_KEY=${KEY}\nCETECH_MEDUSA_KEY=pk_test\n`)
+
+  step("First release, read from outside")
+  let began = Date.now(); compose("up", "-d", "--remove-orphans"); console.log(`up in ${Math.round((Date.now() - began) / 1000)} s`)
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60 }), [])
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 5, key: KEY, log: () => {} }), [], "asked directly, with the key")
+
+  step("Only the shop's path reaches the shop")
+  for (const path of ["/", "/gh/", "/gh/buy/paint?x=1", "/international", "/intl-old/x"]) {
+    const from = seen.length, r = await get(`${shop.publicOrigin}${path}`, { headers: { cookie: "website=1" } })
+    assert.equal(await r.text(), `the website: ${path}`); assert.equal(seen.length, from + 1); assert.equal(seen.at(-1).headers["x-edge-key"], undefined)
+  }
+  await get(`${base}/gh/en?a=1`, { headers: { "x-edge-key": "forged", "x-client-ip": "192.0.2.9", "cf-connecting-ip": "192.0.2.1" } })
+  assert.equal(seen.at(-1).headers["x-edge-key"], KEY); assert.equal(seen.at(-1).headers["x-client-ip"], "192.0.2.1")
+  const plain = await get(`http://cetechbpa.com/intl/gh/en?a=1`); assert.equal(plain.status, 301); assert.equal(plain.headers.get("location"), `${base}/gh/en?a=1`)
+  // Without the key, nobody can pretend to be the website.
+  const direct = await outside(new Request(`https://${hosting}/intl/gh/en`, { headers: { "x-edge-key": "forged" } })); assert.equal(direct.status, 308)
+
+  step("A basket works through the whole road")
+  const form = { method: "POST", headers: { origin: shop.publicOrigin, "content-type": "application/x-www-form-urlencoded" }, body: "variant=variant_1&handle=paint&quantity=2" }
+  const added = await get(`${base}/gh/en/basket/add`, form); assert.equal(added.status, 303, await added.text())
+  const cookie = added.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "); assert.match(added.headers.getSetCookie()[0], /Path=\/intl/)
+  assert.match(await (await get(`${base}/gh/en/basket`, { headers: { cookie } })).text(), /Paint/)
+  assert.equal((await get(`${base}/gh/en/basket/add`, { ...form, headers: { ...form.headers, origin: "https://elsewhere.invalid" } })).status, 403)
+
+  step("A new release while customers read")
+  put("two"); let busy = true, asked = 0; const wrong = []
+  const customers = Array.from({ length: 6 }, async () => { while (busy) { const r = await get(`${base}/gh/en/basket`, { headers: { cookie } }); const t = await r.text(); asked++; if (r.status !== 200 || !t.includes("Paint")) wrong.push(r.status); await new Promise((d) => setTimeout(d, 40)) } })
+  const child = await import("node:child_process"), up = (args) => new Promise((done) => child.execFile("docker", ["compose", "-p", "shop-rehearsal", "--env-file", `${dir}/.env`, "-f", `${dir}/compose.yml`, ...args], (error, _, err) => done(error ? err || error.message : "")))
+  began = Date.now(); assert.equal(await up(["up", "-d", "--remove-orphans"]), ""); console.log(`replaced in ${Math.round((Date.now() - began) / 1000)} s`)
+  assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 60 }), [])
+  console.log(`${asked} pages read meanwhile, ${wrong.length} failed ${wrong.slice(0, 5)}`); assert.equal(wrong.length, 0)
+
+  step("A release that does not start")
+  put("broken"); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.ok((await check(shop, { get, commit: sha.broken, wait: 8, log: () => {} })).length, "the live check must notice")
+  assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 5, log: () => {} }), [], "the release before still serves")
+
+  step("Going back")
+  copies = goBack(copies); write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 60, log: () => {} }), [])
+  assert.deepEqual(Object.values(copies).map((c) => c.image), [image.two, image.two])
+  put("one"); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60, log: () => {} }), [])
+  busy = false; await Promise.all(customers)
+  console.log(`${asked} pages read since the first release, ${wrong.length} failed`); assert.equal(wrong.length, 0)
+
+  step("The newest copy dies, and the one before it takes over by itself")
+  docker("kill", `shop-rehearsal-storefront-production-${byAge(copies)[0][0]}-1`)
+  assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 30, log: () => {} }), [])
+
+  step("The whole shop is down")
+  compose("stop"); await new Promise((d) => setTimeout(d, 3000))
+  const away = await get(`${base}/gh/en`); assert.equal(away.status, 503); assert.match(await away.text(), /Back in a moment/)
+  assert.equal(await (await get(`${shop.publicOrigin}/gh/`)).text(), "the website: /gh/")
+  console.log("\nThe rehearsal passed.")
+} catch (error) {
+  console.error(error); console.error(quiet("compose", "-p", "shop-rehearsal", "logs", "--tail", "40")); console.error(quiet("logs", "--tail", "20", "shop-rehearsal-router"))
+  process.exitCode = 1
+} finally {
+  quiet("compose", "-p", "shop-rehearsal", "down", "-t", "1"); quiet("rm", "-f", "shop-rehearsal-router"); if (made) quiet("network", "rm", "dokploy-network")
+  await edge.dispose(); back.server.closeAllConnections(); back.server.close()
+}

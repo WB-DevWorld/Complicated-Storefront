@@ -1,0 +1,13 @@
+{
+  // The Worker that puts the shop under a path of the live website. See docs/runbooks/HOSTING.md.
+  // Publishing it changes the live website, so it waits for the owner.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shop-path",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "cetechbpa.com/intl*", "zone_name": "cetechbpa.com" }],
+  "vars": { "SHOP_PATH": "/intl", "SHOP_HOST": "intl.cetechbpa.com" }
+}
