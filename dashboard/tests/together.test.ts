@@ -16,6 +16,12 @@ const customer = (path: string, host = "south.localhost:3100", more: Record<stri
   request({ host: "127.0.0.1", port: SHOP, path, headers: { host, ...more } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
 const errors: string[] = []
+/** The editor hands its text to the form when the browser is idle, up to half a second later. Publishing before that sends an empty text, so this waits its turn behind the editor. */
+const write = async (text: string) => {
+  await page.locator("[contenteditable=true]").first().click()
+  await page.keyboard.type(text)
+  await page.evaluate(() => new Promise<void>((done) => { requestIdleCallback(() => done()) }))
+}
 
 beforeAll(async () => {
   board = await startDashboard()
@@ -46,8 +52,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("option", { name: "South Garden" }).click()
   await page.fill("#field-name", "returns")
   await page.fill("#field-title", "Returns and refunds")
-  await page.locator("[contenteditable=true]").first().click()
-  await page.keyboard.type("Bring it back within seven days.")
+  await write("Bring it back within seven days.")
   await look("3-page")
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
@@ -57,8 +62,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("option", { name: "South Garden" }).click()
   await page.fill("#field-title", "Sowing in the dry season")
   await page.fill("#field-description", "What to sow, and how to keep it wet.")
-  await page.locator("[contenteditable=true]").first().click()
-  await page.keyboard.type("Water early in the morning.")
+  await write("Water early in the morning.")
   await look("3-article")
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
