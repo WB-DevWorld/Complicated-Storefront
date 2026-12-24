@@ -6,8 +6,10 @@
 
 - **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
 - **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
-- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. No theme is in it yet.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. `atlas` is the first theme in it.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
+
+- **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Header, home and category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
 
 Theme settings have their defaults only. Staff can't change them until the dashboard draws the form.
 

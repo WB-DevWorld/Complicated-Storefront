@@ -18,7 +18,7 @@ export type Variant = {
   public_amount?: number
 }
 export type Product = {
-  id: string; title: string; handle: string; description: string | null; thumbnail: string | null
+  id: string; title: string; subtitle?: string | null; handle: string; description: string | null; thumbnail: string | null
   images?: { url: string }[]; metadata: Record<string, unknown> | null; variants: Variant[]; created_at?: string; updated_at?: string
   /** The PIM's code for the product. */
   external_id?: string | null; collection_id?: string | null; categories?: Category[]; options?: { id: string; title: string; values?: { value: string }[] }[]
@@ -37,7 +37,7 @@ export type Cart = {
 }
 export type Promotion = { code: string; is_automatic?: boolean }
 export type PaymentSession = { provider_id: string; status?: string; data: Record<string, unknown> }
-export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string } }
+export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string }; metadata?: Record<string, unknown> | null }
 export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string; original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]; shipping_methods?: Cart["shipping_methods"] }
 export type Tax = { code: string; name: string; rate: number; amount: number }
 
@@ -89,7 +89,7 @@ export function inOrder(p: Product): Product {
   return { ...p, variants: p.variants.map(withPrices).sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
 }
 
-export const productFields = "id,title,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
+export const productFields = "id,title,subtitle,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
 export async function products(s: Storefront, region: Region, o: { q?: string; limit: number; offset: number }) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(o.limit), offset: String(o.offset), order: "title", fields: productFields, ...(o.q ? { q: o.q } : {}) })
   const got = await call<{ products: Product[]; count: number }>(s, `/store/products?${query}`)
@@ -160,7 +160,7 @@ export const setSecondLine = (s: Storefront, c: Cart, id: string, country: strin
 }
 export const setEmail = (s: Storefront, id: string, email: string) => post(s, `/store/carts/${id}`, { email })
 export const deliveries = async (s: Storefront, id: string) =>
-  (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}`)).shipping_options
+  (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}&fields=%2Bmetadata`)).shipping_options
 export const setDelivery = (s: Storefront, id: string, option_id: string) => post(s, `/store/carts/${id}/shipping-methods`, { option_id })
 export const taxes = async (s: Storefront, id: string) =>
   (await orNull(call<{ tax_split: { taxes: Tax[] } }>(s, `/store/carts/${encodeURIComponent(id)}/tax-split`)))?.tax_split.taxes ?? []
