@@ -1,6 +1,8 @@
-import { attachCustomer } from "@/auth/customer"
-import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused } from "./medusa"
+import { after } from "next/server"
+import { attachCustomer, hasCustomers } from "@/auth/customer"
+import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
 import { goTo, type place } from "./page"
+import { emailOrder } from "@/order-email/tell"
 import { forget, keep, read } from "./session"
 
 type Where = ReturnType<typeof place>
@@ -13,6 +15,8 @@ async function ordered(w: Where, id: string) {
   const result = await complete(w.shop, id)
   if (result.type !== "order") return false
   await keep(w.shop, "order", result.order.id, w.country)
+  // After the answer, so nobody waits for an email.
+  if (w.shop.orderEmails) after(() => emailOrder(w.shop, result.order.id, "customer"))
   if ((await read(w.shop, "cart", w.country)) === id) await forget(w.shop, "cart", w.country)
   return true
 }
@@ -47,11 +51,40 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
   // Medusa refuses a basket that is not paid. No answer is different: then nothing may be changed.
   const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
-  const { id, leftOut } = await copyCart(w.shop, c, w.country, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  const { id, leftOut } = await copyCart(w.shop, c, w, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
   await attachCustomer(w.shop, id, c.email)
   await keep(w.shop, "cart", id, w.country)
   if (leftOut) throw new LeftOut()
   return id
+}
+
+/**
+ * Puts a long list in the basket. Medusa takes one line at a time into a basket (50 took 17 seconds),
+ * but makes a new basket with all of them in under a second. So the customer gets a copy of the
+ * basket with everything in it. What there is not enough of stays as it was, and the first reason
+ * comes back; the rest goes in.
+ */
+export async function addMany(w: Where, c: Cart, list: { variant: string; quantity: number }[]) {
+  const all = new Map<string, number>()
+  for (const i of c.items) all.set(i.variant_id, (all.get(i.variant_id) ?? 0) + i.quantity)
+  const stock = await stockOf(w.shop, [...new Set(list.map((x) => x.variant))])
+  let refused: Refused | undefined, added = 0
+  for (const x of list) {
+    const total = (all.get(x.variant) ?? 0) + x.quantity, most = stock.get(x.variant)
+    if (most === undefined) refused ??= new Refused(400, "not_found", "Not sold in this shop")
+    else if (total > most) refused ??= new Refused(400, "insufficient_inventory", "Not enough stock")
+    else { all.set(x.variant, total); added++ }
+  }
+  if (added) {
+    const { id, leftOut } = await copyCart(w.shop, c, w, [...all].map(([variant_id, quantity]) => ({ variant_id, quantity })))
+    await attachCustomer(w.shop, id, c.email)
+    // A signed-in customer's own prices.
+    if (hasCustomers(w.shop)) await reprice(w.shop, { id, region_id: c.region_id })
+    await keep(w.shop, "cart", id, w.country)
+    if (leftOut) refused ??= new LeftOut()
+    return { id, refused, added }
+  }
+  return { id: c.id, refused, added }
 }
 
 /** The basket a form is about. */

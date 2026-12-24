@@ -113,15 +113,15 @@ export const cart = async (s: Storefront, id: string) => (await orNull(call<{ ca
 export const makeCart = async (s: Storefront, regionId: string, country: string, customer?: string) =>
   (await call<{ cart: Cart }>(s, "/store/carts", { method: "POST", customer, body: { region_id: regionId, shipping_address: { country_code: country }, metadata: { storefront: s.id } } })).cart
 /** Medusa keeps the price a line was added at. Naming the region again makes it look up today's, for the customer as they are now. */
-export const reprice = (s: Storefront, c: Cart) => post(s, `/store/carts/${encodeURIComponent(c.id)}`, { region_id: c.region_id })
+export const reprice = (s: Storefront, c: Pick<Cart, "id" | "region_id">) => post(s, `/store/carts/${encodeURIComponent(c.id)}`, { region_id: c.region_id })
 const addressOf = (c: Cart, country: string) => {
   const a = c.shipping_address ?? {}
   return { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
 }
 /** The same basket again, with these pieces in it: country, address, email and delivery come along. */
-export async function copyCart(s: Storefront, c: Cart, country: string, items: { variant_id: string; quantity: number }[]) {
+export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, items: { variant_id: string; quantity: number }[]) {
   const address = addressOf(c, country)
-  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id } })).cart
+  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id, locale: lang } })).cart
   let leftOut = false
   const made = await make(items).catch(async (error) => {
     // One product that left the shop or sold out makes Medusa refuse them all. The others still come along.
@@ -134,10 +134,18 @@ export async function copyCart(s: Storefront, c: Cart, country: string, items: {
   if (option && items.length) await setDelivery(s, made.id, option).catch((e) => { if (!(e instanceof Refused)) throw e })
   return { id: made.id, leftOut }
 }
+/** How many of each of these can be had now, in one question. A variant this shop does not sell is not in the answer. */
+export async function stockOf(s: Storefront, ids: string[]): Promise<Map<string, number>> {
+  const query = new URLSearchParams({ limit: String(ids.length), fields: "id,manage_inventory,allow_backorder,+inventory_quantity" })
+  ids.forEach((id) => query.append("id[]", id))
+  const { variants } = await call<{ variants: Pick<Variant, "id" | "manage_inventory" | "allow_backorder" | "inventory_quantity">[] }>(s, `/store/product-variants?${query}`)
+  return new Map(variants.map((v) => [v.id, !v.manage_inventory || v.allow_backorder ? Infinity : (v.inventory_quantity ?? 0)]))
+}
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
-export const setAddress = (s: Storefront, id: string, email: string, a: Address) => post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a })
+/** The language comes along, for the messages about the order (`metadata.locale`). */
+export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string) => post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { storefront: s.id, locale: lang } })
 /** Only the second address line changes. The email stays as it is. */
 export const setSecondLine = (s: Storefront, c: Cart, id: string, country: string, address_2: string) => {
   const a = { ...addressOf(c, country), address_2 }
@@ -178,6 +186,12 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
 export type SavedAddress = Address & { id: string }
 export type PastOrder = Order & { created_at: string; fulfillment_status?: string; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
+/** One order, with the shop and language it was made in. Medusa keeps an order's own tags to itself here, so they come from its basket. */
+export async function placedOrder(s: Storefront, id: string): Promise<(Order & { created_at?: string; metadata: PastOrder["metadata"] }) | null> {
+  const o = (await orNull(call<{ order: Order & { created_at?: string; cart?: { id: string } | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id`)))?.order
+  const basket = o?.cart && (await orNull(call<{ cart: Pick<PastOrder, "metadata"> }>(s, `/store/carts/${encodeURIComponent(o.cart.id)}?fields=id,metadata`)))
+  return o ? { ...o, metadata: basket ? basket.cart.metadata : null } : null
+}
 export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
 export const makeCustomer = (s: Storefront, customer: string, body: { email: string; first_name?: string; last_name?: string }) => call(s, "/store/customers", { method: "POST", body, customer })
 export const cartToCustomer = (s: Storefront, customer: string, id: string) => call(s, `/store/carts/${encodeURIComponent(id)}/customer`, { method: "POST", body: {}, customer })

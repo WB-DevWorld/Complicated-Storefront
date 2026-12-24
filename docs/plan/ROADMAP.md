@@ -18,7 +18,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CETECH-SHOP.md), and:
 
 - Messages about an order (placed, paid, sent, cancelled). No system sends any for this shop today.
-- The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The product page links to the first two once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
+- The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The product page, the basket and the payment page link to them once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
 - Somebody who is called when it breaks.
 
 ## 3. Being built now

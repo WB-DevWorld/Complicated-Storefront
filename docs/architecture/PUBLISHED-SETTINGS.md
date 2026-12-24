@@ -51,8 +51,8 @@ Four page names have a meaning of their own (`src/components/page-links.tsx`). W
 
 | Name | What the shop does with it |
 |---|---|
-| `delivery`, `returns` | Linked from every product page, by the page's own title |
-| `privacy` (or `privacy-policy`) | Linked from the newsletter form |
-| `contact` | Shows the phone, WhatsApp and email of the shop's record under its words, so don't write them in the page |
+| `delivery`, `returns` | Linked from every product page and the basket, by the page's own title. `returns` also from the payment page |
+| `privacy` (or `privacy-policy`) | Linked from the newsletter form and the payment page |
+| `contact` | Shows the phone, WhatsApp and email of the shop's record under its words, so don't write them in the page. Linked from the payment page |
 
-Links from the basket and the payment page are planned: they wait for [PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105). The rule in `seo.returns`, which search engines read, must say the same as the page `returns`.
+The rule in `seo.returns`, which search engines read, must say the same as the page `returns`.
