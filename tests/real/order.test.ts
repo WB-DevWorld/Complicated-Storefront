@@ -1,0 +1,89 @@
+// Whole orders through CETECH Medusa's real code. Only Paystack is pretend. Start Medusa with tests/real/medusa.sh first.
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { site, startShop, visitor } from "../web/start"
+import { paystack } from "./paystack.mjs"
+import { admin, seed } from "./seed.mjs"
+
+const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
+let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>
+const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
+
+beforeAll(async () => {
+  call = await admin(url)
+  await seed(call)
+  shop = await startShop({ url, key: process.env.MEDUSA_KEY! })
+}, 60_000)
+afterAll(() => { shop?.stop(); bank.server.close() })
+
+type Go = ReturnType<typeof visitor>
+const field = (html: string, name: string) => html.match(new RegExp(`name="${name}"[^>]*value="([^"]+)"`))?.[1] ?? ""
+const page = "/shop/gh/en"
+async function add(go: Go, handle: string, quantity: number) {
+  const { body } = await go(`${page}/products/${handle}`)
+  return go(`${page}/basket/add`, { variant: field(body, "variant"), handle, quantity: String(quantity) })
+}
+async function toPay(go: Go, email: string) {
+  await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
+  await go(`${page}/checkout/save-delivery`, { option: field((await go(`${page}/checkout/delivery`)).body, "option") })
+}
+async function pay(go: Go) {
+  const total = field((await go(`${page}/checkout/pay`)).body, "total")
+  const { to } = await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })
+  return { total, to: to!, reference: to!.split("/").pop()! }
+}
+type Order = { id: string; total: number; metadata: { storefront?: string } | null; items: { quantity: number; unit_price: number }[] }
+const ordersOf = async (email: string) => (await call(`/admin/orders?q=${encodeURIComponent(email)}&fields=id,total,metadata,*items`)).orders as Order[]
+const someone = () => `ama${Date.now()}${Math.floor(Math.random() * 1e6)}@example.test`
+
+it("prices by quantity, and lists by category, brand and search", async () => {
+  const { body } = await visitor()(`${page}/products/emulsion-paint`)
+  for (const price of ["GH₵120.00", "GH₵110.00", "GH₵100.00"]) expect(body).toContain(price)
+  expect((await visitor()(`${page}/search?q=paint`)).body).toContain("Emulsion paint")
+  expect((await visitor()(`${page}/categories/paint`)).body).toContain("Emulsion paint")
+})
+
+it("makes one order from a paid basket, and none before it is paid", async () => {
+  const go = visitor(), email = someone()
+  await add(go, "emulsion-paint", 10); await toPay(go, email)
+  const p = await pay(go)
+  expect(p.to).toContain("http://pay.localhost:9922/page/")
+  expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/waiting`)
+  expect(await ordersOf(email)).toHaveLength(0)
+  // Looking too early must not spoil the payment page that is still open.
+  expect((await pay(go)).to).toBe(p.to)
+  bank.pay(p.reference)
+  expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
+  expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
+  const orders = await ordersOf(email)
+  expect(orders).toHaveLength(1)
+  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }] })
+})
+
+it("refuses a payment of another amount", async () => {
+  const go = visitor(), email = someone()
+  await add(go, "angle-grinder", 1); await toPay(go, email)
+  const p = await pay(go)
+  bank.pay(p.reference, 1)
+  expect((await go("/shop/payment/return")).to).toBe(`${site}${page}/waiting`)
+  expect(await ordersOf(email)).toHaveLength(0)
+})
+
+it("gives an order for a payment made after the basket was changed, even if the customer never comes back", async () => {
+  const go = visitor(), email = someone()
+  await add(go, "emulsion-paint", 10); await toPay(go, email)
+  const p = await pay(go)
+  const line = field((await go(`${page}/basket`)).body, "line")
+  await go(`${page}/basket/update`, { line, quantity: "2" })
+  expect((await go(`${page}/basket/count`)).body).toBe(`{"count":2}`)
+  bank.pay(p.reference)
+  expect(await bank.tell(p.reference)).toBe(200)
+  await expect.poll(async () => (await ordersOf(email)).length, { timeout: 30_000, interval: 1000 }).toBe(1)
+  expect((await ordersOf(email))[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10 }] })
+  // The changed basket is still there, with the address and delivery already filled in.
+  expect((await go(`${page}/checkout/pay`)).body).toContain("GH₵240.00")
+}, 60_000)
+
+it("does not sell more than there is", async () => {
+  const go = visitor()
+  expect((await add(go, "angle-grinder", 100_000)).to).toContain("error=stock")
+})

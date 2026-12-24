@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
-import { read } from "@/lib/session"
+import { ownCart, setAside } from "@/lib/settle"
 
 const line = z.string().trim().max(200)
 const need = line.min(1)
@@ -11,12 +11,15 @@ const details = z.object({
 })
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
-  const id = await read(w.shop, "cart", w.country)
-  if (!id) return goTo(`${w.url}/basket`)
   const found = details.safeParse(Object.fromEntries(await request.formData()))
   if (!found.success) return goTo(`${w.url}/checkout?error=details`)
   const { email, ...address } = found.data
   try {
+    const c = await ownCart(w)
+    if (!c) return goTo(`${w.url}/basket`)
+    const moved = await setAside(w, c)
+    if (moved === "order") return goTo(`${w.url}/order`)
+    const id = moved ?? c.id
     // The country is the page's, never the form's: it decides the prices.
     await setAddress(w.shop, id, email, { ...address, country_code: w.country })
   } catch (error) {

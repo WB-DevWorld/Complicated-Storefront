@@ -46,3 +46,58 @@ jobs:
       - name: Speed, pictures and the offline app in a real browser
         run: pnpm test:speed
       - run: pnpm audit --prod --audit-level high
+
+  # CETECH Medusa's own code, at a fixed commit, on a throwaway database. Raise the commit when that team releases.
+  real-medusa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: medusa
+          POSTGRES_PASSWORD: test-only-medusa-password-000001
+          POSTGRES_DB: matlao_commerce
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U medusa -d matlao_commerce" --health-interval 3s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-bookworm
+        ports: ["6379:6379"]
+    env:
+      # Made-up values for a database that is thrown away.
+      DATABASE_URL: postgres://medusa:test-only-medusa-password-000001@127.0.0.1:5432/matlao_commerce
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: test-only-jwt-secret-0000000000000001
+      COOKIE_SECRET: test-only-cookie-secret-00000000001
+      STORE_CORS: http://localhost:3000
+      ADMIN_CORS: http://localhost:9000
+      AUTH_CORS: http://localhost:3000,http://localhost:9000
+      MEDUSA_DISABLE_TELEMETRY: "true"
+      MEDUSA_ALLOW_MANUAL_PAYMENT: "true"
+      PAYSTACK_SECRET_KEY: sk_test_ci_never_charges
+      PAYSTACK_CALLBACK_URL: http://company.localhost:4000/shop/payment/return
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: WB-DevWorld/CETECH_Medusa
+          ref: 6a3b246bfd2373f437715aef19244f5081636685
+          path: .medusa-code
+          persist-credentials: false
+      - run: corepack enable
+      - name: Build the shop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+        env:
+          ASSET_ORIGIN: http://north-host.localhost:3100
+      - name: Start CETECH Medusa
+        run: tests/real/medusa.sh "$PWD/.medusa-code"
+      - name: Whole orders through the real thing, with a pretend Paystack
+        run: |
+          export MEDUSA_KEY=$(PGPASSWORD=test-only-medusa-password-000001 psql -h 127.0.0.1 -U medusa -d matlao_commerce -Atc "select token from api_key where title='CETECH Next.js API' and deleted_at is null limit 1")
+          pnpm test:real
+      - if: failure()
+        run: tail -100 /tmp/medusa.log
