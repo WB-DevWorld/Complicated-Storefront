@@ -1,0 +1,30 @@
+name: Documents
+# The quick checks for a pull request that changes documents. When it changes nothing else, these are
+# all it needs, and checks.yml stays out. On main, checks.yml always runs everything.
+on:
+  pull_request:
+    paths: ["docs/**", "**/*.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documents-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  documents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The checks below find what they should
+        run: python3 -m unittest discover -s tests -v
+      - name: Nothing private in this public repository
+        run: python3 scripts/check_public_safe.py
+      - name: The documents match the repository
+        run: python3 scripts/check_docs.py
+      - name: Shell script syntax
+        run: bash -n scripts/team-status.sh

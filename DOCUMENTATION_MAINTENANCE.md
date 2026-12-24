@@ -102,7 +102,7 @@ The record says where things stand today. A fact that lasts goes in its own docu
 
 ## The copy on the owner's computer
 
-The owner keeps a Git copy of this repository. It must match `main`, with the living record beside it as `LAUNCH-STATUS-LIVE.md`, a file git ignores. Whoever keeps the record keeps this copy too, so that only one writes there.
+The owner keeps a Git copy of this repository. It must match `main`, with the living record beside it as `LAUNCH-STATUS-LIVE.md`, a file kept out of git. Whoever keeps the record keeps this copy too, so that only one writes there.
 
 - Change documents here, by pull request, and never in the copy. Bring it up to date with a fast-forward only (`git pull --ff-only`).
 - Before each update look at `git status`. If somebody changed the copy, keep that work on a branch first.

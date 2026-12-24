@@ -25,7 +25,7 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 
 | Work | Pull request |
 |---|---|
-| More of the designs, and accessibility checks for every one | [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69) |
+| Designs closer to the examples the owner chose | [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69), [83](https://github.com/WB-DevWorld/Complicated-Storefront/pull/83), [84](https://github.com/WB-DevWorld/Complicated-Storefront/pull/84), [85](https://github.com/WB-DevWorld/Complicated-Storefront/pull/85), [86](https://github.com/WB-DevWorld/Complicated-Storefront/pull/86) |
 | Short promises on the front page, by staff | [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70) |
 | Articles | [72](https://github.com/WB-DevWorld/Complicated-Storefront/pull/72) |
 | Customer reviews by real buyers | [74](https://github.com/WB-DevWorld/Complicated-Storefront/pull/74) |

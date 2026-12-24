@@ -32,6 +32,9 @@ Taken from the commits and pull requests of this repository. **VERIFIED** on 24 
 | 10:16 | The shop is online on staging, with real CETECH products | |
 | 10:30 | The first full review of all documents, and this knowledge base | 78, 81 |
 | 10:41, 10:50 | The beauty design, and a form for businesses to ask for trade prices, switched off | 52, 76 |
+| 11:00 | Pictures kept for offline use, and corrections to the offline app arrive at once | 80 |
+| 11:43 | The pottery design, and accessibility checks for every design | 51 |
+| 11:48 | Checks start only when a change needs them. The first visitor test on staging | 87 |
 
 ## Turning points
 
@@ -42,5 +45,5 @@ Taken from the commits and pull requests of this repository. **VERIFIED** on 24 
 
 ## Not known
 
-- **UNKNOWN:** how the shop behaves with real customers, under load on the real server, and with the real Paystack.
+- **UNKNOWN:** how the shop behaves with real customers, under full load and with the full catalogue on the real server, and with the real Paystack.
 - Earlier plans outside this repository are not described here.

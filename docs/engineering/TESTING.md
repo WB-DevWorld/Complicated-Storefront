@@ -14,7 +14,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `pnpm test:seo` | B | The shop read as a search engine reads it | Pretend Medusa |
 | `pnpm test:catalogue` | B | Lists, filters, product page | same |
 | `pnpm test:speed` | B | Speed limits, pictures, offline use, on a slowed Chrome | same |
-| `pnpm test:access` | B | WCAG 2.2 AA with axe, an order by keyboard alone, 320 pixels wide. `DESIGN=volt` for another design | same |
+| `pnpm test:access` | B | WCAG 2.2 AA with axe, an order by keyboard alone, 320 pixels wide. The main pages of every design. `DESIGN=volt` runs the whole set in another design | same |
 | `pnpm test:iphone` | B | The engine of the iPhone's browser | same |
 | `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts | **CETECH Medusa's real code** with a pretend Paystack |
 | `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it | A real Postgres |
