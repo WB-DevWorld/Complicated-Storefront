@@ -7,7 +7,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Area | Files | It gives the others |
 |---|---|---|
 | Foundation and commerce | `src/proxy.ts`, `src/lib/`, the basket, checkout, order, waiting and payment pages, `healthz`, `src/settings/` as a whole, `src/text/commerce.ts`, `next.config.ts`, CI, `tests/web/` | `where()` for a page's shop, country and language; `medusa.ts` for every call to Medusa; `money()` |
-| Catalogue and design | the country `layout.tsx`, home, products, categories, collections, search, `choose`, `src/components/`, `src/text/catalogue.ts`, `src/settings/brand.ts` | Components and styles for every page |
+| Catalogue and design | the country `layout.tsx`, home, products, categories, collections, search, `choose`, `src/components/`, `src/text/catalogue.ts`, `src/settings/brand.ts` | Components and styles for every page. Each design in `src/components/designs/` has its own builder ([how designs work](DESIGNS.md)) |
 | Search engines and AI search | `src/seo/`, `sitemap`, robots, `llms.txt`, `src/settings/seo.ts` | One metadata function for each kind of page, and structured data as components |
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |

@@ -84,6 +84,7 @@
     ],
     "checkoutCountries": [],
     "brand": {
+      "design": "studio",
       "primary": "#7A1F5C",
       "accent": "#C77700",
       "header": "#7A1F5C"
