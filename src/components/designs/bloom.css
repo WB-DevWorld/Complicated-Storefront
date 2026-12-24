@@ -53,10 +53,6 @@
   & .gone, & .fresh { display: block; position: absolute; top: 0.75rem; left: 0.75rem; border-radius: 999px; padding: 0.125rem 0.7rem; font-size: 0.75rem; font-weight: 700; }
   & .fresh { background: var(--wash-2); color: var(--ink); }
   & .gone + .fresh { display: none; }
-/* No more weight than plain tags, so a smaller heading inside a part keeps its size. */
-:where(:root[data-design="bloom"]) :is(h1, h2, h3, h4) { font-weight: 500; }
-:where(:root[data-design="bloom"]) h1 { font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.375rem); }
-:where(:root[data-design="bloom"]) h2 { font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem); }
   & .bulk { border-radius: 999px; padding-inline: 0.6rem; }
 
   /* Home */

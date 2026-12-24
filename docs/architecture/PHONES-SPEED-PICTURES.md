@@ -16,10 +16,12 @@ This shop's own choice (`media.salesChannelId`) and a colour's own pictures come
 |---|---|---|
 | Scripts, styles, fonts (`/_next/static/`) | Yes, kept first | A year |
 | Resized pictures | Yes, the last 80 | A year |
-| Home, category, collection and product pages | A copy fetched without cookies, at most 40, renewed after a day. Shown only when there is no connection, marked as a copy, with no order button | No: prices and stock must be fresh |
+| Home, category, collection and product pages, and pages the staff wrote (delivery, returns) | A copy fetched without cookies, at most 40, renewed after a day. Shown only when there is no connection, marked as a copy, with no order button | No: prices and stock must be fresh |
 | Search results, basket, checkout, payment, order, account | Never | Never |
 
 The worker lives at `<shop's path>/sw.js`, so a browser never gives it the rest of the website. Its caches begin with `sf:<shop id>:`, and it deletes no others. To take it off every phone, set `media.offline` to `false` in the shop's record.
+
+An iPhone never offers to install, so from the second page a visit shows how to do it by hand. "Not now" hides either message for 30 days, and neither appears while somebody orders.
 
 The installed app's identity is the shop's path, with `brand.appName` and `brand.icons` from the record. Without icons, they are drawn from the name and main colour. **Don't change a shop's path after people have installed it:** it would become a second app.
 
@@ -36,3 +38,7 @@ The installed app's identity is the shop's path, with `brand.appName` and `brand
 | Pictures, as downloaded | 500 KB |
 
 It runs against a pretend Medusa on the same machine, so it finds our own mistakes, not a slow server. Real visits report LCP, INP, CLS, FCP and TTFB to `/vitals`, which writes one log line with the shop and the kind of page, and nothing about the person. Those numbers decide whether the shop is fast. INP can only be judged there.
+
+`pnpm test:iphone` opens the same app in WebKit, the engine of every iPhone browser: pages, pictures, basket and checkout, with no script errors. It can't stand in for a real iPhone for installing or offline use.
+
+`pnpm load <shop address>` sends 50 people to read a shop for a minute. Ask whoever runs the shop first.
