@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 15:59 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 15:59.
+**Last updated: 24 Dec 2026, 16:03 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 15:59.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -150,6 +150,7 @@ The owner's, newest first. The reasons are in the linked documents.
 
 | When | Decision |
 |---|---|
+| 24 Dec 16:01 | The ranking of the opening products is approved, and all CETECH products are released for sale in batches of 50, so that staff can prepare each one. ERPNext is told ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116)) |
 | 24 Dec 15:52 | Yes to switching on our sign-in on production (by AccessLobby's page) |
 | 24 Dec 15:45 | Consolidated Businesses and CETECH Ghana should both be ready to sell this shop's first orders (by Medusa's team; ERPNext is confirming it) |
 | 24 Dec 10:13 | A pack costs what the same number of single pieces costs, quantity price included (reported to us by the Bridge team; its PR 95 is merged, switched off) |
@@ -168,7 +169,7 @@ The owner's, newest first. The reasons are in the linked documents.
 **Before Ghana can open**
 
 1. Accept a later opening, or try a small one on 26 December.
-2. Choose the first products from our list, so that counting and approval can start.
+2. ~~Choose the first products~~: the owner approved our ranking at 16:01. ERPNext matches the products; prices, stock and approval follow there.
 3. Say which account receives CETECH Ghana's sales.
 4. For production: the address `intl.cetechbpa.com`, the service on the production servers and the `/intl` route on `cetechbpa.com` (W1 to W3; [steps](../runbooks/HOSTING.md)). Staging is done (24 Dec, 10:16).
 5. Put the live Paystack key on production Medusa, and set our payment return address there (M1).
@@ -253,6 +254,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 16:03 | The owner approved the ranking of the opening products and wants all products released in batches of 50. The batches are made (3,693 products in 74 batches, 120 held back) and go to ERPNext on issue 116: [list](release-batches/batches-2026-12-24.csv) |
 | 24 Dec 15:59 | Read the seven repositories. PRs 101, 110 and 117 merged; eleven are open. **Two sellers are to be ready for our first orders**, and Medusa asks two changes in our checkout. ERPNext matches the 25 recommended products and prepares the quantity price test. AccessLobby switches on our production sign-in, on the owner's yes. Matlao's first paid practice order reached ERPNext on staging. Our staging still runs `4483d62`; fifteen runs wait at GitHub |
 | 24 Dec 15:42 | Our build thread tested Medusa's repair of the promotion fault: everyone who paid got one order, at the price paid. ERPNext built key features and sale prices for our shop, switched off. PR 117 opened; thirteen are open, no new merges. Staging still runs `4483d62`; nineteen runs wait at GitHub. Other teams' status files not read this round |
 | 24 Dec 15:27 | Read the seven repositories. PR 106 merged; twelve are open. Medusa repaired the promotion fault and built the guest order search, both for after its opening. A sale price for one shop only is on its list, without a date. ERPNext's full test run on staging passed. Staging still runs `4483d62`; ten runs wait at GitHub |
