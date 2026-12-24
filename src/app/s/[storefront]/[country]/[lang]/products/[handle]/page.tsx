@@ -8,7 +8,7 @@ import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
-import { Fold } from "@/components/catalogue/fold"
+import { Fold, inPanels } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
@@ -76,6 +76,13 @@ export default async function ProductPage(props: Props) {
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
+  const more = <>
+    {specs.length > 0 && <Fold shop={shop} close={t.close} title={t.specs}>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
+      <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</Fold>}
+    {words.description && <Fold shop={shop} close={t.close} title={t.description}><Description source={words.description} more={inPanels(shop) ? undefined : t.readAll} /></Fold>}
+    {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <Fold shop={shop} close={t.close} title={name} key={name}>
+      <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></Fold>)}
+  </>
   return <>
     <ProductData where={w} product={w.p} canPay={canBuy} kinds={way.map((c) => c.name)} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
@@ -101,6 +108,7 @@ export default async function ProductPage(props: Props) {
             <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.title) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
+        {inPanels(shop) && <div className="openers">{more}</div>}
         <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
           words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
@@ -114,11 +122,7 @@ export default async function ProductPage(props: Props) {
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
-        {specs.length > 0 && <Fold shop={shop} title={t.specs}>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-          <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</Fold>}
-        {words.description && <Fold shop={shop} title={t.description} open><Description source={words.description} more={t.readAll} /></Fold>}
-        {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <Fold shop={shop} title={name} key={name}>
-          <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></Fold>)}
+        {!inPanels(shop) && more}
         {v?.sku && <p className="soft facts">{t.code}: {v.sku}</p>}
       </div>
     </article>

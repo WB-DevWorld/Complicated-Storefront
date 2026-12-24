@@ -42,6 +42,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
+| Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |

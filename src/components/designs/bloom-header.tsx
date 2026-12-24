@@ -1,36 +1,106 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
+import { countryName } from "@/lib/countries"
 import type { place } from "@/lib/page"
+import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
-import { ShopNotice } from "../content"
-import { Account, CategoryMenu, Places, SearchForm } from "../header"
+import { ShopLinks, ShopNotice } from "../content"
+import { Account, Places, SearchForm } from "../header"
+import { Menu } from "../menu"
+import { Kinds, SavedCount } from "./bloom-live"
 
-const LINKS = 5
+type Where = ReturnType<typeof place>
+const LINKS = 5, LISTED = 7
 
-/** Categories on the left, the shop's name in the middle, search and basket on the right. Search opens without scripts. */
-export function BloomHeader({ w, categories }: { w: ReturnType<typeof place>; categories: Branch[] }) {
+const ToSaved = ({ w: { shop, t, path }, className }: { w: Where; className?: string }) =>
+  <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="name">{t.saved}</span><SavedCount shop={shop.id} /><Pending /></Link>
+const ToBasket = ({ w: { t, path } }: { w: Where }) =>
+  <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+
+/** Categories on the left, the shop's name in the middle, search and basket on the right. Menu and search open without scripts. */
+export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, t, path } = w
+  const to = (c: Branch) => ({ name: c.name, href: `${path}/categories/${c.handle}` })
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
-      <div className="masthead"><div className="wrap"><Places w={w} /></div></div>
+      <div className="masthead"><div className="wrap">
+        {shop.content.menu.length > 0 && <ul className="links"><ShopLinks w={w} from="menu" /></ul>}
+        <Places w={w} />
+      </div></div>
       <div className="bar"><div className="wrap">
         <nav aria-label={t.mainMenu}>
-          {categories.length > 0 && <button type="button" popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button>}
-          {categories.slice(0, LINKS).map((c) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link>)}
+          <button type="button" className={categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button>
+          <button type="button" className="small" popoverTarget="find" aria-label={t.go}><Icon name="search" /></button>
+          <Kinds links={categories.slice(0, LINKS).map(to)} />
         </nav>
         <Brand shop={shop} href={path} />
         <div className="ends">
-          <Account w={w} className="desk" />
-          <button type="button" popoverTarget="find" aria-label={t.go}><Icon name="search" /></button>
-          <Link className="desk" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><Pending /></Link>
-          <Link className="desk" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+          <Account w={w} className="desk who" />
+          <button type="button" className="desk" popoverTarget="find"><Icon name="search" />{t.go}</button>
+          <ToSaved w={w} className="desk" />
+          <ToBasket w={w} />
         </div>
       </div></div>
     </header>
-    <div id="find" className="find" popover="auto"><SearchForm w={w} ready /></div>
-    <CategoryMenu w={w} categories={categories} />
+    <div id="find" className="find" popover="auto">
+      <SearchForm w={w} ready />
+      <button type="button" className="shut" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
+    </div>
+    <Menu label={t.allCategories}>
+      <div className="sheethead"><strong>{t.allCategories}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
+      <ul>
+        {categories.map((c) => <li key={c.id}>{c.children.length === 0 ? <Link href={to(c).href} prefetch={false}>{c.name}</Link>
+          : <details><summary>{c.name}<Icon name="next" /></summary><ul>
+            <li><Link href={to(c).href} prefetch={false}>{t.seeAll}<span className="unseen">: {c.name}</span></Link></li>
+            {c.children.map((x) => <li key={x.id}><Link href={to(x).href} prefetch={false}>{x.name}</Link></li>)}
+          </ul></details>}</li>)}
+        <ShopLinks w={w} from="menu" />
+        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+      </ul>
+      <Places w={w} />
+    </Menu>
   </>
+}
+
+/** The menu at the thumb, on phones only. */
+export function BloomDock({ w }: { w: Where }) {
+  const { shop, t, path } = w
+  return <nav className="dock" aria-label={t.mainMenu}>
+    {!shop.signIn && <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>}
+    <Link href={`${path}/products`} prefetch={false}><Icon name="grid" />{t.products}<Pending /></Link>
+    <ToSaved w={w} />
+    <ToBasket w={w} />
+    <Account w={w} />
+  </nav>
+}
+
+/** A dark panel: who the shop is, its links, and how to reach it. On a phone the lists fold; each heading holds a tick box, so they do without scripts. */
+export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w
+  const { phone, whatsapp, email, tagline } = shop.brand
+  const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const List = ({ name, children }: { name: string; children: ReactNode }) => <div className="folds"><h2><label>{name}<input type="checkbox" className="unseen" /><Icon name="next" /></label></h2><ul>{children}</ul></div>
+  return <footer className="foot"><div className="wrap">
+    <div className="inner">
+      <div className="who"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
+        {pays.length > 0 && <ul className="pays">{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>
+      <div className="lists">
+        {categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</List>}
+        <List name={t.products}>{[["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/saved", t.saved], ["/compare", t.compare]].map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)}</List>
+        {shop.content.footer.length > 0 && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}
+      </div>
+      <div className="talk">
+        {(phone || whatsapp || email) && <><h2>{t.contact}</h2><ul>
+          {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
+          {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+        </ul>{whatsapp && <p><a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a></p>}</>}
+        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+      </div>
+    </div>
+    <p className="last">© {new Date().getFullYear()} {shop.name}</p>
+  </div></footer>
 }

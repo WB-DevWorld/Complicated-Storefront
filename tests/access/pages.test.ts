@@ -103,11 +103,15 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("has no fault in the bloom design either, with its menu and search open too", async () => {
     const found: string[] = []
     for (const path of ["", "/products", "/categories/paint", "/products/paint", "/products/bucket"]) { await open(bloom + path); found.push(...await faults(`bloom ${path || "home"}`)) }
-    for (const id of ["find", "menu"]) {
+    // On a wide screen the few categories stand in the header itself, so there is no menu to open.
+    for (const id of viewport.width < 900 ? ["find", "menu"] : ["find"]) {
       await open(bloom); await tabTo(`[popovertarget="${id}"]`); await page.keyboard.press("Enter")
       expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
       found.push(...await faults(`bloom ${id}`))
     }
+    await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
+    await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
+    await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
     expect(found).toEqual([])
   })
 
