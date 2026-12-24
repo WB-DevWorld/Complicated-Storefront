@@ -9,7 +9,7 @@ x-safe: &safe
 services:
   dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:74a50cf2e3f48871b7fe6bc0a53009a7c90509967affc3d87a0a95bf37a8d276
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:db8afd4251d06395cd1b7790880fe8cb91f1dab3175377179838856c8999b1c9
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -49,7 +49,8 @@ services:
       timeout: 5s
       retries: 20
 
-  # A copy before every release and every 24 hours after it, kept 14 days, on the same server.
+  # A copy before every release and every 24 hours after it, on the same server. Kept 14 days,
+  # and at least the newest 7.
   backup:
     <<: *safe
     image: postgres:16-bookworm
@@ -59,7 +60,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "4483d620aa0fdbbf726668e5ffb3d71f4b855e18"
+      RELEASE: "dc9d4c73c35da9fc13d8154600b7d27abe2950a9"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -72,8 +73,9 @@ services:
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
           if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+            # Only after a good copy, and never the newest 7, however old they are.
+            ls -r /backups/dashboard-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
           else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
-          find /backups -name 'dashboard-*.dump' -mtime +14 -delete
           sleep $$pause
         done
     healthcheck:
