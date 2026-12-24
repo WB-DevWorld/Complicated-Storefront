@@ -101,7 +101,7 @@ building_sheet,"Boards, sheets, tiles, timber and metal bars",surface,works_on,F
 building_sheet,"Boards, sheets, tiles, timber and metal bars",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
 building_sheet,"Boards, sheets, tiles, timber and metal bars",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
 building_mix,"Cement, plaster, grout and fillers",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
-building_mix,"Cement, plaster, grout and fillers",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+building_mix,"Cement, plaster, grout and fillers",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 building_mix,"Cement, plaster, grout and fillers",use,used_for,What it is for,must,,,yes,,text,,Cutting and grinding metal,,product_highlight
 building_mix,"Cement, plaster, grout and fillers",coverage,coverage,Coverage,must,,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
 building_mix,"Cement, plaster, grout and fillers",mix,thin_with,Mixing,must,,,,,text,,1 part to 4 parts sand,,product_detail
@@ -118,7 +118,7 @@ paint,"Paint, stain and varnish",type,,Type,must,,,,,choice,,Angle grinder,categ
 paint,"Paint, stain and varnish",base,paint_base,Base,must,,,yes,,choice,,Water,,product_detail
 paint,"Paint, stain and varnish",colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
 paint,"Paint, stain and varnish",finish,finish coating,Finish or coating,must,,yes,yes,yes,choice,,Zinc plated,,product_detail
-paint,"Paint, stain and varnish",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+paint,"Paint, stain and varnish",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 paint,"Paint, stain and varnish",coverage,coverage,Coverage,must,,,,,measure,"m² per l, m² per pack",12 m² per l,,product_detail
 paint,"Paint, stain and varnish",drying,touch_dry recoat_after full_cure setting_time,Drying time and time to the next coat,must,,,,,text,"h, min","1 h, next coat after 4 h",,product_detail
 paint,"Paint, stain and varnish",surface,works_on,For which surfaces,if,not for every wall,,yes,,several,,"Wood, plaster",,product_detail
@@ -131,7 +131,7 @@ paint,"Paint, stain and varnish",basemat,works_on,Works on,should,,,,,several,,"
 paint,"Paint, stain and varnish",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail
 adhesive,"Glue, sealant, tape and solder",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
 adhesive,"Glue, sealant, tape and solder",basemat,works_on,Works on,must,,,yes,,several,,"Wood, masonry",,product_detail
-adhesive,"Glue, sealant, tape and solder",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+adhesive,"Glue, sealant, tape and solder",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 adhesive,"Glue, sealant, tape and solder",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
 adhesive,"Glue, sealant, tape and solder",drying,touch_dry recoat_after full_cure setting_time,Drying time and time to the next coat,if,sets with time,,,,text,"h, min","1 h, next coat after 4 h",,product_detail
 adhesive,"Glue, sealant, tape and solder",temp,,Temperature it stands,if,heat or cold matters,,,,text,°C,up to 95 °C,,product_detail
@@ -145,7 +145,7 @@ adhesive,"Glue, sealant, tape and solder",coverage,coverage,Coverage,should,,,,,
 adhesive,"Glue, sealant, tape and solder",mix,thin_with,Mixing,should,,,,,text,,1 part to 4 parts sand,,product_detail
 chemical,"Cleaners, solvents and other chemicals",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
 chemical,"Cleaners, solvents and other chemicals",use,used_for,What it is for,must,,,yes,,text,,Cutting and grinding metal,,product_highlight
-chemical,"Cleaners, solvents and other chemicals",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+chemical,"Cleaners, solvents and other chemicals",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 chemical,"Cleaners, solvents and other chemicals",hazard,hazards safety_words,Hazard signs and words,must,,,,,text,,As on the label,,product_detail
 chemical,"Cleaners, solvents and other chemicals",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
 chemical,"Cleaners, solvents and other chemicals",active,active_ingredient,Active ingredient and strength,if,its strength matters,,,,text,%,"Named on the label, with %",,product_detail
@@ -158,7 +158,7 @@ chemical,"Cleaners, solvents and other chemicals",coverage,coverage,Coverage,sho
 pesticide,"Pest, weed and farm chemicals",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
 pesticide,"Pest, weed and farm chemicals",target,target,Works against,must,,,yes,,several,,Mosquitoes,,product_detail
 pesticide,"Pest, weed and farm chemicals",active,active_ingredient,Active ingredient and strength,must,,,,,text,%,"Named on the label, with %",,product_detail
-pesticide,"Pest, weed and farm chemicals",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+pesticide,"Pest, weed and farm chemicals",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 pesticide,"Pest, weed and farm chemicals",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
 pesticide,"Pest, weed and farm chemicals",hazard,hazards safety_words,Hazard signs and words,must,,,,,text,,As on the label,,product_detail
 pesticide,"Pest, weed and farm chemicals",regno,regulator_number,Registration number of the authority,must,,,,,text,,As printed on the label,,product_detail
@@ -244,7 +244,7 @@ safety,Protective gear and fire safety,pieces,pieces_in_pack,How many pieces,if,
 safety,Protective gear and fire safety,capacity,capacity_litres,Capacity,if,extinguishers,,,yes,measure,"l, kg",70 l,,product_detail
 safety,Protective gear and fire safety,battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,alarms,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
 safety,Protective gear and fire safety,sizesystem,size_system,Size system,if,worn,,,yes,choice,,EU,size (sizeSystem),size_system
-safety,Protective gear and fire safety,netcontent,net_volume net_weight,Amount in one pack,if,extinguishers,,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+safety,Protective gear and fire safety,netcontent,net_amount net_volume net_weight,Amount in one pack,if,extinguishers,,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 safety,Protective gear and fire safety,colour,colour,Colour,if,comes in more than one,yes,,yes,choice,,Navy blue,color,color
 safety,Protective gear and fire safety,material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
 safety,Protective gear and fire safety,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
@@ -480,18 +480,18 @@ jewellery,Jewellery and watches,warranty,warranty warranty_covers,Warranty: how 
 jewellery,Jewellery and watches,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
 hair,"Wigs, extensions and hair tools for them",hairtype,hair_material,Human or synthetic hair,must,,,yes,yes,choice,,Human hair,,product_detail
 hair,"Wigs, extensions and hair tools for them",hairlength,hair_length,Hair length,must,,yes,yes,yes,measure,inch,20 inch,size,size
-hair,"Wigs, extensions and hair tools for them",texture,,Texture,must,,,yes,yes,choice,,Kinky curl,,product_detail
+hair,"Wigs, extensions and hair tools for them",texture,hair_texture,Texture,must,,,yes,yes,choice,,Kinky curl,,product_detail
 hair,"Wigs, extensions and hair tools for them",colour,colour,Colour,must,,yes,yes,yes,choice,,Navy blue,color,color
 hair,"Wigs, extensions and hair tools for them",density,hair_density,Density,if,wigs and closures,yes,,yes,measure,%,150 %,,product_detail
-hair,"Wigs, extensions and hair tools for them",cap,cap_type,Cap size and lace,if,wigs,yes,yes,yes,text,,"Average cap, 13 x 4 lace",,product_detail
-hair,"Wigs, extensions and hair tools for them",heat,,Heat it stands,if,may be styled,,,,text,°C,up to 180 °C,,product_detail
+hair,"Wigs, extensions and hair tools for them",cap,cap_type cap_size lace_size lace_colour,Cap size and lace,if,wigs,yes,yes,yes,text,,"Average cap, 13 x 4 lace",,product_detail
+hair,"Wigs, extensions and hair tools for them",heat,highest_heat,Heat it stands,if,may be styled,,,,text,°C,up to 180 °C,,product_detail
 hair,"Wigs, extensions and hair tools for them",pieces,pieces_in_pack,How many pieces,if,braiding hair and bundles,,,yes,whole number,,3,,multipack only for packs the shop makes itself; for the maker's own pack unit_pricing_measure in ct
 hair,"Wigs, extensions and hair tools for them",weight,net_weight_each,Weight of the product itself,if,sold by weight,,,yes,measure,"g, kg",2.4 kg,weight,product_weight
 hair,"Wigs, extensions and hair tools for them",care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
 hair,"Wigs, extensions and hair tools for them",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
 hair,"Wigs, extensions and hair tools for them",runtime,runtime_hours,Running time,should,,,,yes,measure,"h, min",8 h at half load,,product_detail
 cosmetic,"Skin, hair and body care, make-up and perfume",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
-cosmetic,"Skin, hair and body care, make-up and perfume",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+cosmetic,"Skin, hair and body care, make-up and perfume",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 cosmetic,"Skin, hair and body care, make-up and perfume",ingredients,ingredients,"Ingredients, in full",must,,,,,long text,,In the order of the label,,product_detail
 cosmetic,"Skin, hair and body care, make-up and perfume",directions,how_to_use how_to_apply,How to use it,must,,,,,long text,,As on the label,,product_detail
 cosmetic,"Skin, hair and body care, make-up and perfume",skin,skin_type hair_type,Skin or hair type,if,made for some types,,yes,,several,,Dry skin,,product_detail
@@ -538,7 +538,7 @@ medical,"Medical devices, mobility and first aid",care,care,Care,should,,,,,text
 medical,"Medical devices, mobility and first aid",servicepart,,Spare parts and service here,should,,,,,text,,Parts kept in Accra,,none
 medical,"Medical devices, mobility and first aid",box,in_the_box not_in_the_box,What is in the box,should,,,,yes,text,,"Machine, 2 discs, key, manual",,product_detail
 food,Food and drink,type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
-food,Food and drink,netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+food,Food and drink,netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 food,Food and drink,ingredients,ingredients,"Ingredients, in full",must,,,,,long text,,In the order of the label,,product_detail
 food,Food and drink,allergens,allergens,Allergens,must,,,,,several,,"Milk, peanut",,product_detail
 food,Food and drink,origin,country_of_origin,Country of origin,must,,,,,choice,,Ghana,countryOfOrigin,none
@@ -554,7 +554,7 @@ food,Food and drink,scent,scent flavour,Scent,if,comes in more than one,yes,,yes
 food,Food and drink,who_not,safety_words,Who should not use it,should,,,,,long text,,As on the leaflet,,none
 food,Food and drink,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
 alcohol_tobacco,"Alcohol, tobacco and what goes with them",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
-alcohol_tobacco,"Alcohol, tobacco and what goes with them",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+alcohol_tobacco,"Alcohol, tobacco and what goes with them",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 alcohol_tobacco,"Alcohol, tobacco and what goes with them",agelimit,age_limit,Minimum age to buy,must,,,,,whole number,years,18,hasAdultConsideration (adult goods),adult (adult goods)
 alcohol_tobacco,"Alcohol, tobacco and what goes with them",origin,country_of_origin,Country of origin,must,,,yes,,choice,,Ghana,countryOfOrigin,none
 alcohol_tobacco,"Alcohol, tobacco and what goes with them",alcohol,alcohol_percent,Alcohol,if,drinks,,,,measure,% vol,5 % vol,,product_detail
@@ -615,7 +615,7 @@ textile,"Bedding, curtains, rugs and cloth",thickness,thickness gauge_thickness,
 textile,"Bedding, curtains, rugs and cloth",use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
 textile,"Bedding, curtains, rugs and cloth",origin,country_of_origin,Country of origin,should,,,,,choice,,Ghana,countryOfOrigin,none
 plant,"Plants, seeds and soil",plantname,seed_variety,Plant and variety,must,,,yes,,text,,"Tomato, variety on the pack",,product_detail
-plant,"Plants, seeds and soil",netcontent,net_volume net_weight,Amount in one pack,must,,yes,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+plant,"Plants, seeds and soil",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 plant,"Plants, seeds and soil",germination,germination,Germination and test date,if,seeds,,,,text,%,"85 %, month of test",,product_detail
 plant,"Plants, seeds and soil",sowing,planting_time,When and how to plant,if,seeds and young plants,,,,text,,At the start of the rains,,product_detail
 plant,"Plants, seeds and soil",light,sun_need,Sun and water,if,living plants,,yes,,text,,Full sun,,product_detail
@@ -635,7 +635,7 @@ pet,Pet food and supplies,petsize,life_stage,Size or weight of the animal,if,"wo
 pet,Pet food and supplies,lifestage,life_stage,Life stage,if,food,,yes,,choice,,Puppy,,product_detail
 pet,Pet food and supplies,ingredients,ingredients,"Ingredients, in full",if,food,,,,long text,,In the order of the label,,product_detail
 pet,Pet food and supplies,nutrition,nutrition,Nutrition facts,if,food,,,,table,per 100 g or ml,"Energy, fat, sugar, salt",,product_detail
-pet,Pet food and supplies,netcontent,net_volume net_weight,Amount in one pack,if,food and litter,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+pet,Pet food and supplies,netcontent,net_amount net_volume net_weight,Amount in one pack,if,food and litter,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 pet,Pet food and supplies,shelflife,shelf_life_months best_before_on_pack,"Shelf life left on delivery, or best before",if,food,,,,text,,At least 6 months left,,"expiration_date is about the listing, not the product"
 pet,Pet food and supplies,dims,length width height assembled_size,Size: length x width x height,if,"cages, beds and tanks",,,yes,text,cm,160 x 80 x 75 cm,"width, height, depth","product_length, product_width, product_height"
 pet,Pet food and supplies,prescription,prescription,Needs a prescription,if,pet medicine,,,,yes or no,,No,,none
@@ -725,7 +725,7 @@ stationery,"Office, school and craft supplies",pieces,pieces_in_pack,How many pi
 stationery,"Office, school and craft supplies",paper,paper_size paper_weight_gsm sheets,"Paper: size, weight, sheets",if,paper,,,yes,text,g/m²,"A4, 80 g/m², 500 sheets",,product_detail
 stationery,"Office, school and craft supplies",size,model_size size_label,Size,if,comes in sizes,yes,yes,yes,choice,,M8 x 50 mm,size,size
 stationery,"Office, school and craft supplies",fits,fits works_with cordless_platform,Fits or works with,if,refills and labels,,,yes,several,,Models or sizes,isAccessoryOrSparePartFor,related_product
-stationery,"Office, school and craft supplies",netcontent,net_volume net_weight,Amount in one pack,if,"paint, ink and glue",,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+stationery,"Office, school and craft supplies",netcontent,net_amount net_volume net_weight,Amount in one pack,if,"paint, ink and glue",,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 stationery,"Office, school and craft supplies",childage,age_from_months,Age it is for,if,for children,,,,text,"months, years",From 3 years,audience (suggestedMinAge),age_group
 stationery,"Office, school and craft supplies",hazard,hazards safety_words,Hazard signs and words,if,solvent or blade,,,,text,,As on the label,,product_detail
 stationery,"Office, school and craft supplies",battery,battery_type battery_volts battery_capacity_ah battery_capacity_mah,"Battery: kind, voltage, capacity",if,runs on one,,,yes,text,"V, Ah, mAh, Wh","Li-ion, 20 V, 4 Ah",,product_detail
@@ -796,7 +796,7 @@ tyre,"Tyres, wheels and vehicle batteries",use,used_for,What it is for,should,,,
 tyre,"Tyres, wheels and vehicle batteries",install,,"Needs installing, and by whom",should,,,,,text,,Needs a technician. Kit not included,,product_detail
 tyre,"Tyres, wheels and vehicle batteries",partkind,part_kind,"Original, other maker or used",should,,,,yes,choice,,Other maker,,product_detail
 vehicle_care,"Oils, fluids, car paint and car care",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
-vehicle_care,"Oils, fluids, car paint and car care",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+vehicle_care,"Oils, fluids, car paint and car care",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 vehicle_care,"Oils, fluids, car paint and car care",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
 vehicle_care,"Oils, fluids, car paint and car care",viscosity,oil_grade,Thickness of the oil,if,oils,yes,yes,yes,choice,,5W-30,,product_detail
 vehicle_care,"Oils, fluids, car paint and car care",spec_oil,oil_standard,Approvals,if,oils and brake fluid,,yes,,several,,API SP,,product_detail
@@ -848,7 +848,7 @@ restricted,Adult goods and weapons,colour,colour,Colour,if,comes in more than on
 restricted,Adult goods and weapons,care,care,Care,should,,,,,text,,Wash at 30 °C,,product_detail
 restricted,Adult goods and weapons,use,used_for,What it is for,should,,,,,text,,Cutting and grinding metal,,product_highlight
 fuel,"Gas, fuel and lamp oil",type,,Type,must,,,yes,,choice,,Angle grinder,category,product_type
-fuel,"Gas, fuel and lamp oil",netcontent,net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+fuel,"Gas, fuel and lamp oil",netcontent,net_amount net_volume net_weight,Amount in one pack,must,,yes,yes,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 fuel,"Gas, fuel and lamp oil",hazard,hazards safety_words,Hazard signs and words,must,,,,,text,,As on the label,,product_detail
 fuel,"Gas, fuel and lamp oil",use,used_for,What it is for,must,,,,,text,,Cutting and grinding metal,,product_highlight
 fuel,"Gas, fuel and lamp oil",connection,connection inlet_outlet pipe_size,Connection,if,gas cylinders,,,yes,text,"inch, mm","1/2 inch BSP, male",,product_detail
@@ -886,7 +886,7 @@ laboratory,"Laboratory, science and medical supplies for professionals",pieces,p
 laboratory,"Laboratory, science and medical supplies for professionals",medclass,device_class,Medical device class or certificate,if,used on people,,,,text,,As on the certificate,,product_detail
 laboratory,"Laboratory, science and medical supplies for professionals",regno,regulator_number,Registration number of the authority,if,a licence is needed,,,,text,,As printed on the label,,product_detail
 laboratory,"Laboratory, science and medical supplies for professionals",size,model_size size_label,Size,if,comes in more than one,yes,yes,yes,choice,,M8 x 50 mm,size,size
-laboratory,"Laboratory, science and medical supplies for professionals",netcontent,net_volume net_weight,Amount in one pack,if,comes in more than one,yes,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
+laboratory,"Laboratory, science and medical supplies for professionals",netcontent,net_amount net_volume net_weight,Amount in one pack,if,comes in more than one,yes,,yes,measure,"g, kg, ml, l, pieces",4 l,UnitPriceSpecification (referenceQuantity),unit_pricing_measure
 laboratory,"Laboratory, science and medical supplies for professionals",material,material,Material,should,,,,yes,choice,,Galvanised steel,material,material
 laboratory,"Laboratory, science and medical supplies for professionals",temp,,Temperature it stands,should,,,,,text,°C,up to 95 °C,,product_detail
 laboratory,"Laboratory, science and medical supplies for professionals",storage,storage storage_temperature,How to store it,should,,,,,choice,,"Frozen, below -18 °C",,product_detail

@@ -8,7 +8,7 @@ What a shopper must be able to see, choose and filter for each kind of product, 
 |---|---|
 | Fields that every product page needs, and who supplies them | [Issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121). Its rows count for every kind and are not repeated here |
 | What each kind of product adds to that, seen by the shopper | This page |
-| Families, names of facts, units and the rules for approval | The PIM's team: [131 ready-made kinds and 296 details](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/contracts/PRODUCT_KINDS.md), covering all of Google's categories. **That is the only list.** Our kinds and labels only describe what shoppers ask, and carry its codes |
+| Families, names of facts, units and the rules for approval | The PIM's team: [146 ready-made kinds and 303 details](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/contracts/PRODUCT_KINDS.md), covering all of Google's categories. **That is the only list.** Our kinds and labels only describe what shoppers ask, and carry its codes |
 | What all teams agree on | [Issue 124](https://github.com/WB-DevWorld/Complicated-Storefront/issues/124) for the shop, [CETECH-ERPNext issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) for the data |
 | How Medusa sells it | Medusa's team, [their findings](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121#issuecomment-8040504703) |
 
@@ -158,17 +158,17 @@ For after the opening. Nothing here changes a row of issue 121.
 |---|---|---|---|---|
 | R1 | Condition, with a grade and the known faults | `condition`, `condition_grade`, `known_faults` | Built in the PIM, not merged on 24 December | PIM, Bridge |
 | R2 | Facts that differ by version | `cetech_specifications` on the variant, with only what differs | Agreed, to build | PIM, Bridge |
-| R3 | The answer "the maker doesn't say" for a must-have detail | Theirs to choose | Asked | PIM |
-| R4 | The kind of each fact, and the PIM's marks for filters and comparison | `type`, `filterable`, `comparable` beside the present names. Numbers as numbers where shoppers compare | The PIM has them. The Bridge doesn't send them | Bridge |
+| R3 | The answer "the maker doesn't say" for a must-have detail | The codes that a person answered so, sent beside the specifications | Agreed, to build | PIM, Bridge |
+| R4 | The kind of each fact, and the PIM's marks for filters and comparison | `type`, `filterable`, `comparable` beside the present names. Numbers as numbers where shoppers compare | The PIM has them, and speed, torque, flow and noise are numbers since 24 December. The Bridge doesn't send them | Bridge |
 | R5 | A size guide for a brand and garment | `size_chart` is text for one product | A table shared by products comes later | PIM |
 | R6 | What a part fits: make, model, years, engine | A list of its own, outside the product's metadata, with an address that answers "which parts fit this car" | Text in `fits` for now | PIM, Medusa, later |
 | R7 | "Not released" for goods with an age limit, licence or registration | By shop and country, checked again before payment | Agreed in outline. The owner decides whether such goods are sold | Owner, PIM, Medusa |
 | R8 | Goods, service or something digital | A mark now, selling later | Agreed, to build | PIM, Bridge |
 | R9 | Sets made of several products | A list of products and amounts | To build, after the rest | PIM, Bridge |
-| R10 | For goods by length or weight: the unit sold, the usual unit, and how many make one | On the variant | Asked | PIM, Bridge |
+| R10 | For goods by length or weight: the unit sold, the usual unit, and how many make one | On the variant | Agreed, to build. The unit is chosen before the first stock, because ERPNext refuses a later change | PIM, Bridge |
 | R11 | Names and values of facts in each language | As agreed in row 72 of issue 121 | After the opening | Bridge |
 | R12 | How the family travels: motorbike, car or truck | For Delivery HQ, which decides the delivery | The PIM has it. The Bridge doesn't send it | Bridge, Delivery Engine |
-| R13 | A family's must-have details, in order | For the few facts beside the button, and for the line "Ask us about …" | Asked | PIM, Bridge |
+| R13 | The specifications in the family's order | For the few facts beside the button, in place of a second list of highlights | Asked | PIM, Bridge |
 
 ## Rules of law we met
 
