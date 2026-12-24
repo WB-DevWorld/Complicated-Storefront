@@ -1,6 +1,6 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 24 Dec 2026, 21:53 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 21:33.
+**Last updated: 24 Dec 2026, 21:54 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 21:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -329,6 +329,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 21:54 | [The opening day](../plan/OPENING-DAY.md) has 18 steps now: a load test, a way in for testers only, and closing payment before the live key. So the practice order can come back from Paystack. Medusa has our exact return address (issue 52). PR 155 merged at 21:52 or shortly before; `main` is at `4b9680b` |
 | 24 Dec 21:53 | Goods of both companies in one basket are tested on staging up to the payment page. Medusa answered on [the opening day](../plan/OPENING-DAY.md): the practice order uses Paystack's test card, and the live key follows for both shops at once. Found by reading our code: a payment can't come back to the closed shop yet; our hosting side settles it. A free same-day order must be paid by 13:00 (Medusa); passed on. Nine pull requests are open, three of them new (157, 158, 159). Staging runs `043247a` |
 | 24 Dec 21:40 | New page: [the opening day](../plan/OPENING-DAY.md), 15 steps from the choice of our server to the first real order refunded, with the owner, the check and the way back of each. The [requests](../plan/REQUESTS-TO-TEAMS.md) and the roadmap no longer speak of 26 December's plan. ERPNext is asked three questions about what the first products wait for (issue 116, 21:38). Medusa put a sample product of CETECH Ghana on staging (21:37); we test both sellers with it, without paying |
 | 24 Dec 21:37 | Read all teams' issues and status pages. New here: [what we need from each team for Monday](#what-we-need-from-each-team-for-monday). ERPNext is asked for the first 21 products' page state and the practice product's day (issue 116); two delivery results went to the Delivery Engine (issue 285). PRs 103 and 156 merged; six are open. The owner said again: merge what is ready. ERPNext's staging update stays on 25 December from 06:00, and its work for Sunday's update closes on 25 December at 20:00. Staging runs `043247a` |
