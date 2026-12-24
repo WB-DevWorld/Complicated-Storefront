@@ -5,7 +5,7 @@ import { countryName } from "@/lib/countries"
 import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { listWords } from "@/seo/lists"
 import { productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
@@ -46,8 +46,8 @@ function Star({ w: { shop, country, lang, t, path }, p, first, selling }: Pick<L
 }
 
 /** A category's name on a band across the page, with one of its products and the way back up. */
-export function StudioCategoryTop({ w, title, example, up }: CategoryTopProps) {
-  const picture = example && picturesOf(example, null, w.shop)[0]
+export function StudioCategoryTop({ w, handle, title, example, up }: CategoryTopProps) {
+  const picture = pictureFor(w.shop, w.lang, "category", handle, example)
   return <div className="band"><div className="wrap">
     {up && <Link className="up" href={w.path + up.tail} prefetch={false} aria-label={up.name}><Icon name="next" /><Pending /></Link>}<h1>{title}</h1>
     {picture && <span className="blob"><Picture picture={picture} alt="" sizes="(min-width: 900px) 20rem, 6rem" /></span>}
@@ -55,13 +55,12 @@ export function StudioCategoryTop({ w, title, example, up }: CategoryTopProps) {
 }
 
 export function StudioCategories({ w, top, examples }: CategoriesProps) {
-  const { shop, t, path } = w
+  const { shop, lang, t, path } = w
   return <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}<Pending /></Link></header>
     <ul className="rounds">{top.map((c) => {
-      const p = examples.get(c.id)
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
-        <Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><span>{c.name}</span><Pending />
+        <Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><span>{c.name}</span><Pending />
       </Link></li>
     })}</ul>
   </section>
@@ -91,11 +90,13 @@ async function Makers({ selling: { w } }: Pick<ShelvesProps, "selling">) {
   return <section aria-labelledby="makers" className="section">
     <header><h2 id="makers">{seoText(w.lang).brands}</h2><Link href={`${path}/brands`} prefetch={false}>{w.t.seeAll}<Pending /></Link></header>
     <ul className="talls">{largest.map((b, i) => {
-      const p = examples[i]?.products[0]
-      return <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}><strong>{b.name}</strong><span>{designText(w.lang).products(b.count)}</span><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
+      return <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}><strong>{b.name}</strong><span>{designText(w.lang).products(b.count)}</span><Picture picture={pictureFor(shop, w.lang, "brand", b.handle, examples[i]?.products[0])} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
     })}</ul>
   </section>
 }
+type Seen = ReturnType<typeof pictureFor>
+/** The staff's own picture fills the place. A product's stands in it, on a colour. */
+const Stage = ({ own, picture, sizes }: { own: Seen; picture: Seen; sizes: string }) => <span className={own ? "stage full" : "stage"}><Picture picture={own ?? picture} alt="" sizes={sizes} /></span>
 /** Who makes the product, under its description: a picture of something else they make, what the shop says of them, and what kinds of things the shop has from them. */
 export async function StudioMaker({ w, region, handle, product }: MakerProps) {
   const { shop, path } = w, [made, all] = await Promise.all([brands(shop, region).catch(() => null), categories(shop).catch(() => [])])
@@ -111,12 +112,12 @@ export async function StudioMaker({ w, region, handle, product }: MakerProps) {
   }).slice(0, KINDS)
   const intro = listWords(shop, "brand", handle, w.lang).intro, to = `${path}/brands/${handle}`
   return <section className="about-maker" aria-labelledby="maker">
-    <span className="stage"><Picture picture={picturesOf(others[0]!, null, shop)[0]} alt="" sizes="(min-width: 700px) 40rem, 100vw" /></span>
+    <Stage own={pictureFor(shop, w.lang, "brand", handle)} picture={picturesOf(others[0]!, null, shop)[0]} sizes="(min-width: 700px) 40rem, 100vw" />
     <div>
       <header><h2 id="maker">{brand.name}</h2><Link className="button" href={to} prefetch={false}>{w.t.seeAll}<span className="unseen">: {brand.name}</span><Pending /></Link></header>
       <p className="soft">{designText(w.lang).products(brand.count)}</p>
       {intro && <p>{intro}</p>}
-      {kinds.length > 0 && <ul>{kinds.map(({ c, p }) => <li key={c.id}><Link href={`${path}/categories/${encodeURIComponent(c.handle)}/${handle}`} prefetch={false}><span className="stage"><Picture picture={picturesOf(p, null, shop)[0]} alt="" sizes="6rem" /></span>{c.name}<Pending /></Link></li>)}</ul>}
+      {kinds.length > 0 && <ul>{kinds.map(({ c, p }) => <li key={c.id}><Link href={`${path}/categories/${encodeURIComponent(c.handle)}/${handle}`} prefetch={false}><Stage own={pictureFor(shop, w.lang, "category", c.handle)} picture={picturesOf(p, null, shop)[0]} sizes="6rem" />{c.name}<Pending /></Link></li>)}</ul>}
     </div>
   </section>
 }
@@ -130,8 +131,7 @@ async function Sets({ selling: { w } }: Pick<ShelvesProps, "selling">) {
   return <section aria-labelledby="sets" className="section">
     <header><h2 id="sets">{w.t.collections}</h2></header>
     <ul className="squares">{sets.map((c, i) => {
-      const p = examples[i]?.products[0]
-      return <li key={c.id}><Link href={`${path}/collections/${encodeURIComponent(c.handle)}`} prefetch={false}>{c.title}<Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
+      return <li key={c.id}><Link href={`${path}/collections/${encodeURIComponent(c.handle)}`} prefetch={false}>{c.title}<Picture picture={pictureFor(shop, w.lang, "collection", c.handle, examples[i]?.products[0])} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
     })}</ul>
   </section>
 }

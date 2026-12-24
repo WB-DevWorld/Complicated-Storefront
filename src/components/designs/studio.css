@@ -274,6 +274,7 @@
   .about-maker li a:hover { color: var(--link); }
   .about-maker li .stage { width: 5.5rem; aspect-ratio: 1; border-radius: 50%; }
   .about-maker li .pic { height: 72%; }
+  .about-maker .stage.full .pic { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
   @media (min-width: 700px) { .about-maker { grid-template-columns: 1fr 1fr; gap: 1.875rem; } }
 
   /* Basket and checkout */

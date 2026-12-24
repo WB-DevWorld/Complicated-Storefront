@@ -1,5 +1,6 @@
 import type { ServerProps } from "payload"
-import { heard, previewLink } from "../publish"
+import { advice, heard, previewLink } from "../publish"
+import { Advice } from "./advice"
 import { waiting } from "../reviews"
 
 /** The first page: each of the person's shops, what is public, and whether the shop took it. */
@@ -8,6 +9,7 @@ export async function Home({ payload, user }: ServerProps) {
   if (!user) return null
   const ask = { collection: "shops", depth: 0, pagination: false, overrideAccess: false, user, sort: "name" } as const
   const [drafts, main] = [await payload.find({ ...ask, draft: true }), await payload.find({ ...ask, draft: false })]
+  const weak = await advice(payload)
   const asked = heard.at ? Math.round((Date.now() - heard.at) / 1000) : null
   const look = await waiting(payload, user)
   return <section style={{ marginBottom: 40 }}>
@@ -23,6 +25,7 @@ export async function Home({ payload, user }: ServerProps) {
           <h3 style={{ margin: 0 }}><a href={`/admin/collections/shops/${s.id}`}>{s.name}</a></h3>
           <p style={{ margin: "4px 0" }}>{STATE[state]}{address && <> · <a href={address} target="_blank" rel="noopener">{address}</a></>}{link && <> · <a href={link} target="_blank" rel="noopener">See the latest draft</a></>}</p>
           {open && refused && <p role="alert" style={{ color: "var(--theme-error-500)", margin: 0 }}>The shop could not use what you published, and kept the last good settings. {refused}</p>}
+          <Advice found={weak.get(s.id) ?? []} />
         </li>
       })}
     </ul>
