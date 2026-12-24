@@ -7,7 +7,8 @@ import * as migration_20261224_095310_reviews from './20261224_095310_reviews';
 import * as migration_20261224_114420_newsletter from './20261224_114420_newsletter';
 import * as migration_20261224_114440_articles from './20261224_114440_articles';
 import * as migration_20261224_131606_promises_search_pictures from './20261224_131606_promises_search_pictures';
-import * as migration_20261224_180553_theme_settings from './20261224_180553_theme_settings';
+import * as migration_20261224_164351_delivery_pay from './20261224_164351_delivery_pay';
+import * as migration_20261224_181421_theme_settings from './20261224_181421_theme_settings';
 
 export const migrations = [
   {
@@ -56,8 +57,13 @@ export const migrations = [
     name: '20261224_131606_promises_search_pictures',
   },
   {
-    up: migration_20261224_180553_theme_settings.up,
-    down: migration_20261224_180553_theme_settings.down,
-    name: '20261224_180553_theme_settings'
+    up: migration_20261224_164351_delivery_pay.up,
+    down: migration_20261224_164351_delivery_pay.down,
+    name: '20261224_164351_delivery_pay',
+  },
+  {
+    up: migration_20261224_181421_theme_settings.up,
+    down: migration_20261224_181421_theme_settings.down,
+    name: '20261224_181421_theme_settings'
   },
 ];

@@ -143,7 +143,7 @@ it("gives an order for a payment made after the basket was changed, even if the 
   const p = await pay(go)
   const line = field((await go(`${page}/basket`)).body, "line")
   await go(`${page}/basket/update`, { line, quantity: "2" })
-  expect((await go(`${page}/basket/count`)).body).toBe(`{"count":2}`)
+  expect(JSON.parse((await go(`${page}/basket/count`)).body).count).toBe(2)
   bank.pay(p.reference)
   expect(await bank.tell(p.reference)).toBe(200)
   await expect.poll(async () => (await ordersOf(email)).length, { timeout: 30_000, interval: 1000 }).toBe(1)
@@ -175,10 +175,10 @@ it("takes a long list at once, and leaves out only what there is not enough of",
   const grinder = found[2].variants[0].id
   // The grinders join the two that are in already, at the price for five.
   expect((await go(`${page}/basket/add`, Object.fromEntries(ids.map((id) => [`q.${id}`, id === grinder ? "3" : "1"])))).to).toBe(`${site}${page}/basket`)
-  expect((await go(`${page}/basket/count`)).body).toBe(`{"count":${ids.length + 4}}`)
+  expect(JSON.parse((await go(`${page}/basket/count`)).body).count).toBe(ids.length + 4)
   expect((await go(`${page}/basket`)).body).toContain("GH₵2,100.00")
   expect((await go(`${page}/basket/add`, Object.fromEntries(ids.map((id) => [`q.${id}`, id === grinder ? "100000" : "1"])))).to).toContain("error=stock")
-  expect((await go(`${page}/basket/count`)).body).toBe(`{"count":${ids.length * 2 + 3}}`)
+  expect(JSON.parse((await go(`${page}/basket/count`)).body).count).toBe(ids.length * 2 + 3)
 })
 
 /** A promotion as staff make one in Medusa. */

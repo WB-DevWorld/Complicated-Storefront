@@ -3525,6 +3525,89 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.shops_selling_delivery_rider_regions": {
+      "name": "shops_selling_delivery_rider_regions",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_shops_selling_delivery_rider_regions",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "shops_selling_delivery_rider_regions_order_idx": {
+          "name": "shops_selling_delivery_rider_regions_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shops_selling_delivery_rider_regions_parent_idx": {
+          "name": "shops_selling_delivery_rider_regions_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shops_selling_delivery_rider_regions_parent_fk": {
+          "name": "shops_selling_delivery_rider_regions_parent_fk",
+          "tableFrom": "shops_selling_delivery_rider_regions",
+          "tableTo": "shops",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.shops_selling_returns_countries": {
       "name": "shops_selling_returns_countries",
       "schema": "",
@@ -3809,12 +3892,6 @@
           "notNull": false,
           "default": "'market'"
         },
-        "look_theme_settings": {
-          "name": "look_theme_settings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "look_primary": {
           "name": "look_primary",
           "type": "varchar",
@@ -3959,6 +4036,20 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
+        },
+        "selling_delivery_order": {
+          "name": "selling_delivery_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "selling_delivery_rider": {
+          "name": "selling_delivery_rider",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
         },
         "selling_reviews": {
           "name": "selling_reviews",
@@ -8041,6 +8132,89 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._shops_v_version_selling_delivery_rider_regions": {
+      "name": "_shops_v_version_selling_delivery_rider_regions",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__shops_v_version_selling_delivery_rider_regions",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_shops_v_version_selling_delivery_rider_regions_order_idx": {
+          "name": "_shops_v_version_selling_delivery_rider_regions_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_shops_v_version_selling_delivery_rider_regions_parent_idx": {
+          "name": "_shops_v_version_selling_delivery_rider_regions_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_shops_v_version_selling_delivery_rider_regions_parent_fk": {
+          "name": "_shops_v_version_selling_delivery_rider_regions_parent_fk",
+          "tableFrom": "_shops_v_version_selling_delivery_rider_regions",
+          "tableTo": "_shops_v",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._shops_v_version_selling_returns_countries": {
       "name": "_shops_v_version_selling_returns_countries",
       "schema": "",
@@ -8337,12 +8511,6 @@
           "notNull": false,
           "default": "'market'"
         },
-        "version_look_theme_settings": {
-          "name": "version_look_theme_settings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "version_look_primary": {
           "name": "version_look_primary",
           "type": "varchar",
@@ -8487,6 +8655,20 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
+        },
+        "version_selling_delivery_order": {
+          "name": "version_selling_delivery_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_selling_delivery_rider": {
+          "name": "version_selling_delivery_rider",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
         },
         "version_selling_reviews": {
           "name": "version_selling_reviews",
@@ -13335,6 +13517,28 @@
         "zw"
       ]
     },
+    "public.enum_shops_selling_delivery_rider_regions": {
+      "name": "enum_shops_selling_delivery_rider_regions",
+      "schema": "public",
+      "values": [
+        "Ahafo",
+        "Ashanti",
+        "Bono",
+        "Bono East",
+        "Central",
+        "Eastern",
+        "Greater Accra",
+        "North East",
+        "Northern",
+        "Oti",
+        "Savannah",
+        "Upper East",
+        "Upper West",
+        "Volta",
+        "Western",
+        "Western North"
+      ]
+    },
     "public.enum_shops_selling_returns_countries": {
       "name": "enum_shops_selling_returns_countries",
       "schema": "public",
@@ -15245,6 +15449,28 @@
         "zw"
       ]
     },
+    "public.enum__shops_v_version_selling_delivery_rider_regions": {
+      "name": "enum__shops_v_version_selling_delivery_rider_regions",
+      "schema": "public",
+      "values": [
+        "Ahafo",
+        "Ashanti",
+        "Bono",
+        "Bono East",
+        "Central",
+        "Eastern",
+        "Greater Accra",
+        "North East",
+        "Northern",
+        "Oti",
+        "Savannah",
+        "Upper East",
+        "Upper West",
+        "Volta",
+        "Western",
+        "Western North"
+      ]
+    },
     "public.enum__shops_v_version_selling_returns_countries": {
       "name": "enum__shops_v_version_selling_returns_countries",
       "schema": "public",
@@ -16188,6 +16414,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "64cea2d6-1a73-4006-b0b6-2bdac86f1ee3",
+  "id": "e615ecf6-7e0e-4785-96f9-0547439b04b7",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

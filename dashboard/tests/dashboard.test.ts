@@ -207,6 +207,21 @@ describe("words for search engines", () => {
     const tried = await publish(publisher, north, { search: { lists: [paint, paint] } })
     expect(tried.status).toBe(400); expect(JSON.stringify(tried.body)).toContain("category paint are there twice")
   })
+  it("lets only the owner set how delivery is paid, with one way always on", async () => {
+    await publish(publisher, north, { selling: { delivery: { order: false } } }); expect((await live()).north.delivery).toBeUndefined()
+    const none = await publish(owner, north, { selling: { delivery: { order: false, rider: false } } }); expect(none.status).toBe(400); expect(JSON.stringify(none.body)).toContain("At least one way must stay on")
+    expect((await publish(owner, north, { selling: { delivery: { order: false, rider: true, riderRegions: ["Accra"] } } })).status).toBe(400)
+    expect((await publish(owner, north, { selling: { delivery: { order: false, rider: true, riderRegions: ["Greater Accra", "Volta"] } } })).status).toBe(200)
+    const [ours] = file; expect((await live()).north.delivery).toEqual({ ways: ["rider"], riderRegions: ["Greater Accra", "Volta"] })
+    expect((await publish(publisher, north, { search: { about: null } })).status).toBe(200)
+    // Without the rider his regions don't count, but they stay chosen for the next time.
+    expect((await publish(owner, north, { selling: { delivery: { order: true, rider: false } } })).status).toBe(200); expect((await live()).north.delivery).toEqual({ ways: ["order"] })
+    process.env.SETTINGS_MAY_SELL = "north"
+    const followed = merge([ours!], [ours!], (await published()).body).list.find((s) => s.id === "north")!; delete process.env.SETTINGS_MAY_SELL
+    expect(followed.delivery.ways).toEqual(["order"])
+    expect((await publish(owner, north, { selling: { delivery: { order: true, rider: true } } })).status).toBe(200); expect((await live()).north.delivery.riderRegions).toEqual(["Greater Accra", "Volta"])
+    expect((await publish(owner, north, { selling: { delivery: { riderRegions: [] } } })).status).toBe(200); expect((await live()).north.delivery).toBeUndefined()
+  })
   it("leaves the rule for returns and the IndexNow number to the platform owner", async () => {
     const rule = { countries: ["gh"], days: 7, paidBy: "customer", how: ["store"] }, had = (await live()).north.seo
     await publish(publisher, north, { selling: { returns: rule }, connection: { indexNowKey: "0123456789abcdef" } })

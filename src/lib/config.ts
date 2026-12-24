@@ -7,6 +7,7 @@ import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
+import { visitorSettings } from "@/settings/visitors"
 
 /**
  * Every shop is a record here, never code. The records are read from the file named by
@@ -80,6 +81,7 @@ export const storefrontSchema = z.object({
     /** Names the variable with that server's key and secret, as "key:secret". */
     keyEnv: z.string(),
   }).optional(),
+  visitors: visitorSettings,
   orderEmails: orderEmailSettings,
   content: contentSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */

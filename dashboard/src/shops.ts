@@ -1,6 +1,7 @@
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
 import { type Design, DESIGNS, FONTS } from "@/settings/brand"
+import { regionsOf } from "@/lib/regions"
 import { PROMISE_ICONS, TARGET } from "@/settings/content"
 import { themeSettings, wrongIn } from "@/themes/settings"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
@@ -139,6 +140,13 @@ export const Shops: CollectionConfig = {
         { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
         { name: "payments", label: "Ways to pay", type: "array", labels: { singular: "Way to pay", plural: "Ways to pay" }, fields: [
           { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },
+        { name: "delivery", label: "How customers pay for delivery", type: "group", admin: { description: "Medusa sets the prices and where each choice is offered. This can only leave choices out. Picking up is always offered." }, fields: [
+          { type: "row", fields: [
+            { name: "order", label: "With the order", type: "checkbox", defaultValue: true, admin: { description: "The agreed fee is part of the total. Switched off, customers outside the rider's regions can only pick up." },
+              validate: (v: unknown, { siblingData }: { siblingData: { rider?: boolean | null } }) => Boolean(v || siblingData.rider) || "At least one way must stay on" },
+            { name: "rider", label: "Paid to the rider", type: "checkbox", defaultValue: true, admin: { description: "Not in the total: the customer pays the rider on delivery." } }] },
+          { name: "riderRegions", label: "Regions where the rider may be paid", type: "select", hasMany: true, options: regionsOf("gh"), admin: { condition: (_, own) => Boolean(own?.rider), description: "Empty: wherever Medusa offers it. Medusa offers it only in Greater Accra at first, so any other region chosen here must be switched on in Medusa too." } },
+        ] },
         { name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } },
         { name: "ratesUrl", label: "Address of the exchange rates", type: "text", validate: https },
         { name: "returns", label: "Rule for returns, for search engines", type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
