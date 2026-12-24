@@ -12,8 +12,8 @@ import { read } from "@/lib/session"
 export async function GET(_: Request, { params }: { params: Promise<{ storefront: string }> }) {
   const shop = storefront((await params).storefront)
   if (!shop) notFound()
-  const [country = "", language = ""] = (await read(shop, "pay"))?.split("/") ?? []
+  const [country = "", language = "", paying] = (await read(shop, "pay"))?.split("/") ?? []
   const lang = countryOpen(shop, country) ? languagesFor(shop, country).find((l) => l === language) : undefined
   if (!lang) return goTo(`${publicBase(shop)}/payment/checking`)
-  return settle(place(shop, country, lang))
+  return settle(place(shop, country, lang), paying)
 }

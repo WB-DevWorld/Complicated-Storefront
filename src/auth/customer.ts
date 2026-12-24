@@ -1,6 +1,6 @@
 import { createPrivateKey, randomUUID, sign } from "node:crypto"
 import { secret, type Storefront } from "@/lib/config"
-import { cartToCustomer, customerOrders, customerSignIn, makeCustomer, NoAnswer, type PastOrder, Refused } from "@/lib/medusa"
+import { cartToCustomer, customerOrders, customerSignIn, makeCustomer, NoAnswer, type PastOrder, Refused, setEmail } from "@/lib/medusa"
 import type { Person } from "./kit/index.mjs"
 import { session } from "./session"
 
@@ -74,14 +74,17 @@ export const orderOf = (shop: Storefront, person: Person, id: string) => asCusto
 
 /**
  * Puts a signed-in customer on the basket, so the order shows in their account. Call it before the
- * address is saved: Medusa then keeps the email typed at checkout. Guests are left alone, and a
+ * address is saved: Medusa puts the account's email on the basket, and the one typed at checkout
+ * must win. A basket that already has a typed email gives it here. Guests are left alone, and a
  * failure never stops an order.
  */
-export async function attachCustomer(shop: Storefront, cartId: string) {
+export async function attachCustomer(shop: Storefront, cartId: string, typed?: string | null) {
   if (!hasCustomers(shop)) return
   try {
     const s = await session(shop)
-    if (s.state === "active") await asCustomer(shop, s.person, (token) => cartToCustomer(shop, token, cartId))
+    if (s.state !== "active") return
+    await asCustomer(shop, s.person, (token) => cartToCustomer(shop, token, cartId))
+    if (typed) await setEmail(shop, cartId, typed)
   } catch (error) {
     if (!(error instanceof NoAnswer || error instanceof Refused || error instanceof NoCustomer)) throw error
     console.error(JSON.stringify({ event: "customer_not_on_basket", storefront: shop.id, reason: error instanceof NoCustomer ? error.reason : error.name }))

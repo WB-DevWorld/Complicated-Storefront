@@ -128,6 +128,24 @@ it("ends when AccessLobby says so, and an outage is not a sign-out", async () =>
   expect((await b.go("/shop/gh/en/account/orders")).to).toBe(`${site}/shop/account/sign-in?returnTo=%2Fshop%2Fgh%2Fen%2Faccount%2Forders`)
 })
 
+it("keeps the customer and the typed email on the copy of a basket that was sent to payment", async () => {
+  const b = browser(), form = (html: string, name: string) => html.match(new RegExp(`name="${name}"[^>]*value="([^"]+)"`))?.[1] ?? ""
+  await signIn(b)
+  back.state.paid = false
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })
+  await b.go("/shop/gh/en/checkout/save-address", address)
+  await b.go("/shop/gh/en/checkout/save-delivery", { option: "so_1" })
+  await b.go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "1150" })
+  const first = [...back.state.carts.keys()].at(-1)
+  await b.go("/shop/gh/en/basket/update", { line: form((await b.go("/shop/gh/en/basket")).body, "line"), quantity: "2" })
+  const copy = [...back.state.carts.values()].at(-1)
+  expect(copy.id).not.toBe(first); expect(copy.email).toBe("typed@example.test")
+  await b.go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "290" })
+  back.state.paid = true
+  expect((await b.go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
+  expect((await b.go("/shop/gh/en/account/orders")).body).toContain(`/account/orders/order_${copy.id}`)
+})
+
 it("shows a person their own orders, and nobody else's", async () => {
   const ama = browser()
   await signIn(ama)

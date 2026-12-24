@@ -75,7 +75,7 @@ it("takes an order from the basket to the end, at the quantity price", async () 
   await toPay(go)
   const pay = (await go("/shop/gh/en/checkout/pay")).body
   expect(pay).toContain("GH₵1,150.00"); expect(pay).toContain("VAT")
-  expect((await go("/shop/gh/en/checkout/start", start)).to).toBe("http://pay.localhost:9922/x")
+  expect((await go("/shop/gh/en/checkout/start", start)).to).toMatch(/^http:\/\/pay\.localhost:9922\/cart_/)
   expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":10}`)
   // Coming back without having paid is not an order.
   expect((await go("/shop/payment/return?reference=anything")).to).toBe(`${site}/shop/gh/en/waiting`)
@@ -101,6 +101,39 @@ it("only pays by a way the shop's record allows", async () => {
   const go = visitor()
   await toPay(go)
   expect((await go("/shop/gh/en/checkout/start", { ...start, provider: "pp_other" })).to).toContain("error=details")
+})
+
+it("sends a customer who presses pay twice to the same payment page", async () => {
+  const go = visitor()
+  await toPay(go)
+  const first = (await go("/shop/gh/en/checkout/start", start)).to
+  expect((await go("/shop/gh/en/checkout/start", start)).to).toBe(first)
+})
+
+it("still gives an order for a payment made after the basket was changed", async () => {
+  const go = visitor()
+  await toPay(go)
+  const page = (await go("/shop/gh/en/checkout/start", start)).to!
+  const paidCart = page.split("/")[3]!
+  // Back in another tab, the customer changes their mind about the quantity.
+  await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "2" })
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":2}`)
+  const second = (await go("/shop/gh/en/checkout/start", { ...start, total: "290" })).to!
+  expect(second.split("/")[3]).not.toBe(paidCart)
+  // The first payment page was still open, and is the one that gets paid.
+  expect(shop.back.state.carts.get(paidCart).lines[0].quantity).toBe(10)
+  shop.back.state.paidCarts.add(paidCart)
+  await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "3" })
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":3}`)
+})
+
+it("notices a paid basket before letting anybody change it", async () => {
+  const go = visitor()
+  await toPay(go)
+  const page = (await go("/shop/gh/en/checkout/start", start)).to!
+  shop.back.state.paidCarts.add(page.split("/")[3])
+  expect((await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "2" })).to).toBe(`${site}/shop/gh/en/order`)
+  expect((await go("/shop/gh/en/order")).body).toContain("GH₵1,150.00")
 })
 
 it("says when there is not enough stock, and keeps the basket", async () => {

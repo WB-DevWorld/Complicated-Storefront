@@ -24,7 +24,13 @@ export function customers(port, to, publicKey) {
       state.customers.set(who.person, { id: `cus_${state.customers.size + 1}`, ...body }); return send({ customer: {} })
     }
     const attach = path.match(/^\/store\/carts\/(\w+)\/customer$/)
-    if (attach) { state.carts.set(attach[1], who.actor_id); return send({ cart: {} }) }
+    if (attach) {
+      state.carts.set(attach[1], who.actor_id)
+      // As the real one does: the account's email replaces the basket's.
+      const { email } = [...state.customers.values()].find((c) => c.id === who.actor_id)
+      await fetch(`http://127.0.0.1:${to}/store/carts/${attach[1]}`, { method: "POST", body: JSON.stringify({ email }) })
+      return send({ cart: {} })
+    }
     if (path === "/store/orders") {
       if (!who?.actor_id) return send({ type: "unauthorized" }, 401)
       const all = []

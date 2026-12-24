@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
-import { collections } from "@/lib/catalogue"
+import { collections, inUse } from "@/lib/catalogue"
+import { market } from "@/lib/medusa"
 import { type Search, where } from "@/lib/page"
 import { listingMeta } from "@/seo/metadata"
 import { Breadcrumbs } from "@/seo/structured"
@@ -18,7 +19,8 @@ async function find({ params, searchParams }: Props) {
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { w, collection, tail, query } = await find(props)
-  return listingMeta(w, { tail, title: collection.title, page: query.page, filtered: isFiltered(query) })
+  const m = await market(w.shop, w.country)
+  return listingMeta(w, { tail, title: collection.title, page: query.page, filtered: isFiltered(query), empty: !m || !(await inUse(w.shop, m.region)).collections.has(collection.id) })
 }
 export default async function CollectionPage(props: Props) {
   const { w, collection, tail, query } = await find(props)
