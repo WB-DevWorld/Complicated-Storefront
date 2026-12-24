@@ -13,8 +13,19 @@ export type Step = { from: number; to: number | null; amount: number }
 /**
  * The quantity prices anybody gets. Prices of a price list, or with a rule such as a customer
  * group, are left out: Medusa's store address returns those too, and they are not public.
+ *
+ * During a sale Medusa charges the lower of the sale price and the step, so the steps say that too.
  */
-export function quantitySteps(prices: RawPrice[] | undefined, currency: string): Step[] {
+export function quantitySteps(prices: RawPrice[] | undefined, currency: string, sale?: number): Step[] {
+  const steps = publicSteps(prices, currency)
+  if (sale === undefined) return steps
+  const paid = steps.map((s) => ({ ...s, amount: Math.min(s.amount, sale) })).reduce<Step[]>((all, s) => {
+    const last = all.at(-1)
+    return last?.amount === s.amount && last.to === s.from - 1 ? [...all.slice(0, -1), { ...last, to: s.to }] : [...all, s]
+  }, [])
+  return paid.length > 1 ? paid : []
+}
+function publicSteps(prices: RawPrice[] | undefined, currency: string): Step[] {
   const known = (prices ?? [])
     .filter((p) => p.currency_code.toLowerCase() === currency.toLowerCase() && !p.price_list_id && !p.rules_count)
     .map((p) => ({ from: p.min_quantity ?? 1, to: p.max_quantity, amount: Number(p.amount) }))

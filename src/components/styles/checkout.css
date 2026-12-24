@@ -117,3 +117,13 @@
 .sum > p:last-child { margin: 0; }
 .tray .refused { margin: 0; padding: 0.75rem 1rem; background: var(--bad); color: #fff; }
 .tray:focus { outline: 0; }
+
+/* Discounts */
+.cut .price { white-space: nowrap; }
+.tray footer .cut { font-size: 1rem; border: 0; padding-block: 0.875rem 0; margin-bottom: -0.5rem; }
+.tray footer .cut .price { font-size: 1rem; }
+.code { display: flex; flex-wrap: wrap; align-items: end; gap: 0.625rem; margin: 0; padding-block: 1rem; }
+.code label { flex: 1 1 9rem; max-width: 16rem; display: grid; gap: 0.25rem; }
+.code p { margin: 0; align-self: center; overflow-wrap: anywhere; }
+.sum .code { padding: 0 0 1.25rem; }
+.sum .code label { max-width: none; }

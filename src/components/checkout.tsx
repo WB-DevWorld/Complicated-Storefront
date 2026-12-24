@@ -1,5 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { riderPaid } from "@/lib/delivery"
+import { sums } from "@/lib/discount"
 import type { Cart, Line } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -40,25 +42,40 @@ export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: s
 
 /** The order in short, beside the forms. `children` come below the total. */
 export function Summary({ w, of: c, delivery, delivered, edit, children }: {
-  w: Where; of: Pick<Cart, "items" | "currency_code" | "total"> & { shipping_total: number }
+  w: Where; of: Pick<Cart, "items" | "currency_code" | "total" | "shipping_total" | "original_shipping_total" | "discount_total" | "promotions"> & Partial<Pick<Cart, "shipping_methods">>
   /** The name of the delivery, once it is chosen. */
   delivery?: ReactNode; delivered?: boolean; edit?: boolean; children?: ReactNode
 }) {
   const { t, lang, path } = w
-  const m = (n: number) => money(n, c.currency_code, lang)
+  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c)
   return <section className="panel sum">
     <h2>{t.yourOrder}{edit && <Link href={`${path}/basket`} prefetch={false}>{t.change}<span className="unseen"> ({t.basket})</span></Link>}</h2>
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
     <ul>{c.items.map((i) => <li key={i.id}>
       <LinePicture w={w} line={i} />
       <span>{i.product_title} <span className="soft">{i.variant_title}</span><span className="soft">{i.quantity} × {m(i.unit_price)}</span></span>
-      <span>{m(i.total)}</span>
+      <span>{m(i.original_total ?? i.total)}</span>
     </li>)}</ul>
     <dl>
-      <div><dt>{t.subtotal}</dt><dd className="price">{m(c.items.reduce((n, i) => n + i.total, 0))}</dd></div>
-      <div><dt>{t.delivery}</dt><dd>{delivery && <>{delivery} </>}{delivery || delivered ? <span className="price">{m(c.shipping_total)}</span> : <span className="soft">{t.deliveryNext}</span>}</dd></div>
-      <div className="all"><dt>{t.total}</dt><dd className="price">{m(c.total)}</dd></div>
+      <div><dt>{t.subtotal}</dt><dd className="price">{m(s.goods)}</dd></div>
+      <div><dt>{t.delivery}</dt><dd>{delivery && !rider && <>{delivery} </>}{chosen ? rider ? <>{t.toRider} <span className="soft">{t.riderApart}</span></> : <span className="price">{m(s.delivery)}</span> : <span className="soft">{t.deliveryNext}</span>}</dd></div>
+      <Off t={t} s={s} m={m} />
+      <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div>
     </dl>
     {children}
   </section>
+}
+
+/** What comes off, with the code that did it. Nothing when nothing does. */
+export const Off = ({ t, s, m }: { t: Where["t"]; s: Pick<ReturnType<typeof sums>, "off" | "codes">; m: (n: number) => string }) =>
+  s.off > 0 && <div className="cut"><dt>{t.discount}{s.codes.length > 0 && <span className="soft"> ({s.codes.join(", ")})</span>}</dt><dd className="price">−{m(s.off)}</dd></div>
+
+/** The box for a discount code, or the code in use with a way to take it off. `at` says which page to come back to. */
+export function Code({ w, codes, at }: { w: Where; codes: string[]; at: "basket" | "pay" }) {
+  const { shop, t, path } = w
+  if (!shop.discountCodes) return null
+  return <form className="code" method="post" action={`${path}/basket/code`}><input type="hidden" name="at" value={at} />
+    {codes.length ? <><p>{t.discountCode}: <strong>{codes.join(", ")}</strong></p><button className="quiet" name="remove" value="1">{t.codeRemove}</button></>
+      : <><label><span>{t.discountCode}</span><input name="code" required maxLength={64} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" /></label><button className="quiet">{t.codeUse}</button></>}
+  </form>
 }

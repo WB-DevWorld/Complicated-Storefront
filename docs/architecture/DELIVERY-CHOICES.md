@@ -1,0 +1,45 @@
+# Delivery choices at checkout
+
+Medusa sets the choices, their prices and where each is offered. The shop only shows them and leaves some out. The rules are in `src/lib/delivery.ts`.
+
+## Two ways to pay
+
+The owner decided on 24 December 2026 that both are possible and that an admin sets them for each shop.
+
+| Way | In the record | What the customer sees |
+|---|---|---|
+| The agreed fee, with the order | `"order"` | The price, or "Free" when Medusa's price is 0 |
+| The rider, directly | `"rider"` | "Paid to the rider (not in the total)", never "Free" or a price of 0 |
+
+```json
+"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" }
+```
+
+- `ways` needs at least one. Left out, both are on, and Medusa decides what there is. Picking up is always offered.
+- `riderRegions` can only make Medusa's own area smaller. Medusa offers the rider in Greater Accra only, so **another region must be switched on in Medusa too**. It counts for nothing while `"rider"` is off. Left out, the product page doesn't mention the rider, because no region is known there.
+- With `"order"` off, a customer outside those regions can only pick up.
+- A choice that is switched off, or no longer fits the basket or the address, is refused when it is chosen, on the payment step and again as the payment starts. The customer then chooses again.
+
+**State:** built, and tested with whole orders on Medusa's branch for it (CETECH_Medusa pull request 79) and pretend payments. Medusa has it on no server yet. Until then nothing changes for customers, because Medusa doesn't offer it.
+
+## How the shop knows
+
+- **At the choice:** Medusa's `type.code` ends in `-delivery-rider`.
+- **On a basket or an order:** only the name of the choice is left. Medusa's guide promises the words "paid to the rider" in it, with an amount of 0. **If somebody changes that name in Medusa, orders would say "GHS 0.00".**
+
+## The region is picked from a list
+
+Medusa compares the region letter by letter. So an address in Ghana has a list of the 16 regions (`src/lib/regions.ts`), at checkout and among saved addresses. A saved address with another word has to be picked again; the shop doesn't guess. Other countries keep a box to type in.
+
+## Goods of two companies
+
+Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices.
+
+- A basket with one seller gets that seller's choices (`company` on the product). A seller without choices of its own gets all there are.
+- A basket with several gets those of `mixedBy`.
+- We don't hide choices by Medusa's `insufficient_inventory`: in a mixed basket it is true for all of them.
+- The sellers' names stand on the basket, the payment step, the order and the order email. Medusa doesn't write the seller on every line yet, so for those the shop reads it from the product (`src/lib/sold-by.ts`).
+
+A mixed basket is one order and one payment. In ERPNext each company's part waits for a person (CETECH-ERPNext issue 116).
+
+Tests: `tests/unit/delivery.test.ts`, `tests/web/rider.test.ts`, `tests/real/order.test.ts`. The rider's test in the last one is skipped until the Medusa code in our checks has the choice.
