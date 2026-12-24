@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 08:54 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 08:29.
+**Last updated: 24 Dec 2026, 09:00 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 08:29.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -113,7 +113,7 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 
 ## Dependencies
 
-Every item, with the reason and how we know it is done, is in [the requests](../plan/REQUESTS-TO-TEAMS.md). **A** is needed before Ghana can open, **B** before customers outside Ghana can pay, **C** does not hold the opening up.
+Every item, with the reason and how we know it is done, is in [the requests](../plan/REQUESTS-TO-TEAMS.md). After the launch: trade prices for business customers (T1 to T8), asked 24 Dec 09:00 of [ERPNext](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/129), the [Bridge](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/92), [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/issues/64) and [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/issues/356). **A** is needed before Ghana can open, **B** before customers outside Ghana can pay, **C** does not hold the opening up.
 
 | Team | A items | B and C items | Answer seen |
 |---|---|---|---|
@@ -160,6 +160,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 09:00 | Asked ERPNext, the Bridge, Medusa and AccessLobby for trade prices for business customers. This is for after the launch and holds nothing up |
 | 24 Dec 08:54 | PR 44 merged: the shop reads the Bridge's seller, exchange rate and sold-abroad fields. Told the Bridge and ERPNext teams, and asked the Bridge to hold the Google feed until our pages answer. Our build thread measured 95% of pages within 147 ms for 50 people on one test machine, not on a real server |
 | 24 Dec 08:45 | Six more pull requests merged (46, 48, 49, 50, 53 and 54). PR 44 (right seller, exchange rate, selling abroad) is still open. No new answers; the staging address still does not exist |
 | 24 Dec 08:30 | Eight of our pull requests merged since 08:14 (37 to 43 and 45), and 47. Commit `e9e84d4` is prepared for staging; nothing is online. The Bridge team answered: we have its exact quantity price data for a local test. Asked Medusa to check a basket's pieces together before packs are switched on ([issue 63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63)). Read the seven repositories: no change on any production |
