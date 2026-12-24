@@ -27,18 +27,18 @@
   h1 { font-size: 1.5rem; }
   h2 { font-size: 1.625rem; }
   .panel h2, .steps h2, .kinds h2 { font-size: 1.125rem; }
-  .section > header h2, .product ~ .section > h2, .recent > h2, .product ~ .facts > h2 { font-size: 1.75rem; margin: 0; }
+  .section > header h2, .product ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 1.75rem; margin: 0; }
   .price { color: var(--link); font-weight: 700; }
   .spark { color: var(--link); }
   @supports (background-clip: text) { .spark { background: linear-gradient(90deg, var(--link), color-mix(in srgb, var(--link) 45%, var(--ink))); background-clip: text; color: transparent; } }
   @media (forced-colors: active) { .spark { background: none; color: CanvasText; } }
-  @media (min-width: 640px) { h1 { font-size: 1.875rem; } .section > header h2, .product ~ .section > h2, .recent > h2, .product ~ .facts > h2 { font-size: 1.875rem; } }
-  @media (min-width: 900px) { .section > header h2, .product ~ .section > h2, .recent > h2, .product ~ .facts > h2 { font-size: 2.25rem; } }
+  @media (min-width: 640px) { h1 { font-size: 1.875rem; } .section > header h2, .product ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 1.875rem; } }
+  @media (min-width: 900px) { .section > header h2, .product ~ .section > h2, .recent > h2, .under > .facts > h2 { font-size: 2.25rem; } }
 
   /* Things to press and fill in */
-  button, .button, input:not([type="checkbox"], [type="radio"]), select { border-radius: var(--pill); }
+  button, .button, input:not([type="checkbox"], [type="radio"], [type="range"]), select { border-radius: var(--pill); }
   button, .button { font-size: 0.8125rem; font-weight: 600; padding-inline: 1.25rem; min-height: 42px; }
-  input:not([type="checkbox"], [type="radio"]), select { background-color: #fff; }
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select { background-color: #fff; }
   textarea, .radio { border-radius: 14px; }
   button.quiet, .button.quiet { background: var(--surface); border-color: transparent; }
   button.plain { border-radius: 8px; }
@@ -294,6 +294,10 @@
   .card span.pic { background: var(--surface); }
   .card :is(.maker, .kind, h3, .dots, .stock) { margin-inline: var(--in); }
   .card :is(.maker, .kind) { margin-block: 0.25rem 0; font-size: 1rem; font-weight: 400; line-height: 1.4; }
+  /* As in a price list: the kind of thing first, then its name. A brand only where there is no kind, so all cards have the same lines. */
+  .card .pics { order: -2; }
+  .card .kind { order: -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .maker:has(~ .kind) { display: none; }
   .card h3 { font: 600 1rem/1.4 var(--body); margin-block: 0.4rem 0.75rem; -webkit-line-clamp: 2; }
   .card .dots { gap: 0.5rem; margin-bottom: 0.75rem; }
   .dots .swatch { width: 20px; height: 20px; border: 4px solid #fff; box-shadow: 0 0 0 1px var(--line); }
@@ -340,8 +344,10 @@
   .nothing { background: none; border: 0; padding-block: 3.75rem; }
   .nothing > .icon { width: 8rem; height: 8rem; color: #ddd; stroke-width: 1.200; }
   .nothing h1 { font-size: clamp(1.625rem, 1.2rem + 2vw, 2.375rem); }
-  .filters :is(legend, summary, h3) { font: 600 1rem/1.4 var(--heading); }
-  .filters fieldset, .filters .part { padding-block: 1.25rem; }
+  @media (max-width: 899px) { .tools .open { background: none; font-size: 1rem; } }
+  .filters :is(summary, h2) { font: 600 1rem/1.4 var(--heading); }
+  .filters :is(.part, .near) { padding-block: 0.625rem; }
+  .filters .range button { background: #fff; color: var(--ink); justify-self: end; font-size: 0.8125rem; }
   .filters .many { max-height: 14rem; scrollbar-width: thin; }
   .tick { color: var(--soft); }
   .tick:has(:checked) { color: var(--ink); font-weight: 600; }
@@ -349,12 +355,6 @@
   .tick:hover { color: var(--ink); }
   .near a { color: var(--soft); text-decoration: none; }
   .near a:hover { color: var(--ink); }
-  @media (max-width: 599px) {
-    .tools p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .tools .open { justify-content: flex-start; background: none; padding: 0; font-size: 1rem; }
-    .tools .row form { flex: 0 1 auto; }
-    .tools select { border-color: var(--line); }
-  }
   @media (min-width: 640px) { .list .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (min-width: 760px) and (max-width: 899px) { .list .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 900px) {
@@ -400,7 +400,11 @@
   .product .keep button { background: none; border: 0; padding: 0; font-size: 1rem; }
   .product .keep button:hover { color: var(--link); }
   .follow { box-shadow: 0 0 9px rgb(0 0 0 / 0.12); }
-  .follow button { min-width: 9rem; }
+  .follow .wrap > button { min-width: 9rem; }
+  .follow .count { flex: none; }
+  .follow .count button { width: 28px; }
+  .follow .count input[type="number"] { width: 2.500rem; }
+  .follow button[name="now"] { background: var(--dark); color: #fff; }
   /* What there is to read, in grey boxes: inside the product's own box, or under it with a large title. */
   .facts { background: var(--surface); border-radius: var(--radius); padding: 1.25rem; }
   .facts h2 { font-size: 1.25rem; }
@@ -410,11 +414,17 @@
   .facts td { font-weight: 600; }
   .facts caption { font: 700 1.125rem/1.5 var(--heading); padding: 0.9375rem 0 0.25rem; }
   .description { color: #505050; }
-  .product ~ .facts { margin-block: var(--apart); background: none; padding: 0; }
-  .product ~ .facts > h2 { margin-bottom: 1.25rem; }
-  .product ~ .facts > :not(h2) { background: var(--surface); padding: 1.25rem; border-radius: var(--radius); max-width: none; }
-  .product ~ .facts > table { display: block; }
-  .product ~ .facts > table + table { margin-top: -1.25rem; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .under > .facts { scroll-margin-top: 9.5rem; }
+  .under > .facts .quiet { background: #fff; }
+  .under > .facts { margin-block: var(--apart); background: none; padding: 0; }
+  .under > .facts > h2 { margin-bottom: 1.25rem; }
+  .under > .facts > :not(h2) { background: var(--surface); padding: 1.25rem; border-radius: var(--radius); max-width: none; }
+  .under > .facts > table { display: block; }
+  .under > .facts > table :is(tbody, tr) { display: grid; }
+  .under > .facts tr { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 1rem; }
+  .under > .facts :is(th, td) { width: auto; }
+  @media (min-width: 900px) { .under > .facts tr { grid-template-columns: 14rem minmax(0, 1fr); } }
+  .under > .facts > table + table { margin-top: -1.25rem; border-start-start-radius: 0; border-start-end-radius: 0; }
   .product ~ .section > h2, .recent > h2 { margin-bottom: 1.25rem; }
   @media (min-width: 640px) {
     article.product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -427,7 +437,7 @@
     .gallery { top: 7rem; }
     .gallery .slides .pic { aspect-ratio: 770 / 560; }
     .jump { position: sticky; top: 98px; z-index: 5; }
-    .product ~ .facts > :not(h2) { padding: 1.875rem; }
+    .under > .facts > :not(h2) { padding: 1.875rem; }
     .thumbs button { flex-basis: 120px; height: 120px; }
     .buy .count :is(button, input[type="number"]) { height: 42px; min-height: 42px; }
     .buy .count button { width: 28px; padding: 0; }
