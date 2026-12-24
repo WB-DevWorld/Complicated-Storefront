@@ -9,7 +9,7 @@ x-safe: &safe
 services:
   dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:aec9f76850ecdeaca3e158077e4e52e8f3247b067a0c70e35d1793eed474c2e9
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:13566963b34daf2215be149e6b845a426d509e2b175cd9b176b1eb2cf53cdc7a
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -60,7 +60,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "2e95c85d13d5cfc9c9dc9c6fa3ca30cfed0cd7cc"
+      RELEASE: "043247a6910c73740ef12add3d4ba9e20d0c2780"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
