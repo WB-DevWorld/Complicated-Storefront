@@ -59,6 +59,13 @@ export const storefrontSchema = z.object({
     /** Where somebody who ordered there without an account finds an order. */
     track: z.url({ protocol: /^https$/ }).optional(),
   }).optional(),
+  /** Where a business's request for trade prices goes. Left out, the shop has no form for it. Only the server's file sets it. */
+  tradeRequests: z.object({
+    /** Names the variable with the address of the server that takes the request. */
+    urlEnv: z.string(),
+    /** Names the variable with that server's key and secret, as "key:secret". */
+    keyEnv: z.string(),
+  }).optional(),
   content: contentSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),

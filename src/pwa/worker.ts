@@ -119,7 +119,11 @@ self.addEventListener("fetch", (event) => {
 
 async function pictureFromNetwork(event) {
   const answer = await fetch(event.request);
-  if (answer.ok && !answer.redirected && answer.type === "basic") event.waitUntil(caches.open(PICTURES).then((c) => c.put(event.request.url, answer.clone())).then(() => trim(PICTURES)).catch(() => {}));
+  if (answer.ok && !answer.redirected && answer.type === "basic") {
+    // Copied now: once the browser has begun to read the answer, it can't be copied.
+    const copy = answer.clone();
+    event.waitUntil(caches.open(PICTURES).then((c) => c.put(event.request.url, copy)).then(() => trim(PICTURES)).catch(() => {}));
+  }
   return answer;
 }
 
