@@ -14,7 +14,7 @@ const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const w = place(parseStorefronts(raw)[0]!, "gh", "en")
 const book = (n: number, picture = true) => ({ id: `p${n}`, title: `Book ${n}`, handle: `book-${n}`, thumbnail: picture ? `http://127.0.0.1/${n}.jpg` : null, images: [], variants: [] }) as unknown as Product
 const top = [{ id: "c1", name: "Fiction", handle: "fiction", parent_category_id: null, rank: 0, children: [] }] as unknown as Parameters<typeof FolioLead>[0]["top"]
-const drawn = (newest: Product[], banner?: Section) => renderToStaticMarkup(<FolioLead w={w} top={top} banner={banner as Parameters<typeof FolioLead>[0]["banner"]} newest={newest} brands={[]} selling={null} />)
+const drawn = (newest: Product[], banner?: Section) => renderToStaticMarkup(<FolioLead examples={new Map()} counts={new Map()} w={w} top={top} banner={banner as Parameters<typeof FolioLead>[0]["banner"]} newest={newest} brands={[]} selling={null} />)
 const count = (html: string, part: RegExp) => [...html.matchAll(part)].length
 
 it("opens with three of the newest covers, each a link with the book's name", () => {
@@ -38,7 +38,7 @@ it("puts the staff's banners beside the categories, in place of the covers", () 
 })
 it("shows each category with the cover of one of its products, or its name alone", () => {
   const two = [...top, { ...top[0]!, id: "c2", name: "Travel", handle: "travel" }]
-  const html = renderToStaticMarkup(<FolioCategories w={w} top={two} examples={new Map([["c1", book(1)]])} />)
+  const html = renderToStaticMarkup(<FolioCategories counts={new Map()} w={w} top={two} examples={new Map([["c1", book(1)]])} />)
   expect([...html.matchAll(/href="[^"]*\/categories\/([a-z]+)"/g)].map((m) => m[1])).toEqual(["fiction", "travel"])
   expect(count(html, /<img/g)).toBe(1)
   expect(count(html, /fetchPriority="high"/gi)).toBe(0)

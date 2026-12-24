@@ -148,7 +148,7 @@ span.pic { background: #eceff3; }
   .filters .go { position: static; }
 }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; margin-top: 1.5rem; }
-.pages a, .pages span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.pages a, .pages > span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
 .pages a:hover { background: var(--card); }
 .pages [aria-current] { background: var(--primary); color: var(--on-primary); }
 .nothing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; }

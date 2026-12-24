@@ -264,7 +264,7 @@ it("gives each shop its own design, and never another's stylesheet", async () =>
   const market = (await visitor()("/shop/gh/en")).body, studio = (await visitor()("/tg/fr", undefined, { port: 3100, host: "south.localhost:3100" })).body
   expect(market).toContain('data-design="market"')
   expect(studio).toContain('data-design="studio"')
-  // The one more file is the design's.
+  // Each loads its own design and not the other's; everything else is shared.
   expect([...sheets(studio)].filter((x) => !sheets(market).has(x))).toHaveLength(1)
-  expect([...sheets(market)].filter((x) => !sheets(studio).has(x))).toHaveLength(0)
+  expect([...sheets(market)].filter((x) => !sheets(studio).has(x))).toHaveLength(1)
 })
