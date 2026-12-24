@@ -344,6 +344,14 @@ span.pic { background: #eceff3; }
 .jump ul { display: flex; gap: 0.25rem; list-style: none; margin: 0 0 1rem; padding: 0; overflow-x: auto; scrollbar-width: none; }
 .jump a { display: flex; align-items: center; min-height: 44px; padding-inline: 1rem; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .jump a:hover { color: var(--link); }
+/* Delivery, before anything is in the basket */
+.sending { margin-top: 1rem; }
+.sending h2 { font-size: 1.0625rem; margin: 0 0 0.5rem; }
+.sending ul { list-style: none; margin: 0; padding: 0; }
+.sending li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; padding-block: 0.5rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.sending li .soft { grid-column: 1 / -1; font-size: 0.875rem; }
+.sending .price { font-size: inherit; }
+.sending > p { margin: 0.25rem 0 0; font-size: 0.875rem; }
 details.facts { margin: 0; border-top: 1px solid var(--line); }
 details.facts > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
 details.facts > summary::-webkit-details-marker { display: none; }
