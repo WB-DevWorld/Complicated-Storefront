@@ -1,6 +1,6 @@
 import { attachCustomer } from "@/auth/customer"
 import { looked } from "@/lib/basket"
-import { cart, type Cart, market, openPayment, paymentPage, startPayment } from "@/lib/medusa"
+import { cart, type Cart, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keepPaying, ownCart, setAside, settle } from "@/lib/settle"
 
@@ -29,8 +29,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
       const id = await setAside(w, c)
       if (id === "order") return goTo(`${w.url}/order`)
       // Whoever signed in after the address was saved is put on the basket here.
-      if (!id) await attachCustomer(w.shop, c.id, c.email)
-      if (id) c = await cart(w.shop, id)
+      // Its prices are looked up once more: one may have changed, or the customer lost their trade price.
+      if (!id) { await attachCustomer(w.shop, c.id, c.email); await reprice(w.shop, c) }
+      c = await cart(w.shop, id ?? c.id)
       if (!c || String(c.total) !== form.get("total")) return moved
       next = await startPayment(w.shop, c, provider.provider)
     }
