@@ -21,6 +21,12 @@ span.pic { background: #eceff3; }
 .act { padding: 0 0.625rem 0.75rem; }
 .act button, .act .button { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }
 .act .button { background: var(--card); color: var(--link); border: 1px solid var(--link); }
+/* A fuller card (designs/cards.ts): the stock, how many, and the product code. */
+.card .stock { margin-bottom: 0.375rem; font-size: 0.8125rem; }
+.act form:has(input[type="number"]) { display: flex; gap: 0.375rem; }
+.act input[type="number"] { flex: none; width: 3.25rem; padding-inline: 0.25rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.act form button { flex: 1; min-width: 0; }
+.card .sku { margin: 0; padding: 0 0.625rem 0.75rem; overflow-wrap: anywhere; }
 /* In the corner of a card: the heart always, the rest for a mouse or a keyboard. A tap on a phone opens the product itself. */
 .peek { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; gap: 0.25rem; }
 .peek .keep { display: contents; }
