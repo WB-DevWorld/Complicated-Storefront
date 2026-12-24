@@ -5,7 +5,7 @@ import { Icon, Pending } from "@/components"
 import { HomeArticles } from "@/components/articles"
 import { Products } from "@/components/catalogue/product-card"
 import { menuCategories, tree } from "@/components/catalogue/tree"
-import { Banner, Banners, HomeWords, said } from "@/components/content"
+import { Banner, Banners, HomeWords, Promises, said } from "@/components/content"
 import { homeOf, partsOf } from "@/components/designs"
 import { Lead as UsualLead, type Row, Shelf } from "@/components/designs/home"
 import { branch, collections, countOfEach, firstOfEach, listing } from "@/lib/catalogue"
@@ -73,6 +73,7 @@ export default async function Home({ params, searchParams }: Props) {
         const near = Scene && full && small && !more && handle ? rowOf({ kind: "category", handle, title: {} }) : undefined
         return Scene && near && selling && large && small ? <Scene w={w} banners={[large, small]} row={near} selling={selling} /> : <Banners w={w} part={part} />
       }
+      case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
       case "articles": return <HomeArticles w={w} part={part} />
       case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} counts={counts} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">

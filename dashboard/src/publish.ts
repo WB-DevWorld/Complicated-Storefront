@@ -3,6 +3,7 @@ import { isolateObjectProperty, type Payload, type PayloadRequest } from "payloa
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
 import { previewId, previewPass } from "@/lib/preview"
+import { type ShopWords, weakWords } from "@/seo/advice"
 import { MOST_ARTICLES } from "@/settings/content"
 import { idOf, isOwner, refuse } from "./access"
 import { complete, ownersPart, pictureBook, toRecord } from "./record"
@@ -33,6 +34,9 @@ export async function published(payload: Payload) {
   const [open, drafts] = [await records({ payload, draft: false }), await records({ payload, draft: true })]
   return { storefronts: open.map((x) => x.record), drafts: drafts.map((x) => x.record) }
 }
+
+/** What is weak about each shop's words for search engines, in its latest draft. */
+export const advice = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, weakWords(x.record as ShopWords)]))
 
 const plainly = (error: unknown) => {
   if (!(error instanceof z.ZodError)) return (error as Error).message

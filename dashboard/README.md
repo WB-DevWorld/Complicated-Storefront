@@ -31,8 +31,15 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 
 - Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. SVG files are refused, because they can carry scripts.
 - Pictures are in the database. The shop fetches each one once, keeps its own copy and serves it in small sizes, so customers never reach the dashboard.
-- The front page is a list of parts under Words and links: banner, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
+- The front page is a list of parts under Words and links: banner, short promises, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
+- A category, collection or brand can have its own picture, under Search engines. Without one, the shop shows a picture of one of its products.
 - Product pictures are the PIM's, not here.
+
+## Search engines
+
+- Under "Search engines", staff write titles and descriptions for the home page and for any category, collection or brand, an introduction above its products, or keep it out of search engines. What they leave empty is written from the products.
+- The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
+- The rule for returns and the IndexNow number are the platform owner's.
 
 ## Reviews
 

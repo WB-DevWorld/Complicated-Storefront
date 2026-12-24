@@ -5,7 +5,7 @@ import { countryName } from "@/lib/countries"
 import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
 import { seoText } from "@/text/seo"
@@ -45,8 +45,8 @@ function Star({ w: { shop, country, lang, t, path }, p, first, selling }: Pick<L
 }
 
 /** A category's name on a band across the page, with one of its products and the way back up. */
-export function StudioCategoryTop({ w, title, example, up }: CategoryTopProps) {
-  const picture = example && picturesOf(example, null, w.shop)[0]
+export function StudioCategoryTop({ w, handle, title, example, up }: CategoryTopProps) {
+  const picture = pictureFor(w.shop, w.lang, "category", handle, example)
   return <div className="band"><div className="wrap">
     {up && <Link className="up" href={w.path + up.tail} prefetch={false} aria-label={up.name}><Icon name="next" /><Pending /></Link>}<h1>{title}</h1>
     {picture && <span className="blob"><Picture picture={picture} alt="" sizes="(min-width: 900px) 20rem, 6rem" /></span>}
@@ -54,13 +54,12 @@ export function StudioCategoryTop({ w, title, example, up }: CategoryTopProps) {
 }
 
 export function StudioCategories({ w, top, examples }: CategoriesProps) {
-  const { shop, t, path } = w
+  const { shop, lang, t, path } = w
   return <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}<Pending /></Link></header>
     <ul className="rounds">{top.map((c) => {
-      const p = examples.get(c.id)
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
-        <Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><span>{c.name}</span><Pending />
+        <Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><span>{c.name}</span><Pending />
       </Link></li>
     })}</ul>
   </section>
@@ -90,8 +89,7 @@ async function Makers({ selling: { w } }: Pick<ShelvesProps, "selling">) {
   return <section aria-labelledby="makers" className="section">
     <header><h2 id="makers">{seoText(w.lang).brands}</h2><Link href={`${path}/brands`} prefetch={false}>{w.t.seeAll}<Pending /></Link></header>
     <ul className="talls">{largest.map((b, i) => {
-      const p = examples[i]?.products[0]
-      return <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}><strong>{b.name}</strong><span>{designText(w.lang).products(b.count)}</span><Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
+      return <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}><strong>{b.name}</strong><span>{designText(w.lang).products(b.count)}</span><Picture picture={pictureFor(shop, w.lang, "brand", b.handle, examples[i]?.products[0])} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
     })}</ul>
   </section>
 }
@@ -105,8 +103,7 @@ async function Sets({ selling: { w } }: Pick<ShelvesProps, "selling">) {
   return <section aria-labelledby="sets" className="section">
     <header><h2 id="sets">{w.t.collections}</h2></header>
     <ul className="squares">{sets.map((c, i) => {
-      const p = examples[i]?.products[0]
-      return <li key={c.id}><Link href={`${path}/collections/${encodeURIComponent(c.handle)}`} prefetch={false}>{c.title}<Picture picture={p && picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
+      return <li key={c.id}><Link href={`${path}/collections/${encodeURIComponent(c.handle)}`} prefetch={false}>{c.title}<Picture picture={pictureFor(shop, w.lang, "collection", c.handle, examples[i]?.products[0])} alt="" sizes="(min-width: 900px) 16rem, 45vw" /><Pending /></Link></li>
     })}</ul>
   </section>
 }
