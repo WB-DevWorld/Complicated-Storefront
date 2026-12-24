@@ -161,6 +161,7 @@
   [data-design="market"] .gallery .thumbs { grid-area: 1 / 1; flex-direction: column; margin: 0; padding: 3px; max-height: 38rem; overflow: hidden auto; }
   [data-design="market"] .gallery .thumbs button { flex: 0 0 74px; height: 74px; }
   [data-design="market"] .gallery:has(.thumbs) .slides { grid-area: 1 / 2; }
+  [data-design="market"] .gallery .arrows { grid-area: 1 / 2; align-self: end; }
 }
 
 /* The end of the page */

@@ -7,7 +7,8 @@ import type { Rates } from "@/lib/rates"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
-import { cardOf } from "../designs/shared"
+import { cardOf, slides } from "../designs/shared"
+import { Arrows } from "../arrows"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
 import { Keep } from "./keep"
@@ -73,7 +74,8 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */
 export async function Products({ list, rail, first, fresh, ...selling }: Selling & { list: Product[]; rail?: boolean; first?: boolean; fresh?: boolean }) {
   const canPay = (await market(selling.w.shop, selling.w.country))?.canPay ?? false
-  return <ul className={rail ? "grid rail" : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} fresh={fresh} canPay={canPay} {...selling} />)}</ul>
+  const slide = rail && slides(selling.w.shop.brand.design), { t } = selling.w
+  return <><ul className={rail ? `grid rail${slide ? " slide" : ""}` : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} fresh={fresh} canPay={canPay} {...selling} />)}</ul>{slide && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
 }
 export function WaitingRail() {
   return <ul className="grid rail" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <li className="card" key={i}><a><span className="pic wait" /><h3><span className="wait">&nbsp;</span></h3><span className="wait">&nbsp;</span></a></li>)}</ul>

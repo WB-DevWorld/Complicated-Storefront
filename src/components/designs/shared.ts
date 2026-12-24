@@ -34,3 +34,20 @@ const lists: Record<Design, ListLook> = {
   volt: { columns: [3, 4] }, folio: { folded: true, columns: [3, 4] }, clay: { above: true, folded: true, pictured: true, columns: [3, 4] },
 }
 export const listOf = (design: Design): ListLook => lists[design]
+
+export type PageLook = {
+  /** Description, specifications and files under the picture and the price, as wide as the page, instead of beside the picture. */
+  below?: boolean
+  /** They fold: all start closed, or some start open. */
+  folded?: "all" | "some"
+  /** A row of links to them above the picture. */
+  jump?: boolean
+}
+const pages: Record<Design, PageLook> = {
+  market: { below: true }, studio: { below: true }, bloom: { folded: "some" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {},
+}
+export const pageOf = (design: Design): PageLook => pages[design]
+
+/** Designs whose rows of products slide, with arrows on a wide screen. In the others a row is a row, and shows what fits. */
+const SLIDE: readonly Design[] = ["studio", "bloom", "volt", "folio", "clay"]
+export const slides = (design: Design) => SLIDE.includes(design)

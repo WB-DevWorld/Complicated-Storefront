@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Picture } from "@/media/picture"
 import type { Shown } from "@/media/pictures"
 import { Quantity, within } from "./quantity"
@@ -9,7 +9,7 @@ type Words<K extends string> = Record<K, string>
 type Form = { action: string; variant: string; handle: string; max: number; words: Words<"quantity" | "add" | "adding" | "buyNow" | "fewer" | "more"> }
 
 /** Prices arrive as words from the server; nothing is worked out here. The row that applies to the quantity is marked. */
-export function Buy({ form, steps, words, bar }: { form?: Form; /** What the bar says that follows on a computer. */ bar?: { title: string; price: string; picture?: Shown }; steps: Step[]; words: Words<"bulk" | "pieces" | "priceEach"> }) {
+export function Buy({ form, steps, words, bar, keep }: { form?: Form; /** Save and compare, for the bar that follows. */ keep?: ReactNode; /** What the bar says that follows on a computer. */ bar?: { title: string; price: string; picture?: Shown }; steps: Step[]; words: Words<"bulk" | "pieces" | "priceEach"> }) {
   const [typed, setTyped] = useState("1")
   const [busy, setBusy] = useState<"add" | "now" | null>(null)
   const quantity = Number(typed)
@@ -41,7 +41,9 @@ export function Buy({ form, steps, words, bar }: { form?: Form; /** What the bar
     </form>}
     {form && bar && past && <div className="follow"><div className="wrap">
       <Picture picture={bar.picture} alt="" sizes="3rem" /><strong>{bar.title}</strong><span className="price">{bar.price}</span>
+      <Quantity value={typed} max={form.max} set={setTyped} words={form.words} />
       <button form="buy" aria-busy={busy === "add"}>{form.words.add}</button><button form="buy" name="now" value="1" className="quiet" aria-busy={busy === "now"}>{form.words.buyNow}</button>
+      {keep}
     </div></div>}
   </>
 }

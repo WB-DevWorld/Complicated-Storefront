@@ -9,6 +9,7 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { Fold } from "@/components/catalogue/fold"
+import { pageOf, slides } from "@/components/designs/shared"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
@@ -77,9 +78,20 @@ export default async function ProductPage(props: Props) {
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
+  const look = pageOf(shop.brand.design)
+  const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
+  const parts = [
+    words.description && { id: "description", title: t.description, inside: <Description source={words.description} more={look.folded ? undefined : t.readAll} /> },
+    specs.length > 0 && { id: "specs", title: t.specs, inside: specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
+      <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>) },
+    files.length > 0 && { id: "files", title: t.files, inside: links(files) },
+    videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
+  ].filter((x) => !!x)
+  const facts = parts.map((x) => <Fold key={x.id} shop={shop} id={x.id} title={x.title} open={x.id === "description"}>{x.inside}</Fold>)
   return <>
     <ProductData where={w} product={w.p} canPay={canBuy} kinds={way.map((c) => c.name)} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
+    {look.jump && parts.length > 1 && <nav className="jump" aria-label={t.onThisPage}><ul>{parts.map((x) => <li key={x.id}><a href={`#${x.id}`}>{x.title}</a></li>)}</ul></nav>}
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
         slides={shown.length ? shown.map((x, i) => <Picture key={x.src} picture={x} alt={x.alt ?? (i ? `${words.title}, ${t.picture.toLowerCase()} ${i + 1}` : words.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
@@ -89,6 +101,7 @@ export default async function ProductPage(props: Props) {
         <Notice t={t} code={one(s.error)} />
         {brand && <p className="soft maker">{maker ? <Link href={`${path}/brands/${maker}`} prefetch={false}>{brand}</Link> : brand}</p>}
         <h1>{words.title}</h1>
+        {v?.sku && <p className="soft code">{t.code}: {v.sku}</p>}
         <div className="big">
           {price === undefined ? <p>{t.noPrice}</p> : <>{off && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{money(off.was, currency, lang)}</s> </>}<span className="price">{money(price, currency, lang)}</span>{off && off.off > 0 && <> <span className="off">−{off.off}%</span></>}</>}
           {v?.public_amount !== undefined && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {money(v.public_amount, currency, lang)}. {t.yourPriceMore}</span></p>}
@@ -104,6 +117,7 @@ export default async function ProductPage(props: Props) {
         </div>)}
         <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
+          keep={<Keep small shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />}
           words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
         <Keep shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />
         {canBuy && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
@@ -115,24 +129,20 @@ export default async function ProductPage(props: Props) {
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
-        {specs.length > 0 && <Fold shop={shop} title={t.specs}>{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-          <tbody>{g.specs.map((x, i) => <tr key={i}><th scope="row">{x.name}</th><td>{x.value}</td></tr>)}</tbody></table>)}</Fold>}
-        {words.description && <Fold shop={shop} title={t.description} open><Description source={words.description} more={t.readAll} /></Fold>}
-        {[{ name: t.files, list: files }, { name: t.videos, list: videos }].map(({ name, list }) => list.length > 0 && <Fold shop={shop} title={name} key={name}>
-          <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul></Fold>)}
-        {v?.sku && <p className="soft facts">{t.code}: {v.sku}</p>}
+        {!look.below && facts}
       </div>
     </article>
+    {look.below && parts.length > 0 && <div className="under">{facts}</div>}
     {near && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related to={p} scope={near} region={m.region} selling={{ w, currency, rates }} />
     </Suspense>}
-    <Recent key={p.id} shop={shop.id} path={path} now={p.id} title={t.recent} />
+    <Recent key={p.id} shop={shop.id} path={path} now={p.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
 
 async function Related({ to, scope, region, selling }: { to: Product; scope: Scope; region: Region; selling: Selling }) {
   // Never a reason to lose the page.
-  const found = await listing(selling.w.shop, region, { ...scope, filters: { inStock: true }, sort: "newest", limit: 7, offset: 0 }).catch(() => null)
-  const list = found?.products.filter((p) => p.id !== to.id).slice(0, 6) ?? []
+  const found = await listing(selling.w.shop, region, { ...scope, filters: { inStock: true }, sort: "newest", limit: 13, offset: 0 }).catch(() => null)
+  const list = found?.products.filter((p) => p.id !== to.id).slice(0, slides(selling.w.shop.brand.design) ? 12 : 6) ?? []
   return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : null
 }
