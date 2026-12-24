@@ -1,6 +1,6 @@
 # Sign-in and accounts
 
-**Built, and off for every real shop.** A real AccessLobby sign-in has not been tested. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
+**Built. On for the CETECH staging shop, off for every live shop.** A real sign-in passed on AccessLobby staging on 24 December 2026 at 12:31 UTC, with two test accounts and a stand-in Medusa (**VERIFIED**, [result](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20)). Not tested when this was written: the staging shop on its own server, an order on staging Medusa, and production. Orders by signed-in customers are tested on CETECH Medusa's real code in the checks (`tests/real/account.test.ts`), with a pretend AccessLobby. Customers can always order as guests.
 
 ## How it fits together
 
