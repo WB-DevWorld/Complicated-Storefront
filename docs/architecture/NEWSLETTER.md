@@ -32,6 +32,8 @@ The shops' key can add, change, read and remove people and lists, and send the c
 
 ## Setting up the list software, once, by the owner
 
+**Wait: its server is not chosen (24 December 2026).** The owner decides that later, together with the shop's production server. Until then, add it nowhere, and not to the earlier production Dokploy.
+
 The passwords and keys are typed by the owner into server settings, never written in GitHub, chat or this repository.
 
 1. **Cloudflare:** an A record for its address, for example `news`, to the server it will run on. That must be a server on which Dokploy's own router (Traefik) answers the internet on ports 80 and 443. Medusa's three production servers are not: a load balancer and Caddy answer there.
