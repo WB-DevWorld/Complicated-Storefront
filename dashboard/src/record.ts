@@ -95,7 +95,9 @@ function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
 export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([])) {
   const { look, content, search, address, selling, connection } = s
   const link = (l: Doc) => ({ label: l.label, to: l.to })
-  return tidy({
+  // Not tidied: a line that staff emptied on purpose is a choice, and must not become the design's own line again.
+  const themes = look.themeSettings ? { themeSettings: look.themeSettings } : {}
+  return { ...tidy({
     id: s.key, name: s.name,
     publicOrigin: address.publicOrigin, publicPath: address.publicPath || undefined, hosts: list(address.hosts, (h) => h.host), edgeKeyEnv: address.edgeKeyEnv,
     medusa: { urlEnv: connection.urlEnv, publishableKeyEnv: connection.publishableKeyEnv, salesChannelId: connection.salesChannelId, shipsFrom: selling.shipsFrom, customerKeyEnv: connection.customerKeyEnv },
@@ -114,14 +116,14 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
       pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
-  }, ) as Doc & { id: string }
+  }), ...themes } as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.
 export const complete = (r: ReturnType<typeof toRecord>) => ({ publicPath: "", ...r })
 
 /** What only the platform owner may change, to compare what is public with what is about to be. */
 export function ownersPart(r: Doc) {
-  const { name, brand, content, redirects, seo, signals, ...rest } = r
+  const { name, brand, themeSettings, content, redirects, seo, signals, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
@@ -131,7 +133,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })
   return {
     key: r.id, name: r.name,
-    look: { primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, words: r.brand.words, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
+    look: { themeSettings: r.themeSettings, primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, words: r.brand.words, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
     content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },

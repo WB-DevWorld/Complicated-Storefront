@@ -1,6 +1,6 @@
 import { after } from "next/server"
 import { attachCustomer, hasCustomers } from "@/auth/customer"
-import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
+import { type Cart, cart, complete, copyCart, doubled, joined, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
 import { carryCodes, codesOf } from "./discount"
 import { goTo, type place } from "./page"
 import { emailOrder } from "@/order-email/tell"
@@ -51,14 +51,16 @@ export class LeftOut extends Refused {
  * money paid there for a basket that has moved on would belong to no order. The customer carries on
  * with a copy; the first basket still becomes an order if it is paid.
  *
+ * A basket with two lines of one variant is never changed or paid either: its copy has them in one.
+ *
  * Gives "order" when it was paid already, the copy's id, or null when the basket itself may be changed.
  */
 export async function setAside(w: Where, c: Cart, items: { variant_id: string; quantity: number }[] = c.items) {
-  if (!openPayment(c)) return null
+  if (!openPayment(c) && !doubled(c)) return null
   // Medusa refuses a basket that is not paid. No answer is different: then nothing may be changed.
-  const paid = await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
+  const paid = openPayment(c) && await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
-  const { id, leftOut } = await copyCart(w.shop, c, w, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
+  const { id, leftOut } = await copyCart(w.shop, c, w, items)
   sameBasket(c.id, id)
   await attachCustomer(w.shop, id, c.email)
   // Now, as a code may ask for the delivery or for who the customer is.
@@ -75,8 +77,7 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
  * comes back; the rest goes in.
  */
 export async function addMany(w: Where, c: Cart, list: { variant: string; quantity: number }[]) {
-  const all = new Map<string, number>()
-  for (const i of c.items) all.set(i.variant_id, (all.get(i.variant_id) ?? 0) + i.quantity)
+  const all = new Map(joined(c.items).map((i) => [i.variant_id, i.quantity]))
   const stock = await stockOf(w.shop, [...new Set(list.map((x) => x.variant))])
   let refused: Refused | undefined, added = 0
   for (const x of list) {
