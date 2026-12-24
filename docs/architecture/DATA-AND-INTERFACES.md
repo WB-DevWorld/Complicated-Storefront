@@ -33,7 +33,7 @@ The shop has no database.
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
-| `content` | Notice, menu, footer, front page, pages | `src/settings/content.ts` |
+| `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
 | `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
@@ -73,6 +73,7 @@ erDiagram
 |---|---|---|
 | `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
 | `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
+| `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
@@ -94,6 +95,7 @@ erDiagram
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/pages/<name>` | Pages written by staff |
+| `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come answers 404 |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/<name>`, `/llms.txt`, `/indexnow.txt` | For search engines |
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
 | `/media/<width>/<signature>/<source>/<name>` | Resized pictures |

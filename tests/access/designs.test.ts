@@ -4,11 +4,11 @@ import axe from "axe-core"
 import { type Browser, chromium } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { designNames } from "@/settings/brand"
-import { site, startShop } from "../web/start"
+import { site, someArticles, startShop } from "../web/start"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1000, height: 800 }, { width: 1440, height: 900 }]
-const PAGES = ["", "/categories", "/categories/paint", "/products/paint", "/basket"]
+const PAGES = ["", "/categories", "/categories/paint", "/products/paint", "/articles", "/articles/choose-a-brush", "/basket"]
 let browser: Browser
 
 beforeAll(async () => {
@@ -18,7 +18,7 @@ beforeAll(async () => {
 afterAll(() => browser?.close())
 
 it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fitted on every screen", async (design) => {
-  const shop = await startShop({ design }), found: string[] = []
+  const shop = await startShop({ design, content: await someArticles() }), found: string[] = []
   try {
     shop.back.state.categories = [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 }]
     shop.back.state.more = [{ id: "prod_b", title: "Bucket", handle: "bucket", description: "", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [{ id: "c_1", name: "Paint", handle: "paint" }], metadata: { cetech_brand: "Odd" }, options: [], variants: [{ id: "v_b", title: "One", sku: "B", manage_inventory: true, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } }] }]

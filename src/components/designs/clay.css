@@ -131,6 +131,10 @@
   .bulk { background: none; padding: 0; color: var(--soft); }
   @media (hover: hover) { .card:hover .pic { transform: scale(1.04); } }
 
+  /* Articles: the picture to the edges, the words on the same warm tile as a product. */
+  .story { background: var(--tile); border: 0; }
+  .story > div { padding: 1.25rem; }
+
   /* Lists: the title on a warm band across the page. */
   main:has(> .breadcrumbs ~ h1) {
     padding-top: 0;
