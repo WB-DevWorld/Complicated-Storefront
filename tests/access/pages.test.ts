@@ -56,7 +56,7 @@ async function tabTo(selector: string) {
 }
 const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }
 
-describe.each(Object.entries(SCREENS))("on a %s", (_, viewport) => {
+describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   beforeEach(async () => {
     shop.back.state.paid = false
     context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
@@ -96,6 +96,61 @@ describe.each(Object.entries(SCREENS))("on a %s", (_, viewport) => {
     expect(found).toEqual([])
   })
 
+  it("lets everybody buy from a list, and look at a product without leaving it", async () => {
+    await open("/categories/paint")
+    await tabTo('a.button[data-quick]'); await page.keyboard.press("Enter")
+    await page.waitForSelector("dialog.quick h2")
+    const found = await faults("quick view")
+    await page.keyboard.press("Escape"); await page.waitForSelector("dialog.quick", { state: "detached" })
+    expect(await page.evaluate(() => document.activeElement?.matches("[data-quick]")), "back where they were").toBe(true)
+    await page.keyboard.press("Enter"); await page.waitForSelector("dialog.quick h2")
+    await tabTo('dialog.quick button:not([type], [name])'); await page.keyboard.press("Enter")
+    await page.waitForSelector(".said p"); expect(await page.textContent('[role="status"].said')).toContain("in your basket")
+    expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator(".badge").first().textContent()).toContain("1")
+    found.push(...await faults("after adding"))
+    // One more, from a card this time: a product that comes in one kind.
+    await open("/products"); await tabTo('form[data-add] button'); await page.keyboard.press("Enter")
+    await page.waitForSelector(".said p"); expect(await page.locator(".badge").first().textContent()).toContain("2")
+    expect(found).toEqual([])
+  })
+
+  it("finds a product while typing, without a mouse", async () => {
+    await open("/categories"); await page.click('[role="combobox"]'); await page.keyboard.type("buck")
+    await page.waitForSelector('[role="option"].product')
+    const found = await faults("search box")
+    await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]')).toBe(false)
+    await page.keyboard.type("e"); await page.waitForSelector('[role="option"].product')
+    await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
+    expect(found).toEqual([])
+    // Enter alone still opens the search page.
+    await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+  })
+
+  it("brings the buttons along on a long page, and remembers what was looked at", async () => {
+    await open("/products/bucket"); await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith("_seen"))); await open("/products/paint"); await page.waitForSelector(".recent a")
+    expect(await page.locator(".recent a").evaluateAll((l) => l.map((a) => a.getAttribute("href")))).toEqual(["/shop/gh/en/products/bucket"])
+    await page.evaluate(() => { document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px"; scrollTo(0, 2000) })
+    if (screen === "desktop") await page.waitForSelector(".follow button"); else expect(await page.isVisible(".buy .go")).toBe(true)
+    expect(await faults("far down the product page")).toEqual([])
+    if (screen === "desktop") { await Promise.all([page.waitForURL("**/checkout"), page.click('.follow button[name="now"]')]) }
+  })
+
+  it("saves and compares products on the device, without a mouse", async () => {
+    await open("/saved"); await page.waitForSelector(".nothing"); const found = await faults("nothing saved")
+    for (const name of ["paint", "bucket"]) {
+      await open(`/products/${name}`); await page.waitForSelector(".product .keep button")
+      await tabTo(".product .keep button"); await page.keyboard.press("Enter"); await page.keyboard.press("Tab"); await page.keyboard.press("Enter")
+      expect(await page.locator('.product .keep [aria-pressed="true"]').count()).toBe(2)
+    }
+    found.push(...await faults("a saved product"))
+    await open("/saved"); await page.waitForURL(/saved\?p=prod_b%2Cprod_1/); await page.waitForSelector(".card"); expect(await page.locator("main .card").count()).toBe(2)
+    found.push(...await faults("saved"))
+    await open("/compare"); await page.waitForSelector("table"); expect(await page.locator("tbody").textContent()).toContain("FinishMatt")
+    found.push(...await faults("compare"))
+    await page.click("thead button.plain"); await page.waitForURL(/compare\?p=prod_1$/); expect(await page.locator("thead a").count()).toBe(1)
+    expect(found).toEqual([])
+  })
+
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
@@ -105,7 +160,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)
@@ -117,6 +172,8 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
 it.runIf(process.env.DESIGN === "volt")("changes the tabs and the opening banner by keyboard, and shows both without scripts", async () => {
   context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   await open("")
+  // React may hold back a part that came late for up to 300 ms, and this test presses Tab 120 times in less. A key does nothing before React has taken the tab over.
+  await page.waitForFunction(() => { const tab = document.querySelector('[role="tab"]'); return tab?.checkVisibility() && Object.keys(tab).some((k) => k.startsWith("__reactProps")) })
   const shown = () => page.locator('[role="tabpanel"]:not([hidden]) h3').allTextContents()
   expect((await shown()).some((x) => x.startsWith("tools"))).toBe(false)
   await tabTo('[role="tab"][aria-selected="true"]'); await page.keyboard.press("ArrowRight")

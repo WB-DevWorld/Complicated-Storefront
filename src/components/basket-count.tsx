@@ -11,8 +11,10 @@ export function BasketCount({ url, words }: { url: string; words: string }) {
     void (asked ??= ask(url)).then(setCount)
     // Coming back with the browser's button may bring an older page.
     const again = (e: PageTransitionEvent) => { if (e.persisted) void ask(url).then(setCount) }
-    addEventListener("pageshow", again)
-    return () => removeEventListener("pageshow", again)
+    // Something was put in without leaving the page.
+    const told = (e: Event) => { const n = (e as CustomEvent<number>).detail; asked = Promise.resolve(n); setCount(n) }
+    addEventListener("pageshow", again); addEventListener("basket", told)
+    return () => { removeEventListener("pageshow", again); removeEventListener("basket", told) }
   }, [url])
   return count > 0 ? <span className="badge"><span aria-hidden>{count > 99 ? "99+" : count}</span><span className="unseen">{count} {words}</span></span> : null
 }
