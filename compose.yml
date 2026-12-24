@@ -20,6 +20,7 @@ x-shop: &shop
     CATALOGUE_SECONDS: ${CATALOGUE_SECONDS:-30}
     CETECH_CUSTOMER_KEY: ${CETECH_CUSTOMER_KEY:?Set CETECH_CUSTOMER_KEY in the Environment tab}
     CETECH_MEDUSA_KEY: ${CETECH_MEDUSA_KEY:?Set CETECH_MEDUSA_KEY in the Environment tab}
+    VISITS_URL: ${VISITS_URL:?Set VISITS_URL in the Environment tab}
   healthcheck:
     test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
     interval: 15s
@@ -43,12 +44,12 @@ services:
       traefik.http.services.storefront-staging-a.loadbalancer.server.port: "3000"
   storefront-staging-b:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:5a593b86d6112d112997495887e03658b743a82bed1a5eac1738030377a1e234
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:98eae20fc7feea97635200f08f8e12a881709680c81e71e0c886bdf965ff8303
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
       traefik.http.routers.storefront-staging-b.rule: "Host(`staging-intl.cetechbpa.com`)"
-      traefik.http.routers.storefront-staging-b.priority: "1027"
+      traefik.http.routers.storefront-staging-b.priority: "1029"
       traefik.http.routers.storefront-staging-b.entrypoints: websecure
       traefik.http.routers.storefront-staging-b.tls.certresolver: letsencrypt
       traefik.http.routers.storefront-staging-b.service: storefront-staging-b
