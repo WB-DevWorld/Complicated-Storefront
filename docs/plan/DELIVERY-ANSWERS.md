@@ -40,8 +40,12 @@ So M4 needs no new delivery set-up, whichever of these two companies is chosen i
 | 2 | **Ask for the bus station.** For `-delivery-station`, ask which Accra bus station the customer wants, and make sure staff see it on the order. Matlao sends it in the delivery address, as `Bus station: …`. The checkout has no such field today | Storefront |
 | 3 | **Show the description** under each choice, as the page does now. It carries the cut-off times. Medusa does not check the clock or whether the address is in Greater Accra: staff do | Storefront |
 | 4 | **French.** Medusa's names and descriptions are in English only. On French pages, use your own words, found by the end of `type.code` | Storefront |
-| 5 | If E3 chooses CETECH: its stock location still has the address "To be confirmed", and the seed doesn't fill it. It needs the pickup address before opening | Medusa, with the owner |
+| 5 | If E3 chooses CETECH: its stock location still has the address "To be confirmed", and the seed doesn't fill it. It needs the pickup address before opening. Prepared in [CETECH_Medusa PR 50](https://github.com/WB-DevWorld/CETECH_Medusa/pull/50), not merged: it waits for the owner | Medusa, with the owner |
 | 6 | Run the seed on production, so that the choices exist there | Medusa, on the owner's word |
+
+### A note on manual Mobile Money
+
+**Not a decision that this shop will take it.** The shop's record lists no payment methods yet. If manual Mobile Money is ever added here, the shop needs a waiting screen like Matlao's: the 15-minute hold with a countdown, one extension, then the transaction ID and a screenshot. An order paid this way is **not paid** until staff confirm it. The calls are in CETECH Medusa's [MANUAL-MOMO.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/MANUAL-MOMO.md).
 
 ## D2. Delivery outside Ghana: a proposal
 
