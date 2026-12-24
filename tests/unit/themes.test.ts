@@ -16,8 +16,8 @@ const themes = readdirSync("src/themes").filter((n) => statSync(join("src/themes
  * (docs/architecture/THEMES.md). A new place, or one more question in an old one, belongs in a theme instead.
  */
 const ASKING: Record<string, number> = {
-  "src/app/s/[storefront]/[country]/[lang]/categories/[handle]/page.tsx": 1,
   "src/components/catalogue/fold.tsx": 1,
+  "src/components/catalogue/list-page.tsx": 1,
   "src/components/catalogue/listing.tsx": 1,
   "src/components/catalogue/near.tsx": 1,
   "src/components/catalogue/product-card.tsx": 2,

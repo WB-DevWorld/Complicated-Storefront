@@ -1,6 +1,10 @@
 # What the CETECH shop needs from each team, for 28 December 2026
 
+<<<<<<< HEAD
 **Written 24 December 2026, Ghana time (UTC).** The owner decided on 24 December that the CETECH shop at `cetechbpa.com/intl` opens with full retail: quantity (bulk) prices, online checkout and orders, and that customers outside Ghana see dollar prices. **The opening moved from 26 to Monday 28 December** (the owner, 24 December, 17:22, by [Medusa's note](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116#issuecomment-8040934882)). What is answered and what is still open stands in the [status page](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md#what-we-need-from-each-team-for-monday); this page keeps each need with its reason.
+=======
+**Written 24 December 2026, Ghana time (UTC).** The owner decided on 24 December that the CETECH shop at `cetechbpa.com/intl` opens with full retail: quantity (bulk) prices, online checkout and orders, and that customers outside Ghana see dollar prices. **The opening moved from 26 to Monday 28 December** (24 December, 17:22). What is answered and what is still open stands in the [status page](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md#what-we-need-from-each-team-for-monday); this page keeps each need with its reason.
+>>>>>>> origin/main
 
 How to read it: **A** is needed before the shop can open in Ghana. **B** is needed before customers outside Ghana can pay. **C** improves the shop and does not hold it up.
 
