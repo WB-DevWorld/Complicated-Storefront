@@ -15,6 +15,7 @@ import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
+import { Sending } from "@/components/catalogue/sending"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { Reviews, Stars } from "@/components/reviews"
@@ -131,6 +132,7 @@ export default async function ProductPage(props: Props) {
             <tbody>{kinds.map((x) => <tr key={x.id}><td>{x.title}</td><td>{money(x.calculated_price!.calculated_amount, currency, lang)}</td>
               <td><input type="number" name={`q.${x.id}`} aria-label={`${t.quantity}, ${x.title}`} min={0} max={mostOf(x)} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        {canBuy && stock && price !== undefined && <Sending w={w} region={m.region} />}
         {!m.canPay && <p className="panel">{t.noCheckout}</p>}
         {goes !== "yes" && <p className="panel">{goes === "ask" ? t.askFirst : t.notSent} {countryName(country, lang)}.</p>}
         {whatsapp && <p className="ask"><a className="button quiet" href={whatsapp} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}

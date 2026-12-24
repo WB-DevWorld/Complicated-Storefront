@@ -33,6 +33,18 @@ it("shows a country's own price and the quantity table", async () => {
   expect(us).toContain("$9.00"); expect(us).not.toContain("GH₵")
 })
 
+it("shows what delivery costs before anything is in the basket, at the prices of the checkout", async () => {
+  const lines = (body: string) => body.replaceAll("<!-- -->", "").match(/<section class="panel sending".*?<\/section>/s)?.[0] ?? ""
+  const gh = lines((await visitor()("/shop/gh/en/products/paint")).body)
+  expect(gh).toMatch(/Next day<.*GH₵50\.00.*Order by 5 pm.*By bus<.*GH₵30\.00.*The station calls/s)
+  // The old flat price is never offered, here or at the checkout.
+  expect(gh).not.toContain(">Delivery</strong>")
+  // One basket for everybody who looks, and none where nobody can pay.
+  const made = () => shop.back.state.calls.filter((c) => c.method === "POST" && c.path === "/store/carts").length, before = made()
+  await visitor()("/shop/gh/en/products/paint"); expect(lines((await visitor()("/shop/ng/en/products/paint")).body)).toBe("")
+  expect(made()).toBe(before)
+})
+
 it("loads its styles from the app's own address, not from the website in front", async () => {
   const { body } = await visitor()("/shop/gh/en")
   const styles = [...body.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]!)
