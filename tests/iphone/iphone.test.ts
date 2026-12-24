@@ -23,7 +23,7 @@ it.each([["home", ""], ["product", "/products/paint"], ["category", "/categories
   expect((await page.goto(home + path, { waitUntil: "load" }))?.status()).toBe(200)
   await page.locator("main img[srcset]").first().waitFor()
   // Pictures on the screen have loaded, as the small copies.
-  await page.waitForFunction(() => { const seen = [...document.querySelectorAll<HTMLImageElement>("main img[srcset]")].filter((i) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0 }); return seen.length > 0 && seen.every((i) => i.complete && i.naturalWidth > 0 && i.currentSrc.includes("/shop/media/")) })
+  await page.waitForFunction(() => { const seen = [...document.querySelectorAll<HTMLImageElement>("main img[srcset]")].filter((i) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0 }); return seen.length > 0 && seen.every((i) => i.complete && i.naturalWidth > 0 && i.currentSrc.includes("/shop/media/")) })
   const [wide, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
   expect(wide, "nothing to scroll sideways").toBeLessThanOrEqual(screen!)
   expect(wrong).toEqual([])
