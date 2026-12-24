@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { brandOf } from "@/lib/catalogue"
+import { brandOf, shownCode } from "@/lib/catalogue"
 import { isAvailable, market, type Product, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
@@ -47,7 +47,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
   const brand = brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
-  const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && p.variants[0]!.sku
+  const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && shownCode(p.variants[0]!)
   const off = sale(low), [picture, other] = picturesOf(p, null, w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
   // Only the colours somebody can have now.
   const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])

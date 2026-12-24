@@ -5,6 +5,7 @@ import { Notice } from "@/components"
 import { type Meant, MOST_LINES, understand } from "@/components/catalogue/lines"
 import { mostOf, offered } from "@/components/catalogue/offer"
 import { Once } from "@/components/catalogue/once"
+import { shownCode } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -34,7 +35,7 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
     <tbody>{list.map(({ p, v, quantity }) => {
       const title = productWords(p, country, lang).title, name = p.variants.length > 1 ? `${title}, ${v.title}` : title, amount = v.calculated_price!.calculated_amount
       const best = quantitySteps(v.prices, currency).filter((x) => x.amount < amount).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
-      return <tr key={v.id}><td><Link href={`${path}/products/${encodeURIComponent(p.handle)}?v=${encodeURIComponent(v.id)}`} prefetch={false}>{name}</Link>{v.sku && <div className="soft">{v.sku}</div>}</td>
+      return <tr key={v.id}><td><Link href={`${path}/products/${encodeURIComponent(p.handle)}?v=${encodeURIComponent(v.id)}`} prefetch={false}>{name}</Link>{shownCode(v) && <div className="soft">{shownCode(v)}</div>}</td>
         <td>{money(amount, currency, lang)}{best && <div><span className="bulk">{money(best.amount, currency, lang)} {t.bulkFrom} {best.from}{best.to === null ? "+" : ` – ${best.to}`}</span></div>}</td>
         <td><input type="number" name={`q.${v.id}`} aria-label={`${t.quantity}, ${name}`} min={0} max={mostOf(v)} inputMode="numeric" placeholder="0" defaultValue={quantity} />
           {quantity !== undefined && quantity > mostOf(v) && <div className="short">{t.onlyLeft} {mostOf(v)}</div>}</td></tr>
