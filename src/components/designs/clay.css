@@ -171,6 +171,10 @@
     .card:hover .pics[data-ready] > img:first-child { opacity: 0; }
   }
 
+  /* Articles: the picture to the edges, the words on the same warm tile as a product. */
+  .story { background: var(--tile); border: 0; }
+  .story > div { padding: 1.25rem; }
+
   /* Lists: the title on a warm band across the page. */
   main:has(> .breadcrumbs ~ h1, > h1 ~ .list) {
     display: flex; flex-direction: column; padding-top: 0;
