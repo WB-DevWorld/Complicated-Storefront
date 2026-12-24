@@ -37,7 +37,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) | Who owns which files, and which system owns which fact |
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
-| [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what is still open |
+| [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
 
 ## Architecture
 

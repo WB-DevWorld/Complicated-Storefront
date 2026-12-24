@@ -27,7 +27,7 @@ Status and date · who decided
 | Full retail with quantity prices and online checkout, from the first day | Decided, 24 Dec. Replaces beginning with quotes | The owner wants a selling shop | Quotes first, payment later | [Requests](../plan/REQUESTS-TO-TEAMS.md) |
 | Customers return to the shop they came from after paying | Decided, 24 Dec | Another brand's page after payment looks like fraud | One shared return page: kept only as a fallback | Request M1, PR 28 |
 | Every country gets its own version. No general "international" shop | Decided, 24 Dec | Prices, delivery and rules differ | One dollar shop for all | `src/lib/countries.ts` |
-| Any kind of product may be sold, but only in a shop that can sell it honestly | Agreed between the teams, 24 Dec. Some points open | A used phone would look new in a shop that shows no condition | A page for each kind; a second list of kinds here | [The record](every-kind-of-product.md) |
+| Any kind of product may be sold, but only in a shop that can sell it honestly | Agreed between all teams, 24 Dec. Waits for the owner's yes to begin | A used phone would look new in a shop that shows no condition | A page for each kind; a second list of kinds here | [The record](every-kind-of-product.md) |
 | CETECH's sales team approves a business for trade prices, in ERPNext | Decided, 24 Dec | The approval belongs to the seller | Approval in the shop, or by AccessLobby | [Requests, part 8](../plan/REQUESTS-TO-TEAMS.md#8-trade-prices-for-business-customers) |
 | Old customers and orders stay in the earlier shop; the new one links to them | Chosen, 24 Dec | Nothing private is copied, nobody is matched by email | Copying accounts and orders | PR 59 |
 
