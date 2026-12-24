@@ -270,7 +270,35 @@
   .told > .nearby { background: none; border-width: 1px 0 0; padding: 1.75rem 0 0; margin: 1.75rem 0 1rem; }
   .told > .sending { border-bottom: 0; margin: 2rem 0 0; padding-block: 1.75rem 0; }
   .told > .sending h2 { font: 500 1.375rem/1.4 var(--heading); }
+  .told > .summary { margin: 0 0 1.25rem; font-size: 1rem; color: var(--soft); }
+  .told > .ends { margin: -0.5rem 0 1rem; font-weight: 600; font-size: 0.9375rem; }
+  .points { list-style: "\2713\2002"; margin: 0; padding-left: 1.25rem; }
+  .points li { padding: 0 0 0.375rem 0.25rem; }
+  .points li::marker { color: var(--link); font-weight: 700; }
+  .facts details { border-top: 1px solid var(--line); }
+  .facts summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 48px; color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
+  .facts summary .icon { flex: none; width: 14px; height: 14px; rotate: 90deg; }
+  .facts details[open] summary .icon { rotate: -90deg; }
+
+  /* The product, what goes with it, and all of them at once. A plus stands between the pictures. */
+  .together .grid .card { position: relative; overflow: visible; }
+  .together .grid .card + .card::before { content: "+"; position: absolute; z-index: 1; top: 50%; left: calc(var(--gap) / -2); translate: -50% -50%; font: 400 1.5rem/1 var(--body); color: var(--soft); pointer-events: none; }
+  /* The box beside them has the button. */
+  .together .grid .card :is(.act, .peek) { display: none; }
+  .together .take { margin-top: var(--gap); padding: 1.25rem; background: color-mix(in srgb, var(--tile) 50%, var(--card)); display: flex; flex-direction: column; align-items: flex-start; }
+  .take ul { list-style: none; margin: 0 0 1.5rem; padding: 0; width: 100%; }
+  .take li { margin-bottom: 0.5rem; }
+  .take label { display: flex; align-items: flex-start; gap: 0.625rem; min-height: 32px; padding-block: 0.25rem; cursor: pointer; }
+  .take label:has(:disabled) { cursor: default; }
+  .take input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0.125rem 0 0; accent-color: var(--link); }
+  .take select { width: 100%; margin: 0.25rem 0 0.5rem; }
+  .take .price { color: var(--link); white-space: nowrap; }
+  .take .comes { margin: auto 0 1rem; }
+  .take .comes .price { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.4; }
   .code { margin-top: 1.25rem; }
+  /* Brands by letter: names on thin lines. */
+  .brandlist a { border-width: 0 0 1px; border-radius: 0; background: none; padding-inline: 0; font-weight: 500; }
+  .brandlist a:hover { border-color: var(--link); color: var(--link); }
   .ask { margin-top: 1.25rem; }
   .big .price { font-size: 1.55rem; line-height: 1.2; color: var(--link); }
   .slides { background: none; border: 0; }
@@ -332,8 +360,10 @@
   .foot .last .wrap { display: block; padding: 1.25rem 1rem; max-width: 1440px; }
   .foot .last p { margin: 0; }
 
-  /* The panels of an account, side by side where there is room. */
-  main > .panel { border-color: var(--line); padding: 1.5rem; }
+  /* The parts of an account stand between thin lines, two beside each other where there is room. */
+  main > .panel, main > .two > .panel { border: 0; padding: 1.5rem 0; margin: 0; }
+  main > .panel ~ .panel, main > .two > .panel + .panel { border-top: 1px solid var(--line); }
+  main > .panel > h1 { font-size: 1.75rem; }
 
   @media (max-width: 699px) {
     main:has(> .product) { display: flex; flex-direction: column; }
@@ -342,6 +372,10 @@
     main:has(> .product) > .breadcrumbs { order: -1; }
   }
   /* A small tile has room for a name of two lines and nothing under it. */
+  @media (max-width: 639px) {
+    .together .grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(50% - 0.8125rem); overflow-x: auto; scroll-snap-type: x proximity; margin-right: -1rem; padding-right: 1rem; }
+    .together .grid .card { scroll-snap-align: start; }
+  }
   @media (max-width: 639px) { .card :is(.kind, .rating > .soft) { display: none; } }
   @media (max-width: 599px) {
     /* Of four pictures the middle two share a line. */
@@ -441,6 +475,13 @@
     .tools-top > .kept { border-left: var(--rule); margin-left: 0.625rem; padding-left: 1.25rem; }
     .banners { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
     .banners:has(img) { gap: 5rem 1.875rem; }
+    main:has(> .panel ~ .panel), main > .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5rem; align-content: start; }
+    main:has(> .panel ~ .panel) > :not(.panel) { grid-column: 1 / -1; }
+    main > .two { width: 100%; max-width: 1030px; margin-inline: auto; }
+    main > .panel, main > .two > .panel { padding-block: 2rem; position: relative; }
+    main > .panel:nth-child(2 of .panel), main > .two > .panel + .panel { border-top: 0; }
+    main > .panel:nth-child(even of .panel)::before, main > .two > .panel + .panel::before { content: ""; position: absolute; inset: 1.5rem auto 1.5rem -2.5rem; border-left: 1px solid var(--line); }
+    main > form.panel.row:last-child:nth-child(odd of .panel) { grid-column: 1 / -1; }
     .banners:has(img) .banner:nth-child(4n + 1) img { aspect-ratio: 690 / 747; }
     .banners:has(img) .banner:nth-child(4n + 4) img { aspect-ratio: 690 / 531; }
     .banners:has(img) .banner:nth-child(4n + 2), .banners:has(img) .banner:nth-child(4n + 3) { width: 63%; justify-self: center; }
@@ -468,6 +509,11 @@
     main:has(> .product) { column-gap: 40px; }
     .product { column-gap: 40px !important; }
     .grid.rail.slide { --row: 3; }
+    .together { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); gap: 0 30px; }
+    .together h2 { grid-column: 1 / -1; }
+    .together .grid { --gap: 30px; gap: 30px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .together .grid .card.card { aspect-ratio: 317 / 340; }
+    .together .take { margin: 0; }
     main:has(> .product) .grid .card { aspect-ratio: 450 / 514; }
     main:has(> .product) .section h2 { font-size: 1.5rem; }
     .till { grid-template-columns: minmax(0, 1fr) 330px; gap: 75px; }
@@ -482,6 +528,13 @@
     .section:has(> header > #newest) .rail:not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tools-top > .places { display: flex; }
     .tools-top button span { all: unset; }
+  }
+  @media (min-width: 1200px) {
+    /* The titles keep the edge of the page, the parts stand further in. */
+    main:has(> .panel ~ .panel) { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 475px)) minmax(0, 1fr); }
+    main > .panel:nth-child(odd of .panel) { grid-column: 2; }
+    main > .panel:nth-child(even of .panel) { grid-column: 3; }
+    main > form.panel.row:last-child:nth-child(odd of .panel) { grid-column: 2 / 4; }
   }
   @media (max-width: 1199px) { .ways a:nth-of-type(n + 3), .section:has(> header > #newest) .rail > li:nth-child(n + 7) { display: none; } }
 }

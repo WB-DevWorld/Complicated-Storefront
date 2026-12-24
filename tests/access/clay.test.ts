@@ -1,5 +1,6 @@
 // What only the clay design does: its own product page (src/themes/clay), the row of categories above the lists, and the basket's sum in the header.
 import { cpSync } from "node:fs"
+import axe from "axe-core"
 import { type Browser, chromium } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { site, startShop } from "../web/start"
@@ -10,6 +11,9 @@ beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: "clay" })
   shop.back.state.categories.push({ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }, { id: "c_tools", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 })
+  const one = (id: string, title: string, price: number, metadata: object) => ({ id, external_id: id, title, handle: id, description: "<p>Fired twice.</p>", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [], options: [], metadata,
+    variants: [{ id: `v_${id}`, title: "One", sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: 9, options: [], prices: [], calculated_price: { calculated_amount: price, currency_code: "ghs" } }] })
+  shop.back.state.more.push(one("bowl", "Bowl", 40, { cetech_related: { needs: ["spoon", "nowhere", "mat"] }, cetech_model: "B-7", cetech_key_features: { en: ["Fired twice", "Goes in the oven"] }, cetech_questions: [{ question: "Is it heavy?", answer: "No." }] }), one("spoon", "Spoon", 10, {}), one("mat", "Mat", 25, {}))
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); await shop?.stop() })
@@ -22,6 +26,35 @@ it("draws its own product page, with the shop's promises beside the product", as
   expect(await product.locator("h1").count()).toBe(1)
   expect(await product.locator(".worth .price").innerText()).toMatch(/\d/)
   expect(await product.locator(".promises").innerText()).toContain("Test delivery")
+  await page.close()
+})
+it("shows what the PIM says about a product, and nothing twice", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await page.goto(`${site}/shop/gh/en/products/bowl`)
+  expect(await page.locator("#specs").innerText()).toContain("B-7")
+  expect(await page.locator("#features li").allInnerTexts()).toEqual(["Goes in the oven"]) // The description says the other.
+  await page.locator("#questions summary").click()
+  expect(await page.locator("#questions").innerText()).toContain("No.")
+  await page.goto(`${site}/shop/gh/en/products/spoon`)
+  expect(await page.locator(":is(.together, #features, #questions, #specs)").count()).toBe(0)
+  await page.close()
+})
+it.each([390, 1280])("puts what goes together in the basket at once, without what was left out, %i wide", async (width) => {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  await page.goto(`${site}/shop/gh/en/products/bowl`)
+  const part = page.locator(".together"), sum = part.locator(".comes .price")
+  await expect.poll(() => sum.innerText()).toContain("75.00")
+  // A press before the page's scripts are ready is undone by React, box and sum alike, so press until it stays.
+  const spoon = part.getByLabel(/^Spoon/)
+  await expect.poll(async () => { if (await spoon.isChecked()) { await spoon.focus(); await page.keyboard.press("Space") } return sum.innerText() }).toContain("65.00")
+  expect(await spoon.isChecked()).toBe(false)
+  await page.evaluate(axe.source)
+  expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(".together")).violations.map((v) => v.id))).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const from = shop.back.state.calls.length
+  await part.getByRole("button", { name: "Add to basket together" }).click()
+  await page.locator(".tray footer .price").last().waitFor()
+  expect(shop.back.state.calls.slice(from).filter((c) => /line-items/.test(c.path)).map((c) => c.body.variant_id)).toEqual(["v_bowl", "v_mat"])
   await page.close()
 })
 it("says in the header what the basket comes to", async () => {
