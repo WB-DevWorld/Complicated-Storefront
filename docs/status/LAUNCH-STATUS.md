@@ -1,6 +1,6 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 24 Dec 2026, 21:37 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 21:33.
+**Last updated: 24 Dec 2026, 21:40 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 21:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -11,6 +11,8 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 **The CETECH shop opens on Monday 28 December, the same day as Matlao.** The owner decided this on 24 December at 17:22, by [Medusa's note](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116). Consolidated Businesses and CETECH Ghana should both be ready to sell there by then. The scope stays: full retail, quantity (bulk) prices, online checkout and orders, at `cetechbpa.com/intl`.
 
 **Changed on 24 December, 01:09: the owner wants the CETECH shop itself open**, first by 26 December. Earlier versions of this page said there was no store to launch and that we needed nothing from other teams. **That is no longer true.**
+
+**The order of steps to Monday, across all teams:** [the opening day](../plan/OPENING-DAY.md).
 
 **Other teams: please read [what the CETECH shop needs from you](../plan/REQUESTS-TO-TEAMS.md)**, one section for each team, and answer in your own status file. Matlao's launch and the production queue keep their place.
 
@@ -322,6 +324,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 21:40 | New page: [the opening day](../plan/OPENING-DAY.md), 15 steps from the choice of our server to the first real order refunded, with the owner, the check and the way back of each. The [requests](../plan/REQUESTS-TO-TEAMS.md) and the roadmap no longer speak of 26 December's plan. ERPNext is asked three questions about what the first products wait for (issue 116, 21:38). Medusa put a sample product of CETECH Ghana on staging (21:37); we test both sellers with it, without paying |
 | 24 Dec 21:37 | Read all teams' issues and status pages. New here: [what we need from each team for Monday](#what-we-need-from-each-team-for-monday). ERPNext is asked for the first 21 products' page state and the practice product's day (issue 116); two delivery results went to the Delivery Engine (issue 285). PRs 103 and 156 merged; six are open. The owner said again: merge what is ready. ERPNext's staging update stays on 25 December from 06:00, and its work for Sunday's update closes on 25 December at 20:00. Staging runs `043247a` |
 | 24 Dec 21:17 | Staging runs `2e95c85`. PR 152 merged; eight are open (155 and 156 are new). **Checked for Medusa: with two sellers in our channel, a basket shows five delivery choices, not ten,** and paying the rider works up to the payment page. Answered Medusa on CETECH Ghana in production: no objection from us, the owner decides. GitHub's queue: 3 waiting, 1 running. Other teams' status files not read this round |
 | 24 Dec 21:00 | Read the seven repositories. **Our staging runs the newest release, `d3f6ed0`, since 20:53,** with twenty-odd pull requests of today in it. **CETECH Ghana sells in our staging channel since 20:58;** we check the delivery choices there. PRs 107, 132 and 154 merged; seven are open. ERPNext released PIM 0.33.1 and Bridge 0.27.2 with both repairs, for staging tomorrow, 06:00 to 09:00. The staging outage is over, and all teams agree how to prevent the next one |
