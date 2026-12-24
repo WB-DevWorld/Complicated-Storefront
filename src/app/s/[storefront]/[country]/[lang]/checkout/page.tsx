@@ -3,6 +3,7 @@ import Link from "next/link"
 import { checkoutPerson, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
 import { Parts, Summary, Way } from "@/components/checkout"
+import { RegionField } from "@/components/region"
 import { checkoutBasket } from "@/lib/basket"
 import { stationOf } from "@/lib/delivery"
 import { countryName } from "@/lib/countries"
@@ -28,7 +29,7 @@ export default async function Details({ params, searchParams }: { params: Params
       {saved.map((s) => <li key={s.id}><Link href={`${path}/checkout?address=${encodeURIComponent(s.id)}`} prefetch={false} aria-current={picked?.id === s.id || undefined}>{s.first_name} {s.last_name}, {s.address_1}, {s.city}</Link></li>)}
     </ul></nav>}
     <div className="till">
-    <Summary w={w} of={{ ...c, total: c.item_total }} edit />
+    <Summary w={w} of={c} edit />
     <Parts w={w} at={1}><form className="form boxes" key={picked?.id} method="post" action={`${path}/checkout/save-address`}>
       {box("first_name", t.first, a.first_name, "given-name")}
       {box("last_name", t.last, a.last_name, "family-name")}
@@ -37,7 +38,7 @@ export default async function Details({ params, searchParams }: { params: Params
       {box("address_1", t.street, a.address_1, "address-line1", true, "text", true)}
       {box("address_2", t.street2, stationOf(a.address_2).rest, "address-line2", false, "text", true)}
       {box("city", t.city, a.city, "address-level2")}
-      {box("province", t.province, a.province, "address-level1")}
+      <RegionField country={country} t={t} value={a.province} />
       {box("postal_code", t.postal, a.postal_code, "postal-code", false)}
       <p className="whole">{t.country}: {countryName(country, lang)}</p>
       {canSave && <label className="radio whole"><input type="checkbox" name="keep" value="1" /><span>{t.keepAddress}</span></label>}

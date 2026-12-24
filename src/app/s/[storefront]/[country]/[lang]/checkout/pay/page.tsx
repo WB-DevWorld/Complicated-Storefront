@@ -2,10 +2,11 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
-import { addressLines, Parts, Summary, Way } from "@/components/checkout"
-import { addressDone, checkoutBasket } from "@/lib/basket"
-import { wordsFor } from "@/lib/delivery"
-import { deliveries, taxes } from "@/lib/medusa"
+import { addressLines, Code, Parts, Summary, Way } from "@/components/checkout"
+import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
+import { codesOf } from "@/lib/discount"
+import { riderPaid, wordsFor } from "@/lib/delivery"
+import { taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search } from "@/lib/page"
 import { countBasket } from "@/measure/tally"
@@ -13,23 +14,26 @@ import { countBasket } from "@/measure/tally"
 export const metadata: Metadata = { robots: { index: false } }
 export default async function Pay({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
-  const { shop, lang, t, path, url, c, sellers } = w
+  const { shop, lang, t, path, url, c, sellers, companies } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   if (!c.shipping_methods.length) redirect(`${url}/checkout/delivery`)
-  countBasket(w, "pay", c.id)
-  const [tax, choices] = await Promise.all([taxes(shop, c.id), lang === "en" ? [] : deliveries(shop, c.id)])
+  const [tax, choices] = await Promise.all([taxes(shop, c.id), choicesFor(shop, c, companies)])
   const chosen = choices.find((o) => o.id === c.shipping_methods[0]!.shipping_option_id)
-  const delivery = chosen ? wordsFor(chosen, t, lang).name : c.shipping_methods[0]!.name
+  // A setting, the region or the basket changed after it was chosen.
+  if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)
+  countBasket(w, "pay", c.id)
+  const delivery = wordsFor(chosen, t, lang).name
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
     <Way w={w} at={1} /><Notice t={t} code={one((await searchParams).error)} />
     {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
     <div className="till">
       <Summary w={w} of={c} edit delivery={delivery}>
+        <Code w={w} codes={codesOf(c)} at="pay" />
         {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
         {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
       </Summary>
-      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{m(c.shipping_total)}</span></p>]}>
+      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : m(c.original_shipping_total ?? c.shipping_total)}</span></p>]}>
         <form className="form" method="post" action={`${path}/checkout/start`}>
           <input type="hidden" name="total" value={c.total} />
           {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}

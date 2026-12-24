@@ -32,6 +32,7 @@ The shop has no database.
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop | same |
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
+| `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets; only the server's file sets it | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |

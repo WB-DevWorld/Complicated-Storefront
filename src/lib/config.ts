@@ -48,6 +48,15 @@ export const storefrontSchema = z.object({
   countryLanguages: z.record(country, z.array(language).min(1)).default({}),
   /** Medusa payment providers this shop may use, with the names customers see. */
   payments: z.array(z.object({ provider: z.string(), label: z.record(language, z.string()), hosts: z.array(z.string()).default([]) })).default([]),
+  /** How customers may pay for delivery. Medusa sets the prices and where each choice is offered; this can only leave choices out. */
+  delivery: z.object({
+    /** The agreed fee with the order, the rider directly, or both: then the customer chooses. Picking up is always offered. */
+    ways: z.array(z.enum(["order", "rider"])).min(1, "at least one way must stay on").default(["order", "rider"]),
+    /** Only in these regions may the rider be paid. Left out, wherever Medusa offers it. */
+    riderRegions: z.array(z.string().min(1)).min(1).optional(),
+    /** Who brings goods of several sellers together: the short word its choices start with in Medusa. Only the server's file sets it. */
+    mixedBy: z.string().regex(/^[a-z0-9]+$/).optional(),
+  }).prefault({}),
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),
   brand: brandSettings,
@@ -75,6 +84,8 @@ export const storefrontSchema = z.object({
   reviews: z.boolean().default(false),
   /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */
   measure: z.boolean().default(false),
+  /** Customers may type a discount code. Staff make the codes in Medusa. Only the server's file sets it: read docs/architecture/DISCOUNTS.md first. */
+  discountCodes: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

@@ -1,6 +1,7 @@
 import { after } from "next/server"
 import { attachCustomer, hasCustomers } from "@/auth/customer"
 import { type Cart, cart, complete, copyCart, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
+import { carryCodes, codesOf } from "./discount"
 import { goTo, type place } from "./page"
 import { countBasket, sameBasket } from "@/measure/tally"
 import { emailOrder } from "@/order-email/tell"
@@ -57,6 +58,8 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
   const { id, leftOut } = await copyCart(w.shop, c, w, items.map(({ variant_id, quantity }) => ({ variant_id, quantity })))
   sameBasket(c.id, id)
   await attachCustomer(w.shop, id, c.email)
+  // Now, as a code may ask for the delivery or for who the customer is.
+  await carryCodes(w.shop, id, codesOf(c))
   await keep(w.shop, "cart", id, w.country)
   if (leftOut) throw new LeftOut()
   return id
@@ -83,6 +86,7 @@ export async function addMany(w: Where, c: Cart, list: { variant: string; quanti
     const { id, leftOut } = await copyCart(w.shop, c, w, [...all].map(([variant_id, quantity]) => ({ variant_id, quantity })))
     sameBasket(c.id, id)
     await attachCustomer(w.shop, id, c.email)
+    await carryCodes(w.shop, id, codesOf(c))
     // A signed-in customer's own prices.
     if (hasCustomers(w.shop)) await reprice(w.shop, { id, region_id: c.region_id })
     await keep(w.shop, "cart", id, w.country)
