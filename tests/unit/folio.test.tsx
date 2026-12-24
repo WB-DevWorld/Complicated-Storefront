@@ -8,7 +8,7 @@ import type { Section } from "@/settings/content"
 
 process.env.SESSION_SECRET = "test-only"
 vi.mock("next/link", () => ({ default: ({ href, prefetch: _, ...rest }: { href: string; prefetch?: boolean }) => <a href={href} {...rest} />, useLinkStatus: () => ({ pending: false }) }))
-const { FolioLead } = await import("@/components/designs/folio")
+const { FolioCategories, FolioLead } = await import("@/components/designs/folio")
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const w = place(parseStorefronts(raw)[0]!, "gh", "en")
@@ -35,4 +35,11 @@ it("puts the staff's banners beside the categories, in place of the covers", () 
   expect(several).toMatch(/<nav aria-label="Categories">.*Fiction.*<\/nav>/)
   expect(single).not.toContain("<nav")
   for (const html of [several, single]) { expect(count(html, /<h1/g)).toBe(1); expect(html).toContain("At sea"); expect(html).not.toContain("book-1") }
+})
+it("shows each category with the cover of one of its products, or its name alone", () => {
+  const two = [...top, { ...top[0]!, id: "c2", name: "Travel", handle: "travel" }]
+  const html = renderToStaticMarkup(<FolioCategories w={w} top={two} examples={new Map([["c1", book(1)]])} />)
+  expect([...html.matchAll(/href="[^"]*\/categories\/([a-z]+)"/g)].map((m) => m[1])).toEqual(["fiction", "travel"])
+  expect(count(html, /<img/g)).toBe(1)
+  expect(count(html, /fetchPriority="high"/gi)).toBe(0)
 })
