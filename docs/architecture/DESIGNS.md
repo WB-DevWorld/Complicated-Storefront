@@ -45,6 +45,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
+| Articles | `.story` for a card, `.stories` for the grid, `.reading` for the page | `<HomeArticles>` stands at the end of the usual home page, or where staff put it. A design that draws its whole home page adds it. It draws nothing while a shop has no articles |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 | Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a newsletter list |
 

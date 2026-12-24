@@ -37,7 +37,7 @@ afterAll(() => board?.stop())
 
 describe("coming in", () => {
   it("shows nothing without a sign-in", async () => {
-    for (const path of ["/shops", "/pages", "/staff", "/shops/versions"]) expect((await fetch(`${ORIGIN}/api${path}`)).status, path).toBe(403)
+    for (const path of ["/shops", "/pages", "/articles", "/staff", "/shops/versions"]) expect((await fetch(`${ORIGIN}/api${path}`)).status, path).toBe(403)
     expect((await fetch(`${ORIGIN}/published`)).status).toBe(401)
     const page = await (await fetch(`${ORIGIN}/admin`, { redirect: "manual" })).text()
     expect(page).toContain("/admin/login"); expect(page).not.toContain("North Tools")
@@ -177,7 +177,7 @@ describe("one brand and another", () => {
     expect((await publish(owner, south, { content: { notice: "Closed on Friday", footer: [{ label: "Returns", to: "/pages/returns" }] } })).status).toBe(200)
     const south_ = (await live()).south
     expect(south_.content).toEqual({ notice: { text: { en: "Closed on Friday" } }, menu: [], home: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }],
-      pages: [{ name: "returns", title: { en: "South returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "South words", bold: true }] }] } }] })
+      pages: [{ name: "returns", title: { en: "South returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "South words", bold: true }] }] } }], articles: [] })
     Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
     const { list, refused } = merge(file, file, (await published()).body, "http://preview.localhost:3390")
     expect(refused).toEqual({}); expect(list.map((s) => s.id).sort()).toEqual(["north", "north--draft", "south", "south--draft"])
@@ -303,6 +303,54 @@ describe("reviews", () => {
   it("shows none when the shop's reviews are switched off", async () => {
     const [one] = await list(owner); await decide(owner, one.id, { state: "shown" }); expect((await seen()).north).toHaveLength(1)
     await publish(owner, north, { selling: { reviews: false } }); expect(await seen()).toEqual({})
+  })
+})
+
+describe("articles", () => {
+  let mine: number, theirs: number, photo: any
+  const add = (who: Caller, shop: number, title: string, more: object = {}, how = "?draft=true") => who.call("POST", `/articles${how}`, { shop, title, body: text("Some words"), date: "2026-01-02T08:00:00.000Z", ...more })
+  it("are written by an editor, named after their title, and made public by a publisher", async () => {
+    photo = (await editor.upload(north, "A brush", await sharp({ create: { width: 900, height: 600, channels: 3, background: "#123456" } }).png().toBuffer())).body.doc
+    const made = await add(editor, north, "How to choose a brush?", { picture: photo.id, description: "Which one, and why." })
+    expect(made.status, JSON.stringify(made.body)).toBe(201); mine = made.body.doc.id; expect(made.body.doc.name).toBe("how-to-choose-a-brush")
+    expect((await editor.call("PATCH", `/articles/${mine}`, { _status: "published" })).status).toBe(403)
+    expect((await live()).north.content.articles).toEqual([])
+    expect((await publisher.call("PATCH", `/articles/${mine}`, { _status: "published", updated: "2026-02-03T08:00:00.000Z" })).status).toBe(200)
+    const [article] = (await live()).north.content.articles
+    expect(article).toEqual({ name: "how-to-choose-a-brush", title: { en: "How to choose a brush?" }, description: { en: "Which one, and why." }, picture: { src: expect.stringMatching(/^own:/), alt: { en: "A brush" } }, date: "2026-01-02T08:00:00.000Z", updated: "2026-02-03T08:00:00.000Z", body: { en: [{ kind: "paragraph", text: [{ text: "Some words", bold: true }] }] } })
+    expect((await editor.call("DELETE", `/articles/${mine}`)).status).toBeGreaterThanOrEqual(403)
+    expect((await owner.call("DELETE", `/pictures/${photo.id}`)).status).toBe(400)
+  })
+  it("stay in their shop, unseen by another shop's staff", async () => {
+    const made = await add(owner, south, "Southern secrets"); theirs = made.body.doc.id
+    expect((await fetch(`${ORIGIN}/api/articles`)).status).toBe(403); expect((await stranger.call("GET", "/articles")).status).toBe(403)
+    expect((await editor.call("GET", "/articles?draft=true")).body.docs.map((a: any) => a.id)).toEqual([mine])
+    expect((await editor.call("GET", `/articles/${theirs}?draft=true`)).status).toBeGreaterThanOrEqual(403)
+    expect(JSON.stringify((await editor.call("GET", "/articles/versions?limit=50")).body)).not.toContain("Southern")
+    expect((await editor.call("PATCH", `/articles/${theirs}?draft=true`, { title: "Changed" })).status).toBeGreaterThanOrEqual(403)
+    expect((await add(editor, south, "Not mine")).status).toBeGreaterThanOrEqual(400)
+    // An editor in that shop, and a publisher only in the other one.
+    expect((await publisher.call("PATCH", `/articles/${theirs}`, { _status: "published" })).status).toBe(403)
+    await owner.call("PATCH", `/articles/${theirs}?draft=true`, { shop: north })
+    expect((await owner.call("GET", `/articles/${theirs}?draft=true&depth=0`)).body.shop).toBe(south)
+    const { drafts, storefronts } = (await published()).body, names = (list: any[]) => Object.fromEntries(list.map((s) => [s.id, s.content.articles.map((a: any) => a.name)]))
+    expect(names(drafts)).toEqual({ north: ["how-to-choose-a-brush"], south: ["southern-secrets"] }); expect(names(storefronts)).toEqual({ north: ["how-to-choose-a-brush"], south: [] })
+    // Another shop's picture is never sent out with an article.
+    const tried = await owner.call("PATCH", `/articles/${theirs}`, { picture: photo.id, _status: "published" })
+    expect(tried.status).toBe(400); expect((await live()).south.content.articles).toEqual([])
+  })
+  it("don't hold back the shop's draft while one is only begun", async () => {
+    expect((await editor.call("POST", "/articles?draft=true", { shop: north, title: "", date: null })).status).toBe(201)
+    expect(parseStorefronts((await published()).body.drafts)[0]!.content.articles).toHaveLength(1)
+  })
+  it("can't share a name, or go while a link still needs them", async () => {
+    expect((await add(publisher, north, "How to choose a brush", { _status: "published" }, "")).status).toBeGreaterThanOrEqual(400)
+    expect((await publish(owner, north, { content: { footer: [{ label: "Brushes", to: "/articles/how-to-choose-a-brush" }], home: [{ blockType: "articles", title: "Good to know" }] } })).status).toBe(200)
+    expect((await live()).north.content.home).toEqual([{ kind: "articles", title: { en: "Good to know" } }])
+    expect((await owner.call("PATCH", `/articles/${mine}`, { _status: "draft" })).status).toBe(400)
+    expect((await publish(owner, north, { content: { footer: [], home: [] } })).status).toBe(200)
+    expect((await publisher.call("DELETE", `/articles/${mine}`)).status).toBe(200)
+    expect((await live()).north.content.articles).toEqual([])
   })
 })
 

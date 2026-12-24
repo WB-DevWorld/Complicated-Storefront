@@ -106,6 +106,10 @@
   & .banners .banner img { height: auto; }
   & .banners .banner > div { text-align: center; padding: 1.5rem; }
 
+  /* Articles */
+  & .story { border-color: transparent; }
+  & .story > div { padding: 1.25rem; }
+
   /* Footer */
   & .foot { background: var(--ink); color: rgb(255 255 255 / 0.8); border: 0; margin-top: 2.5rem; padding-bottom: var(--bottom-bar); }
   &:has(.foot) body { padding-bottom: 0; }

@@ -1,10 +1,12 @@
 import { publicBase } from "@/lib/config"
+import { type Article, articleTail, changedOn } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
 import { brandOf, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
 import { outside } from "@/media/address"
+import { contentText } from "@/text/content"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
 import { clip, plain, productWords } from "./words"
@@ -106,6 +108,20 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
 export function ListingData({ where: w, tail, title, products, start = 1 }: { where: Where; tail: string; title: string; products: Product[]; start?: number }) {
   if (!products.length) return null
   return <Data value={{ "@type": "CollectionPage", name: title, url: w.url + tail, isPartOf: { "@id": `${w.url}#website` }, mainEntity: { "@type": "ItemList", itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: start + i, url: w.url + productTail(p), name: productWords(p, w.country, w.lang).title })) } }} />
+}
+
+/** An article as search engines read it. The shop publishes it; a person is its author only when staff gave a name. */
+export function ArticleData({ where: w, article: a, words }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string } }) {
+  const url = w.url + articleTail(a), image = outside(w.shop, a.picture?.src)
+  const publisher = { "@type": "Organization", "@id": shopId(w), name: w.shop.name, url: publicBase(w.shop), logo: outside(w.shop, w.shop.brand.logoUrl) }
+  return <Data value={{
+    "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, headline: words.title, description: clip(plain(words.description), 300) || undefined, image: image ? [image] : undefined,
+    datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
+  }} />
+}
+export function ArticlesData({ where: w, list }: { where: Where; list: Article[] }) {
+  return <Data value={{ "@type": "Blog", "@id": `${w.url}/articles#blog`, url: `${w.url}/articles`, name: `${contentText(w.lang).articles}, ${w.shop.name}`, publisher: { "@id": shopId(w) },
+    blogPost: list.map((a) => ({ "@type": "BlogPosting", "@id": `${w.url}${articleTail(a)}#article`, url: w.url + articleTail(a), headline: a.title[w.lang] ?? Object.values(a.title)[0], datePublished: a.date })) }} />
 }
 
 /** The way from the home page to here. `items` leaves out Home; the last one is this page. `tail` starts with a slash. */

@@ -6,7 +6,7 @@ import type { Storefront } from "@/lib/config"
  * - Pages come from the network, always. Without a connection it shows a copy that was kept, marked
  *   as a copy, or the offline page.
  * - It keeps only the home, category, collection and product pages of a country, and the pages its
- *   staff wrote, such as delivery and returns. It fetches the copy
+ *   staff wrote, such as returns and articles. It fetches the copy
  *   itself, without cookies, so no copy can hold anybody's name, basket or prices.
  * - It never touches a form, basket, checkout, payment, order or account, or an address outside the
  *   shop's path. Caches belong to the whole host, so it only opens and deletes the shop's own.
@@ -53,7 +53,7 @@ self.addEventListener("activate", (event) => event.waitUntil((async () => {
 function keptName(url) {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(S.base + "/")) return null;
   const rest = url.pathname.slice(S.base.length).replace(/\/+$/, "");
-  if (!/^\/[a-z]{2}\/[a-z]{2}(\/(products|categories|collections)(\/[^/]+)*|\/pages\/[^/]+)?$/.test(rest) || /\/products\/[^/]+\/review$/.test(rest)) return null;
+  if (!/^\/[a-z]{2}\/[a-z]{2}(\/(products|categories|collections|articles)(\/[^/]+)*|\/pages\/[^/]+)?$/.test(rest) || /\/products\/[^/]+\/review$/.test(rest)) return null;
   const other = [...url.searchParams.keys()].filter((k) => k !== "page" && k !== "v");
   if (other.length) return null;
   const page = url.searchParams.get("page");
