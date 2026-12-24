@@ -3,6 +3,7 @@ import { isolateObjectProperty, type Payload, type PayloadRequest } from "payloa
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
 import { previewId, previewPass } from "@/lib/preview"
+import { MOST_ARTICLES } from "@/settings/content"
 import { idOf, isOwner, refuse } from "./access"
 import { complete, ownersPart, pictureBook, toRecord } from "./record"
 
@@ -13,15 +14,19 @@ async function records({ payload, req, draft, shop }: Ask) {
   if (req) req = isolateObjectProperty(req, ["locale", "fallbackLocale", "context"])
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
-  const [shops, pages, pictures] = [
+  const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }
+  const [shops, pages, articles, pictures] = [
     await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
-    await payload.find({ collection: "pages", ...common, sort: "name", where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
+    await payload.find({ collection: "pages", ...texts, sort: "name" }),
+    await payload.find({ collection: "articles", ...texts, sort: ["-date", "name"] }),
     await payload.find({ collection: "pictures", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
   ]
-  // The pages and pictures of a shop are found by its number, so one shop's can't end up in another's record.
+  // The pages, articles and pictures of a shop are found by its number, so one shop's can't end up in another's record.
   return shops.docs.map((s) => {
     const book = pictureBook(pictures.docs.filter((p) => idOf(p.shop) === s.id))
-    return { shop: s.id, record: complete(toRecord(s, pages.docs.filter((p) => idOf(p.shop) === s.id), book)), book }
+    const mine = <T extends { shop: unknown }>(docs: T[]) => docs.filter((d) => idOf(d.shop) === s.id)
+    // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
+    return { shop: s.id, record: complete(toRecord(s, mine(pages.docs), mine(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book)), book }
   })
 }
 export async function published(payload: Payload) {

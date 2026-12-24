@@ -31,6 +31,14 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - The front page is a list of parts under Words and links: banner, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
 - Product pictures are the PIM's, not here.
 
+## Articles
+
+- Under Articles: a title, a summary, a picture and the text, for one shop. The same roles as pages: an editor saves drafts, a publisher makes them public.
+- The address comes from the title. The date says from when customers see it, so an article can be published ahead.
+- "Updated on" is set by hand, and only when the article says something new: readers and search engines see it.
+- "Written by" is a person's name. Leave it empty and the shop is named as the author for search engines.
+- They show at `/articles`, in the menu and the footer, and at the end of the usual home page. In a home page that staff arranged, add the part "Newest articles".
+
 ## Why Payload
 
 [Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no publisher role, and only one kind of document here belongs to a brand. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.

@@ -55,6 +55,8 @@ export function blocks(state: { root?: Node } | null | undefined, book: Book): B
 const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: (v: any) => T) => Object.fromEntries(Object.entries(value ?? {}).map(([l, v]) => [l, of(v)]).filter(([, v]) => !Array.isArray(v) || v.length))
 
 const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, body: eachLanguage(p.body, (x) => blocks(x, book)) })
+/** Only one with a name and a date: a draft may still miss them, and would keep the shop's whole draft from being shown. */
+const articleRecord = (a: Doc, book: Book) => (a.name && a.date ? [{ ...pageRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, hidden: a.hidden || undefined }] : [])
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
 const bannerRecord = (b: Doc, book: Book) => ({ title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined })
 /** The parts of the home page. The names of Payload's blocks are the shop's own kinds. */
@@ -66,7 +68,7 @@ function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
 }
 
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
+export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([])) {
   const { look, content, search, address, selling, connection } = s
   const link = (l: Doc) => ({ label: l.label, to: l.to })
   return tidy({
@@ -83,7 +85,7 @@ export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
-    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)), pages: pages.map((p) => pageRecord(p, book)) },
+    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
   }, ) as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.
@@ -95,7 +97,7 @@ export function ownersPart(r: Doc) {
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage } })
 }
 
-/** An existing record as a draft, in one language. Pages, uploaded pictures and the home page's parts aren't imported: no file has any. */
+/** An existing record as a draft, in one language. Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
 export function fromRecord(r: Doc, lang: "en" | "fr") {
   const hosts = (xs: string[] | undefined) => (xs ?? []).map((host) => ({ host }))
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })

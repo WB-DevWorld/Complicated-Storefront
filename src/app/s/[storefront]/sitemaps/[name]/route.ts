@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { storefront } from "@/lib/config"
 import { handles, NoAnswer } from "@/lib/medusa"
 import { listTails } from "@/seo/pages"
-import { answerXml, laterXml, type Listed, PER_SITEMAP, readSitemapName, sitemap } from "@/seo/files"
+import { answerXml, laterXml, type Listed, PER_SITEMAP, readSitemapName, sitemap, type Tail } from "@/seo/files"
 
 const AT_ONCE = 200
 export async function GET(_: Request, { params }: { params: Promise<{ storefront: string; name: string }> }) {
@@ -10,7 +10,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ storefront
   const shop = storefront(id), file = shop && readSitemapName(shop, name)
   if (!shop || !file) notFound()
   const products: Listed[] = []
-  let tails: string[] = []
+  let tails: Tail[] = []
   const start = (file.part - 1) * PER_SITEMAP
   try {
     if (file.part === 1) tails = await listTails(shop, file)

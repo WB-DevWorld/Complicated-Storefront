@@ -52,6 +52,17 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
+  await page.goto(`${ORIGIN}/admin/collections/articles/create`)
+  await page.locator("#field-shop .rs__control").click()
+  await page.getByRole("option", { name: "South Garden" }).click()
+  await page.fill("#field-title", "Sowing in the dry season")
+  await page.fill("#field-description", "What to sow, and how to keep it wet.")
+  await page.locator("[contenteditable=true]").first().click()
+  await page.keyboard.type("Water early in the morning.")
+  await look("3-article")
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
   await page.goto(`${ORIGIN}/admin`)
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.fill("#field-look__tagline", "Seeds and tools for every garden")
@@ -95,6 +106,8 @@ it("takes a person from sign-in to a page that customers read", async () => {
   for (let i = 0; i < 100 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
   expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
   expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
+  const article = (await customer("/gh/en/articles/sowing-in-the-dry-season")).body
+  expect(article).toContain("Water early in the morning."); expect((await customer("/gh/en/articles")).body).toContain("What to sow, and how to keep it wet.")
 
   // The customer's picture comes from the shop, smaller, and never from the dashboard.
   const picture = /<section class="banner"[^>]*><img[^>]* src="([^"]+)"/.exec(body)?.[1]

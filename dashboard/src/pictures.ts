@@ -19,7 +19,7 @@ async function drawnAgain(data: Buffer) {
     return await image.resize({ width: LONGEST, height: LONGEST, fit: "inside", withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 100 }).timeout({ seconds: 20 }).toBuffer()
   } catch { throw new APIError("This file is not a picture we can use. Choose a JPEG, PNG, WebP or GIF file.", 400, undefined, true) }
 }
-const plainName = (name: string) => name.replace(/\.\w{2,5}$/, "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-|-$/g, "") || "picture"
+export const plainName = (name: string) => name.replace(/\.\w{2,5}$/, "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-|-$/g, "") || "picture"
 
 export async function bytesOf(payload: Payload, hash: string) {
   const [found] = (await payload.find({ collection: "picture-files", where: { hash: { equals: hash } }, limit: 1, depth: 0, overrideAccess: true })).docs

@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     shops: Shop;
     pages: Page;
+    articles: Article;
     pictures: Picture;
     staff: Staff;
     'picture-files': PictureFile;
@@ -81,6 +82,7 @@ export interface Config {
   collectionsSelect: {
     shops: ShopsSelect<false> | ShopsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
     pictures: PicturesSelect<false> | PicturesSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
@@ -206,7 +208,7 @@ export interface Shop {
         }[]
       | null;
     /**
-     * The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, and a row for each category.
+     * The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any.
      */
     home?:
       | (
@@ -274,6 +276,15 @@ export interface Shop {
               id?: string | null;
               blockName?: string | null;
               blockType: 'shelves';
+            }
+          | {
+              /**
+               * Empty: its own name.
+               */
+              title?: string | null;
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'articles';
             }
           | {
               /**
@@ -2011,6 +2022,61 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Guides, advice and news for readers. The shop lists them at /articles, newest first, and shows the newest on the usual home page. Write only what is true: customers and search engines rely on it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: number;
+  shop: number | Shop;
+  title: string;
+  /**
+   * Leave it empty to make it from the title. Links to the article stop working when you change it later.
+   */
+  name?: string | null;
+  /**
+   * Shown under the title in lists, and by search engines. Empty: the first words of the text.
+   */
+  description?: string | null;
+  /**
+   * At the top of the article and on its card. Wide pictures fit best.
+   */
+  picture?: (number | null) | Picture;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Publish it with a later time, and it stays hidden until then.
+   */
+  date: string;
+  /**
+   * Set this only when you change what the article says. Readers and search engines see it.
+   */
+  updated?: string | null;
+  /**
+   * A person's name, if you want one shown. Ask them first.
+   */
+  author?: string | null;
+  hidden?: boolean | null;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "picture-files".
  */
@@ -2052,6 +2118,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'articles';
+        value: number | Article;
       } | null)
     | ({
         relationTo: 'pictures';
@@ -2220,6 +2290,13 @@ export interface ShopsSelect<T extends boolean = true> {
                     id?: T;
                     blockName?: T;
                   };
+              articles?:
+                | T
+                | {
+                    title?: T;
+                    id?: T;
+                    blockName?: T;
+                  };
               category?:
                 | T
                 | {
@@ -2343,6 +2420,26 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   description?: T;
   body?: T;
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles_select".
+ */
+export interface ArticlesSelect<T extends boolean = true> {
+  shop?: T;
+  title?: T;
+  name?: T;
+  description?: T;
+  picture?: T;
+  body?: T;
+  date?: T;
+  updated?: T;
+  author?: T;
+  hidden?: T;
   changedBy?: T;
   updatedAt?: T;
   createdAt?: T;

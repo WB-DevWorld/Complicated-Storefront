@@ -35,6 +35,7 @@ const homeParts: Block[] = [
   { slug: "categories", labels: { singular: "All categories", plural: "All categories" }, fields: [] },
   { slug: "newest", labels: { singular: "New products", plural: "New products" }, fields: [] },
   { slug: "shelves", labels: { singular: "A row for each category", plural: "Rows for each category" }, fields: [] },
+  { slug: "articles", labels: { singular: "Newest articles", plural: "Newest articles" }, fields: [title] },
   { slug: "category", labels: { singular: "Row of one category", plural: "Rows of one category" }, fields: [{ type: "row", fields: [handle("Category"), title] }] },
   { slug: "collection", labels: { singular: "Row of one collection", plural: "Rows of one collection" }, fields: [{ type: "row", fields: [handle("Collection"), title] }] },
 ]
@@ -90,11 +91,11 @@ export const Shops: CollectionConfig = {
             { name: "small", label: "192 × 192", type: "text", validate: https }, { name: "large", label: "512 × 512", type: "text", validate: https }, { name: "maskable", label: "512 × 512 with space around it", type: "text", validate: https }] },
         ] },
       ] }] },
-      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
+      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, and articles under Articles, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
         { name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
         { name: "noticeTo", label: "The notice goes to", type: "text", validate: target },
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
-        { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, and a row for each category." } },
+        { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
       ] }] },
       { label: "Search engines", fields: [{ name: "search", label: false, type: "group", fields: [
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },

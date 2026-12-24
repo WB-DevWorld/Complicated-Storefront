@@ -1,8 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process"
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { type IncomingHttpHeaders, request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import sharp from "sharp"
 import { expect } from "vitest"
 import { edge } from "./edge.mjs"
 import { medusa } from "./medusa.mjs"
@@ -11,21 +13,34 @@ export const APP = 3100, FRONT = 4000, BACK = 4900
 export const site = "http://company.localhost:4000"
 
 /** The shops to test with. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
-export function shopsFile() {
+export function shopsFile(content?: object) {
   const usual = `${process.cwd()}/config/test.json`, design = process.env.DESIGN
-  if (!design) return usual
+  if (!design && !content) return usual
   const shops = JSON.parse(readFileSync(usual, "utf8")), banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
-  Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
-  shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }] }
+  if (design) Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
+  if (design) shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }, ...(content ? [{ kind: "articles", title: { en: "Good to know" } }] : [])] }
+  Object.assign((shops[0].content ??= {}), content)
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
   writeFileSync(file, JSON.stringify(shops))
   return file
 }
+/** Four articles: with a picture and an author, plain, only in English, and one whose day has not come. */
+export async function someArticles() {
+  const bytes = await sharp({ create: { width: 1200, height: 750, channels: 3, background: "#9db4c0" } }).webp().toBuffer(), hash = createHash("sha256").update(bytes).digest("hex")
+  mkdirSync(join(tmpdir(), "shop-pictures"), { recursive: true }); writeFileSync(join(tmpdir(), "shop-pictures", hash), bytes)
+  const text = (words: string) => [{ kind: "heading", level: 2, text: [{ text: "First things first" }] }, { kind: "paragraph", text: [{ text: words }, { text: " See what we sell", to: "/products" }, { text: "." }] }]
+  return { articles: [
+    { name: "choose-a-brush", title: { en: "How to choose a paint brush", fr: "Bien choisir son pinceau" }, description: { en: "Which brush suits which paint and which wall, and how to keep it clean for the next room.", fr: "Quel pinceau pour quelle peinture et quel mur, et comment le garder propre pour la suite." }, picture: { src: `own:///${hash}/1200x750/brush.webp`, alt: { en: "A brush" } }, author: "A. Writer", date: "2026-03-02T09:00:00.000Z", updated: "2026-04-05T09:00:00.000Z", body: { en: text("A wide brush covers a wall quickly."), fr: text("Un pinceau large couvre vite un mur.") } },
+    { name: "store-paint", title: { en: "Keeping leftover paint for later" }, date: "2026-02-01T09:00:00.000Z", body: { en: text("Close the tin well, turn it over for a moment and write the room on the lid.") } },
+    { name: "wash-a-wall", title: { en: "Washing a wall before painting it" }, date: "2026-01-01T09:00:00.000Z", body: { en: text("Paint holds on a clean wall. Water and a little soap are enough for most of them.") } },
+    { name: "not-yet", title: { en: "News that has to wait" }, date: "2099-01-01T09:00:00.000Z", body: { en: text("Later.") } },
+  ] }
+}
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
-export async function startShop(real?: { url: string; key: string }) {
+export async function startShop(real?: { url: string; key: string }, content?: object) {
   const back = medusa(BACK, "http://pay.localhost:9922")
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(content),
     MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0" } })
   const stop = () => { app.kill(); front.close(); back.server.close() }
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
