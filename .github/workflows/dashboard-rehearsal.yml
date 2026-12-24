@@ -1,9 +1,10 @@
 name: Dashboard rehearsal
 # Rehearses releases of the operator dashboard with its real image and database, for changes that
-# can break one: tests/release/rehearse-dashboard.mjs. release-dashboard.yml does the same.
+# can break one: tests/release/rehearse-dashboard.mjs. release-dashboard.yml does the same
+# before every release, so a page or a field of the dashboard doesn't need it here.
 on:
   pull_request:
-    paths: ["dashboard/**", package.json, pnpm-lock.yaml, "config/**", deploy/dashboard.yml, deploy/render.mjs, deploy/release.mjs, tests/release/rehearse-dashboard.mjs, ".github/workflows/*dashboard*.yml"]
+    paths: [dashboard/Dockerfile, dashboard/package.json, dashboard/pnpm-lock.yaml, dashboard/next.config.ts, dashboard/src/payload.config.ts, dashboard/src/seed.ts, "dashboard/src/migrations/**", "dashboard/src/app/healthz/**", package.json, pnpm-lock.yaml, "config/cetech*.json", deploy/dashboard.yml, deploy/render.mjs, deploy/release.mjs, tests/release/rehearse-dashboard.mjs, ".github/workflows/*dashboard*.yml"]
 concurrency:
   group: dashboard-rehearsal-${{ github.event.pull_request.number }}
   cancel-in-progress: true
