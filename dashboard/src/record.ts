@@ -48,7 +48,7 @@ export function toRecord(s: Doc, pages: Doc[]) {
   return tidy({
     id: s.key, name: s.name,
     publicOrigin: address.publicOrigin, publicPath: address.publicPath || undefined, hosts: list(address.hosts, (h) => h.host), edgeKeyEnv: address.edgeKeyEnv,
-    medusa: { urlEnv: connection.urlEnv, publishableKeyEnv: connection.publishableKeyEnv, salesChannelId: connection.salesChannelId, customerKeyEnv: connection.customerKeyEnv },
+    medusa: { urlEnv: connection.urlEnv, publishableKeyEnv: connection.publishableKeyEnv, salesChannelId: connection.salesChannelId, shipsFrom: selling.shipsFrom, customerKeyEnv: connection.customerKeyEnv },
     redirects: Object.fromEntries(list(search.redirects, (r) => [r.from, r.to])),
     defaultLanguage: selling.defaultLanguage, languages: selling.languages, excludedCountries: selling.excludedCountries, priceCountry: selling.priceCountry, checkoutCountries: selling.checkoutCountries,
     countryLanguages: Object.fromEntries(list(selling.countryLanguages, (c) => [c.country, c.languages])),
@@ -82,7 +82,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
-    selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, checkoutCountries: r.checkoutCountries,
+    selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
       countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl },
     connection: { ...r.medusa, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn },
   }
