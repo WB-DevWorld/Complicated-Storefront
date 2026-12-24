@@ -81,6 +81,13 @@ it("answers while somebody types, with the same products as the search page", as
   expect((await hints("tin")).products).toHaveLength(6); expect(await hints("t")).toEqual({ count: 0, categories: [], products: [] })
   expect(JSON.stringify(await hints("tin"))).not.toMatch(/price_list|calculated|metadata/)
 })
+it("draws a saved list and a comparison from the address, and leaves out what isn't there", async () => {
+  const saved = (await get("/saved?p=prod_t3,none,prod_t2,%3Cscript%3E")).body
+  expect(titles(saved)).toEqual(["Tin 3", "Tin 2"]); expect(saved).toMatch(/<meta name="robots" content="noindex/); expect(saved).not.toContain("<script>,")
+  const { body } = await get("/compare?p=prod_t3,prod_t22"), table = body.match(/<table>.*?<\/table>/s)![0]
+  expect(table).toMatch(/Finish<\/th><td>Matt<\/td><td>Gloss</); expect(table).toMatch(/Brand<\/th><td>Odd<\/td><td>Even</)
+  expect(JSON.parse((await get("/search/brief?id=prod_t3&id=../x&id=none")).body).products.map((p: { name: string }) => p.name)).toEqual(["Tin 3"])
+})
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
   const { body } = await get("/search?q=bucket"), tin = (await get("/search?q=T12")).body, gone = (await get("/search?q=T29")).body
   expect(tin).toMatch(/<form [^>]*data-add=""[^>]*><input type="hidden" name="variant" value="v_12"/); expect(tin).toContain("Add to basket<")

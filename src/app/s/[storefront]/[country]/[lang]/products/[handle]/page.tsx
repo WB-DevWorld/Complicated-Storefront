@@ -8,6 +8,8 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { Gallery } from "@/components/catalogue/gallery"
+import { Keep } from "@/components/catalogue/keep"
+import { keepWords } from "@/components/catalogue/keep-words"
 import { mostOf, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
@@ -96,6 +98,7 @@ export default async function ProductPage(props: Props) {
         <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
           words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
+        <Keep shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />
         {canBuy && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>

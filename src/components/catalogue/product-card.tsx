@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { brandOf } from "@/lib/catalogue"
-import { isAvailable, market, type Product } from "@/lib/medusa"
+import { isAvailable, market, type Product, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
 import type { Rates } from "@/lib/rates"
@@ -9,10 +9,21 @@ import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
+import { Keep } from "./keep"
+import { keepWords } from "./keep-words"
 import { offered } from "./offer"
 import { isColour, plainColour, Swatch } from "./swatch"
 
 export type Selling = { w: ReturnType<typeof place>; currency: string; rates: Rates | null }
+
+/** What goes into the basket at once when there is one kind, and the choice when there are several. Nothing when nobody can order it. */
+export function AddOrChoose({ p, kinds, title, w: { t, path } }: { p: Product; kinds: Variant[]; title: string; w: Selling["w"] }) {
+  return kinds.length > 0 && <div className="act">{p.variants.length === 1
+    ? <form method="post" action={`${path}/basket/add`} data-add="">
+      <input type="hidden" name="variant" value={kinds[0]!.id} /><input type="hidden" name="handle" value={p.handle} /><input type="hidden" name="quantity" value="1" />
+      <button>{t.add}<span className="unseen">: {title}</span></button></form>
+    : <a className="button" href={`${path}/products/${encodeURIComponent(p.handle)}`} data-quick="">{t.choices}<span className="unseen">: {title}</span></a>}</div>
+}
 
 const DOTS = 5
 function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; canPay: boolean }) {
@@ -43,12 +54,8 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
     {p.variants.length > 0 && !p.variants.some(isAvailable) && <span className="gone">{t.outOfStock}</span>}
     <Pending />
   </Link>
-    <span className="peek"><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
-    {kinds.length > 0 && <div className="act">{p.variants.length === 1
-      ? <form method="post" action={`${path}/basket/add`} data-add="">
-        <input type="hidden" name="variant" value={kinds[0]!.id} /><input type="hidden" name="handle" value={p.handle} /><input type="hidden" name="quantity" value="1" />
-        <button>{t.add}<span className="unseen">: {title}</span></button></form>
-      : <a className="button" href={here} data-quick="">{t.choices}<span className="unseen">: {title}</span></a>}</div>}
+    <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
+    <AddOrChoose p={p} kinds={kinds} title={title} w={w} />
   </li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */

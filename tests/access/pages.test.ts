@@ -129,6 +129,22 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     if (screen === "desktop") { await Promise.all([page.waitForURL("**/checkout"), page.click('.follow button[name="now"]')]) }
   })
 
+  it("saves and compares products on the device, without a mouse", async () => {
+    await open("/saved"); await page.waitForSelector(".nothing"); const found = await faults("nothing saved")
+    for (const name of ["paint", "bucket"]) {
+      await open(`/products/${name}`); await page.waitForSelector(".product .keep button")
+      await tabTo(".product .keep button"); await page.keyboard.press("Enter"); await page.keyboard.press("Tab"); await page.keyboard.press("Enter")
+      expect(await page.locator('.product .keep [aria-pressed="true"]').count()).toBe(2)
+    }
+    found.push(...await faults("a saved product"))
+    await open("/saved"); await page.waitForURL(/saved\?p=prod_b%2Cprod_1/); await page.waitForSelector(".card"); expect(await page.locator("main .card").count()).toBe(2)
+    found.push(...await faults("saved"))
+    await open("/compare"); await page.waitForSelector("table"); expect(await page.locator("tbody").textContent()).toContain("FinishMatt")
+    found.push(...await faults("compare"))
+    await page.click("thead button.plain"); await page.waitForURL(/compare\?p=prod_1$/); expect(await page.locator("thead a").count()).toBe(1)
+    expect(found).toEqual([])
+  })
+
   it("shows mistakes in a form in a way everybody can find", async () => {
     await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
   })
@@ -138,7 +154,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/saved", "/compare?p=prod_1,prod_b", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

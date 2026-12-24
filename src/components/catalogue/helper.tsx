@@ -5,7 +5,7 @@ import { Icon } from "../icons"
 
 const QuickView = dynamic(() => import("./quick"), { ssr: false })
 type Words = Record<"added" | "seeBasket" | "close" | "quickView" | "loading" | "failed", string>
-type Said = { text: string; bad?: boolean }
+type Said = { text: string; bad?: boolean; href?: string; link?: string }
 const SHOWN = 8000
 
 /**
@@ -41,11 +41,13 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
       e.preventDefault()
       setPage(link.pathname)
     }
+    const told = (e: Event) => say((e as CustomEvent<Said>).detail)
+    addEventListener("said", told)
     document.addEventListener("submit", submitted); document.addEventListener("click", clicked)
-    return () => { document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); clearTimeout(timer.current) }
+    return () => { removeEventListener("said", told); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); clearTimeout(timer.current) }
   }, [words])
   return <>
-    <div className="said" role="status">{said && <p data-bad={said.bad || undefined}><span>{said.text}</span>{!said.bad && <a href={basket}>{words.seeBasket}</a>}
+    <div className="said" role="status">{said && <p data-bad={said.bad || undefined}><span>{said.text}</span>{!said.bad && <a href={said.href ?? basket}>{said.link ?? words.seeBasket}</a>}
       <button type="button" className="plain" aria-label={words.close} onClick={() => setSaid(null)}><Icon name="close" /></button></p>}</div>
     {page && <QuickView key={page} page={page} words={words} close={() => setPage(null)} />}
   </>

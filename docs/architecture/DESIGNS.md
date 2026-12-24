@@ -38,6 +38,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
 | Search while typing | `.hints`, under the search box | `<Finder>` is the search box. Use it wherever a design puts one |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
+| Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |

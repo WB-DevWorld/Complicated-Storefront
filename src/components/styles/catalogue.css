@@ -21,12 +21,25 @@ span.pic { background: #eceff3; }
 .act { padding: 0 0.625rem 0.75rem; }
 .act button, .act .button { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }
 .act .button { background: var(--card); color: var(--link); border: 1px solid var(--link); }
-/* A tap on a phone opens the product itself, so the quick look is for a mouse or a keyboard. */
-.peek { position: absolute; top: 0.5rem; right: 0.5rem; }
-.peek a { display: grid; place-content: center; width: 44px; height: 44px; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); opacity: 0; }
-.peek a:focus-visible { opacity: 1; }
-@media (hover: none) { .peek { display: none; } }
-@media (hover: hover) { .card:hover .peek a, .card:focus-within .peek a { opacity: 1; } }
+/* In the corner of a card: the heart always, the rest for a mouse or a keyboard. A tap on a phone opens the product itself. */
+.peek { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; gap: 0.25rem; }
+.peek .keep { display: contents; }
+.peek a, .peek button { display: grid; place-content: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.peek .icon { width: 20px; height: 20px; }
+@media (hover: none) { .peek a, .peek .beside { display: none; } }
+@media (hover: hover) { .peek a, .peek button:not([aria-pressed="true"]) { opacity: 0; } .card:hover .peek :is(a, button), .card:focus-within .peek :is(a, button) { opacity: 1; } }
+.keep { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 44px; margin-block: 1rem; }
+.keep [aria-pressed="true"] { color: var(--link); border-color: var(--link); }
+.keep [aria-pressed="true"] .icon { fill: color-mix(in srgb, currentColor 25%, transparent); }
+
+.beside-each-other { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.beside-each-other :is(th, td) { min-width: 10rem; text-align: left; }
+.beside-each-other thead :is(th, td) { vertical-align: top; font-weight: 400; }
+.beside-each-other thead td, .beside-each-other tbody th { min-width: 7rem; }
+.beside-each-other th > a { display: grid; gap: 0.5rem; color: var(--ink); font-weight: 600; margin-bottom: 0.5rem; }
+.beside-each-other .price { display: block; margin-bottom: 0.5rem; }
+.beside-each-other .act { padding: 0; }
+.beside-each-other .pic { max-width: 12rem; }
 
 /* What the page says after something went into the basket, above whatever is at the bottom. */
 .said { position: fixed; inset: auto 1rem calc(var(--bottom-bar) + 1rem); z-index: 45; display: grid; justify-items: center; pointer-events: none; }

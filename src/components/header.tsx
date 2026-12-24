@@ -33,6 +33,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
         <div className="desk"><Brand shop={shop} href={path} /></div>
         <Finder action={`${path}/search`} words={{ search: t.search, searchHint: t.searchHint, go: t.go, categories: t.categories, allResults: t.allResults, suggestions: t.suggestions }} />
         <Account w={w} className="desk tobasket" />
+        <Link className="desk tobasket" href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
@@ -61,6 +62,7 @@ export function Dock({ w }: { w: Where }) {
   return <nav className="dock" aria-label={t.mainMenu}>
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
     <Account w={w} />
   </nav>
