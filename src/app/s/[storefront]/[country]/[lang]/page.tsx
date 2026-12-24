@@ -15,7 +15,6 @@ import { homeMeta } from "@/seo/metadata"
 import { ShopData } from "@/seo/structured"
 import type { Section } from "@/settings/content"
 
-const RAILS = 4
 type Props = { params: Params; searchParams: Search }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -34,7 +33,7 @@ export default async function Home({ params, searchParams }: Props) {
   const [m, rates, all, sets] = await Promise.all([market(shop, country), ratesFor(shop), menuCategories(shop),
     shop.content.home.some((p) => p.kind === "collection") ? collections(shop).catch(() => []) : []])
   const top = tree(all)
-  const { Lead, Categories, Newest, Shelves, Scene, order, many, kinds: most } = partsOf(shop)
+  const { Lead, Title, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails } = partsOf(shop)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? many : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
   const Own = homeOf(shop)
@@ -80,13 +79,13 @@ export default async function Home({ params, searchParams }: Props) {
       </section>
       case "newest": return <>
         {full && Newest ? <Newest newest={newest.products} rows={joined.flatMap((p) => rowOf(p) ?? [])} selling={selling} first={!taken} /> : full ? <section aria-labelledby="newest" className="section">
-          <header><h2 id="newest">{t.newest}</h2><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header>
+          <header><Title id="newest">{t.newest}</Title><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header>
           <Products list={newest.products} rail={top.length > 0} first={!taken} {...selling} />
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {m && !m.canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && top.length > 0 && <Shelves rows={top.slice(0, RAILS).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
-      case "category": case "collection": { const one = rowOf(part); return full && one && <Shelf row={one} selling={selling} /> }
+      case "shelves": return full && top.length > 0 && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
+      case "category": case "collection": { const one = rowOf(part); return full && one && <Shelf row={one} selling={selling} Heading={Title} /> }
     }
   }
   return <>

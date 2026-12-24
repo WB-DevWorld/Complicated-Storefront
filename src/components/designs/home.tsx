@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Suspense } from "react"
+import { type ReactNode, Suspense } from "react"
 import type { Count } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
@@ -28,6 +28,7 @@ export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, P
 /** The top of a category's page, with the page's only h1. `example` is one of its products, for its picture. */
 export type CategoryTopProps = { w: Where; title: string; example?: Product; /** The page above it. */ up?: { name: string; tail: string } }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
+export type TitleProps = { id?: string; children: string }
 export type ShelvesProps = { rows: Row[]; selling: Selling }
 /** `rows` are the categories and collections staff put right behind the newest products. `first`: its first picture is the page's largest. */
 export type NewestProps = { newest: Product[]; rows: Row[]; selling: Selling; first: boolean }
@@ -44,18 +45,20 @@ export function Lead({ w, banner }: LeadProps) {
     {banner?.kind === "banners" && <Banners w={w} part={banner} first />}
   </>
 }
+export const Title = ({ id, children }: TitleProps) => <h2 id={id}>{children}</h2>
 /** A row of products for each of the first categories. */
 export function Shelves({ rows, selling }: ShelvesProps) {
   return rows.map((row) => <Shelf key={row.href} row={row} selling={selling} />)
 }
 /** One row of products. It comes after the rest of the page, and not at all with fewer than two. */
-export function Shelf(props: { row: Row; selling: Selling }) {
-  return <Suspense fallback={<section className="section"><header><h2>{props.row.name}</h2></header><WaitingRail /></section>}><Filled {...props} /></Suspense>
+type ShelfProps = { row: Row; selling: Selling; /** The design's own heading. */ Heading?: (p: TitleProps) => ReactNode }
+export function Shelf({ Heading = Title, ...props }: ShelfProps) {
+  return <Suspense fallback={<section className="section"><header><Heading>{props.row.name}</Heading></header><WaitingRail /></section>}><Filled {...props} Heading={Heading} /></Suspense>
 }
-async function Filled({ row: { name, href, products }, selling }: { row: Row; selling: Selling }) {
+async function Filled({ row: { name, href, products }, selling, Heading }: Required<ShelfProps>) {
   const list = await products()
   return list.length < 2 ? null : <section className="section" aria-label={name}>
-    <header><h2>{name}</h2><Link href={href} prefetch={false}>{selling.w.t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
+    <header><Heading>{name}</Heading><Link href={href} prefetch={false}>{selling.w.t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
     <Products list={list} rail {...selling} />
   </section>
 }

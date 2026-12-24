@@ -1,0 +1,68 @@
+// The menu of the volt design has two shapes, and opens under the mouse. designs.test.ts checks its pages while it is closed.
+import { cpSync } from "node:fs"
+import axe from "axe-core"
+import { type Browser, chromium, type Page } from "playwright-core"
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { site, startShop } from "../web/start"
+
+const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+let browser: Browser, shop: Awaited<ReturnType<typeof startShop>>
+
+beforeAll(async () => {
+  cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
+  shop = await startShop(undefined, "volt")
+  shop.back.state.categories = [
+    { id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 },
+    { id: "c_3", name: "Varnish", handle: "varnish", parent_category_id: "c_2", rank: 0 }, { id: "c_4", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 }, { id: "c_5", name: "Hammers", handle: "hammers", parent_category_id: "c_4", rank: 0 },
+  ]
+  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
+})
+afterAll(async () => { await browser?.close(); await shop?.stop() })
+
+async function open(width: number, height: number) {
+  const page = await (await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", reducedMotion: "reduce" })).newPage()
+  await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
+  return page
+}
+async function wrong(page: Page) {
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values } }), RULES)
+  return violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))
+}
+
+it("opens the menu under the mouse, keeps it open there, and closes it behind the mouse", async () => {
+  const page = await open(1440, 900), menu = page.locator("#menu")
+  await page.hover(".finder .all"); await menu.waitFor({ state: "visible" })
+  // A press right after the mouse opened it doesn't close it again.
+  await page.click(".finder .all"); expect(await menu.isVisible()).toBe(true)
+  // What is under the first category shows by itself, and under another one once the mouse is on it.
+  expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(true)
+  await menu.locator(".first > li > a", { hasText: "Tools" }).hover()
+  await menu.getByRole("link", { name: "Hammers" }).waitFor({ state: "visible" })
+  expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(false)
+  expect(await wrong(page)).toEqual([])
+  await page.mouse.move(700, 890); await menu.waitFor({ state: "hidden" })
+  await page.context().close()
+})
+
+it("is all there for the keyboard", async () => {
+  const page = await open(1440, 900), menu = page.locator("#menu")
+  await page.focus(".finder .all"); await page.keyboard.press("Enter"); await menu.waitFor({ state: "visible" })
+  await menu.locator(".first > li > a", { hasText: "Tools" }).focus()
+  expect(await menu.getByRole("link", { name: "Hammers" }).isVisible()).toBe(true)
+  await page.keyboard.press("Escape"); await menu.waitFor({ state: "hidden" })
+  await page.context().close()
+})
+
+it("is a drawer on a phone, with the search, the categories and the other links", async () => {
+  const page = await open(390, 844), menu = page.locator("#menu")
+  await page.locator(".masthead .open").first().click(); await menu.waitFor({ state: "visible" })
+  expect(await menu.getByRole("searchbox").or(menu.locator('input[name="q"]')).first().isVisible()).toBe(true)
+  expect(await menu.getByRole("link", { name: "Tools" }).isVisible()).toBe(true)
+  expect(await wrong(page)).toEqual([])
+  await menu.getByRole("button", { name: "Menu", exact: true }).click()
+  expect(await menu.getByRole("link", { name: "Quick order" }).isVisible()).toBe(true)
+  expect(await menu.getByRole("link", { name: "Tools" }).isVisible()).toBe(false)
+  expect(await wrong(page)).toEqual([])
+  await page.context().close()
+})

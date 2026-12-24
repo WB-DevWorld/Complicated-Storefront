@@ -6,11 +6,11 @@ import { Dock, Footer, Header } from "../header"
 import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { FolioCategories, FolioLead } from "./folio"
-import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps } from "./home"
+import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
 import { StudioCategories, StudioCategoryTop, StudioLead, StudioShelves } from "./studio"
 import { StudioFooter, StudioHeader } from "./studio-frame"
-import { VoltHeader, VoltLead, VoltShelves } from "./volt"
+import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
  * The parts of the frame and of the home page (home.tsx) a design may draw in its own way. What it leaves out is the usual part, so
@@ -19,6 +19,8 @@ import { VoltHeader, VoltLead, VoltShelves } from "./volt"
  */
 type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Lead: (p: LeadProps) => ReactNode; Shelves: (p: ShelvesProps) => ReactNode
+  /** The heading of a row of products. */
+  Title: (p: TitleProps) => ReactNode
   /** In place of the category tiles. */
   Categories?: (p: CategoriesProps) => ReactNode
   /** In place of the row of newest products. It also gets the rows staff put right behind it. */
@@ -33,14 +35,16 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   many: number
   /** How many categories the home page shows. */
   kinds: number
+  /** How many of the first categories Shelves gets. */
+  rails: number
 }
-const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kinds: 10 }
+const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, order, many: 6, kinds: 10, rails: 4 }
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
   studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
-  volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
+  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
   folio: { Lead: FolioLead, Categories: FolioCategories },
   clay: {},
 }

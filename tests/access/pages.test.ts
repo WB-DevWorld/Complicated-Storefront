@@ -37,7 +37,7 @@ beforeAll(async () => {
   }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
+afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop() })
 
 /** The faults on the page as it is now, in words that say where to look. */
 async function faults(where: string) {
@@ -143,8 +143,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // A design may keep the box behind a button of its own, where it is ready to type in once it opens, or in the menu on a phone.
     const box = '[role="combobox"]:visible', reach = async () => {
       if (!(await page.isVisible(box))) {
-        const own = await page.isVisible('[popovertarget="find"]')
-        await tabTo(own ? '[popovertarget="find"]' : '[popovertarget="menu"]'); await page.keyboard.press("Enter")
+        const own = await page.isVisible('[popovertarget="find"]:visible')
+        await tabTo(own ? '[popovertarget="find"]' : '.top [popovertarget="menu"][aria-label]'); await page.keyboard.press("Enter")
         if (own) await page.waitForSelector('[role="combobox"]:focus')
       }
       await page.click(box)
