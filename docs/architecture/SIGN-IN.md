@@ -30,6 +30,10 @@ Add this to the shop's record, with the values from its registration:
 - `medusa.customerKeyEnv` switches on order history and saved addresses. Only after Medusa has the provider.
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
+## Testing a real sign-in
+
+`tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks.
+
 ## Not built
 
 Business prices, buying limits and approvals: they need rules in ERPNext and Medusa first. Linking an order made as a guest to an account. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.
