@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Notice } from "@/components"
+import { Part, Summary, Way } from "@/components/checkout"
 import { addressDone, checkoutBasket } from "@/lib/basket"
 import { byBus, offered, priceOf, stationOf, wordsFor } from "@/lib/delivery"
 import { deliveries } from "@/lib/medusa"
@@ -9,12 +10,15 @@ import { one, type Params, type Search } from "@/lib/page"
 
 export const metadata: Metadata = { robots: { index: false } }
 export default async function DeliveryPage({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const { shop, lang, t, path, url, c } = await checkoutBasket(params)
+  const w = await checkoutBasket(params)
+  const { shop, lang, t, path, url, c } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   const options = offered(await deliveries(shop, c.id))
   const chosen = c.shipping_methods[0]?.shipping_option_id
   return <>
+    <Way w={w} at={1} /><Part w={w} n={2} />
     <h1>{t.chooseDelivery}</h1><Notice t={t} code={one((await searchParams).error)} />
+    <div className="till">
     {options.length === 0 ? <p className="panel">{t.noDelivery}</p> :
       <form className="form panel" method="post" action={`${path}/checkout/save-delivery`}>
         {options.map((o) => {
@@ -29,5 +33,6 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
         })}
         <button>{t.next}</button>
       </form>}
+    <Summary w={w} of={{ ...c, total: c.item_total }} edit /></div>
   </>
 }
