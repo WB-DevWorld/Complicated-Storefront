@@ -150,6 +150,7 @@
   .card .cost div:not(:has(.bulk)) { display: none; }
   .bulk { background: none; padding: 0; color: var(--soft); font: 400 0.75rem/1.3 var(--body); white-space: nowrap; }
   .act { position: absolute; z-index: 3; right: 7px; bottom: 51px; padding: 0; }
+  .beside-each-other .act { position: static; opacity: 1; }
   .act button, .act .button { width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-content: center; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink); font-size: 0; }
   .act .icon { display: block; width: 20px; height: 20px; }
   .act :is(button, .button):hover, .peek :is(a, button):hover { color: var(--link); filter: none; }
