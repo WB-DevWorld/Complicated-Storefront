@@ -7,11 +7,11 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
-import { productMetadata } from "@/seo/metadata"
-import { ProductData } from "@/seo/structured"
+import { productMeta } from "@/seo/metadata"
+import { Breadcrumbs, ProductData } from "@/seo/structured"
+import { plain, productWords } from "@/seo/words"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
-const words = (v: unknown) => (typeof v === "string" && v ? v : undefined)
 
 async function find({ params }: Props) {
   const w = await where(params)
@@ -24,7 +24,7 @@ async function find({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const w = await find(props)
-  return productMetadata(w, w.p)
+  return productMeta(w, w.p)
 }
 
 export default async function ProductPage(props: Props) {
@@ -38,13 +38,15 @@ export default async function ProductPage(props: Props) {
   const price = v?.calculated_price?.calculated_amount
   const steps = quantitySteps(v?.prices, currency)
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
-  const seller = words(p.metadata?.company_name)
+  const seller = typeof p.metadata?.company_name === "string" ? p.metadata.company_name : ""
+  const words = productWords(p, country, lang)
   return <article className="two">
-    <ProductData where={w} product={p} variant={v} />
-    <div><Picture src={p.thumbnail} alt={p.title} first /></div>
+    <Breadcrumbs where={w} items={[{ name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
+    <ProductData where={w} product={p} canPay={m.canPay} />
+    <div><Picture src={p.thumbnail} alt={words.title} first /></div>
     <div className="big">
       <Notice t={t} code={one(s.error)} />
-      <h1>{p.title}</h1>
+      <h1>{words.title}</h1>
       {price === undefined ? <p>{t.noPrice}</p> : <p>
         <span className="price">{money(price, currency, lang)}</span>
         {local && rates && <span className="soft"><br />{t.about} {local}. {t.rateAt} {rates.at.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</span>}
@@ -63,7 +65,7 @@ export default async function ProductPage(props: Props) {
             <button>{t.add}</button>
           </form>
         : <p className="panel">{t.noCheckout}</p>)}
-      {p.description && <div className="description">{p.description.replace(/<[^>]+>/g, " ")}</div>}
+      {words.description && <div className="description">{plain(words.description)}</div>}
     </div>
   </article>
 }

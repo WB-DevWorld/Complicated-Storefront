@@ -4,13 +4,13 @@ import { notFound } from "next/navigation"
 import { storefront } from "@/lib/config"
 import { countryName, countryOpen, languagesFor, openCountries } from "@/lib/countries"
 import { text } from "@/lib/text"
-import { chooseMetadata } from "@/seo/metadata"
+import { chooseMeta } from "@/seo/metadata"
 
 type Props = { params: Promise<{ storefront: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const shop = storefront((await params).storefront)
   if (!shop) return {}
-  return chooseMetadata(shop, `${shop.name}: ${text(shop.defaultLanguage).choose}`)
+  return chooseMeta(shop, `${shop.name}: ${text(shop.defaultLanguage).choose}`)
 }
 
 export default async function Choose({ params }: Props) {
@@ -24,7 +24,7 @@ export default async function Choose({ params }: Props) {
   return <>
     <h1>{t.choose}</h1>
     <p>{t.chooseWhy}</p>
-    {countryOpen(shop, guess) && <p><a className="button" href={href(guess)}>{t.continueTo} {countryName(guess, lang)}</a></p>}
-    <ul className="countries">{openCountries(shop, lang).map((c) => <li key={c.code}><a href={href(c.code)}>{c.name}</a></li>)}</ul>
+    {countryOpen(shop, guess) && <p><a className="button" rel="nofollow" href={href(guess)}>{t.continueTo} {countryName(guess, lang)}</a></p>}
+    <ul className="countries">{openCountries(shop, lang).map((c) => <li key={c.code}><a href={href(c.code)} rel={shop.seo.indexedCountries.includes(c.code) ? undefined : "nofollow"}>{c.name}</a></li>)}</ul>
   </>
 }

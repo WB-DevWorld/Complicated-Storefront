@@ -39,4 +39,6 @@ jobs:
           ASSET_ORIGIN: http://north-host.localhost:3100
       - name: A whole order through the built app, with a pretend Medusa
         run: pnpm test:web
+      - name: The built app, read the way a search engine reads it
+        run: pnpm test:seo
       - run: pnpm audit --prod --audit-level high
