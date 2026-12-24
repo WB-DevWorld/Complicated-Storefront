@@ -47,5 +47,5 @@
   main > .panel { padding: 1.25rem; }
   main > .panel > h2 { font-size: 1.125rem; }
   /* The box for the bus station stands apart from the choice above it. */
-  .part .form > label:not(:first-child) { margin-top: 0.875rem; }
+  .part label:has(> [name="station"]) { margin-top: 0.875rem; }
 }
