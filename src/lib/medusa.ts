@@ -77,9 +77,12 @@ export async function market(s: Storefront, country: string) {
 }
 
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
+/** A price of zero is a price nobody has filled in, never a gift. */
+export const realPrice = <P extends { calculated_amount: number }>(p: P | null | undefined) => (p && p.calculated_amount > 0 ? p : undefined)
+const withPrices = (v: Variant): Variant => ({ ...v, calculated_price: realPrice(v.calculated_price), ...(v.prices ? { prices: v.prices.filter((x) => x.amount > 0) } : {}) })
 export function inOrder(p: Product): Product {
   const price = (v: Variant) => v.calculated_price?.calculated_amount ?? Number.MAX_VALUE
-  return { ...p, variants: [...p.variants].sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
+  return { ...p, variants: p.variants.map(withPrices).sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
 }
 
 export const productFields = "id,title,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
@@ -169,7 +172,7 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
   const query = new URLSearchParams({ region_id: regionId, limit: String(ids.length), fields: "id,*variants,*variants.calculated_price" })
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Pick<Product, "id" | "variants">[] }>(s, `/store/products?${query}`, { customer })
-  return new Map(products.flatMap((p) => p.variants.flatMap((v) => (v.calculated_price ? [[v.id, v.calculated_price] as const] : []))))
+  return new Map(products.flatMap((p) => p.variants.flatMap((v) => (realPrice(v.calculated_price) ? [[v.id, v.calculated_price!] as const] : []))))
 }
 
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.

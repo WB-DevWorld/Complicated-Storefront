@@ -1,7 +1,7 @@
 // A pretend Medusa with just what the shop asks for. Its answers copy the shape of the real one.
 import http from "node:http"
 export function medusa(port, payOrigin) {
-  const state = { calls: [], down: false, paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { calls: [], down: false, free: false, paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
@@ -11,7 +11,7 @@ export function medusa(port, payOrigin) {
       calculated_price: { calculated_amount: r === "reg_us" ? 9 : 120, currency_code: r === "reg_us" ? "usd" : "ghs" },
       prices: tiers.map(([from, amount]) => ({ amount, currency_code: "ghs", min_quantity: from === 1 ? null : from, max_quantity: null, price_list_id: null, rules_count: 0 })) }] })
   const view = (c) => {
-    const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: state.picture, quantity: l.quantity, unit_price: priceOf(l.quantity), total: priceOf(l.quantity) * l.quantity }))
+    const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: state.picture, quantity: l.quantity, unit_price: state.free ? 0 : priceOf(l.quantity), total: state.free ? 0 : priceOf(l.quantity) * l.quantity }))
     const item_total = items.reduce((n, i) => n + i.total, 0), shipping_total = c.option ? 50 : 0
     return { ...c, payment_collection: { payment_sessions: c.sessions }, currency_code: "ghs", region_id: "reg_gh", items, item_total, shipping_total, tax_total: 0, total: item_total + shipping_total, shipping_methods: c.option ? [{ shipping_option_id: c.option, name: "Next day", amount: 50 }] : [] }
   }
