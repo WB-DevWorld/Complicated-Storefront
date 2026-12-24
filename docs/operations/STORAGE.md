@@ -1,0 +1,63 @@
+# Storage on a Docker server
+
+How we keep a server's disk from filling, and what may be removed from it. The shop stores nothing that lasts, so on a server it owns only its images and logs. Staging is shared with other teams, and most of these rules protect them.
+
+**The agreement between the nine teams** is [in AccessLobby issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367#issuecomment-8046621645), final since 24 December 2026, with the reasons and every team's tasks. This page is the short version for us. Where they differ, the agreement counts. Every change on a shared server still needs the owner's yes.
+
+## The rules
+
+| | |
+|---|---|
+| **Our own clean-up** | None. No team installs or runs one. One shared report, from Tool Tracker, looks and can't remove anything |
+| **Unknown things** | They stay. "Unused", "old" or "no name" doesn't prove that nobody needs something |
+| **Volumes** | None is removed on a shared server without the owner's written yes that lists each volume by name, the team's word that it is theirs, and an entry in the log that says which project removed it. The only exception is a volume that a test made itself in the same run. **Decided by the owner** |
+| **Never on a shared server** | `docker buildx history` ([why](#a-command-that-only-reads-can-stop-a-server)), `docker volume prune`, `docker system prune --volumes`, `docker compose down -v`, Dokploy's clean buttons, and Docker's `live-restore` setting: with Swarm on, Docker 28.5.0 then refuses to start |
+| **Safe to read with** | `docker ps`, `inspect`, `image ls`, `volume ls`, `network ls`, `service ls`, `info`, `version`, and `df`. `docker system df` is heavy: twice a day at most |
+| **Low space** | Below 10 GB free, as `df -h` shows it, builds on that server that can wait do wait. Above it, one at a time, announced in the issue |
+| **Second disk** | Staging has one for each team's own backups and exports. No databases. A copy there is still on the same server, so it doesn't replace one elsewhere |
+| **Order** | Stop the growth first: build on GitHub, packages in a layer of their own, limits on logs. Whether anything needs a remover is decided after seven daily reports |
+
+## What the nightly clean-up removes
+
+Dokploy has its own clean-up, on for staging at 23:50 UTC. By [its source](https://github.com/Dokploy/dokploy/blob/canary/packages/server/src/utils/docker/utils.ts), read on 24 December 2026, it removes:
+
+1. every stopped container,
+2. then every image that no container uses, also those of stopped apps and older releases,
+3. all unused build cache and networks.
+
+It leaves volumes alone. So **a stopped container or an image that exists only on the server is not a way back**, and the clean-up mustn't run while apps are down. Our releases are all in GitHub's registry and can be downloaded again.
+
+## What we measured
+
+On throwaway engines, 24 December 2026. **VERIFIED** there, not on staging.
+
+**Build cache.** Docker 28.5.0 already trims its cache by itself. On an empty 75 GB disk it went from 12 GB to 7.5 GB within 90 seconds of the last build. A limit of 10 GB then freed nothing, and 5 GB freed 3 GB.
+
+**A limit set by command** (`docker buildx prune --max-used-space`) doesn't work everywhere:
+
+| Docker | Image store | The limit |
+|---|---|---|
+| 28.5.0, 28.5.2, 29.4.2 | overlay2 | works |
+| 29.0.4 to 29.9.3 (seven versions tried) | containerd | **has no effect, and no error** |
+| 29.10.0, 29.10.2 | containerd | works |
+
+**After a crash of Docker** (killed hard, then started again):
+
+| Restart setting | 28.5.0, 28.5.2, 29.10.2 | An orderly restart, 28.5.0 |
+|---|---|---|
+| `always` | runs again | runs again |
+| `unless-stopped` | **stays stopped** | runs again |
+
+So our compose files say `always` since [PR 152](https://github.com/WB-DevWorld/Complicated-Storefront/pull/152). It also starts a container that somebody stopped on purpose, whenever Docker restarts ([hosting](../runbooks/HOSTING.md)).
+
+## A command that only reads can stop a server
+
+On 24 December 2026 at 20:01 UTC another team ran `docker buildx history ls` on the shared staging server, to see whether a build was running. It crashed Docker 28.5.0 there, and 71 containers of several teams stayed stopped. They all ran again by 20:37, and no team found lost data. Nobody could repeat the crash on a throwaway engine. AccessLobby found [a known fault in that listing](https://github.com/moby/buildkit/pull/6614), repaired from Docker 29.4.0. That it was this fault is likely, not proven.
+
+**If it happens again:** start the *existing* containers, databases first (`docker start`). Don't deploy again and don't clean up until every team has written that its apps run. Switch the nightly clean-up off for that night, with the owner's yes. AccessLobby looks after the staging server and keeps [the steps](https://github.com/WB-DevWorld/AccessLobby/issues/367).
+
+**Planned, not in place yet:** a guard that refuses the commands above, a helper that starts apps again after a crash, and alerts. A newer Docker is decided on 5 January 2027.
+
+## What we still owe
+
+By 9 January 2027: measure what a release adds to the disk, mark each healthy release in the registry with its commit and digest, and practise going back on staging. The practice also comes before production starts.
