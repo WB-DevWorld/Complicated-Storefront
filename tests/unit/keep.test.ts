@@ -1,0 +1,53 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { type Life, remember, rememberEach } from "@/lib/keep"
+
+const life: Life = { fresh: 1000, most: 2000 }
+beforeEach(() => { vi.useFakeTimers() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+const settle = () => vi.advanceTimersByTimeAsync(0)
+
+it("asks once for many at the same time, renews in the background, and never gives an answer that is too old", async () => {
+  let n = 0
+  const read = vi.fn(async () => ++n)
+  expect(await Promise.all([1, 2, 3].map(() => remember("a", life, read)))).toEqual([1, 1, 1])
+  vi.advanceTimersByTime(1500)
+  expect(await Promise.all([remember("a", life, read), remember("a", life, read)])).toEqual([1, 1])
+  await settle()
+  expect(read).toHaveBeenCalledTimes(2)
+  expect(await remember("a", life, read)).toBe(2)
+  vi.advanceTimersByTime(2500)
+  expect(await remember("a", life, read)).toBe(3)
+})
+
+it("goes on with the old answer when Medusa fails for a moment, then says so", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {})
+  await remember("b", life, async () => "old")
+  const down = async () => { throw new Error("down") }
+  vi.advanceTimersByTime(1500)
+  expect(await remember("b", life, down)).toBe("old"); await settle()
+  expect(await remember("b", life, down)).toBe("old"); await settle()
+  vi.advanceTimersByTime(1000)
+  await expect(remember("b", life, down)).rejects.toThrow("down")
+})
+
+it("keeps nothing for an address without a product, and nothing at all when told so", async () => {
+  const none = vi.fn(async () => null)
+  await remember("c", life, none); await remember("c", life, none)
+  expect(none).toHaveBeenCalledTimes(2)
+  const off = vi.fn(async () => 1)
+  await remember("d", { fresh: 0, most: 0 }, off); await remember("d", { fresh: 0, most: 0 }, off)
+  expect(off).toHaveBeenCalledTimes(2)
+})
+
+it("reads only the products it doesn't have, in the order asked, and drops one that is gone", async () => {
+  let there = ["1", "2", "3"]
+  const read = vi.fn(async (ids: string[]) => ids.filter((id) => there.includes(id)).map((id) => ({ id })))
+  const ids = async (...want: string[]) => (await rememberEach("shop|", life, want, read)).map((x) => x.id)
+  expect(await ids("2", "1")).toEqual(["2", "1"])
+  expect(await ids("3", "2", "9")).toEqual(["3", "2"])
+  expect(read.mock.lastCall![0]).toEqual(["3", "9"])
+  there = ["3"]; vi.advanceTimersByTime(1500)
+  await ids("1", "2"); await settle()
+  expect(await ids("1", "2", "3")).toEqual(["3"])
+  expect(await rememberEach("other|", life, ["1"], read)).toEqual([])
+})

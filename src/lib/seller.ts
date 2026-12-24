@@ -1,0 +1,49 @@
+import type { Storefront } from "./config"
+import type { Cart, Line, Product, Variant } from "./medusa"
+
+/**
+ * Which company sells a product here. ERPNext decides it, and the Bridge sends it as
+ * `cetech_sellers`: sales channel, then currency, then company. A shop and a currency without an
+ * entry have no seller, so nobody can buy it there. An empty or missing field means one company
+ * sells everywhere, named in `company_name`.
+ */
+const word = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
+type Meta = Record<string, unknown> | null | undefined
+const named = (v: unknown) => word(typeof v === "object" && v ? (v as Meta)!.company_name ?? (v as Meta)!.company : v)
+const listed = (m: Meta) => { const v = m?.cetech_sellers; return typeof v === "object" && v && Object.keys(v).length ? (v as Record<string, Record<string, unknown> | undefined>) : null }
+
+export function sellerFor(s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null): { sold: boolean; name: string | null } {
+  // A variant that has the field, empty or not, speaks for itself. The product's is its first variant's.
+  const all = v?.metadata && "cetech_sellers" in v.metadata ? listed(v.metadata) : listed(p.metadata)
+  if (!all) return { sold: true, name: word(p.metadata?.company_name) }
+  const channel = s.medusa.salesChannelId
+  // Without its channel the shop can't tell which entry is its own. It names nobody, and Medusa still decides.
+  if (!channel) return { sold: true, name: null }
+  const entry = all[channel]?.[currency.toLowerCase()]
+  return entry ? { sold: true, name: named(entry) } : { sold: false, name: null }
+}
+/** The seller Medusa wrote on a line of a basket or an order. */
+export const sellerOn = (l: Pick<Line, "metadata">) => named(l.metadata?.cetech_seller)
+
+/** Whether a product may go to a country: goods that leave the shop's own country need the PIM's "yes". */
+export function sendTo(s: Storefront, country: string, p: Pick<Product, "metadata">): "yes" | "ask" | "no" {
+  const { shipsFrom } = s.medusa
+  if (!shipsFrom || shipsFrom === country) return "yes"
+  const answer = (p.metadata?.cetech_handling as Meta)?.sent_abroad
+  return answer === "yes" ? "yes" : answer === "ask_first" ? "ask" : "no"
+}
+
+/** What stops this basket from being paid, and who sells what is in it. `products` are read fresh from Medusa. */
+export function review(s: Storefront, country: string, c: Pick<Cart, "items" | "currency_code">, products: Product[]) {
+  const names = new Set<string>()
+  for (const line of c.items) {
+    const p = products.find((x) => x.id === line.product_id), v = p?.variants.find((x) => x.id === line.variant_id)
+    if (!p || !v) return { stop: "not_sold" as const, sellers: [] }
+    const seller = sellerFor(s, c.currency_code, p, v)
+    if (!seller.sold) return { stop: "not_sold" as const, sellers: [] }
+    if (sendTo(s, country, p) !== "yes") return { stop: "not_sent" as const, sellers: [] }
+    const name = sellerOn(line) ?? seller.name
+    if (name) names.add(name)
+  }
+  return { stop: null, sellers: [...names] }
+}
