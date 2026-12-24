@@ -18,9 +18,17 @@
 span.pic { background: #eceff3; }
 .bulk { display: inline-block; background: var(--tint); border-radius: 5px; padding: 0.125rem 0.4rem; margin-top: 0.3rem; font-size: 0.8125rem; font-weight: 600; }
 .gone { position: absolute; top: 0.625rem; left: 0.625rem; background: var(--ink); color: #fff; border-radius: 5px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 700; }
+/* A design may show it. */
+.fresh { display: none; }
 .act { padding: 0 0.625rem 0.75rem; }
 .act button, .act .button { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }
 .act .button { background: var(--card); color: var(--link); border: 1px solid var(--link); }
+/* A fuller card (designs/cards.ts): the stock, how many, and the product code. */
+.card .stock { margin-bottom: 0.375rem; font-size: 0.8125rem; }
+.act form:has(input[type="number"]) { display: flex; gap: 0.375rem; }
+.act input[type="number"] { flex: none; width: 3.25rem; padding-inline: 0.25rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.act form button { flex: 1; min-width: 0; }
+.card .sku { margin: 0; padding: 0 0.625rem 0.75rem; overflow-wrap: anywhere; }
 /* In the corner of a card: the heart always, the rest for a mouse or a keyboard. A tap on a phone opens the product itself. */
 .peek { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; gap: 0.25rem; }
 .peek .keep { display: contents; }
@@ -80,6 +88,11 @@ span.pic { background: #eceff3; }
   .follow .pic { width: 3rem; flex: none; }
   .follow strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+.lines { display: grid; gap: 0.5rem; justify-items: start; }
+.lines textarea { width: 100%; font-family: ui-monospace, monospace; }
+.lines p { margin: 0; }
+.short { color: var(--bad); font-size: 0.875rem; font-weight: 600; }
 
 /* Home */
 .welcome { margin-bottom: 1.25rem; }
@@ -141,7 +154,7 @@ span.pic { background: #eceff3; }
   .filters .go { position: static; }
 }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; margin-top: 1.5rem; }
-.pages a, .pages span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.pages a, .pages > span { position: relative; min-width: 44px; min-height: 44px; padding: 0.25rem 0.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
 .pages a:hover { background: var(--card); }
 .pages [aria-current] { background: var(--primary); color: var(--on-primary); }
 .nothing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; }
@@ -231,6 +244,9 @@ span.pic { background: #eceff3; }
 .sizes summary .icon { width: 18px; height: 18px; transition: transform 0.15s; }
 .sizes[open] summary .icon { transform: rotate(90deg); }
 .sizes td { vertical-align: middle; }
+/* On the narrowest screens the name gives way, so the table never is wider than the page. */
+.sizes :is(td, th):first-child { overflow-wrap: anywhere; }
+@media (max-width: 24rem) { .sizes :is(td, th) { padding-inline: 0.25rem; } .sizes td input { width: 4rem !important; padding-inline: 0.25rem; } }
 .sizes input { width: 5.5rem !important; text-align: center; }
 .sizes button { width: 100%; margin-top: 0.75rem; }
 .folded:not(:has(:checked)) .description { max-height: 22rem; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }

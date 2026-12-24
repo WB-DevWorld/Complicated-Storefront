@@ -5,9 +5,9 @@ import { Icon, Pending } from "@/components"
 import { Products } from "@/components/catalogue/product-card"
 import { menuCategories, tree } from "@/components/catalogue/tree"
 import { Banner, Banners, HomeWords, Promises, said } from "@/components/content"
-import { partsOf } from "@/components/designs"
+import { homeOf, partsOf } from "@/components/designs"
 import { Lead as UsualLead, type Row, Shelf } from "@/components/designs/home"
-import { branch, collections, firstOfEach, listing } from "@/lib/catalogue"
+import { branch, collections, countOfEach, firstOfEach, listing } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
@@ -15,7 +15,7 @@ import { homeMeta } from "@/seo/metadata"
 import { ShopData } from "@/seo/structured"
 import type { Section } from "@/settings/content"
 
-const RAILS = 4, KINDS = 10
+const RAILS = 4
 type Props = { params: Params; searchParams: Search }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -34,16 +34,18 @@ export default async function Home({ params, searchParams }: Props) {
   const [m, rates, all, sets] = await Promise.all([market(shop, country), ratesFor(shop), menuCategories(shop),
     shop.content.home.some((p) => p.kind === "collection") ? collections(shop).catch(() => []) : []])
   const top = tree(all)
-  const { Lead, Categories, Shelves, order, many } = partsOf(shop)
+  const { Lead, Categories, Shelves, order, many, kinds: most } = partsOf(shop)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? many : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
+  const Own = homeOf(shop)
+  if (Own) return <Own w={w} selling={selling} region={m?.region} canPay={Boolean(m?.canPay)} all={all} top={top} sets={sets} newest={newest} />
   const arranged = shop.content.home.length ? shop.content.home : order
   // Banners at the very top belong to the design's opening, so a design can put them beside something.
   const start = arranged[0], banner = start?.kind === "banner" || start?.kind === "banners" ? start : undefined
   const parts = banner ? arranged.slice(1) : arranged
-  const kinds = top.slice(0, KINDS)
-  const examples = Categories && m && parts.some((p) => p.kind === "categories")
-    ? await firstOfEach(shop, m.region, kinds.map((c) => ({ id: c.id, categoryIds: branch(all, c.id) }))) : new Map()
+  const kinds = top.slice(0, most)
+  const groups = Categories && m ? kinds.map((c) => ({ id: c.id, categoryIds: branch(all, c.id) })) : []
+  const [examples, counts] = m && groups.length ? await Promise.all([firstOfEach(shop, m.region, groups), countOfEach(shop, m.region, groups)]) : [new Map(), new Map()]
   // One picture on a page may have priority. It is the opening's, or else the newest product's.
   const taken = Lead !== UsualLead || (banner && (banner.kind === "banner" ? [banner] : banner.banners).some((b) => b.picture))
   const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }): Row => ({ name, href: path + tail,
@@ -56,7 +58,7 @@ export default async function Home({ params, searchParams }: Props) {
       case "banners": return <Banners w={w} part={part} />
       case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
-      case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
+      case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} counts={counts} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>
       </section>
@@ -80,7 +82,7 @@ export default async function Home({ params, searchParams }: Props) {
   }
   return <>
     <ShopData where={w} />
-    <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} brands={full ? newest.facets.brands : []} selling={selling} />
+    <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} brands={full ? newest.facets.brands : []} selling={selling} examples={examples} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {m && !m.canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>

@@ -88,11 +88,25 @@ it("draws a saved list and a comparison from the address, and leaves out what is
   expect(table).toMatch(/Finish<\/th><td>Matt<\/td><td>Gloss</); expect(table).toMatch(/Brand<\/th><td>Odd<\/td><td>Even</)
   expect(JSON.parse((await get("/search/brief?id=prod_t3&id=../x&id=none")).body).products.map((p: { name: string }) => p.name)).toEqual(["Tin 3"])
 })
+it("turns a pasted list into an order", async () => {
+  const body = (await get(`/quick-order?list=${encodeURIComponent("T12, 2\nT13 3\nT-12 x 1\nb20, 9\nT29, 1\nb4\nbucket 2\nzzzz")}`)).body.replaceAll("<!-- -->", "")
+  const rows = [...body.matchAll(/name="q\.([^"]+)"[^>]*?>/g)].map(([tag, id]) => [id, tag.match(/ value="(\d+)"/)?.[1]])
+  // T12 stands on two lines. The bucket has a kind left to choose, without the one that is listed or the one that is gone.
+  expect(rows).toEqual([["v_12", "3"], ["v_13", "3"], ["b20", "9"], ["b50", undefined]])
+  expect(body).toContain("Left in stock:"); expect(body).toMatch(/T29: can&#x27;t be ordered now/); expect(body).toMatch(/b4: can&#x27;t be ordered now/); expect(body).toMatch(/zzzz: we found nothing/)
+  const go = visitor()
+  expect((await go("/shop/gh/en/basket/add", { "q.v_13": "21", "q.v_12": "3", "q.b50": "0" })).to).toMatch(/\/basket\?error=stock$/) // The rest still goes in.
+  expect((await go("/shop/gh/en/basket/count")).body).toBe('{"count":3}')
+  expect((await visitor()("/shop/tg/fr/quick-order")).body).not.toContain("<textarea")
+})
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
   const { body } = await get("/search?q=bucket"), tin = (await get("/search?q=T12")).body, gone = (await get("/search?q=T29")).body
   expect(tin).toMatch(/<form [^>]*data-add=""[^>]*><input type="hidden" name="variant" value="v_12"/); expect(tin).toContain("Add to basket<")
   expect(body).not.toContain('name="variant"'); expect(body).toMatch(/<a [^>]*href="\/shop\/gh\/en\/products\/bucket"[^>]*>Choose</)
   expect(titles(gone)).toEqual(["Tin 29"]); expect(gone).not.toContain('class="act"')
+  // The first design's fuller card: the stock, how many, and the code when there is one kind.
+  expect(tin).toMatch(/class="stock yes">In stock</); expect(tin).toMatch(/<input (?=[^>]*type="number")(?=[^>]*max="5")[^>]*name="quantity"/); expect(tin.replaceAll("<!-- -->", "")).toContain(">Product code: T12<")
+  expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain('class="sku')
   // A country that can't pay yet: nothing to press.
   expect((await visitor()("/shop/tg/fr/search?q=T12")).body).not.toContain('class="act"')
 })
@@ -125,6 +139,24 @@ it("says when a price is missing instead of showing nought", async () => {
   expect(body).toContain("Price on request"); expect(body).not.toContain("GH₵0")
 })
 
+// The third test shop has the bloom design, and the same goods.
+const bloom = async (path = "") => visitor()(`/gh/en${path}`, undefined, { port: 3100, host: "spring.localhost:3100" })
+it("draws the bloom home page: pictures for categories, the newest product, no more than one first picture", async () => {
+  shop.back.state.categories.push({ id: "c_wood", name: "Wood", handle: "wood", parent_category_id: null, rank: 1 })
+  shop.back.state.more.push(thing(31, { thumbnail: "http://127.0.0.1:4950/a.jpg", images: [{ url: "http://127.0.0.1:4950/a.jpg" }], created_at: "2027-01-01", categories: [{ id: "c_wood" }] }))
+  const { status, body } = await bloom()
+  expect(status).toBe(200)
+  expect(body).toContain('data-design="bloom"'); expect(body.replace(/<!-- -->/g, "")).toContain("<h1>Spring Beauty Ghana</h1>"); expect(body).toContain("Gentle care for skin and hair.")
+  expect(body.match(/<h1/g)).toHaveLength(1); expect(body.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
+  const names = body.match(/<nav class="names".*?<\/nav>/s)![0]
+  expect(names).toContain('href="/gh/en/categories/wood"'); expect(names).toContain("a.webp")
+})
+it("searches, sorts and sells in the bloom design as everywhere", async () => {
+  expect((await bloom()).body).toMatch(/id="find"[^>]*popover.*?<form role="search" action="\/gh\/en\/search"/s)
+  expect(titles((await bloom("/categories/paint?sort=price-asc")).body).slice(0, 2)).toEqual(["Tin 1", "Tin 2"])
+  const { body } = await bloom("/products/tin-3")
+  expect(body).toMatch(/<details class="facts"><summary><h2>Specifications/); expect(body).toMatch(/<details class="facts" open=""><summary><h2>Description/); expect(body).toMatch(/name="variant" value="v_3"/)
+})
 it("leads the studio design with a product and shows each category by one of its own", async () => {
   const south = async (path: string) => (await visitor()(path, undefined, { port: 3100, host: "south.localhost:3100" })).body
   const home = await south("/gh/en")
@@ -132,5 +164,5 @@ it("leads the studio design with a product and shows each category by one of its
   expect(home.match(/<h1/g)).toHaveLength(1)
   expect(home).toMatch(/class="lead"[\s\S]*href="\/gh\/en\/products"/)
   expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
-  expect((home.match(/fetchPriority="high"/gi) ?? []).length).toBeLessThanOrEqual(1)
+  expect(home.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
 })
