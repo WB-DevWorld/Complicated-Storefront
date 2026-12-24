@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { Storefront } from "@/lib/config"
 import { errorText, type text } from "@/lib/text"
+import { showOwn } from "@/media/pictures"
 import { fontClass } from "./fonts"
 import { colours } from "./look"
 
@@ -11,7 +12,7 @@ export function Shell({ shop, lang, children }: { shop: Storefront; lang: string
   return <html lang={lang} className={fontClass(shop)} style={colours(shop)}><body>{children}</body></html>
 }
 export function Brand({ shop, href }: { shop: Storefront; href: string }) {
-  return <a className="brand" href={href}>{shop.brand.logoUrl ? <img src={shop.brand.logoUrl} alt={shop.name} /> : shop.name}</a>
+  return <a className="brand" href={href}>{shop.brand.logoUrl ? <img {...showOwn(shop, shop.brand.logoUrl)} sizes="200px" alt={shop.name} /> : shop.name}</a>
 }
 export function Notice({ t, code }: { t: ReturnType<typeof text>; code?: string }) {
   const words = errorText(t, code)

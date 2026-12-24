@@ -1,9 +1,10 @@
+import { createHash, timingSafeEqual } from "node:crypto"
 import { isolateObjectProperty, type Payload, type PayloadRequest } from "payload"
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
 import { previewId, previewPass } from "@/lib/preview"
 import { idOf, isOwner, refuse } from "./access"
-import { complete, ownersPart, toRecord } from "./record"
+import { complete, ownersPart, pictureBook, toRecord } from "./record"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
 type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; shop?: unknown }
@@ -12,12 +13,16 @@ async function records({ payload, req, draft, shop }: Ask) {
   if (req) req = isolateObjectProperty(req, ["locale", "fallbackLocale", "context"])
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
-  const [shops, pages] = [
+  const [shops, pages, pictures] = [
     await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
     await payload.find({ collection: "pages", ...common, sort: "name", where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
+    await payload.find({ collection: "pictures", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
   ]
-  // The pages of a shop are found by its number, so one shop's words can't end up in another's record.
-  return shops.docs.map((s) => ({ shop: s.id, record: complete(toRecord(s, pages.docs.filter((p) => idOf(p.shop) === s.id))) }))
+  // The pages and pictures of a shop are found by its number, so one shop's can't end up in another's record.
+  return shops.docs.map((s) => {
+    const book = pictureBook(pictures.docs.filter((p) => idOf(p.shop) === s.id))
+    return { shop: s.id, record: complete(toRecord(s, pages.docs.filter((p) => idOf(p.shop) === s.id), book)), book }
+  })
 }
 export async function published(payload: Payload) {
   const [open, drafts] = [await records({ payload, draft: false }), await records({ payload, draft: true })]
@@ -39,13 +44,28 @@ export async function remember(req: PayloadRequest, shop: unknown) {
  */
 export async function check(req: PayloadRequest, shop: unknown) {
   const all = await records({ payload: req.payload, req, draft: false })
-  const mine = all.find((x) => x.shop === shop)?.record, before = req.context.wasPublic as typeof mine
-  if (!mine) return
+  const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
+  if (!found || !mine) return
   if (req.user && !isOwner(req.user) && (!before || ownersPart(before) !== ownersPart(mine)))
     refuse(before ? "This draft also changes addresses, countries, payments or connections. Only the platform owner can publish it." : "The platform owner publishes a shop the first time.")
+  if (found.book.lost.size) refuse("Not published. A picture in it belongs to another shop, or is gone. Choose it again.", 400)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
   const others: Storefront[] = all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.record]) } catch { return [] } })
   try { parseStorefronts([...others, mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
+}
+
+/** Whether a page or shop shows this picture, in public or in the latest draft. */
+export async function stillShown(req: PayloadRequest, picture: unknown) {
+  const doc = await req.payload.findByID({ collection: "pictures", id: picture as number, depth: 0, overrideAccess: true, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) }), shop = idOf(doc.shop)
+  for (const draft of [false, true]) for (const x of await records({ payload: req.payload, req, draft, shop })) if (x.book.used.has(doc.id)) return true
+  return false
+}
+
+const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y) }
+/** The shop's servers show the shared key. Hashed first, so not even its length can be learned. */
+export function fromShop(request: Request) {
+  const key = process.env.SETTINGS_KEY, hash = (x: string) => createHash("sha256").update(x).digest("hex")
+  return Boolean(key) && same(hash(request.headers.get("authorization") ?? ""), hash(`Bearer ${key}`))
 }
 
 /** What the shop's servers said the last time they asked. In memory: after a restart they say it again within seconds. */

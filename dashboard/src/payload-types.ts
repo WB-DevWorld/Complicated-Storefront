@@ -69,7 +69,9 @@ export interface Config {
   collections: {
     shops: Shop;
     pages: Page;
+    pictures: Picture;
     staff: Staff;
+    'picture-files': PictureFile;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -79,7 +81,9 @@ export interface Config {
   collectionsSelect: {
     shops: ShopsSelect<false> | ShopsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    pictures: PicturesSelect<false> | PicturesSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
+    'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -142,6 +146,14 @@ export interface Shop {
     header: string;
     fonts: 'system' | 'mulish-worksans';
     tagline?: string | null;
+    /**
+     * Shown 40 pixels high. A see-through background works best.
+     */
+    logo?: (number | null) | Picture;
+    /**
+     * A square picture, at least 512 × 512. Used on a phone's home screen.
+     */
+    icon?: (number | null) | Picture;
     logoUrl?: string | null;
     phone?: string | null;
     whatsapp?: string | null;
@@ -157,7 +169,7 @@ export interface Shop {
       | null;
     appName?: string | null;
     /**
-     * Leave these empty to use a letter on the main colour. Give both sizes, or neither.
+     * Only when the app icon above is empty. Give both sizes, or neither. With neither, the shop draws letters on the main colour.
      */
     icons?: {
       small?: string | null;
@@ -181,6 +193,88 @@ export interface Shop {
           to: string;
           id?: string | null;
         }[]
+      | null;
+    /**
+     * The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, and a row for each category.
+     */
+    home?:
+      | (
+          | {
+              title: string;
+              text?: string | null;
+              /**
+               * Wide pictures fit best. Keep words out of the picture: phones make them too small to read.
+               */
+              picture?: (number | null) | Picture;
+              label?: string | null;
+              to?: string | null;
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'banner';
+            }
+          | {
+              title?: string | null;
+              body: {
+                root: {
+                  type: string;
+                  children: {
+                    type: any;
+                    version: number;
+                    [k: string]: unknown;
+                  }[];
+                  direction: ('ltr' | 'rtl') | null;
+                  format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                  indent: number;
+                  version: number;
+                };
+                [k: string]: unknown;
+              };
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'words';
+            }
+          | {
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'categories';
+            }
+          | {
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'newest';
+            }
+          | {
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'shelves';
+            }
+          | {
+              /**
+               * The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show.
+               */
+              handle: string;
+              /**
+               * Empty: its own name.
+               */
+              title?: string | null;
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'category';
+            }
+          | {
+              /**
+               * The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show.
+               */
+              handle: string;
+              /**
+               * Empty: its own name.
+               */
+              title?: string | null;
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'collection';
+            }
+        )[]
       | null;
   };
   search?: {
@@ -1574,6 +1668,31 @@ export interface Staff {
   collection: 'staff';
 }
 /**
+ * Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pictures".
+ */
+export interface Picture {
+  id: number;
+  /**
+   * In a few words, for people who can't see it, and for search engines.
+   */
+  title: string;
+  shop: number | Shop;
+  hash?: string | null;
+  slug?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * Delivery, returns, about us and so on. A page is at /pages/ and its name. Add a link to it in the shop's words and links.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1604,6 +1723,17 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "picture-files".
+ */
+export interface PictureFile {
+  id: number;
+  hash: string;
+  data: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1638,8 +1768,16 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'pictures';
+        value: number | Picture;
+      } | null)
+    | ({
         relationTo: 'staff';
         value: number | Staff;
+      } | null)
+    | ({
+        relationTo: 'picture-files';
+        value: number | PictureFile;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1699,6 +1837,8 @@ export interface ShopsSelect<T extends boolean = true> {
         header?: T;
         fonts?: T;
         tagline?: T;
+        logo?: T;
+        icon?: T;
         logoUrl?: T;
         phone?: T;
         whatsapp?: T;
@@ -1736,6 +1876,63 @@ export interface ShopsSelect<T extends boolean = true> {
               label?: T;
               to?: T;
               id?: T;
+            };
+        home?:
+          | T
+          | {
+              banner?:
+                | T
+                | {
+                    title?: T;
+                    text?: T;
+                    picture?: T;
+                    label?: T;
+                    to?: T;
+                    id?: T;
+                    blockName?: T;
+                  };
+              words?:
+                | T
+                | {
+                    title?: T;
+                    body?: T;
+                    id?: T;
+                    blockName?: T;
+                  };
+              categories?:
+                | T
+                | {
+                    id?: T;
+                    blockName?: T;
+                  };
+              newest?:
+                | T
+                | {
+                    id?: T;
+                    blockName?: T;
+                  };
+              shelves?:
+                | T
+                | {
+                    id?: T;
+                    blockName?: T;
+                  };
+              category?:
+                | T
+                | {
+                    handle?: T;
+                    title?: T;
+                    id?: T;
+                    blockName?: T;
+                  };
+              collection?:
+                | T
+                | {
+                    handle?: T;
+                    title?: T;
+                    id?: T;
+                    blockName?: T;
+                  };
             };
       };
   search?:
@@ -1849,6 +2046,25 @@ export interface PagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pictures_select".
+ */
+export interface PicturesSelect<T extends boolean = true> {
+  title?: T;
+  shop?: T;
+  hash?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "staff_select".
  */
 export interface StaffSelect<T extends boolean = true> {
@@ -1863,6 +2079,16 @@ export interface StaffSelect<T extends boolean = true> {
         role?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "picture-files_select".
+ */
+export interface PictureFilesSelect<T extends boolean = true> {
+  hash?: T;
+  data?: T;
   updatedAt?: T;
   createdAt?: T;
 }
