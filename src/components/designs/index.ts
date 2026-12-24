@@ -6,7 +6,7 @@ import { Dock, Footer, Header } from "../header"
 import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayDock, ClayFooter, ClayHeader, ClayLead } from "./clay"
-import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioShelves } from "./folio"
+import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioMaker, FolioShelves } from "./folio"
 import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type MakerProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
 import { StudioCategories, StudioCategoryTop, StudioLead, StudioMaker, StudioShelves } from "./studio"
@@ -48,7 +48,7 @@ const own: Record<Design, Partial<Parts>> = {
   studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Maker: StudioMaker, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
-  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
+  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Maker: FolioMaker, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, many: 8 },
 }
 

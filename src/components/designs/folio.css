@@ -21,9 +21,12 @@
   /* Clipped, because the band and the black parts are as wide as the window, scroll bar included. */
   body { overflow-x: clip; --primary: var(--ink); --on-primary: #fff; --link: var(--ink); line-height: 1.6; }
   .wrap { max-width: 1425px; padding-inline: 15px; }
-  main.wrap { padding-block: 0 5rem; }
+  main.wrap { padding-block: 25px 5rem; }
+  main.wrap:has(> .front) { padding-top: 0; }
+  @media (min-width: 900px) { main.wrap { padding-top: 40px; } }
   h1, h2, h3, h4 { font-weight: 500; letter-spacing: 0; line-height: 1.2; color: #242424; }
-  h1 { font-size: 2.375rem; }
+  h1 { font-size: 1.75rem; }
+  @media (min-width: 900px) { h1 { font-size: 2.375rem; } }
   h2 { font-size: 1.625rem; }
   .price { font-family: var(--body); font-weight: 600; font-size: 1rem; }
   /* Written out, because the shared styles round each of these by itself. */
@@ -115,7 +118,7 @@
   .rail, .banners { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: 0; }
   .grid.rail { padding: 0 0 1px; scroll-padding: 0; overflow-y: hidden; }
   .rail::-webkit-scrollbar, .banners::-webkit-scrollbar { display: none; }
-  .grid.rail > li { --seen: 2; flex: 0 0 calc((100% + 1px) / var(--seen)); min-height: 0; margin-bottom: 0; scroll-snap-align: start; }
+  .grid.rail > li { --seen: 2; flex: 0 0 calc(100% / var(--seen) + 1px); min-height: 0; margin-bottom: 0; scroll-snap-align: start; }
   /* The row's own line at the right, only where more follows. */
   @media (max-width: 639px) { .rail:has(> li:nth-child(3)) { border-right: 1px solid var(--line); } }
   @media (min-width: 640px) { .rail:has(> li:nth-child(6)) { border-right: 1px solid var(--line); } }
@@ -292,8 +295,7 @@
   @media (min-width: 900px) { .aisles li { flex-basis: 17rem; } }
 
   /* Lists: the title at the left, the way back at the right, the filters joined to the covers */
-  main:has(.list), main:has(> .nothing) { position: relative; padding-top: 25px; }
-  main:has(.list) > h1 { font-size: 1.375rem; }
+  main:has(> .breadcrumbs) { position: relative; }
   .list ~ * { margin-top: 30px; }
   .breadcrumbs ol { margin-inline: -15px; padding-inline: 15px; font-size: 1rem; color: var(--soft); }
   .breadcrumbs a { text-decoration: none; }
@@ -318,10 +320,13 @@
   .tick span, .tick { color: var(--soft); }
   .pages { gap: 5px; margin-top: 30px; font: 500 1rem/1 var(--heading); }
   @media (min-width: 900px) {
-    main:has(.list), main:has(> .nothing) { padding-top: 40px; }
-    main:has(.list) > h1 { font-size: 2.375rem; margin-bottom: 30px; padding-right: 45%; }
-    main:has(.list) > .breadcrumbs { position: absolute; top: 48px; right: 15px; max-width: 44%; }
-    main:has(.list) > .breadcrumbs ol { margin: 0; padding: 0; }
+    main > h1 { margin-bottom: 30px; }
+    main:has(> .breadcrumbs) > h1 { padding-right: 45%; }
+    main:has(> h1) > .breadcrumbs { position: absolute; top: 48px; right: 15px; max-width: 44%; }
+    main:has(> h1) > .breadcrumbs ol { margin: 0; padding: 0; }
+    /* A long name at the end of the way gives in, so that the steps back stay in sight. */
+    .breadcrumbs li { flex: none; }
+    .breadcrumbs li:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .list.with { grid-template-columns: 279px minmax(0, 1fr); gap: 0; }
     .filters[popover] { border: 1px solid var(--line); border-right: 0; padding: 0 20px; }
     .filters .part:last-of-type { border: 0; }
@@ -331,11 +336,14 @@
 
   /* Product: the cover at the left stays while the words at the right go by */
   .product { gap: 25px; }
-  main:has(> .product) { position: relative; padding-top: 15px; }
+  main:has(> .product) { padding-top: 15px; }
   .slides { border: 0; }
   .slides > * { padding: 0; }
   .slides .pic { aspect-ratio: 7 / 8; padding: 12%; background: none; }
   .slides img.pic { filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.22)); }
+  /* A product without a picture: large pale discs, so that the place doesn't look broken. */
+  .slides .pic:not(img), .card .pic:not(img) { background: radial-gradient(circle, var(--mist) 69%, transparent 70%) 50% 50% / 6rem 6rem; }
+  .card .pic:not(img) { background-size: 4rem 4rem; }
   .thumbs button { height: 76px; background: none; }
   .thumbs .pic { aspect-ratio: 3 / 4; height: 100%; }
   .gallery .look { border: 0; }
@@ -370,7 +378,19 @@
   @media (min-width: 900px) {
     main:has(> .product) { padding-top: 40px; }
     .product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
-    main:has(> .product) > .breadcrumbs { position: absolute; left: calc(50% + 20px); right: 15px; }
+    /*
+     * The page itself is the grid, so that the maker's other products stand under the words, beside the
+     * cover. The product keeps a box over both rows: the cover that stays in sight must stop at its foot.
+     */
+    @supports (grid-template-rows: subgrid) {
+      main:has(> .product) { display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
+      main:has(> .product) > * { grid-column: 1 / -1; }
+      main > .product { grid-area: 1 / 1 / 3 / 3; grid-template: subgrid / subgrid; gap: 0 40px; }
+      .product > .gallery { grid-area: 1 / 1 / 3 / 2; }
+      .product > div:last-child { grid-area: 1 / 2; }
+      main > .by { grid-area: 2 / 2; position: relative; }
+    }
+    main:has(> .product) > .breadcrumbs { position: absolute; top: 40px; left: calc(50% + 20px); right: 15px; }
     main:has(> .product) > .breadcrumbs ol { margin: 0; padding: 0; }
     .product > div:last-child { padding-top: 51px; }
     .product > div:last-child > h1 { font-size: 2.625rem; }
@@ -382,8 +402,17 @@
     .facts h2, details.facts > summary h2 { font-size: 1.5rem; }
   }
 
+  /* More from the same maker */
+  .by { margin-top: 30px; padding-top: 25px; border-top: 1px solid var(--line); min-width: 0; }
+  .by > header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
+  .by h2 { margin: 0; font-size: 1.375rem; overflow-wrap: anywhere; }
+  .by > header a { position: relative; flex: none; display: flex; align-items: center; min-height: 44px; color: var(--ink); }
+  .by > p { margin: 20px 0 0; color: var(--words); }
+  .by .peek a { display: none; }
+  @media (min-width: 900px) { .by h2 { font-size: 1.5rem; } .by .grid.rail > li { --seen: 3; } }
+
   /* Basket and checkout */
-  .way { background: none; color: var(--ink); padding: 0; margin-block: 25px; justify-content: flex-start; }
+  .way { background: none; color: var(--ink); padding: 0; margin-block: 0 25px; justify-content: flex-start; }
   .till .panel { border-width: 1px 0; padding-inline: 0; }
   .bag .price, .sum .price { font-weight: 600; }
   .bag .pic { background: none; padding: 6px; }
@@ -392,12 +421,18 @@
   .sum .button { min-height: 42px; }
   @media (min-width: 1100px) { .till { grid-template-columns: minmax(0, 1fr) 330px; gap: 77px; } }
 
-  /* Promises: each on its own pale tile, the drawing above the words */
-  .promises { margin-block: 4rem; padding: 0; gap: 10px; background: none; border: 0; }
-  .promises li { flex-direction: column; align-items: center; justify-content: center; gap: 15px; padding: 30px 20px; background: #f9f9fa; text-align: center; }
+  /* Promises: a pale strip from edge to edge, the drawing above the words */
+  .promises { position: relative; isolation: isolate; margin-block: 4rem; padding: 40px 0; gap: 30px 20px; background: none; border: 0; }
+  .promises::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: #f9f9fa; }
+  .promises li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 15px; }
   .promises .icon { width: 44px; height: 44px; color: var(--ink); stroke-width: 1.25; }
   .promises strong { font: 500 1.125rem/1.4 var(--heading); color: #242424; }
-  @media (min-width: 1100px) { .promises { margin-block: 100px; gap: 20px; } .promises strong { font-size: 1.25rem; } }
+  @media (min-width: 600px) { .promises { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) {
+    .promises { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin-block: 100px; padding-block: 80px; }
+    .promises li { grid-template-columns: minmax(0, 1fr); align-content: start; }
+    .promises strong { font-size: 1.375rem; }
+  }
 
   /* Stars: in the corner of a cover on a wide screen, beside the maker on the product page */
   .product > div:last-child > .rating { order: 2; margin-bottom: 15px; }
@@ -407,9 +442,39 @@
     .card:has(img.pic):is(:hover, :focus-within) .rating { visibility: hidden; }
   }
 
+  /* Names in ruled columns: all categories, all brands, the price lists */
+  .kinds { align-items: stretch; }
+  .kinds .panel { margin: 0 -1px -1px 0; padding: 25px 20px; }
+  .kinds h2 { margin-bottom: 10px; font-size: 1.375rem; }
+  .kinds h2 a { position: relative; }
+  .kinds a, .namelist a { color: var(--words); text-decoration: none; }
+  .kinds li a { padding-block: 6px; color: var(--soft); }
+  .kinds a:hover, .namelist a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+  .namelist { column-gap: 30px; border-top: 1px solid var(--line); }
+  .namelist li { border-bottom: 1px solid var(--line); }
+  .namelist a { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-block: 12px; font: 500 1rem/1.4 var(--heading); overflow-wrap: anywhere; }
+  .namelist small { color: var(--soft); font: 400 0.875rem/1 var(--body); }
+
+  /* Side by side: columns of one width, and names without a line under them */
+  .beside-each-other th > a { font: 500 1rem/1.4 var(--heading); text-decoration: none; }
+  .beside-each-other th > a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+  .beside-each-other .act { padding: 0; }
+  @media (min-width: 900px) { .beside-each-other table { table-layout: fixed; } .beside-each-other thead td { width: 11rem; } }
+
+  /* Nothing here: a strip of the shop's own patterns above the words */
+  main .nothing { padding: 0 20px 50px; }
+  main .nothing::before {
+    content: ""; display: block; height: 130px; margin: 0 -20px 40px;
+    background: radial-gradient(ellipse at 50% 100%, var(--two) 69%, transparent 70%) 0 100% / 5rem 2.5rem, var(--three);
+  }
+
   /* Articles: no box, like the covers. On the home page they stand on black, and run on into the footer. */
   .story { border: 0; background: none; }
   .story > div { padding: 15px 0 0; }
+  /* An article without a picture gets one of the patterns of the panels. */
+  .story:not(:has(img))::before { content: ""; aspect-ratio: 16 / 10; background: repeating-linear-gradient(transparent 0 14px, var(--two) 14px 20px), var(--one); }
+  li:nth-child(3n + 2) > .story:not(:has(img))::before { background: radial-gradient(circle, color-mix(in srgb, var(--one) 30%, white) 69%, transparent 70%) 0 0 / 6rem 6rem, var(--two); }
+  li:nth-child(3n) > .story:not(:has(img))::before { background: radial-gradient(ellipse at 50% 100%, var(--two) 69%, transparent 70%) 0 100% / 5rem 2.5rem, var(--three); }
   .stories .story :is(h2, h3) { font-size: 1.25rem; line-height: 1.4; }
   main > .section:has(> .stories) { --link: #fff; --ink: #fff; --soft: #b5b5b5; color: #fff; position: relative; isolation: isolate; margin-bottom: 0; padding-block: 50px; }
   .section:has(> .stories)::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: #0e0e0e; }

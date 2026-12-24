@@ -4,6 +4,7 @@ import type { Language } from "@/lib/config"
 const en = {
   byCategory: "New in each category",
   products: (n: number) => `${n} ${n === 1 ? "product" : "products"}`,
+  moreFrom: (brand: string) => `More from ${brand}`,
   help: "Not sure which one you need?",
   helpMore: "Ask us before you buy. We are glad to help.",
   menu: "Menu",
@@ -14,6 +15,7 @@ const en = {
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
   products: (n) => `${n} ${n < 2 ? "produit" : "produits"}`,
+  moreFrom: (brand) => `Plus de produits ${brand}`,
   help: "Vous hésitez entre plusieurs produits ?",
   helpMore: "Demandez-nous conseil avant d’acheter.",
   menu: "Menu",

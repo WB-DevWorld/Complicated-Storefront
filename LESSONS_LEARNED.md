@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
-| [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run |
@@ -110,6 +110,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The two designs we tried, Volt and Bloom, each got a small file that only their shops download, with the same pages as before. It is a trial, not in the app yet ([themes](docs/architecture/THEMES.md#what-we-tested)).
 6. **What we learned.** A green build and a right page say nothing about what is downloaded.
 7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
+
+### A picture that stays in sight slid over the next part of the page
+
+1. **Context.** On the `folio` product page the picture stays in sight while the words beside it go by. We put a new row under the words, still beside the picture.
+2. **Challenge.** Further down the page the picture lay over the next heading and hid its own small pictures. Whole-page screenshots looked right.
+3. **Root cause.** The product had `display: contents`, so it had no box. A sticky element then stops at the end of the box around it, which was the whole page.
+4. **Action.** The product keeps its box over both rows with `subgrid`, and older browsers get the row under the product (`folio.css`).
+5. **Outcome.** The picture stops at the foot of the product. Checked while scrolling in Chromium, not on a real phone or in Safari.
+6. **What we learned.** `display: contents` takes away the box that sticky elements measure against.
+7. **Do.** Check anything sticky with pictures taken halfway down the page.
 
 ### New styles on the usual parts did not make another design
 
