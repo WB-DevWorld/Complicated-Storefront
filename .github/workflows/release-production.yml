@@ -39,11 +39,14 @@ jobs:
       - name: How is production now
         id: before
         run: |
+          # The very first release only makes the branch, which Dokploy needs before it can follow it.
+          if [ -z "$(node deploy/release.mjs now production)" ]; then echo "first=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           # While the website does not send /intl to the shop, ask the shop's server directly.
           base=$(node -p "const [s] = JSON.parse(require('fs').readFileSync('config/cetech.json')); s.publicOrigin + s.publicPath")
           if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base")" != 200 ]; then
             echo "$base does not show the shop yet: checking the server directly."
-            [ -n "$EDGE_SECRET" ] || { echo "The secret CETECH_EDGE_KEY is needed for that."; exit 1; }
+            # Going back never waits for this.
+            [ -n "$EDGE_SECRET" ] || [ "${{ inputs.action }}" = back ] || { echo "The secret CETECH_EDGE_KEY is needed for that."; exit 1; }
             echo "EDGE_KEY=$EDGE_SECRET" >> "$GITHUB_ENV"; export EDGE_KEY="$EDGE_SECRET"
           fi
           if WAIT_SECONDS=20 node deploy/check-live.mjs production; then echo "healthy=yes" >> "$GITHUB_OUTPUT"; fi
@@ -56,10 +59,15 @@ jobs:
           node deploy/release.mjs publish production "$COMMIT" "$image"
       - name: Read the live shop from outside
         id: check
-        if: inputs.action == 'release'
+        if: inputs.action == 'release' && steps.before.outputs.first != 'yes'
         run: node deploy/check-live.mjs production "$COMMIT"
+      - name: The first release runs nowhere yet
+        if: inputs.action == 'release' && steps.before.outputs.first == 'yes'
+        run: echo "::warning::The branch deploy-production now exists. NOTHING was checked. Connect the server to it in Dokploy, press Deploy there, and then start the workflow 'Live check'."
       - name: Go back
         if: (inputs.action == 'back') || (failure() && steps.check.conclusion == 'failure' && steps.before.outputs.healthy == 'yes')
         run: |
+          # The settings must match the images, so here too the running release's own code writes them.
+          [ "${{ inputs.action }}" = release ] || git checkout -q "$(node deploy/release.mjs now production)"
           # Both copies then run the same release. Give the new one time to take over before anything replaces the other.
           commit=$(node deploy/release.mjs back production) && sleep 90 && node deploy/check-live.mjs production "$commit"

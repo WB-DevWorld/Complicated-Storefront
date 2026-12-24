@@ -10,7 +10,8 @@ import { createRequire } from "node:module"
 import https from "node:https"
 import { tmpdir } from "node:os"
 import { check } from "../../deploy/check-live.mjs"
-import { back as goBack, byAge, publish } from "../../deploy/release.mjs"
+import { opened } from "../../deploy/opening.mjs"
+import { back as goBack, byAge, payments, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 import { medusa } from "../web/medusa.mjs"
 
@@ -56,8 +57,10 @@ const get = async (url, init = {}) => {
 }
 const image = {}, sha = { one: "1".repeat(40), two: "2".repeat(40), broken: "3".repeat(40) }
 const release = (name, dockerfile) => { execFileSync("docker", ["build", "-q", "-t", `shop-rehearsal:${name}`, "-"], { input: `FROM ${built}\n${dockerfile}\n`, stdio: ["pipe", "ignore", "inherit"] }); return `shop-rehearsal:${name}` }
-// The real record keeps payment closed, so nobody can fill a basket. Here Ghana is open.
-const open = `RUN node -e 'const fs = require("fs"), f = "config/cetech.json", r = JSON.parse(fs.readFileSync(f)); r[0].checkoutCountries = ["gh"]; r[0].payments = [{ provider: "test", label: { en: "Test", fr: "Test" } }]; fs.writeFileSync(f, JSON.stringify(r))'`
+// The live record keeps the shop closed, so nobody can fill a basket. Here it is opened with the same
+// steps as on the day itself. Sign-in stays out: it needs AccessLobby.
+const [tried] = JSON.parse(readFileSync(`${root}config/cetech-staging.json`, "utf8"))
+const open = `RUN echo ${Buffer.from(JSON.stringify([opened(shop, tried, "front", "payment")])).toString("base64")} | base64 -d > config/cetech.json`
 let copies = {}
 const write = () => writeFileSync(`${dir}/compose.yml`, render("production", copies))
 const put = (name) => { copies = publish(copies, sha[name], image[name]); write() }
@@ -82,6 +85,8 @@ try {
   assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60 }), [])
   assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 5, key: KEY, log: () => {} }), [], "asked directly, with the key")
 
+  const contact = await get(`${base}/gh/en/pages/contact`); assert.equal(contact.status, 200); assert.match(await contact.text(), /Ashaley Botwe/)
+
   step("Only the shop's path reaches the shop")
   for (const path of ["/", "/gh/", "/gh/buy/paint?x=1", "/international", "/intl-old/x"]) {
     const from = seen.length, r = await get(`${shop.publicOrigin}${path}`, { headers: { cookie: "website=1" } })
@@ -90,6 +95,7 @@ try {
   await get(`${base}/gh/en?a=1`, { headers: { "x-edge-key": "forged", "x-client-ip": "192.0.2.9", "cf-connecting-ip": "192.0.2.1" } })
   assert.equal(seen.at(-1).headers["x-edge-key"], KEY); assert.equal(seen.at(-1).headers["x-client-ip"], "192.0.2.1")
   const plain = await get(`http://cetechbpa.com/intl/gh/en?a=1`); assert.equal(plain.status, 301); assert.equal(plain.headers.get("location"), `${base}/gh/en?a=1`)
+  const robots = await (await get(`${shop.publicOrigin}/robots.txt`)).text(); assert.match(robots, /^the website: \/robots.txt\n/); assert.match(robots, /Disallow: \/intl\/\*\?sort=/)
   // Without the key, nobody can pretend to be the website.
   const direct = await outside(new Request(`https://${hosting}/intl/gh/en`, { headers: { "x-edge-key": "forged" } })); assert.equal(direct.status, 308)
 
@@ -128,14 +134,46 @@ try {
   busy = false; await Promise.all(customers)
   console.log(`${asked} pages read since the first release, ${wrong.length} failed`); assert.equal(wrong.length, 0)
 
+  step("Only testers see the shop at the real address")
+  const forTesters = (bindings) => new Miniflare(convertV4MiniflareOptions({ modules: true, scriptPath: `${root}edge/worker.mjs`, compatibilityDate: "2026-12-01", bindings: { SHOP_PATH: shop.publicPath, SHOP_HOST: hosting, EDGE_KEY: KEY, TESTERS_ONLY: "yes", ...bindings }, outboundService: outside }))
+  const hidden = forTesters({ TESTER_KEY: "a test=only; key" }), forgotten = forTesters({})
+  try {
+    for (const [worker, address, more] of [[hidden, base], [hidden, `${base}/gh/en?tester=wrong`], [hidden, `${base}/gh/en`, { cookie: "shop-tester=wrong" }], [forgotten, `${base}/gh/en?tester=`], [forgotten, `${base}/gh/en`, { cookie: "shop-tester=undefined" }]])
+      assert.match(await (await worker.dispatchFetch(address, { redirect: "manual", headers: more ?? {} })).text(), /^the website: /)
+    const letIn = await hidden.dispatchFetch(`${base}?tester=${encodeURIComponent("a test=only; key")}`, { redirect: "manual" })
+    assert.equal(letIn.status, 303); assert.equal(letIn.headers.get("location"), base); assert.match(letIn.headers.get("set-cookie"), /Path=\/intl; .*Secure; HttpOnly; SameSite=Lax/)
+    const tester = (url, init = {}) => { const { signal: _, ...rest } = init; return new URL(url).host === hosting ? outside(new Request(url, { ...rest, redirect: "manual" })) : hidden.dispatchFetch(url, { redirect: "manual", ...rest }) }
+    assert.deepEqual(await check(shop, { get: tester, tester: "a test=only; key", commit: sha.one, wait: 30, log: () => {} }), [])
+    // Back from the payment page, a tester reaches the shop and nobody else does.
+    const cookie = letIn.headers.get("set-cookie").split(";")[0], back = await tester(`${base}/payment/return?reference=x`, { headers: { cookie } })
+    assert.equal(back.headers.get("location"), `${base}/payment/checking`)
+    assert.equal(await (await hidden.dispatchFetch(`${shop.publicOrigin}/robots.txt`)).text(), "the website: /robots.txt")
+  } finally { await hidden.dispose(); await forgotten.dispose() }
+
   step("The newest copy dies, and the one before it takes over by itself")
   docker("kill", `shop-rehearsal-storefront-production-${byAge(copies)[0][0]}-1`)
   assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 30, log: () => {} }), [])
 
+  step("Closing payment, and opening it again")
+  for (const closed of [true, false]) {
+    copies = payments(copies, closed); write(); began = Date.now()
+    assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+    // Both copies start again, so for a moment there may be no shop. Both must answer the same afterwards.
+    let row = 0
+    while (row < 6) {
+      const r = await get(`https://${hosting}/healthz`).catch(() => null), says = r?.status === 200 ? (await r.json()).payments : "away"
+      row = says === (closed ? "closed" : undefined) ? row + 1 : 0
+      assert.ok(Date.now() - began < 60_000, `payment is ${says} after a minute`); await new Promise((d) => setTimeout(d, 300))
+    }
+    console.log(`${closed ? "closed" : "open again"} in ${Math.round((Date.now() - began) / 1000)} s`)
+    const page = await (await get(`${base}/gh/en/basket`, { headers: { cookie } })).text()
+    assert.match(page, /Paint/); assert.equal(/can’t pay here for a short while/.test(page), closed)
+  }
+
   step("The whole shop is down")
   compose("stop"); await new Promise((d) => setTimeout(d, 3000))
   const away = await get(`${base}/gh/en`); assert.equal(away.status, 503); assert.match(await away.text(), /Back in a moment/)
-  assert.equal(await (await get(`${shop.publicOrigin}/gh/`)).text(), "the website: /gh/")
+  for (const path of ["/gh/", "/robots.txt"]) assert.equal(await (await get(`${shop.publicOrigin}${path}`)).text(), `the website: ${path}`)
   console.log("\nThe rehearsal passed.")
 } catch (error) {
   console.error(error); console.error(quiet("compose", "-p", "shop-rehearsal", "logs", "--tail", "40")); console.error(quiet("logs", "--tail", "20", "shop-rehearsal-router"))

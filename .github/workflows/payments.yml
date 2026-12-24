@@ -1,0 +1,46 @@
+name: Close or open payment
+# The quick stop. "close": within about a minute nobody can start a payment. The shop, the baskets and
+# the orders of people who paid already go on. It needs nobody's yes. "open" lets the shop's record
+# decide again. It opens nothing that the record keeps closed. docs/runbooks/HOSTING.md.
+# Without GitHub: type PAYMENTS_CLOSED = yes in the service's Environment tab in Dokploy and deploy.
+on:
+  workflow_dispatch:
+    inputs:
+      environment: {description: "Which shop", type: choice, options: [production, staging], default: production}
+      action: {description: "close or open", type: choice, options: [close, open], default: close}
+      approval: {description: "Only to open production: link to the owner's message that says yes", type: string}
+permissions:
+  contents: write
+# Never behind a release in the queue: a release that is running keeps the mark, or fails to push.
+concurrency:
+  group: payments-${{ inputs.environment }}
+jobs:
+  payments:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: {ENVIRONMENT: "${{ inputs.environment }}", ACTION: "${{ inputs.action }}", APPROVAL: "${{ inputs.approval }}"}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - name: Move the switch, and time it
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$ENVIRONMENT $ACTION" = "production open" ]; then [[ "$APPROVAL" == https://* ]] || { echo "Link the owner's yes."; exit 1; }; fi
+          start=$(date +%s)
+          # The settings must match the images that run, so the running release's own code writes them.
+          git checkout -q "$(node deploy/release.mjs now "$ENVIRONMENT")"
+          # A release may have moved the branch a moment before. Then once more, from the new state.
+          node deploy/release.mjs "$ACTION" "$ENVIRONMENT" || { sleep 3; node deploy/release.mjs "$ACTION" "$ENVIRONMENT"; }
+          host=$(node --input-type=module -e 'import { shopsOf } from "./deploy/render.mjs"; console.log(shopsOf(process.env.ENVIRONMENT)[0].hosts[0])')
+          want=$([ "$ACTION" = close ] && echo closed || echo "the record's")
+          # Six answers in a row, so that both copies have changed.
+          row=0
+          while [ $row -lt 6 ]; do
+            now=$(curl -s -m 10 -A storefront-release-check "https://$host/healthz" | jq -r 'if .ok then .payments // "the record'"'"'s" else "away" end' 2>/dev/null || true)
+            if [ "$now" = "$want" ]; then row=$((row + 1)); else row=0; echo "$(( $(date +%s) - start )) s: ${now:-away}"; fi
+            [ $(( $(date +%s) - start )) -lt 600 ] || { echo "::error::Payment on $ENVIRONMENT is not '$want' after 10 minutes. Use Dokploy: PAYMENTS_CLOSED."; exit 1; }
+            sleep 1
+          done
+          echo "Payment on $ENVIRONMENT is $want, $(( $(date +%s) - start )) seconds after the start (pass mark: 120)." | tee -a "$GITHUB_STEP_SUMMARY"
