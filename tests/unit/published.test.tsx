@@ -55,6 +55,11 @@ describe("records from the dashboard", () => {
     const { list, refused } = merge(file, file, { storefronts: [bad], drafts: [bad] }, "https://preview.test")
     expect(list).toEqual(file); expect(refused.west).toContain(name); expect(refused["west--draft"]).toContain(name)
   })
+  it("can't change where a business's request goes", () => {
+    const ours = parseStorefronts([{ ...north, tradeRequests: { urlEnv: "ERP_URL", keyEnv: "TRADE_KEY" } }])
+    const list = (tradeRequests: unknown) => merge(ours, ours, published({ ...north, name: "New", tradeRequests })).list[0]
+    for (const given of [undefined, { urlEnv: "EVIL_URL", keyEnv: "SESSION_SECRET" }]) expect(list(given)).toMatchObject({ name: "New", tradeRequests: { urlEnv: "ERP_URL", keyEnv: "TRADE_KEY" } })
+  })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])

@@ -26,6 +26,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
+| `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |

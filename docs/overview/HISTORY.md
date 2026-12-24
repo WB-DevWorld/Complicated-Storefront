@@ -30,7 +30,8 @@ Taken from the commits and pull requests of this repository. **VERIFIED** on 24 
 | 09:09 | Approved businesses see their own prices, switched off | 60 |
 | 09:33 to 10:03 | Buying from lists, saving, comparing, quick order, brand pages, a closer checkout | 57, 65, 66, 64, 71 |
 | 10:16 | The shop is online on staging, with real CETECH products | |
-| 10:30 | The first full review of all documents, and this knowledge base | 78 |
+| 10:30 | The first full review of all documents, and this knowledge base | 78, 81 |
+| 10:41, 10:50 | The beauty design, and a form for businesses to ask for trade prices, switched off | 52, 76 |
 
 ## Turning points
 

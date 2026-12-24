@@ -18,6 +18,8 @@
 span.pic { background: #eceff3; }
 .bulk { display: inline-block; background: var(--tint); border-radius: 5px; padding: 0.125rem 0.4rem; margin-top: 0.3rem; font-size: 0.8125rem; font-weight: 600; }
 .gone { position: absolute; top: 0.625rem; left: 0.625rem; background: var(--ink); color: #fff; border-radius: 5px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 700; }
+/* A design may show it. */
+.fresh { display: none; }
 .act { padding: 0 0.625rem 0.75rem; }
 .act button, .act .button { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }
 .act .button { background: var(--card); color: var(--link); border: 1px solid var(--link); }

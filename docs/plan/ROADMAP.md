@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next, in order. What is happening today is in [the status](../status/LAUNCH-STATUS.md), and faults are in [known issues](KNOWN-ISSUES.md). **VERIFIED** on 24 December 2026, 10:20 Ghana time, against the open pull requests.
+What comes next, in order. What is happening today is in [the status](../status/LAUNCH-STATUS.md), and faults are in [known issues](KNOWN-ISSUES.md). **VERIFIED** on 24 December 2026, 10:55 Ghana time, against the open pull requests.
 
 A line leaves this page when it is merged and written down where it belongs.
 
@@ -25,19 +25,18 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 
 | Work | Pull request |
 |---|---|
-| More of the designs, and accessibility checks for every one | [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [52](https://github.com/WB-DevWorld/Complicated-Storefront/pull/52), [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69) |
+| More of the designs, and accessibility checks for every one | [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69) |
 | Short promises on the front page, by staff | [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70) |
 | Articles | [72](https://github.com/WB-DevWorld/Complicated-Storefront/pull/72) |
 | Customer reviews by real buyers | [74](https://github.com/WB-DevWorld/Complicated-Storefront/pull/74) |
 | Newsletter sign-up, hidden until a mail service is set | [75](https://github.com/WB-DevWorld/Complicated-Storefront/pull/75) |
-| Asking for a trade account, switched off | [76](https://github.com/WB-DevWorld/Complicated-Storefront/pull/76) |
 
 ## 4. After the opening
 
 | What | Needs |
 |---|---|
 | Sales outside Ghana | Dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
-| Trade prices | Prices for each group from ERPNext through the Bridge (T items) |
+| Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |

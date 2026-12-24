@@ -1,0 +1,49 @@
+[
+  {
+    "id": "spring",
+    "name": "Spring Beauty",
+    "publicOrigin": "http://spring.localhost:3100",
+    "publicPath": "",
+    "hosts": [
+      "spring.localhost:3100"
+    ],
+    "medusa": {
+      "urlEnv": "MEDUSA_URL",
+      "publishableKeyEnv": "NORTH_KEY"
+    },
+    "defaultLanguage": "en",
+    "languages": [
+      "en",
+      "fr"
+    ],
+    "checkoutCountries": [
+      "gh"
+    ],
+    "payments": [
+      {
+        "provider": "pp_system_default",
+        "label": {
+          "en": "Test payment",
+          "fr": "Paiement de test"
+        }
+      }
+    ],
+    "brand": {
+      "design": "bloom",
+      "primary": "#2F7F93",
+      "accent": "#8FAE4B",
+      "header": "#232323",
+      "tagline": {
+        "en": "Gentle care for skin and hair."
+      }
+    },
+    "seo": {
+      "indexedCountries": []
+    },
+    "media": {
+      "hosts": [
+        "127.0.0.1"
+      ]
+    }
+  }
+]

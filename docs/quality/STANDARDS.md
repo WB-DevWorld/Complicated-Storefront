@@ -29,7 +29,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 ## WCAG 2.2 AA
 
 - **Why it applies.** Everybody must be able to buy, also without a mouse or with poor sight. Laws in some countries ask for it.
-- **State: partly.** Axe finds no faults on the tested pages, on a phone and a desktop, in two designs. A whole order is made by keyboard alone, and nothing scrolls sideways at 320 pixels.
+- **State: partly.** Axe finds no faults on the tested pages, on a phone and a desktop, in three designs. A whole order is made by keyboard alone, and nothing scrolls sideways at 320 pixels.
 - **Evidence.** `tests/access/pages.test.ts`, in every pull request.
 - **Gaps.** An automatic check finds only a part of the faults. Nobody with a screen reader has tried it. Account pages, staff-written pages and the other designs are not in the check on `main`.
 - **Next (1).** Run it for every design. One person with a screen reader makes an order on staging.

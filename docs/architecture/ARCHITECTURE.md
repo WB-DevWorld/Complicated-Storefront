@@ -20,6 +20,7 @@ flowchart LR
   I[PIM: texts, pictures] --> B
   M --> PS[Paystack]
   M -->|orders| B
+  S -.->|a business asks for trade prices, off| E
 ```
 
 Three programs are in this repository:
