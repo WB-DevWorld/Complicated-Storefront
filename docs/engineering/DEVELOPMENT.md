@@ -97,6 +97,8 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 | `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
 | `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
 | `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |
+| `payments.yml` | By hand, any time | Closes payment within minutes; opens it again |
+| `before-opening.yml` | By hand | Can every product be sold; many visitors at once on a closed production |
 | `live-check.yml` | Every hour | Reads the online shops from outside |
 | `search-engines.yml` | Every hour, and at night | Tells search engines what changed; reads the shop as they do |
 

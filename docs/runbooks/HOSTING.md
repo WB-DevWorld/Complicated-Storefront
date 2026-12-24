@@ -35,7 +35,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 | `VISITS_URL` | Umami's https address, no slash at the end ([visitor statistics](../architecture/VISITORS.md)). Not a secret |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
-When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
+Don't run `pnpm load` against staging: other teams share the server, and Medusa staging answers for the shop. A gentle test ran there on 24 December ([pass marks](../plan/PASS-MARKS.md)). The full one belongs on production's own server, before it opens.
 
 **A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
 
@@ -48,12 +48,21 @@ The check after a release reads **both** shops, so a fault in either puts the re
 
 ### Production
 
-Only after staging works. The same three steps with DNS name `intl`, the production server, branch `deploy-production` and production's own values, plus `CETECH_EDGE_KEY` (another new random value) in the Environment tab. Then in GitHub, Settings, Secrets and variables, Actions:
+Only after staging works. The server is not chosen yet; the owner chooses it. The order lets the owner do their part in one sitting:
+
+1. **"Release to production"**, with the commit staging runs and the link to the owner's yes. The very first run only makes the branch `deploy-production`. It says so, and checks nothing: no server follows the branch yet.
+2. **The owner's sitting:** the same three steps as for staging, with DNS name `intl`, the production server, branch `deploy-production` and production's own values: `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `SESSION_SECRET`, and `CETECH_EDGE_KEY` (another new random value). Then the four GitHub secrets below, and Deploy in Dokploy. This shows nobody anything: `/intl` is still off, the server sends visitors to the website, and the shop's record keeps payment closed.
+3. **"Live check"**, started by hand, reads the shop on its own server. A red run names what is wrong.
+4. A second release, and then the action `back`, so that going back was tried before customers come. Then the load test (workflow "Checks before opening"): 10, 25 and then 50 people reading for a minute each. The owner and Medusa's team agree to the exact time first, not during their updates or practice orders and never once the shop is open. It stops by itself when requests fail or get slow; ask before a second try.
+5. [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md): `/intl`, payment and sign-in, each with its own yes.
+
+Then in GitHub, Settings, Secrets and variables, Actions:
 
 | Secret | Value |
 |---|---|
 | `CETECH_EDGE_KEY` | The same value as in Dokploy |
 | `CLOUDFLARE_API_TOKEN` | A token from Cloudflare's template "Edit Cloudflare Workers", limited to the zone `cetechbpa.com` |
+| `SHOP_TESTER_KEY` | A new random value of 20 characters or more. The owner keeps it: it is in the address testers open |
 | `CLOUDFLARE_ACCOUNT_ID` | From the overview page of `cetechbpa.com` in Cloudflare |
 
 ### A new setting, such as the customer sign-in key
@@ -62,13 +71,26 @@ A shop record that names a new variable makes the next release ask for it, and r
 
 ## `cetechbpa.com/intl`
 
-The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.
+The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, adds the shop's lines to `/robots.txt`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.
 
+- **Testers only:** the workflow below, state `testers`. The shop is then at its real address only for a browser that opened `https://cetechbpa.com/intl?tester=<SHOP_TESTER_KEY>` once; it lasts two days. Everybody else gets the website's own 404, as before. This is how a practice order is paid before the opening: Paystack sends the tester back to `https://cetechbpa.com/intl/payment/return`, the address that stays. It still puts the Worker on the live website, so it needs the owner's yes.
 - **On:** the workflow "Switch the shop's path on or off". It first checks the shop's server, and afterwards checks both the shop and the website. If that fails it switches itself off.
+- **`cetechbpa.com/robots.txt`:** crawlers read only this file, so with `on` the Worker adds the lines of `/intl/robots.txt`, the shop's sitemap among them, at its end. The website's file stays as it is, and what its plugins write keeps working. If the shop doesn't answer, the website's own file goes out unchanged. With `testers` and `off` nothing is added. Nobody changes anything in WordPress.
 - **Off:** the same workflow. `/intl` goes back to the website, which answers 404 there as it does today. WordPress is never changed.
 - **When the shop is away** the Worker says "Back in a moment" with status 503, so search engines don't drop the pages. Forms are never sent twice.
 - **Limit:** Cloudflare's free plan allows 100,000 Worker requests a day for the account. Pages and pictures count; scripts and styles don't. Past it, set the route to fail closed, or move to the paid plan before a campaign.
 - **Cloudflare's security rules still apply to `/intl`.** On 24 December a challenge answered 403 to addresses with `per_page` or `add-to-cart` in them, on the whole site. The shop uses neither. The addresses it does use (`page`, `sort`, `brand`, `min`, `max`, `stock`, `q`, the payment return) were not challenged.
+
+## Close payment
+
+**The workflow "Close or open payment"**, action `close`. It needs nobody's yes. Without GitHub: in Dokploy, type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy.
+
+- **What it does:** nobody can start a payment, in any shop on that server. Shops, baskets and accounts go on, and the basket says to come back later. Whoever has paid already still gets the order. A payment page that is already open at Paystack can still be paid, and becomes an order too.
+- **How fast:** the pass mark is two minutes, and the workflow prints the time. Both copies start again, so the shop may be away for some seconds. **Not tried on a server yet.**
+- **It lasts:** a new release and going back leave payment closed. `/healthz` says `"payments":"closed"`.
+- **Open again:** the same workflow, action `open`, with the link to the owner's yes for production. If somebody typed the variable in Dokploy, delete its line and deploy: any value closes, `no` too. Opening gives back only what the shop's record allows.
+
+It works from the first release that holds it. Changing the shop's record instead takes a merge, its checks and a release: about an hour.
 
 ## The operator dashboard
 
@@ -105,7 +127,7 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | A service must stay off | Stop it in Dokploy, and stop it again whenever Docker has restarted: `restart: always` brings a stopped container back then |
 | Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
-| Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
+| Payment must stop at once | [Close payment](#close-payment) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
 | Which release runs | `https://<hosting name>/healthz` |
 | A 403 with a `ray` in a check | Look it up in Cloudflare, Security, Events: it may be Cloudflare's rule, not the shop. Seen once on staging on 24 December, after several quick runs of the check; cause not found |
