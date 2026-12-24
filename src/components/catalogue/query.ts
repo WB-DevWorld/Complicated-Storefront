@@ -38,6 +38,8 @@ export function writeQuery(q: Query): string {
 export const specField = (name: string) => SPEC + name
 export const isNarrowed = (q: Query) => q.brands.length > 0 || q.inStock || q.min !== undefined || q.max !== undefined || Object.keys(q.specs).length > 0
 export const asFilters = (q: Query): Filters => ({ brands: q.brands, inStock: q.inStock, minPrice: q.min, maxPrice: q.max, specifications: q.specs })
+/** Whether this view is anything other than the plain list. */
+export const isFiltered = (q: Query) => q.sort !== undefined || isNarrowed(q)
 export const cleared = (q: Query): Query => ({ q: q.q, sort: q.sort, page: 1, brands: [], inStock: false, specs: {} })
 
 /** Every filter in use, each with the list that remains when it is taken off. */

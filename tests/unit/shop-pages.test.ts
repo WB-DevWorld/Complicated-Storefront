@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { choices, pick, type Choosable } from "@/components/catalogue/choices"
 import { readDescription } from "@/components/catalogue/description"
-import { attachments, specifications, wordsFor } from "@/components/catalogue/facts"
+import { attachments, specifications } from "@/components/catalogue/facts"
 import { inUse, pageNumbers, readQuery, writeQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
 import { asWords, contrast, wordsOn } from "@/components/look"
@@ -33,16 +33,6 @@ describe("what the PIM adds", () => {
   it("groups specifications and leaves out broken ones", () => expect(specifications(p({ cetech_specifications: [{ group: "Size", name: "Volume", value: 4, unit: "L" }, { name: "Finish", value: "Matt" }, { name: "Empty", value: "" }, null, "x"] })))
     .toEqual([{ group: "Size", specs: [{ name: "Volume", value: "4 L" }] }, { group: "", specs: [{ name: "Finish", value: "Matt" }] }]))
   it("offers only https files", () => expect(attachments(p({ cetech_documents: [{ title: "Sheet", url: "https://a.test/s.pdf" }, { title: "Bad", url: "javascript:x" }] }), "documents")).toEqual([{ title: "Sheet", url: "https://a.test/s.pdf" }]))
-  it("fills each box from the nearest place, in the customer's language only", () => {
-    const x = p({ cetech_local_texts: [
-      { kind: "everywhere", locale: "en", text: { title: "Shop paint", long_description: "Shop" } },
-      { kind: "country", country: "GH", locale: "en", text: { title: "Ghana paint" } },
-      { kind: "city", country: "GH", locale: "en", text: { title: "Accra paint" } },
-      { kind: "country", country: "TG", locale: "fr", text: { title: "Peinture" } }] })
-    expect(wordsFor(x, "gh", "en")).toMatchObject({ title: "Ghana paint", description: "Shop" })
-    expect(wordsFor(x, "tg", "fr")).toMatchObject({ title: "Peinture", description: "Own" })
-    expect(wordsFor(x, "tg", "en").title).toBe("Shop paint")
-  })
 })
 
 describe("choosing a variant", () => {

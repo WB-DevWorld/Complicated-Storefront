@@ -6,9 +6,10 @@ import { market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
+import { ListingData } from "@/seo/structured"
 import { Icon } from "../icons"
 import { FilterForm, ListFrame } from "./filter-form"
-import { asFilters, cleared, inUse, isNarrowed, pageNumbers, type Query, SORTS, specField, writeQuery } from "./query"
+import { asFilters, cleared, inUse, isFiltered, isNarrowed, pageNumbers, type Query, SORTS, specField, writeQuery } from "./query"
 import { Products } from "./product-card"
 
 const PER_PAGE = 24
@@ -18,8 +19,8 @@ type Scope = { categoryIds?: string[]; collectionId?: string }
 const SPECS = 6
 
 /** A list of products with its filters, sorting and pages. Categories, collections, search and all products use it. */
-export async function Listing({ w, here, query, scope = {}, nothing }: { w: Where; here: string; query: Query; scope?: Scope; nothing?: ReactNode }) {
-  const { shop, country, lang, t } = w
+export async function Listing({ w, tail, title, query, scope = {}, nothing }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; nothing?: ReactNode }) {
+  const { shop, country, lang, t } = w, here = w.path + tail
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
   if (!m) return <div className="nothing"><p>{t.empty}</p></div>
   const currency = m.region.currency_code
@@ -40,7 +41,9 @@ export async function Listing({ w, here, query, scope = {}, nothing }: { w: Wher
   const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${f.value}` : f.value
   if (!count && !narrowed) return nothing ?? <div className="nothing"><p>{t.empty}</p></div>
 
-  return <ListFrame className={filterable ? "list with" : "list"}>
+  return <>
+    {!query.q && !isFiltered(query) && <ListingData where={w} tail={tail} title={title} products={products} start={(query.page - 1) * PER_PAGE + 1} />}
+    <ListFrame className={filterable ? "list with" : "list"}>
     {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} />}
     <div>
       <div className="tools">
@@ -55,16 +58,18 @@ export async function Listing({ w, here, query, scope = {}, nothing }: { w: Wher
         <li><Link rel="nofollow" prefetch={false} scroll={false} href={link(cleared(query))}>{t.clearAll}</Link></li>
       </ul>}
       {count === 0 && <div className="nothing"><p>{t.noneFiltered}</p><p><Link className="button" rel="nofollow" prefetch={false} href={link(cleared(query))}>{t.clearAll}</Link></p></div>}
+      <h2 className="unseen">{t.products}</h2>
       <Products list={products} w={w} currency={currency} rates={rates} first />
       {last > 1 && <nav className="pages" aria-label={t.pages}>
-        {query.page > 1 && <a rel={narrowed || query.sort ? "nofollow prev" : "prev"} href={link({ ...query, page: query.page - 1 })}>{t.prev}</a>}
+        {query.page > 1 && <a rel={isFiltered(query) ? "nofollow prev" : "prev"} href={link({ ...query, page: query.page - 1 })}>{t.prev}</a>}
         {pageNumbers(query.page, last).map((n, i) => n === null ? <span key={`gap${i}`} aria-hidden>…</span>
           : n === query.page ? <span key={n} aria-current="page"><span className="unseen">{t.page} </span>{n}</span>
-          : <a key={n} rel={narrowed || query.sort ? "nofollow" : undefined} href={link({ ...query, page: n })}><span className="unseen">{t.page} </span>{n}</a>)}
-        {query.page < last && <a rel={narrowed || query.sort ? "nofollow next" : "next"} href={link({ ...query, page: query.page + 1 })}>{t.nextPage}</a>}
+          : <a key={n} rel={isFiltered(query) ? "nofollow" : undefined} href={link({ ...query, page: n })}><span className="unseen">{t.page} </span>{n}</a>)}
+        {query.page < last && <a rel={isFiltered(query) ? "nofollow next" : "next"} href={link({ ...query, page: query.page + 1 })}>{t.nextPage}</a>}
       </nav>}
     </div>
-  </ListFrame>
+    </ListFrame>
+  </>
 }
 
 /** What a form doesn't ask about but must keep. */

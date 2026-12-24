@@ -5,8 +5,8 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
 import type { Rates } from "@/lib/rates"
 import { Picture } from "@/media/picture"
+import { productWords } from "@/seo/words"
 import { Pending } from "../pending"
-import { wordsFor } from "./facts"
 
 export type Selling = { w: ReturnType<typeof place>; currency: string; rates: Rates | null }
 
@@ -21,7 +21,7 @@ function Card({ p, first, w, currency, rates }: Selling & { p: Product; first?: 
   return <li className="card"><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
     <Picture src={p.thumbnail} alt="" first={first} />
     {brand && <span className="soft maker">{brand}</span>}
-    <h3>{wordsFor(p, country, lang).title}</h3>
+    <h3>{productWords(p, country, lang).title}</h3>
     <div className="cost">
       {amount === undefined ? <span className="soft">{t.noPrice}</span> : <>
         {priced.at(-1)!.calculated_price!.calculated_amount > amount && <span className="soft">{t.from} </span>}

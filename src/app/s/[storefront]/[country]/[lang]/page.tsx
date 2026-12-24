@@ -10,13 +10,14 @@ import { countryName } from "@/lib/countries"
 import { market, type Region } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
-import { listMetadata } from "@/seo/metadata"
+import { homeMeta } from "@/seo/metadata"
+import { ShopData } from "@/seo/structured"
 
 const RAIL = 6, RAILS = 4
 type Props = { params: Params; searchParams: Search }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return listMetadata(await where(params), { page: 1 })
+  return homeMeta(await where(params))
 }
 
 export default async function Home({ params, searchParams }: Props) {
@@ -30,6 +31,7 @@ export default async function Home({ params, searchParams }: Props) {
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? RAIL : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
   return <>
+    <ShopData where={w} />
     <div className="welcome"><h1>{shop.name} {countryName(country, lang)}</h1>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
     {top.length > 0 && <section aria-labelledby="kinds" className="section">
       <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>

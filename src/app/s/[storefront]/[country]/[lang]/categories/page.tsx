@@ -1,22 +1,24 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Pending } from "@/components"
-import { narrowMetadata } from "@/components/catalogue/list-metadata"
-import { readQuery } from "@/components/catalogue/query"
-import { Trail } from "@/components/catalogue/trail"
 import { tree } from "@/components/catalogue/tree"
 import { categories } from "@/lib/catalogue"
 import { type Params, where } from "@/lib/page"
+import { listingMeta } from "@/seo/metadata"
+import { Breadcrumbs } from "@/seo/structured"
+
+const tail = "/categories"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const w = await where(params)
-  return narrowMetadata(w, "/categories", w.t.allCategories, readQuery({}))
+  return listingMeta(w, { tail, title: w.t.allCategories, translated: true })
 }
 export default async function AllCategories({ params }: { params: Params }) {
-  const { shop, t, path } = await where(params)
+  const w = await where(params)
+  const { shop, t, path } = w
   const top = tree(await categories(shop))
   return <>
-    <Trail label={t.youAreHere} steps={[{ name: t.home, href: path }, { name: t.allCategories }]} />
+    <Breadcrumbs where={w} items={[{ name: t.allCategories, tail }]} />
     <h1>{t.allCategories}</h1>
     <p><Link className="button quiet" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></p>
     {top.length === 0 ? <div className="nothing"><p>{t.empty}</p></div> : <div className="grid kinds">{top.map((c) => <section className="panel" key={c.id}>

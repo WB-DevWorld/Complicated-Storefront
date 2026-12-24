@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { narrowMetadata } from "@/components/catalogue/list-metadata"
 import { Listing } from "@/components/catalogue/listing"
-import { readQuery } from "@/components/catalogue/query"
-import { Trail } from "@/components/catalogue/trail"
+import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { collections } from "@/lib/catalogue"
 import { type Search, where } from "@/lib/page"
+import { listingMeta } from "@/seo/metadata"
+import { Breadcrumbs } from "@/seo/structured"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
 
@@ -18,13 +18,13 @@ async function find({ params, searchParams }: Props) {
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { w, collection, tail, query } = await find(props)
-  return narrowMetadata(w, tail, collection.title, query)
+  return listingMeta(w, { tail, title: collection.title, page: query.page, filtered: isFiltered(query) })
 }
 export default async function CollectionPage(props: Props) {
   const { w, collection, tail, query } = await find(props)
   return <>
-    <Trail label={w.t.youAreHere} steps={[{ name: w.t.home, href: w.path }, { name: collection.title }]} />
+    <Breadcrumbs where={w} items={[{ name: collection.title, tail }]} />
     <h1>{collection.title}</h1>
-    <Listing w={w} here={w.path + tail} query={query} scope={{ collectionId: collection.id }} />
+    <Listing w={w} tail={tail} title={collection.title} query={query} scope={{ collectionId: collection.id }} />
   </>
 }

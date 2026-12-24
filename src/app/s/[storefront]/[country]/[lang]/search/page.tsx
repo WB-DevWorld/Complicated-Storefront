@@ -5,13 +5,14 @@ import { readQuery } from "@/components/catalogue/query"
 import { tree } from "@/components/catalogue/tree"
 import { categories } from "@/lib/catalogue"
 import { type Params, type Search, where } from "@/lib/page"
+import { searchMeta } from "@/seo/metadata"
 
 type Props = { params: Params; searchParams: Search }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const { t } = await where(params)
+  const w = await where(params)
   const { q } = readQuery(await searchParams)
-  return { title: q ? `${t.searchFor} ${q}` : t.search, robots: { index: false, follow: true } }
+  return searchMeta(w, q ? `${w.t.searchFor} ${q}` : w.t.search)
 }
 export default async function SearchPage({ params, searchParams }: Props) {
   const w = await where(params)
@@ -20,7 +21,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
   if (!query.q) return <><h1>{t.search}</h1><Kinds /></>
   return <>
     <h1>{t.searchFor} “{query.q}”</h1>
-    <Listing w={w} here={`${path}/search`} query={query} nothing={<div className="nothing"><h2>{t.noneFor} “{query.q}”</h2><p>{t.tryThis}</p><Kinds /></div>} />
+    <Listing w={w} tail="/search" title={t.searchFor} query={query} nothing={<div className="nothing"><h2>{t.noneFor} “{query.q}”</h2><p>{t.tryThis}</p><Kinds /></div>} />
   </>
 
   async function Kinds() {

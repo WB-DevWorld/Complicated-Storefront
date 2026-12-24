@@ -6,10 +6,9 @@ import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
 import { choices, pick } from "@/components/catalogue/choices"
 import { Description } from "@/components/catalogue/description"
-import { attachments, sellerOf, specifications, wordsFor } from "@/components/catalogue/facts"
+import { attachments, sellerOf, specifications } from "@/components/catalogue/facts"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
-import { Trail } from "@/components/catalogue/trail"
 import { trail, tree } from "@/components/catalogue/tree"
 import { brandOf, categories, listing } from "@/lib/catalogue"
 import { isAvailable, market, type Product, product, type Region, type Variant } from "@/lib/medusa"
@@ -17,8 +16,9 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
-import { productMetadata } from "@/seo/metadata"
-import { ProductData } from "@/seo/structured"
+import { productMeta } from "@/seo/metadata"
+import { Breadcrumbs, ProductData } from "@/seo/structured"
+import { productWords } from "@/seo/words"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
 const MOST = 100_000, FEW = 5
@@ -36,7 +36,7 @@ async function find({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const w = await find(props)
-  return productMetadata(w, w.p)
+  return productMeta(w, w.p)
 }
 
 /** The version's own pictures first, then the product's, each once. */
@@ -56,7 +56,7 @@ export default async function ProductPage(props: Props) {
   const price = v?.calculated_price?.calculated_amount
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
   const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) }))
-  const words = wordsFor(p, country, lang), brand = brandOf(p), seller = sellerOf(p)
+  const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerOf(p)
   const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
   const shown = pictures(p, v?.metadata?.cetech_variant_pictures)
   const stock = v && isAvailable(v)
@@ -67,8 +67,8 @@ export default async function ProductPage(props: Props) {
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
   const whatsapp = shop.brand.whatsapp && `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}`
   return <>
-    <ProductData where={w} product={p} variant={v} />
-    <Trail label={t.youAreHere} steps={[{ name: t.home, href: path }, ...way.map((c) => ({ name: c.name, href: `${path}/categories/${encodeURIComponent(c.handle)}` })), { name: words.title }]} />
+    <ProductData where={w} product={p} canPay={m.canPay} />
+    <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
       <Gallery key={shown[0]} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close }}
         slides={shown.length ? shown.map((src, i) => <Picture key={src} src={src} alt={i ? `${words.title}, ${t.picture.toLowerCase()} ${i + 1}` : words.title} first={i === 0} />) : [<Picture key="none" src={null} alt="" />]}
@@ -81,7 +81,6 @@ export default async function ProductPage(props: Props) {
           {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
           {local && rates && <p className="soft">{t.about} {local}. {t.rateAt} {rates.at.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC. {t.yourBank}</p>}
         </div>
-        {words.summary && <p>{words.summary}</p>}
         {v && <p className={`stock ${stock ? "yes" : "no"}`}>{!stock ? t.outOfStock : left !== undefined && left <= FEW ? `${t.onlyLeft} ${left}` : t.inStock}{seller && <span> · {t.soldBy} {seller}</span>}</p>}
         {choices(p, v).map((g, i) => <div className="option" key={i}>
           <h2>{g.title ?? t.choices}{g.chosen && <span>: {g.chosen}</span>}</h2>

@@ -6,13 +6,13 @@ import { ListFilter } from "@/components/list-filter"
 import { storefront } from "@/lib/config"
 import { countryName, countryOpen, languagesFor, openCountries } from "@/lib/countries"
 import { text } from "@/lib/text"
-import { chooseMetadata } from "@/seo/metadata"
+import { chooseMeta } from "@/seo/metadata"
 
 type Props = { params: Promise<{ storefront: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const shop = storefront((await params).storefront)
   if (!shop) return {}
-  return chooseMetadata(shop, `${shop.name}: ${text(shop.defaultLanguage).choose}`)
+  return chooseMeta(shop, `${shop.name}: ${text(shop.defaultLanguage).choose}`)
 }
 
 export default async function Choose({ params }: Props) {
