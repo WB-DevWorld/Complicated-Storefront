@@ -2,7 +2,10 @@ import type { Metadata } from "next"
 import { AskUs, Way } from "@/components/checkout"
 import { type Params, where } from "@/lib/page"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: t.waiting, robots: { index: false } }
+}
 export default async function Waiting({ params }: { params: Params }) {
   const w = await where(params)
   const { shop, t, path } = w
