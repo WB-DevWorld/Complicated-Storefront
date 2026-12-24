@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 01:49 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 01:33.
+**Last updated: 24 Dec 2026, 01:52 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 01:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -16,7 +16,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **First version merged, not deployed**: [PR 14](https://github.com/WB-DevWorld/Complicated-Storefront/pull/14), `762dfd6`, 24 Dec 01:47. Checks green on `main`. The build thread also reports orders placed by hand against CETECH Medusa's code (`6a3b246`) on a local machine, with made-up products and a pretend Paystack. **Not tested:** the real Paystack, staging Medusa, a real server, the Docker image. Nobody can pay until Medusa's return address (M1) is live |
+| The CETECH shop's code | **First version merged, not deployed**: [PR 14](https://github.com/WB-DevWorld/Complicated-Storefront/pull/14), `762dfd6`, 24 Dec 01:47. Checks green on `main`. The build thread also reports orders placed by hand against CETECH Medusa's code (`6a3b246`) on a local machine, with made-up products and a pretend Paystack. **Not tested:** the real Paystack, staging Medusa, a real server, the Docker image, load, screen readers. Nobody can pay until Medusa's return address (M1) is live |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12, `c92f156`, 01:17). **No team's file mentions them at 01:33**, although four of the five files say they had just read the other repositories |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -36,13 +36,14 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Lessons from eight teams (their PRs 3 to 10) read and put together | [PR 11](https://github.com/WB-DevWorld/Complicated-Storefront/pull/11), `512963b`. Merged 24 Dec 00:21 with green checks. Their claims are not checked one by one |
 | Requests to every team, with dates | [PR 12](https://github.com/WB-DevWorld/Complicated-Storefront/pull/12), `c92f156`, merged 24 Dec 01:17 |
 | The shop's first version: countries, quantity prices, basket, checkout, orders | [PR 14](https://github.com/WB-DevWorld/Complicated-Storefront/pull/14), `762dfd6`. Merged, not deployed; what was not tested is listed above |
+| Categories, filters, sorting, a content security policy and a limit on form posts | [PR 15](https://github.com/WB-DevWorld/Complicated-Storefront/pull/15), `cd3d4f8`. Merged, not deployed. The build thread reports 36 unit and 16 web tests passed, and lists and search tried against CETECH Medusa's code on a local machine |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Catalogue and design; SEO and AI search; offline app, speed and images; AccessLobby sign-in | Four more pieces of work started (reported 24 Dec 01:45). Nothing to show yet |
+| Catalogue and design; SEO and AI search; offline app, speed and images; AccessLobby sign-in | Four more pieces of work started (reported 24 Dec 01:45). Nothing to show yet. The owner expects full AccessLobby access at about 09:45 on 24 December |
 | Getting the requests to the teams | Sent to the Medusa and AccessLobby teams (reported 24 Dec 01:42). **Not sent** to ERPNext, the PIM, the Bridge or the Delivery Engine; they can read them here |
 
 ## Outstanding
@@ -115,6 +116,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 01:52 | PR 15 merged (`cd3d4f8`): categories, filters, sorting and security limits. Nothing is deployed. Other teams not read this round |
 | 24 Dec 01:49 | The shop's first version is merged (PR 14, `762dfd6`, 01:47; checks green on main). Not deployed: it has no server yet. Other teams not read this round |
 | 24 Dec 01:46 | AccessLobby's team answered: sign-in under `/intl` is possible, but should not be planned for 26 December. The shop opens with guest orders |
 | 24 Dec 01:45 | Medusa's team answered our requests: M1 and M2 are starting for staging by 18:00; the dollar region and cedi charge (M5, M6) can't be done by our dates. Four more pieces of shop work started here |
