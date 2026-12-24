@@ -102,6 +102,8 @@ it("takes an order from the basket to the end, at the quantity price", async () 
   expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(10)
   // Coming back without having paid is not an order.
   expect((await go("/shop/payment/return?reference=anything")).to).toBe(`${site}/shop/gh/en/waiting`)
+  const waiting = (await go("/shop/gh/en/waiting")).body
+  expect(waiting).toContain("no order has been made yet"); expect(waiting).toContain("https://wa.me/233000000000"); expect(waiting).not.toMatch(/order number|thank you/i)
   shop.back.state.paid = true
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
   const order = (await go("/shop/gh/en/order")).body
