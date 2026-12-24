@@ -9,7 +9,9 @@ import { Notice } from "@/components"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { unseal } from "@/lib/session"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: (await where(params)).t.tradeTitle, robots: { index: false } }
+}
 export default async function Trade({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, t, path } = w, here = `${path}/account/trade`
