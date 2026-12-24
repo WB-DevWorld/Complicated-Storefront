@@ -7,7 +7,7 @@ export const DESIGNS = {
   studio: "Studio: soft and rounded, with large pictures",
   bloom: "Bloom: light and elegant, for beauty and care",
   volt: "Volt: bold and technical, for electronics",
-  folio: "Folio: quiet and well read, for books",
+  folio: "Folio: bold colour and square corners, for books",
   clay: "Clay: earthy and handmade, for pottery and crafts",
 } as const
 export type Design = keyof typeof DESIGNS
