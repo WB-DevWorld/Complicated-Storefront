@@ -5,6 +5,7 @@ import { brandSettings } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
+import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
 
 /**
@@ -68,6 +69,7 @@ export const storefrontSchema = z.object({
     /** Names the variable with that server's key and secret, as "key:secret". */
     keyEnv: z.string(),
   }).optional(),
+  orderEmails: orderEmailSettings,
   content: contentSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
