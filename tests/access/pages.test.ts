@@ -1,0 +1,109 @@
+// The pages a customer meets on the way to an order, checked against WCAG 2.2 AA by axe-core in a real browser, and a
+// whole order made with the keyboard alone. Build first, as for tests/web. CHROME names the browser's file.
+// A machine finds only some faults: a person with a screen reader still has to try the shop.
+import { cpSync } from "node:fs"
+import http from "node:http"
+import axe from "axe-core"
+import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { site, startShop } from "../web/start"
+
+const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+const SCREENS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }
+const home = `${site}/shop/gh/en`
+let shop: Awaited<ReturnType<typeof startShop>>, payPage: http.Server, browser: Browser, context: BrowserContext, page: Page
+
+const size = (id: string, value: string, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } })
+
+beforeAll(async () => {
+  cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
+  shop = await startShop()
+  payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
+  shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
+  shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
+  shop.back.state.more = [{
+    id: "prod_b", title: "Bucket", handle: "bucket", description: "<p>A bucket</p>", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: "col_1", categories: [{ id: "c_paint", name: "Paint", handle: "paint" }],
+    metadata: { cetech_brand: "Odd", cetech_specifications: [{ name: "Finish", value: "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }] },
+    options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }] }], variants: [size("b4", "4L", 0), size("b20", "20L", 3)],
+  }]
+  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
+})
+afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
+
+/** The faults on the page as it is now, in words that say where to look. */
+async function faults(where: string) {
+  // Without the styles, sizes and colours mean nothing.
+  expect(await page.evaluate(() => getComputedStyle(document.body).margin), `${where}: the styles`).toBe("0px")
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values } }), RULES)
+  return violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id}: ${n.target.join(" ")}: ${n.failureSummary?.split("\n").slice(1).join(" ").trim()}`))
+}
+const open = async (path: string, status = 200) => expect((await page.goto(path.startsWith("http") ? path : home + path))?.status(), path).toBe(status)
+
+/** Presses Tab until the thing has the focus, as a person without a mouse does. */
+async function tabTo(selector: string) {
+  for (let i = 0; i < 120; i++) {
+    await page.keyboard.press("Tab")
+    if (await page.evaluate((s) => document.activeElement?.matches(s) ?? false, selector)) return
+  }
+  throw new Error(`The keyboard never reaches ${selector} on ${page.url()}`)
+}
+const press = async (selector: string, until: string) => { await tabTo(selector); await Promise.all([page.waitForURL(until), page.keyboard.press("Enter")]) }
+
+describe.each(Object.entries(SCREENS))("on a %s", (_, viewport) => {
+  beforeEach(async () => {
+    shop.back.state.paid = false
+    context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+    return () => context.close()
+  })
+
+  it("has no fault on the pages before the basket", async () => {
+    const found: string[] = []
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/basket", `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+      await open(path); found.push(...await faults(path || "home"))
+    }
+    await open("/products/none", 404); found.push(...await faults("not found"))
+    expect(found).toEqual([])
+  })
+
+  it("has no fault from the basket to the order, and needs no mouse", async () => {
+    const found: string[] = []
+    await open("/products/paint")
+    await press('form[action$="/basket/add"] button:not([type])', "**/basket")
+    found.push(...await faults("basket"))
+    await press('a[href$="/checkout"]', "**/checkout")
+    found.push(...await faults("checkout"))
+    for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
+      await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
+    }
+    await press('form[action$="/checkout/save-address"] button', "**/checkout/delivery")
+    found.push(...await faults("delivery"))
+    await tabTo('[name="option"]'); await page.keyboard.press("Space")
+    await press('form[action$="/checkout/save-delivery"] button', "**/checkout/pay")
+    found.push(...await faults("pay"))
+    await press('form[action$="/checkout/start"] button', "http://pay.localhost:9922/**")
+    await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/waiting`)
+    found.push(...await faults("waiting"))
+    shop.back.state.paid = true
+    await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/order`)
+    found.push(...await faults("order"))
+    expect(found).toEqual([])
+  })
+
+  it("shows mistakes in a form in a way everybody can find", async () => {
+    await open("/checkout?error=details"); expect(await faults("checkout with a mistake")).toEqual([])
+  })
+})
+
+it("fits a very narrow screen, or a page enlarged to four times its size, without scrolling sideways", async () => {
+  context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
+  const wide: string[] = []
+  await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`]) {
+    await open(path)
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)
+  }
+  await context.close()
+  expect(wide).toEqual([])
+})
