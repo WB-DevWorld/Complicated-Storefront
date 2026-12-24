@@ -33,7 +33,7 @@
   button.quiet:hover, .button.quiet:hover { background: var(--ink); color: #fff; }
   button.plain { font-family: var(--body); }
   input, select, textarea { border-color: var(--ink); }
-  select, input { min-height: 42px; }
+  select, input:not([type="radio"], [type="checkbox"]) { min-height: 42px; }
   ::placeholder { color: var(--soft); }
 
   /* Header: one row under a thin strip */
@@ -383,8 +383,6 @@
 
   /* Basket and checkout */
   .way { background: none; color: var(--ink); padding: 0; margin-block: 25px; justify-content: flex-start; }
-  .way .count { color: var(--ink); }
-  .way [aria-current] .count, .way [data-done] .count { background: var(--ink); color: #fff; border-color: var(--ink); }
   .till .panel { border-width: 1px 0; padding-inline: 0; }
   .bag .price, .sum .price { font-weight: 600; }
   .bag .pic { background: none; padding: 6px; }

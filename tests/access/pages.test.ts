@@ -98,8 +98,18 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("has no fault from the basket to the order, and needs no mouse", async () => {
     const found: string[] = []
     await open("/products/paint")
-    await press('form[action$="/basket/add"] button:not([type])', "**/basket")
+    await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter")
+    await page.waitForSelector("dialog.tray li"); found.push(...await faults("the basket at the side"))
+    await tabTo('dialog.tray button[aria-label^="One more"]'); await page.keyboard.press("Enter")
+    await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("2"))
+    await page.keyboard.press("Escape"); await page.waitForSelector("dialog.tray", { state: "detached" })
+    // The basket's own link opens it too, and from there it is a page.
+    await open("")
+    await page.locator('header a[href$="/basket"]:visible, .dock a[href$="/basket"]:visible').first().focus(); await page.keyboard.press("Enter")
+    await page.waitForSelector("dialog.tray li"); await press('dialog.tray footer a[href$="/basket"]', "**/basket")
     found.push(...await faults("basket"))
+    await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
+    await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
     for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
@@ -125,7 +135,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // On a wide screen the few categories stand in the header itself, so there is no menu to open.
     for (const id of viewport.width < 900 ? ["find", "menu"] : ["find"]) {
       await open(bloom); await tabTo(`[popovertarget="${id}"]`); await page.keyboard.press("Enter")
-      expect(await page.evaluate((x) => document.getElementById(x)!.matches(":popover-open"), id)).toBe(true)
+      await page.waitForFunction((x) => document.getElementById(x)!.matches(":popover-open"), id, { timeout: 5000 })
       found.push(...await faults(`bloom ${id}`))
     }
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
@@ -148,12 +158,23 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(await page.evaluate(() => document.activeElement?.matches("[data-quick]")), "back where they were").toBe(true)
     await page.keyboard.press("Enter"); await page.waitForSelector("dialog.quick h2")
     await tabTo('dialog.quick button:not([type], [name])'); await page.keyboard.press("Enter")
-    await page.waitForSelector(".said p"); expect(await page.textContent('[role="status"].said')).toContain("in your basket")
+    await page.waitForSelector("dialog.tray li"); expect(await page.locator("dialog.quick").count()).toBe(0)
     expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
     await open("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
-    await page.waitForSelector(".said p"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
+    await page.waitForSelector("dialog.tray li"); expect(await page.locator('a[href$="/basket"] .badge').first().textContent()).toContain("2")
+    // More than there is: the reason is said inside the panel, and the quantity goes back.
+    const box = page.locator("dialog.tray input[name=quantity]").first(), before = await box.inputValue()
+    await box.fill("5000"); await page.waitForSelector('dialog.tray [role="alert"]'); await page.waitForFunction((v) => document.querySelector<HTMLInputElement>("dialog.tray input[name=quantity]")?.value === v, before)
+    found.push(...await faults("a refusal at the side"))
+    for (const left of [1, 0]) {
+      await tabTo('dialog.tray button[aria-label^="Remove"]'); await page.keyboard.press("Enter")
+      await page.waitForFunction((n) => document.querySelectorAll("dialog.tray li").length === n, left)
+    }
+    expect(await page.isVisible("dialog.tray .nothing")).toBe(true)
+    expect(await page.evaluate(() => !!document.activeElement?.closest("dialog.tray")), "still in the panel").toBe(true)
+    found.push(...await faults("an empty basket at the side"))
     expect(found).toEqual([])
   })
 
@@ -210,7 +231,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 it("fits a very narrow screen, or a page enlarged to four times its size, without scrolling sideways", async () => {
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
-  await open("/products/bucket"); await Promise.all([page.waitForURL("**/basket"), page.click('form.buy button:not([type])')])
+  await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
   for (const path of [`${site}/shop`, "", "/categories/paint", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)

@@ -64,7 +64,9 @@ export default async function ProductPage(props: Props) {
   const price = v?.calculated_price?.calculated_amount
   const off = sale(v)
   const local = price === undefined ? null : about(rates, price, currency, country, lang)
-  const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) }))
+  const pieces = piecesIn(v)
+  // On a pack, the steps count packs.
+  const steps = quantitySteps(v?.prices, currency).map(({ from, to, amount }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: money(amount, currency, lang) + (pieces ? ` (${money(amount / pieces, currency, lang)} ${t.forOne})` : "") }))
   const words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
@@ -72,7 +74,6 @@ export default async function ProductPage(props: Props) {
   const specs = specifications(p), files = attachments(p, "documents"), videos = attachments(p, "videos")
   const shown = picturesOf(p, v, shop)
   const stock = v && isAvailable(v) && seller.sold
-  const pieces = piecesIn(v)
   const kinds = sellable(shop, currency, p).slice(0, KINDS)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
   // The longest way down the tree says most about the product.
@@ -119,10 +120,10 @@ export default async function ProductPage(props: Props) {
           </li>)}</ul>
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
-        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
+        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v), words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price === undefined ? undefined : { title: words.title, price: money(price, currency, lang), picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />}
-          words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
+          words={{ bulk: t.bulk, pieces: pieces ? t.packs : t.pieces, priceEach: pieces ? t.pricePack : t.priceEach }} />
         <Keep shop={shop.id} path={path} id={p.id} name={words.title} words={keepWords(t)} />
         {canBuy && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>

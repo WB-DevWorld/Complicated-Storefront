@@ -28,7 +28,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     // The country is the page's, never the form's: it decides the prices.
     // A bus station chosen earlier stays with the order.
     const address_2 = withStation(stationOf(address.address_2).rest, stationOf(c.shipping_address?.address_2).station)
-    await setAddress(w.shop, id, email, { ...address, address_2, country_code: w.country })
+    await setAddress(w.shop, id, email, { ...address, address_2, country_code: w.country }, w.lang)
     if (form.get("keep") === "1") await keepAddress(w, { ...address, address_2: stationOf(address.address_2).rest, country_code: w.country })
   } catch (error) {
     return goTo(`${w.url}/checkout?error=${errorCode(error)}`)

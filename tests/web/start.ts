@@ -14,10 +14,11 @@ export const APP = 3100, FRONT = 4000, BACK = 4900, MAIL = 4960
 export const site = "http://company.localhost:4000"
 
 /** The shops to test with: the two usual ones, and one for each design they don't show. The first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
-export function shopsFile({ design = process.env.DESIGN, list = 7, content }: { design?: string; list?: number; content?: object } = {}) {
+export function shopsFile({ design = process.env.DESIGN, list = 7, content, record }: { design?: string; list?: number; content?: object; record?: object } = {}) {
   const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8"))
   const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   shops[0].newsletter = { urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY", list, from: "news@north.test", dailyLimit: 20 }
+  Object.assign(shops[0], record)
   if (design) {
     Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
     shops[0].content = { home: [{ kind: "banners", banners: [banner("Paint"), banner("Tools")] }, { kind: "newest" }, { kind: "shelves" }, { kind: "banners", banners: [banner("Pumps"), banner("Lamps")] }, { kind: "categories" }, ...(content ? [{ kind: "articles", title: { en: "Good to know" } }] : [])] }
@@ -42,11 +43,11 @@ export async function someArticles() {
   ] }
 }
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
-export async function startShop({ real, news, design, content }: { real?: { url: string; key: string }; news?: { url: string; key: string; list: number }; design?: string; content?: object } = {}) {
+export async function startShop({ real, news, design, content, record, env }: { real?: { url: string; key: string }; news?: { url: string; key: string; list: number }; design?: string; content?: object; /** Goes into the first shop's record. */ record?: object; env?: Record<string, string> } = {}) {
   const back = medusa(BACK, "http://pay.localhost:9922"), mail = lists(MAIL)
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile({ design, list: news?.list, content }),
-    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", NEWSLETTER_KEY: news?.key ?? "test-only-mail-key", NEWSLETTER_URL: news?.url ?? `http://127.0.0.1:${MAIL}` } })
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile({ design, list: news?.list, content, record }),
+    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", NEWSLETTER_KEY: news?.key ?? "test-only-mail-key", NEWSLETTER_URL: news?.url ?? `http://127.0.0.1:${MAIL}`, ...env } })
   // The next shop needs the same ports, so whoever starts one waits for this.
   const stop = async () => { const gone = [new Promise<unknown>((r) => (app.exitCode === null ? app.once("exit", r) : r(0))), ...[front, back.server, mail.server].map((x) => new Promise((r) => { x.close(r); x.closeAllConnections() }))]; app.kill(); await Promise.all(gone) }
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, mail, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
