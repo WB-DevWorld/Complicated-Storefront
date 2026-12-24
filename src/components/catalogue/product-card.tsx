@@ -13,6 +13,7 @@ import { Icon } from "../icons"
 import { Pending } from "../pending"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
+import { isPackChoice, specifications } from "./facts"
 import { inStock, mostOf, offered, sale } from "./offer"
 import { isColour, plainColour, Swatch } from "./swatch"
 
@@ -30,7 +31,12 @@ export function AddOrChoose({ p, kinds, title, many, w: { t, path } }: { p: Prod
     : <a className="button" href={`${path}/products/${encodeURIComponent(p.handle)}`} data-quick=""><Icon name="basket" /><span>{t.choices}</span><span className="unseen">: {title}</span></a>}</div>
 }
 
-const DOTS = 5
+const DOTS = 5, FACTS = 4
+/** What a shopper can choose and the first specifications, for a card with room for them. */
+function few(p: Product) {
+  const chosen = p.variants.length < 2 ? [] : (p.options ?? []).filter((o) => !isPackChoice(o.title)).map((o) => ({ name: o.title, value: [...new Set(p.variants.flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))].join(", ") }))
+  return [...chosen, ...specifications(p).flatMap((g) => g.specs)].filter((x) => x.value).slice(0, FACTS)
+}
 function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; fresh?: boolean; canPay: boolean }) {
   const { country, lang, t, path } = w
   const priced = p.variants.filter((v) => v.calculated_price).sort((a, b) => a.calculated_price!.calculated_amount - b.calculated_price!.calculated_amount)
@@ -40,11 +46,12 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
   const brand = brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
-  const { full, kind, second } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && p.variants[0]!.sku
+  const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && p.variants[0]!.sku
   const off = sale(low), [picture, other] = picturesOf(p, null, w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
   // Only the colours somebody can have now.
   const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])
   const dots = colours.filter(plainColour).slice(0, DOTS)
+  const known = facts ? few(p) : []
   return <li className="card"><Link href={here} prefetch={false}>
     <span className="pics"><Picture picture={picture} alt="" sizes={wide} priority={first} />{second && other && <Picture picture={other} alt="" sizes={wide} />}</span>
     {brand && <span className="soft maker">{brand}</span>}
@@ -69,6 +76,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
     <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
     <AddOrChoose p={p} kinds={kinds} title={title} many={full} w={w} />
     {full && sku && <p className="sku soft"><b>{t.code}:</b> {sku}</p>}
+    {known.length > 0 && <ul className="few">{known.map((x, i) => <li key={i}><span className="soft">{x.name}:</span> {x.value}</li>)}</ul>}
   </li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */
