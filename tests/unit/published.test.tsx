@@ -1,16 +1,21 @@
 import { readFileSync } from "node:fs"
 import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { Blocks, FooterLinks, pageOf, ShopNotice } from "@/components/content"
 import { ContactList, PageLinks } from "@/components/page-links"
+import { partsOf } from "@/components/designs"
 import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
-import { showOwn } from "@/media/pictures"
+import { pictureFor, showOwn } from "@/media/pictures"
 import { articlesOf, changedOn } from "@/lib/articles"
+import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
+
+// Only a build can fetch fonts.
+vi.mock("@/components/fonts", () => ({ fontClass: () => undefined }))
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const file = parseStorefronts(raw)
@@ -136,6 +141,19 @@ describe("a shop's own words", () => {
     const reach = (brand: object) => renderToStaticMarkup(<ContactList w={place({ ...shop, brand: { ...shop.brand, phone: undefined, whatsapp: undefined, email: undefined, ...brand } }, "gh", "en")} />)
     expect(reach({ phone: "+233 20 000 0000", whatsapp: "233200000000" })).toBe('<ul class="reach"><li>Phone: <a href="tel:+233200000000">+233 20 000 0000</a></li><li>WhatsApp: <a href="https://wa.me/233200000000" rel="noopener">+233200000000</a></li></ul>')
     expect(reach({})).toBe("")
+  })
+  it("give a category staff's own picture, and one of its products without it", () => {
+    const own = `own:///${"b".repeat(64)}/1200x800/paint.webp`, [shop] = parseStorefronts([{ ...north, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own, alt: { en: "Tins of paint" } } }] } }]), tin = { thumbnail: "https://files.test/tin.png" }
+    expect(pictureFor(shop!, "fr", "category", "paint", tin)).toMatchObject({ width: 1200, height: 800, alt: "Tins of paint" })
+    for (const [kind, handle] of [["brand", "paint"], ["category", "tools"]] as const) { expect(pictureFor(shop!, "en", kind, handle, tin)?.src).toContain("tin.png"); expect(pictureFor(shop!, "en", kind, handle)).toBeUndefined() }
+  })
+  it("show staff's own picture of a category in every design that draws its categories", () => {
+    const own = `own:///${"c".repeat(64)}/1200x800/paint.webp`, paint = { id: "pcat_1", handle: "paint", name: "Paint", children: [] } as never
+    const drawn = designNames.flatMap((design) => {
+      const [shop] = parseStorefronts([{ ...north, brand: { ...north.brand, design }, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own } }] } }]), { Categories } = partsOf(shop!)
+      return Categories ? [renderToStaticMarkup(<Categories w={place(shop!, "gh", "en")} top={[paint]} examples={new Map()} counts={new Map()} />)] : []
+    })
+    expect(drawn.length).toBeGreaterThan(3); for (const html of drawn) expect(html).toContain("/paint.webp")
   })
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
 })

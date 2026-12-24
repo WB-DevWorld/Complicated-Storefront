@@ -6,6 +6,7 @@ import type { place } from "@/lib/page"
 import { showOwn } from "@/media/pictures"
 import type { Block, Run, Section } from "@/settings/content"
 import { contentText } from "@/text/content"
+import { Icon } from "./icons"
 
 /** The notice, the links and the pages that a shop's own staff write (src/settings/content.ts). */
 type Where = ReturnType<typeof place>
@@ -69,6 +70,15 @@ export function Banner({ w, banner, first, sizes = "(min-width: 1240px) 740px, (
 /** Several banners side by side; one under the other on a phone. */
 export function Banners({ w, part, first }: { w: Where; part: Extract<Section, { kind: "banners" }>; first?: boolean }) {
   return <div className="banners">{part.banners.map((b, i) => <Banner key={i} w={w} banner={b} first={first && i === 0} />)}</div>
+}
+/** Short facts side by side. A list, not headings: it says what goes for the whole shop. */
+export function Promises({ w, part }: { w: Where; part: Extract<Section, { kind: "promises" }> }) {
+  return <ul className="promises">{part.promises.map((p, i) => {
+    const title = said(w.shop, p.title, w.lang)
+    if (!title) return null
+    const text = p.text[title.lang]
+    return <li key={i} lang={foreign(w, title.lang)}>{p.icon && <Icon name={p.icon} />}<div><strong>{p.to ? <Go w={w} to={p.to}>{title.words}</Go> : title.words}</strong>{text && <p>{text}</p>}</div></li>
+  })}</ul>
 }
 export function HomeWords({ w, part }: { w: Where; part: Extract<Section, { kind: "words" }> }) {
   const title = said(w.shop, part.title, w.lang), body = said(w.shop, part.body, w.lang)
