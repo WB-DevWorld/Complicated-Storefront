@@ -11,6 +11,8 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Search engines and AI search | `src/seo/`, `sitemap`, robots, `llms.txt`, `src/settings/seo.ts` | One metadata function for each kind of page, and structured data as components |
 | Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
+| Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
+| Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 
 ## Rules between areas
 

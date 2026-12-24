@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Notice } from "@/components"
 import { checkoutBasket } from "@/lib/basket"
+import { stationOf } from "@/lib/delivery"
 import { countryName } from "@/lib/countries"
 import { one, type Params, type Search } from "@/lib/page"
 
@@ -18,7 +19,7 @@ export default async function Details({ params, searchParams }: { params: Params
       {box("last_name", t.last, a.last_name, "family-name")}
       {box("phone", t.phone, a.phone, "tel", true, "tel")}
       {box("address_1", t.street, a.address_1, "address-line1")}
-      {box("address_2", t.street2, a.address_2, "address-line2", false)}
+      {box("address_2", t.street2, stationOf(a.address_2).rest, "address-line2", false)}
       {box("city", t.city, a.city, "address-level2")}
       {box("province", t.province, a.province, "address-level1")}
       {box("postal_code", t.postal, a.postal_code, "postal-code", false)}
