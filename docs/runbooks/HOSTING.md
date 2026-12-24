@@ -1,6 +1,6 @@
 # Putting the shop online, and going back
 
-**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Nobody can pay or sign in there yet. Production waits for the owner's set-up below and an explicit yes.
+**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Ghana can check out there with Paystack's **test** payments only, on the owner's yes of 24 December, and every page says it is a test shop. Nobody can sign in there yet. Production waits for the owner's set-up below and an explicit yes.
 
 ## How a change reaches customers
 
