@@ -47,7 +47,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 | Cryptographic failures | Standard HMAC and ES256 from known libraries; https | |
 | Injection | React escapes text, staff text is never HTML, zod checks input, no database in the shop | |
 | Insecure design | A payment return proves nothing; the dashboard can't open payment | |
-| Authentication failures | AccessLobby holds passwords; short sessions | Not tested with the real one |
+| Authentication failures | AccessLobby holds passwords; short sessions | A real sign-in passed on AccessLobby staging (24 December 2026). Not tested on production |
 | Integrity failures | Uploaded pictures checked by fingerprint; only green commits are released | Images are not signed |
 | Logging and alerting | One line of JSON for each error, no personal data | **Nobody is called** |
 | Exceptional conditions | "No answer" and "refused" are kept apart; a page says "we can't check", never a guess | |
