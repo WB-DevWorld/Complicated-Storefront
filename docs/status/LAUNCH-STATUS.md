@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 23 Dec 2026, 23:57 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 23:57.
+**Last updated: 24 Dec 2026, 00:15 Ghana time (UTC).** Other teams' repositories last read: 23 Dec, 23:57.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -33,6 +33,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 
 | What | State |
 |---|---|
+| Lessons from eight teams (their PRs 3 to 10), read and put together without collisions | In one pull request; merges when its checks pass. Their claims are not checked one by one |
 | Assessment and step-by-step plan for the store | Reworked for many brands, the `/intl` address and selling to many countries. Waits for the owner's approval; nothing is built before it |
 
 ## Outstanding
@@ -60,7 +61,7 @@ Nothing here is due by 26 December.
 
 ## What other teams need from us
 
-Nothing found in their status files. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
+Nothing found in their status files. Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
 
 ## The other teams, as their files say
 
@@ -87,6 +88,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 00:15 | Eight teams opened pull requests here with lessons for the plan. All read; put together in one pull request |
 | 23 Dec 23:57 | Other teams read (23:57). Medusa runs on its new servers with the copied data; tests remain. Matlao's production release is free to go, first in line. Nothing changes for us |
 | 23 Dec 23:41 | The owner confirmed the public address `cetechbpa.com/intl`. The Bridge's shop contract is added as a dependency. The plan still waits for approval. Other teams not read this round |
 | 23 Dec 23:25 | Other teams read (23:25). Medusa's new servers are being set up. AccessLobby moved its secret step to after Matlao's release, so that release no longer waits for it. Nothing changes for us |
