@@ -12,8 +12,8 @@ const SHOP = 3390, BACK = 4990
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
 const pictures = process.env.PICTURES
 const look = async (name: string, on = page) => { if (pictures) await on.screenshot({ path: `${pictures}/${name}.png`, fullPage: true }) }
-const customer = (path: string, host = "south.localhost:3100") => new Promise<{ status: number; body: string }>((done) => {
-  request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
+const customer = (path: string, host = "south.localhost:3100", more: Record<string, string> = {}) => new Promise<{ status: number; body: string }>((done) => {
+  request({ host: "127.0.0.1", port: SHOP, path, headers: { host, ...more } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
 const errors: string[] = []
 
@@ -205,3 +205,28 @@ it("takes a customer's review to staff, and to the product's page once somebody 
   await page.setViewportSize({ width: 390, height: 844 }); await look("15-review-phone"); await page.setViewportSize({ width: 1280, height: 900 })
   expect(errors).toEqual([])
 }, 60_000)
+
+it("shows staff the visits and baskets the shop counted", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Countries and payment" }).click()
+  await page.getByLabel("Count visits, baskets and orders").check()
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  // A person comes from a search engine until the shop has the new setting, and what it counted has arrived.
+  const visitor = { "user-agent": "Mozilla/5.0 (Linux; Android 14)", accept: "text/html", referer: "https://www.google.com/" }
+  const row = page.getByRole("row", { name: /Search engines/ })
+  for (let i = 0; i < 40 && !(await row.count()); i++) { await customer("/gh/en/products/paint", undefined, visitor); await customer("/gh/en/search?q=purple+ladder", undefined, visitor); await new Promise((r) => setTimeout(r, 1000)); await page.goto(`${ORIGIN}/admin/totals?shop=south&days=7`) }
+  await row.waitFor()
+  // Numbers as in a busy shop, for the picture only.
+  if (pictures) {
+    const day = new Date().toISOString().slice(0, 10)
+    await fetch(`${ORIGIN}/totals`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ batch: crypto.randomUUID(), totals: [{ shop: "south", day, country: "gh", steps: { visit: 1240, product: 2310, search: 402, empty: 61, basket: 180, address: 121, delivery: 96, pay: 88, sent: 71, order: 58 }, sources: { search: 610, chat: 240, direct: 205, social: 130, own: 40, ai: 15 }, emptyFor: { "purple ladder": 9, "water tank": 21 } }] }) })
+    await page.reload()
+  }
+  await look("16-totals")
+  await page.setViewportSize({ width: 390, height: 844 }); await look("17-totals-phone")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  expect(errors).toEqual([])
+}, 90_000)

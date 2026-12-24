@@ -23,7 +23,7 @@ export async function Home({ payload, user }: ServerProps) {
         const address = s.address?.publicOrigin ? s.address.publicOrigin + (s.address.publicPath ?? "") : null
         return <li key={s.id} style={{ border: "1px solid var(--theme-elevation-150)", borderRadius: 6, padding: 16 }}>
           <h3 style={{ margin: 0 }}><a href={`/admin/collections/shops/${s.id}`}>{s.name}</a></h3>
-          <p style={{ margin: "4px 0" }}>{STATE[state]}{address && <> · <a href={address} target="_blank" rel="noopener">{address}</a></>}{link && <> · <a href={link} target="_blank" rel="noopener">See the latest draft</a></>}</p>
+          <p style={{ margin: "4px 0" }}>{STATE[state]}{address && <> · <a href={address} target="_blank" rel="noopener">{address}</a></>}{link && <> · <a href={link} target="_blank" rel="noopener">See the latest draft</a></>} · <a href={`/admin/totals?shop=${s.key}`}>From visits to orders</a></p>
           {open && refused && <p role="alert" style={{ color: "var(--theme-error-500)", margin: 0 }}>The shop could not use what you published, and kept the last good settings. {refused}</p>}
           <Advice found={weak.get(s.id) ?? []} />
         </li>

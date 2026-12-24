@@ -79,7 +79,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     redirects: Object.fromEntries(list(search.redirects, (r) => [r.from, r.to])),
     defaultLanguage: selling.defaultLanguage, languages: selling.languages, excludedCountries: selling.excludedCountries, priceCountry: selling.priceCountry, checkoutCountries: selling.checkoutCountries,
     countryLanguages: Object.fromEntries(list(selling.countryLanguages, (c) => [c.country, c.languages])),
-    payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), ratesUrl: selling.ratesUrl, reviews: selling.reviews ? true : undefined,
+    payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), ratesUrl: selling.ratesUrl, reviews: selling.reviews ? true : undefined, measure: selling.measure ? true : undefined,
     brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, design: look.design, appName: look.appName, logoUrl: book.find(look.logo)?.src ?? look.logoUrl, icon: book.find(look.icon)?.src, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
       sameAs: list(look.sameAs, (x) => x.url), icons: { "192": look.icons?.small, "512": look.icons?.large, maskable: look.icons?.maskable } },
     seo: { indexedCountries: selling.indexedCountries, catalogueLanguage: selling.catalogueLanguage, about: search.about, indexNowKey: connection.indexNowKey, returns: selling.returns?.countries?.length ? { ...selling.returns } : undefined,
@@ -113,7 +113,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
-      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, reviews: r.reviews },
+      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, reviews: r.reviews, measure: r.measure },
     connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter },
   }
 }

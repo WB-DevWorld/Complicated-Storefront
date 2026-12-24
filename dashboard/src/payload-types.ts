@@ -74,6 +74,8 @@ export interface Config {
     reviews: Review;
     staff: Staff;
     'picture-files': PictureFile;
+    'total-rows': TotalRow;
+    'total-batches': TotalBatch;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +90,8 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
+    'total-rows': TotalRowsSelect<false> | TotalRowsSelect<true>;
+    'total-batches': TotalBatchesSelect<false> | TotalBatchesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1949,6 +1953,10 @@ export interface Shop {
      * Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show.
      */
     reviews?: boolean | null;
+    /**
+     * Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so.
+     */
+    measure?: boolean | null;
     ratesUrl?: string | null;
     /**
      * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
@@ -2448,6 +2456,28 @@ export interface PictureFile {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-rows".
+ */
+export interface TotalRow {
+  id: number;
+  shop: number | Shop;
+  day: string;
+  country: string;
+  kind: string;
+  name: string;
+  count: number;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-batches".
+ */
+export interface TotalBatch {
+  id: number;
+  batch: string;
+  day: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -2497,6 +2527,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'picture-files';
         value: number | PictureFile;
+      } | null)
+    | ({
+        relationTo: 'total-rows';
+        value: number | TotalRow;
+      } | null)
+    | ({
+        relationTo: 'total-batches';
+        value: number | TotalBatch;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2764,6 +2802,7 @@ export interface ShopsSelect<T extends boolean = true> {
               id?: T;
             };
         reviews?: T;
+        measure?: T;
         ratesUrl?: T;
         returns?:
           | T
@@ -2925,6 +2964,26 @@ export interface PictureFilesSelect<T extends boolean = true> {
   data?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-rows_select".
+ */
+export interface TotalRowsSelect<T extends boolean = true> {
+  shop?: T;
+  day?: T;
+  country?: T;
+  kind?: T;
+  name?: T;
+  count?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "total-batches_select".
+ */
+export interface TotalBatchesSelect<T extends boolean = true> {
+  batch?: T;
+  day?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
