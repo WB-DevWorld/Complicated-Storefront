@@ -18,11 +18,21 @@ const shopId = (w: Where) => `${publicBase(w.shop)}#shop`
 /** Who runs the shop, for the home page. */
 export function ShopData({ where: w }: { where: Where }) {
   const { brand, seo, name } = w.shop
+  const rule = seo.returns?.countries.includes(w.country) ? seo.returns : null
+  const saidOn = rule?.page && w.shop.content.pages.some((p) => p.name === rule.page) ? `${w.url}/pages/${rule.page}` : undefined
   const contact = { telephone: brand.phone, email: brand.email }
   return <Data value={{ "@graph": [
     {
       "@type": "OnlineStore", "@id": shopId(w), name, url: publicBase(w.shop), logo: outside(w.shop, brand.logoUrl), description: seo.about, ...contact,
       ...(contact.telephone || contact.email ? { contactPoint: { "@type": "ContactPoint", contactType: "customer service", ...contact } } : {}),
+      ...(rule ? { hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy", applicableCountry: w.country.toUpperCase(), merchantReturnLink: saidOn,
+        ...(rule.days ? {
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: rule.days,
+          returnMethod: rule.how.map((h) => `https://schema.org/${h === "mail" ? "ReturnByMail" : "ReturnInStore"}`),
+          returnFees: `https://schema.org/${rule.paidBy === "shop" ? "FreeReturn" : "ReturnFeesCustomerResponsibility"}`,
+        } : { returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" }),
+      } } : {}),
       ...(brand.sameAs?.length ? { sameAs: brand.sameAs } : {}),
     },
     { "@type": "WebSite", "@id": `${w.url}#website`, name: `${name} ${countryName(w.country, w.lang)}`, url: w.url, inLanguage: `${w.lang}-${w.country.toUpperCase()}`, publisher: { "@id": shopId(w) } },
@@ -31,6 +41,16 @@ export function ShopData({ where: w }: { where: Where }) {
 
 // Google knows these kinds of choice. Any other is still told apart by the variant's name.
 const VARIES: [RegExp, string][] = [[/^(colou?rs?|couleurs?)$/i, "color"], [/^(sizes?|tailles?)$/i, "size"], [/^(materials?|mati[eè]res?)$/i, "material"], [/^(patterns?|motifs?)$/i, "pattern"]]
+/** A barcode that the makers' numbering body gives out, with a right last digit. Shops also put their own codes in these fields, and those must not be passed off as one. */
+export function gtinOf(v: Pick<Variant, "sku" | "ean" | "upc" | "barcode">): string | undefined {
+  return [v.ean, v.upc, v.barcode !== v.sku ? v.barcode : null].map((x) => x?.trim() ?? "").find((x) => {
+    if (!/^(\d{8}|\d{12,14})$/.test(x)) return false
+    // Numbers kept for use inside one shop.
+    if (x.length === 8 ? /^[02]/.test(x) : /^(2|0[24])/.test(x.padStart(14, "0").slice(1))) return false
+    const long = x.padStart(14, "0"), sum = [...long.slice(0, 13)].reduce((n, d, i) => n + Number(d) * (i % 2 ? 1 : 3), 0)
+    return (10 - (sum % 10)) % 10 === Number(long[13])
+  })
+}
 const choices = (p: Product, v: Variant) => (v.options ?? []).flatMap((o) => {
   const title = p.options?.find((x) => x.id === o.option_id)?.title.trim() ?? ""
   const kind = VARIES.find(([name]) => name.test(title))?.[1]
@@ -42,7 +62,7 @@ const choices = (p: Product, v: Variant) => (v.options ?? []).flatMap((o) => {
  * reviews, ratings, return rules or delivery times are made up. A variant without a price is left
  * out. `canPay` false leaves the stock out too, because nobody can buy it here yet.
  */
-export function ProductData({ where: w, product: p, canPay = true }: { where: Where; product: Product; canPay?: boolean }) {
+export function ProductData({ where: w, product: p, canPay = true, kinds = [] }: { where: Where; product: Product; canPay?: boolean; kinds?: string[] }) {
   const priced = p.variants.filter((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
@@ -51,6 +71,7 @@ export function ProductData({ where: w, product: p, canPay = true }: { where: Wh
   const facts = specificationsOf(p)
   const about = {
     description: clip(plain(words.description), 5000) || undefined, image: images,
+    ...(kinds.length ? { category: kinds.join(" > ") } : {}),
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     ...(facts.length ? { additionalProperty: facts.map((f) => ({ "@type": "PropertyValue", name: f.name, value: f.value, unitText: f.unit })) } : {}),
   }
@@ -63,14 +84,14 @@ export function ProductData({ where: w, product: p, canPay = true }: { where: Wh
     }
   }
   const only = priced[0]!
-  if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: only.sku ?? undefined, ...about, offers: offer(only, url) }} />
+  if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: only.sku ?? undefined, gtin: gtinOf(only), ...about, offers: offer(only, url) }} />
   const varies = [...new Set(priced.flatMap((v) => choices(p, v)).map(([kind]) => `https://schema.org/${kind}`))]
   return <Data value={{
     "@type": "ProductGroup", "@id": `${url}#product`, name: words.title, url, productGroupID: p.external_id || p.id, ...about,
     ...(varies.length ? { variesBy: varies } : {}),
     hasVariant: priced.map((v) => {
       const at = `${url}?v=${encodeURIComponent(v.id)}`
-      return { "@type": "Product", name: `${words.title}, ${v.title}`, sku: v.sku ?? undefined, image: v.thumbnail ? [v.thumbnail] : images, ...Object.fromEntries(choices(p, v)), offers: offer(v, at) }
+      return { "@type": "Product", name: `${words.title}, ${v.title}`, sku: v.sku ?? undefined, gtin: gtinOf(v), image: v.thumbnail ? [v.thumbnail] : images, ...Object.fromEntries(choices(p, v)), offers: offer(v, at) }
     }),
   }} />
 }

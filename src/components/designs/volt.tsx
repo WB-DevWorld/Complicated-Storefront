@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
+import { brandHandle } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { designText } from "@/text/designs"
@@ -78,8 +79,8 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling }: Le
       </div>
       {star && <section className="star" aria-labelledby="star"><h2 id="star">{t.newest}</h2><Products list={[star]} {...selling!} /></section>}
     </div>
-    {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => <li key={b.value}>
-      <Link rel="nofollow" prefetch={false} href={`${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{b.value}<Pending /></Link></li>)}</ul></nav>}
+    {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b.value); return <li key={b.value}>
+      <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{b.value}<Pending /></Link></li> })}</ul></nav>}
   </>
 }
 
