@@ -103,6 +103,7 @@ sequenceDiagram
 
 - **The return proves nothing.** The shop always asks Medusa.
 - **A basket at the payment page never changes.** Further shopping happens in a copy.
+- **A basket has one line for each variant,** and our server never sends `metadata` with a line. Medusa checks the stock line by line. A basket that has two all the same is copied into one before it is changed or paid (`src/lib/settle.ts`).
 - **Medusa makes one order for one basket,** however often it is asked.
 - If the customer never returns, Paystack's own message to Medusa makes the order.
 
