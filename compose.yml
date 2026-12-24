@@ -30,12 +30,12 @@ x-shop: &shop
 services:
   storefront-staging-a:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:23e8edb42456d74359b21ba3bc5bca7c21ba060b25fe1437c2d2a64d220d7a04
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:82af1dd8d70ee447c2035bff5aae0311a295e25ba35bbe55c2597aeede4ae671
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
       traefik.http.routers.storefront-staging-a.rule: "Host(`staging-intl.cetechbpa.com`)"
-      traefik.http.routers.storefront-staging-a.priority: "1019"
+      traefik.http.routers.storefront-staging-a.priority: "1021"
       traefik.http.routers.storefront-staging-a.entrypoints: websecure
       traefik.http.routers.storefront-staging-a.tls.certresolver: letsencrypt
       traefik.http.routers.storefront-staging-a.service: storefront-staging-a
