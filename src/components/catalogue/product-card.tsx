@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { brandOf, shownCode } from "@/lib/catalogue"
+import { authorsOf, brandOf, shownCode } from "@/lib/catalogue"
 import { isAvailable, market, type Product, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
@@ -45,7 +45,8 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   const amount = low?.calculated_price?.calculated_amount
   const local = amount === undefined ? null : about(rates, amount, currency, country, lang)
   const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
-  const brand = brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
+  // Books are chosen by who wrote them.
+  const maker = authorsOf(p)?.names.join(", ") ?? brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
   const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && shownCode(p.variants[0]!)
   const off = sale(low), [picture, other] = picturesOf(p, null, w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
@@ -55,7 +56,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   const known = facts ? few(p, t) : []
   return <li className="card"><Link href={here} prefetch={false}>
     <span className="pics"><Picture picture={picture} alt="" sizes={wide} priority={first} />{second && other && <Picture picture={other} alt="" sizes={wide} />}</span>
-    {brand && <span className="soft maker">{brand}</span>}
+    {maker && <span className="soft maker">{maker}</span>}
     <h3>{title}</h3>
     <Stars shop={w.shop} product={p.id} t={t} lang={lang} />
     {group && <span className="soft kind">{group}</span>}

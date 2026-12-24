@@ -91,7 +91,7 @@ export async function sellsIn(s: Storefront) {
 export function sale(v: Variant | undefined): { was: number; off: number } | null {
   const now = v?.calculated_price?.calculated_amount, was = v?.calculated_price?.original_amount
   if (v?.public_amount !== undefined || v?.calculated_price?.calculated_price?.price_list_type !== "sale" || now === undefined || !was || was <= now) return null
-  return { was, off: Math.floor((1 - now / was) * 100) }
+  return { was, off: Math.floor(((was - now) * 100) / was + 1e-9) }
 }
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
 /** A price of zero is a price nobody has filled in, never a gift. */

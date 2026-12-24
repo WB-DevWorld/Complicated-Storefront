@@ -179,7 +179,7 @@ async function Beside({ row, selling }: Pick<SceneProps, "row" | "selling">) {
 /** The first categories in one place: their names on the left, a few products of the chosen one on the right. */
 export function MarketShelves({ rows, selling }: ShelvesProps) {
   const words = designText(selling.w.lang).byCategory
-  return <Suspense fallback={<section className="section"><header><h2>{words}</h2></header><WaitingRail /></section>}><Filled rows={rows} words={words} selling={selling} /></Suspense>
+  return rows.length > 0 && <Suspense fallback={<section className="section"><header><h2>{words}</h2></header><WaitingRail /></section>}><Filled rows={rows} words={words} selling={selling} /></Suspense>
 }
 async function Filled({ rows, words, selling }: ShelvesProps & { words: string }) {
   const all = (await Promise.all(rows.map(async (r) => ({ ...r, list: (await r.products()).slice(0, FEW) })))).filter((r) => r.list.length > 1)
