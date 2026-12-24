@@ -9,6 +9,7 @@ import { Account, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Drops } from "./drops"
 import { Tabs } from "./tabs"
+import { Email } from "../email"
 
 /** The top and the bottom of every page in the studio design, and its menu, which slides in from the side. */
 type Where = ReturnType<typeof place>
@@ -89,7 +90,7 @@ export function StudioFooter({ w, categories }: { w: Where; categories: Branch[]
       <div><h2>{t.contact}</h2><ul>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+        {email && <li><Email to={email} /></li>}
         <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
         <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li>
       </ul></div>
