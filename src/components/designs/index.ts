@@ -7,7 +7,7 @@ import { AtlasCategoryTop } from "@/themes/atlas/category-top"
 import { AtlasDock, AtlasFooter, AtlasHeader } from "@/themes/atlas/frame"
 import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
-import { ClayCategories, ClayDock, ClayFooter, ClayHeader, ClayLead } from "./clay"
+import { ClayCategories, ClayCategoryTop, ClayDock, ClayFooter, ClayHeader, ClayLead, ClayShelf } from "./clay"
 import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioMaker, FolioShelves } from "./folio"
 import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type MakerProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
@@ -33,6 +33,8 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Scene?: (p: SceneProps) => ReactNode
   /** In place of the plain name on a category's page. */
   CategoryTop?: (p: CategoryTopProps) => ReactNode
+  /** Above the list of all products and the results of a search: a row of the main categories. */
+  Shelf?: (p: { w: CategoryTopProps["w"] }) => ReactNode
   /** About the brand, on a product's page. */
   Maker?: (p: MakerProps) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
@@ -52,7 +54,7 @@ const own: Record<Design, Partial<Parts>> = {
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Maker: FolioMaker, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
-  clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, many: 8 },
+  clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, many: 8 },
   atlas: { Header: AtlasHeader, Footer: AtlasFooter, Dock: AtlasDock, CategoryTop: AtlasCategoryTop },
 }
 

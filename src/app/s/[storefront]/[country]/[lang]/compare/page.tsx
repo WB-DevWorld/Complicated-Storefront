@@ -10,6 +10,7 @@ import { brief } from "@/components/catalogue/brief"
 import { brandOf, productsById, specificationLines } from "@/lib/catalogue"
 import { market, type Product } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { Icon } from "@/components"
 import { Picture } from "@/media/picture"
 
 const MOST = 4
@@ -22,7 +23,7 @@ export default async function Compare({ params, searchParams }: { params: Params
   const ids = idsIn(one((await searchParams).p), MOST), m = await market(shop, country)
   const list = m ? await ownPrices(shop, m.region, await productsById(shop, m.region, ids)) : []
   if (!m || !list.length) return <><h1>{t.compare}</h1>
-    <div className="nothing"><p>{t.compareNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>
+    <div className="nothing"><Icon name="compare" /><p>{t.compareNone}</p><p><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p></div>
     {!ids.length && <FromMemory shop={shop.id} list="compare" here={here} />}<NewRow w={w} /></>
   const currency = m.region.currency_code
   const facts = (p: Product) => new Map(specificationLines(p, t).map((s) => [s.name, s.value]))
