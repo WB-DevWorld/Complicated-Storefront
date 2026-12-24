@@ -1,4 +1,5 @@
 import { attachCustomer } from "@/auth/customer"
+import { looked } from "@/lib/basket"
 import { cart, type Cart, market, openPayment, paymentPage, startPayment } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keepPaying, ownCart, setAside, settle } from "@/lib/settle"
@@ -14,6 +15,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const [own, m] = await Promise.all([ownCart(w), market(w.shop, w.country)])
     c = own
     if (!c || !m?.canPay || !c.shipping_methods.length) return goTo(`${w.url}/basket`)
+    // The page may have been open since before a seller or a rule changed.
+    const { stop } = await looked(w.shop, w.country, c)
+    if (stop) return goTo(`${w.url}/basket?error=${stop}`)
     // A price or a delivery charge may have moved since the page was shown.
     const moved = goTo(`${w.url}/checkout/pay?error=total`)
     if (String(c.total) !== form.get("total")) return moved

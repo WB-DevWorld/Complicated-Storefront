@@ -40,6 +40,7 @@ export function errorCode(error: unknown): string {
   if (error instanceof Refused) {
     if (error.type === "left_out") return "left_out"
     if (error.message.startsWith("Not sold in this shop")) return "not_sold"
+    if (error.message.startsWith("The seller of an item")) return "seller"
     if (/inventory|stock/i.test(error.message)) return "stock"
     return "refused"
   }

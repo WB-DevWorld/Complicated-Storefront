@@ -38,6 +38,7 @@ export default function QuickView({ page, close, words }: { page: string; close:
             {v && v.steps.length > 0 && <ul className="soft bulks">{v.steps.map((s) => <li key={s}>{s}</li>)}</ul>}
             {p.canPay && v?.able && <div className="row"><Quantity value={quantity} max={v.max} set={setQuantity} words={t} /><button>{t.add}</button><button name="now" value="1" className="quiet">{t.buyNow}</button></div>}
           </form>
+          {p.note && <p className="panel">{p.note}</p>}
           {p.text && <p>{p.text}</p>}
           <p><a href={v ? `${page}?v=${encodeURIComponent(v.id)}` : page}>{t.wholePage}</a></p>
         </div>

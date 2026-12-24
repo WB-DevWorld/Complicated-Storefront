@@ -10,7 +10,9 @@
     "edgeKeyEnv": "NORTH_EDGE_KEY",
     "medusa": {
       "urlEnv": "MEDUSA_URL",
-      "publishableKeyEnv": "NORTH_KEY"
+      "publishableKeyEnv": "NORTH_KEY",
+      "salesChannelId": "sc_north",
+      "shipsFrom": "gh"
     },
     "defaultLanguage": "en",
     "languages": [
@@ -84,9 +86,16 @@
     ],
     "checkoutCountries": [],
     "brand": {
+      "design": "studio",
+      "fonts": "urbanist-worksans",
       "primary": "#7A1F5C",
       "accent": "#C77700",
       "header": "#7A1F5C"
+    },
+    "media": {
+      "hosts": [
+        "127.0.0.1"
+      ]
     },
     "seo": {
       "indexedCountries": []

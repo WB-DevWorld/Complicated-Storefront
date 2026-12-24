@@ -47,6 +47,16 @@ it("prices by quantity, and lists by category, brand and search", async () => {
   expect((await visitor()(`${page}/categories/paint`)).body).toContain("Emulsion paint")
 })
 
+it("shows the price that Medusa charges, also between two steps and after the last one", async () => {
+  const { body } = await visitor()(`${page}/products/work-gloves`)
+  const rows = [...body.matchAll(/<tr[^>]*><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map((r) => [r[1]!.replace(/<[^>]+>/g, ""), r[2]!])
+  expect(rows).toEqual([["1 – 9", "GH₵30.00"], ["10 – 19", "GH₵27.00"], ["20 – 49", "GH₵30.00"], ["50 – 99", "GH₵24.00"], ["100 or more", "GH₵30.00"]])
+  for (const [quantity, each] of [[9, 30], [19, 27], [20, 30], [50, 24], [100, 30]] as const) {
+    const go = visitor(); await add(go, "work-gloves", quantity)
+    expect((await go(`${page}/basket`)).body, `${quantity} pieces`).toContain(`GH₵${(quantity * each).toLocaleString("en", { minimumFractionDigits: 2 })}`)
+  }
+})
+
 it("shows packs with their pieces, the price of one, and the stock Medusa counts for them", async () => {
   const go = visitor(), first = (await go(`${page}/products/wall-plug`)).body
   const link = (body: string, words: string) => body.split("<li>").find((x) => x.includes(`>${words}`) && x.includes("?v="))!

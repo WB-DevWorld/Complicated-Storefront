@@ -1,3 +1,4 @@
+import { offered } from "@/components/catalogue/offer"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { choices, pick, type Choosable } from "@/components/catalogue/choices"
@@ -77,4 +78,16 @@ describe("categories", () => {
   const t = tree([c("b", null, 1), c("a", null, 0), c("a1", "a"), c("a11", "a1"), c("lost", "gone", 9)])
   it("builds the tree in order", () => expect(t.map((x) => x.id)).toEqual(["a", "b", "lost"]))
   it("finds the way to a category", () => { expect(trail(t, "h-a11").map((x) => x.id)).toEqual(["a", "a1", "a11"]); expect(trail(t, "none")).toEqual([]); })
+})
+
+describe("what a list offers", () => {
+  const shop = { medusa: { salesChannelId: "sc_a", shipsFrom: "gh" } } as never
+  const kind = (id: string, more = {}) => ({ id, title: id, sku: null, manage_inventory: true, allow_backorder: false, inventory_quantity: 2, calculated_price: { calculated_amount: 5, currency_code: "ghs" }, ...more })
+  const ids = (country: string, metadata: object | null, variants: object[]) => offered(shop, country, "ghs", { metadata, variants } as never).map((v) => v.id)
+  it("leaves out what has no price, no stock or no seller here", () => {
+    expect(ids("gh", null, [kind("a"), kind("b", { inventory_quantity: 0 }), kind("c", { calculated_price: undefined }), kind("d", { metadata: { cetech_sellers: { sc_b: { ghs: { company: "x" } } } } })])).toEqual(["a"])
+  })
+  it("offers abroad only what may be sent", () => {
+    expect(ids("us", null, [kind("a")])).toEqual([]); expect(ids("us", { cetech_handling: { sent_abroad: "yes" } }, [kind("a")])).toEqual(["a"])
+  })
 })

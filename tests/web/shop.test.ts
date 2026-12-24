@@ -152,6 +152,45 @@ it("keeps the basket when the customer asks for more than there is after the pay
   expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":12}`)
 })
 
+it("names the company that sells here in this currency, and sells nothing that nobody sells here", async () => {
+  const go = visitor(), page = "/shop/gh/en/products/paint"
+  const sold = (company_name: string) => ({ cetech_sellers: { sc_other: { ghs: { company: "x", company_name: "Other Shop Ltd" } }, sc_north: { ghs: { company: "north", company_name } } } })
+  try {
+    shop.back.state.facts = sold("North Direct")
+    await toPay(go)
+    const seen = (await go(page)).body
+    expect(seen).toContain("North Direct"); expect(seen).not.toContain("Other Shop Ltd"); expect(seen).not.toContain("Seller Ltd")
+    expect((await go("/shop/gh/en/checkout/pay")).body).toContain("North Direct")
+    // The company stops selling it here while the payment page of the shop is open.
+    shop.back.state.facts = { cetech_sellers: { sc_other: { ghs: { company: "x", company_name: "Other Shop Ltd" } } } }
+    expect((await go(page)).body).not.toContain("/basket/add")
+    expect((await go("/shop/gh/en/checkout/start", start)).to).toBe(`${site}/shop/gh/en/basket?error=not_sold`)
+    // Taken back: as if it was never sent.
+    shop.back.state.facts = { cetech_sellers: {} }
+    expect((await go(page)).body).toContain("Seller Ltd")
+    expect((await go("/shop/gh/en/checkout/start", start)).to).toMatch(/^http:\/\/pay\.localhost/)
+  } finally { shop.back.state.facts = {} }
+})
+
+it("sells abroad only what may be sent abroad", async () => {
+  const page = "/shop/us/en/products/paint"
+  try {
+    for (const [answer, words] of [[undefined, "We do not send this product"], [null, "We do not send this product"], ["no", "We do not send this product"], ["ask_first", "Please ask us before you order"]] as const) {
+      shop.back.state.facts = answer === undefined ? {} : { cetech_handling: { sent_abroad: answer } }
+      const seen = (await visitor()(page)).body
+      expect(seen).toContain(words); expect(seen).not.toContain("/basket/add")
+    }
+    // A form made by hand gets as far as the basket.
+    const go = visitor()
+    await go("/shop/us/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+    expect((await go("/shop/us/en/checkout")).to).toBe(`${site}/shop/us/en/basket?error=not_sent`)
+    shop.back.state.facts = { cetech_handling: { sent_abroad: "yes" } }
+    expect((await visitor()(page)).body).toContain("/basket/add")
+    shop.back.state.facts = { cetech_handling: { sent_abroad: "no" } }
+    expect((await visitor()("/shop/gh/en/products/paint")).body).toContain("/basket/add")
+  } finally { shop.back.state.facts = {} }
+})
+
 it("notices a paid basket before letting anybody change it", async () => {
   const go = visitor()
   await toPay(go)
@@ -218,4 +257,14 @@ it("stops one visitor who sends too many forms, and nobody else", async () => {
   for (let i = 0; i < 61; i++) last = (await send("192.0.2.1")).status
   expect(last).toBe(429)
   expect((await send("192.0.2.2")).status).toBe(303)
+})
+
+it("gives each shop its own design, and never another's stylesheet", async () => {
+  const sheets = (body: string) => new Set([...body.matchAll(/href="([^"]+\.css)"/g)].map((m) => m[1]))
+  const market = (await visitor()("/shop/gh/en")).body, studio = (await visitor()("/tg/fr", undefined, { port: 3100, host: "south.localhost:3100" })).body
+  expect(market).toContain('data-design="market"')
+  expect(studio).toContain('data-design="studio"')
+  // The one more file is the design's.
+  expect([...sheets(studio)].filter((x) => !sheets(market).has(x))).toHaveLength(1)
+  expect([...sheets(market)].filter((x) => !sheets(studio).has(x))).toHaveLength(0)
 })
