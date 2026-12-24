@@ -101,6 +101,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** A green build and a right page say nothing about what is downloaded.
 7. **Do.** After any change meant to split code, list the files a page really asks for, for two different shops, and compare.
 
+### A class name of a new page changed a button far away
+
+1. **Context.** The theme `atlas` draws its own pages and uses shared parts, such as the save and compare buttons, inside them.
+2. **Challenge.** The compare button broke over two lines, and the footer had large gaps. Neither had been touched.
+3. **Root cause.** The theme's home page had a class `beside`, and its product page a class `about`. The shared compare button and the theme's own footer used the same two words. Everything stands under the same `[data-design]`, so the rules met.
+4. **Action.** The theme's classes got other names. Styles for one page's part now start from that page's own class, such as `.deal .keep`.
+5. **Outcome.** Both faults were gone in the next pictures. **VERIFIED** on 24 December 2026.
+6. **What we learned.** `[data-design]` keeps designs apart. It does not keep the parts of one design apart.
+7. **Do.** Search `src/` for a class name before you give it to a new part, and look at whole pages after each round of styles.
+
 ### New styles on the usual parts did not make another design
 
 1. **Context.** Each shop design started as a stylesheet over the same page parts.

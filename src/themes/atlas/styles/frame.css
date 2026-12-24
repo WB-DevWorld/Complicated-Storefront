@@ -39,8 +39,8 @@
   .said button.plain, .said button.plain:hover { background: none; color: inherit; }
   button.plain:hover { background: var(--wash); }
   :is(button, .button):active { box-shadow: inset 0 2px 5px rgb(13 23 51 / 0.25); }
-  button[name="now"] { background: var(--primary); color: var(--on-primary); border: 0; }
-  button[name="now"]:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+  button.quiet[name="now"], button[name="now"] { background: var(--primary); color: var(--on-primary); border: 0; }
+  button.quiet[name="now"]:hover, button[name="now"]:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
   input, select, textarea { border-radius: 6px; border-color: var(--edge); background-color: var(--card); }
   :is(input, select, textarea):hover { border-color: var(--ink); }
   :is(input, select, textarea):focus-visible { outline-width: 2px; outline-offset: 0; border-color: var(--link); }

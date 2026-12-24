@@ -19,7 +19,7 @@
   .glance small { display: block; color: var(--soft); font-weight: 400; font-size: 0.8125rem; }
   @media (max-width: 479px) { .glance { grid-template-columns: 1fr 1fr; } }
 
-  .deal h1 { font-size: clamp(1.3125rem, 1.15rem + 0.65vw, 1.625rem); line-height: 1.24; margin-bottom: 0.625rem; }
+  .deal h1 { font-size: clamp(1.3125rem, 1.15rem + 0.5vw, 1.5rem); line-height: 1.24; margin-bottom: 0.625rem; }
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0; margin-bottom: 0.625rem; color: var(--soft); font-size: 0.9375rem; }
   .line > * + * { margin-left: 0.875rem; padding-left: 0.875rem; border-left: 1px solid var(--edge); line-height: 1.2; }
   .line a { font-weight: 600; text-decoration: none; display: inline-block; padding-block: 0.25rem; }
@@ -147,7 +147,7 @@
     .gallery .slides { grid-column: 2; grid-row: 1; }
     .gallery .thumbs { grid-column: 1; grid-row: 1; flex-direction: column; margin: 0; padding: 1px; max-height: 32rem; overflow-y: auto; }
     .gallery .thumbs button { flex: none; width: 100%; height: auto; aspect-ratio: 1; }
-    .gallery:has(.thumbs) .look { bottom: 0.75rem; }
+    .gallery:has(.thumbs) .look { bottom: 1.5rem; }
     .gallery:has(.thumbs) .arrows { grid-column: 2; }
   }
   @media (min-width: 1200px) {
