@@ -54,7 +54,7 @@ export function blocks(state: { root?: Node } | null | undefined, book: Book): B
 }
 const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: (v: any) => T) => Object.fromEntries(Object.entries(value ?? {}).map(([l, v]) => [l, of(v)]).filter(([, v]) => !Array.isArray(v) || v.length))
 
-const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, body: eachLanguage(p.body, (x) => blocks(x, book)) })
+const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) })
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
 const bannerRecord = (b: Doc, book: Book) => ({ title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined })
 /** The parts of the home page. The names of Payload's blocks are the shop's own kinds. */
@@ -80,7 +80,8 @@ export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
     payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), ratesUrl: selling.ratesUrl,
     brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, design: look.design, appName: look.appName, logoUrl: book.find(look.logo)?.src ?? look.logoUrl, icon: book.find(look.icon)?.src, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
       sameAs: list(look.sameAs, (x) => x.url), icons: { "192": look.icons?.small, "512": look.icons?.large, maskable: look.icons?.maskable } },
-    seo: { indexedCountries: selling.indexedCountries, catalogueLanguage: selling.catalogueLanguage, about: search.about,
+    seo: { indexedCountries: selling.indexedCountries, catalogueLanguage: selling.catalogueLanguage, about: search.about, indexNowKey: connection.indexNowKey, returns: selling.returns?.countries?.length ? { ...selling.returns } : undefined,
+      lists: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, title: l.title, description: l.description, intro: l.intro, hidden: l.hidden || undefined })),
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
@@ -93,7 +94,7 @@ export const complete = (r: ReturnType<typeof toRecord>) => ({ publicPath: "", .
 /** What only the platform owner may change, to compare what is public with what is about to be. */
 export function ownersPart(r: Doc) {
   const { name, brand, content, redirects, seo, ...rest } = r
-  return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage } })
+  return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
 /** An existing record as a draft, in one language. Pages, uploaded pictures and the home page's parts aren't imported: no file has any. */
@@ -105,10 +106,10 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     look: { primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
     content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
-    search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
+    search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
-      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl },
-    connection: { ...r.medusa, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn },
+      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns },
+    connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn },
   }
 }

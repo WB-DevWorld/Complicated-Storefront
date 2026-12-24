@@ -31,6 +31,12 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - The front page is a list of parts under Words and links: banner, short promises, text, all categories, new products, a row for each category, one category or one collection. An empty list gives the usual page. The products in a row are Medusa's.
 - Product pictures are the PIM's, not here.
 
+## Search engines
+
+- Under "Search engines", staff write titles and descriptions for the home page and for any category, collection or brand, an introduction above its products, or keep it out of search engines. What they leave empty is written from the products.
+- The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
+- The rule for returns and the IndexNow number are the platform owner's.
+
 ## Why Payload
 
 [Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no publisher role, and only one kind of document here belongs to a brand. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.

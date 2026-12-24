@@ -35,6 +35,7 @@ beforeAll(async () => {
 })
 afterAll(() => board?.stop())
 
+let page: number
 describe("coming in", () => {
   it("shows nothing without a sign-in", async () => {
     for (const path of ["/shops", "/pages", "/staff", "/shops/versions"]) expect((await fetch(`${ORIGIN}/api${path}`)).status, path).toBe(403)
@@ -134,7 +135,6 @@ describe("roles", () => {
 })
 
 describe("one brand and another", () => {
-  let page: number
   it("shows and changes only a person's own shops", async () => {
     const seen = (await editor.call("GET", "/shops?draft=true")).body.docs
     expect(seen.map((s: { key: string }) => s.key)).toEqual(["north"])
@@ -169,6 +169,32 @@ describe("one brand and another", () => {
     Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
     const { list, refused } = merge(file, file, (await published()).body, "http://preview.localhost:3390")
     expect(refused).toEqual({}); expect(list.map((s) => s.id).sort()).toEqual(["north", "north--draft", "south", "south--draft"])
+  })
+})
+
+describe("words for search engines", () => {
+  const paint = { kind: "category", handle: "paint", title: "Paint for every wall in {country}", intro: "Bright and long lasting." }
+  it("puts out what a publisher says about a list and a page, and the shop accepts it", async () => {
+    expect((await publish(publisher, north, { search: { homeTitle: "Tools in {country}", lists: [paint, { kind: "brand", handle: "ace", hidden: true }] } })).status).toBe(200)
+    expect((await live()).north.seo).toMatchObject({ home: { en: { title: "Tools in {country}" } }, lists: [{ kind: "category", handle: "paint", title: { en: paint.title }, intro: { en: paint.intro } }, { kind: "brand", handle: "ace", hidden: true }] })
+    expect(parseStorefronts([(await live()).north])[0]!.seo.lists.map((l) => l.hidden)).toEqual([false, true])
+    expect((await owner.call("PATCH", `/pages/${page}`, { hidden: true, _status: "published" })).status).toBe(200)
+    expect((await live()).south.content.pages[0].hidden).toBe(true)
+    await owner.call("PATCH", `/pages/${page}`, { hidden: false, _status: "published" })
+  })
+  it("refuses the same list twice", async () => {
+    const tried = await publish(publisher, north, { search: { lists: [paint, paint] } })
+    expect(tried.status).toBe(400); expect(JSON.stringify(tried.body)).toContain("category paint are there twice")
+  })
+  it("leaves the rule for returns and the IndexNow number to the platform owner", async () => {
+    const rule = { countries: ["gh"], days: 7, paidBy: "customer", how: ["store"] }, had = (await live()).north.seo
+    await publish(publisher, north, { selling: { returns: rule }, connection: { indexNowKey: "0123456789abcdef" } })
+    expect((await live()).north.seo).toEqual(had)
+    expect((await publish(owner, north, { selling: { returns: { countries: ["gh"] } } })).status).toBe(400) // half a rule
+    expect((await publish(owner, north, { selling: { returns: rule }, connection: { indexNowKey: "0123456789abcdef" } })).status).toBe(200)
+    expect((await live()).north.seo).toMatchObject({ returns: rule, indexNowKey: "0123456789abcdef" })
+    expect((await publish(owner, north, { selling: { returns: { countries: [], days: null, paidBy: null, how: [] } }, connection: { indexNowKey: null }, search: { homeTitle: null, lists: [] } })).status).toBe(200)
+    expect((await live()).north.seo.returns).toBeUndefined()
   })
 })
 

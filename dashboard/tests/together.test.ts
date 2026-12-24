@@ -63,6 +63,17 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await look("5-shop-words-phone")
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByRole("button", { name: "Search engines" }).click()
+  await page.fill("#field-search__homeTitle", "Garden")
+  await page.getByText("Home page, English: The title is short.").waitFor()
+  await page.getByRole("button", { name: "Add List" }).click()
+  await page.fill("#field-search__lists__0__handle", "paint")
+  await page.fill("#field-search__lists__0__title", "garden")
+  await page.getByText("Category paint, English: Another page has the same title.").waitFor()
+  await look("13-search")
+  await page.fill("#field-search__homeTitle", "Seeds and tools for your garden in {country}")
+  await page.fill("#field-search__lists__0__title", "Paint for every wall in {country}")
+  await page.locator(".search-advice").waitFor({ state: "detached" })
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await look("6-shop-countries")
   await page.getByRole("button", { name: "Publish changes" }).click()
@@ -97,6 +108,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
 
   let body = ""
   for (let i = 0; i < 150 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  expect(body).toContain("<title>Seeds and tools for your garden in Ghana</title>"); expect((await customer("/gh/en/categories/paint")).status).toBeLessThan(500)
   expect(body).toContain("Collect it yourself"); expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
   expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
 

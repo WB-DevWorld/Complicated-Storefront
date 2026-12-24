@@ -33,6 +33,8 @@ export const Pages: CollectionConfig = {
     ] },
     { name: "title", type: "text", required: true, localized: true, maxLength: 120 },
     { name: "description", label: "For search engines, in one sentence", type: "textarea", localized: true, maxLength: 300 },
+    { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#PageAdvice" } } },
+    { name: "hidden", label: "Keep out of search engines", type: "checkbox", defaultValue: false, admin: { description: "Customers can still open the page." } },
     { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } },
   ],
