@@ -8,6 +8,7 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 |---|---|
 | Every address in a tag, sitemap or preview comes from the shop's record, never from the Host header | `src/seo/addresses.ts` |
 | Countries in `seo.indexedCountries` are offered to search. The others work, but are `noindex, nofollow`, so nobody crawls one catalogue for each country in the world | `src/seo/metadata.ts` |
+| A product's title and description in search results come from the country's approved words, then the product's own search words (`metadata.cetech_search`), then its plain title and description | `src/seo/words.ts` |
 | A product or category is offered in a second language only when its words exist in it. Otherwise that page names the main language's page as its own | `src/seo/words.ts` |
 | Only `?page=` makes a new page for search. Filters, sorting and search results are `noindex`, their links say `nofollow`, and robots.txt closes them | `src/seo/files.ts` |
 | A missing product, or a list page past the end, answers 404. No `loading.tsx` above that lookup | the pages |
