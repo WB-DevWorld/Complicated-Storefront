@@ -15,7 +15,7 @@ export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number;
 export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number }
 export type Count = { value: string; count: number }
 export type Specification = { group?: string; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words; pictured?: boolean }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -29,7 +29,7 @@ export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${
 const PAGE = 200, AT_ONCE = 4
 
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
-  const fields = "id,title,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
+  const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
@@ -42,7 +42,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
       words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.map((f) => f.value), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)) }
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)), pictured: Boolean(p.thumbnail) }
   })
 }
 
@@ -174,12 +174,19 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   return products.map(inOrder)
 }
 
-/** The newest product of each group that can be bought now, no product twice, with one question to Medusa. For their pictures, so never a reason to lose a page. */
-export async function firstOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[]): Promise<Map<string, Product>> {
+/**
+ * The newest product of each group that can be bought now, no product twice, with one question to Medusa. For their pictures, so never a reason to lose a page.
+ * With `again`, only products with a picture, and one may come back where a group has no other.
+ */
+export async function firstOfEach(s: Storefront, region: Region, groups: { id: string; categoryIds: string[] }[], again = false): Promise<Map<string, Product>> {
   try {
-    const list = sorted((await index(s, region)).filter((e) => e.inStock), "newest"), taken = new Map<string, string>()
-    for (const g of groups) { const e = list.find((x) => !taken.has(x.id) && x.categories.some((c) => g.categoryIds.includes(c))); if (e) taken.set(e.id, g.id) }
-    return new Map((await productsById(s, region, [...taken.keys()])).map((p) => [taken.get(p.id)!, p]))
+    const list = sorted((await index(s, region)).filter((e) => e.inStock && (!again || e.pictured)), "newest"), taken = new Map<string, string>(), used = new Set<string>()
+    for (const g of groups) {
+      const fit = list.filter((x) => x.categories.some((c) => g.categoryIds.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? (again ? fit[0] : undefined)
+      if (e) { used.add(e.id); taken.set(g.id, e.id) }
+    }
+    const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))
+    return new Map([...taken].flatMap(([group, id]) => { const p = found.get(id); return p ? [[group, p] as const] : [] }))
   } catch { return new Map() }
 }
 
