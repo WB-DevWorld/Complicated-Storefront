@@ -4,6 +4,7 @@ import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
 import type { Branch } from "./catalogue/tree"
+import { FooterLinks, ShopLinks, ShopNotice } from "./content"
 import { Menu } from "./menu"
 
 type Where = ReturnType<typeof place>
@@ -14,6 +15,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
   const { phone, whatsapp } = shop.brand
   return <>
     <a className="skip" href="#main">{t.skip}</a>
+    <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
         <Brand shop={shop} href={path} />
@@ -42,7 +44,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
     {categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
       <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
       {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-    </li>)}</ul></Menu>}
+    </li>)}<ShopLinks w={w} from="menu" /></ul></Menu>}
   </>
 }
 
@@ -65,6 +67,7 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
     {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
     </ul></div>}
+    <FooterLinks w={w} />
     {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
       {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
       {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}

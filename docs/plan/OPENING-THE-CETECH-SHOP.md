@@ -6,7 +6,7 @@ The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing a
 
 | Step | How to see that it is done |
 |---|---|
-| Medusa sends CETECH's customers back to `https://cetechbpa.com/intl/payment/return` | A test payment on the CETECH channel returns there. **Until then `payments` stays empty: today they would return to Matlao** |
+| Medusa sends CETECH's customers back to `https://cetechbpa.com/intl/payment/return` | A test payment on the CETECH channel returns there. Medusa's code can do this since 24 December; its server needs `PAYSTACK_CETECH_CALLBACK_URL`, and refuses CETECH's payments until it has it. **Until a test payment returns here, `payments` stays empty** |
 | `cetechbpa.com/intl` reaches this app, with the path kept and the private header added | The country page shows, and `/gh` is unchanged |
 | The server has `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `CETECH_EDGE_KEY` and `SESSION_SECRET` | `/healthz` answers 200 and products show |
 | The owner says go after one real order and its refund | Written in the status file |

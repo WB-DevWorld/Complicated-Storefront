@@ -105,10 +105,18 @@ const addressOf = (c: Cart, country: string) => {
 /** The same basket again, with these pieces in it: country, address, email and delivery come along. */
 export async function copyCart(s: Storefront, c: Cart, country: string, items: { variant_id: string; quantity: number }[]) {
   const address = addressOf(c, country)
-  const made = (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items, metadata: { storefront: s.id } })).cart
+  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id } })).cart
+  let leftOut = false
+  const made = await make(items).catch(async (error) => {
+    // One product that left the shop or sold out makes Medusa refuse them all. The others still come along.
+    if (!(error instanceof Refused) || !items.length) throw error
+    const cart = await make([])
+    for (const i of items) await addLine(s, cart.id, i.variant_id, i.quantity).catch((e) => { if (!(e instanceof Refused)) throw e; leftOut = true })
+    return cart
+  })
   const option = c.shipping_methods[0]?.shipping_option_id
   if (option && items.length) await setDelivery(s, made.id, option).catch((e) => { if (!(e instanceof Refused)) throw e })
-  return made.id
+  return { id: made.id, leftOut }
 }
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
