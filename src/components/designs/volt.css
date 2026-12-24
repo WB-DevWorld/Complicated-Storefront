@@ -303,7 +303,7 @@
   .offers > header { grid-column: 1 / -1; margin: 0; padding: 1.5rem 1.875rem; border-radius: var(--radius); background: var(--surface); }
   .offers > header p { margin: 0.375rem 0 0; color: #5f5f5f; }
   .offers > header > a { background: #fff; }
-  .offers > a { text-align: center; }
+  .offers > a { padding-top: 3.25rem; text-align: center; }
   .offers > a strong { max-width: 26rem; font-size: 1.5rem; }
   .offers > a .price { font-size: 1.375rem; }
   .offers > a .off { position: absolute; top: 1.25rem; left: 1.25rem; }
@@ -664,7 +664,7 @@
     .last .wrap { justify-content: space-between; }
   }
   @media (min-width: 640px) and (max-width: 1099px) { .foot > .wrap { grid-template-columns: 2fr 1fr 1fr; } .foot > .wrap > .askus { grid-column: 1 / -1; } }
-  @media (min-width: 1100px) { .foot > .wrap { grid-template-columns: 2fr 1fr 1fr 2fr; } .askus { padding: 1.875rem; } .askus h2 { font-size: 1.875rem; } }
+  @media (min-width: 1100px) { .foot > .wrap { grid-template-columns: 2fr 1fr 1fr 2fr; } .foot > .wrap:not(:has(> :nth-child(4))) { grid-template-columns: 2fr 1fr 2fr; } .askus { padding: 1.875rem; } .askus h2 { font-size: 1.875rem; } }
 
   /* At the thumb, on a phone and a tablet */
   .dock { border: 0; box-shadow: 0 0 9px rgb(0 0 0 / 0.12); }

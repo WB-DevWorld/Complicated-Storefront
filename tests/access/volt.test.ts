@@ -122,6 +122,12 @@ it("gives lower prices a place on the front page, the largest drop first, with a
     await page.context().close()
   }
 })
+it("shows them too in a shop whose products are in no category", async () => {
+  await shopWith(lowered(["", "", "", ""])); shop.back.state.categories = []
+  const page = await open(1440, 900)
+  await page.locator(".offers").waitFor(); expect(await page.locator(".kinds-side").count()).toBe(0); expect(await wrong(page)).toEqual([])
+  await page.context().close()
+})
 it("can be read by everybody where there is little to show: nothing saved, no such page, articles, and products while typing", async () => {
   await shopWith(lowered(["", "", "", ""]), await someArticles())
   for (const [width, height] of [[1440, 900], [320, 640]] as const) {

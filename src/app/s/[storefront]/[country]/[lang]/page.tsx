@@ -87,7 +87,7 @@ export default async function Home({ params, searchParams }: Props) {
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {m && !m.canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && top.length > 0 && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
+      case "shelves": return full && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
       case "category": case "collection": { const one = rowOf(part); return full && one && <Shelf row={one} selling={selling} Heading={Title} /> }
     }
   }

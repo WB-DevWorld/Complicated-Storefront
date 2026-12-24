@@ -145,13 +145,14 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
   const { shop, country, lang, t, path } = w
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
-  // A banner without a picture shows what its button leads to: that category, or a few from all over the shop.
+  // A banner without a picture shows what its button leads to: that category, or a few from all over the shop. Without categories those are the newest.
   const seen = top.flatMap((c) => { const picture = pictureFor(shop, lang, "category", c.handle, examples.get(c.id)); return picture ? [{ handle: c.handle, picture }] : [] })
+  const mixed = seen.length ? seen.map((x) => x.picture) : newest.slice(STARS).flatMap((p) => picturesOf(p, null, shop)[0] ?? [])
   const display = (b: (typeof told)[number]["b"], i: number) => {
     const to = b.button?.to ?? ""
     if (b.picture || !/^\/(products|categories)(\/|$)/.test(to)) return []
     const own = seen.find((x) => to === `/categories/${x.handle}`)
-    return own ? [own.picture] : seen.length < SHOWN ? [] : Array.from({ length: SHOWN }, (_, n) => seen[(i * SHOWN + n) % seen.length]!.picture)
+    return own ? [own.picture] : mixed.length < SHOWN ? [] : Array.from({ length: SHOWN }, (_, n) => mixed[(i * SHOWN + n) % mixed.length]!)
   }
   const stars = selling && newest.length > FEW ? newest.slice(0, STARS) : []
   const brands = makers.slice(0, BRANDS)
@@ -194,6 +195,8 @@ export function VoltCategories({ w, top, examples }: CategoriesProps) {
 
 /** The first categories in one place, a tab for each with two rows of products. Then a row for each of the next ones, and between them the lower prices, or else one category large. */
 export function VoltShelves({ rows, selling }: ShelvesProps) {
+  // A shop whose products are in no category yet can still have lower prices.
+  if (!rows.length) return <Suspense><OffersOr selling={selling} /></Suspense>
   const words = designText(selling.w.lang).byCategory
   return <>
     <Suspense fallback={<section className="section"><header><VoltTitle>{words}</VoltTitle></header><WaitingRail /></section>}><Filled rows={rows.slice(0, TABS)} words={words} selling={selling} /></Suspense>
@@ -202,13 +205,13 @@ export function VoltShelves({ rows, selling }: ShelvesProps) {
   </>
 }
 /** What costs less now, the largest drop first. A day stands beside it only when that is the last one for all of them. Without enough of them it is `row`, large. */
-async function OffersOr({ row, selling }: { row: Row; selling: Selling }) {
+async function OffersOr({ row, selling }: { row?: Row; selling: Selling }) {
   const { w, currency } = selling, { shop, lang, t, path } = w, words = designText(lang)
   const m = await market(shop, w.country)
   const found = m && await listing(shop, m.region, { filters: { sale: true, inStock: true }, sort: "newest", limit: LOOKED, offset: 0 }).catch(() => null)
   const all = (found?.products ?? []).flatMap((p) => { const best = p.variants.flatMap((v) => { const s = sale(v); return s ? [{ ...s, v }] : [] }).sort((a, b) => b.off - a.off)[0]; return best ? [{ p, ...best }] : [] }).sort((a, b) => b.off - a.off)
   const [first, ...rest] = all.slice(0, OFFERS + 1)
-  if (!m || !first || all.length < LEAST) return <Feature row={row} selling={selling} />
+  if (!m || !first || all.length < LEAST) return row ? <Feature row={row} selling={selling} /> : null
   const { name, href, picture } = brief(w, m.region, first.p), ends = all.map((x) => kindOf(x.v, lang).saleEnds), day = ends[0]
   const until = day && ends.every((d) => d?.getTime() === day.getTime()) && <time dateTime={day.toISOString()}>{day.toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time>
   return <section className="section feature offers" aria-labelledby="offers">
