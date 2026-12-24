@@ -9,7 +9,7 @@ A shop opens only when every line has a pass and proof. "Automatic" means we don
 | Prices | Page, basket, payment and order agree at each quantity price | Automatic, same place | Pass |
 | Real payment | A test-mode order on staging, then one real order paid and refunded | By hand, with the owner | Not started: needs test keys on staging |
 | Order in ERPNext | The order reaches ERPNext with the right company, tax and total | By hand, with the Bridge team | Not started. Staging is online since 24 December |
-| Privacy | Nobody sees another person's basket, order or account | Automatic | Pass for baskets and orders. Accounts pass too, with a pretend AccessLobby (`tests/web/account.test.ts`), and are switched off |
+| Privacy | Nobody sees another person's basket, order or account | Automatic | Pass for baskets and orders. Accounts pass too, with a pretend AccessLobby (`tests/web/account.test.ts`) and with the real staging one (24 December 2026). They are on in the staging shop only |
 | Security | No known high-risk dependency. Forms from other sites refused. Only the shop's own scripts run. No secret in the browser. | Automatic | Pass; an outside test has not been done |
 | Speed | Google's "good" for three in four visits: LCP 2.5 s, INP 200 ms, CLS 0.1 | A phone-speed test on each change, then real visits | Pass on a test machine, for the home page, a product, a category and search (`tests/speed`). Real visits: not measured |
 | Search | Every indexed page has one address, a title, a description, country and language links, and valid product data that matches the page | Automatic | Partly |
