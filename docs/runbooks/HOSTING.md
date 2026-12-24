@@ -37,6 +37,15 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 
 When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
 
+**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+
+- `/intl` stays first in the file: the release workflow reads the address of the first record.
+- It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
+- It has no sign-in and no Paystack: both send people back to `/intl`. Mobile Money by hand works, because it needs no page elsewhere. Its orders arrive in the same Medusa staging channel as those of `/intl`.
+- Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
+
+The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.
+
 ### Production
 
 Only after staging works. The same three steps with DNS name `intl`, the production server, branch `deploy-production` and production's own values, plus `CETECH_EDGE_KEY` (another new random value) in the Environment tab. Then in GitHub, Settings, Secrets and variables, Actions:
