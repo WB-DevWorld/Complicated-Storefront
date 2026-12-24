@@ -1,6 +1,6 @@
 # Putting the shop online, and going back
 
-**State on 24 December 2026, 02:40 UTC: built and rehearsed. Nothing is online.** Staging and production wait for the owner's set-up below.
+**State on 24 December 2026, 08:15 UTC: built, rehearsed, and published up to the newest `main` on the branch `deploy-staging`. Nothing is online.** Staging and production wait for the owner's set-up below.
 
 ## How a change reaches customers
 
@@ -8,6 +8,8 @@
 2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
+
+5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
 
