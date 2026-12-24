@@ -1,4 +1,6 @@
 import sharp from "sharp"
+import { OWN } from "@/settings/picture"
+import { readOwn } from "./own"
 
 const MOST_BYTES = 25_000_000
 const KEEP_BYTES = 64_000_000
@@ -20,6 +22,7 @@ async function turn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 async function download(source: string): Promise<Buffer> {
+  if (OWN.test(source)) return readOwn(source)
   // No redirects: they could lead away from the sites the shop's record names.
   const answer = await fetch(source, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000), headers: { accept: "image/*" } })
   if (!answer.ok || !answer.body) throw new Error(`The picture's site answered ${answer.status}`)
@@ -38,7 +41,8 @@ async function make(source: string, width: number) {
   const { format } = await image.metadata()
   // An SVG can hold links and scripts. Only photographs and drawings made of pixels are read.
   if (!format || !["jpeg", "png", "webp", "gif", "heif", "tiff"].includes(format)) throw new Error("Not a picture we resize")
-  return image.resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).timeout({ seconds: 10 }).toBuffer()
+  // A clear background becomes white, as in the Bridge's own copies.
+  return image.flatten({ background: "#ffffff" }).resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).timeout({ seconds: 10 }).toBuffer()
 }
 
 /** A smaller WebP copy. Recent ones stay in memory; the CDN in front keeps the rest. */

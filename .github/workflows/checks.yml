@@ -55,6 +55,23 @@ jobs:
         run: pnpm test:access
       - run: pnpm audit --prod --audit-level high
 
+  # The engine of every iPhone browser. A job of its own, because the browser takes a while to fetch.
+  iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          ASSET_ORIGIN: http://north-host.localhost:3100
+      - run: pnpm exec playwright-core install --with-deps webkit
+      - name: The shop in the iPhone's browser engine
+        run: pnpm test:iphone
+
   # CETECH Medusa's own code, at a fixed commit, on a throwaway database. Raise the commit when that team releases.
   real-medusa:
     runs-on: ubuntu-latest
@@ -147,6 +164,9 @@ jobs:
         working-directory: dashboard
       - name: Roles, brands kept apart, publishing, and the shop beside it
         run: pnpm test
+        working-directory: dashboard
+      - name: The staff sign-in test for a real AccessLobby, rehearsed on a pretend one
+        run: node tests/live/sign-in.mjs rehearse
         working-directory: dashboard
       - run: pnpm audit --prod --audit-level high
         working-directory: dashboard

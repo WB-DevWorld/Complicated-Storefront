@@ -20,7 +20,9 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   const pathname = usePathname()
   const opened = useRef(pathname)
   const [offline, setOffline] = useState(false)
-  const [offer, setOffer] = useState<InstallEvent | null>(null)
+  const [offer, setOffer] = useState<InstallEvent | "apple" | null>(null)
+  // Nobody is asked to install anything while they order.
+  const ordering = /\/(basket|checkout|order|account)(\/|$)/.test(pathname)
 
   useReportWebVitals(noteVital)
   // One small report for each page load, sent as the person leaves: INP and CLS are only final then.
@@ -56,7 +58,12 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
 
   useEffect(() => {
     // The next page came from the network, so it is no longer a saved copy.
-    if (pathname !== opened.current) document.documentElement.removeAttribute("data-kept")
+    if (pathname !== opened.current) {
+      document.documentElement.removeAttribute("data-kept")
+      // iPhones and iPads never offer to install, so a person who looks at a second page is told how.
+      // Only their browsers have this property; it is true inside the installed app.
+      if ((navigator as { standalone?: boolean }).standalone === false && Date.now() - Number(remember(`sf_${id}_install`) ?? 0) > MONTH) setOffer("apple")
+    }
     if (!("serviceWorker" in navigator)) return
     const begin = () => whenIdle(async () => {
       try {
@@ -69,15 +76,15 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
     if (document.readyState === "complete") { begin(); return }
     addEventListener("load", begin, { once: true })
     return () => removeEventListener("load", begin)
-  }, [base, pathname])
+  }, [base, id, pathname])
 
   const later = () => { remember(`sf_${id}_install`, String(Date.now())); setOffer(null) }
   return <div className="app-bars">
     <p className="app-bar app-bar-kept" role="status">{t.keptBar} <a href="">{t.tryAgain}</a></p>
     {offline && <p className="app-bar app-bar-offline" role="status">{t.offlineBar}</p>}
-    {offer && !offline && <div className="app-bar">
-      <span>{t.install}</span>
-      <button type="button" onClick={() => { void offer.prompt(); later() }}>{t.installYes}</button>
+    {offer && !offline && !ordering && <div className="app-bar">
+      <span>{offer === "apple" ? t.installApple : t.install}</span>
+      {offer !== "apple" && <button type="button" onClick={() => { void offer.prompt(); later() }}>{t.installYes}</button>}
       <button type="button" className="plain" onClick={later}>{t.notNow}</button>
     </div>}
   </div>

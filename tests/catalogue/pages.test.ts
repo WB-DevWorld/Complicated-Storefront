@@ -44,6 +44,15 @@ it("helps when nothing is left, and when nothing is found", async () => {
   const { status, body } = await get("/categories/paint?min=9000000")
   expect(status).toBe(200); expect(body).toContain("Nothing matches these filters."); expect(body).toContain("Clear all filters")
 })
+it("finds a product by its brand, its code and a slip of the pen, and says when it is only close", async () => {
+  expect(titles((await get("/search?q=odd&stock=1")).body)).toContain("Tin 1")
+  expect(titles((await get("/search?q=T12")).body)).toEqual(["Tin 12"])
+  expect(titles((await get("/search?q=bukcet")).body)).toEqual(["Bucket"])
+  const close = (await get("/search?q=yellow+bucket")).body
+  expect(titles(close)).toEqual(["Bucket"]); expect(close).toContain("These are the closest.")
+  expect((await get("/search?q=zzzzzz")).body).toContain("Nothing matches")
+})
+
 it("shows a collection, and sends old search addresses to the search page", async () => {
   expect(titles((await get("/collections/best")).body).sort()).toEqual(["Tin 1", "Tin 2"])
   expect((await get("?q=a%20b")).to).toBe("http://company.localhost:4000/shop/gh/en/search?q=a+b")
@@ -73,4 +82,14 @@ it("offers no account in a shop without sign-in", async () => expect((await get(
 it("says when a price is missing instead of showing nought", async () => {
   const { body } = await get("/products/tin-28")
   expect(body).toContain("Price on request"); expect(body).not.toContain("GH₵0")
+})
+
+it("leads the studio design with a product and shows each category by one of its own", async () => {
+  const south = async (path: string) => (await visitor()(path, undefined, { port: 3100, host: "south.localhost:3100" })).body
+  const home = await south("/gh/en")
+  expect(home).toContain('data-design="studio"')
+  expect(home.match(/<h1/g)).toHaveLength(1)
+  expect(home).toMatch(/class="lead"[\s\S]*href="\/gh\/en\/products"/)
+  expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
+  expect((home.match(/fetchPriority="high"/gi) ?? []).length).toBeLessThanOrEqual(1)
 })

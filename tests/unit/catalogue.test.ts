@@ -3,7 +3,7 @@ import { branch, type Entry, facetsOf, matches, sorted, specificationsOf } from 
 import { allow } from "@/lib/limit"
 import { inOrder } from "@/lib/medusa"
 
-const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, title: id, created: "2026-01-01", categories: [], collection: null, brand: null, specifications: [], price: 10, inStock: true, ...more })
+const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, title: id, created: "2026-01-01", categories: [], collection: null, brand: null, specifications: [], price: 10, inStock: true, words: { name: [], brand: [], more: [], codes: [] }, ...more })
 const list = [
   entry("a", { brand: "Red", price: 30, specifications: [{ name: "Size", value: "4", unit: "L" }] }),
   entry("b", { brand: "Blue", price: null, inStock: false }),

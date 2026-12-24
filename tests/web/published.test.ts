@@ -1,9 +1,11 @@
 // The built app beside a pretend dashboard: what staff publish shows without a restart, and the shop outlives the dashboard.
 import { type ChildProcess, spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { createServer, request, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import sharp from "sharp"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { previewPass } from "@/lib/preview"
 import { medusa } from "./medusa.mjs"
@@ -15,10 +17,13 @@ const dir = mkdtempSync(join(tmpdir(), "settings-"))
 const board = { answer: { storefronts: [] as unknown[], drafts: [] as unknown[] }, asked: 0, refused: "" }
 let app: ChildProcess, back: ReturnType<typeof medusa>, server: Server | undefined
 
+const picture = { bytes: Buffer.alloc(0), hash: "", src: "" }
+
 function open() {
   server = createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${KEY}`) { res.writeHead(401).end(); return }
     board.asked++; board.refused = decodeURIComponent(String(req.headers["x-refused"]))
+    if (req.url?.startsWith("/pictures/")) { const sent = req.url === `/pictures/${picture.hash}` ? picture.bytes : null; res.writeHead(sent ? 200 : 404).end(sent); return }
     const body = JSON.stringify(board.answer), tag = `"${body.length}-${Buffer.from(body).reduce((a, b) => (a * 31 + b) | 0, 7)}"`
     if (req.headers["if-none-match"] === tag) { res.writeHead(304).end(); return }
     res.writeHead(200, { "content-type": "application/json", etag: tag }).end(body)
@@ -39,7 +44,10 @@ const home = () => get("south.localhost:3100", "/gh/en")
 /** The shop asks every 15 seconds. */
 const nextRound = async () => { const n = board.asked; while (board.asked < n + 2) await new Promise((r) => setTimeout(r, 200)) }
 
-beforeAll(async () => { back = medusa(BACK, "http://pay.localhost:9922"); board.answer = { storefronts: [{ ...south, name: "Published Garden" }], drafts: [] }; open(); await start() })
+beforeAll(async () => {
+  picture.bytes = await sharp({ create: { width: 1000, height: 500, channels: 3, background: "#1d6b3a" } }).webp().toBuffer()
+  picture.hash = createHash("sha256").update(picture.bytes).digest("hex"); picture.src = `own:///${picture.hash}/1000x500/seedlings.webp`
+  back = medusa(BACK, "http://pay.localhost:9922"); board.answer = { storefronts: [{ ...south, name: "Published Garden" }], drafts: [] }; open(); await start() })
 afterAll(async () => { await stop(); await shut(); back.server.close(); rmSync(dir, { recursive: true }) })
 
 it("starts with what is published, and leaves the other shop alone", async () => {
@@ -70,9 +78,25 @@ it("shows new settings, pages and previews without a restart", async () => {
   expect(draft.body).toContain("Draft Garden"); expect(draft.body).toContain("noindex"); expect(draft.body).not.toContain("Closed on Friday")
 }, 90_000)
 
+it("shows staff's own pictures and home page from its own address", async () => {
+  const banner = { kind: "banner", title: { en: "Planting season" }, picture: { src: picture.src, alt: { en: "Seedlings" } }, button: { label: { en: "Look" }, to: "/products" } }
+  const lost = `own:///${"0".repeat(64)}/10x10/lost.webp`
+  board.answer = { storefronts: [{ ...south, name: "Second Garden", brand: { ...south.brand, logoUrl: picture.src, icon: picture.src }, content: { home: [banner, { kind: "category", handle: "none-such" }, { kind: "newest" }, { kind: "words", body: { en: [{ kind: "picture", src: lost }] } }] } }], drafts: [] }
+  await nextRound()
+  const page = (await home()).body
+  expect(page).toContain("Planting season"); expect(page).toContain('href="/gh/en/products"'); expect(page.indexOf("Planting season")).toBeLessThan(page.indexOf('id="newest"')); expect(page).not.toContain('id="kinds"')
+  expect(page).not.toMatch(/(src|href|content|srcSet|srcset)="own:/); expect(page).toMatch(/og:image" content="http:\/\/south\.localhost:3100\/media\/960\//)
+  const sources = [...page.matchAll(/ src="(\/media\/[^"]+)"/g)].map((m) => m[1]!)
+  expect((await get("south.localhost:3100", sources.find((x) => x.endsWith("/seedlings.webp"))!)).status).toBe(200)
+  expect((await get("south.localhost:3100", sources.find((x) => x.endsWith("/lost.webp"))!)).status).toBe(503)
+  for (const icon of ["192.png", "maskable-512.png"]) expect((await get("south.localhost:3100", `/icons/${icon}`)).status).toBe(200)
+}, 90_000)
+
 it("goes on without the dashboard, also after a restart", async () => {
   await shut()
   await stop(); await start()
-  expect((await home()).body).toContain("Second Garden")
+  const page = (await home()).body
+  expect(page).toContain("Second Garden")
+  expect((await get("south.localhost:3100", / src="(\/media\/[^"]+\/seedlings\.webp)"/.exec(page)![1]!)).status).toBe(200)
   expect(await (await fetch(`http://127.0.0.1:${APP}/healthz`)).json()).toMatchObject({ ok: true, settings: "copy" })
 }, 60_000)
