@@ -47,9 +47,10 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Visitor's internet address | To limit floods of forms | Memory | A minute or somewhat more |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
+| Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop) | To be set in the dashboard. **RECOMMENDED**: 90 days |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
-There is no advertising, no visitor statistics and no tracking by others in the code today. So no cookie banner was built. **When somebody adds statistics or advertising,** that changes: ask first about consent and the law of each country.
+There is no advertising and no tracking by others in the code today. The shop can count visits, baskets and orders as [totals of a day](../architecture/MEASURING.md), off for every shop: it puts nothing on the visitor's device and sends nothing about a person. So no cookie banner was built. Cloudflare, which carries the websites, can add its own visitor figures; that is a setting there, not code here, and a shop's privacy page must name it while it is on. **When somebody adds advertising, or statistics that follow a person,** that changes: ask first about consent and the law of each country.
 
 ## Secrets
 

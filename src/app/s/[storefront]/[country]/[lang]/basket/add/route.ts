@@ -3,6 +3,7 @@ import { addLine, cart, market, Refused } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
+import { countBasket } from "@/measure/tally"
 import { ownCart, setAside } from "@/lib/settle"
 
 const MOST = 100
@@ -49,6 +50,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
         return failed(errorCode(error), `${w.url}/basket`)
       }
     }
+    // The first product makes it a basket.
+    if (added && (moved === "order" || !usable?.items.length)) countBasket(w, "basket", id)
     // With something in already, the basket is shown, so nothing is added twice.
     if (refused && added) return failed(errorCode(refused), `${w.url}/basket`)
     if (refused) throw refused

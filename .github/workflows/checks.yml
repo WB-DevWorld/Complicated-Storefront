@@ -180,6 +180,8 @@ jobs:
           cd "$GITHUB_WORKSPACE" && LISTMONK="$RUNNER_TEMP/lists/listmonk" pnpm test:newsletter
       - name: Its hosting file starts, twice
         run: bash tests/newsletter/hosting.sh
+      - name: Each step from a visit to an order counts once, in a real browser
+        run: pnpm test:measure
       - run: pnpm install --frozen-lockfile --ignore-workspace
         working-directory: dashboard
       - run: pnpm typecheck && pnpm build

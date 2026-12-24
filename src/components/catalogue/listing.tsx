@@ -25,7 +25,7 @@ const SPECS = 6
 const MANY = 10
 
 /** A list of products with its filters, sorting and pages. Categories, collections, search and all products use it. */
-export async function Listing({ w, tail, title, query, scope = {}, near = [], nothing }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode }) {
+export async function Listing({ w, tail, title, query, scope = {}, near = [], nothing, counted }: { w: Where; tail: string; title: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode; /** Hears how many products there are. */ counted?: (count: number) => Promise<void> }) {
   const { shop, country, lang, t } = w, here = w.path + tail, look = listOf(shop.brand.design), each = query.show ?? PER_PAGE
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
   if (!m) return <div className="nothing"><p>{t.empty}</p></div>
@@ -35,6 +35,7 @@ export async function Listing({ w, tail, title, query, scope = {}, near = [], no
     filters: asFilters(query),
   })
   const { products, count, facets, partly } = found
+  await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
   const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && s.values.length > 1)).sort((a, b) => total(b) - total(a)).slice(0, SPECS)

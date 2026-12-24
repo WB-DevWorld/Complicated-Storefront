@@ -13,6 +13,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
 | A trade request that could not be sent | The shop's memory, for that person only | 15 minutes at most |
+| Totals of visits and orders, and which baskets took which step (off) | The shop's memory. The totals then go to the dashboard | Seconds, until sent. Baskets: until 20,000 newer ones |
 | Newsletter addresses | Our list software. Before confirming, only encrypted in the link of one email | Until the person stops, or staff remove them |
 | Orders, addresses, customers | Medusa. Never here | Medusa's rules |
 
@@ -34,6 +35,7 @@ The shop has no database.
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
+| `measure` | Whether the way from a visit to an order is counted. Off when left out | same, and `src/settings/measure.ts` for what is sent |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
@@ -150,6 +152,7 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
+| `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). The shop's side is built, the dashboard's is planned |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -199,6 +202,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `renew_failed` | A kept answer could not be renewed |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
+| `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |

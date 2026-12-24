@@ -27,6 +27,7 @@ import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
 import { ratingOf } from "@/lib/reviews"
 import { sellerFor, sendTo } from "@/lib/seller"
+import { countProduct } from "@/measure/tally"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
 import { productMeta } from "@/seo/metadata"
@@ -60,6 +61,7 @@ export default async function ProductPage(props: Props) {
   const [rates, all] = await Promise.all([ratesFor(shop), menuCategories(shop)])
   const v = pick(p.variants, one(s.v))
   const here = `${path}/products/${encodeURIComponent(handle)}`
+  await countProduct(w, here)
   const currency = m.region.currency_code
   const price = v?.calculated_price?.calculated_amount
   const off = sale(v)

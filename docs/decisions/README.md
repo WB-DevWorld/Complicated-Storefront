@@ -43,6 +43,7 @@ Status and date · who decided
 | Other shops' designs are for ideas only. No code, pictures or words are copied | Chosen | Licences, and this repository is public | Buying and adapting a theme | [Designs](../architecture/DESIGNS.md#rules-for-a-design) |
 | Kept answers in memory, prices for about 30 seconds | Chosen | The lists must be fast, and a price must follow ERPNext within about a minute | Asking Medusa each time; a shared cache server | PR 44, `src/lib/keep.ts` |
 | Exchange rates only for "about" amounts. ERPNext's own rate wins | Chosen | What is charged and what is in the books must agree | Prices worked out from a rate | `src/lib/rates.ts` |
+| Count visits and orders ourselves, on the server, as totals of a day | Chosen, 24 Dec | No cookie, no banner, no data given to others, nothing more to load on a slow phone | Google Analytics or a hosted service: follows people, needs consent. A counter in the browser: easy to block | [Measuring](../architecture/MEASURING.md) |
 
 ## Sign-in and staff
 

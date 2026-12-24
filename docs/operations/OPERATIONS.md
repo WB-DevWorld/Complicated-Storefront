@@ -33,6 +33,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
 | `vital` | No | Numbers, not a fault |
+| `totals_not_sent`, `totals_refused` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 The log holds no name, address or email. Keep it so.
 
