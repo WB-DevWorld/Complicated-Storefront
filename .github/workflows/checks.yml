@@ -1,11 +1,13 @@
 name: Checks
 
-# A pull request that only changes documents gets documents.yml instead, which takes seconds.
+# A change to documents only, in a pull request or on main, gets documents.yml instead, which takes
+# seconds. So it never replaces code that waits here for its checks and its release.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
