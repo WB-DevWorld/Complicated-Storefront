@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, it, vi } from "vitest"
 import { parseStorefronts } from "@/lib/config"
@@ -37,10 +37,11 @@ it.each(designNames)("writes %s on the page and finds every part of its frame", 
   const { order, many, kinds, rails, ...parts } = partsOf(shop)
   expect(Object.values(parts).every((part) => typeof part === "function")).toBe(true); expect(order.length).toBeGreaterThan(0); expect(many).toBeGreaterThan(1); expect(kinds).toBeGreaterThan(1); expect(rails).toBeGreaterThan(1)
 })
+/** A theme of its own (src/themes) keeps its styles beside its pages; the older designs have one file each. */
+const stylesOf = (design: string) => existsSync(`src/themes/${design}/styles`) ? { files: readdirSync(`src/themes/${design}/styles`).map((f) => `src/themes/${design}/styles/${f}`), from: `"@/themes/${design}/style"` } : { files: [`src/components/designs/${design}.css`], from: `"./${design}.style"` }
 it.each(designNames)("keeps the styles of %s to itself", (design) => {
-  const file = `src/components/designs/${design}.css`
-  expect(existsSync(file)).toBe(true)
-  expect(readFileSync("src/components/designs/styles.tsx", "utf8")).toContain(`"./${design}.style"`)
+  const { files, from } = stylesOf(design)
+  expect(readFileSync("src/components/designs/styles.tsx", "utf8")).toContain(from)
   // Every selector of a list needs the name. A comma inside :is() or :not() doesn't start another selector.
-  for (const start of outer(readFileSync(file, "utf8")).flatMap((x) => x.split(/,(?![^()]*\))/))) expect(start.trim()).toMatch(new RegExp(`^(\\[data-design="${design}"\\].*|@keyframes ${design}-[a-z-]+)$`, "s"))
+  for (const file of files) for (const start of outer(readFileSync(file, "utf8")).flatMap((x) => x.split(/,(?![^()]*\))/))) expect(start.trim(), file).toMatch(new RegExp(`^(\\[data-design="${design}"\\].*|@keyframes ${design}-[a-z-]+)$`, "s"))
 })

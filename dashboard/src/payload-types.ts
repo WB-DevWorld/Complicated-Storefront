@@ -148,7 +148,7 @@ export interface Shop {
     /**
      * The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish.
      */
-    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay';
+    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay' | 'atlas';
     primary: string;
     accent: string;
     header: string;
@@ -159,7 +159,8 @@ export interface Shop {
       | 'figtree'
       | 'instrument-cabin'
       | 'figtree-inter'
-      | 'albert-sans';
+      | 'albert-sans'
+      | 'plex-sans';
     tagline?: string | null;
     /**
      * Shown 40 pixels high. A see-through background works best.

@@ -12,6 +12,7 @@ export default function Spots({ label, spots }: { label: string; spots: { id: st
       for (const x of all) if (x.isIntersecting) seen.add(x.target); else seen.delete(x.target)
       const now = parts.find((p) => seen.has(p))
       if (now) setAt(now.id)
+      else if (parts[0] && parts[0].getBoundingClientRect().top > 0) setAt(parts[0].id)
     }, { rootMargin: "-25% 0px -65% 0px" })
     parts.forEach((p) => watch.observe(p))
     return () => watch.disconnect()

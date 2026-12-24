@@ -4,7 +4,7 @@ import { Picture } from "@/media/picture"
 import type { Shown } from "@/media/pictures"
 import { Quantity, within } from "./quantity"
 
-type Step = { from: number; to: number | null; pieces: string; price: string; /** How much less than the price of one, as words. */ saving?: string }
+type Step = { from: number; to: number | null; pieces: string; price: string; /** How much less than the price of one, as words. */ less?: string }
 type Words<K extends string> = Record<K, string>
 type Form = { action: string; variant: string; handle: string; max: number; words: Words<"quantity" | "add" | "buyNow" | "fewer" | "more"> }
 
@@ -29,7 +29,7 @@ export function Buy({ form, steps, words, bar, keep, under }: { form?: Form; /**
   const prices = steps.length > 0 && <div className="panel steps"><h2>{words.bulk}</h2><table>
       <thead><tr><th scope="col">{words.pieces}</th><th scope="col">{words.priceEach}</th>{words.saving && <th scope="col">{words.saving}</th>}</tr></thead>
       <tbody>{steps.map((s) => <tr key={s.from} data-now={(form && quantity >= s.from && (s.to === null || quantity <= s.to)) || undefined}>
-        <td>{form && s.from <= form.max ? <button type="button" className="plain" onClick={() => set(s.from)}>{s.pieces}</button> : s.pieces}</td><td>{s.price}</td>{words.saving && <td>{s.saving}</td>}
+        <td>{form && s.from <= form.max ? <button type="button" className="plain" onClick={() => set(s.from)}>{s.pieces}</button> : s.pieces}</td><td>{s.price}</td>{words.saving && <td>{s.less}</td>}
       </tr>)}</tbody>
     </table></div>
   return <>

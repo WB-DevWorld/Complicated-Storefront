@@ -31,17 +31,17 @@
   .reel .names button::before { content: ""; width: 26px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.55); }
   .reel .names button[aria-current]::before { background: #fff; }
   .reel .turns { display: none; }
-  .beside { display: grid; gap: var(--gap); }
-  .beside a { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: center; gap: 0.75rem; padding: 1rem 1.125rem; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
-  .beside a > span { display: grid; gap: 0.25rem; }
-  .beside strong { font: 700 1.125rem/1.25 var(--heading); }
+  .flank { display: grid; gap: var(--gap); }
+  .flank a { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: center; gap: 0.75rem; padding: 1rem 1.125rem; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+  .flank a > span { display: grid; gap: 0.25rem; }
+  .flank strong { font: 700 1.125rem/1.25 var(--heading); }
   .go .icon { width: 14px; height: 14px; }
-  .beside .go { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.375rem; color: var(--link); font-weight: 600; font-size: 0.9375rem; }
-  .beside a:hover { border-color: var(--sea); }
-  @media (min-width: 700px) { .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); padding: 2.25rem; } .beside { grid-template-columns: 1fr 1fr; } }
+  .flank .go { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.375rem; color: var(--link); font-weight: 600; font-size: 0.9375rem; }
+  .flank a:hover { border-color: var(--sea); }
+  @media (min-width: 700px) { .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); padding: 2.25rem; } .flank { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 1000px) {
     .opening.with { grid-template-columns: minmax(0, 1fr) 20.5rem; }
-    .beside { grid-template-columns: 1fr; }
+    .flank { grid-template-columns: 1fr; }
     .hero, .opening .banner { min-height: 26rem; }
     .opening .banner { height: 100%; }
     .opening .banner > div { padding: 2.5rem 3rem 3.5rem; }
@@ -72,6 +72,19 @@
   @media (max-width: 559px) { .departments { grid-template-columns: 1fr 1fr; } .departments > li { grid-template-columns: 1fr; padding: 0.875rem; } .departments .pic { order: -1; width: 5rem; margin-inline: auto; } .departments ul { display: none; } .departments > li { text-align: center; } }
   @media (min-width: 560px) { .departments { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 1100px) { .departments { grid-template-columns: repeat(4, minmax(0, 1fr)); } .departments > li { grid-template-columns: minmax(0, 1fr) 5.5rem; } }
+
+  .aisle { display: grid; gap: var(--gap); margin-block: 2.5rem; }
+  .aisle > * { min-width: 0; }
+  .aisle > div:first-child { display: grid; align-content: start; justify-items: start; gap: 0.25rem; padding: 1.5rem; border-radius: var(--radius); background: var(--header-deep) var(--lines) right -7rem bottom -8rem / 20rem no-repeat; background-blend-mode: soft-light; color: #fff; }
+  .aisle h2 { margin: 0; font-size: 1.5rem; line-height: 1.15; }
+  .aisle > div:first-child p { margin: 0; }
+  .aisle > div:first-child ul { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+  .aisle > div:first-child li a { display: inline-block; padding-block: 0.3rem; color: inherit; text-decoration: none; }
+  .aisle > div:first-child li a:hover { text-decoration: underline; }
+  .aisle > div:first-child .button { margin-top: 1rem; background: #fff; border-color: #fff; color: var(--night); }
+  .aisle > div:first-child :focus-visible { outline-color: #fff; }
+  .aisle .grid { margin: 0; }
+  @media (min-width: 1100px) { .aisle { grid-template-columns: 15.5rem minmax(0, 1fr); } .aisle .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
   .offers > header h2::before { background: var(--bad); }
   .inbulk { padding: clamp(1rem, 2.5vw, 1.75rem); border-radius: var(--radius); background: var(--wash); }

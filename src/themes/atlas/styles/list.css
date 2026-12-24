@@ -70,4 +70,5 @@
   .beside-each-other tbody tr:nth-child(odd) :is(th, td) { background: var(--row); }
   .recent li { flex-basis: 9rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius); }
   .recent li:hover { border-color: var(--sea); }
+  .tools .open, .list .open { padding-inline: 1rem; white-space: nowrap; flex: none; }
 }

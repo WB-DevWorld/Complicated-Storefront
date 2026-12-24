@@ -9,7 +9,6 @@ const en = {
   offersMore: "Prices that are lower right now.",
   bulk: "Buy more, pay less",
   bulkMore: "The price goes down as the quantity goes up. For everybody, without an account.",
-  seePrices: "See the product",
   tradeTitle: "Do you buy for a business?",
   world: "You are shopping in",
   worldMore: "Every country has its own prices, delivery and ways to pay.",
@@ -28,7 +27,6 @@ const en = {
   saving: "Discount",
   save: "Save",
   sku: "Code",
-  readMore: "Read more",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: typeof en = {
@@ -39,7 +37,6 @@ const fr: typeof en = {
   offersMore: "Des prix plus bas en ce moment.",
   bulk: "Achetez plus, payez moins",
   bulkMore: "Le prix baisse quand la quantité augmente. Pour tout le monde, sans compte.",
-  seePrices: "Voir le produit",
   tradeTitle: "Vous achetez pour une entreprise ?",
   world: "Vous achetez dans ce pays :",
   worldMore: "Chaque pays a ses prix, sa livraison et ses moyens de paiement.",
@@ -58,7 +55,6 @@ const fr: typeof en = {
   saving: "Remise",
   save: "Économisez",
   sku: "Référence",
-  readMore: "Lire la suite",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const atlasText = (language: Language) => all[language]

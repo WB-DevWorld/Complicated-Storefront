@@ -1,15 +1,14 @@
 import Link from "next/link"
+import { Suspense } from "react"
 import { tradeForm } from "@/auth/trade-request"
 import { Icon, Pending } from "@/components"
 import { HomeArticles } from "@/components/articles"
 import { sale } from "@/components/catalogue/offer"
-import { Products, type Selling } from "@/components/catalogue/product-card"
+import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
 import { writeQuery } from "@/components/catalogue/query"
 import { Recent } from "@/components/catalogue/recent"
 import type { Branch } from "@/components/catalogue/tree"
 import { Banner, Banners, HomeWords, Promises, said } from "@/components/content"
-import { Shelf } from "@/components/designs/home"
-import { Slides } from "@/components/designs/slides"
 import { branch, brandHandle, countOfEach, firstOfEach, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
@@ -20,6 +19,7 @@ import { pictureFor, picturesOf } from "@/media/pictures"
 import { ShopData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
+import { Slides } from "./live"
 import { Mark } from "./marks"
 import { atlasText } from "./text"
 
@@ -29,7 +29,7 @@ type Told = Omit<Extract<Section, { kind: "banner" }>, "kind">
 
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "categories" }, { kind: "newest" }, { kind: "shelves" }]
-const DEPARTMENTS = 8, BELOW = 3, BESIDE = 2, SHELVES = 4, ROW = 10, FEW = 3, STEPS = 4, BRANDS = 14
+const DEPARTMENTS = 8, BELOW = 3, BESIDE = 2, SHELVES = 4, ROW = 10, FEW = 3, STEPS = 4, UNDER = 5, IN_AISLE = 4, BRANDS = 14
 
 export async function AtlasHome({ w, selling, region, canPay, all, top, sets, newest }: Props) {
   const { shop, lang, t, path } = w, words = atlasText(lang)
@@ -45,8 +45,7 @@ export async function AtlasHome({ w, selling, region, canPay, all, top, sets, ne
     const v = p.variants.find((x) => x.calculated_price && quantitySteps(x.prices, selling!.currency).length)
     return v ? [{ p, steps: quantitySteps(v.prices, selling!.currency) }] : []
   }).slice(0, FEW)
-  const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }) => full && <Shelf key={tail} selling={selling!} row={{ name, href: path + tail,
-    products: async () => (await listing(shop, region!, { ...ask, filters: { inStock: true }, sort: "newest", limit: ROW, offset: 0 })).products }} />
+  const row = (name: string, tail: string, ask: Ask) => full && <Suspense key={tail} fallback={<section className="section"><header><h2>{name}</h2></header><WaitingRail /></section>}><Row name={name} href={path + tail} selling={selling!} region={region!} ask={ask} /></Suspense>
   const shelf = (c: { id: string; name: string; handle: string }, title?: string) => row(title ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })
 
   const Part = ({ part }: { part: Section }) => {
@@ -69,7 +68,8 @@ export async function AtlasHome({ w, selling, region, canPay, all, top, sets, ne
         </section>}
         {bulk.length === FEW && <Bulk list={bulk} selling={selling!} />}
       </>
-      case "shelves": return <>{top.slice(0, SHELVES).map((c) => shelf(c))}</>
+      // Every second department opens as an aisle, so that the page doesn't read as one row after another.
+      case "shelves": return <>{top.slice(0, SHELVES).map((c, i) => i % 2 && full ? <Aisle key={c.id} c={c} n={counts.get(c.id)} selling={selling!} ask={{ region: region!, categoryIds: branch(all, c.id) }} /> : shelf(c))}</>
       case "category": { const c = all.find((x) => x.handle === part.handle); return c && shelf(c, said(shop, part.title, lang)?.words) }
       case "collection": {
         const c = sets.find((x) => x.handle === part.handle)
@@ -106,7 +106,7 @@ function Opening({ w, banners, star, selling, kinds, faces, counts }: Shown & { 
         <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 24rem, 80vw" priority />
         <span className="tagged"><span>{productWords(star, country, lang).title}</span>{typeof price === "number" && <span className="price">{money(price, selling!.currency, lang)}</span>}</span><Pending /></Link>}
     </div>}
-    {beside.length === BESIDE && <div className="beside">{beside.map(({ c, picture }) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>
+    {beside.length === BESIDE && <div className="flank">{beside.map(({ c, picture }) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>
       <span><strong>{c.name}</strong><span className="soft">{atlasText(lang).products(counts.get(c.id) ?? 0)}</span><span className="go">{t.seeAll}<Icon name="next" /></span></span><Picture picture={picture} alt="" sizes="11rem" /><Pending /></Link>)}</div>}
   </div>
 }
@@ -120,6 +120,31 @@ function Departments({ w, kinds, faces, counts }: Shown) {
         {c.children.length > 0 && <ul>{c.children.slice(0, BELOW).map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}</div>
       <Picture picture={pictureFor(shop, lang, "category", c.handle, faces.get(c.id))} alt="" sizes="8rem" />
     </li> })}</ul>
+  </section>
+}
+/** A department with its name, what is under it and a few products side by side. */
+function Aisle({ c, n, selling, ask }: { c: Branch; n?: number; selling: Selling; ask: { region: Region; categoryIds: string[] } }) {
+  const { w: { lang, t, path } } = selling, id = `aisle-${c.handle}`, to = `${path}/categories/${c.handle}`
+  return <section aria-labelledby={id} className="aisle">
+    <div><h2 id={id}>{c.name}</h2>{n !== undefined && <p>{atlasText(lang).products(n)}</p>}
+      {c.children.length > 0 && <ul>{c.children.slice(0, UNDER).map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
+      <Link className="button" href={to} prefetch={false}>{t.seeAll}<Pending /></Link></div>
+    <Suspense fallback={<WaitingRail />}><Few selling={selling} ask={ask} /></Suspense>
+  </section>
+}
+async function Few({ selling, ask: { region, categoryIds } }: { selling: Selling; ask: { region: Region; categoryIds: string[] } }) {
+  const list = await newestOf(selling, region, { categoryIds }, IN_AISLE)
+  return list.length ? <Products list={list} {...selling} /> : null
+}
+type Ask = { categoryIds?: string[]; collectionId?: string }
+/** Never a reason to lose the page. */
+const newestOf = async (selling: Selling, region: Region, ask: Ask, limit: number) => (await listing(selling.w.shop, region, { ...ask, filters: { inStock: true }, sort: "newest", limit, offset: 0 }).catch(() => null))?.products ?? []
+/** One row of products, and nothing with fewer than two. */
+async function Row({ name, href, selling, region, ask }: { name: string; href: string; selling: Selling; region: Region; ask: Ask }) {
+  const list = await newestOf(selling, region, ask, ROW)
+  return list.length < 2 ? null : <section className="section" aria-label={name}>
+    <header><h2>{name}</h2><Link href={href} prefetch={false}>{selling.w.t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
+    <Products list={list} rail {...selling} />
   </section>
 }
 /** Products whose price falls with the quantity, each with its table, as on the product page. */
