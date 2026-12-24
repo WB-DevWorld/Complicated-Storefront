@@ -9,6 +9,7 @@ const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
   bloom: () => import("./bloom"),
   volt: () => import("./volt"),
   clay: () => import("./clay"),
+  folio: () => import("./folio"),
 }
 
 /** The shop's theme with its settings, or null while its design is only a stylesheet and a few parts (src/components/designs). */

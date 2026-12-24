@@ -8,7 +8,7 @@ import { AtlasDock, AtlasFooter, AtlasHeader } from "@/themes/atlas/frame"
 import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayCategoryTop, ClayDock, ClayFooter, ClayHeader, ClayLead, ClayShelf } from "./clay"
-import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioMaker, FolioShelves } from "./folio"
+import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioClosing, FolioShelves } from "./folio"
 import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type MakerProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
 import { StudioCategoryTop, StudioMaker } from "./studio"
@@ -37,6 +37,8 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Shelf?: (p: { w: CategoryTopProps["w"] }) => ReactNode
   /** About the brand, on a product's page. */
   Maker?: (p: MakerProps) => ReactNode
+  /** Between a page and the newsletter, on every page. */
+  Closing?: (p: { w: CategoryTopProps["w"] }) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
   order: Section[]
   /** How many products a row on the home page asks for. */
@@ -55,7 +57,7 @@ const own: Record<Design, Partial<Parts>> = {
   studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Maker: StudioMaker, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
-  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Maker: FolioMaker, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
+  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Closing: FolioClosing, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, many: 8 },
   atlas: { Header: AtlasHeader, Footer: AtlasFooter, Dock: AtlasDock, CategoryTop: AtlasCategoryTop },
 }
