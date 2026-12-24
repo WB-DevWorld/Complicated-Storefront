@@ -204,12 +204,12 @@ describe("pictures and the home page", () => {
     await draft(owner, north, { look: { logo: null } })
   })
   it("puts out a logo and a home page that the shop accepts, with the picture's own bytes", async () => {
-    const home = [{ blockType: "banner", title: "Pumps are here", text: "All sizes", picture: mine.id, label: "See them", to: "/categories/pumps" }, { blockType: "newest" }, { blockType: "category", handle: "paint", title: "Paint" }, { blockType: "words", title: "Why us", body: text("Since 1990") }]
+    const home = [{ blockType: "banner", title: "Pumps are here", text: "All sizes", picture: mine.id, label: "See them", to: "/categories/pumps" }, { blockType: "newest" }, { blockType: "category", handle: "paint", title: "Paint" }, { blockType: "banners", banners: [{ title: "Hoses", picture: mine.id }, { title: "Taps", label: "See taps", to: "/categories/taps" }] }, { blockType: "words", title: "Why us", body: text("Since 1990") }]
     expect((await publish(publisher, north, { look: { logo: mine.id, icon: mine.id }, content: { home } })).status).toBe(200)
     const { north: shop } = await live(), src = shop.brand.logoUrl
     expect(src).toMatch(/^own:\/\/\/[0-9a-f]{64}\/2400x1200\/our-pump-1\.webp$/); expect(shop.brand.icon).toBe(src)
-    expect(shop.content.home).toMatchObject([{ kind: "banner", title: { en: "Pumps are here" }, picture: { src, alt: { en: "A yellow pump" } }, button: { label: { en: "See them" }, to: "/categories/pumps" } }, { kind: "newest" }, { kind: "category", handle: "paint" }, { kind: "words", body: { en: [{ kind: "paragraph" }] } }])
-    expect(parseStorefronts([shop])[0]!.content.home).toHaveLength(4)
+    expect(shop.content.home).toMatchObject([{ kind: "banner", title: { en: "Pumps are here" }, picture: { src, alt: { en: "A yellow pump" } }, button: { label: { en: "See them" }, to: "/categories/pumps" } }, { kind: "newest" }, { kind: "category", handle: "paint" }, { kind: "banners", banners: [{ title: { en: "Hoses" }, picture: { src } }, { title: { en: "Taps" }, button: { to: "/categories/taps" } }] }, { kind: "words", body: { en: [{ kind: "paragraph" }] } }])
+    expect(parseStorefronts([shop])[0]!.content.home).toHaveLength(5)
     const hash = src.split("/")[3], answer = await fetch(`${ORIGIN}/pictures/${hash}`, key)
     expect(createHash("sha256").update(Buffer.from(await answer.arrayBuffer())).digest("hex")).toBe(hash)
   })

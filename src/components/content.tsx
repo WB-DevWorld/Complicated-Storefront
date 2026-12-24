@@ -47,15 +47,20 @@ function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { 
   const alt = beside ? "" : (said(w.shop, picture.alt, w.lang)?.words ?? "")
   return <img {...showOwn(w.shop, picture.src)} sizes={sizes} alt={alt} loading={main ? "eager" : "lazy"} fetchPriority={main ? "high" : "auto"} decoding="async" />
 }
-/** `first` is the picture people see before they scroll. */
-export function Banner({ w, banner, first }: { w: Where; banner: Extract<Section, { kind: "banner" }>; first: boolean }) {
+type BannerWords = Omit<Extract<Section, { kind: "banner" }>, "kind">
+/** `first` is the picture people see before they scroll. A design that shows it wider or narrower gives its own `sizes`. */
+export function Banner({ w, banner, first, sizes = "(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw" }: { w: Where; banner: BannerWords; first?: boolean; sizes?: string }) {
   const title = said(w.shop, banner.title, w.lang)
   if (!title) return null
   const text = said(w.shop, banner.text, w.lang), button = banner.button && said(w.shop, banner.button.label, w.lang)
   return <section className="banner" lang={foreign(w, title.lang)}>
-    {banner.picture && <OwnPicture w={w} picture={banner.picture} sizes="(min-width: 1240px) 740px, (min-width: 760px) 60vw, 100vw" main={first} beside />}
+    {banner.picture && <OwnPicture w={w} picture={banner.picture} sizes={sizes} main={first} beside />}
     <div><h2>{title.words}</h2>{text && <p>{text.words}</p>}{button && <Go w={w} to={banner.button!.to} className="button">{button.words}</Go>}</div>
   </section>
+}
+/** Several banners side by side; one under the other on a phone. */
+export function Banners({ w, part, first }: { w: Where; part: Extract<Section, { kind: "banners" }>; first?: boolean }) {
+  return <div className="banners">{part.banners.map((b, i) => <Banner key={i} w={w} banner={b} first={first && i === 0} />)}</div>
 }
 export function HomeWords({ w, part }: { w: Where; part: Extract<Section, { kind: "words" }> }) {
   const title = said(w.shop, part.title, w.lang), body = said(w.shop, part.body, w.lang)

@@ -20,9 +20,12 @@ const block = z.discriminatedUnion("kind", [
 ])
 const body = z.partialRecord(z.enum(["en", "fr"]), z.array(block).min(1))
 const handle = z.string().regex(/^[^\s/?#]+$/).max(200)
+const banner = z.object({ title: words(80), text: words(240).default({}), picture: picture.optional(), button: link.optional() })
 /** The parts of the home page, in the order staff chose. The products and categories in them are Medusa's. */
 const section = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("banner"), title: words(80), text: words(240).default({}), picture: picture.optional(), button: link.optional() }),
+  z.object({ kind: z.literal("banner"), ...banner.shape }),
+  /** Several banners side by side. */
+  z.object({ kind: z.literal("banners"), banners: z.array(banner).min(1).max(4) }),
   z.object({ kind: z.literal("words"), title: words(120).default({}), body }),
   z.object({ kind: z.literal("categories") }),
   z.object({ kind: z.literal("newest") }),
@@ -55,7 +58,7 @@ export const contentSettings = z.object({
   for (const n of new Set(names.filter((n, i) => names.indexOf(n) !== i))) ctx.addIssue({ code: "custom", message: `Two pages are called ${n}` })
   const texts = [...c.pages.map((p) => p.body), ...c.home.flatMap((x) => (x.kind === "words" ? [x.body] : []))].flatMap((b) => Object.values(b)).flat()
   const written = texts.flatMap((b) => (b.kind === "picture" ? [] : b.kind === "list" ? b.items.flat() : b.text)).map((r) => r.to)
-  for (const to of [c.notice?.to, ...c.home.map((x) => (x.kind === "banner" ? x.button?.to : undefined)), ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...written]) {
+  for (const to of [c.notice?.to, ...c.home.flatMap((x) => (x.kind === "banner" ? [x] : x.kind === "banners" ? x.banners : [])).map((b) => b.button?.to), ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...written]) {
     const name = to?.match(/^\/pages\/([^/?#]+)/)?.[1]
     if (name && !names.includes(name)) ctx.addIssue({ code: "custom", message: `A link goes to the page ${name}, which is not there` })
   }
