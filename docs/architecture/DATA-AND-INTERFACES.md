@@ -9,6 +9,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Shop records | `config/` in git, or published from the dashboard's database | Until changed |
 | Words, pictures, pages, staff, versions | The dashboard's Postgres | Until deleted; every version is kept |
 | Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
+| An address with a wrong box, to give it back to the person who typed it | An encrypted cookie in their own browser (`src/lib/typed.ts`), gone once the address is right | 10 minutes |
 | Sign-in | An encrypted cookie | About 15 minutes |
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |

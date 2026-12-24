@@ -30,7 +30,9 @@ export const priceOf = (o: Delivery) => o.amount ?? o.calculated_price?.calculat
 export function termsOf(o: Delivery) {
   const m = o.metadata?.cetech_delivery
   if (typeof m !== "object" || m === null) return {}
-  const { area, order_by: before } = m as { area?: unknown; order_by?: unknown }
+  const { area, order_by, free_before } = m as { area?: unknown; order_by?: unknown; free_before?: unknown }
+  // A delivery that is free for this basket has to be paid earlier in the day.
+  const before = priceOf(o) === 0 && !byRider(o) && free_before ? free_before : order_by
   const { province, inside } = (typeof area === "object" && area !== null ? area : {}) as { province?: unknown; inside?: unknown }
   return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined }
 }

@@ -9,10 +9,13 @@ import { codesOf } from "@/lib/discount"
 import { riderPaid, wordsFor } from "@/lib/delivery"
 import { taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
-import { one, type Params, type Search } from "@/lib/page"
+import { one, type Params, type Search, where } from "@/lib/page"
 import { countBasket } from "@/measure/tally"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: `${t.checkout}: ${t.payment}`, robots: { index: false } }
+}
 export default async function Pay({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
   const { shop, lang, t, path, url, c, sellers, companies } = w

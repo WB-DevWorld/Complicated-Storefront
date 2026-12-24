@@ -19,7 +19,10 @@ import { soldBy } from "@/lib/sold-by"
 
 /** As many as fit in one row on a wide screen. */
 const MORE = 6
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: t.basket, robots: { index: false } }
+}
 export default async function Basket({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, country, lang, t, path } = w

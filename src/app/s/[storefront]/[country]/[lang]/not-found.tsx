@@ -1,3 +1,6 @@
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "This page does not exist / Cette page n’existe pas", robots: { index: false } }
 /** The header above it, with its search box and categories, is the way on. */
 export default function NotFound() {
   return <div className="nothing">
