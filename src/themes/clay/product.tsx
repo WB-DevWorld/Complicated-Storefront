@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import type { z } from "zod"
+import { extrasOf, kindOf } from "@/commerce/extras"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
@@ -9,6 +10,7 @@ import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
 import { NewRow } from "@/components/catalogue/new-row"
+import { offered } from "@/components/catalogue/offer"
 import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
@@ -17,13 +19,19 @@ import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Promises } from "@/components/content"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
+import { byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
+import { plain, productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
+import { Together } from "./live"
 import type settings from "./settings"
+import { clayText } from "./text"
 
 /** As many of the shop's promises as stand beside each other. */
 const PROMISES = 3
+/** So many others stand beside the product under "Goes well with it". */
+const BESIDE = 2
 
 const Part = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => <section className="facts" id={id}><h2>{title}</h2>{children}</section>
 
@@ -32,7 +40,13 @@ const Part = ({ id, title, children }: { id: string; title: string; children: Re
  * people ask it: what it costs, how to buy it, what it is, how it comes, and what others think.
  */
 export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; settings: z.output<typeof settings> }) {
-  const { w, price, stock, pictures: shown } = x, { shop, lang, t, path } = w
+  const { w, price, stock, pictures: shown } = x, { shop, country, lang, t, path } = w, words = clayText(lang)
+  const extra = extrasOf(x.product, country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
+  // Nothing is said twice: a point or a line that the description or the table has already stays there.
+  const told = plain(x.description ?? "").toLowerCase(), features = extra.features.filter((f) => !told.includes(f.toLowerCase()))
+  const listed = new Set(x.specs.flatMap((g) => g.specs.map((s) => s.name.toLowerCase())))
+  const more = [{ name: words.model, value: extra.model }, { name: words.uses, value: extra.applications.join(", ") }].filter((s) => s.value && !listed.has(s.name.toLowerCase()))
+  const specs = more.length ? [{ group: "", specs: more }, ...x.specs] : x.specs
   const promises = own.promises && shop.content.home.find((part) => part.kind === "promises")
   const links = (list: typeof x.files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const keep = <Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />
@@ -47,10 +61,12 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.brand && <p className="maker">{x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : x.brand.name}</p>}
         <h1>{x.title}</h1>
         <div className="worth">
-          <p className="big">{!price ? t.noPrice : <>{price.was && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{price.was}</s> </>}<span className="price">{price.now}</span>{price.percent && <> <span className="off">−{price.percent}%</span></>}</>}</p>
+          <p className="big">{!price ? t.noPrice : <>{price.was && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{price.was}</s> </>}<span className="price">{price.now}</span>{kind.unit && <span className="unit"> / {kind.unit}</span>}{price.percent && <> <span className="off">−{price.percent}%</span></>}</>}</p>
           <Stars shop={shop} product={x.id} t={t} lang={lang} to="#reviews" />
           {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}</p>}
         </div>
+        {kind.saleEnds && <p className="ends">{words.offerEnds} <time dateTime={kind.saleEnds.toISOString()}>{kind.saleEnds.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time></p>}
+        {extra.summary && !told.startsWith(extra.summary.toLowerCase()) && <p className="summary">{extra.summary}</p>}
         <Counts w={w} product={x.id} />
         {price?.everybody && <p className="soft">{t.yourPrice}. {t.publicPrice}: {price.everybody}. {t.yourPriceMore}</p>}
         {price?.pack && <p className="soft">{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
@@ -75,11 +91,13 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
         {x.description && <Part id="description" title={t.description}><Description source={x.description} more={t.readAll} /></Part>}
+        {features.length > 0 && <Part id="features" title={words.features}><ul className="points">{features.map((f, i) => <li key={i}>{f}</li>)}</ul></Part>}
         {promises && <Promises w={w} part={{ ...promises, promises: promises.promises.slice(0, PROMISES) }} />}
-        {x.specs.length > 0 && <Part id="specs" title={t.specs}>{x.specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
+        {specs.length > 0 && <Part id="specs" title={t.specs}>{specs.map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
           <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</Part>}
         {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
         {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
+        {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
         {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
         <PageLinks w={w} of={["delivery", "returns"]} />
         <Nearby w={w} buy={!!x.buy} />
@@ -89,6 +107,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         <Reviews w={w} product={x.id} write={`${x.here}/review`} />
       </div>
     </article>
+    {x.buy && extra.needs.length > 0 && <Suspense><Beside facts={x} codes={extra.needs} /></Suspense>}
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} /></Suspense>}
     {!x.related && <NewRow w={w} but={x.id} />}
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
@@ -98,4 +117,17 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
 async function Alike({ facts: { related, selling, id } }: { facts: ProductFacts }) {
   const list = (await related?.()) ?? []
   return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} />
+}
+
+/** What people who know the product say goes with it, to take along at once. Nothing until they say so, and only what can be ordered here now. */
+async function Beside({ facts: x, codes }: { facts: ProductFacts; codes: string[] }) {
+  const { shop, country, lang, t } = x.w, { currency } = x.selling, words = clayText(lang), now = x.product.variants.find((v) => v.id === x.variant)
+  const found = (await byCode(shop, x.region, codes, BESIDE + 1)).filter((p) => p.id !== x.id && offered(shop, country, currency, p).length > 0).slice(0, BESIDE)
+  const kinds = (p: typeof x.product, list: typeof p.variants) => list.map((v) => ({ id: v.id, title: p.variants.length > 1 ? v.title : "", price: v.calculated_price!.calculated_amount }))
+  return found.length > 0 && now?.calculated_price && <section className="section together"><h2>{words.together}</h2>
+    <Products list={[x.product, ...found]} {...x.selling} />
+    <Together key={now.id} action={x.add} handle={x.handle} currency={currency} lang={lang}
+      items={[{ name: x.title, kinds: kinds(x.product, [now]), own: true }, ...found.map((p) => ({ name: productWords(p, country, lang).title, kinds: kinds(p, offered(shop, country, currency, p)) }))]}
+      words={{ sum: Array.from({ length: found.length + 1 }, (_, i) => words.forItems(i + 1)), add: words.addAll, kind: t.kind }} />
+  </section>
 }
