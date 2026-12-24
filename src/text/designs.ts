@@ -12,6 +12,9 @@ const en = {
   picks: "Worth a look",
   picksMore: "The newest arrivals from different corners of the shop.",
   pause: "Stop the moving words",
+  offers: "Special offers",
+  offersMore: "These cost less than before.",
+  until: "Until",
   readMore: "Read more",
   saving: "You save",
 }
@@ -26,6 +29,9 @@ const fr: typeof en = {
   picks: "À découvrir",
   picksMore: "Les derniers arrivages de plusieurs rayons.",
   pause: "Arrêter le texte qui défile",
+  offers: "Offres spéciales",
+  offersMore: "Ces produits coûtent moins cher qu’avant.",
+  until: "Jusqu’au",
   readMore: "Lire la suite",
   saving: "Vous économisez",
 }

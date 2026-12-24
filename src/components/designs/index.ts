@@ -45,14 +45,16 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   kinds: number
   /** How many of the first categories Shelves gets. */
   rails: number
+  /** How many articles the home page shows. */
+  stories: number
 }
-const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, order, many: 6, kinds: 10, rails: 4 }
+const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, order, many: 6, kinds: 10, rails: 4, stories: 3 }
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
   studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Maker: StudioMaker, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
-  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
+  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Maker: FolioMaker, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, many: 8 },
   atlas: { Header: AtlasHeader, Footer: AtlasFooter, Dock: AtlasDock, CategoryTop: AtlasCategoryTop },

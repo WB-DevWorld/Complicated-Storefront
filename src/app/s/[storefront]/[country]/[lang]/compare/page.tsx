@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ownPrices } from "@/auth/trade"
+import { Icon } from "@/components"
 import { FromMemory, TakeAway } from "@/components/catalogue/keep"
 import { idsIn } from "@/components/catalogue/keep-words"
 import { NewRow } from "@/components/catalogue/new-row"
@@ -10,7 +11,6 @@ import { brief } from "@/components/catalogue/brief"
 import { brandOf, productsById, specificationLines } from "@/lib/catalogue"
 import { market, type Product } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
-import { Icon } from "@/components"
 import { Picture } from "@/media/picture"
 
 const MOST = 4
