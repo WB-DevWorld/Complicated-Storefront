@@ -8,7 +8,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 | Subject | Lessons |
 |---|---|
-| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
+| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
 | [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
@@ -46,6 +46,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** Open. The shop shows packs correctly, and none are sent to it yet.
 6. **What we learned.** Two correct checks can add up to a wrong answer.
 7. **Do.** Whenever two things for sale share a stock count, test a basket that holds both.
+
+### A signed link can still tell too much
+
+1. **Context.** A guest gets a private link to follow an order.
+2. **Challenge.** A signed link with the order's id in it can't be changed, but it can be read.
+3. **Root cause.** Medusa's store API treats an order's long id as the proof of who may see it, address and phone number included.
+4. **Action.** The link is encrypted, and the page asks Medusa for no personal data (`src/lib/order-link.ts`). The order's id also left the order email's headers.
+5. **Outcome.** Tests check that neither the link nor the page holds the id, also on Medusa's real code.
+6. **What we learned.** Signing stops people changing something. It doesn't stop them reading it.
+7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
 
