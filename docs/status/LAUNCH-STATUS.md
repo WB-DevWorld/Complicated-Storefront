@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 01:28 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 01:01.
+**Last updated: 24 Dec 2026, 01:33 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 01:33.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -18,7 +18,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 |---|---|
 | The CETECH shop's code | **First version built, not merged**: [PR 14](https://github.com/WB-DevWorld/Complicated-Storefront/pull/14), `018ad9f`. Its checks are green. The build thread also reports orders placed by hand against CETECH Medusa's code (`6a3b246`) on a local machine, with made-up products and a pretend Paystack. **Not tested:** the real Paystack, staging Medusa, a real server, the Docker image. Nobody can pay until Medusa's return address (M1) is live |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
-| Requests to the other teams | **Written and merged** (PR 12, `c92f156`, 01:17). Not known to be read by any team yet |
+| Requests to the other teams | **Written and merged** (PR 12, `c92f156`, 01:17). **No team's file mentions them at 01:33**, although four of the five files say they had just read the other repositories |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
 
 ## What this repository owns
@@ -82,13 +82,13 @@ Every item, with the reason and how we know it is done, is in [the requests](../
 
 ## What other teams need from us
 
-Nothing found in their status files at 01:01. Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
+Nothing found in their status files at 01:33. Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you. If you need something, write it in your own status file with the name "Complicated-Storefront"; we look for it at each reading.
 
 ## The other teams, as their files say
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 01:01 | Effect on us |
+| Team | State, 24 Dec 01:33 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`6a3b246`) | **Not ready.** Medusa runs on the three new production servers and answers at its address again, with the old production data. Its team reports that a restore from the off-site backup and the crash tests passed (each server in turn, longest pause 30 seconds, 00:26). Still to do there: an alert address, products and the practice order. The opening waits for them, even past 26 December | **M1 to M4** hold up our checkout |
 | [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`4c40f91`) | **Not ready.** Its production release is no longer on hold and goes first. It waits for a signed-in check on staging and the owner's typed approval | Goes first. Our shop must leave it as it is |
@@ -98,7 +98,7 @@ We have not checked their live systems, except that staging Medusa's health addr
 
 ## Risks to the launch, seen from here
 
-1. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday.
+1. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday. At 01:33 no team's file showed that it knows about our requests.
 2. **Nothing to sell yet on production.** ERPNext, the PIM and the Bridge still wait for their production update, and production Medusa holds no products.
 3. **Payment returns to the wrong shop** until Medusa has a return address for each channel. CETECH's checkout must stay closed until then.
 4. **Two shops at once.** Our requests may take time from Matlao's launch. Matlao goes first.
@@ -112,6 +112,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 01:33 | Other teams read (01:33). None mentions the CETECH shop or our requests yet; by their files, all wait for the owner. PR 14 is open and has a new commit |
 | 24 Dec 01:28 | The shop's first version is built: PR 14, all three checks green (seen here). Not merged: it holds payment code and waits for the owner. Not deployed. Other teams not read this round |
 | 24 Dec 01:17 | **The owner decided (01:09) that the CETECH shop itself opens by 26 December** with quantity prices, online checkout and orders. This page is rewritten around it, with dated requests to every team (PR 12). The shop is being built; nothing is deployed. Other teams not read again this round (last 01:01) |
 | 24 Dec 01:01 | Other teams read (01:01). ERPNext's team reports its launch version passed all tests; every team now waits for the owner's steps on 24 Dec. Nothing changes for us; no open pull requests here |
