@@ -39,6 +39,10 @@
       ],
       "salesChannelId": "sc_01MA70KH0WNCETX18B80CYKJ7K",
       "fieldPrefix": "cetech"
+    },
+    "earlierShop": {
+      "account": "https://cetechbpa.com/gh/my-account/",
+      "track": "https://cetechbpa.com/gh/track-order/"
     }
   }
 ]

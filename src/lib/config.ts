@@ -52,6 +52,13 @@ export const storefrontSchema = z.object({
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
+  /** A shop customers used before this one. Its accounts and orders stay there, so the account pages link to it. */
+  earlierShop: z.object({
+    /** Its account page, where the old password still works. */
+    account: z.url({ protocol: /^https$/ }),
+    /** Where somebody who ordered there without an account finds an order. */
+    track: z.url({ protocol: /^https$/ }).optional(),
+  }).optional(),
   content: contentSettings,
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
