@@ -1,6 +1,6 @@
 // The built app, reached through a stand-in for the website in front of it, with a pretend Medusa.
 // Run `ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build` first. No browser: every form works without scripts.
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished } from "vitest"
 import { APP, site, startShop, visitor } from "./start"
 
 let shop: Awaited<ReturnType<typeof startShop>>
@@ -89,6 +89,26 @@ it("takes an order from the basket to the end, at the quantity price", async () 
   const other = visitor()
   expect((await other("/shop/gh/en/order")).body).not.toContain("GH₵1,150.00")
   expect((await other("/shop/payment/return")).to).toBe(`${site}/shop/payment/checking`)
+})
+
+it("shows where the customer is and what is in the order, from the basket to the end", async () => {
+  const go = visitor()
+  const at = (page: string) => page.match(/aria-current="step".*?<\/li>/)?.[0].replace(/<[^>]+>/g, " ")
+  shop.back.state.picture = "https://pictures.example.test/paint.jpg"
+  onTestFinished(() => { shop.back.state.picture = null })
+  await toPay(go)
+  const basket = (await go("/shop/gh/en/basket")).body
+  expect(at(basket)).toContain("Basket"); expect(basket).toMatch(/class="[^"]*\bbag\b.*?<img /s)
+  for (const page of ["checkout", "checkout/delivery", "checkout/pay"]) {
+    const { body } = await go(`/shop/gh/en/${page}`)
+    expect(at(body), page).toContain("Checkout")
+    expect(body.split('class="panel sum"')[1], page).toMatch(/<img .*10(<!-- -->)? × /s)
+  }
+  await go("/shop/gh/en/checkout/start", start)
+  shop.back.state.paid = true
+  await go("/shop/payment/return")
+  const order = (await go("/shop/gh/en/order")).body
+  expect(at(order)).toContain("Order placed"); expect(order.split('class="panel sum"')[1]).toContain("GH₵1,150.00")
 })
 
 it("asks again when the total has moved", async () => {
