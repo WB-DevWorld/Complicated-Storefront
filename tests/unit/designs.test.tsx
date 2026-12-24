@@ -34,8 +34,8 @@ it("gives a shop that names no design the first one, and refuses a name nobody m
 it.each(designNames)("writes %s on the page and finds every part of its frame", (design) => {
   const shop = shopWith(design)
   expect(renderToStaticMarkup(<Shell shop={shop} lang="en">x</Shell>)).toContain(`data-design="${design}"`)
-  const { order, many, kinds, rails, ...parts } = partsOf(shop)
-  expect(Object.values(parts).every((part) => typeof part === "function")).toBe(true); expect(order.length).toBeGreaterThan(0); expect(many).toBeGreaterThan(1); expect(kinds).toBeGreaterThan(1); expect(rails).toBeGreaterThan(1)
+  const { order, many, kinds, rails, stories, ...parts } = partsOf(shop)
+  expect(Object.values(parts).every((part) => typeof part === "function")).toBe(true); expect(order.length).toBeGreaterThan(0); expect(many).toBeGreaterThan(1); expect(kinds).toBeGreaterThan(1); expect(rails).toBeGreaterThan(1); expect(stories).toBeGreaterThan(1)
 })
 /** A theme of its own (src/themes) keeps its styles beside its pages; the older designs have one file each. */
 const stylesOf = (design: string) => existsSync(`src/themes/${design}/styles`) ? { files: readdirSync(`src/themes/${design}/styles`).map((f) => `src/themes/${design}/styles/${f}`), from: `"@/themes/${design}/style"` } : { files: [`src/components/designs/${design}.css`], from: `"./${design}.style"` }

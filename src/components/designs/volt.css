@@ -441,6 +441,13 @@
   .stories .story :is(h2, h3) { font-size: 1.25rem; }
   .story:hover a { text-decoration: none; }
   @media (min-width: 1200px) { .section > .stories:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 559px) {
+    .section > .stories { grid-auto-flow: column; grid-auto-columns: 86%; gap: 0.625rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 3px; margin: -3px; padding: 3px; scrollbar-width: none; }
+    .section > .stories > li { scroll-snap-align: start; }
+    .section > .stories > :only-child { grid-column: 1 / -1; width: calc(100vw - 2 * 0.9375rem); }
+    /* Half of the newest are enough on a small screen, with the way to all of them above. */
+    main > .section[aria-labelledby="newest"] .grid > :nth-child(n + 7) { display: none; }
+  }
   main > .section:has(> .stories) { position: relative; isolation: isolate; padding-block: 3.75rem; }
   main > .section:has(> .stories)::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--surface); }
   .section:has(> .stories) .story:not(:has(img)), .section:has(> .stories) > header > a { background: #fff; }
