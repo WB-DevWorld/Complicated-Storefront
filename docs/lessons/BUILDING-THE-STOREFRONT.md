@@ -63,6 +63,8 @@ Paid by card. Paid by hand and confirmed. Paid by hand and rejected. Paid late. 
 - **Do this:** a visitor can look, search and fill a bag without signing in. Whether they may also pay as a guest is a question for the plan.
 - **Return addresses are exact.** Agree with AccessLobby how a new brand's address is added before promising "no code change" to operators.
 - **AccessLobby says who someone is. Medusa says which orders are theirs.** Check the order's owner on the server on every request. A brand's operator sees only that brand.
+- **In Matlao,** the installed app's background worker sent each sign-in visit twice. The one-time answer was already used, so people who had signed in correctly saw "This sign-in expired".
+- **Do this:** keep sign-in and payment return addresses out of the background worker, and test both with the app installed.
 - **Expect sign-in to fail or be slow.** Show why, keep the bag, and bring the person back to the same page.
 
 ## Speed and phones
@@ -79,6 +81,9 @@ Paid by card. Paid by hand and confirmed. Paid by hand and rejected. Paid late. 
 
 - Keep the same finished image for staging and production, and record which commit each one runs.
 - Alert when a release or a backup fails, **and** when none has succeeded for a set time. Matlao's failures were found by chance.
+- After adding a check, see it fail once. Two of Matlao's approval checks never started, because GitHub now blocks the `pull_request_target` trigger in public repositories unless a setting allows it. This repository is public too.
+- Never cancel a run on the main branch. Merges in quick succession cancelled each other in Matlao, and staging stood still.
+- Measure how long the site is away during a release. Changing the order of steps cut Matlao's gap from about 17 seconds to under 0.6.
 - Watch disk space. A full disk stopped releases.
 - Practise a restore and a way back before the first customer.
 - On a shared server change only this project's own files and containers.

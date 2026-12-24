@@ -12,7 +12,7 @@ Matlao is a social app with a shop, built by the owner with AI agents between 9 
 
 ## Ten lessons that apply to any project
 
-1. **Merged is not tested.** Matlao's shop was mostly merged before anyone had placed a signed-in order across all the systems. Finish one complete order before adding breadth.
+1. **Merged is not tested.** Early versions of Matlao's shop took test orders. The launch versions were merged without one, and that was easy to overlook. Finish one complete order before adding breadth, and repeat it after every big change.
 2. **Give automation a safe test sign-in on day one.** Without it, every signed-in check waited for a person.
 3. **Test with the database rights the live app has.** Tests with full rights passed twice while the shared test site failed.
 4. **Agree money rules as worked examples before building.** One fee changed about four times after it was built.
@@ -21,7 +21,7 @@ Matlao is a social app with a shop, built by the owner with AI agents between 9 
 7. **Agree the merge order first, and ask for approval last.** An approval covers one exact commit.
 8. **Test with the amount of data you hope for.** Slow pages stayed hidden until a copy held a million posts.
 9. **A slow partner must not stop your page.** One slow connected shop made visitors wait 15 to 18 seconds.
-10. **Keep one short live status.** A status that is also a diary was wrong within days.
+10. **Keep one short live status, in public.** A status that is also a diary was wrong within days. Until each team had a public page, the owner carried messages between teams by hand.
 
 ## What is not copied here
 

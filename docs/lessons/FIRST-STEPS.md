@@ -23,7 +23,7 @@ Matlao answered several of these after building. Each one changes the design.
 
 **2. Prove the risky joins.** Small trials, each ending in "yes, it works" or "no": two made-up brands from one app; sign-in on two addresses; one test payment that returns to the right shop; the `/intl` address.
 
-**3. Lay the base.** One command to start everything. Checks for types, tests and build. A browser test that runs in CI. A staging site that releases itself and reports its commit. A test sign-in for automation. Alerts.
+**3. Lay the base.** One command to start everything. Checks for types, tests and build. A browser test that runs in CI. A staging site that fetches its own releases and reports its commit, so that nothing depends on one person's computer being awake. A test sign-in for automation. Alerts.
 
 **4. Build one complete order.** Product, bag, delivery, payment, stock, dispatch, cancel, refund. For two brands, on a phone, signed in. Someone who did not build it completes it.
 

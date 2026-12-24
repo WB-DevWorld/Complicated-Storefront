@@ -15,6 +15,9 @@ Matlao was built mostly by many AI agents working at the same time. This made it
 | A test that compared fixed dates with the clock stopped every pull request | Pass the time in. Repair a flaky test the same day, never skip it |
 | Agents tested with pretend partners and then called it tested | Say "with a pretend Medusa", and list what the real one must still show |
 | The owner was asked for things already done | Test it yourself first. Ask one clear question with a recommendation |
+| A review on the second day gave the right advice, and nobody tracked it | Turn advice into rows with an owner and a finish line, or write why not |
+| A redesign changed approved colours without being asked | List what is approved. Show every difference, asked for or not |
+| The design was cut down to what the system could already do | The approved design is the target. Build what is missing |
 | The status page became a diary of about 290 KB | Replace the live status. Move old entries out |
 
 ## Starting
