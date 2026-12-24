@@ -67,7 +67,7 @@ It has no public address, and gets one only after a real staff sign-in has been 
 
 **Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Nothing outside the server can check it: look in Dokploy, where the service `dashboard` must be healthy.
 
-**Copies of the database:** one just before every release and one every 24 hours, kept 14 days in the volume `backups`. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
+**Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
 
