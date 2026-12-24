@@ -28,7 +28,7 @@ export function AddOrChoose({ p, kinds, title, many, w: { t, path } }: { p: Prod
 }
 
 const DOTS = 5
-function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; canPay: boolean }) {
+function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; fresh?: boolean; canPay: boolean }) {
   const { country, lang, t, path } = w
   const priced = p.variants.filter((v) => v.calculated_price).sort((a, b) => a.calculated_price!.calculated_amount - b.calculated_price!.calculated_amount)
   const low = priced[0]
@@ -57,6 +57,7 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
       </>}
     </div>
     {!full && p.variants.length > 0 && !p.variants.some(isAvailable) && <span className="gone">{t.outOfStock}</span>}
+    {fresh && <span className="fresh">{t.isNew}</span>}
     <Pending />
   </Link>
     <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
@@ -65,9 +66,9 @@ function Card({ p, first, canPay, w, currency, rates }: Selling & { p: Product; 
   </li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */
-export async function Products({ list, rail, first, ...selling }: Selling & { list: Product[]; rail?: boolean; first?: boolean }) {
+export async function Products({ list, rail, first, fresh, ...selling }: Selling & { list: Product[]; rail?: boolean; first?: boolean; fresh?: boolean }) {
   const canPay = (await market(selling.w.shop, selling.w.country))?.canPay ?? false
-  return <ul className={rail ? "grid rail" : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} canPay={canPay} {...selling} />)}</ul>
+  return <ul className={rail ? "grid rail" : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} fresh={fresh} canPay={canPay} {...selling} />)}</ul>
 }
 export function WaitingRail() {
   return <ul className="grid rail" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <li className="card" key={i}><a><span className="pic wait" /><h3><span className="wait">&nbsp;</span></h3><span className="wait">&nbsp;</span></a></li>)}</ul>

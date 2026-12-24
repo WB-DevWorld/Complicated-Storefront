@@ -5,7 +5,7 @@ import { Icon, Pending } from "@/components"
 import { Products } from "@/components/catalogue/product-card"
 import { menuCategories, tree } from "@/components/catalogue/tree"
 import { Banner, Banners, HomeWords, said } from "@/components/content"
-import { partsOf } from "@/components/designs"
+import { homeOf, partsOf } from "@/components/designs"
 import { Lead as UsualLead, type Row, Shelf } from "@/components/designs/home"
 import { branch, collections, countOfEach, firstOfEach, listing } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
@@ -37,6 +37,8 @@ export default async function Home({ params, searchParams }: Props) {
   const { Lead, Categories, Newest, Shelves, Scene, order, many, kinds: most } = partsOf(shop)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? many : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
+  const Own = homeOf(shop)
+  if (Own) return <Own w={w} selling={selling} region={m?.region} canPay={Boolean(m?.canPay)} all={all} top={top} sets={sets} newest={newest} />
   const arranged = shop.content.home.length ? shop.content.home : order
   // Banners at the very top belong to the design's opening, so a design can put them beside something.
   const start = arranged[0], banner = start?.kind === "banner" || start?.kind === "banners" ? start : undefined
