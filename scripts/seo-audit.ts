@@ -1,8 +1,10 @@
 // Checks a running shop the way a search engine sees it: raw HTML, no browser, no scripts.
-//   node scripts/seo-audit.ts https://example.com/shop [pages to read, 60 when left out]
+//   node scripts/seo-audit.ts https://example.com/shop [pages to read, 60 when left out, or all] [--json report.json]
 // It reads robots.txt, the sitemaps and a spread of pages, prints what is wrong and ends with 1 if
-// anything is. tests/seo runs the same checks on every change.
+// anything is. It also lists what is weak: words worth rewriting and facts worth adding, which never fail the run. tests/seo runs the same checks on every change.
+import { writeFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
+import { parseArgs } from "node:util"
 
 export type Answer = { status: number; headers: Record<string, string | string[] | undefined>; body: string }
 export type Get = (url: string) => Promise<Answer>
@@ -27,7 +29,7 @@ export function read(html: string) {
     titles: inside(head, "title"), description: meta("description"), robots: meta("robots") ?? "", image: meta("og:image"), ogUrl: meta("og:url"),
     canonicals: links.filter((l) => l.rel === "canonical").map((l) => l.href!),
     versions: new Map(links.filter((l) => l.rel === "alternate" && l.hreflang).map((l) => [l.hreflang!, l.href!])),
-    lang: tags(page, "html")[0]?.lang, h1: inside(page, "h1"), pictures: tags(page, "img"), anchors: tags(page, "a"), data, broken, head,
+    lang: tags(page, "html")[0]?.lang, text: (inside(page, "main")[0] ?? "").replace(/\s+/g, " "), h1: inside(page, "h1"), pictures: tags(page, "img"), anchors: tags(page, "a"), data, broken, head,
   }
 }
 /** Every object of one schema.org type, however deep. */
@@ -63,6 +65,10 @@ const KNOWN = new Set(["page"])
 
 export async function audit(base: string, get: Get, most = 60) {
   const wrong: string[] = [], origin = new URL(base).origin
+  /** What a person should improve, by kind, with the pages it is true of. */
+  const weak = new Map<string, string[]>()
+  const better = (fine: unknown, kind: string, at: string) => { if (!fine) weak.set(kind, [...(weak.get(kind) ?? []), at]) }
+  const linked = new Map<string, string>(), said = new Map<string, string>(), bodies = new Map<string, string>()
   const need = (ok: unknown, what: string) => { if (!ok) wrong.push(what) }
 
   const robots = await get(`${origin}/robots.txt`)
@@ -98,6 +104,13 @@ export async function audit(base: string, get: Get, most = 60) {
     const title = p.titles[0] ?? "", country = url.slice(base.length).split("/").slice(1, 3).join("/")
     need(!titles.has(`${country} ${title}`), `${at} has the same title as ${titles.get(`${country} ${title}`)}`)
     titles.set(`${country} ${title}`, at)
+    better(title.length <= 65, "Title longer than a result shows (65 letters)", at)
+    better(title.length >= 15, "Title shorter than 15 letters", at)
+    const words = `${country} ${p.description}`, twin = said.get(words)
+    better(!twin, "Same description as another page", `${at} and ${twin}`)
+    said.set(words, at)
+    // Two addresses of one country with the same main text compete with each other.
+    if (p.text.length > 200) { const text = `${country} ${p.text}`, same = bodies.get(text); need(!same, `${at} shows the same as ${same}`); bodies.set(text, at) }
     need((p.description?.length ?? 0) >= 20 && p.description!.length <= 200, `${at} has a description of ${p.description?.length ?? 0} letters`)
     need(p.canonicals.length === 1 && p.canonicals[0] === url, `${at} names ${p.canonicals.join(" and ") || "no address"} as its own`)
     need(!/noindex|none/i.test(`${p.robots} ${answer.headers["x-robots-tag"] ?? ""}`), `${at} is in a sitemap and says noindex`)
@@ -115,6 +128,12 @@ export async function audit(base: string, get: Get, most = 60) {
       const offers = ofType(p.data, "Offer")
       need(offers.length, `${at} has no price in its product data`)
       for (const o of offers) need(Number(o.price) > 0 && /^[A-Z]{3}$/.test(o.priceCurrency) && o.url?.startsWith(url), `${at} has a wrong offer: ${JSON.stringify(o)}`)
+      better(item?.image, "Product without a picture", at)
+      better((item?.description?.length ?? 0) >= 150, "Product description shorter than 150 letters", at)
+      better(item?.brand, "Product without a brand", at)
+      better(item?.additionalProperty?.length, "Product without specifications", at)
+      better(item?.category, "Product in no category", at)
+      better(ofType(p.data, "Product").some((x) => x.gtin), "Product without a maker's barcode (GTIN)", at)
       need(ofType(p.data, "BreadcrumbList").length, `${at} has no trail in its data`)
     }
     // What a crawler would follow from here: nothing endless, and nothing outside the listed countries.
@@ -124,8 +143,20 @@ export async function audit(base: string, get: Get, most = 60) {
       if (to.href !== base && !to.href.startsWith(`${base}/`)) continue
       const extra = [...to.searchParams.keys()].filter((k) => !KNOWN.has(k) && !(k === "v" && /\/products\//.test(to.pathname)))
       need(!extra.length, `${at} links to ${to.pathname}${to.search} without nofollow`)
+      to.hash = ""
+      if (!extra.length && !linked.has(to.href)) linked.set(to.href, at)
     }
   }
+  // Links that lead nowhere, and links that go round by a redirect. Pages read above are known to answer.
+  const unread = [...linked].filter(([url]) => !pages.has(url)), few = Math.max(1, unread.length / Math.max(most, 60))
+  const tried = unread.filter((_, i) => Math.floor(i / few) !== Math.floor((i - 1) / few))
+  for (const [url, from] of tried) {
+    const { status } = await get(url)
+    need(status < 400, `${from} links to ${url.slice(origin.length)}, which answered ${status}`)
+    better(status < 300 || status >= 400, "Link that goes round by a redirect", `${from} to ${url.slice(origin.length)}`)
+  }
+  // Only a full reading can say that no page links to one.
+  if (pages.size === all.size) for (const url of all) better(linked.has(url) || url === base, "Page no other page links to", url.slice(origin.length))
   // If one page names another as its version, the other names it back.
   for (const [url, p] of pages) for (const [code, to] of p.versions) {
     const other = pages.get(to)
@@ -135,17 +166,20 @@ export async function audit(base: string, get: Get, most = 60) {
   if (first) {
     for (const nothing of [`${first}/products/no-such-product-${sample.length}`, `${first}/no-such-page`]) need((await get(nothing)).status === 404, `${nothing} should answer 404`)
   }
-  return { wrong: [...new Set(wrong)], sitemaps: files.length, listed: all.size, read: pages.size }
+  return { wrong: [...new Set(wrong)], sitemaps: files.length, listed: all.size, read: pages.size, links: linked.size, weak: Object.fromEntries(weak) }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const base = process.argv[2]?.replace(/\/+$/, "")
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { json: { type: "string" } } })
+  const base = positionals[0]?.replace(/\/+$/, "")
   if (!base) { console.error("Give the shop's address, such as https://example.com/shop"); process.exit(2) }
   const result = await audit(base, async (url) => {
     const r = await fetch(url, { redirect: "manual", headers: { "user-agent": "storefront-seo-audit" }, signal: AbortSignal.timeout(20_000) })
     return { status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() }
-  }, Number(process.argv[3]) || 60)
+  }, positionals[1] === "all" ? Infinity : Number(positionals[1]) || 60)
+  if (values.json) writeFileSync(values.json, JSON.stringify({ shop: base, at: new Date().toISOString(), ...result }, null, 2))
   for (const w of result.wrong) console.log(`- ${w}`)
+  for (const [kind, pages] of Object.entries(result.weak)) console.log(`Worth improving. ${kind}: ${pages.length}, such as ${pages.slice(0, 3).join(", ")}`)
   console.log(`${result.wrong.length} problems. ${result.sitemaps} sitemaps, ${result.listed} addresses, ${result.read} pages read.`)
   process.exit(result.wrong.length ? 1 : 0)
 }

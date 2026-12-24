@@ -13,7 +13,8 @@ const SMALL = new Set("a an the and or of for in on with to de du des la le les 
 const bare = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 /** "20L" and "20 L" are the same two words. */
 export const split = (s: string) => bare(s).match(/\p{L}+|\p{N}+/gu) ?? []
-const code = (s: string) => bare(s).replace(/[^\p{L}\p{N}]/gu, "")
+/** A product code without its spaces and signs, as people often type it. */
+export const code = (s: string) => bare(s).replace(/[^\p{L}\p{N}]/gu, "")
 /** One of something and many of it are the same word. */
 const one = (w: string) => (w.length < 4 || w.endsWith("ss") ? w : w.replace(/ies$/, "y").replace(/(x|ch|sh|ss)es$/, "$1").replace(/s$/, ""))
 
