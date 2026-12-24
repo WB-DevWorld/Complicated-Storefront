@@ -12,6 +12,7 @@ import { designText } from "@/text/designs"
 import { Brand, Icon } from ".."
 import { Arrows } from "../arrows"
 import { BasketCount } from "../basket-count"
+import { KeptCount } from "../catalogue/keep"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import type { Branch } from "../catalogue/tree"
 import { Banner, ShopLinks, ShopNotice } from "../content"
@@ -53,8 +54,8 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
         <SearchForm w={w} />
         <div className="end">
           <Account w={w} className="desk" />
-          <Link className="desk" href={`${path}/saved`} prefetch={false}>{t.saved}<Pending /></Link>
-          <Link className="bag-link" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+          <Link className="desk" href={`${path}/saved`} prefetch={false}>{t.saved}<KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
+          <Link className="bag-link" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
         </div>
       </div></div>
     </header>
@@ -186,7 +187,7 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
   const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
   const Part = ({ name, children }: { name: string; children: ReactNode }) => <details><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
   return <footer className="foot">
-    <div className="wrap columns">
+    <div className="wrap cols">
       <div className="about"><p className="motto">{tagline[lang] ?? shop.name}</p>
         <p><a className="button" href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
       {categories.length > 0 && <Part name={t.categories}>{categories.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</Part>}
