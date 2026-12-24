@@ -10,3 +10,4 @@ Read [the status file](docs/status/LAUNCH-STATUS.md) first.
 6. **Status words:** planned, built, merged, deployed, tested, accepted, production-ready. Never use a later word than the evidence supports, and say what was not checked.
 7. **Merge only with green checks.** Never skip or weaken a check. Money, sign-in, customer data and anything in production wait for the owner.
 8. The live status is on the branch `claude/project-thread-y0ladg`. Each update carries its date and time.
+9. **Stay in your area.** [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) says who owns which files, and which system owns which fact.

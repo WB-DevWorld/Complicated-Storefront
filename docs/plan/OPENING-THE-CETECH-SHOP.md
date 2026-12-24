@@ -1,0 +1,31 @@
+# Opening the CETECH shop
+
+The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing about CETECH is in the code. As it stands, it shows products everywhere and lets nobody pay.
+
+## Before Ghana can pay
+
+| Step | How to see that it is done |
+|---|---|
+| Medusa sends CETECH's customers back to `https://cetechbpa.com/intl/payment/return` | A test payment on the CETECH channel returns there. **Until then `payments` stays empty: today they would return to Matlao** |
+| `cetechbpa.com/intl` reaches this app, with the path kept and the private header added | The country page shows, and `/gh` is unchanged |
+| The server has `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `CETECH_EDGE_KEY` and `SESSION_SECRET` | `/healthz` answers 200 and products show |
+| The owner says go after one real order and its refund | Written in the status file |
+
+Then change two lines in the record:
+
+```json
+"checkoutCountries": ["gh"],
+"payments": [{ "provider": "pp_matlao-paystack_paystack", "label": { "en": "Card or Mobile Money", "fr": "Carte ou Mobile Money" }, "hosts": ["checkout.paystack.com"] }]
+```
+
+To stop payment at once, empty `checkoutCountries` and restart. Orders already placed are in Medusa and are not touched.
+
+## Another country
+
+It needs its own Medusa region, prices and a delivery choice. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
+
+## Not built yet
+
+Sign-in and order history, specifications and category pages (they wait for the Bridge), manual Mobile Money, an operator dashboard with settings in a database, and an offline mode. An unfinished paid basket is completed by Medusa's own Paystack message or by the customer pressing "Check again"; this app has no timer of its own.
+
+The French words were written by a machine. A French speaker must read them before a French-speaking country can pay.

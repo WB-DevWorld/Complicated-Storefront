@@ -1,0 +1,42 @@
+# Areas of the code, and which system owns which fact
+
+Several people build this app at the same time. Each area has one owner. To change another area, ask its owner, or make the change small and say so in the pull request.
+
+## Areas
+
+| Area | Files | It gives the others |
+|---|---|---|
+| Foundation and commerce | `src/proxy.ts`, `src/lib/`, the basket, checkout, order, waiting and payment pages, `healthz`, `src/settings/` as a whole, `src/text/commerce.ts`, `next.config.ts`, CI, `tests/web/` | `where()` for a page's shop, country and language; `medusa.ts` for every call to Medusa; `money()` |
+| Catalogue and design | the country `layout.tsx`, home, products, categories, collections, search, `choose`, `src/components/`, `src/text/catalogue.ts`, `src/settings/brand.ts` | Components and styles for every page |
+| Search engines and AI search | `src/seo/`, `sitemap`, robots, `llms.txt`, `src/settings/seo.ts` | One metadata function for each kind of page, and structured data as components |
+| Phones, speed and pictures | `src/media/`, `src/pwa/`, `install` (the manifest), the service worker, the offline page, `src/settings/media.ts` | `<Picture>`, which every picture goes through |
+| Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
+
+## Rules between areas
+
+1. Only `src/lib/medusa.ts` talks to Medusa. Need another call? Ask for it, or add it there in a small pull request of its own.
+2. A new setting goes in your own file in `src/settings/`. A new word goes in your own file in `src/text/`, in English and French.
+3. A new shop-wide address is one line in `src/lib/resolve.ts`. A new page under a country needs nothing there.
+4. Basket, checkout, order, account and payment pages are never cached: not by a service worker, a CDN or Next.js.
+5. Every form works without scripts, and posts to a `route.ts` that answers with a redirect built from `w.url`.
+6. A page builds links from `path` and redirects from `url`. Never use the Host header.
+7. Medusa's `variants.prices` also holds prices that aren't public. It stays on the server: use `quantitySteps()`.
+8. No shop's name, address or colour in `src/`. A test checks this.
+9. Branch from `main`, keep pull requests small, and merge only when the checks are green.
+
+## Which system owns which fact
+
+| Fact | Owner | Copies it | This app |
+|---|---|---|---|
+| Items, and which company sells them | ERPNext | Medusa, through the Bridge | Shows it |
+| Names, descriptions, pictures, specifications, categories, search text | PIM | Medusa, through the Bridge | Shows them. The wording around them is ours |
+| Whether a product may be sold here | PIM (sales surface), then a person who publishes in Medusa | Medusa | May hide a product. Can never make one sellable |
+| Prices, quantity prices, tax rates | ERPNext | Medusa, through the Bridge | Shows Medusa's. Never works one out |
+| Stock on hand | ERPNext | Medusa, within about a minute | Shows Medusa's. Medusa decides again at checkout |
+| Basket, delivery choice, checkout, payment, the placed order | Medusa | ERPNext, as a draft Sales Order | Holds only the number of the basket, in a signed cookie |
+| Delivery prices | Medusa today, Delivery HQ later | | Shows what Medusa offers |
+| Accounts, invoices, refunds in the books | ERPNext | | Nothing |
+| Who a person is | AccessLobby | | Keeps a session |
+| A customer's orders and addresses | Medusa | | Shows them to the signed-in person only |
+| A shop's address, look, countries and page wording | This app | | Owns it |
+| Exchange rates for "about" amounts | The rate source in the shop's record | | Never used for a payment |
