@@ -1,5 +1,5 @@
 import { newCart } from "@/auth/trade"
-import { addLine, cart, market } from "@/lib/medusa"
+import { addLine, cart, market, Refused } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
@@ -19,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
   const form = await request.formData()
   const list = wanted(form)
   const variant = String(form.get("variant") ?? "")
-  const back = `${w.url}/products/${encodeURIComponent(String(form.get("handle") ?? ""))}?v=${encodeURIComponent(variant)}`
+  const back = !form.get("handle") ? `${w.url}/basket` : `${w.url}/products/${encodeURIComponent(String(form.get("handle") ?? ""))}?v=${encodeURIComponent(variant)}`
   // With scripts the shopper stays on the page they are on, and it says what happened.
   const stay = request.headers.get("accept") === "application/json"
   const tell = (body: object) => Response.json(body, { headers: { "cache-control": "private, no-store" } })
@@ -37,13 +37,21 @@ export async function POST(request: Request, { params }: { params: Params }) {
       id = (await newCart(w.shop, m.region.id, w.country)).id
       await keep(w.shop, "cart", id, w.country)
     }
-    for (const [i, x] of list.entries()) {
-      try { await addLine(w.shop, id, x.variant, x.quantity) } catch (error) {
-        // Some sizes are in already: show the basket, so nothing is added twice.
-        if (i > 0) return failed(errorCode(error), `${w.url}/basket`)
-        throw error
+    let refused: unknown, added = 0
+    for (const x of list) {
+      // One product that can't be had doesn't cost the rest of a long list. No answer does: it may be in, or not.
+      try {
+        await addLine(w.shop, id, x.variant, x.quantity)
+        added++
+      } catch (error) {
+        if (error instanceof Refused) { refused ??= error; continue }
+        if (!added) throw error
+        return failed(errorCode(error), `${w.url}/basket`)
       }
     }
+    // With something in already, the basket is shown, so nothing is added twice.
+    if (refused && added) return failed(errorCode(refused), `${w.url}/basket`)
+    if (refused) throw refused
   } catch (error) {
     return failed(errorCode(error))
   }

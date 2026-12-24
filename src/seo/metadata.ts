@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
 import { type Language, publicBase, type Storefront } from "@/lib/config"
 import { countryName, languagesFor } from "@/lib/countries"
+import type { ListFacts } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
 import { outside } from "@/media/address"
 import { fill, seoText } from "@/text/seo"
 import { hreflang, isListed, listedVersions, productTail, productVersions, versionUrl, type Where } from "./addresses"
+import { factsText, type ListWords } from "./lists"
 import { catalogueLanguage, clip, isMainVersion, plain, productWords, writtenIn } from "./words"
 
 /**
@@ -21,6 +23,8 @@ function describe(own: string | null | undefined, plainly: string) {
   const text = clip(plain(own), 155)
   return text.length >= 50 ? text : text ? `${text.replace(/[.…]$/, "")}. ${plainly}` : plainly
 }
+/** A title a result shows whole, or nothing: the plain one is better than one cut in the middle. */
+const short = (title: string, w: Where) => { const whole = `${title} | ${w.shop.name}`; return whole.length <= 65 ? whole : null }
 function page(w: Where, o: { title: Metadata["title"]; preview: string; description: string; url: string; languages?: Record<string, string>; image?: string | null; index?: boolean }): Metadata {
   return {
     title: o.title, description: o.description, robots: robots(w, o.index ?? true),
@@ -52,30 +56,36 @@ export function homeMeta(w: Where): Metadata {
  * A category, a collection, or all products. `tail` is its address after the language, such as
  * /categories/paint. `filtered` says that a filter or a sort is on: that view works, but it is not
  * a page of its own for search engines. `empty` says that the list has no product at all today.
+ * `facts` are today's prices and brands, for the title and the description. `own` is what staff wrote.
  * `translated` says that the list's name is in this page's
  * language; without it, a second language is a copy of the version the catalogue is written in.
  */
-export function listingMeta(w: Where, o: { tail: string; title: string; description?: string | null; page?: number; filtered?: boolean; empty?: boolean; translated?: boolean; image?: string | null }): Metadata {
+export function listingMeta(w: Where, o: { tail: string; title: string; description?: string | null; page?: number; filtered?: boolean; empty?: boolean; translated?: boolean; image?: string | null; facts?: (ListFacts & { currency: string }) | null; own?: ListWords }): Metadata {
   const t = seoText(w.lang), number = o.page && o.page > 1 ? o.page : 1
   const title = number > 1 ? `${o.title}, ${t.page} ${number}` : o.title
   const written = o.translated || isMainVersion(w.shop, w.country, w.lang)
   const url = written ? w.url + o.tail : versionUrl(w.shop, { country: w.country, lang: catalogueLanguage(w.shop) }, o.tail)
+  const nth = number > 1 ? `, ${t.page} ${number}` : ""
+  const full = o.own?.title ? fill(o.own.title, values(w)) + nth : o.facts?.price ? short(fill(t.listTitle, values(w, o.title)) + nth, w) : null
+  const facts = o.facts && factsText(o.facts, o.facts.currency, w.lang), plainly = fill(t.listDescription, values(w, title))
+  const said = o.own?.description ? fill(o.own.description, values(w)) : o.description
   return page(w, {
-    title, preview: title, image: o.image, index: !o.filtered && !o.empty,
-    description: describe(o.description, fill(t.listDescription, values(w, title))),
+    title: full ? { absolute: full } : title, preview: title, image: o.image, index: !o.filtered && !o.empty && !o.own?.hidden,
+    // Every page of a long list has a description of its own.
+    description: number > 1 ? clip(`${title}. ${plainly}`, 155) : describe(said, facts ? clip(`${title}: ${facts} ${plainly}`, 155) : plainly),
     // Each numbered page is its own page. Its neighbours are found by the links on it.
     url: number > 1 ? `${url}?page=${number}` : url,
-    languages: number > 1 || o.filtered || o.empty || !written ? undefined : hreflang(w.shop, listedVersions(w.shop).filter((v) => o.translated || isMainVersion(w.shop, v.country, v.lang)), o.tail),
+    languages: number > 1 || o.filtered || o.empty || o.own?.hidden || !written ? undefined : hreflang(w.shop, listedVersions(w.shop).filter((v) => o.translated || isMainVersion(w.shop, v.country, v.lang)), o.tail),
   })
 }
 /** A page the shop's staff wrote, such as returns. `languages` are the ones it is written in; in any other it is a copy. */
-export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[] }): Metadata {
+export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[]; hidden?: boolean }): Metadata {
   const spoken = languagesFor(w.shop, w.country)
   const lang = o.languages.includes(w.lang) ? w.lang : (o.languages.find((l) => spoken.includes(l)) ?? w.lang)
   return page(w, {
-    title: o.title, preview: o.title, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
+    title: o.title, preview: o.title, index: !o.hidden, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
     url: versionUrl(w.shop, { country: w.country, lang }, o.tail),
-    languages: o.languages.includes(w.lang) ? hreflang(w.shop, listedVersions(w.shop).filter((v) => o.languages.includes(v.lang)), o.tail) : undefined,
+    languages: o.languages.includes(w.lang) && !o.hidden ? hreflang(w.shop, listedVersions(w.shop).filter((v) => o.languages.includes(v.lang)), o.tail) : undefined,
   })
 }
 /** Search results: useful to people, endless to a crawler. */
@@ -86,8 +96,10 @@ export function productMeta(w: Where, p: Product): Metadata {
   const words = productWords(p, w.country, w.lang), tail = productTail(p)
   const written = writtenIn(w.shop, p, w.country, w.lang)
   const main = { country: w.country, lang: catalogueLanguage(w.shop) }
+  const priced = p.variants.some((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
+  const full = !words.seoTitle && priced ? short(fill(seoText(w.lang).productTitle, values(w, words.title)), w) : null
   return page(w, {
-    title: words.seoTitle ?? words.title, preview: words.title, image: p.thumbnail,
+    title: full ? { absolute: full } : words.seoTitle ?? words.title, preview: words.title, image: p.thumbnail,
     description: describe(words.metaDescription ?? words.description, fill(seoText(w.lang).productDescription, values(w, words.title))),
     // Without words of its own in this language, the page is a copy of the version it was written in.
     url: written ? w.url + tail : versionUrl(w.shop, main, tail),

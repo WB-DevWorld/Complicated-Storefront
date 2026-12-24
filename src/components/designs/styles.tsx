@@ -4,6 +4,7 @@ import type { Design } from "@/settings/brand"
 
 /** Each stylesheet stands in a file of its own that is asked for only when a shop uses it: no shop downloads another's design. */
 const sheets: Partial<Record<Design, ReturnType<typeof dynamic>>> = {
+  market: dynamic(() => import("./market.style")),
   studio: dynamic(() => import("./studio.style")),
   bloom: dynamic(() => import("./bloom.style")),
   volt: dynamic(() => import("./volt.style")),

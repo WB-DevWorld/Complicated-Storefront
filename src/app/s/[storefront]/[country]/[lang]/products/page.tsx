@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { AboutList, factsFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { type Params, type Search, where } from "@/lib/page"
@@ -12,13 +13,14 @@ const read = async (s: Search) => ({ ...readQuery(await s), q: undefined })
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const w = await where(params)
   const query = await read(searchParams)
-  return listingMeta(w, { tail, title: w.t.allProducts, page: query.page, filtered: isFiltered(query), translated: true })
+  return listingMeta(w, { tail, title: w.t.allProducts, facts: await factsFor(w, {}), page: query.page, filtered: isFiltered(query), translated: true })
 }
 export default async function AllProducts({ params, searchParams }: Props) {
-  const w = await where(params)
+  const w = await where(params), query = await read(searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: w.t.allProducts, tail }]} />
     <h1>{w.t.allProducts}</h1>
-    <Listing w={w} tail={tail} title={w.t.allProducts} query={await read(searchParams)} />
+    {query.page === 1 && !isFiltered(query) && <AboutList w={w} scope={{}} />}
+    <Listing w={w} tail={tail} title={w.t.allProducts} query={query} />
   </>
 }
