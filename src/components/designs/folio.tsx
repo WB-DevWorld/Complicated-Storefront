@@ -5,7 +5,7 @@ import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { Banner, Banners } from "../content"
 import { Pending } from "../pending"
-import type { LeadProps } from "./home"
+import type { CategoriesProps, LeadProps } from "./home"
 
 const COVERS = 3, WORDS = 7
 
@@ -29,5 +29,19 @@ export function FolioLead({ w, top, banner, newest }: LeadProps) {
     <ul>{covers.map(({ p, picture }, i) => <li key={p.id}><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
       <Picture picture={picture} alt={productWords(p, country, lang).title} sizes="(min-width: 900px) 15rem, 40vw" priority={i === 0} />
     </Link></li>)}</ul>
+  </section>
+}
+
+/** Every category with the cover of one of its products. */
+export function FolioCategories({ w, top, examples }: CategoriesProps) {
+  const { shop, t, path } = w
+  return <section aria-labelledby="kinds" className="section">
+    <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
+    <ul className="kinds">{top.map((c) => {
+      const p = examples.get(c.id), picture = p && picturesOf(p, null, shop)[0]
+      return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
+        <span>{c.name}</span>{picture && <Picture picture={picture} alt="" sizes="6rem" />}<Pending />
+      </Link></li>
+    })}</ul>
   </section>
 }
