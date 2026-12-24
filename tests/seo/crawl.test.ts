@@ -17,21 +17,34 @@ beforeAll(async () => {
   shop.back.state.more = [
     thing(1, { options: [{ id: "opt", title: "Colour" }], variants: [variant("red", "Red", 5, { options: [{ value: "Red", option_id: "opt" }] }), variant("blue", "Blue", 6, { options: [{ value: "Blue", option_id: "opt" }] })] }),
     thing(2, { metadata: { cetech_local_texts: [{ kind: "everywhere", locale: "fr", text: { title: "Chose 2", long_description: "Une chose pour un essai de longues listes." } }] } }),
-    ...Array.from({ length: 58 }, (_, i) => thing(i + 3)),
+    thing(3, { categories: [{ id: "c2" }], collection_id: "k1" }),
+    ...Array.from({ length: 57 }, (_, i) => thing(i + 4)),
   ]
+  shop.back.state.categories = [
+    { id: "c1", name: "Tools", handle: "tools", description: "<p>Every tool we sell.</p>", parent_category_id: null },
+    { id: "c2", name: "Hammers", handle: "hammers", parent_category_id: "c1" }, { id: "c3", name: "Empty shelf", handle: "empty-shelf", parent_category_id: null },
+  ]
+  shop.back.state.collections = [{ id: "k1", title: "New", handle: "new" }, { id: "k2", title: "Old", handle: "old" }]
 })
 afterAll(() => shop?.stop())
 
 it("finds nothing wrong in the whole shop", async () => {
   const result = await audit(base, get, 1000)
   expect(result.wrong).toEqual([])
-  // Two English versions with 61 products, one French version with the one product written in French, and three home pages.
-  expect(result).toMatchObject({ sitemaps: 3, listed: 126, read: 126 })
+  // Two English versions with 61 products, one French version with the one product written in French, and for each
+  // of the three a home page, all products and all categories. Two categories and a collection, in English only.
+  expect(result).toMatchObject({ sitemaps: 3, listed: 138, read: 138 })
 })
 
 it("has real 404s, so there are no endless pages", async () => {
-  for (const path of ["/gh/en/products/none", "/gh/en?page=4", "/gh/en?page=9999", "/gh/en/none", "/sitemaps/us-en-1.xml", "/sitemaps/gh-en-2.xml"]) expect((await get(base + path)).status, path).toBe(404)
-  expect((await get(`${base}/gh/en?page=3`)).status).toBe(200)
+  for (const path of ["/gh/en/products/none", "/gh/en?page=2", "/gh/en/products?page=4", "/gh/en/products?page=9999", "/gh/en/categories/none", "/gh/en/collections/none", "/gh/en/none", "/sitemaps/us-en-1.xml", "/sitemaps/gh-en-2.xml"]) expect((await get(base + path)).status, path).toBe(404)
+  expect((await get(`${base}/gh/en/products?page=3`)).status).toBe(200)
+})
+
+it("keeps a category or a collection with no product out of search, and still shows it", async () => {
+  const map = (await get(`${base}/sitemaps/gh-en-1.xml`)).body
+  expect(map).toContain("/gh/en/categories/tools<"); expect(map).not.toContain("empty-shelf"); expect(map).not.toContain("/collections/old")
+  for (const path of ["/gh/en/categories/empty-shelf", "/gh/en/collections/old"]) expect((await page(path)).robots, path).toBe("noindex, follow")
 })
 
 it("keeps tracking parameters and chosen variants out of the address search engines keep", async () => {
@@ -51,7 +64,7 @@ it("shows a product's French words on its French page, and points to English whe
 
 it("keeps closed countries, search results and personal pages out of search", async () => {
   expect((await page("/us/en/products/thing-1")).robots).toBe("noindex, nofollow")
-  expect((await page("/gh/en?q=thing")).robots).toBe("noindex, follow")
+  expect((await page("/gh/en/search?q=thing")).robots).toBe("noindex, follow")
   for (const path of ["/gh/en/basket", "/gh/en/waiting", "/payment/checking"]) expect((await page(path)).robots, path).toMatch(/noindex/)
   const closed = (await page("")).anchors.filter((a) => /\/us\//.test(a.href ?? ""))
   expect(closed.length).toBeGreaterThan(0); for (const a of closed) expect(a.rel).toBe("nofollow")

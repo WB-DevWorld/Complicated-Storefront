@@ -23,7 +23,8 @@
     "brand": {
       "primary": "#1246AB",
       "accent": "#5FAB12",
-      "header": "#0FABBB"
+      "header": "#0FABBB",
+      "fonts": "mulish-worksans"
     },
     "seo": {
       "indexedCountries": [
