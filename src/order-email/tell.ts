@@ -1,5 +1,6 @@
 import type { Storefront } from "@/lib/config"
 import { placedOrder } from "@/lib/medusa"
+import { soldBy } from "@/lib/sold-by"
 import { letter } from "./letter"
 import { once } from "./once"
 import { notSent, post } from "./post"
@@ -25,7 +26,7 @@ export async function emailOrder(shop: Storefront, id: string, from: { channel?:
       const ours = o.metadata?.storefront ? o.metadata.storefront === shop.id : from === "customer" || (Boolean(from.channel) && from.channel === shop.medusa.salesChannelId)
       if (!ours || !o.email) { log("order_email_skipped", "not an order of this shop"); return true }
       try {
-        await post(shop, to, id, o.email, letter(shop, o))
+        await post(shop, to, id, o.email, letter(shop, o, await soldBy(shop, o)))
         log("order_email_sent")
       } catch (error) {
         const { code, responseCode } = error as { code?: string; responseCode?: number }, reason = [code, responseCode].filter(Boolean).join(" ")
