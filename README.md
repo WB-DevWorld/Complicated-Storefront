@@ -29,6 +29,7 @@ STOREFRONTS_FILE=config/test.json pnpm dev   # settings: .env.example
 ```sh
 pnpm typecheck && pnpm test            # rules for shops, addresses, prices and cookies
 ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build && pnpm test:web  # a whole order through the built app, with a pretend Medusa
+pnpm test:reviews                                                          # customers' reviews on the same build, with a pretend dashboard
 tests/real/medusa.sh <folder of CETECH_Medusa> && pnpm test:real  # the same on CETECH Medusa's real code; settings in checks.yml
 python3 -m unittest discover -s tests   # proves that the two checks below find what they should
 python3 scripts/check_public_safe.py    # nothing private in tracked files

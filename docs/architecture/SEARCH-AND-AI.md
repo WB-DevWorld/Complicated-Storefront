@@ -72,7 +72,7 @@ Read on 24 December 2026.
 Left out on purpose:
 
 - **Question-and-answer markup.** [Google stopped showing it](https://www.seroundtable.com/google-drops-faq-rich-results-41298.html). Answers belong in the page's text.
-- **Ratings.** The shop has no reviews yet, and made-up ones break Google's rules.
+- **Ratings without reviews.** Built, but taking reviews is off for every shop. A product without an approved review gets no rating: made-up ones break Google's rules.
 - **A page for each seller.** With two sellers, each page would repeat most of the catalogue. The seller is named on the product and in its data.
 - **Pages for each town.** Near copies of one page count as spam.
 - **A product feed for ChatGPT.** [OpenAI's feed](https://developers.openai.com/commerce/specs/file-upload/products) shows products in the United States only for now. ChatGPT's search reads the ordinary pages.
