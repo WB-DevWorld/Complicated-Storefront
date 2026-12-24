@@ -6,7 +6,8 @@ import { Description } from "@/components/catalogue/description"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
-import { branch, categories, inUse } from "@/lib/catalogue"
+import { partsOf } from "@/components/designs"
+import { branch, categories, firstOfEach, inUse } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { type Search, where } from "@/lib/page"
 import { listingMeta } from "@/seo/metadata"
@@ -31,10 +32,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 export default async function CategoryPage(props: Props) {
   const { w, steps, category, ids, tail, query } = await find(props)
-  const { t, path } = w
+  const { t, path } = w, { Title } = partsOf(w.shop)
+  const m = Title && await market(w.shop, w.country)
+  const example = m ? (await firstOfEach(w.shop, m.region, [{ id: category.id, categoryIds: ids }])).get(category.id) : undefined
   return <>
     <Breadcrumbs where={w} items={steps.map((c) => ({ name: c.name, tail: tailOf(c.handle) }))} />
-    <h1>{category.name}</h1>
+    {Title ? <Title w={w} title={category.name} example={example} /> : <h1>{category.name}</h1>}
     {category.description && query.page === 1 && <div className="intro"><Description source={category.description} /></div>}
     {category.children.length > 0 && <ul className="subs">{category.children.map((c) => <li key={c.id}><Link href={path + tailOf(c.handle)} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}
     <Listing w={w} tail={tail} title={category.name} query={query} scope={{ categoryIds: ids }} />

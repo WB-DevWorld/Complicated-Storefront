@@ -23,6 +23,8 @@ export type LeadProps = {
 }
 /** `examples` holds one product of each category, for its picture. */
 export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product> }
+/** The top of a category's page, with the page's only h1. `example` is one of its products, for its picture. */
+export type TitleProps = { w: Where; title: string; example?: Product }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type ShelvesProps = { rows: Row[]; selling: Selling }
 

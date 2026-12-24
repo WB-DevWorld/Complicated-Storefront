@@ -59,7 +59,7 @@
   .section { margin-block: 3rem; }
   .section > header { align-items: center; margin-bottom: 1.25rem; }
   .section > header a { font-weight: 600; color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
-  .banner + .welcome h1 { font-size: 1.375rem; margin-bottom: 0.25rem; }
+  .welcome.after h1 { font-size: 1.375rem; margin-bottom: 0.25rem; }
   .lead { display: grid; gap: 1.5rem; align-items: center; background: var(--tint); border-radius: 24px; padding: 2rem 1.25rem 1.25rem; overflow: hidden; }
   .lead h1 { font-size: clamp(2.125rem, 1.4rem + 3.4vw, 4rem); line-height: 1.05; margin-bottom: 1rem; }
   .lead p { font-size: 1.125rem; max-width: 28rem; margin-bottom: 1.5rem; }
@@ -74,6 +74,14 @@
   .banner h2 { font-size: clamp(1.875rem, 1.3rem + 2.6vw, 3.25rem); line-height: 1.08; }
   .banner p { font-size: 1.125rem; }
   .banner .button { background: var(--primary); color: var(--on-primary); }
+  .lead .banner { background: none; border-radius: 0; margin: 0; min-height: 0; }
+  .lead .banner > div { padding: 0; }
+  .lead:has(.banner) { margin-bottom: 1.75rem; }
+  .banners .banner { min-height: 0; }
+  .banners .banner:nth-child(even) { background: var(--sand); }
+  .banners .banner > div { padding: 1.5rem; }
+  .banners .banner h2 { font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem); }
+  .banners .banner p { font-size: 1rem; }
   .rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); list-style: none; margin: 0; padding: 0; }
   .rounds a { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--sand); color: var(--ink); text-decoration: none; padding: 9% 9% 17%; }
   .rounds li:nth-child(3n + 2) a { background: var(--tint); }
@@ -92,6 +100,9 @@
   .bulk, .gone { border-radius: var(--round); padding: 0.2rem 0.6rem; }
 
   /* Lists */
+  .band { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem; background: var(--tint); border-radius: 24px; margin-bottom: 1.25rem; padding: 0.75rem clamp(1.25rem, 4vw, 3rem); }
+  .band h1 { margin: 0; padding-block: 0.75rem; font-size: clamp(1.75rem, 1.2rem + 3vw, 3.75rem); overflow-wrap: anywhere; }
+  .band .pic { width: clamp(6.5rem, 18vw, 15rem); background: none; mix-blend-mode: multiply; }
   .breadcrumbs ~ h1 { background: var(--tint); border-radius: 24px; padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem); margin: 0 0 1.25rem; font-size: clamp(2rem, 1.4rem + 3vw, 3.75rem); overflow-wrap: anywhere; }
   .subs a, .used a { border-color: transparent; }
   .pages a, .pages span { border-radius: 50%; min-width: 46px; min-height: 46px; }
@@ -129,6 +140,8 @@
   @media (min-width: 640px) {
     .rounds { grid-template-columns: repeat(auto-fit, minmax(max(150px, 17%), 1fr)); }
     .grid:not(.kinds) { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    /* Four or more fill the row; fewer keep their size. */
+    .rail:has(> :nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
   }
 }
 [data-design="studio"] {
