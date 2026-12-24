@@ -120,7 +120,7 @@ describe("roles", () => {
     expect((await publish(publisher, north, { connection: { newsletter } })).status).toBe(200)
     expect((await live()).north.newsletter).toBeUndefined()
     const half = await publish(owner, north, { connection: { newsletter: { ...newsletter, from: null } } })
-    expect(half.status).toBe(400); expect(JSON.stringify(half.body)).toContain("newsletter")
+    expect(half.status).toBe(400); expect(JSON.stringify(half.body)).toContain("Newsletter")
     expect((await publish(owner, north, { connection: { newsletter } })).status).toBe(200)
     const { north: now } = await live()
     expect(now.newsletter).toEqual(newsletter); expect(parseStorefronts([now])[0]!.newsletter).toMatchObject({ dailyLimit: 100 })
@@ -407,7 +407,7 @@ describe("what can't be published", () => {
   it("a link to a page that isn't there", () => refusedFor(north, { content: { footer: [{ label: "Gone", to: "/pages/gone" }] } }, "the page gone"))
   it("another shop's address", async () => { const n = (await live()).north; await refusedFor(south, { address: { publicOrigin: n.publicOrigin, publicPath: n.publicPath, hosts: n.hosts.map((host: string) => ({ host })) } }, "share the same address") })
   it("payment in a country with no shop", () => refusedFor(north, { selling: { excludedCountries: ["gh"] } }, "gh is excluded"))
-  it("an address that runs code", () => refusedFor(north, { content: { noticeTo: "javascript:alert(1)" } }, "noticeTo"))
+  it("an address that runs code", () => refusedFor(north, { content: { noticeTo: "javascript:alert(1)" } }, "The notice"))
   it("taking away a page that a link still needs", async () => {
     const page = (await owner.call("GET", "/pages?where[name][equals]=returns")).body.docs[0].id
     expect((await owner.call("PATCH", `/pages/${page}`, { _status: "draft" })).status).toBe(400)

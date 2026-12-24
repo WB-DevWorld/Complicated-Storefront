@@ -25,25 +25,25 @@ export const ofShop = (slug: "pages" | "articles") => ({
     afterDelete: [async ({ req, doc }) => check(req, idOf(doc.shop))],
   },
 }) satisfies Partial<CollectionConfig>
-export const shopField: Field = { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring } }
+/** Somebody with one shop doesn't have to choose it. */
+export const onlyShop = ({ user }: { user: unknown }) => { const mine = shopsOf(user); return mine.length === 1 ? mine[0] : undefined }
+export const shopField: Field = { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring }, defaultValue: onlyShop, admin: { position: "sidebar", allowCreate: false, allowEdit: false, appearance: "select" } }
 export const NAME = fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes")
-export const changedBy: Field = { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } }
+export const changedBy: Field = { name: "changedBy", label: "Last changed by", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { position: "sidebar", readOnly: true } }
 
 export const Pages: CollectionConfig = {
   slug: "pages",
   ...ofShop("pages"),
   labels: { singular: "Page", plural: "Pages" },
-  admin: { useAsTitle: "name", defaultColumns: ["name", "title", "shop", "_status", "updatedAt"], description: "Delivery, returns, about us and so on. A page is at /pages/ and its name. Add a link to it in the shop's words and links." },
+  admin: { useAsTitle: "title", defaultColumns: ["title", "name", "shop", "_status", "updatedAt"], listSearchableFields: ["title", "name"], group: "Words and pictures", hideAPIURL: true, description: "Delivery, returns, about us and so on. When a page is ready, link it in the shop: Words and links, then Links at the bottom of every page." },
   fields: [
-    { type: "row", fields: [
-      shopField,
-      { name: "name", label: "Name in the address", type: "text", required: true, maxLength: 60, admin: { placeholder: "returns" }, validate: NAME },
-    ] },
     { name: "title", type: "text", required: true, localized: true, maxLength: 120 },
-    { name: "description", label: "For search engines, in one sentence", type: "textarea", localized: true, maxLength: 300 },
-    { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#PageAdvice" } } },
-    { name: "hidden", label: "Keep out of search engines", type: "checkbox", defaultValue: false, admin: { description: "Customers can still open the page." } },
     { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() },
+    shopField,
+    { name: "name", label: "Name in the address", type: "text", required: true, maxLength: 60, admin: { position: "sidebar", placeholder: "returns", description: "The page's address ends with /pages/ and this name. Links to it stop working when you change it later." }, validate: NAME },
+    { name: "description", label: "For search engines, in one sentence", type: "textarea", localized: true, maxLength: 300, admin: { position: "sidebar" } },
+    { name: "advice", type: "ui", admin: { position: "sidebar", disableListColumn: true, components: { Field: "/components/advice#PageAdvice" } } },
+    { name: "hidden", label: "Keep out of search engines", type: "checkbox", defaultValue: false, admin: { position: "sidebar", description: "Customers can still open the page." } },
     changedBy,
   ],
 }

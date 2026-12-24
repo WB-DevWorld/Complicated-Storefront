@@ -27,6 +27,14 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - Every save and publish is kept as a version with the person's name, and can be brought back.
 - Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
 
+## Finding your way
+
+- The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
+- The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
+- Editors and publishers don't see the parts only the platform owner may change.
+- A message about a refused publish names the part and the field as the form does (`src/names.ts`). A new setting needs its words there.
+- The look is `src/app/(payload)/look.css`, over Payload's own, in light and dark.
+
 ## Pictures and the front page
 
 - Upload logos, app icons, banners and pictures for pages under Pictures, or straight from the field that needs one. JPEG, PNG, WebP or GIF, up to 15 MB. Each is drawn again at 2,400 pixels at most, which removes the place and camera that phones write into photos. SVG files are refused, because they can carry scripts.
@@ -65,7 +73,7 @@ Customers send them from the shop, and only for what they bought. The first scre
 
 1. The other teams first: a sales channel and key in Medusa, products from the PIM and the Bridge.
 2. Put the shop's keys on the shop's server, with names such as `NEWSHOP_MEDUSA_KEY`.
-3. Shops → Create new. Under Connections, write those names, never the keys.
+3. Shops → New. Under Connections, write those names, never the keys.
 4. Publish. It can be looked at, but nobody can pay until its short name is in `SETTINGS_MAY_SELL` on the shop's server.
 
 ## Running it

@@ -3,9 +3,9 @@ import { isolateObjectProperty, type Payload, type PayloadRequest } from "payloa
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
 import { previewId, previewPass } from "@/lib/preview"
-import { type ShopWords, weakWords } from "@/seo/advice"
 import { MOST_ARTICLES } from "@/settings/content"
 import { idOf, isOwner, refuse } from "./access"
+import { placeOf, plainWords } from "./names"
 import { complete, ownersPart, pictureBook, toRecord } from "./record"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
@@ -35,12 +35,12 @@ export async function published(payload: Payload) {
   return { storefronts: open.map((x) => x.record), drafts: drafts.map((x) => x.record) }
 }
 
-/** What is weak about each shop's words for search engines, in its latest draft. */
-export const advice = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, weakWords(x.record as ShopWords)]))
+/** Each shop's latest draft in the shop's own form, by its number. */
+export const drafts = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, x.record]))
 
 const plainly = (error: unknown) => {
   if (!(error instanceof z.ZodError)) return (error as Error).message
-  return error.issues.slice(0, 5).map((i) => `${i.path.slice(1).join(" › ")}: ${i.message}`).join(". ")
+  return error.issues.slice(0, 5).map((i) => [placeOf(i.path.slice(1)), plainWords(i.message)].filter(Boolean).join(": ")).join(". ")
 }
 /** Before a change: what is public now, for `check` to compare with. */
 export async function remember(req: PayloadRequest, shop: unknown) {

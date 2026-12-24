@@ -54,7 +54,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.fill("#field-title", "Returns and refunds")
   await write("Bring it back within seven days.")
   await look("3-page")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin/collections/articles/create`)
@@ -64,7 +64,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.fill("#field-description", "What to sow, and how to keep it wet.")
   await write("Water early in the morning.")
   await look("3-article")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin`)
@@ -91,7 +91,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.locator(".search-advice").waitFor({ state: "detached" })
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await look("6-shop-countries")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin/collections/pictures/create`)
@@ -109,8 +109,8 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "Banner", exact: true }).click()
   await page.fill("#field-content__home__0__title", "Planting season is here")
-  await page.getByRole("button", { name: "Choose from existing" }).last().click()
-  await page.getByRole("button", { name: /webp/ }).first().click()
+  await page.getByRole("button", { name: "Choose one you have" }).last().click()
+  await page.getByRole("button", { name: /Rows of seedlings/ }).first().click()
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "New products" }).click()
   await page.getByRole("button", { name: "Add Part" }).click()
@@ -118,7 +118,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: "Add Promise" }).click()
   await page.fill("#field-content__home__2__promises__0__title", "Collect it yourself")
   await look("9-home-page")
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   let body = ""
@@ -145,10 +145,9 @@ it("shows a draft and its new design on the preview address, and to customers on
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.fill("#field-look__tagline", "Only a draft")
-  await page.locator("#field-look__design .rs__control").click()
+  await page.getByRole("radio", { name: /^Market/ }).check()
   await look("12-designs")
-  await page.getByRole("option", { name: /^Market/ }).click()
-  await page.getByRole("button", { name: "Save Draft" }).click()
+  await page.getByRole("button", { name: "Save draft" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   await page.goto(`${ORIGIN}/admin`)
   await page.getByText("Published, with changes that are not public yet").waitFor()
@@ -169,7 +168,7 @@ it("shows a draft and its new design on the preview address, and to customers on
   expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
 
   await page.getByRole("link", { name: "South Garden" }).first().click()
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
   let after = ""
   for (let i = 0; i < 150 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
@@ -181,7 +180,7 @@ it("takes a customer's review to staff, and to the product's page once somebody 
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await page.getByLabel("Customers may review what they bought").check()
-  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
   const sent = (words: string) => fetch(`${ORIGIN}/reviews`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ do: "save", shop: "south", product: "prod_1", by: "b".repeat(43), proof: "p".repeat(43), title: "Paint", stars: 4, words, name: "Ama", lang: "en" }) })
   expect((await sent("Covers well in one coat.")).status).toBe(200)
@@ -191,10 +190,10 @@ it("takes a customer's review to staff, and to the product's page once somebody 
   await look("13-reviews")
   await page.locator("tbody a").first().click()
   await page.locator("#field-words").waitFor()
-  expect(await page.locator("#field-words").isDisabled()).toBe(true)
+  // The customer's words are there to read, not to change.
+  expect(await page.locator("#field-words blockquote").textContent()).toBe("Covers well in one coat."); expect(await page.locator("#field-words").locator("input, textarea").count()).toBe(0)
   const show = async () => {
-    await page.locator("#field-state .rs__control").click()
-    await page.getByRole("option", { name: "Show it" }).click()
+    await page.getByText("Show it", { exact: true }).click()
     await page.getByRole("button", { name: "Save", exact: true }).click()
   }
   // The customer changes it while it is open here: nobody approves words they never read.
