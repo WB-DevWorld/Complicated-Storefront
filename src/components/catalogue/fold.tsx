@@ -1,17 +1,22 @@
-import { type ReactNode, useId } from "react"
+import type { ReactNode } from "react"
 import type { Storefront } from "@/lib/config"
+import { pageOf } from "../designs/shared"
 import { Icon } from "../icons"
 
-/** The bloom design keeps the longer parts of the product page in panels, opened from a list above the buying form. */
-export const inPanels = (shop: Storefront) => shop.brand.design === "bloom"
+type Props = { shop: Storefront; id: string; title: string; open?: boolean; /** The word on the button that closes a panel. */ close: string; children: ReactNode }
 
-/** A part of the product page under its own heading. In a panel it is still on the page, and opens without scripts. */
-export function Fold({ shop, title, close, children }: { shop: Storefront; title: string; close: string; children: ReactNode }) {
-  const id = useId()
-  if (!inPanels(shop)) return <section className="facts"><h2>{title}</h2>{children}</section>
-  return <section className="opens"><h2><button type="button" popoverTarget={id}>{title}<Icon name="next" /></button></h2>
-    <div id={id} className="drawer" popover="auto" role="dialog" aria-label={title}>
-      <div className="sheethead"><strong>{title}</strong><button type="button" popoverTarget={id} popoverTargetAction="hide"><Icon name="close" />{close}</button></div>
+/**
+ * A part of the product page under its own heading. Some designs fold it, and in some of those an `open` one
+ * starts open. Others keep it in a panel: it is still on the page, and opens without scripts.
+ */
+export function Fold({ shop, id, title, open, close, children }: Props) {
+  const { folded } = pageOf(shop.brand.design)
+  if (!folded) return <section className="facts" id={id}><h2>{title}</h2>{children}</section>
+  if (folded !== "panels") return <details className="facts" id={id} open={open && folded === "some"}><summary><h2>{title}</h2><Icon name="next" /></summary>{children}</details>
+  const panel = `${id}-panel`
+  return <section className="opens" id={id}><h2><button type="button" popoverTarget={panel}>{title}<Icon name="next" /></button></h2>
+    <div id={panel} className="drawer" popover="auto" role="dialog" aria-label={title}>
+      <div className="sheethead"><strong>{title}</strong><button type="button" popoverTarget={panel} popoverTargetAction="hide"><Icon name="close" />{close}</button></div>
       <div className="facts">{children}</div>
     </div>
   </section>

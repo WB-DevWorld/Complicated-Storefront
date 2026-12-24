@@ -10,6 +10,7 @@ import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
 import { Icon, Pending } from ".."
+import { Arrows } from "../arrows"
 import { Products, type Selling } from "../catalogue/product-card"
 import { writeQuery } from "../catalogue/query"
 import { Recent } from "../catalogue/recent"
@@ -57,7 +58,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
           <header><h2 id="newest">{t.newest}</h2><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Icon name="next" /><Pending /></Link></header>
           <Products list={newest!.products} rail={top.length > 0} fresh {...selling!} />
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
-        <Recent shop={shop.id} path={path} title={t.recent} />
+        <Recent shop={shop.id} path={path} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
       case "shelves": return <>{top.slice(0, 1).map((c) => shelf(c))}{promos.length === PROMOS && <Promos w={w} list={promos} />}{top.slice(1, SHELVES).map((c) => shelf(c))}</>
@@ -101,6 +102,7 @@ function Kinds({ w: { t, path, lang }, w, tiles }: { w: Where; tiles: Faced[] })
     <header><h2 id="kinds">{t.kinds}</h2><Link className="button" href={`${path}/categories`} prefetch={false}>{t.allCategories}<Icon name="next" /></Link></header>
     <ul className="faces">{tiles.map(({ category: c, face, many }) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Face w={w} of={face} sizes="(min-width: 900px) 17rem, 45vw" />
       <span className="name">{c.name}{Boolean(many) && <span className="many">{designText(lang).products(many!)}</span>}</span><Pending /></Link></li>)}</ul>
+    <Arrows words={{ prev: t.prev, next: t.nextPage }} />
   </section>
 }
 function Promos({ w: { t, path }, w, list }: { w: Where; list: Faced[] }) {

@@ -112,6 +112,11 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
+    // With a mouse, nothing may lie over the button for a closer look.
+    if (viewport.width >= 900) {
+      await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
+      await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
+    }
     expect(found).toEqual([])
   })
 
@@ -128,7 +133,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     expect(page.url()).toBe(`${home}/categories/paint`); expect(await page.locator(".badge").first().textContent()).toContain("1")
     found.push(...await faults("after adding"))
     // One more, from a card this time: a product that comes in one kind.
-    await open("/products"); await tabTo('form[data-add] button'); await page.keyboard.press("Enter")
+    await open("/products"); await tabTo('form[data-add] button:not([type])'); await page.keyboard.press("Enter")
     await page.waitForSelector(".said p"); expect(await page.locator(".badge").first().textContent()).toContain("2")
     expect(found).toEqual([])
   })
