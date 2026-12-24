@@ -1,11 +1,12 @@
-import { cache } from "react"
 import type { Storefront } from "./config"
+import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, type Region } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
  * specification, so the server keeps a small index of the shop's products for a few minutes: enough to
- * choose and order them. What the customer sees, price and stock included, is read fresh for the page.
+ * choose and order them. The price and stock a customer sees are half a minute old at most, or a minute
+ * when nobody looked for a while. The basket always asks Medusa.
  */
 export type Sort = "relevance" | "newest" | "price-asc" | "price-desc" | "name"
 export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number; maxPrice?: number; specifications?: Record<string, string[]> }
@@ -22,29 +23,7 @@ export function specificationsOf(p: Pick<Product, "metadata">): Specification[] 
 }
 export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${s.unit}` : s.value)
 
-const FRESH = 5 * 60_000, PAGE = 200, AT_ONCE = 4
-const kept = new Map<string, { at: number; value: unknown; renewing: boolean }>()
-const first = new Map<string, Promise<unknown>>()
-
-/** Keeps an answer for a few minutes, and renews it while people still get the old one. The key must name the shop. */
-async function remember<T>(key: string, read: () => Promise<T>): Promise<T> {
-  const had = kept.get(key)
-  if (had) {
-    if (Date.now() - had.at > FRESH && !had.renewing) {
-      had.renewing = true
-      read().then((value) => kept.set(key, { at: Date.now(), value, renewing: false }), (error) => {
-        had.renewing = false
-        console.error(JSON.stringify({ event: "renew_failed", key, reason: String(error.message) }))
-      })
-    }
-    return had.value as T
-  }
-  const reading = first.get(key) ?? read()
-    .then((value) => { kept.set(key, { at: Date.now(), value, renewing: false }); return value })
-    .finally(() => first.delete(key))
-  first.set(key, reading)
-  return reading as Promise<T>
-}
+const PAGE = 200, AT_ONCE = 4
 
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const fields = "id,title,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
@@ -62,7 +41,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
-const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, () => readIndex(s, region))
+const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
@@ -115,13 +94,15 @@ export async function listing(s: Storefront, region: Region, o: { q?: string; ca
   return { products: await productsById(s, region, ids), count: chosen.length, facets: facetsOf(list, filters) }
 }
 
-/** These products, in this order, with price and stock as Medusa has them now. */
+/** These products, in this order, with price and stock. */
 export async function productsById(s: Storefront, region: Region, ids: string[]): Promise<Product[]> {
-  if (!ids.length) return []
+  return rememberEach(`product|${s.id}|${region.id}|`, PRICES, ids, (some) => readProducts(s, region, some))
+}
+async function readProducts(s: Storefront, region: Region, ids: string[]) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(ids.length), fields: productFields })
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
-  return ids.flatMap((id) => products.find((p) => p.id === id) ?? []).map(inOrder)
+  return products.map(inOrder)
 }
 
 /** The categories, with everything above them, and the collections that have a product now. */
@@ -133,7 +114,7 @@ export async function inUse(s: Storefront, region: Region) {
 }
 
 /** The whole category tree, flat. `parent_category_id` joins it. */
-export const categories = (s: Storefront) => remember(`categories|${s.id}`, async () => {
+export const categories = (s: Storefront) => remember(`categories|${s.id}`, LISTS, async () => {
   const list: Category[] = []
   for (;;) {
     const got = await call<{ product_categories: Category[]; count: number }>(s, `/store/product-categories?limit=${PAGE}&offset=${list.length}&fields=id,name,handle,description,parent_category_id,rank,+metadata`)
@@ -147,5 +128,5 @@ export function branch(all: Category[], id: string): string[] {
   for (const known of seen) for (const c of all) if (c.parent_category_id === known) seen.add(c.id)
   return [...seen]
 }
-export const collections = cache(async (s: Storefront) =>
+export const collections = (s: Storefront) => remember(`collections|${s.id}`, LISTS, async () =>
   (await call<{ collections: Collection[] }>(s, "/store/collections?limit=200&fields=id,title,handle")).collections)

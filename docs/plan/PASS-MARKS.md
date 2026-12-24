@@ -15,5 +15,5 @@ A shop opens only when every line has a pass and proof. "Automatic" means we don
 | Search | Every indexed page has one address, a title, a description, country and language links, and valid product data that matches the page | Automatic | Partly |
 | Access | WCAG 2.2 AA: no failures in the automatic check, and the whole order done by keyboard and with a screen reader | Automatic, then by hand | Not measured |
 | Offline | Pages already seen open without a connection. Basket, payment and account never come from a saved copy. | Automatic | Not built |
-| Load | 50 people browsing at once, 95% of pages under 1 second, no errors | By hand on the real server | Not started: needs the server |
+| Load | 50 people browsing at once, 95% of pages under 1 second, no errors | `node scripts/load.mjs <address>`, by hand on the real server | Pass on one 4-core test machine with 1,500 products and Medusa beside it: 147 ms. Not measured on the real server |
 | Recovery | The previous version is back within 10 minutes | By hand on staging | Not started: needs the server |

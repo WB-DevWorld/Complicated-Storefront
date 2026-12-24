@@ -1,5 +1,6 @@
 import { cache } from "react"
 import { secret, type Storefront } from "./config"
+import { PRICES, remember } from "./keep"
 import type { RawPrice } from "./money"
 
 export class Refused extends Error {
@@ -61,7 +62,7 @@ const orNull = async <T,>(work: Promise<T>): Promise<T | null> => {
   try { return await work } catch (e) { if (e instanceof Refused && e.status === 404) return null; throw e }
 }
 
-export const regions = cache(async (s: Storefront) =>
+export const regions = (s: Storefront) => remember(`regions|${s.id}`, PRICES, async () =>
   (await call<{ regions: Region[] }>(s, "/store/regions?limit=100&fields=id,currency_code,metadata,*countries")).regions)
 
 /** The region that prices a country, and whether the country really belongs to it. */
@@ -86,9 +87,11 @@ export async function products(s: Storefront, region: Region, o: { q?: string; l
   return { ...got, products: got.products.map(inOrder) }
 }
 export const product = cache(async (s: Storefront, regionId: string, handle: string) => {
-  const query = new URLSearchParams({ region_id: regionId, handle, limit: "1", fields: productFields })
-  const found = (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0]
-  return found ? inOrder(found) : null
+  return remember(`handle|${s.id}|${regionId}|${handle}`, PRICES, async () => {
+    const query = new URLSearchParams({ region_id: regionId, handle, limit: "1", fields: productFields })
+    const found = (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0]
+    return found ? inOrder(found) : null
+  })
 })
 /** What decides whether the products of a basket may be sold: their own facts, and their variants'. */
 export async function productFacts(s: Storefront, ids: string[]) {
