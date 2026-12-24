@@ -141,10 +141,21 @@ export interface Shop {
   key: string;
   changedBy?: (number | null) | Staff;
   look: {
+    /**
+     * The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish.
+     */
+    design: 'market' | 'studio' | 'bloom' | 'volt' | 'folio' | 'clay';
     primary: string;
     accent: string;
     header: string;
-    fonts: 'system' | 'mulish-worksans';
+    fonts:
+      | 'system'
+      | 'mulish-worksans'
+      | 'urbanist-worksans'
+      | 'figtree'
+      | 'instrument-cabin'
+      | 'figtree-inter'
+      | 'albert-sans';
     tagline?: string | null;
     /**
      * Shown 40 pixels high. A see-through background works best.
@@ -1832,6 +1843,7 @@ export interface ShopsSelect<T extends boolean = true> {
   look?:
     | T
     | {
+        design?: T;
         primary?: T;
         accent?: T;
         header?: T;
