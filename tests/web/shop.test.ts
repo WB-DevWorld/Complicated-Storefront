@@ -45,6 +45,13 @@ it("shows what delivery costs before anything is in the basket, at the prices of
   expect(made()).toBe(before)
 })
 
+it("shows in the basket what delivery costs for what is in it", async () => {
+  const go = visitor(); expect((await go("/shop/gh/en/basket")).body).not.toContain('class="sending"')
+  await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+  const lines = (await go("/shop/gh/en/basket")).body.replaceAll("<!-- -->", "").match(/<section class="sending".*?<\/section>/s)?.[0] ?? ""
+  expect(lines).toMatch(/Next day<.*GH₵50\.00.*By bus<.*GH₵30\.00/s); expect(lines).not.toContain(">Delivery</strong>")
+})
+
 it("loads its styles from the app's own address, not from the website in front", async () => {
   const { body } = await visitor()("/shop/gh/en")
   const styles = [...body.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]!)

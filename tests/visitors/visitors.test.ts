@@ -7,10 +7,10 @@ import { FRONT, site, startShop } from "../web/start"
 
 const PORT = 4970, websiteId = "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e", home = "/shop/gh/en"
 const got: { path?: string; headers: http.IncomingHttpHeaders; body: any }[] = []
-let away = false, shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
+let away = false, refused = 0, shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
 const umami = http.createServer(async (req, res) => {
   let raw = ""; for await (const x of req) raw += x
-  if (away) { res.destroy(); return }
+  if (away) { refused++; res.destroy(); return }
   got.push({ path: req.url, headers: req.headers, body: JSON.parse(raw) }); res.writeHead(200).end("{}")
 })
 const urls = () => got.map((x) => x.body.payload.url)
@@ -31,7 +31,7 @@ beforeAll(async () => {
   shop = await startShop({ record: { visitors: { urlEnv: "VISITS_URL", websiteId } } })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-beforeEach(() => { got.length = 0; away = false })
+beforeEach(() => { got.length = 0; away = false; refused = 0 })
 afterAll(async () => { await browser?.close(); await shop?.stop(); umami.close(); umami.closeAllConnections() })
 
 it("tells each page once, with the visitor's address for the country and nothing else about them", async () => {
@@ -67,8 +67,10 @@ it("tells each page with the offline worker there too", async () => {
 it("works the same for customers while the statistics are away", async () => {
   away = true
   const { context, tab, faults } = await visit()
-  await tab.goto(site + home); const answer = tab.waitForResponse((r) => r.url().endsWith("/shop/visits")); await tab.goto(`${site}${home}/products`)
+  await tab.goto(site + home); const answer = tab.waitForResponse((r) => r.url().endsWith("/shop/visits") && JSON.parse(r.request().postData()!).path === `${home}/products`); await tab.goto(`${site}${home}/products`)
   expect((await answer).status()).toBe(204); expect(faults).toEqual([])
+  // The shop passes a report on after it has answered. Both must have been tried, or the last one lands in the next test.
+  await expect.poll(() => refused, { timeout: 5000 }).toBe(2)
   await context.close()
 })
 it("takes a report only from the shop's own pages, and only one that fits", async () => {
