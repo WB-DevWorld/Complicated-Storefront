@@ -7,7 +7,7 @@ import { writtenIn } from "./words"
 /** What search and AI crawlers fetch instead of a page: robots.txt, sitemaps and llms.txt. */
 
 /** How every parameter that filters, sorts or searches a list begins. A new filter goes here too. Specifications are s.<name>=. */
-export const ENDLESS = ["q=", "sort=", "brand=", "stock=", "min=", "max=", "s."]
+export const ENDLESS = ["q=", "sort=", "brand=", "stock=", "sale=", "min=", "max=", "s."]
 /** Products in one sitemap. Search engines take 50,000 addresses in a file; a smaller file answers quickly. */
 export const PER_SITEMAP = 1000
 
