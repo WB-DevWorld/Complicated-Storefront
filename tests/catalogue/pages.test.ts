@@ -147,7 +147,7 @@ it("leads the studio design with a product and shows each category by one of its
   expect(home).toMatch(/class="lead"[\s\S]*href="\/gh\/en\/products"/)
   const list = await south("/gh/en/categories/home")
   expect(list.match(/<h1/g)).toHaveLength(1)
-  expect(list).toMatch(/class="band"><h1>[^<]+<\/h1>/)
+  expect(list).toMatch(/class="band">[\s\S]*?href="\/gh\/en\/categories"[\s\S]*?<h1>[^<]+<\/h1>/)
   expect(home).toMatch(/class="rounds"[\s\S]*href="\/gh\/en\/categories\/home"/)
   expect((home.match(/fetchPriority="high"/gi) ?? []).length).toBeLessThanOrEqual(1)
 })

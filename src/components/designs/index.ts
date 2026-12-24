@@ -6,7 +6,8 @@ import { Dock, Footer, Header } from "../header"
 import { FolioCategories, FolioLead } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps, type TitleProps } from "./home"
 import { MarketCategories, MarketFooter, MarketHeader, MarketLead, MarketShelves } from "./market"
-import { StudioCategories, StudioLead, StudioTitle } from "./studio"
+import { StudioCategories, StudioLead, StudioShelves, StudioTitle } from "./studio"
+import { StudioFooter, StudioHeader } from "./studio-frame"
 import { VoltHeader, VoltLead, VoltShelves } from "./volt"
 
 /**
@@ -31,7 +32,7 @@ const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kind
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Lead: MarketLead, Categories: MarketCategories, Shelves: MarketShelves, many: 10, kinds: 12 },
-  studio: { Lead: StudioLead, Categories: StudioCategories, Title: StudioTitle },
+  studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, Title: StudioTitle, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
   bloom: {},
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
   folio: { Lead: FolioLead, Categories: FolioCategories },

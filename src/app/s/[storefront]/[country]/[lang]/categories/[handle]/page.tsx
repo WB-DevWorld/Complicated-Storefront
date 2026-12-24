@@ -34,12 +34,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 export default async function CategoryPage(props: Props) {
   const { w, steps, category, scope, own, tail, query } = await find(props)
-  const { path } = w, first = query.page === 1 && !isFiltered(query)
+  const { path } = w, above = steps.at(-2), first = query.page === 1 && !isFiltered(query)
   const { Title } = partsOf(w.shop), selling = first || Title ? await market(w.shop, w.country) : null, m = first ? selling : null
   const example = Title && selling ? (await firstOfEach(w.shop, selling.region, [{ id: category.id, ...scope }])).get(category.id) : undefined
   return <>
     <Breadcrumbs where={w} items={steps.map((c) => ({ name: c.name, tail: tailOf(c.handle) }))} />
-    {Title ? <Title w={w} title={category.name} example={example} /> : <h1>{category.name}</h1>}
+    {Title ? <Title w={w} title={category.name} example={example} up={above ? { name: above.name, tail: tailOf(above.handle) } : { name: w.t.allCategories, tail: "/categories" }} /> : <h1>{category.name}</h1>}
     {own.intro && query.page === 1 ? <div className="intro"><p>{own.intro}</p></div> : category.description && query.page === 1 && <div className="intro"><Description source={category.description} /></div>}
     {category.children.length > 0 && <ul className="subs">{category.children.map((c) => <li key={c.id}><Link href={path + tailOf(c.handle)} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}
     {m && <AboutList w={w} scope={scope} />}
