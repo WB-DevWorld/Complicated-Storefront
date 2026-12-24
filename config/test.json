@@ -1,22 +1,87 @@
 [
   {
-    "id": "north", "name": "North Tools", "publicOrigin": "http://company.localhost:4000", "publicPath": "/shop",
-    "hosts": ["north-host.localhost:3100"], "edgeKeyEnv": "NORTH_EDGE_KEY",
-    "medusa": { "urlEnv": "MEDUSA_URL", "publishableKeyEnv": "NORTH_KEY" },
-    "defaultLanguage": "en", "languages": ["en", "fr"], "excludedCountries": ["aq"], "priceCountry": "us",
-    "checkoutCountries": ["gh", "us"], "indexedCountries": ["gh", "tg"],
+    "id": "north",
+    "name": "North Tools",
+    "publicOrigin": "http://company.localhost:4000",
+    "publicPath": "/shop",
+    "hosts": [
+      "north-host.localhost:3100"
+    ],
+    "edgeKeyEnv": "NORTH_EDGE_KEY",
+    "medusa": {
+      "urlEnv": "MEDUSA_URL",
+      "publishableKeyEnv": "NORTH_KEY"
+    },
+    "defaultLanguage": "en",
+    "languages": [
+      "en",
+      "fr"
+    ],
+    "excludedCountries": [
+      "aq"
+    ],
+    "priceCountry": "us",
+    "checkoutCountries": [
+      "gh",
+      "us"
+    ],
     "payments": [
-      { "provider": "pp_matlao-paystack_paystack", "label": { "en": "Card or Mobile Money", "fr": "Carte ou Mobile Money" }, "hosts": ["pay.localhost:9922"] },
-      { "provider": "pp_system_default", "label": { "en": "Test payment", "fr": "Paiement de test" } }
+      {
+        "provider": "pp_matlao-paystack_paystack",
+        "label": {
+          "en": "Card or Mobile Money",
+          "fr": "Carte ou Mobile Money"
+        },
+        "hosts": [
+          "pay.localhost:9922"
+        ]
+      },
+      {
+        "provider": "pp_system_default",
+        "label": {
+          "en": "Test payment",
+          "fr": "Paiement de test"
+        }
+      }
     ],
     "ratesUrl": "http://127.0.0.1:4100/rates",
-    "brand": { "primary": "#1246AB", "accent": "#5FAB12", "header": "#0FABBB" }
+    "brand": {
+      "primary": "#1246AB",
+      "accent": "#5FAB12",
+      "header": "#0FABBB"
+    },
+    "seo": {
+      "indexedCountries": [
+        "gh",
+        "tg"
+      ]
+    }
   },
   {
-    "id": "south", "name": "South Garden", "publicOrigin": "http://south.localhost:3100", "publicPath": "",
-    "hosts": ["south.localhost:3100"],
-    "medusa": { "urlEnv": "MEDUSA_URL", "publishableKeyEnv": "SOUTH_KEY" },
-    "defaultLanguage": "fr", "languages": ["fr", "en"], "checkoutCountries": [], "indexedCountries": [],
-    "brand": { "primary": "#7A1F5C", "accent": "#C77700", "header": "#7A1F5C" }
+    "id": "south",
+    "name": "South Garden",
+    "publicOrigin": "http://south.localhost:3100",
+    "publicPath": "",
+    "hosts": [
+      "south.localhost:3100"
+    ],
+    "medusa": {
+      "urlEnv": "MEDUSA_URL",
+      "publishableKeyEnv": "SOUTH_KEY"
+    },
+    "defaultLanguage": "fr",
+    "languages": [
+      "fr",
+      "en"
+    ],
+    "checkoutCountries": [],
+    "brand": {
+      "primary": "#7A1F5C",
+      "accent": "#C77700",
+      "header": "#7A1F5C"
+    },
+    "seo": {
+      "indexedCountries": []
+    }
   }
 ]

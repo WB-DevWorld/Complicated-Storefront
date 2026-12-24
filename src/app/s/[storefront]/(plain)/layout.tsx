@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import "@/app/style.css"
+import "@/components/style.css"
 import { Brand, Shell } from "@/components"
 import { storefront } from "@/lib/config"
 

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
-import type { Storefront } from "./lib/config"
-import { errorText, type text } from "./lib/text"
+import type { Storefront } from "@/lib/config"
+import { errorText, type text } from "@/lib/text"
 
 export function Shell({ shop, lang, children }: { shop: Storefront; lang: string; children: ReactNode }) {
   const colours = { "--primary": shop.brand.primary, "--accent": shop.brand.accent, "--header": shop.brand.header } as CSSProperties

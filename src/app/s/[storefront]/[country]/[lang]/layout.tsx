@@ -1,18 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import "@/app/style.css"
+import "@/components/style.css"
 import { Brand, Shell } from "@/components"
 import { countryName, languagesFor } from "@/lib/countries"
 import { type Params, where } from "@/lib/page"
+import { countryMetadata } from "@/seo/metadata"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { shop, country } = await where(params)
-  return {
-    title: { default: `${shop.name} ${countryName(country, shop.defaultLanguage)}`, template: `%s | ${shop.name}` },
-    manifest: `${shop.publicPath}/manifest.webmanifest`,
-    robots: shop.indexedCountries.includes(country) ? undefined : { index: false, follow: true },
-  }
+  const w = await where(params)
+  return countryMetadata(w, countryName(w.country, w.lang))
 }
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Params }) {

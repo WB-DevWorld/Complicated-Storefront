@@ -22,7 +22,7 @@ To stop payment at once, empty `checkoutCountries` and restart. Orders already p
 
 ## Another country
 
-It needs its own Medusa region, prices and a delivery choice. Then add it to `checkoutCountries`, and to `indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
+It needs its own Medusa region, prices and a delivery choice. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
 
 ## Not built yet
 

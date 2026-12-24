@@ -28,6 +28,9 @@ export type Delivery = { id: string; name: string; amount?: number; calculated_p
 export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string }
 export type Tax = { code: string; name: string; rate: number; amount: number }
 
+/** Whether a variant can be bought now, by what Medusa says. */
+export const isAvailable = (v: Variant) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0
+
 async function call<T>(s: Storefront, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   let answer: Response
   let text: string

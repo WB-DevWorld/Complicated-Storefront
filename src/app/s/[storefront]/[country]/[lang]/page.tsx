@@ -1,23 +1,19 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { publicBase } from "@/lib/config"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName } from "@/lib/countries"
 import { market, products } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
+import { Picture } from "@/media/picture"
+import { listMetadata } from "@/seo/metadata"
 
 const PER_PAGE = 24
 type Props = { params: Params; searchParams: Search }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const { shop, country, url } = await where(params)
   const s = await searchParams
-  const languages: Record<string, string> = { "x-default": publicBase(shop) }
-  for (const c of shop.indexedCountries) for (const l of languagesFor(shop, c)) languages[`${l}-${c.toUpperCase()}`] = `${publicBase(shop)}/${c}/${l}`
-  const page = Number(one(s.page)) || 1
-  if (one(s.q)) return { robots: { index: false, follow: true } }
-  return { alternates: { canonical: page > 1 ? `${url}?page=${page}` : url, ...(page === 1 && shop.indexedCountries.includes(country) ? { languages } : {}) } }
+  return listMetadata(await where(params), { q: one(s.q), page: Number(one(s.page)) || 1 })
 }
 
 export default async function Catalogue({ params, searchParams }: Props) {
@@ -39,7 +35,7 @@ export default async function Catalogue({ params, searchParams }: Props) {
       const low = amounts.length ? Math.min(...amounts) : null
       const local = low === null ? null : about(rates, low, m.region.currency_code, country, lang)
       return <li className="card" key={p.id}><Link href={`${path}/products/${p.handle}`}>
-        {p.thumbnail ? <img className="pic" src={p.thumbnail} alt="" loading="lazy" /> : <span className="pic" />}
+        <Picture src={p.thumbnail} alt="" />
         <h2>{p.title}</h2>
         {low === null ? <span className="soft">{t.noPrice}</span> : <>
           <span className="price">{new Set(amounts).size > 1 && `${t.from} `}{money(low, m.region.currency_code, lang)}</span>

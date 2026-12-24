@@ -1,17 +1,16 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
-import { publicBase, storefront } from "@/lib/config"
+import { storefront } from "@/lib/config"
 import { countryName, countryOpen, languagesFor, openCountries } from "@/lib/countries"
 import { text } from "@/lib/text"
+import { chooseMetadata } from "@/seo/metadata"
 
 type Props = { params: Promise<{ storefront: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const shop = storefront((await params).storefront)
   if (!shop) return {}
-  const languages: Record<string, string> = { "x-default": publicBase(shop) }
-  for (const c of shop.indexedCountries) for (const l of languagesFor(shop, c)) languages[`${l}-${c.toUpperCase()}`] = `${publicBase(shop)}/${c}/${l}`
-  return { title: `${shop.name}: ${text(shop.defaultLanguage).choose}`, alternates: { canonical: publicBase(shop), languages } }
+  return chooseMetadata(shop, `${shop.name}: ${text(shop.defaultLanguage).choose}`)
 }
 
 export default async function Choose({ params }: Props) {

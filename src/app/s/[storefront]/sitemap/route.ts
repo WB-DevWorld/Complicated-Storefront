@@ -14,7 +14,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ storefront
     found.push(...products)
     if (!products.length || found.length >= count) break
   }
-  const bases = shop.indexedCountries.flatMap((c) => languagesFor(shop, c).map((l) => `${publicBase(shop)}/${c}/${l}`))
+  const bases = shop.seo.indexedCountries.flatMap((c) => languagesFor(shop, c).map((l) => `${publicBase(shop)}/${c}/${l}`))
   const rows = bases.flatMap((base) => [
     `<url><loc>${base}</loc></url>`,
     ...found.map((p) => `<url><loc>${base}/products/${encodeURIComponent(p.handle)}</loc><lastmod>${p.updated_at}</lastmod></url>`),

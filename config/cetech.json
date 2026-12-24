@@ -4,15 +4,31 @@
     "name": "CETECH",
     "publicOrigin": "https://cetechbpa.com",
     "publicPath": "/intl",
-    "hosts": ["intl.cetechbpa.com"],
+    "hosts": [
+      "intl.cetechbpa.com"
+    ],
     "edgeKeyEnv": "CETECH_EDGE_KEY",
-    "medusa": { "urlEnv": "MEDUSA_URL", "publishableKeyEnv": "CETECH_MEDUSA_KEY" },
+    "medusa": {
+      "urlEnv": "MEDUSA_URL",
+      "publishableKeyEnv": "CETECH_MEDUSA_KEY"
+    },
     "defaultLanguage": "en",
-    "languages": ["en", "fr"],
+    "languages": [
+      "en",
+      "fr"
+    ],
     "priceCountry": "us",
     "checkoutCountries": [],
-    "indexedCountries": ["gh"],
     "payments": [],
-    "brand": { "primary": "#1246AB", "accent": "#5FAB12", "header": "#0FABBB" }
+    "brand": {
+      "primary": "#1246AB",
+      "accent": "#5FAB12",
+      "header": "#0FABBB"
+    },
+    "seo": {
+      "indexedCountries": [
+        "gh"
+      ]
+    }
   }
 ]

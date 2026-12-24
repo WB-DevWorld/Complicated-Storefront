@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs"
 import { z } from "zod"
+import { authSettings } from "@/settings/auth"
+import { brandSettings } from "@/settings/brand"
+import { mediaSettings } from "@/settings/media"
+import { seoSettings } from "@/settings/seo"
 
 /**
  * Every shop is a record here, never code. The records are read from the file named by
@@ -9,7 +13,6 @@ import { z } from "zod"
 const path = z.string().regex(/^(\/[a-z0-9-]+)*$/, "a path such as /shop, or empty")
 const country = z.string().regex(/^[a-z]{2}$/)
 const language = z.enum(["en", "fr"])
-const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 
 export const storefrontSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -29,21 +32,18 @@ export const storefrontSchema = z.object({
   priceCountry: country.optional(),
   /** Countries where customers may pay. Everything else can browse. */
   checkoutCountries: z.array(country).default([]),
-  /** Countries that search engines may list. The rest work but are marked noindex. */
-  indexedCountries: z.array(country).default([]),
   countryLanguages: z.record(country, z.array(language).min(1)).default({}),
   /** Medusa payment providers this shop may use, with the names customers see. */
   payments: z.array(z.object({ provider: z.string(), label: z.record(language, z.string()), hosts: z.array(z.string()).default([]) })).default([]),
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),
-  brand: z.object({
-    primary: colour, accent: colour, header: colour,
-    logoUrl: z.url().optional(),
-    phone: z.string().optional(), whatsapp: z.string().regex(/^\d+$/).optional(), email: z.email().optional(),
-  }),
+  brand: brandSettings,
+  seo: seoSettings,
+  media: mediaSettings,
+  auth: authSettings,
 }).superRefine((s, ctx) => {
   if (!s.languages.includes(s.defaultLanguage)) ctx.addIssue({ code: "custom", message: "defaultLanguage must be in languages" })
-  for (const c of [...s.checkoutCountries, ...s.indexedCountries]) if (s.excludedCountries.includes(c)) ctx.addIssue({ code: "custom", message: `${c} is excluded` })
+  for (const c of [...s.checkoutCountries, ...s.seo.indexedCountries]) if (s.excludedCountries.includes(c)) ctx.addIssue({ code: "custom", message: `${c} is excluded` })
 })
 export type Storefront = z.infer<typeof storefrontSchema>
 export type Language = z.infer<typeof language>
