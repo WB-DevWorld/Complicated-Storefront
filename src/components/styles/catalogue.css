@@ -308,6 +308,7 @@ span.pic { background: #eceff3; }
 .pages [aria-current] { background: var(--primary); color: var(--on-primary); }
 .nothing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; }
 .nothing .row { justify-content: center; }
+.nothing > h1 + .row { margin-top: 1.25rem; }
 
 /* Product */
 .product { display: grid; gap: 1.25rem; }

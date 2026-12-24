@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { Icon, Pending } from "@/components"
+import { Away } from "@/components/away"
 import { HomeArticles } from "@/components/articles"
 import { Products } from "@/components/catalogue/product-card"
 import { menuCategories, tree } from "@/components/catalogue/tree"
@@ -37,6 +38,7 @@ export default async function Home({ params, searchParams }: Props) {
   const { Lead, Title, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails } = partsOf(shop)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? many : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
+  if (!m) return <><ShopData where={w} /><Away w={w} heading /></>
   const Own = homeOf(shop)
   if (Own) return <Own w={w} selling={selling} region={m?.region} canPay={Boolean(m?.canPay)} all={all} top={top} sets={sets} newest={newest} />
   const arranged = shop.content.home.length ? shop.content.home : order

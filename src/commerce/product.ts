@@ -6,7 +6,7 @@ import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
 import { brandHandle, brandOf, listing, shownCode, type Scope } from "@/lib/catalogue"
 import { countryName, localCurrency } from "@/lib/countries"
-import { isAvailable, market, product, type Product } from "@/lib/medusa"
+import { isAvailable, market, product, type Product, sellsIn } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
@@ -31,6 +31,18 @@ export async function findProduct(params: Params) {
   const p = m && (await product(w.shop, m.region.id, handle))
   if (!m || !p) notFound()
   return { ...w, m, p, handle }
+}
+
+/** A product asked for in a country where nothing is sold, but sold in another: a link that somebody was sent. */
+export async function elsewhere(params: Params) {
+  const w = await where(params)
+  if (await market(w.shop, w.country)) return null
+  const handle = decodeURIComponent((await params).handle)
+  for (const c of await sellsIn(w.shop)) {
+    const there = await market(w.shop, c), p = there && (await product(w.shop, there.region.id, handle))
+    if (p) return { w, title: productWords(p, w.country, w.lang).title, tail: `/products/${encodeURIComponent(handle)}` }
+  }
+  return null
 }
 
 /** By how many percent `now` is below `one`, to a tenth. Undefined when that is nothing. */

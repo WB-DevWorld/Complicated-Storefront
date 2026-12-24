@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ownPrices } from "@/auth/trade"
 import { Notice } from "@/components"
+import { Away } from "@/components/away"
 import { type Meant, MOST_LINES, understand } from "@/components/catalogue/lines"
 import { mostOf, offered } from "@/components/catalogue/offer"
 import { Once } from "@/components/catalogue/once"
@@ -18,7 +19,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function QuickOrder({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params), { shop, country, lang, t, path } = w, s = await searchParams
   const typed = (one(s.list) ?? "").trim(), m = await market(shop, country)
-  if (!m?.canPay) return <><h1>{t.quickOrder}</h1><p className="panel">{t.noCheckout}</p></>
+  if (!m) return <><h1>{t.quickOrder}</h1><Away w={w} tail="/quick-order" /></>
+  if (!m.canPay) return <><h1>{t.quickOrder}</h1><p className="panel">{t.noCheckout}</p></>
   const currency = m.region.currency_code
   const lines = typed ? await understand(shop, m.region, typed, (list) => ownPrices(shop, m.region, list)) : []
   const able = new Set(lines.flatMap((l) => l.kinds.map((k) => k.p)).flatMap((p) => offered(shop, country, currency, p)).map((v) => v.id))
