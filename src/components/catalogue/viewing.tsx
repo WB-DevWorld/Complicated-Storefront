@@ -1,11 +1,11 @@
 "use client"
-import { useEffect, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 
 /** After this long a page counts as being looked at, and not as opened by mistake or loaded again. */
 const FIRST = 10_000
 
 /** Says that this page is open, once in every turn while somebody can see it, and shows how many are. */
-export function Viewing({ to, product, every, now, words }: { to: string; product: string; every: number; now: string | null; words: string }) {
+export function Viewing({ to, product, every, now, words, icon }: { to: string; product: string; every: number; now: string | null; words: string; icon?: ReactNode }) {
   const [shown, show] = useState(now)
   useEffect(() => {
     let timer = 0
@@ -20,5 +20,5 @@ export function Viewing({ to, product, every, now, words }: { to: string; produc
     timer = window.setTimeout(tell, FIRST)
     return () => clearTimeout(timer)
   }, [to, product, every])
-  return shown && <span className="viewing">{shown} {words}</span>
+  return shown && <span className="viewing">{icon}{shown} {words}</span>
 }

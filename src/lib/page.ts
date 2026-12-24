@@ -21,7 +21,7 @@ export async function where(params: Params) {
 export function place(shop: Storefront, country: string, lang: Language) {
   // Paths are for links on the page. Redirects use `url`, because the Host header may be the hosting address.
   const path = `${shop.publicPath}/${country}/${lang}`
-  return { shop, country, lang, t: text(lang), path, url: `${publicBase(shop)}/${country}/${lang}` }
+  return { shop, country, lang, t: text(lang, shop.brand.words), path, url: `${publicBase(shop)}/${country}/${lang}` }
 }
 export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 

@@ -33,10 +33,10 @@ function linksOf({ shop }: Where, from: "menu" | "footer") {
   const own = shop.content[from]
   return own.some((l) => l.to === "/articles") || !articlesOf(shop).length ? own : [...own, { label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }]
 }
-export function ShopLinks({ w, from }: { w: Where; from: "menu" | "footer" }) {
+export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
   return linksOf(w, from).map((l, i) => {
     const label = said(w.shop, l.label, w.lang)
-    return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{label.words}</Go></li>
+    return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
   })
 }
 export function FooterLinks({ w }: { w: Where }) {

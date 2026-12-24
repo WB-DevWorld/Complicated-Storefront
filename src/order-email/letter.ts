@@ -11,7 +11,7 @@ export const languageOf = (shop: Storefront, o: Pick<PastOrder, "metadata">): La
 
 /** The order in words. No address or phone number: an email passes through more hands than the shop. */
 export function letter(shop: Storefront, o: Order & Pick<PastOrder, "metadata">) {
-  const lang = languageOf(shop, o), t = text(lang), m = (n: number) => money(n, o.currency_code, lang)
+  const lang = languageOf(shop, o), t = text(lang, shop.brand.words), m = (n: number) => money(n, o.currency_code, lang)
   const { primary, phone, email } = shop.brand, home = publicBase(shop)
   const lines = o.items.map((i) => ({ name: [i.product_title, i.variant_title].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.total) }))
   const totals = [[t.subtotal, m(o.items.reduce((n, i) => n + i.total, 0))], [t.delivery, m(o.shipping_total)], [t.total, m(o.total)]] as const

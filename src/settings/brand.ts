@@ -28,12 +28,16 @@ export const FONTS = {
 } as const
 export type Fonts = keyof typeof FONTS
 
+/** What the shop calls the thing people fill, and the list of what they like. English only: French has one word for each. */
+export const WORDS = { basket: "Basket and Saved", cart: "Cart and Wishlist" } as const
+
 /** How a shop looks and how customers reach it. */
 export const brandSettings = z.object({
   /** The whole look: layout, shapes and spacing. The colours, fonts and logo below work with every one. */
   design: z.enum(designNames).default("market"),
   primary: colour, accent: colour, header: colour,
   fonts: z.enum(Object.keys(FONTS) as Fonts[]).default("system"),
+  words: z.enum(Object.keys(WORDS) as (keyof typeof WORDS)[]).default("basket"),
   appName: z.string().max(30).optional(),
   icons: z.object({ "192": z.url(), "512": z.url(), maskable: z.url().optional() }).optional(),
   /** One square picture for every size of the app icon. It comes before `icons`. */

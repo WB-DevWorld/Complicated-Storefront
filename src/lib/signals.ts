@@ -38,13 +38,18 @@ export function daysText(days: readonly Day[], lang: Language, width: "long" | "
 /** Delivery on the day of the order, as staff promise it. */
 export function sameDayOf(w: Where) {
   const s = w.shop.signals.sameDay
-  return s && near(w) ? { areas: s.areas, before: s.before, days: daysText(s.days, w.lang), to: s.to } : null
+  return s && near(w) ? { areas: s.areas, before: clock(s.before, w.lang), days: daysText(s.days, w.lang, "short"), to: s.to } : null
+}
+/** 17:30 as people there write it. */
+export function clock(time: string, lang: Language) {
+  const [h = 0, m = 0] = time.split(":").map(Number)
+  return new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(Date.UTC(2024, 0, 1, h, m)).replace("\u202f", " ")
 }
 /** The address, the way there, and when it is open. A day nobody named is closed. */
-export function placeOf(w: Where) {
+export function placeOf(w: Where, width: "long" | "short" = "long") {
   const p = w.shop.signals.place
   if (!p || !near(w)) return null
   const closed = DAYS.filter((d) => !p.hours.some((h) => h.days.includes(d)))
   return { address: p.address, map: p.map ?? `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: p.address })}`,
-    hours: p.hours.map((h) => ({ days: daysText(h.days, w.lang), time: `${h.from} – ${h.to}` })), closed: p.hours.length && closed.length ? daysText(closed, w.lang) : null }
+    hours: p.hours.map((h) => ({ days: daysText(h.days, w.lang, width), time: `${clock(h.from, w.lang)} – ${clock(h.to, w.lang)}` })), closed: p.hours.length && closed.length ? daysText(closed, w.lang, width) : null }
 }

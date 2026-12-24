@@ -3,7 +3,7 @@
   .breadcrumbs a { text-decoration: none; }
   .breadcrumbs a:hover { color: var(--link); text-decoration: underline; }
   .breadcrumbs li + li::before { content: ""; display: inline-block; width: 0.4rem; height: 0.4rem; margin: 0 0.6rem 0.1rem 0; border: solid var(--soft); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
-  .breadcrumbs [aria-current] { color: var(--soft); }
+  .breadcrumbs [aria-current] { color: var(--ink); }
 
   .kindtop { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 8rem; padding: 1rem 1.25rem; margin-bottom: 1.25rem; border-radius: var(--radius); background: var(--sea); color: #fff; }
   .kindtop::before { content: ""; position: absolute; z-index: -1; width: 24rem; aspect-ratio: 1; right: 4rem; top: -6rem; background: var(--lines) center / contain no-repeat; opacity: 0.28; }

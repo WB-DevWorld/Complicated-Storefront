@@ -8,7 +8,9 @@ import { SearchForm } from "@/components/header"
 import { Fold, Menu } from "@/components/menu"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
-import { Mark } from "./marks"
+import { PayMarks } from "@/components/catalogue/pay-marks"
+import { placeOf } from "@/lib/signals"
+import { Mark, markOfLink } from "./marks"
 import { atlasText } from "./text"
 
 /** "Atlas": white cards with thin lines, one strong bar in the shop's colour, and every fact beside the thing it is about. */
@@ -26,14 +28,14 @@ function Mine({ w: { shop, t, path }, className }: { w: Where; className?: strin
 function Person({ w: { shop, lang, t, path }, className }: { w: Where; className?: string }) {
   return shop.signIn ? <a className={className} href={`${path}/account`}><Icon name="person" /><span>{t.account}<small>{atlasText(lang).signInOr}</small></span></a> : null
 }
-function Country({ w: { shop, country, lang, t } }: { w: Where }) {
+function Country({ w: { shop, country, lang, t }, short }: { w: Where; /** Only the country's two letters in sight, where a line is full. */ short?: boolean }) {
   return <>
-    <a href={shop.publicPath || "/"}><Mark name="globe" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    <a href={shop.publicPath || "/"}><Mark name="globe" /><span className="unseen">{t.changeCountry}: </span>{short ? <><span aria-hidden title={countryName(country, lang)}>{country.toUpperCase()}</span><span className="unseen">{countryName(country, lang)}</span></> : countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
 }
 export function AtlasHeader({ w, categories }: Props) {
-  const { shop, t, path } = w, { phone, whatsapp } = shop.brand
+  const { shop, lang, t, path } = w, { phone, whatsapp } = shop.brand, words = atlasText(lang), spot = placeOf(w)
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -46,21 +48,21 @@ export function AtlasHeader({ w, categories }: Props) {
       <div className="finder">
         <div className="wrap">
           <div className="desk"><Brand shop={shop} href={path} /></div>
-          <SearchForm w={w} />
+          <SearchForm w={{ ...w, t: { ...t, searchHint: words.searchHint } }} />
           <Person w={w} className="desk mine" />
           <Mine w={w} className="desk mine counted" />
         </div>
         <div className="bar"><div className="wrap">
-          {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Icon name="grid" />{t.allCategories}<Icon name="next" /></button>}
+          {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Mark name="dots" />{words.allCategories}<Icon name="next" /></button>}
           <nav aria-label={t.mainMenu}><ul>
-            <li><Link href={`${path}/products`} prefetch={false}>{t.products}<Pending /></Link></li>
-            <ShopLinks w={w} from="menu" />
-            <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link></li>
+            <li><Link href={`${path}/products`} prefetch={false}><Mark name="box" />{t.products}<Pending /></Link></li>
+            <ShopLinks w={w} from="menu" mark={(to) => <Mark name={markOfLink(to)} />} />
           </ul></nav>
           <div className="calls">
-            {phone && <a href={`tel:${phone.replace(/\s/g, "")}`}><Icon name="help" />{phone}</a>}
-            {whatsapp && <a href={`https://wa.me/${whatsapp}`} rel="noopener"><Mark name="chat" />WhatsApp</a>}
-            <Country w={w} />
+            {phone && <a href={`tel:${phone.replace(/\s/g, "")}`}><Mark name="phone" />{phone}</a>}
+            {whatsapp && <a href={`https://wa.me/${whatsapp}`} rel="noopener"><Mark name="whatsapp" />WhatsApp</a>}
+            {spot && <a href="#visit"><Icon name="place" />{words.visit}</a>}
+            <Country w={w} short={!!spot} />
           </div>
         </div></div>
       </div>
@@ -110,7 +112,7 @@ export function Reach({ w }: { w: Where }) {
 }
 export function AtlasFooter({ w, categories }: Props) {
   const { shop, country, lang, t, path } = w, { phone, whatsapp, email, tagline } = shop.brand
-  const words = atlasText(lang), pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const words = atlasText(lang), spot = placeOf(w, "short")
   return <footer className="foot">
     {(phone || whatsapp || email) && <div className="askus"><div className="wrap"><div><h2>{words.ask}</h2><p>{words.askMore}</p></div><Reach w={w} /></div></div>}
     <div className="wrap parts">
@@ -128,7 +130,10 @@ export function AtlasFooter({ w, categories }: Props) {
         <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
       </ul></div>
       <FooterLinks w={w} />
+      {spot && <div id="visit"><h2>{words.visitUs}</h2><p>{spot.address}</p>
+        <ul>{spot.hours.map((h) => <li key={h.days}>{h.days}: {h.time}</li>)}{spot.closed && <li>{words.closedOn} {spot.closed}</li>}</ul>
+        <p><a className="way" href={spot.map} rel="noopener" target="_blank">{words.getThere}</a></p></div>}
     </div>
-    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul aria-label={words.payments}>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
+    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayMarks w={w} label={words.payments} /></div></div>
   </footer>
 }
