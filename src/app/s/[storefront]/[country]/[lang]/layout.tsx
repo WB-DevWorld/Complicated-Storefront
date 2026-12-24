@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import "@/components/style.css"
 import { Shell } from "@/components"
+import { ShopHelper } from "@/components/catalogue/helper"
 import { menuCategories, tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
 import { type Params, where } from "@/lib/page"
@@ -22,6 +23,7 @@ export default async function Layout({ children, params }: { children: ReactNode
     <main id="main" className="wrap" tabIndex={-1}>{children}</main>
     <Footer w={w} categories={shelves} />
     <Dock w={w} />
+    <ShopHelper basket={`${w.path}/basket`} words={{ added: w.t.added, seeBasket: w.t.seeBasket, close: w.t.close, quickView: w.t.quickView, loading: w.t.loading, failed: w.t.e_no_answer }} />
     <AppShell shop={w.shop} lang={w.lang} />
   </Shell>
 }
