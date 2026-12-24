@@ -4,11 +4,12 @@
 
 ## What works now
 
-- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
+- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for every design without a page of its own.
 - **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
-- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. `atlas` is the first theme in it.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. Two themes are in it: `atlas` and `volt`.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
 - **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Header, home and category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
+- **Volt.** `src/themes/volt/` draws its own product page: delivery costs above the price (after it on a phone), the first specifications as tiles under the pictures, what goes with the product in a box beside them, and the second picture beside the description. The rest of Volt still stands in `src/components/designs/`.
 - **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
 
 A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard has no gallery of themes and no ready-made starting looks yet.

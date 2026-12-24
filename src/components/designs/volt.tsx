@@ -1,10 +1,10 @@
 import Link from "next/link"
-import { Suspense } from "react"
+import { type ReactNode, Suspense } from "react"
 import { brandHandle } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { pictureFor, picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf, type Shown } from "@/media/pictures"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
@@ -23,7 +23,7 @@ import { Email } from "../email"
 /** "Volt": a shop for machines and electronics. Grey header, rounded panels, and a start with everything at hand. */
 type Where = ReturnType<typeof place>
 /** TABS categories share one place, and the next ones get a row of ROW products each, but the one at FEATURE a panel. ROW fills a wide screen from side to side. */
-const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, UNDER = 8, LINKS = 6
+const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, UNDER = 8, LINKS = 6, SHOWN = 3
 
 /** The banner fills its frame, which is taller than most pictures. */
 const WIDE = "(min-width: 900px) 60rem, 150vw"
@@ -139,6 +139,14 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
   const { shop, country, lang, t, path } = w
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
+  // A banner without a picture shows what its button leads to: that category, or a few from all over the shop.
+  const seen = top.flatMap((c) => { const picture = pictureFor(shop, lang, "category", c.handle, examples.get(c.id)); return picture ? [{ handle: c.handle, picture }] : [] })
+  const display = (b: (typeof told)[number]["b"], i: number) => {
+    const to = b.button?.to ?? ""
+    if (b.picture || !/^\/(products|categories)(\/|$)/.test(to)) return []
+    const own = seen.find((x) => to === `/categories/${x.handle}`)
+    return own ? [own.picture] : seen.length < SHOWN ? [] : Array.from({ length: SHOWN }, (_, n) => seen[(i * SHOWN + n) % seen.length]!.picture)
+  }
   const stars = selling && newest.length > FEW ? newest.slice(0, STARS) : []
   const brands = makers.slice(0, BRANDS)
   const shape = ["lead", top.length > 0 && "kinds-too", stars.length > 0 && "star-too"].filter(Boolean).join(" ")
@@ -149,8 +157,8 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
         {top.slice(0, KINDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}><Picture picture={pictureFor(shop, lang, "category", c.handle, examples.get(c.id))} alt="" sizes="2rem" />{c.name}<Pending /></Link></li>)}
       </ul></nav>}
       <div className="stage">
-        {told.length > 1 ? <Slides label={name} names={told.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={WIDE} />)}</Slides>
-          : told[0] ? <Banner w={w} banner={told[0].b} first sizes={WIDE} />
+        {told.length > 1 ? <Slides label={name} names={told.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{told.map(({ b }, i) => <Stand key={i} pictures={display(b, i)}><Banner w={w} banner={b} first={i === 0} sizes={WIDE} /></Stand>)}</Slides>
+          : told[0] ? <Stand pictures={display(told[0].b, 0)}><Banner w={w} banner={told[0].b} first sizes={WIDE} /></Stand>
           : <div className="hello"><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>}
       </div>
       {stars.length > 0 && <section className="star" aria-labelledby="star"><h2 id="star">{t.newest}</h2><Products list={stars} {...selling!} /></section>}
@@ -158,6 +166,11 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
     {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b.value); return <li key={b.value}>
       <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{b.value}<Pending /></Link></li> })}</ul></nav>}
   </>
+}
+
+/** A banner, with products standing on its floor when it has no picture of its own. */
+function Stand({ pictures, children }: { pictures: Shown[]; children: ReactNode }) {
+  return <div className={pictures.length ? "stand shows" : "stand"}>{children}{pictures.length > 0 && <div className="floor" aria-hidden>{pictures.map((x) => <Picture key={x.src} picture={x} alt="" sizes="(min-width: 900px) 16rem, 40vw" />)}</div>}</div>
 }
 
 /** Categories with a picture, because the list beside the opening has their names already. */

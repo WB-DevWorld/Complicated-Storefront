@@ -9,7 +9,7 @@ A shop's record names its design in `brand.design`. Changing it changes the whol
 | `market` | A busy shop with many departments: a bar in the shop's colour, round category pictures with counts, and products in one joined table. A shop that names no design gets this one |
 | `studio` | Soft and rounded, with large pictures |
 | `bloom` | Light and elegant, for beauty and care |
-| `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search |
+| `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search. A banner without a picture shows products instead. Its product page is [a theme's own](THEMES.md#what-works-now) |
 | `folio` | Bold colour and square corners, for books |
 | `clay` | Earthy and handmade, for pottery and crafts |
 | `atlas` | Clear and international: thin white cards, one strong bar in the shop's header colour, pale circles behind small drawings, and every fact beside the product. From the owner's own picture of a product page. Goes best with the fonts `plex-sans`. The first [theme](THEMES.md) with a folder of its own |
