@@ -34,7 +34,7 @@ export type ListLook = {
   columns: readonly number[]
 }
 const lists: Record<Design, ListLook> = {
-  market: { pictured: true, columns: [2, 3, 4] }, studio: { columns: [2, 3, 4] }, bloom: { columns: [2, 3, 4] },
+  market: { pictured: true, columns: [2, 3, 4] }, studio: { after: true, columns: [2, 3, 4] }, bloom: { columns: [2, 3, 4] },
   volt: { columns: [3, 4] }, folio: { folded: true, after: true, columns: [3, 4] }, clay: { above: true, folded: true, pictured: true, columns: [3, 4] },
 }
 export const listOf = (design: Design): ListLook => lists[design]
