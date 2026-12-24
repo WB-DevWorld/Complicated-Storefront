@@ -1,0 +1,31 @@
+name: Live check
+# Reads each online shop from outside every hour (deploy/check-live.mjs: no basket, no order), and
+# whenever somebody starts it, such as right after a server is set up. A failed run is the alarm.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-check
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - env: {ENVIRONMENT: "${{ matrix.environment }}", EDGE_SECRET: "${{ secrets.CETECH_EDGE_KEY }}"}
+        run: |
+          read -r host base < <(node --input-type=module -e 'import { shopsOf } from "./deploy/render.mjs"; const [s] = shopsOf(process.env.ENVIRONMENT); console.log(s.hosts[0], s.publicOrigin + s.publicPath)')
+          release=$(node deploy/release.mjs now "$ENVIRONMENT")
+          if ! getent hosts "$host" > /dev/null || [ -z "$release" ]; then echo "::notice::$ENVIRONMENT is not online yet ($host)."; exit 0; fi
+          # Before the website sends anybody to the shop, ask the shop's own server.
+          if [ "$ENVIRONMENT" = production ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$base")" = 404 ]; then echo "$base is not switched on."; export EDGE_KEY="$EDGE_SECRET"; fi
+          # Four minutes, in case a release is just starting.
+          WAIT_SECONDS=240 node deploy/check-live.mjs "$ENVIRONMENT" "$release"
