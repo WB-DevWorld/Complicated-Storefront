@@ -35,6 +35,10 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 - A category, collection or brand can have its own picture, under Search engines. Without one, the shop shows a picture of one of its products.
 - Product pictures are the PIM's, not here.
 
+## The design's own settings
+
+Under "Look and contact", below the design: a box with the settings of that design only, once it has any. "Back to how … comes" undoes them all. They are kept when a shop changes its design and comes back. How a design gets settings: [themes](../docs/architecture/THEMES.md#to-make-a-theme).
+
 ## Search engines
 
 - Under "Search engines", staff write titles and descriptions for the home page and for any category, collection or brand, an introduction above its products, or keep it out of search engines. What they leave empty is written from the products.

@@ -9,12 +9,14 @@
 - **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. No theme is in it yet.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
 
-Theme settings have their defaults only. Staff can't change them until the dashboard draws the form.
+- **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
+
+A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard has no gallery of themes and no ready-made starting looks yet.
 
 ### To make a theme
 
 1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Product })`.
-2. `settings` is a Zod object. Every field has a default and limits, and `.meta({ title, ui: { group } })` for the form.
+2. `settings` stands in `settings.ts` in that folder, as its default export, with its line in `src/themes/settings.ts`. It is a flat Zod object. Every field has a default, limits where they make sense, and `.meta({ title, description, ui: { group, options } })` for the form; `colour()` makes a colour. The file loads nothing but zod, because the dashboard reads it without the theme's pages. A new setting needs no step in the dashboard's database.
 3. `Product` gets `facts` and `settings`. Draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
 4. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
 5. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
@@ -64,7 +66,7 @@ src/themes/<name>/                         settings, tokens, presets, components
 - **Loading one theme only.** `import()` in server code was not enough: the scripts of all six designs stayed in one file. Putting a design's interactive parts behind `next/dynamic` in a client file gave Volt and Bloom, the two tried, a small file of their own, which only their shops download. The pages stayed the same.
 - **One schema for shop and form.** Zod's JSON Schema output kept defaults, limits, labels and our own notes for the form.
 
-**Not tested:** separate styles for each theme without shared class names, the step for old settings, the form in the dashboard, and anything with shoppers or staff.
+**Not tested:** separate styles for each theme without shared class names, and anything with shoppers or staff.
 
 ## Order of work
 

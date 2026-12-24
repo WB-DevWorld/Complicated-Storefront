@@ -1,7 +1,8 @@
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
-import { DESIGNS, FONTS } from "@/settings/brand"
+import { type Design, DESIGNS, FONTS } from "@/settings/brand"
 import { PROMISE_ICONS, TARGET } from "@/settings/content"
+import { themeSettings, wrongIn } from "@/themes/settings"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
 import { check, previewLink, remember } from "./publish"
 import { written } from "./writing"
@@ -78,6 +79,9 @@ export const Shops: CollectionConfig = {
     { type: "tabs", tabs: [
       { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [
         { name: "design", type: "select", defaultValue: "market", required: true, options: choices(DESIGNS), admin: { description: "The layout and shapes of the whole shop. The colours, fonts, logo and words below work with every design. Look at the preview before you publish." } },
+        // One place for the settings of every design: which ones there are is the theme's business (src/themes/settings.ts), so a new setting needs no step in the database.
+        { name: "themeSettings", label: "Settings of the design", type: "json", admin: { components: { Field: "/components/theme-settings#ThemeSettings" } },
+          validate: (value, { siblingData }) => { const design = (siblingData as { design?: Design }).design, settings = design && themeSettings[design]; return (settings && wrongIn(settings, (value as Record<string, Record<string, string>> | null)?.[design])) || true } },
         { type: "row", fields: [colour("primary", "Main colour"), colour("accent", "Second colour"), colour("header", "Header colour")] },
         { name: "fonts", type: "select", defaultValue: "system", required: true, options: choices(FONTS) },
         { name: "tagline", label: "One line under the name on the home page", type: "text", localized: true, maxLength: 160 },

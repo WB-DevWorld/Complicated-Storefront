@@ -103,6 +103,15 @@ describe("roles", () => {
     expect(done.status).toBe(200); expect(done.body.doc.changedBy.name).toBe("Esi Publisher")
     expect((await live()).north.brand.tagline).toEqual({ en: "Now public" })
   })
+  it("lets a publisher set a design's own settings, kept for each design apart and just as typed", async () => {
+    const themeSettings = { clay: { line: "", perRow: 3 }, volt: { bar: "#0F6B6B" } }
+    expect((await publish(publisher, north, { look: { themeSettings } })).status).toBe(200)
+    const { north: record } = await live()
+    expect(record.themeSettings).toEqual(themeSettings)
+    expect(parseStorefronts([record])[0]!.themeSettings).toEqual(themeSettings)
+    expect((await publish(publisher, north, { look: { themeSettings: null } })).status).toBe(200)
+    expect((await live()).north).not.toHaveProperty("themeSettings")
+  })
   it("keeps addresses, countries, payments and connections for the owner", async () => {
     const before = (await live()).north
     const theirs = { address: { publicOrigin: "https://evil.test" }, selling: { checkoutCountries: ["ng"], payments: [] }, connection: { urlEnv: "OTHER_MEDUSA_URL", signIn: { clientId: "x" } }, key: "south" }
