@@ -89,7 +89,8 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | What you see | Do |
 |---|---|
 | A bad release | "Release to production", action `back`. Staging: merge the repair, or wait: it went back by itself |
-| Stop releases to staging | Repository variable `STAGING_RELEASES` = `off` |
+| Stop releases to staging | Repository variable `STAGING_RELEASES` = `off`; for the dashboard `DASHBOARD_RELEASES`. Or disable the workflows "Release to staging" and "Release dashboard to staging" under Actions. A release that has started still finishes |
+| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
