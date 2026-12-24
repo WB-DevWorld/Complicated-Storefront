@@ -36,6 +36,7 @@ async function signIn(b: Browser, returnTo = "/shop/gh/en/account") {
   return b.go(lobby.approve(away.to))
 }
 const address = { email: "typed@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" }
+const { email: _email, ...addressOnly } = address
 async function order(b: Browser) {
   back.state.paid = true
   await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })
@@ -151,6 +152,41 @@ it("keeps the customer and the typed email on the copy of a basket that was sent
   back.state.paid = true
   expect((await b.go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
   expect((await b.go("/shop/gh/en/account/orders")).body).toContain(`/account/orders/order_${copy.id}`)
+})
+
+it("fills in a saved address at checkout, and keeps a new one once when asked", async () => {
+  const b = browser()
+  await signIn(b)
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+  const first = (await b.go("/shop/gh/en/checkout")).body
+  expect(first).toContain(`value="${lobby.state.person.email}"`); expect(first).toContain("Keep this address in my account"); expect(first).not.toContain("or carry on without one")
+  await b.go("/shop/gh/en/checkout/save-address", { ...address, keep: "1" }); await b.go("/shop/gh/en/checkout/save-address", { ...address, keep: "1" })
+  expect((await b.go("/shop/gh/en/account/addresses")).body).toContain("1 Test Street")
+  expect([...buyers.state.addresses.values()].at(-1)).toHaveLength(1)
+  await b.go("/shop/gh/en/account/addresses/save", { ...addressOnly, address_1: "9 Other Road" })
+  const list = (await b.go("/shop/gh/en/checkout")).body
+  // The order's own address stays until another one is picked.
+  expect(list).toMatch(/name="address_1"[^>]*value="1 Test Street"/)
+  const pick = [...list.matchAll(/href="([^"]*checkout\?address=[^"]+)"[^>]*>([^<]*(?:<!-- -->)?[^<]*)/g)].find((m) => m[2]!.includes("9 Other Road"))![1]!
+  expect((await b.go(pick)).body).toMatch(/name="address_1"[^>]*value="9 Other Road"/)
+  // Somebody else's address number changes nothing.
+  expect((await b.go("/shop/gh/en/checkout?address=addr_other")).body).toMatch(/name="address_1"[^>]*value="1 Test Street"/)
+})
+
+it("puts the order in the account of somebody who signs in halfway through checkout", async () => {
+  const b = browser()
+  back.state.paid = true
+  await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })
+  expect((await b.go("/shop/gh/en/checkout")).body).toContain("or carry on without one")
+  await b.go("/shop/gh/en/checkout/save-address", { ...address, keep: "1" })
+  await b.go("/shop/gh/en/checkout/save-delivery", { option: "so_1" })
+  expect((await b.go("/shop/gh/en/checkout/pay")).body).toContain("or carry on without one")
+  expect((await signIn(b, "/shop/gh/en/checkout/pay")).to).toBe(`${site}/shop/gh/en/checkout/pay`)
+  await b.go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "1150" })
+  expect((await b.go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
+  const placed = [...back.state.orders.values()].at(-1)
+  expect(placed.email).toBe("typed@example.test")
+  expect((await b.go("/shop/gh/en/account/orders")).body).toContain(`/account/orders/${placed.id}`)
 })
 
 it("shows a person their own orders, and nobody else's", async () => {

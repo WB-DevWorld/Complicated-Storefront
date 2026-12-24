@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { keepAddress } from "@/auth/checkout"
 import { attachCustomer } from "@/auth/customer"
 import { stationOf, withStation } from "@/lib/delivery"
 import { setAddress } from "@/lib/medusa"
@@ -13,7 +14,8 @@ const details = z.object({
 })
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
-  const found = details.safeParse(Object.fromEntries(await request.formData()))
+  const form = await request.formData()
+  const found = details.safeParse(Object.fromEntries(form))
   if (!found.success) return goTo(`${w.url}/checkout?error=details`)
   const { email, ...address } = found.data
   try {
@@ -27,6 +29,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     // A bus station chosen earlier stays with the order.
     const address_2 = withStation(stationOf(address.address_2).rest, stationOf(c.shipping_address?.address_2).station)
     await setAddress(w.shop, id, email, { ...address, address_2, country_code: w.country })
+    if (form.get("keep") === "1") await keepAddress(w, { ...address, address_2: stationOf(address.address_2).rest, country_code: w.country })
   } catch (error) {
     return goTo(`${w.url}/checkout?error=${errorCode(error)}`)
   }

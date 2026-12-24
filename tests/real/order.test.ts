@@ -46,6 +46,18 @@ it("prices by quantity, and lists by category, brand and search", async () => {
   expect((await visitor()(`${page}/categories/paint`)).body).toContain("Emulsion paint")
 })
 
+it("shows packs with their pieces, the price of one, and the stock Medusa counts for them", async () => {
+  const go = visitor(), first = (await go(`${page}/products/wall-plug`)).body
+  const link = (body: string, words: string) => body.split("<li>").find((x) => x.includes(`>${words}`) && x.includes("?v="))!
+  expect(link(first, "Box of 200")).toContain("Out of stock") // 120 pieces are there.
+  expect(link(first, "Box of 50")).not.toContain("Out of stock")
+  const pack = (await go(link(first, "Box of 50").match(/href="([^"]+)"/)![1]!)).body
+  expect(pack).toContain("50<!-- --> <!-- -->pieces in this pack"); expect(pack).toContain("GH₵2.00"); expect(pack).toMatch(/Only<!-- -->|Only 2|max="2"/)
+  // The other size has no pack, so the button says which size it leads to.
+  const other = (await go(link(first, "8 mm").match(/href="([^"]+)"/)![1]!)).body
+  expect(link(other, "Box of 50").replace(/<[^>]+>/g, "")).toContain("Box of 50 (6 mm)")
+})
+
 it("makes one order from a paid basket, and none before it is paid", async () => {
   const go = visitor(), email = someone()
   await add(go, "emulsion-paint", 10); await toPay(go, email, "VIP, Circle")
