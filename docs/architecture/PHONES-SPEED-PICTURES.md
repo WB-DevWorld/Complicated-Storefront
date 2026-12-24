@@ -25,7 +25,7 @@ The installed app's identity is the shop's path, with `brand.appName` and `brand
 
 ## Pass marks, checked on every pull request
 
-`pnpm test:speed` opens the built app in Chrome, slowed to a mid-range phone (processor 4 times slower, 1.6 Mbit/s, 150 ms). The middle of three visits must pass:
+`pnpm test:speed` opens the built app in Chrome, slowed to a mid-range phone (processor 4 times slower, 1.6 Mbit/s, 150 ms). For each mark, the middle value of three visits must pass:
 
 | Mark | Limit |
 |---|---|
