@@ -5,7 +5,7 @@ import type { Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
@@ -93,7 +93,7 @@ export function FolioLead({ w, top, banner, newest, examples }: LeadProps) {
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = banner?.kind === "banners" ? banner.banners : banner ? [banner] : []
   const covers = newest.flatMap((p) => { const picture = coverOf(w, p); return picture ? [{ p, picture }] : [] }).slice(0, COVERS)
-  const shown = top.flatMap((c) => { const picture = coverOf(w, examples.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, PANELS)
+  const shown = top.flatMap((c) => { const picture = pictureFor(w.shop, w.lang, "category", c.handle, examples.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, PANELS)
   const wide = "(min-width: 1100px) 24rem, (min-width: 760px) 60vw, 100vw"
   return <>
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
@@ -118,7 +118,7 @@ export function FolioCategories({ w, top, examples }: CategoriesProps) {
   return <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
     <ul className="aisles">{top.map((c) => {
-      const picture = coverOf(w, examples.get(c.id))
+      const picture = pictureFor(w.shop, w.lang, "category", c.handle, examples.get(c.id))
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
         <span>{c.name}</span>{picture && <Picture picture={picture} alt="" sizes="6rem" />}<Pending />
       </Link></li>
