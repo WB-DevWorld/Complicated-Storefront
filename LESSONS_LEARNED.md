@@ -187,6 +187,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** Ownership of files prevents more collisions than care does.
 7. **Do.** Split by area before the work splits. Give each area its own file in every shared folder.
 
+### A test that counted the wrong questions
+
+1. **Context.** One test publishes new settings on a pretend dashboard, waits until the shop has asked twice, and looks at the page.
+2. **Challenge.** It passed for hours, then failed once on GitHub on a change that had nothing to do with it.
+3. **Root cause.** Reviews were added later, and the shop asks for them at the same address. One question for settings and one for reviews made two, so the test looked before the new settings were in use.
+4. **Action.** The test counts only the questions for settings (`tests/web/published.test.ts`).
+5. **Outcome.** With the pretend dashboard slowed by 1.5 seconds, three of its four tests failed before the change and all pass after it.
+6. **What we learned.** "It fails by chance" has a cause, and slowing one side down is a quick way to find it.
+7. **Do.** Wait for the exact thing that must have happened. When a stand-in gets a second kind of visitor, look at everything that counts visits.
+
 ### A tool that edits files you didn't touch
 
 1. **Context.** Running `next dev` with this version of Next.js.
