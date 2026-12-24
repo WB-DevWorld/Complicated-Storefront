@@ -40,7 +40,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const all = keyFacts(x, extra, words), /** The brand alone stands under the name already. */ facts = all.length === 1 && all[0]!.value === x.brand?.name ? [] : all, most = facts.length > settings.specs + SPARE ? settings.specs : facts.length, short = extra.summary ?? openingOf(rest, SHORT)
   const needed = Boolean(x.related) || extra.needs.length > 0
   // What stands above already is not said again.
-  const more = plain(rest) !== short, glance = settings.glance ? glanceOf(specs.flatMap((g) => g.specs), mark) : []
+  const more = plain(rest) !== short, glance = settings.glance ? glanceOf(specs.flatMap((g) => g.specs).filter((s) => s.value !== t.no), mark) : []
   // With no drawings and no quantity prices there is room beside the shop's cards, and the description fills it.
   const beside = more && !points.length && glance.length < GLANCE && !x.steps.length
   const over = points.length > 0 || facts.length > 0 || (more && !beside) || extra.needs.length > 0, need = settings.need && needed && over
@@ -61,7 +61,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
           large={shown.map((s) => s.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? s.src)} />
         {price?.percent && <span className="off" aria-hidden>−{price.percent}%</span>}
         {shop.brand.logoUrl && <span className="signed" aria-hidden><Brand shop={shop} href={path} /></span>}
-        {glance.length === GLANCE && <ul className="glance">{glance.map((s) => <li key={s.name}><span className="dot"><Mark name={mark(s.name)} /></span>{glanceWords(s, lang)}</li>)}</ul>}
+        {glance.length === GLANCE && <ul className="glance">{glance.map((s) => <li key={s.name}><span className="dot"><Mark name={mark(s.name)} /></span>{glanceWords(s, lang, t.yes)}</li>)}</ul>}
       </div>
 
       <div className="deal">
@@ -147,7 +147,7 @@ function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: Re
   return all.sort((a, b) => rank(a.name) - rank(b.name))
 }
 /** "Quick-On Connection" and "2 Years Warranty" read as people say them. A figure of anything else follows its name: "Battery 5000 mAh". */
-const glanceWords = ({ name, value }: { name: string; value: string }, lang: string) => (lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
+const glanceWords = ({ name, value }: { name: string; value: string }, lang: string, yes: string) => (value === yes ? name : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
 /** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. */
 function glanceOf(all: { name: string; value: string }[], markOf: (name: string) => string) {
   const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name)), seen = new Set<string>()
