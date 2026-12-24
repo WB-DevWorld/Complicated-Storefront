@@ -1,0 +1,108 @@
+# Lessons from DonLoft
+
+**23 December 2026. Advice from another team, not decisions.** Your [rules](../../AGENTS.md) and the plan the owner approves come first. The owner asked DonLoft to share what it learned, and to add to it every three days.
+
+[DonLoft](https://github.com/WB-DevWorld/DonLoft) is a file workspace and a file store for other apps. It also uses Next.js, AccessLobby sign-in and a shared staging server, so part of its road is ahead of you. Below is only what we think applies to a storefront for many brands. The full record is in [DonLoft's own documents](https://github.com/WB-DevWorld/DonLoft/tree/main/docs/knowledge).
+
+How to read it: **what happened** at DonLoft is fact, with a link. **For the storefront** is our recommendation, made from your README, rules and status file of 23 December. We have not seen your draft plan.
+
+## What happened, in short
+
+- 14 to 16 December: seven versions of a browser-only prototype. No server.
+- 17 December: one real file went from the browser to the server and back. Staging opened, and the main app moved to the real server.
+- 21 December: an outside review found real faults behind green checks.
+- 22 and 23 December: repairs, storage, backups, webhooks, app access, and a rehearsal of production.
+- Today: works on staging. **Never deployed to production and never used by a real customer.** Take the lessons as those of a team that has built, not yet of one that has run a live service.
+
+## Settle these in the plan
+
+| Question | What happened at DonLoft | For the storefront |
+| --- | --- | --- |
+| What does each record belong to? | Only personal spaces were built. Teams and apps had to be added to every access rule later ([PR 82](https://github.com/WB-DevWorld/DonLoft/pull/82), open on 23 December) | Put the brand on every record, setting, stored answer, log line and test from the first commit, even with one brand. Choose the brand on the server from the visitor's address, never from something the browser sends |
+| What is real? | Demo and product shared one app, and real users were told demo things ([PR 79](https://github.com/WB-DevWorld/DonLoft/pull/79)) | Keep sample shops in their own module. Label every simulated dashboard page and list what must be real before the first sale |
+| What is the first journey? | Price tools came before uploads. When one real journey became the goal, it took about an hour of merges | One product, one brand, one test order: address, basket, sign-in, delivery price, test payment, order in Medusa, on staging. Dashboard and second brand after that |
+| How many addresses share sign-in? | Exact return addresses, a DNS record, a reviewer and an activation were needed. Staging switched to real sign-in four days after the code was ready ([runbook](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/ops/accesslobby.md)) | Your status file already names this. Decide between one sign-in address for all brands and one registration for each, and ask AccessLobby which its production supports today, not only its main branch |
+| How are pages made? | DonLoft is a static web app. That suits a private workspace | **Do not copy this.** A shop that finds its brand at run time and must be found by search engines needs pages made on the server, or built for each brand |
+| Where does it run? | We planned for an empty server and found a shared one, managed by a platform. The service name `api` clashed with another app ([PR 22](https://github.com/WB-DevWorld/DonLoft/pull/22)) | Look first, change nothing: ports, names, disk, who manages it. Use names such as `storefront-web` |
+
+## Lessons that fit a shop
+
+### 1. An error is not an empty answer
+A temporary failure was read as "nothing is shared", and copies were deleted ([PR 53](https://github.com/WB-DevWorld/DonLoft/pull/53)).
+**For the storefront:** keep "no stock", "no delivery here" and "could not ask" apart. Never empty a basket or hide a product because Medusa did not answer. Say so and offer to try again.
+
+### 2. Two reads can belong to two versions
+A page showed one version's name with another's contents ([PR 51](https://github.com/WB-DevWorld/DonLoft/pull/51)).
+**For the storefront:** the price, stock and delivery promise a person agrees to must be the ones charged. Let the server check them again when the order is placed. If they changed, show the change and ask; do not charge the new amount silently.
+
+### 3. People press twice, and answers get lost
+A resent request stored and counted a second file ([PR 60](https://github.com/WB-DevWorld/DonLoft/pull/60)).
+**For the storefront:** give each checkout attempt a repeat key and find out how Medusa and the payment provider treat repeats. Test: answer lost after payment, two tabs, two presses, the same payment message twice.
+
+### 4. Stored copies can reach the wrong person
+After a failed sign-in, DonLoft could show the previous account's file list on that device ([PR 41](https://github.com/WB-DevWorld/DonLoft/pull/41)).
+**For the storefront:** an installable app keeps data on the device. Include the brand in every cache key. Never keep baskets, addresses, orders or signed-in pages in a shared cache or offline store. Test with two brands and two accounts in one browser.
+
+### 5. Lists stop quietly
+Two lists ended at 200 without a word ([PR 41](https://github.com/WB-DevWorld/DonLoft/pull/41), [PR 74](https://github.com/WB-DevWorld/DonLoft/pull/74)).
+**For the storefront:** test products, categories, orders and brands with more than one page of rows. If one page fails, the list was not read.
+
+### 6. Messages between systems arrive late, twice or not at all
+Events were written for days before anything sent them ([PR 48](https://github.com/WB-DevWorld/DonLoft/pull/48)). A browser test that failed now and then was a real fault ([PR 71](https://github.com/WB-DevWorld/DonLoft/pull/71)).
+**For the storefront:** check the signature of each incoming message, accept repeats, and compare with the owner of the fact on a schedule. Treat a flaky test as a fault until shown otherwise.
+
+### 7. Logs hold private things by default
+Full addresses with share-link tokens and sign-in codes were in the logs of the app and of the web server in front ([PR 58](https://github.com/WB-DevWorld/DonLoft/pull/58)).
+**For the storefront:** log the route pattern, brand, status, time and a request number. Never the return address of a payment or sign-in with its values, and no customer details.
+
+### 8. A green check can be about the old version
+The staging check passed whether or not the new code was deployed ([PR 77](https://github.com/WB-DevWorld/DonLoft/pull/77)).
+**For the storefront:** let the health answer name the version. With many brands on one deployment, check one page of every live brand after each release: one release changes all of them.
+
+### 9. Test servers can be too friendly
+Our first storage test server did not check signatures ([PR 49](https://github.com/WB-DevWorld/DonLoft/pull/49)).
+**For the storefront:** test against a real Medusa of the version you will use, and the payment provider's own test mode. Until then write "tested against a stand-in".
+
+### 10. A backup counts once it is restored
+A failed backup was kept as an empty file and reported as a success ([PR 46](https://github.com/WB-DevWorld/DonLoft/pull/46)).
+**For the storefront:** baskets and orders are Medusa's. What you own is brand settings, addresses and content. Restore those on a schedule, and give the dashboard a way back to the previous settings.
+
+### 11. Parallel work needs an order
+Three finished pull requests changed the same files, and each merge sent the others back through slow checks. Two migrations got the same number.
+**For the storefront:** one owner for each shared file, reserved numbers, an agreed merge order. Do not let one page file grow: ours reached 2,739 lines and is still hard to split.
+
+### 12. Look in every team's status file for your own name
+DonLoft's first launch report missed that Tool Tracker was waiting for it.
+**For the storefront:** you already ask teams to write "Complicated-Storefront". Keep searching for that name each round, and for "storefront" too.
+
+## If we started again
+
+1. One real journey before the second screen.
+2. Who owns each record before sharing, prices or a dashboard.
+3. Everything that waits for others first: addresses, registrations, accounts, legal texts.
+4. The wrong path tested first where it touches money or private data.
+5. An outside review after the first full journey, and a real person on a phone soon after.
+6. A small invited opening before a public one.
+
+## What you can read and adapt
+
+| Part | Where in DonLoft |
+| --- | --- |
+| AccessLobby sign-in with the session kept on the server | [`api/src/oidc.ts`](https://github.com/WB-DevWorld/DonLoft/blob/main/api/src/oidc.ts), [runbook](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/ops/accesslobby.md) |
+| Repeat keys for changes | [`api/src/idempotency.ts`](https://github.com/WB-DevWorld/DonLoft/blob/main/api/src/idempotency.ts) |
+| Signed messages with retries | [contract](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/30-webhooks.md) |
+| Rehearsing production on a throwaway computer | [`deploy/production/rehearse.sh`](https://github.com/WB-DevWorld/DonLoft/blob/main/deploy/production/rehearse.sh) |
+| A check that staging runs the newest version | [`scripts/staging-smoke.sh`](https://github.com/WB-DevWorld/DonLoft/blob/main/scripts/staging-smoke.sh) |
+| Accessibility checks that allow no new problem | [`tests/e2e/accessibility.mjs`](https://github.com/WB-DevWorld/DonLoft/blob/main/tests/e2e/accessibility.mjs) |
+
+**Do not plan on DonLoft for brand pictures yet.** It has no production service, and no real app has stored files in it. If you want that later, write it in your status file with the name "DonLoft".
+
+## What we have not proven
+
+Load, real customers, payments, search engines, more than one brand, and AccessLobby app sign-in with a real app. We have no lessons on these, only opinions, and have left them out or marked them as recommendations.
+
+## Rounds
+
+| Date | Added |
+| --- | --- |
+| 23 December 2026 | First version, from DonLoft at [`b077e7a`](https://github.com/WB-DevWorld/DonLoft/commit/b077e7a) |
