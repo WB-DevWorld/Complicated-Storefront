@@ -68,7 +68,7 @@ Drafts on the preview address are never counted.
 
 ## What is not here yet
 
-Money paid, refunds, costs, profit and low stock belong to Medusa and ERPNext. What we asked them for: M12 and E7 in [the requests](../plan/REQUESTS-TO-TEAMS.md). When they come, keep test payments and refunds apart, and never add up two currencies.
+Money paid, refunds, costs, profit and low stock belong to Medusa and ERPNext. What we asked them for: M12 and E7 in [the requests](../plan/REQUESTS-TO-TEAMS.md). When they come, keep test payments and refunds apart, and never add up two currencies. Show money to the platform owner only at first: the dashboard has no right of its own for seeing sales, and everybody who was given a shop sees this page. Say on the page that delivery paid to the rider is not in the amounts, and that ERPNext is the source for the books.
 
 ## What we found out
 
