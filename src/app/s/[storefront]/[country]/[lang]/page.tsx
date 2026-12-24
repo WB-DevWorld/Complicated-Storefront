@@ -15,7 +15,7 @@ import { homeMeta } from "@/seo/metadata"
 import { ShopData } from "@/seo/structured"
 import type { Section } from "@/settings/content"
 
-const RAILS = 4, KINDS = 10
+const KINDS = 10
 type Props = { params: Params; searchParams: Search }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -34,7 +34,7 @@ export default async function Home({ params, searchParams }: Props) {
   const [m, rates, all, sets] = await Promise.all([market(shop, country), ratesFor(shop), menuCategories(shop),
     shop.content.home.some((p) => p.kind === "collection") ? collections(shop).catch(() => []) : []])
   const top = tree(all)
-  const { Lead, Categories, Shelves, order, many } = partsOf(shop)
+  const { Lead, Categories, Shelves, order, many, rails } = partsOf(shop)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? many : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }
   const arranged = shop.content.home.length ? shop.content.home : order
@@ -66,7 +66,7 @@ export default async function Home({ params, searchParams }: Props) {
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {m && !m.canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && top.length > 0 && <Shelves rows={top.slice(0, RAILS).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
+      case "shelves": return full && top.length > 0 && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
       case "category": {
         const c = all.find((x) => x.handle === part.handle)
         return full && c && <Shelf row={row(said(shop, part.title, lang)?.words ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })} selling={selling} />

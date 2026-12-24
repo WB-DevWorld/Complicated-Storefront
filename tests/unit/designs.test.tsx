@@ -29,8 +29,8 @@ it("gives a shop that names no design the first one, and refuses a name nobody m
 it.each(designNames)("writes %s on the page and finds every part of its frame", (design) => {
   const shop = shopWith(design)
   expect(renderToStaticMarkup(<Shell shop={shop} lang="en">x</Shell>)).toContain(`data-design="${design}"`)
-  const { order, many, ...parts } = partsOf(shop)
-  expect(Object.values(parts).every((part) => typeof part === "function")).toBe(true); expect(order.length).toBeGreaterThan(0); expect(many).toBeGreaterThan(1)
+  const { order, many, rails, ...parts } = partsOf(shop)
+  expect(Object.values(parts).every((part) => typeof part === "function")).toBe(true); expect(order.length).toBeGreaterThan(0); expect(many).toBeGreaterThan(1); expect(rails).toBeGreaterThan(1)
 })
 it.each(designNames.filter((d) => d !== "market"))("keeps the styles of %s to itself", (design) => {
   const file = `src/components/designs/${design}.css`

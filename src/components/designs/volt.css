@@ -8,6 +8,9 @@
   --radius: 20px;
   --pill: 999px;
 
+  /* Six products fill a wide screen from side to side. */
+  .wrap { max-width: 1440px; }
+
   h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.01em; }
   h2 { font-size: clamp(1.375rem, 1.15rem + 1vw, 2rem); }
   .panel h2, .option h2, .steps h2, .foot h2, .facts h2, .sheethead h2, .kinds h2, .written h2 { font-size: 1.125rem; }
@@ -29,7 +32,8 @@
   .masthead, .finder { background: var(--surface); color: var(--ink); border: 0; }
   .masthead .places a { color: var(--ink); font-weight: 500; }
   .finder form { background: #fff; border: 1px solid var(--edge); border-radius: var(--pill); padding: 2px; }
-  .finder form:focus-within { border-color: var(--link); }
+  .finder form:has(input:focus-visible) { outline: 3px solid var(--link); outline-offset: 1px; }
+  .finder input:focus-visible { outline: 0; }
   .finder input { background: none; border: 0; min-height: 40px; padding-inline: 1.1rem; }
   .finder button[type="submit"] { border-radius: 50%; width: 40px; min-height: 40px; height: 40px; flex: none; padding: 0; }
   .finder button[type="submit"] .icon { width: 20px; height: 20px; }
@@ -51,8 +55,8 @@
     .masthead .places:last-child { margin-left: auto; }
     .finder .wrap { gap: 0.75rem; padding-block: 1rem; }
     .finder .brand { font-size: 1.625rem; margin-right: 0.5rem; }
-    .finder .all { background: var(--dark); color: #fff; }
-    .finder .all .icon { width: 18px; height: 18px; }
+    .finder .desk.all { background: var(--dark); color: #fff; }
+    .finder .desk.all .icon { width: 18px; height: 18px; }
     .round { position: relative; display: inline-flex !important; align-items: center; justify-content: center; gap: 0.5rem; min-width: 44px; min-height: 44px; padding-inline: 0.65rem; border-radius: var(--pill); background: #fff; color: var(--ink); font-weight: 600; text-decoration: none; }
     .round .icon { width: 22px; height: 22px; }
     .round:hover { color: var(--link); }
@@ -77,6 +81,7 @@
   .star .grid { display: block; }
   .star .card { border: 0; border-radius: 12px; }
   .star .card > a { padding: 0; }
+  .star .act { padding: 0; }
   .star .cost { margin-inline: 0; padding-inline: 0; }
   .makers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--gap); list-style: none; padding: 0; margin: 0; }
   .makers a { position: relative; overflow: hidden; display: grid; place-content: center; height: 100%; min-height: 64px; padding: 0.5rem; border-radius: 16px; background: var(--surface); color: var(--ink); font: 700 1rem/1.2 var(--heading); text-align: center; text-decoration: none; overflow-wrap: anywhere; }
@@ -96,6 +101,7 @@
     .kinds-side { background: var(--surface); border-radius: var(--radius); padding: 0.75rem 1.25rem; }
     .kinds-side a { padding-block: 0.7rem; }
     .star .pic { max-height: 14rem; }
+    .stage .banner img { aspect-ratio: 5 / 2; }
     /* The panel above shows the newest one already. */
     .star-too ~ [aria-labelledby="newest"] .rail > li:first-child:not(:last-child) { display: none; }
   }
@@ -137,6 +143,19 @@
     .tabbed > header { margin: 0 0 1rem; }
     .pills { justify-content: safe flex-end; margin-inline: 0; padding-inline: 4px; }
   }
+  @media (min-width: 1200px) { .rail { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  /* Two rows, where there are enough products for two. */
+  @media (min-width: 640px) { :is([aria-labelledby="newest"], .tabbed) .rail:has(> li:nth-child(12)) { grid-template-rows: auto auto; row-gap: var(--gap); } }
+  /* What is like this product: often only a few, which then share the whole width. */
+  @media (min-width: 1200px) {
+    .product ~ .section .rail:not(:has(> li:nth-child(6))) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .product ~ .section .rail:not(:has(> li:nth-child(5))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .kindpics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); list-style: none; padding: 0; margin: 0; }
+  @media (min-width: 640px) { .kindpics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .kindpics { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+  .kindpics a { position: relative; overflow: hidden; display: grid; align-content: start; gap: 0.75rem; height: 100%; padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+  .kindpics a:hover { color: var(--link); }
   .tiles a { background: var(--surface); border: 0; border-radius: 16px; min-height: 68px; padding-inline: 1.1rem; }
   .subs a, .used a { background: var(--surface); border-color: transparent; }
 
@@ -144,11 +163,22 @@
   .card { border-radius: var(--radius); }
   .card > a { padding: 0.875rem 0.875rem 0; }
   .card h3 { font-weight: 600; }
+  /* A product without a maker: its name keeps the same distance from the picture. */
+  .card .pic + h3 { margin-top: 0.625rem; }
   .card .cost { margin: auto -0.875rem 0; padding: 0.75rem 0.875rem; border-top: 1px solid var(--line); }
+  .act { padding: 0 0.875rem 0.875rem; }
+  .act .button { border-color: transparent; background: var(--surface); }
+  .act .button:hover { border-color: var(--link); }
   .pic { border-radius: 12px; }
   .gone { background: var(--dark); border-radius: var(--pill); padding-inline: 0.75rem; top: 0.75rem; left: 0.75rem; }
   .bulk { border-radius: var(--pill); padding-inline: 0.6rem; }
   @media (hover: hover) { .card { transition: box-shadow 0.15s; } .card:hover { border-color: var(--line); box-shadow: 0 6px 24px rgb(20 24 40 / 0.1); } .card:hover h3 { text-decoration: none; color: var(--link); } }
+
+  /* The search box's list, and what the page says after something went into the basket */
+  .hints li { border-radius: 14px; }
+  .hints li:is([aria-selected="true"], :hover) { background: var(--surface); }
+  .said p { background: var(--dark); border-radius: var(--pill); padding-inline: 1.25rem 0.5rem; }
+  .said p[data-bad] { background: var(--bad); }
 
   /* Lists */
   .pages a, .pages span { border-radius: var(--pill); }
@@ -174,7 +204,7 @@
   p.facts { border: 0; padding: 0; }
   .facts tr:last-child > * { border-bottom: 0; }
   @media (min-width: 900px) {
-    .product { border: 1px solid var(--line); border-radius: 28px; padding: 1.75rem; }
+    article.product { border: 1px solid var(--line); border-radius: 28px; padding: 1.75rem; }
     .slides { border: 0; }
     .big .price { font-size: 2.125rem; }
   }

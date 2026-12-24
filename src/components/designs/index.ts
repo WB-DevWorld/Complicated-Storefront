@@ -6,7 +6,7 @@ import { Dock, Footer, Header } from "../header"
 import { FolioLead } from "./folio"
 import { type CategoriesProps, Lead, type LeadProps, order, Shelves, type ShelvesProps } from "./home"
 import { StudioCategories, StudioLead } from "./studio"
-import { VoltHeader, VoltLead, VoltShelves } from "./volt"
+import { VoltCategories, VoltHeader, VoltLead, VoltShelves } from "./volt"
 
 /**
  * The parts of the frame and of the home page (home.tsx) a design may draw in its own way. What it leaves out is the usual part, so
@@ -21,9 +21,11 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   order: Section[]
   /** How many products a row on the home page asks for. */
   many: number
+  /** How many of the first categories Shelves gets. */
+  rails: number
 }
-const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6 }
+const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, rails: 4 }
 
-const own: Record<Design, Partial<Parts>> = { market: {}, studio: { Lead: StudioLead, Categories: StudioCategories }, bloom: {}, volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] }, folio: { Lead: FolioLead }, clay: {} }
+const own: Record<Design, Partial<Parts>> = { market: {}, studio: { Lead: StudioLead, Categories: StudioCategories }, bloom: {}, volt: { Header: VoltHeader, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 13, rails: 6 }, folio: { Lead: FolioLead }, clay: {} }
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
