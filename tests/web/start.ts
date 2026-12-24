@@ -11,8 +11,8 @@ export const APP = 3100, FRONT = 4000, BACK = 4900
 export const site = "http://company.localhost:4000"
 
 /** The shops to test with: the two usual ones, and one for each design they don't show. DESIGN=volt gives the first one that design, and a home page that opens with two banners. */
-export function shopsFile() {
-  const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8")), design = process.env.DESIGN
+export function shopsFile(design = process.env.DESIGN) {
+  const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8"))
   const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   if (design) {
     Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
@@ -23,14 +23,15 @@ export function shopsFile() {
   return file
 }
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
-export async function startShop(real?: { url: string; key: string }) {
+export async function startShop(real?: { url: string; key: string }, design?: string) {
   const back = medusa(BACK, "http://pay.localhost:9922")
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(),
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile(design),
     MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0" } })
-  const stop = () => { app.kill(); front.close(); back.server.close() }
+  // The next shop needs the same ports, so whoever starts one waits for this.
+  const stop = async () => { const gone = [new Promise<unknown>((r) => (app.exitCode === null ? app.once("exit", r) : r(0))), ...[front, back.server].map((x) => new Promise((r) => { x.close(r); x.closeAllConnections() }))]; app.kill(); await Promise.all(gone) }
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return { back, stop } } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
-  stop()
+  await stop()
   throw new Error("The app did not start")
 }
 
