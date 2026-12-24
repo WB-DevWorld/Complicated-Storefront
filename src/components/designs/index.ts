@@ -7,9 +7,9 @@ import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayDock, ClayFooter, ClayHeader, ClayLead } from "./clay"
 import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioShelves } from "./folio"
-import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
+import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type MakerProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
-import { StudioCategories, StudioCategoryTop, StudioLead, StudioShelves } from "./studio"
+import { StudioCategories, StudioCategoryTop, StudioLead, StudioMaker, StudioShelves } from "./studio"
 import { StudioFooter, StudioHeader } from "./studio-frame"
 import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
@@ -30,6 +30,8 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Scene?: (p: SceneProps) => ReactNode
   /** In place of the plain name on a category's page. */
   CategoryTop?: (p: CategoryTopProps) => ReactNode
+  /** About the brand, on a product's page. */
+  Maker?: (p: MakerProps) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
   order: Section[]
   /** How many products a row on the home page asks for. */
@@ -43,7 +45,7 @@ const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, order, many: 
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
-  studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
+  studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Maker: StudioMaker, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
