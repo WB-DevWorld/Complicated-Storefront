@@ -21,7 +21,8 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it | A real Postgres |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
 | `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies | The real image and database |
-| `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
+| `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should, and the rules for cleaning a server | |
+| `STORAGE_TEST_DOCKER=throwaway python3 ops/storage/test_with_docker.py` | | [Cleaning a server](../operations/STORAGE.md#what-the-tests-show) leaves applications, data and builds alone | A real, empty Docker. Never one that matters |
 | `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
 
 **By hand, never in the checks:** `pnpm load <address>` (50 people for a minute; ask first), `pnpm seo <address>` (reads a running shop), and `tests/live/sign-in.mjs` (a real AccessLobby; needs a test account).

@@ -94,6 +94,7 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 |---|---|---|
 | `documents.yml` | Pull requests that change documents | The quick checks: documents, nothing private. Enough when nothing else changes |
 | `checks.yml` | Pull requests that change more than documents, and `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
+| `storage-tools.yml` | Pull requests that touch `ops/storage/` | The storage tools on a real, empty Docker |
 | `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
 | `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
 | `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |

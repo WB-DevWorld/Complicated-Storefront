@@ -9,7 +9,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 | Subject | Lessons |
 |---|---|
 | [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
+| [Tests that tell the truth](#tests-that-tell-the-truth) | A quiet test server hides a race · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
 | [Building the app](#building-the-app) | New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
@@ -48,6 +48,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Whenever two things for sale share a stock count, test a basket that holds both.
 
 ## Tests that tell the truth
+
+### A quiet test server hides a race
+
+1. **Context.** A program that removes old images asks Docker about every container before each removal.
+2. **Challenge.** It passed every test on a quiet Docker, and failed as soon as containers started and stopped beside it.
+3. **Root cause.** It listed the containers, then asked for their details. One that ended in between made Docker answer with an error for the whole question.
+4. **Action.** What went away meanwhile is left out, and any other error still stops everything. A test now starts and stops containers all through a cleaning. ([Storage](docs/operations/STORAGE.md))
+5. **Outcome.** The program had failed safely, with nothing removed that shouldn't be. On a busy server it would hardly ever have finished.
+6. **What we learned.** A list is old the moment you have it. Only a busy test shows it.
+7. **Do.** Test a tool for servers while other work goes on beside it. Let the last check be made by the system that does the removing: Docker refuses an image that is in use.
 
 ### The pretend Medusa was kinder than the real one
 

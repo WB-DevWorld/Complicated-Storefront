@@ -14,6 +14,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
 | Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
+| Storage tools | `ops/storage/`, `.github/workflows/storage-tools.yml`, `docs/operations/STORAGE.md` | A report of what fills a server, and cleaning inside agreed limits ([how](../operations/STORAGE.md)) |
 | Articles | `src/lib/articles.ts`, `src/components/articles.tsx`, `styles/articles.css`, the `articles` pages, `dashboard/src/articles.ts` | `articlesOf()`, the only way to ask which articles customers may see now |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 

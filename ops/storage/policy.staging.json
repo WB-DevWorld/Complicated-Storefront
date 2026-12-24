@@ -1,0 +1,65 @@
+{
+	"environment": "staging",
+	"state": "/var/lib/storage-care",
+	"max_images_per_run": 10,
+	"cache": {
+		"clean": false,
+		"max_gb": 10,
+		"min_free_gb": 12
+	},
+	"projects": [
+		{
+			"name": "complicated-storefront",
+			"owner": "The storefront team",
+			"images": [
+				"ghcr.io/wb-devworld/complicated-storefront"
+			],
+			"clean": false,
+			"keep": 3,
+			"wait_hours": 72,
+			"references": []
+		},
+		{
+			"name": "matlao",
+			"owner": "The Matlao team",
+			"images": [
+				"ghcr.io/wb-devworld/matlao-api",
+				"ghcr.io/wb-devworld/matlao-web"
+			]
+		},
+		{
+			"name": "tool-tracker",
+			"owner": "The Tool Tracker team",
+			"images": [
+				"tooltrack-v03-api",
+				"tooltrack-v03-tracker"
+			]
+		},
+		{
+			"name": "accesslobby",
+			"owner": "The AccessLobby team",
+			"images": [
+				"ghcr.io/wb-devworld/accesslobby-api",
+				"ghcr.io/wb-devworld/accesslobby-web",
+				"ghcr.io/wb-devworld/accesslobby-iam",
+				"ghcr.io/wb-devworld/accesslobby-iam-gateway",
+				"ghcr.io/wb-devworld/accesslobby-reference-consumer"
+			]
+		},
+		{
+			"name": "poii",
+			"owner": "The POII team",
+			"images": [
+				"ghcr.io/wb-devworld/poii-api",
+				"ghcr.io/wb-devworld/poii-web"
+			]
+		},
+		{
+			"name": "erpnext",
+			"owner": "The ERPNext team",
+			"images": [
+				"ghcr.io/wb-devworld/cetech-frappe-suite-pim"
+			]
+		}
+	]
+}

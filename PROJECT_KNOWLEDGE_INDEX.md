@@ -67,6 +67,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Storage](docs/operations/STORAGE.md) | What fills a server's disk, the rules for cleaning, the tools and their tests |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
 
@@ -125,6 +126,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
 | Put a copy of the dashboard's database back | [Hosting](docs/runbooks/HOSTING.md#the-operator-dashboard) |
 | Handle an incident | [Operations](docs/operations/OPERATIONS.md#when-there-is-an-incident) |
+| See what fills a server's disk | [Storage](docs/operations/STORAGE.md#stages) |
 | Switch sign-in on for a shop | [Sign-in](docs/architecture/SIGN-IN.md#switching-it-on-for-a-shop) |
 | Add a shop | [Dashboard](dashboard/README.md#adding-a-shop) |
 | Add a design | [Designs](docs/architecture/DESIGNS.md#adding-one) |

@@ -18,6 +18,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | An order made as a guest can't be added to an account | The customer doesn't find it there | Not planned | Sign-in |
 | Search knows no synonyms | "Spanner" doesn't find "wrench" | A list from the PIM | Catalogue |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
+| Old images of the shop stay on its server after each release | The disk fills slowly, on a server that several teams share | [The storage tools](../operations/STORAGE.md), built and not installed. Needs the server's owner | Hosting, owner |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
 
 ## Debt

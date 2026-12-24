@@ -96,6 +96,6 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 |---|---|
 | Every day, once open | Red runs on GitHub; `complete_failed` in the log |
 | Every week | Findings of the nightly search check; updates of packages with security repairs |
-| Every month | Space on the server; that the newest copy of the dashboard's database exists |
+| Every month | Space on the server ([how](STORAGE.md)); that the newest copy of the dashboard's database exists |
 | Every three months | Put a copy back on a test machine; who may still publish, release or sign in to the servers |
 | Before a campaign | The Worker's daily limit; `pnpm load` at a quiet time, after asking |
