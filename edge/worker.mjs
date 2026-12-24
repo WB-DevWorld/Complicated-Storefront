@@ -7,7 +7,8 @@
  * EDGE_KEY   secret, the same value as on the shop's server: it proves a request came through here
  */
 const GONE = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530])
-const PAUSE_MS = 700
+// Long enough for the server's router to notice that a copy stopped, about two seconds.
+const PAUSES_MS = [700, 1500]
 
 export default {
   async fetch(request, env) {
@@ -33,7 +34,7 @@ export default {
 
     let why = ""
     // A form is sent once only, so nothing can be ordered twice.
-    for (let left = reading ? 2 : 1; left > 0; left--) {
+    for (const pause of reading ? [...PAUSES_MS, 0] : [0]) {
       try {
         const answer = await ask()
         why = await down(answer)
@@ -41,7 +42,7 @@ export default {
       } catch (error) {
         why = error instanceof Error ? error.message : "no answer"
       }
-      if (left > 1) await new Promise((done) => setTimeout(done, PAUSE_MS))
+      if (pause) await new Promise((done) => setTimeout(done, pause))
     }
     return away(why)
   },

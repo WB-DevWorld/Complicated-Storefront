@@ -60,4 +60,6 @@ jobs:
         run: node deploy/check-live.mjs production "$COMMIT"
       - name: Go back
         if: (inputs.action == 'back') || (failure() && steps.check.conclusion == 'failure' && steps.before.outputs.healthy == 'yes')
-        run: node deploy/check-live.mjs production "$(node deploy/release.mjs back production)"
+        run: |
+          # Both copies then run the same release. Give the new one time to take over before anything replaces the other.
+          commit=$(node deploy/release.mjs back production) && sleep 90 && node deploy/check-live.mjs production "$commit"

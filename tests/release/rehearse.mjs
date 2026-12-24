@@ -117,6 +117,12 @@ try {
   copies = goBack(copies); write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
   assert.deepEqual(await check(shop, { get, commit: sha.two, wait: 60, log: () => {} }), [])
   assert.deepEqual(Object.values(copies).map((c) => c.image), [image.two, image.two])
+  // Both copies now run the same release, so an answer does not say which one serves. The next
+  // release replaces the older one: wait until the router has moved to the newer. (In real life the
+  // images of the next release take minutes to build.)
+  const newer = `shop-rehearsal-storefront-production-${byAge(copies)[0][0]}-1`
+  for (let i = 0; i < 60 && docker("inspect", newer, "-f", "{{.State.Health.Status}}") !== "healthy"; i++) await new Promise((d) => setTimeout(d, 500))
+  await new Promise((d) => setTimeout(d, 4000))
   put("one"); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
   assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60, log: () => {} }), [])
   busy = false; await Promise.all(customers)
