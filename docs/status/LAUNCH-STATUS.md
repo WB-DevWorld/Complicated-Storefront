@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 02:20 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 02:05.
+**Last updated: 24 Dec 2026, 02:22 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 02:05.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -12,7 +12,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 **Other teams: please read [what the CETECH shop needs from you](../plan/REQUESTS-TO-TEAMS.md)**, one section for each team, and answer in your own status file. Matlao's launch and the production queue keep their place.
 
-**Not ready.** The shop's first version is merged, but not deployed.
+**Not ready, and it can't open on 26 December as planned:** the ERPNext, PIM and Bridge team says the first products, stock, quantity prices and CETECH Ghana as seller won't be ready. They aim to test our shop on staging from 28 December. **The owner is asked what to do.** The shop's code is merged, but not deployed.
 
 | Part | State |
 |---|---|
@@ -40,13 +40,13 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Search and AI visibility: metadata, structured data, sitemaps | [PR 16](https://github.com/WB-DevWorld/Complicated-Storefront/pull/16), `d136b52`. Merged 01:58, not deployed |
 | Pictures, installable offline app, speed checks | [PR 17](https://github.com/WB-DevWorld/Complicated-Storefront/pull/17), `010f13e`. Merged 02:03, not deployed |
 | Shop pages: home, categories, search, filters, product page | [PR 21](https://github.com/WB-DevWorld/Complicated-Storefront/pull/21), `8feae44`. Merged, not deployed |
+| Payments kept safe when the basket changes; test orders on the real Medusa code | [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18), `2876689`. Merged, not deployed |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Payments kept safe when the basket changes; test orders on the real Medusa code | [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18), open |
 | Sign-in with AccessLobby, accounts and order history | [PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), open; stays off until tested. The owner expects full AccessLobby access at about 09:45 on 24 December |
 | Putting the shop online: image, hosting, `/intl` route; operator dashboard | Two more pieces of work started (reported 24 Dec 02:16) |
 | Getting the requests to the teams | Posted as issues in the ERPNext, PIM, Bridge and Delivery Engine repositories and as a comment on Matlao's launch issue (24 Dec 02:18); messages sent to Medusa and AccessLobby |
@@ -68,18 +68,21 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 
 **Before Ghana can open**
 
-1. A server for the shop, the names `staging-intl.cetechbpa.com` (staging) and `intl.cetechbpa.com`, and the `/intl` route on `cetechbpa.com` (W1 to W3).
-2. Approve Medusa's [PR 49](https://github.com/WB-DevWorld/CETECH_Medusa/pull/49), so that customers come back to CETECH after paying (M1, M2). Later, put the live Paystack key on production.
-3. Approve the merge of the Bridge's [PR 83](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/83) when its team asks (its team says the owner merges it).
-4. ERPNext's production update, and the first CETECH products approved with prices and stock.
-5. If CETECH Ghana sells here: approve Medusa's [PR 50](https://github.com/WB-DevWorld/CETECH_Medusa/pull/50), which gives its store the pickup address.
+1. Accept a later opening, or try a small one on 26 December.
+2. Choose the first products from our list, so that counting and approval can start.
+3. Say which account receives CETECH Ghana's sales.
+4. A server for the shop, the names `staging-intl.cetechbpa.com` (staging) and `intl.cetechbpa.com`, and the `/intl` route on `cetechbpa.com` (W1 to W3).
+5. Approve Medusa's [PR 49](https://github.com/WB-DevWorld/CETECH_Medusa/pull/49), so that customers come back to CETECH after paying (M1, M2). Later, put the live Paystack key on production.
+6. Approve the merge of the Bridge's [PR 83](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/83) when its team asks (its team says the owner merges it).
+7. ERPNext's production update, and the first CETECH products approved with prices and stock.
+8. If CETECH Ghana sells here: approve Medusa's [PR 50](https://github.com/WB-DevWorld/CETECH_Medusa/pull/50), which gives its store the pickup address.
 
 **Does not hold up Ghana**
 
-6. How customers outside Ghana pay: dollar price with the card charged in cedis, or wait for a dollar account.
-7. The first countries, carrier and prices for delivery abroad (D2).
-8. Sign-in: file and approve the AccessLobby requests, and add their two DNS records.
-9. Protection for `main`.
+9. How customers outside Ghana pay: dollar price with the card charged in cedis, or wait for a dollar account.
+10. The first countries, carrier and prices for delivery abroad (D2).
+11. Sign-in: file and approve the AccessLobby requests, and add their two DNS records.
+12. Protection for `main`.
 
 **We started with these; the owner can change them:** Ghana delivery prices are the same as Matlao's, and Matlao has no quantity prices for now.
 
@@ -89,9 +92,9 @@ Every item, with the reason and how we know it is done, is in [the requests](../
 
 | Team | A items | B and C items | Answer seen |
 |---|---|---|---|
-| ERPNext | E1 products with price and stock, E2 quantity prices, E3 the selling company | E4 to E6: dollar company, its stock, exchange rate | Asked in [issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116), 24 Dec 02:18. Its team has told us who sells: **CETECH Ghana in cedis, a new company in dollars**; it fits our shop. Whether CETECH Ghana can sell here on 26 December is not known. The dollar company's set-up script is merged (`1408112`), not run that we know of. **Nothing seen for E1 and E2** |
-| PIM | P1 a sales surface for the shop, P2 names, descriptions, pictures | P3 to P5 | Asked in [issue 97](https://github.com/WB-DevWorld/cetech_pim/issues/97), 24 Dec 02:18. None yet |
-| Bridge | B1 send quantity prices, B2 the shop's channel and products, B3 its orders tagged | B4 to B7 | Asked in [issue 84](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/84), 24 Dec 02:18. Quantity prices, dollar orders and the daily rate are built in its [PR 83](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/83), switched off, not tried on a real Medusa. **The owner agreed on 24 Dec 02:20 that quantity prices may go out before Matlao's launch, for our shop only.** Passed to its team; not merged or on staging yet |
+| ERPNext | E1 products with price and stock, E2 quantity prices, E3 the selling company | E4 to E6: dollar company, its stock, exchange rate | **Answered 24 Dec 02:20** in [issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116): **not by 26 December.** CETECH Ghana sells in cedis and a new company in dollars, one seller for each currency. Missing: the first products chosen, approved and counted, quantity prices entered, the account that receives the sales. Staging tests of our shop from **28 December, a target**. They sent proposed fields for the seller and the rate |
+| PIM | P1 a sales surface for the shop, P2 names, descriptions, pictures | P3 to P5 | **Answered 24 Dec 02:20** in [issue 97](https://github.com/WB-DevWorld/cetech_pim/issues/97): not by 26 December. Approval starts once the owner has chosen the first products. They will not be Matlao's launch products |
+| Bridge | B1 send quantity prices, B2 the shop's channel and products, B3 its orders tagged | B4 to B7 | **Answered 24 Dec 02:20** in [issue 84](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/84): not by 26 December. Our channel's staging line exists, without a sales surface; order tagging is built, not tested with our channel. The owner agreed at 02:20 that quantity prices may go out before Matlao's launch, for our shop only; its team is checking what that changes. Products sold on Matlao must have no quantity rules |
 | Medusa | M1 a Paystack return address for each channel, M2 a payment label for each channel, M3 the channel's keys, M4 the selling company on it | M5 to M7 | **Answered 24 Dec 01:44.** M1 and M2 are built in its PR 49 (`f8bee16`). Its code checks passed; its owner check stays red until **the owner approves the merge**. It needs our staging return address. M3: the key should already exist. M4: the channel stays on Consolidated Businesses unless the owner chooses otherwise. **M5 and M6 can't be done by our dates.** Production also needs products and the live Paystack key |
 | AccessLobby | None: customers can order as guests on the first day | L1 a registration, L2 the DNS proof | **Answered 24 Dec 01:45** (by message). A registration under `cetechbpa.com/intl` is possible. Nothing is filed yet: staging needs a public staging address of its own (not `intl.cetechbpa.com`) and a DNS record; production needs the owner. Each brand address needs its own registration. Their advice: open with guest orders and don't plan on customer sign-in by 26 December |
 | Delivery Engine and Delivery HQ | D1 confirm today's Ghana delivery prices for this shop | D2, D3 | **Answered** ([their answers](../plan/DELIVERY-ANSWERS.md), PR 19). D1: the choices show on our channel at the right prices, tested on a local Medusa; we start with the same prices as Matlao, unless the owner says otherwise. D2 is a proposal, D3 a draft. Three small questions back in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285) |
@@ -115,14 +118,15 @@ We have not checked their live systems, except that staging Medusa's health addr
 
 ## Risks to the launch, seen from here
 
-1. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday.
-2. **Nothing to sell yet on production.** ERPNext, the PIM and the Bridge still wait for their production update, and production Medusa holds no products.
-3. **Outside Ghana will probably not be able to pay on 26 December.** Medusa's team says the dollar region and the cedi charge can't be done by our dates.
-4. **Payment returns to the wrong shop** until Medusa has a return address for each channel. CETECH's checkout must stay closed until then.
-5. **Two shops at once.** Our requests may take time from Matlao's launch. Matlao goes first.
-6. **Everything waits in one line.** ERPNext's update, the hosting update, AccessLobby's secret step and Matlao's release share one production hosting tool. The teams agree on the order: Matlao's release, AccessLobby's secret step, ERPNext's update, then the hosting update; products, stock and the practice order follow ERPNext's.
-7. **No order has gone from end to end** on the launch versions, by the teams' own files.
-8. **New servers.** Medusa's team reports their takeover and restore tests passed, but nobody is alerted yet if one is lost.
+1. **The CETECH shop misses 26 December** unless a smaller opening is agreed and possible. See Readiness.
+2. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday.
+3. **Nothing to sell yet on production.** ERPNext, the PIM and the Bridge still wait for their production update, and production Medusa holds no products.
+4. **Outside Ghana will probably not be able to pay on 26 December.** Medusa's team says the dollar region and the cedi charge can't be done by our dates.
+5. **Payment returns to the wrong shop** until Medusa has a return address for each channel. CETECH's checkout must stay closed until then.
+6. **Two shops at once.** Our requests may take time from Matlao's launch. Matlao goes first.
+7. **Everything waits in one line.** ERPNext's update, the hosting update, AccessLobby's secret step and Matlao's release share one production hosting tool. The teams agree on the order: Matlao's release, AccessLobby's secret step, ERPNext's update, then the hosting update; products, stock and the practice order follow ERPNext's.
+8. **No order has gone from end to end** on the launch versions, by the teams' own files.
+9. **New servers.** Medusa's team reports their takeover and restore tests passed, but nobody is alerted yet if one is lost.
 
 ## Update log
 
@@ -130,6 +134,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 02:22 | **The ERPNext, PIM and Bridge team answered: CETECH Ghana, its products, stock and quantity prices can't be ready by 26 December.** Staging tests of our shop from 28 December, as a target. The owner is asked. PR 18 (payment safety) and PR 23 merged |
 | 24 Dec 02:20 | The owner agreed that quantity prices may go out before Matlao's launch, for the CETECH shop only: staging first, then production by 25 Dec 12:00. The Bridge team is told |
 | 24 Dec 02:18 | The owner asked us to use GitHub with the other teams and to merge and deploy what does not need them. Our open requests are posted as issues in four repositories and a comment in Matlao's. Found: the Bridge holds quantity prices (PR 83) until after the Matlao launch |
 | 24 Dec 02:06 | Other teams read (02:05). Our requests are getting answers: Medusa's PR 49 is ready for approval, delivery answered (PR 19 merged here), and the Bridge and ERPNext are building. PRs 16 and 17 merged here. Nothing is deployed |
