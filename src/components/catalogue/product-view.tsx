@@ -7,6 +7,7 @@ import { Icon, Notice, Pending } from ".."
 import { ShopPromises } from "../content"
 import { partsOf } from "../designs"
 import { pageOf, slides } from "../designs/shared"
+import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
 import { Buy } from "./buy"
 import { Description } from "./description"
@@ -78,6 +79,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
+        <PageLinks w={w} of={["delivery", "returns"]} />
         <Nearby w={w} buy={!!x.buy} />
         <Customers w={w} />
         {look.promises && <ShopPromises w={w} />}
