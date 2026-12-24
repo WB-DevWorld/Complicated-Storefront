@@ -1,0 +1,52 @@
+name: Practise going back on staging
+# Started by hand. It puts staging back to the release before, times it, and then puts the newest
+# release on again, whatever happened in between. Production has its own "back" in "Release to
+# production". docs/runbooks/HOSTING.md.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: staging
+  cancel-in-progress: false
+jobs:
+  practise:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - name: Staging is healthy, and there is a release to go back to
+        id: before
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin deploy-staging
+          git show FETCH_HEAD:release.json > "$RUNNER_TEMP/release.json"
+          node -e '
+            const [newest, before] = Object.values(JSON.parse(require("fs").readFileSync(process.argv[1]))).sort((x, y) => y.order - x.order)
+            if (!before || before.commit === newest.commit) throw new Error("there is no other release to go back to")
+            console.log(`newest=${newest.commit}\nimage=${newest.image}\nbefore=${before.commit}`)
+          ' "$RUNNER_TEMP/release.json" >> "$GITHUB_OUTPUT"
+          WAIT_SECONDS=30 node deploy/check-live.mjs staging "$(node deploy/release.mjs now staging)"
+      - name: Go back, and time it
+        id: back
+        run: |
+          start=$(date +%s)
+          # The pass mark is 10 minutes. Counted from the decision until every page of the check opens.
+          commit=$(node deploy/release.mjs back staging)
+          [ "$commit" = "${{ steps.before.outputs.before }}" ] || { echo "Went back to $commit, not to the release before."; exit 1; }
+          node deploy/check-live.mjs staging "$commit"
+          took=$(( $(date +%s) - start ))
+          echo "Back to ${commit:0:7} in $took seconds (pass mark: 600)." | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$took" -le 600 ]
+      - name: Put the newest release on again
+        # Also when going back failed: staging must not be left on the old release.
+        if: always() && steps.back.outcome != 'skipped'
+        run: |
+          # Both copies run the older release now. Let both start before one is replaced.
+          sleep 90
+          git checkout -q "${{ steps.before.outputs.newest }}"
+          node deploy/release.mjs publish staging "${{ steps.before.outputs.newest }}" "${{ steps.before.outputs.image }}"
+          node deploy/check-live.mjs staging "${{ steps.before.outputs.newest }}"
