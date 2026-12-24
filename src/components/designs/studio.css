@@ -1,0 +1,2 @@
+/* The studio design. Every rule stands under [data-design="studio"]. */
+[data-design="studio"] { --design: studio; }

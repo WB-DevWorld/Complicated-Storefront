@@ -1,0 +1,2 @@
+/* The bloom design. Every rule stands under [data-design="bloom"]. */
+[data-design="bloom"] { --design: bloom; }

@@ -14,10 +14,23 @@ const goods = [
   { title: "Emulsion paint", sizes: [["4L", 120], ["20L", 520]], more: [[10, 110], [50, 100]], extra: { cetech_brand: "Test Brand", cetech_specifications: [{ group: "General", name: "Finish", value: "Matt" }] }, category: "Paint" },
   { title: "Angle grinder", sizes: [["One", 450]], more: [[5, 420]], extra: {} },
 ]
+/** Packs, made the way the Commerce Bridge makes them: a choice "Pack size", counted from the single piece's stock. */
+async function packs(call, channel, profile, store) {
+  const handle = "wall-plug"
+  if ((await call(`/admin/products?handle=${handle}`)).products.length) return
+  const variant = (size, pack, amount, more = {}) => ({ title: `${size}, ${pack}`, sku: `${handle}-${size}-${pack}`, options: { Size: size, "Pack size": pack }, prices: [{ currency_code: "ghs", amount }], manage_inventory: true, ...more })
+  const { product } = await call("/admin/products", "POST", { title: "Wall plug", handle, status: "published", shipping_profile_id: profile.id, sales_channels: [{ id: channel.id }], metadata: { company: "cb" },
+    options: [{ title: "Size", values: ["6 mm", "8 mm"] }, { title: "Pack size", values: ["Single", "Box of 50", "Box of 200"] }], variants: [variant("6 mm", "Single", 2), variant("8 mm", "Single", 3)] })
+  const { variants } = await call(`/admin/products/${product.id}/variants?fields=id,title,inventory_items.inventory_item_id`)
+  for (const v of variants) await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 120 })
+  const piece = variants.find((v) => v.title === "6 mm, Single").inventory_items[0].inventory_item_id
+  for (const units of [50, 200]) await call(`/admin/products/${product.id}/variants`, "POST", variant("6 mm", `Box of ${units}`, units * 2, { metadata: { cetech_units_in_pack: units }, inventory_items: [{ inventory_item_id: piece, required_quantity: units }] }))
+}
 export async function seed(call) {
   const [channel] = (await call(`/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`)).sales_channels
   const [profile] = (await call("/admin/shipping-profiles?type=default")).shipping_profiles
   const [store] = (await call(`/admin/stock-locations?name=${encodeURIComponent("Consolidated Businesses store")}`)).stock_locations
+  await packs(call, channel, profile, store)
   // Filled again on every run, so the tests can be repeated on one database.
   const stock = async (product, path, more = {}) => {
     const { variants } = await call(`/admin/products/${product}/variants?fields=id,inventory_items.inventory_item_id`)
