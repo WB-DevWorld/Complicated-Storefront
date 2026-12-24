@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { createTransport } from "nodemailer"
 import { secret, type Storefront } from "@/lib/config"
 
@@ -21,8 +22,9 @@ export async function post(shop: Storefront, to: OrderEmail, orderId: string, ad
   try {
     await carrier.sendMail({
       ...letter, to: { name: "", address }, from: { name: shop.name, address: to.from }, ...(shop.brand.email ? { replyTo: shop.brand.email } : {}),
-      // The same for the same order, so that a mailbox can tell a copy from a second message.
-      messageId: `<${orderId}@${to.from.split("@")[1]}>`, headers: { "Auto-Submitted": "auto-generated" },
+      // The same for the same order, so that a mailbox can tell a copy from a second message. A fingerprint, because
+      // Medusa shows an order with its address to whoever knows its long number, and forwarded mail carries this along.
+      messageId: `<${createHash("sha256").update(orderId).digest("hex").slice(0, 32)}@${to.from.split("@")[1]}>`, headers: { "Auto-Submitted": "auto-generated" },
     })
   } finally { carrier.close() }
 }

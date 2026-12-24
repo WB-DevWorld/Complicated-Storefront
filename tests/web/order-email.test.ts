@@ -39,7 +39,7 @@ it("sends one email for an order, however often Medusa tells", async () => {
   expect(mail.state.mails).toHaveLength(1)
   const [{ to, from, raw }] = mail.state.mails as [{ to: string[]; from: string; raw: string }], all = words(raw)
   expect(to).toEqual(["ama@example.test"]); expect(from).toBe(FROM)
-  expect(raw).toContain(`Message-ID: <${id}@shop.test>`); expect(raw).toContain("From: North Tools <orders@shop.test>")
+  expect(raw).toMatch(/Message-ID: <[0-9a-f]{32}@shop\.test>/); expect(raw).not.toContain(id); expect(raw).toContain("From: North Tools <orders@shop.test>")
   for (const said of [`Order number: ${100 + last}`, "Paint <b>, 4L", "Paint &#60;b&#62;, 4L", "GH₵290.00", "Please keep this email"]) expect(all).toContain(said)
   // What an email need not carry.
   for (const kept of ["1 Test Street", "+233 20 000 0000"]) expect(all).not.toContain(kept)
