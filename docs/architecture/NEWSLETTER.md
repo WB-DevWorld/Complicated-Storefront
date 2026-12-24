@@ -1,6 +1,6 @@
 # Newsletter sign-up
 
-**Built, and hidden in every shop.** It shows once a shop's record has a `newsletter` part and the server has the two settings it names. It has been tested with the real list software and a pretend mail server. It has never run on a server or sent a real email.
+**Built, and hidden in every shop.** It shows once a shop's record has a `newsletter` part and the server has the two settings it names. It has been tested with the real list software and a pretend mail server. Its hosting file has started in GitHub's checks. It has never run on a real server or sent a real email.
 
 ## How it works
 
@@ -34,9 +34,9 @@ The shops' key can add, change, read and remove people and lists, and send the c
 
 The passwords and keys are typed by the owner into server settings, never written in GitHub, chat or this repository.
 
-1. **Cloudflare:** an A record for its address, for example `news`, to the production server.
+1. **Cloudflare:** an A record for its address, for example `news`, to the server it will run on. That must be a server on which Dokploy's own router (Traefik) answers the internet on ports 80 and 443. Medusa's three production servers are not: a load balancer and Caddy answer there.
 2. **Forward Email:** switch on outbound email for the sending domain and add the DNS records it shows (DKIM, Return-Path, DMARC). Make a password for the sender's address. Forward Email reviews a domain's first newsletter by hand, so send it early on the day.
-3. **Dokploy, production server:** a new **Compose** service. This repository, branch `main`, Compose path `./deploy/newsletter/compose.yml`, Autodeploy **off**, nothing under Domains.
+3. **Dokploy, that server:** a new **Compose** service. This repository, branch `main`, Compose path `./deploy/newsletter/compose.yml`, Autodeploy **off**, nothing under Domains.
 4. **Its Environment tab,** then Deploy:
 
 | Name | Value |
