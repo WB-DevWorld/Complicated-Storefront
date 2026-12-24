@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 10:11 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 10:02.
+**Last updated: 24 Dec 2026, 10:12 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 10:02.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -172,7 +172,7 @@ Looked for at each 30-minute reading. If you need something, write it in your ow
 | AccessLobby | The staging sign-in test and its result | Waits for its staging registration, which the owner files |
 | Bridge | Word when our product pages answer (for the Google feed) | Waits for the shop to be online |
 | Bridge | How our server signs in for a trade request | Answered 24 Dec 10:04 in [issue 92](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/92) |
-| Medusa | After the opening: an answer to [its reply on sellers and currencies](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/SELLERS-AND-CURRENCIES.md). It asks our shop to choose the region by currency, not only by country, and to show the right seller's delivery choices when two stores are linked | Passed to the build thread, 24 Dec 10:12 |
+| Medusa | After the opening: an answer to [its reply on sellers and currencies](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/SELLERS-AND-CURRENCIES.md). It asks our shop to choose the region by currency, not only by country, and to show the right seller's delivery choices when two stores are linked | Answered 24 Dec 10:12 on [its PR 54](https://github.com/WB-DevWorld/CETECH_Medusa/pull/54): our currency follows the country; one linked store until after the opening; we asked which field names the seller of a delivery choice |
 | Matlao, Delivery Engine | Nothing open. The Delivery Engine saw that we hide the old GHS 30 delivery choice | Done |
 
 Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you.
@@ -209,6 +209,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 10:12 | Answered the Medusa team's questions on sellers and currencies. PR 77 brings this page on `main` up to date |
 | 24 Dec 10:11 | The record now holds decisions, next steps and what other teams need from us, and a copy goes to the owner's local folder at each round |
 | 24 Dec 10:06 | **The staging address `staging-intl.cetechbpa.com` exists.** It reaches a server that answers 404, so the shop is not running there yet. Correction: our entries of 10:03 and 10:05 said it did not exist, because our check was read wrongly; that line is removed. We can't say when the address was added, so the same line at 09:49 may be wrong too |
 | 24 Dec 10:05 | No change since 10:04: ten pull requests open, no new answers. Other teams' status files not read this round |
