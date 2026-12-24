@@ -20,6 +20,7 @@ const paths = {
   quality: "M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6l8-3ZM8.500 12l2.500 2.500 4.500-5",
   help: "M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3Z",
   bulk: "M8 4h8v7H8zM3 13h8v7H3zM13 13h8v7h-8z",
+  mail: "M3 5h18v14H3zM3 6l9 7 9-7",
   brands: "M4 4h8l9 9-8 8-9-9V4ZM8 7.500v.5",
 } as const
 /** Always beside words or inside something with a label, so readers skip it. */

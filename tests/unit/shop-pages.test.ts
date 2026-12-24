@@ -10,6 +10,7 @@ import { isColour, plainColour } from "@/components/catalogue/swatch"
 import { trail, tree } from "@/components/catalogue/tree"
 import { asWords, contrast, wordsOn } from "@/components/look"
 import type { Product } from "@/lib/medusa"
+import { readAnswer } from "@/lib/signs"
 
 describe("a shop's colours", () => {
   it.each(["#1246AB", "#0FABBB", "#5FAB12", "#C77700", "#FFE600", "#ffffff", "#000000", "#808080"])("keeps words readable with %s", (c) => {
@@ -31,6 +32,13 @@ describe("a product's description", () => {
   it("makes paragraphs of plain words", () => expect(html("One &amp; two\n\nThree </script> four")).toBe("<p>One &amp; two</p><p>Three   four</p>"))
 })
 
+describe("names from Medusa", () => {
+  it("have signs in place of codes, and descriptions stay as they are", () => {
+    const sent = { products: [{ title: "Kitchen &amp; Bathroom 1&quot;", description: "<p>5 &lt; 6 &amp; more</p>", metadata: { cetech_brand: "H&#038;B" }, categories: [{ name: "Bed &amp; Bath" }], handle: "a&amp;b" }] }
+    expect(readAnswer(JSON.stringify(sent))).toEqual({ products: [{ ...sent.products[0], title: 'Kitchen & Bathroom 1"', metadata: { cetech_brand: "H&B" }, categories: [{ name: "Bed & Bath" }] }] })
+    expect(readAnswer('{"title":"A & B; C"}')).toEqual({ title: "A & B; C" })
+  })
+})
 describe("what the PIM adds", () => {
   const p = (metadata: Record<string, unknown>) => ({ id: "p", title: "Paint", handle: "paint", description: "Own", thumbnail: null, variants: [], metadata }) as Product
   it("groups specifications and leaves out broken ones", () => expect(specifications(p({ cetech_specifications: [{ group: "Size", name: "Volume", value: 4, unit: "L" }, { name: "Finish", value: "Matt" }, { name: "Empty", value: "" }, null, "x"] }), { yes: "Yes", no: "No" }))

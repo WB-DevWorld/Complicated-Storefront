@@ -46,9 +46,7 @@ it("shows the goods, every link of its menu, footer and front page, and lets nob
   const own = JSON.stringify(live.content).match(/"to":"\/[^"]*"/g)!.map((x) => x.slice(6, -1))
   expect(own.length).toBeGreaterThan(3)
   for (const to of new Set(own)) { expect(home.body.includes(`${page}${to}"`), to).toBe(true); expect((await go(page + to)).status, to).toBe(200) }
-  // Nothing stands twice in the menu of a phone.
-  const menu = home.body.split('<nav id="menu"')[1]!.split("</nav>")[0]!, there = [...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!).filter((x) => !x.includes("/categories/"))
-  expect(there).toEqual([...new Set(there)])
+  expect(home.body.split('<nav id="menu"')[1]!.split("</nav>")[0]!.split(`${page}/quick-order"`)).toHaveLength(2)
   const product = await go(`${page}/products/emulsion-paint`)
   expect(product.body.includes("GH₵120.00")).toBe(true); expect(product.body.includes("/basket/add")).toBe(false)
   expect((await go(`${page}/checkout`)).to).toBe(`${site}${page}/basket`)

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
+import { ListPage } from "@/components/catalogue/list-page"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
@@ -32,8 +33,8 @@ export default async function BrandInCategory(props: Props) {
   const { w, steps, title, tail, prices, scope, query } = await find(props)
   return <>
     <Breadcrumbs where={w} items={[...steps.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail }]} />
-    <h1>{title}</h1>
-    {query.page === 1 && !isFiltered(query) && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={prices} /></>}
-    <Listing w={w} tail={tail} title={title} query={query} scope={scope} />
+    <ListPage w={w} name={title} about={query.page === 1 && !isFiltered(query) && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={prices} /></>}>
+      <Listing w={w} tail={tail} title={title} heading={title} query={query} scope={scope} />
+    </ListPage>
   </>
 }
