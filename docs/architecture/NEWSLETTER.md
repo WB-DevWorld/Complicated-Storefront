@@ -36,8 +36,9 @@ The passwords and keys are typed by the owner into server settings, never writte
 
 1. **Cloudflare:** an A record for its address, for example `news`, to the server it will run on. That must be a server on which Dokploy's own router (Traefik) answers the internet on ports 80 and 443. Medusa's three production servers are not: a load balancer and Caddy answer there.
 2. **Forward Email:** switch on outbound email for the sending domain and add the DNS records it shows (DKIM, Return-Path, DMARC). Make a password for the sender's address. Forward Email reviews a domain's first newsletter by hand, so send it early on the day.
-3. **Dokploy, that server:** a new **Compose** service. This repository, branch `main`, Compose path `./deploy/newsletter/compose.yml`, Autodeploy **off**, nothing under Domains.
-4. **Its Environment tab,** then Deploy:
+3. **Can the server reach Forward Email?** Some hosting companies block outgoing mail ports. In the server's terminal, `timeout 5 bash -c '</dev/tcp/smtp.forwardemail.net/465' && echo open` must answer `open`. If not, ask the company to open port 465 before you go on.
+4. **Dokploy, that server:** a new **Compose** service. This repository, branch `main`, Compose path `./deploy/newsletter/compose.yml`, Autodeploy **off**, nothing under Domains.
+5. **Its Environment tab,** then Deploy:
 
 | Name | Value |
 |---|---|
@@ -51,7 +52,7 @@ The passwords and keys are typed by the owner into server settings, never writte
 | `BOUNCE_KEY` | Forward Email's webhook signature key. Its webhook address is `https://<NEWSLETTER_HOST>/webhooks/service/forwardemail` |
 | `EMAILS_PER_DAY` | Optional. Never more than Forward Email allows the account |
 
-5. Sign in at `https://<NEWSLETTER_HOST>/admin`, and switch on two-step sign-in for that person.
+6. Sign in at `https://<NEWSLETTER_HOST>/admin`, and switch on two-step sign-in for that person.
 
 These settings are written again at every deployment, so change them in the Environment tab, not on the software's own settings page. A new shop is one more entry in `NEWSLETTER_LISTS`, then Deploy.
 
