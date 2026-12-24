@@ -71,6 +71,13 @@ it("signs a person in and brings them back to the page they left", async () => {
   expect(page).toContain(lobby.state.person.name); expect(page).toContain(lobby.state.person.email); expect(page).toContain("noindex")
 })
 
+it("links to the account from every page, with nothing about the person", async () => {
+  const b = browser(); await signIn(b)
+  const { body } = await b.go("/shop/gh/en")
+  expect(body.match(/href="\/shop\/gh\/en\/account"/g)).toHaveLength(2)
+  expect(body).not.toContain(lobby.state.person.name); expect(body).not.toContain(lobby.state.person.email)
+})
+
 it("keeps every cookie inside the shop's path, so the website beside it never gets them", async () => {
   const b = browser()
   await signIn(b); await b.go("/shop/account/sign-out", {})
