@@ -78,7 +78,7 @@ jobs:
   # The engine of every iPhone browser. A job of its own, because the browser takes a while to fetch.
   iphone:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,7 +88,16 @@ jobs:
       - run: pnpm build
         env:
           ASSET_ORIGIN: http://north-host.localhost:3100
-      - run: pnpm exec playwright-core install --with-deps webkit
+      # On 24 December the runner's nearby package mirror sent less than 100 kB a second, twice, and the job ran out of
+      # time before its test. After 3 minutes this goes on with Ubuntu's own server. What had arrived is kept.
+      - name: What the iPhone's browser engine needs
+        run: |
+          needs() { sudo env "PATH=$PATH" timeout "$1" node node_modules/playwright-core/cli.js install-deps webkit; }
+          needs 180 && exit 0
+          sudo dpkg --configure -a
+          echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt
+          needs 300
+      - run: pnpm exec playwright-core install webkit
       - name: The shop in the iPhone's browser engine
         run: pnpm test:iphone
 

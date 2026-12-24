@@ -117,6 +117,10 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   const orders = await ordersOf(email)
   expect(orders).toHaveLength(1)
   expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en" } })
+  // The private link opens the order in a browser that never saw it, and shows nothing about the person.
+  const link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!, seen = (await visitor()(link)).body
+  expect(seen).toContain(`GH₵${orders[0]!.total.toLocaleString("en", { minimumFractionDigits: 2 })}`); expect(seen).toContain("Paid")
+  for (const kept of [email, "1 Test Street", "20 000 0000", "VIP, Circle", orders[0]!.id]) expect(seen, kept).not.toContain(kept)
   // What a review needs to know, asked the way the shop asks it (src/auth/bought.ts).
   const mine = await fetch(`${url}/store/orders/${orders[0]!.id}?fields=id,created_at,payment_status,fulfillment_status,*items`, { headers: { "x-publishable-api-key": process.env.MEDUSA_KEY! } })
   const { order } = await mine.json() as { order: Bought }
