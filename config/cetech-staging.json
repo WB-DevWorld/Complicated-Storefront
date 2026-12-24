@@ -19,8 +19,29 @@
       "fr"
     ],
     "priceCountry": "us",
-    "checkoutCountries": [],
-    "payments": [],
+    "checkoutCountries": [
+      "gh"
+    ],
+    "payments": [
+      {
+        "provider": "pp_matlao-paystack_paystack",
+        "label": {
+          "en": "Card or Mobile Money",
+          "fr": "Carte ou Mobile Money"
+        },
+        "hosts": [
+          "checkout.paystack.com"
+        ]
+      }
+    ],
+    "content": {
+      "notice": {
+        "text": {
+          "en": "This is a test shop. Orders are not real, nothing is delivered and no real money is taken.",
+          "fr": "Ceci est une boutique de test. Les commandes ne sont pas réelles, rien n'est livré et aucun argent réel n'est prélevé."
+        }
+      }
+    },
     "brand": {
       "primary": "#1246AB",
       "accent": "#5FAB12",

@@ -29,9 +29,11 @@ test("staging is production's shop at another address, and search engines may li
   const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
-  // These may differ: the address, Medusa's channel number, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
+  // Everybody who can pay on staging is told that it is not a real shop.
+  expect(staging.content.notice.text.en).toMatch(/test shop/); expect(live.content?.notice).toBeUndefined()
   for (const shop of [staging, live]) expect(shop.media.salesChannelId).toBe(shop.medusa.salesChannelId)
   expect(staging.medusa.salesChannelId).not.toBe(live.medusa.salesChannelId)
 })
