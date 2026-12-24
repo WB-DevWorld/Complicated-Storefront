@@ -9,8 +9,8 @@ import { Description } from "@/components/catalogue/description"
 import { attachments, sellerOf, specifications } from "@/components/catalogue/facts"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
-import { trail, tree } from "@/components/catalogue/tree"
-import { brandOf, categories, listing } from "@/lib/catalogue"
+import { menuCategories, trail, tree } from "@/components/catalogue/tree"
+import { brandOf, listing } from "@/lib/catalogue"
 import { isAvailable, market, type Product, product, type Region, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
@@ -49,7 +49,7 @@ export default async function ProductPage(props: Props) {
   const w = await find(props)
   const { shop, country, lang, t, path, m, p, handle } = w
   const s = await props.searchParams
-  const [rates, all] = await Promise.all([ratesFor(shop), categories(shop)])
+  const [rates, all] = await Promise.all([ratesFor(shop), menuCategories(shop)])
   const v = pick(p.variants, one(s.v))
   const here = `${path}/products/${encodeURIComponent(handle)}`
   const currency = m.region.currency_code
@@ -88,8 +88,8 @@ export default async function ProductPage(props: Props) {
             <Link href={`${here}?v=${c.variant}`} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{c.value}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
-        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && m.canPay ? { action: `${path}/basket/add`, variant: v.id, handle, max: most(v) } : undefined}
-          words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach, quantity: t.quantity, add: t.add, adding: t.adding, fewer: t.fewer, more: t.more }} />
+        <Buy key={v?.id} steps={steps} form={v && price !== undefined && stock && m.canPay ? { action: `${path}/basket/add`, variant: v.id, handle, max: most(v), words: { quantity: t.quantity, add: t.add, adding: t.adding, fewer: t.fewer, more: t.more } } : undefined}
+          words={{ bulk: t.bulk, pieces: t.pieces, priceEach: t.priceEach }} />
         {m.canPay && kinds.length > 1 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={`${path}/basket/add`}><input type="hidden" name="handle" value={handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>

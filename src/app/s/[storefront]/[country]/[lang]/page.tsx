@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { Suspense } from "react"
 import { Icon, Pending } from "@/components"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
-import { type Branch, tree } from "@/components/catalogue/tree"
-import { branch, categories, listing } from "@/lib/catalogue"
+import { type Branch, menuCategories, tree } from "@/components/catalogue/tree"
+import { branch, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import { market, type Region } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -24,9 +24,12 @@ export default async function Home({ params, searchParams }: Props) {
   const w = await where(params)
   const { shop, country, lang, t, path } = w
   // Searches had this address before they had a page of their own.
-  const q = one((await searchParams).q)
+  const { q: asked, page } = await searchParams
+  const q = one(asked)
   if (q) redirect(`${w.url}/search?${new URLSearchParams({ q })}`)
-  const [m, rates, all] = await Promise.all([market(shop, country), ratesFor(shop), categories(shop)])
+  // Nor does this page have numbered ones: /products does.
+  if (page !== undefined && one(page) !== "1") notFound()
+  const [m, rates, all] = await Promise.all([market(shop, country), ratesFor(shop), menuCategories(shop)])
   const top = tree(all)
   const newest = m && (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: top.length ? RAIL : 24, offset: 0 }))
   const selling = m && { w, currency: m.region.currency_code, rates }

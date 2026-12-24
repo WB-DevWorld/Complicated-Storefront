@@ -1,0 +1,68 @@
+// Lists, filters and the product page, in the built app with a pretend Medusa. Build first, as for tests/web.
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { startShop, visitor } from "../web/start"
+
+let shop: Awaited<ReturnType<typeof startShop>>
+const get = async (path: string) => visitor()(`/shop/gh/en${path}`)
+const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])
+
+const thing = (n: number, more: Record<string, unknown> = {}, price: number | null = n, stock = 5) => ({
+  id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: null, images: [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
+  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
+  categories: [{ id: "c_paint", name: "Paint", handle: "paint" }], options: [], collection_id: n < 3 ? "col_1" : null,
+  variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], ...(price === null ? {} : { calculated_price: { calculated_amount: price, currency_code: "ghs" } }) }], ...more,
+})
+const size = (id: string, value: string, amount: number, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: amount, currency_code: "ghs" } })
+
+beforeAll(async () => {
+  shop = await startShop()
+  shop.back.state.categories = [{ id: "c_home", name: "Home", handle: "home", parent_category_id: null, rank: 0, description: "Everything for the house." }, { id: "c_paint", name: "Paint", handle: "paint", parent_category_id: "c_home", rank: 0 }]
+  shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
+  shop.back.state.more = [...Array.from({ length: 27 }, (_, i) => thing(i + 1)), thing(28, {}, null), thing(29, {}, 3000, 0),
+    thing(30, { handle: "bucket", title: "Bucket", options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }, { value: "50L" }] }], variants: [size("b4", "4L", 40, 0), size("b20", "20L", 100, 3), size("b50", "50L", 200, 9)] })]
+})
+afterAll(() => shop?.stop())
+
+it("shows a category with everything under it, and the way to it", async () => {
+  const { status, body } = await get("/categories/home")
+  expect(status).toBe(200)
+  expect(body).toContain("Everything for the house."); expect(titles(body)).toHaveLength(24); expect(body).toContain('href="/shop/gh/en/categories/paint"')
+  expect((await get("/categories/paint")).body).toMatch(/aria-current="page">Paint</)
+})
+it("sorts and filters on the server, by address alone", async () => {
+  expect(titles((await get("/categories/paint?sort=price-asc")).body).slice(0, 3)).toEqual(["Tin 1", "Tin 2", "Tin 3"])
+  expect(titles((await get("/categories/paint?sort=price-desc")).body)[0]).toBe("Tin 29")
+  const narrowed = (await get("/categories/paint?brand=Even&min=20&stock=1&s.Finish=Gloss&sort=price-asc")).body
+  expect(titles(narrowed)).toEqual(["Tin 22", "Tin 24", "Tin 26", "Bucket"])
+  expect(narrowed).toContain("Clear all filters")
+})
+it("tells crawlers to leave filtered and sorted links alone", async () => {
+  const { body } = await get("/categories/paint?brand=Even")
+  for (const [a] of body.matchAll(/<a [^>]*href="[^"]*\?[^"]*"[^>]*>/g)) if (/[?;&](brand|sort|stock|min|max|s\.)/.test(a)) expect(a).toContain("nofollow")
+})
+it("helps when nothing is left, and when nothing is found", async () => {
+  const { status, body } = await get("/categories/paint?min=9000000")
+  expect(status).toBe(200); expect(body).toContain("Nothing matches these filters."); expect(body).toContain("Clear all filters")
+})
+it("shows a collection, and sends old search addresses to the search page", async () => {
+  expect(titles((await get("/collections/best")).body).sort()).toEqual(["Tin 1", "Tin 2"])
+  expect((await get("?q=a%20b")).to).toBe("http://company.localhost:4000/shop/gh/en/search?q=a+b")
+})
+it("opens a product on a size that can be bought, and shows one that can't as sold out", async () => {
+  const { body } = await get("/products/bucket")
+  expect(body).toContain("GH₵100.00"); expect(body).toContain("Left in stock: 3"); expect(body).toMatch(/name="variant" value="b20"/); expect(body).toMatch(/max="3"/)
+  const four = (await get("/products/bucket?v=b4")).body
+  expect(four).toContain("Out of stock"); expect(four).not.toMatch(/name="variant"/)
+})
+it("offers several sizes in one form, without the ones that are gone", async () => {
+  const { body } = await get("/products/bucket")
+  expect(body).toContain('name="q.b20"'); expect(body).toContain('name="q.b50"'); expect(body).not.toContain('name="q.b4"')
+})
+it("keeps the catalogue's tags but not its scripts, and links only safe files", async () => {
+  const { body } = await get("/products/tin-3")
+  expect(body).toContain("<p>Good <strong>tin</strong></p>"); expect(body).toContain('href="https://files.test/a.pdf"'); expect(body).not.toMatch(/href="javascript:/)
+})
+it("says when a price is missing instead of showing nought", async () => {
+  const { body } = await get("/products/tin-28")
+  expect(body).toContain("Price on request"); expect(body).not.toContain("GH₵0")
+})

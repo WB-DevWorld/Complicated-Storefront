@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react"
 
 type Step = { from: number; to: number | null; pieces: string; price: string }
-type Words = Record<"bulk" | "pieces" | "priceEach" | "quantity" | "add" | "adding" | "fewer" | "more", string>
+type Words<K extends string> = Record<K, string>
+type Form = { action: string; variant: string; handle: string; max: number; words: Words<"quantity" | "add" | "adding" | "fewer" | "more"> }
 
 /** Prices arrive as words from the server; nothing is worked out here. The row that applies to the quantity is marked. */
-export function Buy({ form, steps, words }: { form?: { action: string; variant: string; handle: string; max: number }; steps: Step[]; words: Words }) {
+export function Buy({ form, steps, words }: { form?: Form; steps: Step[]; words: Words<"bulk" | "pieces" | "priceEach"> }) {
   const [typed, setTyped] = useState("1")
   const [busy, setBusy] = useState(false)
   const quantity = Number(typed)
@@ -22,11 +23,11 @@ export function Buy({ form, steps, words }: { form?: { action: string; variant: 
     {form && <form className="buy" method="post" action={form.action} onSubmit={(e) => { if (busy) e.preventDefault(); else setBusy(true) }}>
       <input type="hidden" name="variant" value={form.variant} /><input type="hidden" name="handle" value={form.handle} />
       <div className="count">
-        <button type="button" aria-label={words.fewer} onClick={() => set(quantity - 1)}>−</button>
-        <input type="number" name="quantity" aria-label={words.quantity} min={1} max={form.max} step={1} inputMode="numeric" required value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <button type="button" aria-label={words.more} onClick={() => set(quantity + 1)}>+</button>
+        <button type="button" aria-label={form.words.fewer} onClick={() => set(quantity - 1)}>−</button>
+        <input type="number" name="quantity" aria-label={form.words.quantity} min={1} max={form.max} step={1} inputMode="numeric" required value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <button type="button" aria-label={form.words.more} onClick={() => set(quantity + 1)}>+</button>
       </div>
-      <button aria-busy={busy}>{busy ? words.adding : words.add}</button>
+      <button aria-busy={busy}>{busy ? form.words.adding : form.words.add}</button>
     </form>}
   </>
 }

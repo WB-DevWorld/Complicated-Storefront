@@ -15,6 +15,7 @@
     "test": "vitest run --dir tests/unit",
     "test:web": "vitest run --dir tests/web",
     "test:seo": "vitest run --dir tests/seo",
+    "test:catalogue": "vitest run --dir tests/catalogue",
     "seo": "node scripts/seo-audit.ts"
   },
   "dependencies": {

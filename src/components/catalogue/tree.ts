@@ -1,3 +1,5 @@
+import { categories } from "@/lib/catalogue"
+import type { Storefront } from "@/lib/config"
 import type { Category } from "@/lib/medusa"
 
 export type Branch = Category & { children: Branch[] }
@@ -19,3 +21,6 @@ export function trail(branches: Branch[], handle: string): Branch[] {
   }
   return []
 }
+
+/** For menus and trails. A page about something else is not worth losing when only the categories fail. */
+export const menuCategories = (shop: Storefront) => categories(shop).catch((): Category[] => [])
