@@ -20,7 +20,7 @@ export const brandSettings = z.object({
   design: z.enum(designNames).default("market"),
   primary: colour, accent: colour, header: colour,
   /** A pair the platform ships (src/components/fonts.ts). "system" downloads nothing. */
-  fonts: z.enum(["system", "mulish-worksans", "figtree"]).default("system"),
+  fonts: z.enum(["system", "mulish-worksans"]).default("system"),
   appName: z.string().max(30).optional(),
   icons: z.object({ "192": z.url(), "512": z.url(), maskable: z.url().optional() }).optional(),
   /** One square picture for every size of the app icon. It comes before `icons`. */

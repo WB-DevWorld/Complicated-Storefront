@@ -17,8 +17,6 @@
   --body: var(--font-body, system-ui), -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (min-width: 900px) { :root { --gap: 1.25rem; --bottom-bar: 0px; } }
-/* One family for headings and text. */
-.rounded { --font-heading: var(--font-round); --font-body: var(--font-round); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }

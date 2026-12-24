@@ -9,6 +9,7 @@ import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { edge } from "../web/edge.mjs"
 import { medusa } from "../web/medusa.mjs"
+import { testShops } from "../web/start"
 
 /** The pass marks. The first three are Google's own for a "good" page; blocking time stands in for INP, which needs real people. */
 const MARKS = { lcp: 2500, cls: 0.1, blocking: 200, scriptKB: 200, pictureKB: 500 }
@@ -40,7 +41,7 @@ beforeAll(async () => {
   front = edge({ port: 4000, to: 3100, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
   // As the Dockerfile does.
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true })
-  app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", PORT: "3100", HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: `${process.cwd()}/config/test.json`,
+  app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", PORT: "3100", HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: testShops(),
     MEDUSA_URL: "http://127.0.0.1:4900", NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only" } })
   for (let i = 0; ; i++) { try { if ((await fetch("http://127.0.0.1:3100/healthz")).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
@@ -73,7 +74,7 @@ async function measure(url: string) {
 }
 
 describe("speed on a mid-range phone", () => {
-  it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`]])("%s passes every mark", async (name, url) => {
+  it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`], ["the bloom home page", "http://spring.localhost:3100/gh/en"], ["a bloom product page", "http://spring.localhost:3100/gh/en/products/paint"]])("%s passes every mark", async (name, url) => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
     const runs = [await measure(url), await measure(url), await measure(url)]
     // The middle of each mark on its own, so one odd reading in one visit doesn't decide.

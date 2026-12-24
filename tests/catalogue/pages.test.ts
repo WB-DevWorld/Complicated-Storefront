@@ -83,7 +83,7 @@ it("draws the bloom home page: pictures for categories, the newest product, no m
   const { status, body } = await bloom()
   expect(status).toBe(200)
   expect(body).toContain('data-design="bloom"'); expect(body.replace(/<!-- -->/g, "")).toContain("<h1>Spring Beauty Ghana</h1>"); expect(body).toContain("Gentle care for skin and hair.")
-  expect(body.match(/<h1/g)).toHaveLength(1); expect((body.match(/fetchPriority="high"/gi) ?? []).length).toBeLessThanOrEqual(1)
+  expect(body.match(/<h1/g)).toHaveLength(1); expect(body.match(/<img [^>]*fetchPriority="high"/g)).toHaveLength(1)
   const names = body.match(/<nav class="names".*?<\/nav>/s)![0]
   expect(names).toContain('href="/gh/en/categories/wood"'); expect(names).toContain("a.webp")
 })

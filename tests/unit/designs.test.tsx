@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import { designNames } from "@/settings/brand"
 
-vi.mock("next/font/google", () => ({ Mulish: () => ({ variable: "a" }), Work_Sans: () => ({ variable: "b" }), Figtree: () => ({ variable: "c" }) }))
+vi.mock("next/font/google", () => ({ Mulish: () => ({ variable: "a" }), Work_Sans: () => ({ variable: "b" }) }))
 const { Shell } = await import("@/components")
 const { partsOf } = await import("@/components/designs")
 
