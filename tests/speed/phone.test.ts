@@ -76,8 +76,10 @@ describe("speed on a mid-range phone", () => {
   it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`]])("%s passes every mark", async (name, url) => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
     const runs = [await measure(url), await measure(url), await measure(url)]
-    const middle = runs.sort((a, b) => a.lcp - b.lcp)[1]!
-    process.stdout.write(`${name}: ${JSON.stringify(middle)}\n`)
+    // The middle of each mark on its own, so one odd reading in one visit doesn't decide.
+    const of = (mark: keyof typeof MARKS) => runs.map((r) => r[mark]).sort((a, b) => a - b)[1]!
+    const middle = { lcp: of("lcp"), cls: of("cls"), blocking: of("blocking"), scriptKB: of("scriptKB"), pictureKB: of("pictureKB") }
+    process.stdout.write(`${name}: ${JSON.stringify(middle)}, blocking in each visit ${runs.map((r) => r.blocking).join(", ")}\n`)
     for (const mark of Object.keys(MARKS) as (keyof typeof MARKS)[]) expect(middle[mark], mark).toBeLessThanOrEqual(MARKS[mark])
     expect(middle.lcp).toBeGreaterThan(0)
   }, 60_000) // Four slow visits take 17 seconds or more. This is only how long the measuring may take.
