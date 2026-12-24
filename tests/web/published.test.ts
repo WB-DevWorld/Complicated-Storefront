@@ -14,7 +14,7 @@ const APP = 3390, BOARD = 4390, BACK = 4990, KEY = "test-only-settings"
 process.env.SETTINGS_KEY = KEY
 const [north, south] = JSON.parse(readFileSync("config/test.json", "utf8"))
 const dir = mkdtempSync(join(tmpdir(), "settings-"))
-const board = { answer: { storefronts: [] as unknown[], drafts: [] as unknown[] }, asked: 0, refused: "" }
+const board = { answer: { storefronts: [] as unknown[], drafts: [] as unknown[] }, refused: "" }
 let app: ChildProcess, back: ReturnType<typeof medusa>, server: Server | undefined
 
 const picture = { bytes: Buffer.alloc(0), hash: "", src: "" }
@@ -22,7 +22,8 @@ const picture = { bytes: Buffer.alloc(0), hash: "", src: "" }
 function open() {
   server = createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${KEY}`) { res.writeHead(401).end(); return }
-    board.asked++; board.refused = decodeURIComponent(String(req.headers["x-refused"]))
+    // The reviews and pictures are asked for here too; only the request for settings says what was refused.
+    if (req.headers["x-refused"] !== undefined) board.refused = decodeURIComponent(String(req.headers["x-refused"]))
     if (req.url?.startsWith("/pictures/")) { const sent = req.url === `/pictures/${picture.hash}` ? picture.bytes : null; res.writeHead(sent ? 200 : 404).end(sent); return }
     const body = JSON.stringify(board.answer), tag = `"${body.length}-${Buffer.from(body).reduce((a, b) => (a * 31 + b) | 0, 7)}"`
     if (req.headers["if-none-match"] === tag) { res.writeHead(304).end(); return }
@@ -41,8 +42,9 @@ const get = (host: string, path: string, headers: Record<string, string> = {}) =
   request({ host: "127.0.0.1", port: APP, path, headers: { host, "x-edge-key": "edge", ...headers } }, (res) => { let body = ""; res.on("data", (x) => (body += x)); res.on("end", () => done({ status: res.statusCode!, body, to: res.headers.location, cookie: res.headers["set-cookie"]?.[0]?.split(";")[0] })) }).on("error", fail).end()
 })
 const home = () => get("south.localhost:3100", "/gh/en")
-/** The shop asks every 15 seconds. */
-const nextRound = async () => { const n = board.asked; while (board.asked < n + 2) await new Promise((r) => setTimeout(r, 200)) }
+/** The shop asks every 15 seconds. Wait for what it does with the answer: counting requests can be a moment too early. */
+const until = async (seen: () => boolean | Promise<boolean>) => { for (const end = Date.now() + 40_000; Date.now() < end && !(await seen()); ) await new Promise((r) => setTimeout(r, 200)) }
+const shows = (words: string) => until(async () => (await home()).body.includes(words))
 
 beforeAll(async () => {
   picture.bytes = await sharp({ create: { width: 1000, height: 500, channels: 3, background: "#1d6b3a" } }).webp().toBuffer()
@@ -58,7 +60,7 @@ it("starts with what is published, and leaves the other shop alone", async () =>
 it("shows new settings, pages and previews without a restart", async () => {
   const content = { notice: { text: { en: "Closed on Friday" } }, footer: [{ label: { en: "Returns" }, to: "/pages/returns" }], pages: [{ name: "returns", title: { en: "Returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "Bring it back." }] }] } }] }
   board.answer = { storefronts: [{ ...south, name: "Second Garden", seo: { indexedCountries: ["gh"] }, content }, { ...north, publicPath: "broken" }], drafts: [{ ...south, name: "Draft Garden", content: {} }] }
-  await nextRound()
+  await shows("Second Garden")
   const page = (await home()).body
   expect(page).toContain("Second Garden"); expect(page).toContain("Closed on Friday"); expect(page).toContain('href="/gh/en/pages/returns"')
   expect((await get("south.localhost:3100", "/gh/en/pages/returns")).body).toContain("Bring it back.")
@@ -67,7 +69,7 @@ it("shows new settings, pages and previews without a restart", async () => {
   // The other brand has neither the page nor the notice, and its broken record changed nothing.
   expect((await get("north-host.localhost:3100", "/shop/gh/en/pages/returns")).status).toBe(404)
   expect((await get("north-host.localhost:3100", "/shop/gh/en")).body).toContain("North Tools")
-  await nextRound()
+  await until(() => board.refused.includes("publicPath"))
   expect(JSON.parse(board.refused).north).toContain("publicPath")
 
   const host = "preview.localhost:3390"
@@ -82,7 +84,7 @@ it("shows staff's own pictures and home page from its own address", async () => 
   const banner = { kind: "banner", title: { en: "Planting season" }, picture: { src: picture.src, alt: { en: "Seedlings" } }, button: { label: { en: "Look" }, to: "/products" } }
   const lost = `own:///${"0".repeat(64)}/10x10/lost.webp`
   board.answer = { storefronts: [{ ...south, name: "Second Garden", brand: { ...south.brand, logoUrl: picture.src, icon: picture.src }, content: { home: [banner, { kind: "category", handle: "none-such" }, { kind: "newest" }, { kind: "words", body: { en: [{ kind: "picture", src: lost }] } }] } }], drafts: [] }
-  await nextRound()
+  await shows("Planting season")
   const page = (await home()).body
   expect(page).toContain("Planting season"); expect(page).toContain('href="/gh/en/products"'); expect(page.indexOf("Planting season")).toBeLessThan(page.indexOf('id="newest"')); expect(page).not.toContain('id="kinds"')
   expect(page).not.toMatch(/(src|href|content|srcSet|srcset)="own:/); expect(page).toMatch(/og:image" content="http:\/\/south\.localhost:3100\/media\/960\//)
