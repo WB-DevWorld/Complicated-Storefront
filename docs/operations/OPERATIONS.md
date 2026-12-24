@@ -35,6 +35,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `delivery_ahead_failed` | If it goes on | Medusa is slow or away, or its delivery set-up for that country is broken |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
+| `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
 
 Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
@@ -61,7 +62,7 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | A bad release | Doesn't take over, or is put back | By itself on staging, one action for production | Goal: 10 minutes. Not tested on a server |
 | The shop's server | The Worker shows "Back in a moment" | New server, Dokploy, the same settings, the branch `deploy-production`, new DNS address | UNKNOWN |
 | The dashboard's server | Shops go on. Staff can't publish | New server, newest copy, **if a copy was kept elsewhere** | UNKNOWN |
-| `SESSION_SECRET` | Every basket is empty; no order is lost | A new value | Minutes |
+| `SESSION_SECRET` | Every basket is empty and private order links stop working; no order is lost | A new value | Minutes |
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 

@@ -1946,6 +1946,42 @@ export interface Shop {
         }[]
       | null;
     /**
+     * Medusa sets the prices and where each choice is offered. This can only leave choices out. Picking up is always offered.
+     */
+    delivery?: {
+      /**
+       * The agreed fee is part of the total. Switched off, customers outside the rider's regions can only pick up.
+       */
+      order?: boolean | null;
+      /**
+       * Not in the total: the customer pays the rider on delivery.
+       */
+      rider?: boolean | null;
+      /**
+       * Empty: wherever Medusa offers it. Medusa offers it only in Greater Accra at first, so any other region chosen here must be switched on in Medusa too.
+       */
+      riderRegions?:
+        | (
+            | 'Ahafo'
+            | 'Ashanti'
+            | 'Bono'
+            | 'Bono East'
+            | 'Central'
+            | 'Eastern'
+            | 'Greater Accra'
+            | 'North East'
+            | 'Northern'
+            | 'Oti'
+            | 'Savannah'
+            | 'Upper East'
+            | 'Upper West'
+            | 'Volta'
+            | 'Western'
+            | 'Western North'
+          )[]
+        | null;
+    };
+    /**
      * Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show.
      */
     reviews?: boolean | null;
@@ -2762,6 +2798,13 @@ export interface ShopsSelect<T extends boolean = true> {
                     id?: T;
                   };
               id?: T;
+            };
+        delivery?:
+          | T
+          | {
+              order?: T;
+              rider?: T;
+              riderRegions?: T;
             };
         reviews?: T;
         ratesUrl?: T;
