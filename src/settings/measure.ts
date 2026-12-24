@@ -13,6 +13,8 @@ export type Source = (typeof SOURCES)[number]
 
 /** Words of a search that found nothing: letters only, so no number and no email. */
 export const searchWords = z.string().min(2).max(60).regex(/^[\p{L}\p{M}' -]+$/u)
+/** Medusa's number of a product. */
+export const productId = z.string().regex(/^[\w-]{1,64}$/)
 const many = z.int().min(1).max(1_000_000_000)
 
 const row = z.strictObject({
@@ -24,8 +26,14 @@ const row = z.strictObject({
   steps: z.partialRecord(z.enum(STEPS), many),
   sources: z.partialRecord(z.enum(SOURCES), many),
   emptyFor: z.record(searchWords, many),
+  /** Pieces ordered of each product. Left out when there are none, so that an older dashboard still takes the rest. */
+  sold: z.record(productId, many).optional(),
 })
 export type Row = z.infer<typeof row>
 /** The numbers are what to add to the day. A batch that comes twice has the same `batch`, and counts once. */
 export const totalsSchema = z.strictObject({ batch: z.uuid(), totals: z.array(row).min(1).max(2000) })
 export type Totals = z.infer<typeof totalsSchema>
+
+/** What the dashboard tells the shop: pieces of each product, for the shops that show them. */
+export const soldSchema = z.object({ shops: z.record(z.string(), z.record(productId, many)) })
+export type Sold = z.infer<typeof soldSchema>

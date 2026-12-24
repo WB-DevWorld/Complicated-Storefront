@@ -17,7 +17,8 @@ export function said<T>(shop: Storefront, words: Words<T>, lang: Language): { wo
   for (const l of [lang, shop.defaultLanguage, ...shop.languages]) { const found = words[l]; if (found) return { words: found, lang: l } }
   return null
 }
-function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
+/** A link staff wrote: into the shop, or away from it. */
+export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
   return to.startsWith("/") ? <Link href={w.path + to} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
 }
 export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
@@ -32,10 +33,10 @@ function linksOf({ shop }: Where, from: "menu" | "footer") {
   const own = shop.content[from]
   return own.some((l) => l.to === "/articles") || !articlesOf(shop).length ? own : [...own, { label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }]
 }
-export function ShopLinks({ w, from }: { w: Where; from: "menu" | "footer" }) {
+export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
   return linksOf(w, from).map((l, i) => {
     const label = said(w.shop, l.label, w.lang)
-    return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{label.words}</Go></li>
+    return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
   })
 }
 export function FooterLinks({ w }: { w: Where }) {

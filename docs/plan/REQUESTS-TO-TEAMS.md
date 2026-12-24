@@ -15,6 +15,8 @@ How to read it: **A** is needed before the shop can open in Ghana. **B** is need
 
 Every shop change below must leave the Matlao shop as it is.
 
+**Data for the product page** is in one shared table, [issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121), with an owner for each gap. Medusa has answered (24 December 2026); ERPNext, the PIM and the Bridge have not yet.
+
 ## 1. ERPNext
 
 | # | Need | Why | Done when |

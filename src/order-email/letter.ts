@@ -23,7 +23,7 @@ type Placed = Order & Pick<PastOrder, "metadata"> & Partial<Pick<PastOrder, "shi
 
 /** The order in words. No address or phone number: an email passes through more hands than the shop. */
 export function letter(shop: Storefront, o: Placed, sellers: string[]) {
-  const lang = languageOf(shop, o), t = text(lang), m = (n: number) => money(n, o.currency_code, lang)
+  const lang = languageOf(shop, o), t = text(lang, shop.brand.words), m = (n: number) => money(n, o.currency_code, lang)
   const { primary, phone, email } = shop.brand, home = publicBase(shop), follow = followLink(shop, o, lang)
   const lines = o.items.map((i) => ({ name: [i.product_title, i.variant_title].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.original_total ?? i.total) })), s = sums(o, true)
   const totals = [[t.subtotal, m(s.goods)], [t.delivery, riderPaid(o) ? `${t.toRider} ${t.riderApart}` : m(s.delivery)], ...(s.off > 0 ? [[s.codes.length ? `${t.discount} (${s.codes.join(", ")})` : t.discount, `−${m(s.off)}`] as const] : []), [t.total, m(o.total)]] as const

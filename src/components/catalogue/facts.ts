@@ -9,7 +9,9 @@ const web = (v: unknown) => { const u = word(v); return u?.startsWith("https://"
 export function specifications(p: Product) {
   const groups = new Map<string, { name: string; value: string }[]>()
   for (const s of specificationsOf(p)) { const g = s.group ?? ""; groups.set(g, [...(groups.get(g) ?? []), { name: s.name, value: specificationValue(s) }]) }
-  return [...groups].map(([group, specs]) => ({ group, specs }))
+  // The PIM's order of the headings. A group without a number keeps its place after those.
+  const order = new Map(specificationsOf(p).flatMap((s) => (typeof s.group_order === "number" ? [[s.group ?? "", s.group_order] as const] : [])))
+  return [...groups].map(([group, specs]) => ({ group, specs })).sort((a, b) => (order.get(a.group) ?? 1e9) - (order.get(b.group) ?? 1e9))
 }
 
 export type Attachment = { title: string; url: string }

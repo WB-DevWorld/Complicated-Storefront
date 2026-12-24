@@ -16,6 +16,8 @@ For each shop, day (UTC, the time in Ghana) and country:
 | `sent` | Baskets sent to the payment page | Once for each basket, also when the customer comes back and tries again |
 | `order` | Orders made | Once for each order, however often the return page is opened |
 
+A shop that shows [how many were sold](TRUST-AND-SERVICE.md#how-sold-is-counted) also adds up the pieces of each product in its orders.
+
 What brought a visit is one of nine words: `search`, `ai` (assistants such as ChatGPT), `social`, `chat` (WhatsApp and others), `email`, `ad`, `own` (the company's other website), `other`, `direct` (typed, saved, or not said). Links in a campaign say it themselves with `utm_source` and `utm_medium`.
 
 For searches that found nothing, the words are kept too, because they say what customers miss.

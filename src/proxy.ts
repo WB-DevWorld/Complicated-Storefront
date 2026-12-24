@@ -60,8 +60,8 @@ export function proxy(request: NextRequest) {
     if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
     // The visitor's address counts only when the website in front vouches for it.
     const visitor = fromFront ? request.headers.get("x-client-ip") : null
-    // Speed reports and page views have their own counts, so they never use up somebody's forms.
-    const kind = /\/s\/[^/]+\/(vitals|visits)$/.exec(found.path)?.[1] ?? ""
+    // Speed reports, page views and open pages have their own counts, so they never use up somebody's forms.
+    const kind = /\/(vitals|visits|viewing)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
   if (request.method === "GET") visited(found.storefront, found.path, request)

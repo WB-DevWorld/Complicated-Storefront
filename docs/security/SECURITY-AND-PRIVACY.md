@@ -51,6 +51,8 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times | 90 days |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
+A shop can show [how many pieces were sold and how many people look at a product now](../architecture/TRUST-AND-SERVICE.md). Both are bare counts: no cookie, no address, no customer.
+
 There is no advertising and no tracking by others in the code today. Two ways of counting are built, and both are off for every shop: [totals of a day](../architecture/MEASURING.md) of the steps from a visit to an order, which say nothing about a person, and our own [visitor statistics](../architecture/VISITORS.md). Neither puts anything on the visitor's device, and the privacy page must name each before it is switched on. So no cookie banner was built. Cloudflare, which carries the websites, can add its own visitor figures; that is a setting there, not code here, and a shop's privacy page must name it while it is on. **When somebody adds advertising or another counter,** that changes: ask first about consent and the law of each country.
 
 ## Secrets
