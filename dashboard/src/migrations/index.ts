@@ -1,5 +1,5 @@
 import * as migration_20261224_023540_first from './20261224_023540_first';
-import * as migration_20261224_083148_ships_from from './20261224_083148_ships_from';
+import * as migration_20261224_081253_pictures_home from './20261224_081253_pictures_home';
 
 export const migrations = [
   {
@@ -8,8 +8,8 @@ export const migrations = [
     name: '20261224_023540_first',
   },
   {
-    up: migration_20261224_083148_ships_from.up,
-    down: migration_20261224_083148_ships_from.down,
-    name: '20261224_083148_ships_from'
+    up: migration_20261224_081253_pictures_home.up,
+    down: migration_20261224_081253_pictures_home.down,
+    name: '20261224_081253_pictures_home'
   },
 ];
