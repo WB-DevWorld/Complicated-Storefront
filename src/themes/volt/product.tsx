@@ -11,7 +11,9 @@ import { keepWords } from "@/components/catalogue/keep-words"
 import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
+import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
+import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
@@ -70,6 +72,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
         {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {t.soldBy} {stock.seller}</span>}</p>}
+        <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
@@ -92,6 +95,9 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
         {x.refused && <p className="panel">{x.refused}</p>}
         {extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
+        <PageLinks w={w} of={["delivery", "returns"]} />
+        <Nearby w={w} buy={!!x.buy} />
+        <Customers w={w} />
       </div>
       {glance.length > 0 && <section className="glance" aria-labelledby="glance">
         <header><h2 id="glance">{words.glance}</h2><a href="#specs">{words.allSpecs}<Icon name="next" /></a></header>
