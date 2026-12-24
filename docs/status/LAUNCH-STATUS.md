@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 10:05 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 10:02.
+**Last updated: 24 Dec 2026, 10:06 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 10:02.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -83,7 +83,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 
 | What | State |
 |---|---|
-| Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. Next, both from the owner: the address `staging-intl.cetechbpa.com`, which does not exist yet (checked 04:29), and setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
+| Putting the shop online | The code is merged and a staging release is ready to run. The newest release prepared is `242b265` (04:28), the same as `main`. The address `staging-intl.cetechbpa.com` now exists and reaches a server, which answers "404 page not found" (checked 10:06): the shop is not running there yet. Next, from the owner: setting the shop up on the existing staging server; steps in `docs/runbooks/HOSTING.md` |
 | Articles, customer reviews and newsletter sign-up | PRs [72](https://github.com/WB-DevWorld/Complicated-Storefront/pull/72), [74](https://github.com/WB-DevWorld/Complicated-Storefront/pull/74) and [75](https://github.com/WB-DevWorld/Complicated-Storefront/pull/75), open. The newsletter stays hidden until a mail service is chosen |
 | Trade account request form | [PR 76](https://github.com/WB-DevWorld/Complicated-Storefront/pull/76), open, switched off. Tested only against a stand-in for the Bridge |
 | Shop designs: pottery, beauty, and fuller front pages | PRs [51](https://github.com/WB-DevWorld/Complicated-Storefront/pull/51), [52](https://github.com/WB-DevWorld/Complicated-Storefront/pull/52), [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69), [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70) and [73](https://github.com/WB-DevWorld/Complicated-Storefront/pull/73), open |
@@ -109,7 +109,7 @@ On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tes
 1. Accept a later opening, or try a small one on 26 December.
 2. Choose the first products from our list, so that counting and approval can start.
 3. Say which account receives CETECH Ghana's sales.
-4. **First, because it unblocks the most:** the DNS record `staging-intl.cetechbpa.com` and one service on the existing staging server ([steps](../runbooks/HOSTING.md)). Our staging tests, Medusa's Paystack test payment and the sign-in test wait for it. Later, for production: `intl.cetechbpa.com` and the `/intl` route on `cetechbpa.com` (W1 to W3).
+4. **First, because it unblocks the most:** one service on the existing staging server; the DNS record `staging-intl.cetechbpa.com` is done (seen 10:06) ([steps](../runbooks/HOSTING.md)). Our staging tests, Medusa's Paystack test payment and the sign-in test wait for it. Later, for production: `intl.cetechbpa.com` and the `/intl` route on `cetechbpa.com` (W1 to W3).
 5. Put the live Paystack key on production Medusa, and set our payment return address there (M1).
 6. The Bridge's quantity prices ([PR 85](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/85)) are merged there, so its code needs no approval now. Its team may still ask before it switches them on for our shop on production.
 7. ERPNext's production update, and the first CETECH products approved with prices and stock.
@@ -174,9 +174,10 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
-| 24 Dec 10:05 | No change since 10:04: ten pull requests open, no new answers, and the staging address still does not exist. Other teams' status files not read this round |
+| 24 Dec 10:06 | **The staging address `staging-intl.cetechbpa.com` exists.** It reaches a server that answers 404, so the shop is not running there yet. Correction: our entries of 10:03 and 10:05 said it did not exist, because our check was read wrongly; that line is removed. We can't say when the address was added, so the same line at 09:49 may be wrong too |
+| 24 Dec 10:05 | No change since 10:04: ten pull requests open, no new answers. Other teams' status files not read this round |
 | 24 Dec 10:04 | PR 71 (basket and checkout) merged. PR 76 (trade request form, switched off) is open; told the Bridge team how our server signs in |
-| 24 Dec 10:03 | Read the seven repositories. Medusa's team reports production updated to `ca288fa` at 09:49 and its crash test passed. AccessLobby answered T8. Asked Medusa to own order messages (M9): nobody sends CETECH's customers any today. PRs 64, 65 and 66 merged; ten are open. The staging address still does not exist |
+| 24 Dec 10:03 | Read the seven repositories. Medusa's team reports production updated to `ca288fa` at 09:49 and its crash test passed. AccessLobby answered T8. Asked Medusa to own order messages (M9): nobody sends CETECH's customers any today. PRs 64, 65 and 66 merged; ten are open |
 | 24 Dec 09:49 | PRs 61, 62, 63 and 67 merged; nine are open. ERPNext gave the limits and errors for the trade account request; its side is a held draft (Bridge PR 93). The staging address still does not exist |
 | 24 Dec 09:34 | Read the seven repositories: no change on any production. ERPNext and the Bridge answered on trade prices (agreed, after the launch), packs (stay off) and the Google feed (held until our pages answer). PR 57 merged. The staging address still does not exist |
 | 24 Dec 09:17 | PRs 55, 58, 59 and 60 merged. The owner decided that CETECH's sales team approves trade customers, in ERPNext; ERPNext and the Bridge are told. The staging address still does not exist |
