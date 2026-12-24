@@ -105,6 +105,8 @@ self.addEventListener("fetch", (event) => {
   const here = url.origin === self.location.origin;
   if (request.mode === "navigate") {
     if (!here || !url.pathname.startsWith(S.base + "/")) return;
+    // Coming back from signing in or paying carries a one-time code: the browser handles it alone.
+    if (/^\/(account|payment)(\/|$)/.test(url.pathname.slice(S.base.length))) return;
     event.respondWith(fetch(request).catch(async () => (await keptPage(keptName(url))) ?? offlinePage(url)));
   } else if (S.assets && url.origin === S.assets ? url.pathname.startsWith("/_next/static/") : !S.assets && here && url.pathname.startsWith("/_next/static/")) {
     event.respondWith(fromCacheFirst(event, FILES, { mode: "cors", credentials: "omit" }));

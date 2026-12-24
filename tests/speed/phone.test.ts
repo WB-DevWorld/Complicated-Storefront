@@ -105,6 +105,12 @@ describe("the installed app without a connection", () => {
     expect((await keptPages()).sort()).toEqual(["/shop/gh/en", "/shop/gh/en/products/paint"])
   })
 
+  it("stays out of the way when somebody comes back from signing in or paying", async () => {
+    expect((await page.goto(home))?.fromServiceWorker()).toBe(true)
+    for (const path of ["/payment/checking", "/account/callback?code=once"]) expect((await page.goto(`${site}/shop${path}`))?.fromServiceWorker(), path).toBe(false)
+    expect((await keptPages()).join()).not.toMatch(/account|payment/)
+  })
+
   it("shows a kept product as a copy that can't be ordered", async () => {
     await context.setOffline(true)
     await page.goto(product)
