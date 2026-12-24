@@ -35,7 +35,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 | `VISITS_URL` | Umami's https address, no slash at the end ([visitor statistics](../architecture/VISITORS.md)). Not a secret |
 | `CATALOGUE_SECONDS` | Optional. How many seconds a product answer from Medusa is kept; 30 when left out |
 
-When it answers, measure it once with `pnpm load https://staging-intl.cetechbpa.com/intl/gh/en` ([pass marks](../plan/PASS-MARKS.md)). A gentler test ran there on 24 December; the full one has not.
+Don't run `pnpm load` against staging: other teams share the server, and Medusa staging answers for the shop. A gentle test ran there on 24 December ([pass marks](../plan/PASS-MARKS.md)). The full one belongs on production's own server, before it opens.
 
 **A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
 
@@ -53,7 +53,7 @@ Only after staging works. The server is not chosen yet; the owner chooses it. Th
 1. **"Release to production"**, with the commit staging runs and the link to the owner's yes. The very first run only makes the branch `deploy-production`. It says so, and checks nothing: no server follows the branch yet.
 2. **The owner's sitting:** the same three steps as for staging, with DNS name `intl`, the production server, branch `deploy-production` and production's own values: `MEDUSA_URL`, `CETECH_MEDUSA_KEY`, `SESSION_SECRET`, and `CETECH_EDGE_KEY` (another new random value). Then the three GitHub secrets below, and Deploy in Dokploy. This shows nobody anything: `/intl` is still off, the server sends visitors to the website, and the shop's record keeps payment closed.
 3. **"Live check"**, started by hand, reads the shop on its own server. A red run names what is wrong.
-4. A second release, and then the action `back`, so that going back was tried before customers come. Then the load test (workflow "Checks before opening"), at a time Medusa's team agreed to.
+4. A second release, and then the action `back`, so that going back was tried before customers come. Then the load test (workflow "Checks before opening"): 10, 25 and then 50 people reading for a minute each. The owner and Medusa's team agree to the exact time first, not during their updates or practice orders and never once the shop is open. It stops by itself when requests fail or get slow; ask before a second try.
 5. [Opening the shop](../plan/OPENING-THE-CETECH-SHOP.md): `/intl`, payment and sign-in, each with its own yes.
 
 Then in GitHub, Settings, Secrets and variables, Actions:
