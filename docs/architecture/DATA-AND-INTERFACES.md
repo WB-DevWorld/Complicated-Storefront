@@ -32,6 +32,7 @@ The shop has no database.
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
+| `reviews` | Whether customers may review what they bought. Off when left out | same |
 | `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages | `src/settings/content.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
@@ -67,6 +68,7 @@ erDiagram
   PICTURES }o--|| PICTURE_FILES : "drawn from, by fingerprint"
   SHOPS ||--o{ SHOP_VERSIONS : "every save"
   PAGES ||--o{ PAGE_VERSIONS : "every save"
+  SHOPS ||--o{ REVIEWS : has
 ```
 
 | Collection | Holds | File |
@@ -74,6 +76,7 @@ erDiagram
 | `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
 | `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
+| `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop
@@ -85,6 +88,7 @@ erDiagram
 | `/` | Choose a country |
 | `/<country>/<language>` | Front page |
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
+| `…/products/<handle>/review`, `…/review/save` | A buyer writes, changes or deletes a review |
 | `…/categories`, `…/categories/<handle>`, `…/categories/<handle>/<brand>`, `…/collections/<handle>`, `…/brands`, `…/brands/<handle>` | Lists |
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
@@ -135,6 +139,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 |---|---|
 | `GET SETTINGS_URL/published` with the key | Published records and drafts. Unchanged: 304 |
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
+| `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
+| `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -181,6 +187,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `renew_failed` | A kept answer could not be renewed |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
+| `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |
