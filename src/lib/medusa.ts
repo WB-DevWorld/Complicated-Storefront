@@ -71,13 +71,13 @@ const orNull = async <T,>(work: Promise<T>): Promise<T | null> => {
 export const regions = (s: Storefront) => remember(`regions|${s.id}`, PRICES, async () =>
   (await call<{ regions: Region[] }>(s, "/store/regions?limit=100&fields=id,currency_code,metadata,*countries")).regions)
 
-/** The region that prices a country, and whether the country really belongs to it. */
+/** The region that prices a country, and whether people there can go through the checkout: `canPay` is also true in a test shop that only shows it. */
 export async function market(s: Storefront, country: string) {
   const list = await regions(s)
   const of = (c?: string) => list.find((r) => r.countries.some((x) => x.iso_2 === c))
   const own = of(country)
   const region = own ?? of(s.priceCountry)
-  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && s.payments.length > 0 } : null
+  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && (s.payments.length > 0 || s.tryCheckout) } : null
 }
 
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
