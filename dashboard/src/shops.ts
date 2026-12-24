@@ -116,6 +116,7 @@ export const Shops: CollectionConfig = {
         { name: "indexedCountries", label: "Countries that search engines may list", type: "select", hasMany: true, options: countries },
         { name: "excludedCountries", label: "Countries with no shop", type: "select", hasMany: true, options: countries },
         { name: "priceCountry", label: "Elsewhere, show the prices of", type: "select", options: countries },
+        { name: "shipsFrom", label: "Goods leave from", type: "select", options: countries, admin: { description: "In other countries, customers can order only products that the PIM says may be sent abroad." } },
         { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
         { name: "payments", label: "Ways to pay", type: "array", labels: { singular: "Way to pay", plural: "Ways to pay" }, fields: [
           { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },

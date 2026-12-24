@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation"
-import { cart, market, type Cart } from "./medusa"
+import type { Storefront } from "./config"
+import { cart, market, productFacts, type Cart } from "./medusa"
 import { type Params, where } from "./page"
+import { review } from "./seller"
 import { read } from "./session"
 
 export const addressDone = (c: Cart) => Boolean(c.email && c.shipping_address?.address_1 && c.shipping_address.phone)
+
+export const looked = async (shop: Storefront, country: string, c: Cart) =>
+  review(shop, country, c, await productFacts(shop, [...new Set(c.items.map((i) => i.product_id))]))
 
 /** A basket that can be checked out, or the customer goes back to it. */
 export async function checkoutBasket(params: Params) {
@@ -11,5 +16,7 @@ export async function checkoutBasket(params: Params) {
   const id = await read(w.shop, "cart", w.country)
   const [c, m] = await Promise.all([id ? cart(w.shop, id) : null, market(w.shop, w.country)])
   if (!c || c.completed_at || !c.items.length || !m?.canPay) redirect(`${w.url}/basket`)
-  return { ...w, c, m }
+  const { stop, sellers } = await looked(w.shop, w.country, c)
+  if (stop) redirect(`${w.url}/basket?error=${stop}`)
+  return { ...w, c, m, sellers }
 }

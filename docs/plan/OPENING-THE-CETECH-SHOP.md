@@ -13,6 +13,8 @@ The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing a
 
 How to release, switch the path on and go back: [the hosting runbook](../runbooks/HOSTING.md).
 
+When the Bridge sends several sellers (`cetech_sellers`), also put the id of the shop's Medusa sales channel in `medusa.salesChannelId`. It differs between staging and production. Without it the shop names no seller for those products.
+
 Then change two lines in the record:
 
 ```json
@@ -24,7 +26,7 @@ To stop payment at once, empty `checkoutCountries` and restart. Orders already p
 
 ## Another country
 
-It needs its own Medusa region, prices and a delivery choice. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
+It needs its own Medusa region, prices and a delivery choice. Goods leave from the country in `medusa.shipsFrom`. In any other country a customer can order only a product whose PIM answer to "Can it be sent abroad?" is yes. No answer counts as no. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
 
 ## Not built yet
 

@@ -670,326 +670,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.shops_blocks_banners_banners": {
-      "name": "shops_blocks_banners_banners",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "picture_id": {
-          "name": "picture_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "to": {
-          "name": "to",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "shops_blocks_banners_banners_order_idx": {
-          "name": "shops_blocks_banners_banners_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shops_blocks_banners_banners_parent_id_idx": {
-          "name": "shops_blocks_banners_banners_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shops_blocks_banners_banners_picture_idx": {
-          "name": "shops_blocks_banners_banners_picture_idx",
-          "columns": [
-            {
-              "expression": "picture_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shops_blocks_banners_banners_picture_id_pictures_id_fk": {
-          "name": "shops_blocks_banners_banners_picture_id_pictures_id_fk",
-          "tableFrom": "shops_blocks_banners_banners",
-          "tableTo": "pictures",
-          "columnsFrom": [
-            "picture_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "shops_blocks_banners_banners_parent_id_fk": {
-          "name": "shops_blocks_banners_banners_parent_id_fk",
-          "tableFrom": "shops_blocks_banners_banners",
-          "tableTo": "shops_blocks_banners",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.shops_blocks_banners_banners_locales": {
-      "name": "shops_blocks_banners_banners_locales",
-      "schema": "",
-      "columns": {
-        "title": {
-          "name": "title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "label": {
-          "name": "label",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "_locale": {
-          "name": "_locale",
-          "type": "_locales",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "shops_blocks_banners_banners_locales_locale_parent_id_unique": {
-          "name": "shops_blocks_banners_banners_locales_locale_parent_id_unique",
-          "columns": [
-            {
-              "expression": "_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shops_blocks_banners_banners_locales_parent_id_idx": {
-          "name": "shops_blocks_banners_banners_locales_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shops_blocks_banners_banners_locales_parent_id_fk": {
-          "name": "shops_blocks_banners_banners_locales_parent_id_fk",
-          "tableFrom": "shops_blocks_banners_banners_locales",
-          "tableTo": "shops_blocks_banners_banners",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.shops_blocks_banners": {
-      "name": "shops_blocks_banners",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_path": {
-          "name": "_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "block_name": {
-          "name": "block_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "shops_blocks_banners_order_idx": {
-          "name": "shops_blocks_banners_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shops_blocks_banners_parent_id_idx": {
-          "name": "shops_blocks_banners_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shops_blocks_banners_path_idx": {
-          "name": "shops_blocks_banners_path_idx",
-          "columns": [
-            {
-              "expression": "_path",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shops_blocks_banners_parent_id_fk": {
-          "name": "shops_blocks_banners_parent_id_fk",
-          "tableFrom": "shops_blocks_banners",
-          "tableTo": "shops",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.shops_blocks_words": {
       "name": "shops_blocks_words",
       "schema": "",
@@ -3070,6 +2750,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "selling_ships_from": {
+          "name": "selling_ships_from",
+          "type": "enum_shops_selling_ships_from",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "selling_rates_url": {
           "name": "selling_rates_url",
           "type": "varchar",
@@ -4116,338 +3803,6 @@
           "name": "_shops_v_blocks_banner_locales_parent_id_fk",
           "tableFrom": "_shops_v_blocks_banner_locales",
           "tableTo": "_shops_v_blocks_banner",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public._shops_v_blocks_banners_banners": {
-      "name": "_shops_v_blocks_banners_banners",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "picture_id": {
-          "name": "picture_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "to": {
-          "name": "to",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_shops_v_blocks_banners_banners_order_idx": {
-          "name": "_shops_v_blocks_banners_banners_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_shops_v_blocks_banners_banners_parent_id_idx": {
-          "name": "_shops_v_blocks_banners_banners_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_shops_v_blocks_banners_banners_picture_idx": {
-          "name": "_shops_v_blocks_banners_banners_picture_idx",
-          "columns": [
-            {
-              "expression": "picture_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_shops_v_blocks_banners_banners_picture_id_pictures_id_fk": {
-          "name": "_shops_v_blocks_banners_banners_picture_id_pictures_id_fk",
-          "tableFrom": "_shops_v_blocks_banners_banners",
-          "tableTo": "pictures",
-          "columnsFrom": [
-            "picture_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "_shops_v_blocks_banners_banners_parent_id_fk": {
-          "name": "_shops_v_blocks_banners_banners_parent_id_fk",
-          "tableFrom": "_shops_v_blocks_banners_banners",
-          "tableTo": "_shops_v_blocks_banners",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public._shops_v_blocks_banners_banners_locales": {
-      "name": "_shops_v_blocks_banners_banners_locales",
-      "schema": "",
-      "columns": {
-        "title": {
-          "name": "title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "label": {
-          "name": "label",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "_locale": {
-          "name": "_locale",
-          "type": "_locales",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "_shops_v_blocks_banners_banners_locales_locale_parent_id_uni": {
-          "name": "_shops_v_blocks_banners_banners_locales_locale_parent_id_uni",
-          "columns": [
-            {
-              "expression": "_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_shops_v_blocks_banners_banners_locales_parent_id_idx": {
-          "name": "_shops_v_blocks_banners_banners_locales_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_shops_v_blocks_banners_banners_locales_parent_id_fk": {
-          "name": "_shops_v_blocks_banners_banners_locales_parent_id_fk",
-          "tableFrom": "_shops_v_blocks_banners_banners_locales",
-          "tableTo": "_shops_v_blocks_banners_banners",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public._shops_v_blocks_banners": {
-      "name": "_shops_v_blocks_banners",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_path": {
-          "name": "_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "block_name": {
-          "name": "block_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_shops_v_blocks_banners_order_idx": {
-          "name": "_shops_v_blocks_banners_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_shops_v_blocks_banners_parent_id_idx": {
-          "name": "_shops_v_blocks_banners_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_shops_v_blocks_banners_path_idx": {
-          "name": "_shops_v_blocks_banners_path_idx",
-          "columns": [
-            {
-              "expression": "_path",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_shops_v_blocks_banners_parent_id_fk": {
-          "name": "_shops_v_blocks_banners_parent_id_fk",
-          "tableFrom": "_shops_v_blocks_banners",
-          "tableTo": "_shops_v",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -6618,6 +5973,13 @@
         "version_selling_price_country": {
           "name": "version_selling_price_country",
           "type": "enum__shops_v_version_selling_price_country",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_selling_ships_from": {
+          "name": "version_selling_ships_from",
+          "type": "enum__shops_v_version_selling_ships_from",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -10473,6 +9835,264 @@
         "zw"
       ]
     },
+    "public.enum_shops_selling_ships_from": {
+      "name": "enum_shops_selling_ships_from",
+      "schema": "public",
+      "values": [
+        "af",
+        "ax",
+        "al",
+        "dz",
+        "as",
+        "ad",
+        "ao",
+        "ai",
+        "aq",
+        "ag",
+        "ar",
+        "am",
+        "aw",
+        "ac",
+        "au",
+        "at",
+        "az",
+        "bs",
+        "bh",
+        "bd",
+        "bb",
+        "by",
+        "be",
+        "bz",
+        "bj",
+        "bm",
+        "bt",
+        "bo",
+        "bq",
+        "ba",
+        "bw",
+        "bv",
+        "br",
+        "io",
+        "vg",
+        "bn",
+        "bg",
+        "bf",
+        "bi",
+        "cv",
+        "kh",
+        "cm",
+        "ca",
+        "ky",
+        "cf",
+        "td",
+        "cl",
+        "cn",
+        "cx",
+        "cc",
+        "co",
+        "km",
+        "ck",
+        "cr",
+        "hr",
+        "cu",
+        "cw",
+        "cy",
+        "cz",
+        "cd",
+        "dk",
+        "dj",
+        "dm",
+        "do",
+        "tl",
+        "ec",
+        "eg",
+        "sv",
+        "gq",
+        "er",
+        "ee",
+        "sz",
+        "et",
+        "fk",
+        "fo",
+        "fj",
+        "fi",
+        "fr",
+        "gf",
+        "pf",
+        "tf",
+        "ga",
+        "gm",
+        "ge",
+        "de",
+        "gh",
+        "gi",
+        "gr",
+        "gl",
+        "gd",
+        "gp",
+        "gu",
+        "gt",
+        "gg",
+        "gn",
+        "gw",
+        "gy",
+        "ht",
+        "hm",
+        "hn",
+        "hk",
+        "hu",
+        "is",
+        "in",
+        "id",
+        "ir",
+        "iq",
+        "ie",
+        "im",
+        "il",
+        "it",
+        "ci",
+        "jm",
+        "jp",
+        "je",
+        "jo",
+        "kz",
+        "ke",
+        "ki",
+        "xk",
+        "kw",
+        "kg",
+        "la",
+        "lv",
+        "lb",
+        "ls",
+        "lr",
+        "ly",
+        "li",
+        "lt",
+        "lu",
+        "mo",
+        "mg",
+        "mw",
+        "my",
+        "mv",
+        "ml",
+        "mt",
+        "mh",
+        "mq",
+        "mr",
+        "mu",
+        "yt",
+        "mx",
+        "fm",
+        "md",
+        "mc",
+        "mn",
+        "me",
+        "ms",
+        "ma",
+        "mz",
+        "mm",
+        "na",
+        "nr",
+        "np",
+        "nl",
+        "nc",
+        "nz",
+        "ni",
+        "ne",
+        "ng",
+        "nu",
+        "nf",
+        "kp",
+        "mk",
+        "mp",
+        "no",
+        "om",
+        "pk",
+        "pw",
+        "ps",
+        "pa",
+        "pg",
+        "py",
+        "pe",
+        "ph",
+        "pn",
+        "pl",
+        "pt",
+        "pr",
+        "qa",
+        "cg",
+        "re",
+        "ro",
+        "ru",
+        "rw",
+        "bl",
+        "sh",
+        "kn",
+        "lc",
+        "mf",
+        "pm",
+        "vc",
+        "ws",
+        "sm",
+        "st",
+        "sa",
+        "sn",
+        "rs",
+        "sc",
+        "sl",
+        "sg",
+        "sx",
+        "sk",
+        "si",
+        "sb",
+        "so",
+        "za",
+        "gs",
+        "kr",
+        "ss",
+        "es",
+        "lk",
+        "sd",
+        "sr",
+        "sj",
+        "se",
+        "ch",
+        "sy",
+        "tw",
+        "tj",
+        "tz",
+        "th",
+        "tg",
+        "tk",
+        "to",
+        "tt",
+        "ta",
+        "tn",
+        "tr",
+        "tm",
+        "tc",
+        "tv",
+        "um",
+        "vi",
+        "ug",
+        "ua",
+        "ae",
+        "gb",
+        "us",
+        "uy",
+        "uz",
+        "vu",
+        "va",
+        "ve",
+        "vn",
+        "wf",
+        "eh",
+        "ye",
+        "zm",
+        "zw"
+      ]
+    },
     "public.enum_shops_status": {
       "name": "enum_shops_status",
       "schema": "public",
@@ -11828,6 +11448,264 @@
         "zw"
       ]
     },
+    "public.enum__shops_v_version_selling_ships_from": {
+      "name": "enum__shops_v_version_selling_ships_from",
+      "schema": "public",
+      "values": [
+        "af",
+        "ax",
+        "al",
+        "dz",
+        "as",
+        "ad",
+        "ao",
+        "ai",
+        "aq",
+        "ag",
+        "ar",
+        "am",
+        "aw",
+        "ac",
+        "au",
+        "at",
+        "az",
+        "bs",
+        "bh",
+        "bd",
+        "bb",
+        "by",
+        "be",
+        "bz",
+        "bj",
+        "bm",
+        "bt",
+        "bo",
+        "bq",
+        "ba",
+        "bw",
+        "bv",
+        "br",
+        "io",
+        "vg",
+        "bn",
+        "bg",
+        "bf",
+        "bi",
+        "cv",
+        "kh",
+        "cm",
+        "ca",
+        "ky",
+        "cf",
+        "td",
+        "cl",
+        "cn",
+        "cx",
+        "cc",
+        "co",
+        "km",
+        "ck",
+        "cr",
+        "hr",
+        "cu",
+        "cw",
+        "cy",
+        "cz",
+        "cd",
+        "dk",
+        "dj",
+        "dm",
+        "do",
+        "tl",
+        "ec",
+        "eg",
+        "sv",
+        "gq",
+        "er",
+        "ee",
+        "sz",
+        "et",
+        "fk",
+        "fo",
+        "fj",
+        "fi",
+        "fr",
+        "gf",
+        "pf",
+        "tf",
+        "ga",
+        "gm",
+        "ge",
+        "de",
+        "gh",
+        "gi",
+        "gr",
+        "gl",
+        "gd",
+        "gp",
+        "gu",
+        "gt",
+        "gg",
+        "gn",
+        "gw",
+        "gy",
+        "ht",
+        "hm",
+        "hn",
+        "hk",
+        "hu",
+        "is",
+        "in",
+        "id",
+        "ir",
+        "iq",
+        "ie",
+        "im",
+        "il",
+        "it",
+        "ci",
+        "jm",
+        "jp",
+        "je",
+        "jo",
+        "kz",
+        "ke",
+        "ki",
+        "xk",
+        "kw",
+        "kg",
+        "la",
+        "lv",
+        "lb",
+        "ls",
+        "lr",
+        "ly",
+        "li",
+        "lt",
+        "lu",
+        "mo",
+        "mg",
+        "mw",
+        "my",
+        "mv",
+        "ml",
+        "mt",
+        "mh",
+        "mq",
+        "mr",
+        "mu",
+        "yt",
+        "mx",
+        "fm",
+        "md",
+        "mc",
+        "mn",
+        "me",
+        "ms",
+        "ma",
+        "mz",
+        "mm",
+        "na",
+        "nr",
+        "np",
+        "nl",
+        "nc",
+        "nz",
+        "ni",
+        "ne",
+        "ng",
+        "nu",
+        "nf",
+        "kp",
+        "mk",
+        "mp",
+        "no",
+        "om",
+        "pk",
+        "pw",
+        "ps",
+        "pa",
+        "pg",
+        "py",
+        "pe",
+        "ph",
+        "pn",
+        "pl",
+        "pt",
+        "pr",
+        "qa",
+        "cg",
+        "re",
+        "ro",
+        "ru",
+        "rw",
+        "bl",
+        "sh",
+        "kn",
+        "lc",
+        "mf",
+        "pm",
+        "vc",
+        "ws",
+        "sm",
+        "st",
+        "sa",
+        "sn",
+        "rs",
+        "sc",
+        "sl",
+        "sg",
+        "sx",
+        "sk",
+        "si",
+        "sb",
+        "so",
+        "za",
+        "gs",
+        "kr",
+        "ss",
+        "es",
+        "lk",
+        "sd",
+        "sr",
+        "sj",
+        "se",
+        "ch",
+        "sy",
+        "tw",
+        "tj",
+        "tz",
+        "th",
+        "tg",
+        "tk",
+        "to",
+        "tt",
+        "ta",
+        "tn",
+        "tr",
+        "tm",
+        "tc",
+        "tv",
+        "um",
+        "vi",
+        "ug",
+        "ua",
+        "ae",
+        "gb",
+        "us",
+        "uy",
+        "uz",
+        "vu",
+        "va",
+        "ve",
+        "vn",
+        "wf",
+        "eh",
+        "ye",
+        "zm",
+        "zw"
+      ]
+    },
     "public.enum__shops_v_version_status": {
       "name": "enum__shops_v_version_status",
       "schema": "public",
@@ -11887,6 +11765,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "fd21c256-7083-4223-a8ce-4432dc0a06ad",
+  "id": "185b42ff-30c8-4d65-92c3-bea33272d65b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
