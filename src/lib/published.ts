@@ -1,4 +1,5 @@
 import { readFile, rename, writeFile } from "node:fs/promises"
+import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { fromFile, live, parseStorefronts, type Storefront, storefrontSchema } from "./config"
 import { previewId } from "./preview"
@@ -15,10 +16,31 @@ export type Answer = z.infer<typeof answerSchema>
 const idOf = (raw: unknown) => String((raw as { id?: unknown } | null)?.id ?? "")
 const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : (error as Error).message).slice(0, 300)
 
+/**
+ * What a record may call for is decided on this server too, so a fault in the dashboard can't open
+ * payment, send sign-ins elsewhere or give Medusa a key that isn't its own. Each kind of key has its
+ * own ending. A shop in the file may also use the names the file gives it.
+ */
+type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv"
+const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/ }
+const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv })
+function rightKeys(s: Storefront, ours: Storefront | undefined) {
+  const theirs = namesIn(ours)
+  for (const [role, name] of Object.entries(namesIn(s)) as [Role, string | undefined][])
+    if (name && name !== theirs[role] && !ENDS[role].test(name)) throw new Error(`${name} is not a name this server accepts for ${role}`)
+}
+/** Payment, sign-in and connections follow the dashboard only for the shops named in SETTINGS_MAY_SELL. Any other keeps its file's, and a new one is closed. */
+const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).includes(id)
+const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv } : {}) })
+function hold(s: Storefront, ours: Storefront | undefined): { shop: Storefront; held?: string } {
+  if (mayFollow(s.id)) return { shop: s }
+  const kept = guarded(ours), held = Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k)
+  return { shop: { ...s, ...kept }, ...(held.length ? { held: `Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.` } : {}) }
+}
+
 /** A shop whose keys this server doesn't have would answer every visitor with an error. */
 function needsKeys(s: Storefront) {
-  const names = [s.medusa.urlEnv, s.medusa.publishableKeyEnv, s.medusa.customerKeyEnv, s.edgeKeyEnv, s.signIn?.privateKeyEnv]
-  const missing = names.filter((n) => n && !process.env[n])
+  const missing = Object.values(namesIn(s)).filter((n) => n && !process.env[n])
   if (missing.length) throw new Error(`This server has no value for ${missing.join(", ")}`)
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. */
@@ -30,14 +52,17 @@ export function asPreview(s: Storefront, origin: string): Storefront {
 /** One bad record never holds back the others, and never takes a working shop away. */
 export function merge(file: Storefront[], now: Storefront[], answer: Answer, previewOrigin?: string) {
   const refused: Record<string, string> = {}
+  const ours = (id: string) => file.find((s) => s.id === id)
   let list = file
   const put = (s: Storefront) => { list = parseStorefronts([...list.filter((x) => x.id !== s.id), s]) }
   for (const raw of answer.storefronts) {
     const id = idOf(raw)
     try {
-      const s = storefrontSchema.parse({ ...(raw as object), preview: false })
-      needsKeys(s)
-      put(s)
+      const s = storefrontSchema.parse({ ...(raw as object), preview: false }), { shop, held } = hold(s, ours(id))
+      rightKeys(shop, ours(id))
+      needsKeys(shop)
+      put(shop)
+      if (held) refused[id] = held
     } catch (error) {
       refused[id] = reasonOf(error)
       const had = now.find((s) => s.id === id && !s.preview)
@@ -46,7 +71,7 @@ export function merge(file: Storefront[], now: Storefront[], answer: Answer, pre
   }
   if (previewOrigin) for (const raw of answer.drafts) {
     const id = idOf(raw)
-    try { const s = asPreview(storefrontSchema.parse(raw), previewOrigin); needsKeys(s); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
+    try { const s = asPreview(storefrontSchema.parse(raw), previewOrigin); rightKeys(s, ours(id)); needsKeys(s); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
   }
   return { list, refused }
 }

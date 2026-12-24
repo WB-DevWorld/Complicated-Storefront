@@ -12,16 +12,17 @@ import { contentSettings } from "@/settings/content"
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const file = parseStorefronts(raw)
 const [north, south] = raw
+const west = { ...south, id: "west", hosts: ["west.test"], publicOrigin: "https://west.test", medusa: { ...south.medusa, publishableKeyEnv: "WEST_MEDUSA_KEY" } }
 const published = (...storefronts: unknown[]) => ({ storefronts, drafts: [] })
 const names = (list: { id: string; name: string }[]) => Object.fromEntries(list.map((s) => [s.id, s.name]))
 
-Object.assign(process.env, { MEDUSA_URL: "http://m", NORTH_KEY: "a", SOUTH_KEY: "b", NORTH_EDGE_KEY: "c", SETTINGS_KEY: "test-only" })
+Object.assign(process.env, { MEDUSA_URL: "http://m", NORTH_KEY: "a", SOUTH_KEY: "b", NORTH_EDGE_KEY: "c", SETTINGS_KEY: "test-only", WEST_MEDUSA_KEY: "w", NORTH_CUSTOMER_KEY: "n", SESSION_SECRET: "s" })
 
 describe("records from the dashboard", () => {
   it("take the place of the file's record, and leave other shops alone", () =>
     expect(names(merge(file, file, published({ ...north, name: "New North" })).list)).toEqual({ south: "South Garden", north: "New North" }))
   it("can add a shop that no file knows", () =>
-    expect(merge(file, file, published({ ...south, id: "west", hosts: ["west.test"], publicOrigin: "https://west.test" })).list).toHaveLength(3))
+    expect(merge(file, file, published(west)).list).toHaveLength(3))
   it("go back to the file's record when they are taken away", () => expect(merge(file, merge(file, file, published({ ...north, name: "New" })).list, published()).list).toEqual(file))
   it("never replace a working shop with a broken one", () => {
     const now = merge(file, file, published({ ...north, name: "Good" })).list
@@ -30,12 +31,28 @@ describe("records from the dashboard", () => {
     expect(refused.north).toContain("publicPath")
   })
   it("never take another shop's address", () => {
-    const { list, refused } = merge(file, file, published({ ...south, id: "thief", hosts: north.hosts, publicPath: north.publicPath }))
+    const { list, refused } = merge(file, file, published({ ...south, id: "thief", hosts: north.hosts, publicPath: north.publicPath, medusa: west.medusa }))
     expect(list.map((s) => s.id)).toEqual(["north", "south"]); expect(refused.thief).toContain("share the same address")
   })
   it("are refused when this server lacks their keys", () => {
-    const { list, refused } = merge(file, file, published({ ...north, name: "New", medusa: { ...north.medusa, publishableKeyEnv: "NOT_HERE" } }))
-    expect(names(list).north).toBe("North Tools"); expect(refused.north).toContain("NOT_HERE")
+    const { list, refused } = merge(file, file, published({ ...west, medusa: { ...west.medusa, publishableKeyEnv: "NOT_HERE_MEDUSA_KEY" } }))
+    expect(list).toHaveLength(2); expect(refused.west).toContain("NOT_HERE_MEDUSA_KEY")
+  })
+  it("can't open payment, sign-in or another Medusa unless this server allows that shop", () => {
+    const signIn = { issuer: "https://evil.test/realms/x", api: "https://evil.test", website: "https://evil.test", clientId: "x" }
+    const more = { name: "New", checkoutCountries: ["gh", "us", "ng"], signIn, medusa: { ...north.medusa, customerKeyEnv: "NORTH_CUSTOMER_KEY" } }
+    const { list, refused } = merge(file, file, published({ ...north, ...more }, { ...west, checkoutCountries: ["gh"], payments: north.payments, signIn }))
+    expect(list.find((s) => s.id === "north")).toEqual({ ...file[0], name: "New" })
+    expect(list.find((s) => s.id === "west")).toMatchObject({ checkoutCountries: [], payments: [], signIn: undefined })
+    expect(refused.north).toContain("checkoutCountries, signIn, medusa"); expect(refused.west).toContain("SETTINGS_MAY_SELL")
+    process.env.SETTINGS_MAY_SELL = "north, other"
+    const open = merge(file, file, published({ ...north, ...more })); delete process.env.SETTINGS_MAY_SELL
+    expect(open.refused).toEqual({}); expect(open.list.find((s) => s.id === "north")).toMatchObject(more)
+  })
+  it.each(["SESSION_SECRET", "SETTINGS_KEY", "NORTH_EDGE_KEY", "NORTH_KEY"])("can't send %s to Medusa as a shop's key", (name) => {
+    const bad = { ...west, medusa: { ...west.medusa, publishableKeyEnv: name } }
+    const { list, refused } = merge(file, file, { storefronts: [bad], drafts: [bad] }, "https://preview.test")
+    expect(list).toEqual(file); expect(refused.west).toContain(name); expect(refused["west--draft"]).toContain(name)
   })
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
@@ -69,7 +86,7 @@ describe("drafts", () => {
 })
 
 describe("a shop's own words", () => {
-  const body = [{ kind: "heading", level: 2, text: [{ text: "How long" }] }, { kind: "paragraph", text: [{ text: "Ask " }, { text: "us", bold: true, to: "/pages/contact" }, { text: " <script>" }] }, { kind: "list", numbered: true, items: [[{ text: "One" }]] }]
+  const body = [{ kind: "heading", level: 2, text: [{ text: "How long" }] }, { kind: "paragraph", text: [{ text: "Ask " }, { text: "us", bold: true, to: "/categories/paint" }, { text: " <script>" }] }, { kind: "list", numbered: true, items: [[{ text: "One" }]] }]
   const content = { notice: { text: { en: "Closed on Friday" }, to: "/pages/returns" }, footer: [{ label: { en: "Returns", fr: "Retours" }, to: "/pages/returns" }, { label: { en: "Elsewhere" }, to: "https://a.test/x" }],
     pages: [{ name: "returns", title: { en: "Returns", fr: "Retours" }, body: { en: body } }] }
   const shop = parseStorefronts([{ ...north, content }])[0]!
@@ -82,9 +99,10 @@ describe("a shop's own words", () => {
   it("show a page in one language, and say which", () => {
     expect(pageOf(fr, "returns")).toMatchObject({ title: "Returns", foreign: "en", everywhere: false })
     expect(pageOf(en, "nothing")).toBeNull()
-    expect(renderToStaticMarkup(<Blocks w={en} blocks={pageOf(en, "returns")!.body} />)).toBe('<h2><span>How long</span></h2><p><span>Ask </span><a href="/shop/gh/en/pages/contact"><strong>us</strong></a><span> &lt;script&gt;</span></p><ol><li><span>One</span></li></ol>')
+    expect(renderToStaticMarkup(<Blocks w={en} blocks={pageOf(en, "returns")!.body} />)).toBe('<h2><span>How long</span></h2><p><span>Ask </span><a href="/shop/gh/en/categories/paint"><strong>us</strong></a><span> &lt;script&gt;</span></p><ol><li><span>One</span></li></ol>')
   })
-  it.each(["javascript:alert(1)", "//evil.test", "/\\evil.test", "http://a.test", "https:evil", "pages/x"])("can't link to %s", (to) => expect(contentSettings.safeParse({ menu: [{ label: { en: "x" }, to }] }).success).toBe(false))
+  it.each(["javascript:alert(1)", "//evil.test", "/\\evil.test", "http://a.test", "https:evil", "pages/x", "/../x", "/a/..", "/pages/%2e%2e/x"])("can't link to %s", (to) => expect(contentSettings.safeParse({ menu: [{ label: { en: "x" }, to }] }).success).toBe(false))
   it("can't link to a page that isn't there", () => expect(contentSettings.safeParse({ ...content, pages: [] }).error?.message).toContain("the page returns"))
+  it("can't link to a missing page from inside a text", () => expect(contentSettings.safeParse({ pages: [{ name: "a", title: { en: "A" }, body: { en: [{ kind: "paragraph", text: [{ text: "x", to: "/pages/gone" }] }] } }] }).error?.message).toContain("the page gone"))
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
 })

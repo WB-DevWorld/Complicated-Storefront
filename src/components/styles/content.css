@@ -4,4 +4,5 @@
 .written { max-width: 44rem; overflow-wrap: anywhere; }
 .written h2 { margin-top: 2rem; }
 .written h3 { margin-top: 1.5rem; }
+.written p { white-space: pre-line; }
 .written li { margin-bottom: 0.4rem; }

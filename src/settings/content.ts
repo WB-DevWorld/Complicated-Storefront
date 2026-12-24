@@ -3,7 +3,8 @@ import { z } from "zod"
 /** Words by language. A language left out shows the shop's default language. */
 const words = (max: number) => z.partialRecord(z.enum(["en", "fr"]), z.string().trim().min(1).max(max))
 /** A page of the shop, such as /pages/returns or /categories/paint, or an https address elsewhere. */
-const target = z.string().max(500).regex(/^(\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\]+)$/, "an address in the shop that starts with /, or one that starts with https://")
+export const TARGET = /^((?!\S*\/\.{1,2}(\/|$|[?#]))(?!\S*%2e)\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\]+)$/i
+const target = z.string().max(500).regex(TARGET, "an address in the shop that starts with /, or one that starts with https://")
 const link = z.object({ label: words(60), to: target })
 
 const run = z.object({ text: z.string(), bold: z.boolean().optional(), italic: z.boolean().optional(), to: target.optional() })
@@ -31,7 +32,8 @@ export const contentSettings = z.object({
 }).prefault({}).superRefine((c, ctx) => {
   const names = c.pages.map((p) => p.name)
   for (const n of new Set(names.filter((n, i) => names.indexOf(n) !== i))) ctx.addIssue({ code: "custom", message: `Two pages are called ${n}` })
-  for (const to of [c.notice?.to, ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to)]) {
+  const written = c.pages.flatMap((p) => Object.values(p.body)).flat().flatMap((b) => (b.kind === "list" ? b.items.flat() : b.text)).map((r) => r.to)
+  for (const to of [c.notice?.to, ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...written]) {
     const name = to?.match(/^\/pages\/([^/?#]+)/)?.[1]
     if (name && !names.includes(name)) ctx.addIssue({ code: "custom", message: `A link goes to the page ${name}, which is not there` })
   }
