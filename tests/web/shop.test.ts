@@ -127,6 +127,31 @@ it("still gives an order for a payment made after the basket was changed", async
   expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":3}`)
 })
 
+it("carries on without a product that left the shop while the payment page was open", async () => {
+  const go = visitor()
+  await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_2": "2" })
+  await toPay(go)
+  const total = (await go("/shop/gh/en/checkout/pay")).body.match(/name="total"[^>]*value="([^"]+)"/)![1]!
+  const page = (await go("/shop/gh/en/checkout/start", { ...start, total })).to!
+  shop.back.state.gone.add("variant_2")
+  // The customer is told once, and nothing they asked for is changed behind their back.
+  expect((await go("/shop/gh/en/checkout/save-address", address)).to).toBe(`${site}/shop/gh/en/checkout?error=left_out`)
+  expect((await go("/shop/gh/en/basket?error=left_out")).body).toContain("we took it out of your basket")
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":10}`)
+  expect((await go("/shop/gh/en/checkout/save-address", address)).to).toBe(`${site}/shop/gh/en/checkout/delivery`)
+  expect(shop.back.state.carts.get(page.split("/")[3]).lines).toHaveLength(2)
+  shop.back.state.gone.clear()
+})
+
+it("keeps the basket when the customer asks for more than there is after the payment page", async () => {
+  const go = visitor()
+  await toPay(go); await go("/shop/gh/en/checkout/start", start)
+  expect((await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "500" })).to).toContain("error=stock")
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":10}`)
+  await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "12" })
+  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":12}`)
+})
+
 it("notices a paid basket before letting anybody change it", async () => {
   const go = visitor()
   await toPay(go)

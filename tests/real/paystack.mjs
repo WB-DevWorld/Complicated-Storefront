@@ -18,6 +18,8 @@ export function paystack(port, medusaUrl, secretKey) {
   }).listen(port)
   return {
     server,
+    /** Where the customer is sent afterwards, and the label the payment carries. */
+    started(reference) { const t = all.get(reference); return { back: t.callback_url, label: JSON.parse(t.metadata).source } },
     /** The customer pays. `amount` is for a payment that is not what was asked for. */
     pay(reference, amount) { const t = all.get(reference); t.status = "success"; t.paid_at = new Date().toISOString(); if (amount) t.amount = amount },
     /** Paystack tells Medusa by itself, signed, as it does when the customer never comes back. */
