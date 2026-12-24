@@ -1,7 +1,7 @@
 // A pretend Medusa with just what the shop asks for. Its answers copy the shape of the real one.
 import http from "node:http"
 export function medusa(port, payOrigin) {
-  const state = { calls: [], down: false, paid: false, carts: new Map(), orders: new Map(), source: 0, more: /** @type {any[]} */ ([]) }
+  const state = { calls: [], down: false, paid: false, carts: new Map(), orders: new Map(), source: 0, more: /** @type {any[]} */ ([]), categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", countries: [{ iso_2: "gh" }] }
@@ -22,7 +22,9 @@ export function medusa(port, payOrigin) {
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
     if (state.down) return send({ message: "down" }, 500)
     if (path === "/store/regions") return send({ regions: [region, usd] })
-    if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => !one || p.handle === one); return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
+    if (path === "/store/products") { const one = url.searchParams.get("handle"), first = Number(url.searchParams.get("offset")), list = [product(url.searchParams.get("region_id")), ...state.more].filter((p) => (!one || p.handle === one) && (!url.searchParams.has("id[]") || url.searchParams.getAll("id[]").includes(p.id))); return send({ products: list.slice(first, first + Number(url.searchParams.get("limit") ?? 50)), count: list.length }) }
+    if (path === "/store/product-categories") return send({ product_categories: state.categories, count: state.categories.length })
+    if (path === "/store/collections") return send({ collections: state.collections })
     if (path === "/store/shipping-options") return send({ shipping_options: [{ id: "so_1", name: "Next day", amount: 50, type: { code: "x", description: "Order by 5 pm" } }] })
     if (path === "/store/payment-collections") return send({ payment_collection: { id: "pay_1" } })
     if (path === "/store/payment-collections/pay_1/payment-sessions") return send({ payment_collection: { payment_sessions: [{ provider_id: body.provider_id, data: { paystackTxAuthorizationUrl: `${payOrigin}/x` } }] } })
