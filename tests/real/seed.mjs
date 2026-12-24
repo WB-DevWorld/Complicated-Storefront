@@ -1,0 +1,37 @@
+// Made-up products in a throwaway Medusa: quantity prices, stock, a category, a brand and a specification.
+export async function admin(base) {
+  let token
+  const call = async (path, method = "GET", body) => {
+    const r = await fetch(base + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) })
+    const text = await r.text()
+    if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${text.slice(0, 300)}`)
+    return JSON.parse(text)
+  }
+  token = (await call("/auth/user/emailpass", "POST", { email: "ci@example.test", password: "ci-only-password-0001" })).token
+  return call
+}
+const goods = [
+  { title: "Emulsion paint", sizes: [["4L", 120], ["20L", 520]], more: [[10, 110], [50, 100]], extra: { cetech_brand: "Test Brand", cetech_specifications: [{ group: "General", name: "Finish", value: "Matt" }] }, category: "Paint" },
+  { title: "Angle grinder", sizes: [["One", 450]], more: [[5, 420]], extra: {} },
+]
+export async function seed(call) {
+  const [channel] = (await call(`/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`)).sales_channels
+  const [profile] = (await call("/admin/shipping-profiles?type=default")).shipping_profiles
+  const [store] = (await call(`/admin/stock-locations?name=${encodeURIComponent("Consolidated Businesses store")}`)).stock_locations
+  for (const g of goods) {
+    const handle = g.title.toLowerCase().replaceAll(" ", "-")
+    if ((await call(`/admin/products?handle=${handle}`)).products.length) continue
+    const categories = []
+    if (g.category) {
+      const old = (await call(`/admin/product-categories?handle=${g.category.toLowerCase()}`)).product_categories[0]
+      categories.push({ id: (old ?? (await call("/admin/product-categories", "POST", { name: g.category, handle: g.category.toLowerCase(), is_active: true })).product_category).id })
+    }
+    const { product } = await call("/admin/products", "POST", {
+      title: g.title, handle, status: "published", options: [{ title: "Size", values: g.sizes.map(([n]) => n) }], shipping_profile_id: profile.id, sales_channels: [{ id: channel.id }], categories, metadata: { company: "cb", ...g.extra },
+      variants: g.sizes.map(([name, amount], i) => ({ title: name, sku: `${handle}-${name}`, options: { Size: name }, manage_inventory: true,
+        prices: [{ currency_code: "ghs", amount }, ...(i ? [] : g.more.map(([from, less], j) => ({ currency_code: "ghs", amount: less, min_quantity: from, ...(g.more[j + 1] ? { max_quantity: g.more[j + 1][0] - 1 } : {}) })))] })),
+    })
+    const { variants } = await call(`/admin/products/${product.id}/variants?fields=id,inventory_items.inventory_item_id`)
+    for (const v of variants) await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 200 })
+  }
+}

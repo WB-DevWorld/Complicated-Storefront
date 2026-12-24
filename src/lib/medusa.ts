@@ -23,12 +23,13 @@ export type Product = {
 export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
-export type Line = { id: string; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number }
+export type Line = { id: string; variant_id: string; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number }
 export type Cart = {
   id: string; email: string | null; currency_code: string; region_id: string; total: number; item_total: number; shipping_total: number; tax_total: number
   items: Line[]; shipping_address: Partial<Address> | null; shipping_methods: { shipping_option_id: string; name: string; amount: number }[]
-  completed_at?: string | null
+  completed_at?: string | null; payment_collection?: { payment_sessions?: PaymentSession[] } | null
 }
+export type PaymentSession = { provider_id: string; status?: string; data: Record<string, unknown> }
 export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string } }
 export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string }
 export type Tax = { code: string; name: string; rate: number; amount: number }
@@ -85,10 +86,19 @@ export async function handles(s: Storefront, limit: number, offset: number) {
   return call<{ products: { handle: string; updated_at: string }[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at`)
 }
 
-const CART = "+items.total,*shipping_methods,+completed_at"
+const CART = "+items.total,+items.variant_id,*shipping_methods,+completed_at"
 export const cart = async (s: Storefront, id: string) => (await orNull(call<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}?fields=${CART}`)))?.cart ?? null
 export const makeCart = async (s: Storefront, regionId: string, country: string) =>
   (await post<{ cart: Cart }>(s, "/store/carts", { region_id: regionId, shipping_address: { country_code: country }, metadata: { storefront: s.id } })).cart
+/** The same basket again, with these pieces in it: country, address, email and delivery come along. */
+export async function copyCart(s: Storefront, c: Cart, country: string, items: { variant_id: string; quantity: number }[]) {
+  const a = c.shipping_address ?? {}
+  const address = { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
+  const made = (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items, metadata: { storefront: s.id } })).cart
+  const option = c.shipping_methods[0]?.shipping_option_id
+  if (option && items.length) await setDelivery(s, made.id, option).catch((e) => { if (!(e instanceof Refused)) throw e })
+  return made.id
+}
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
@@ -101,12 +111,17 @@ export const taxes = async (s: Storefront, id: string) =>
 
 export async function startPayment(s: Storefront, c: Cart, provider_id: string) {
   const { payment_collection } = await post<{ payment_collection: { id: string } }>(s, "/store/payment-collections", { cart_id: c.id })
-  const made = await post<{ payment_collection: { payment_sessions: { provider_id: string; data: Record<string, unknown> }[] } }>(
+  const made = await post<{ payment_collection: { payment_sessions: PaymentSession[] } }>(
     s, `/store/payment-collections/${payment_collection.id}/payment-sessions`, { provider_id, data: { email: c.email } })
-  const session = made.payment_collection.payment_sessions.find((p) => p.provider_id === provider_id)
-  const url = session?.data.paystackTxAuthorizationUrl
+  return paymentPage(made.payment_collection.payment_sessions.find((p) => p.provider_id === provider_id))
+}
+/** Where a payment is made, when that is a page of the payment company. */
+export function paymentPage(p: PaymentSession | undefined) {
+  const url = p?.data.paystackTxAuthorizationUrl
   return typeof url === "string" ? url : null
 }
+/** The payment page this basket was already sent to, if any. */
+export const openPayment = (c: Cart) => c.payment_collection?.payment_sessions?.find((p) => paymentPage(p))
 export const complete = (s: Storefront, id: string) =>
   post<{ type: "order"; order: Order } | { type: "cart"; error?: { message: string } }>(s, `/store/carts/${id}/complete`)
 export const order = async (s: Storefront, id: string) => (await orNull(call<{ order: Order }>(s, `/store/orders/${encodeURIComponent(id)}`)))?.order ?? null
