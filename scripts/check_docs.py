@@ -56,8 +56,9 @@ def anchors(text):
 	return found
 
 
-def problems_in(documents, files):
-	"""documents: name -> text of every Markdown file. files: every tracked file. Gives a list of findings."""
+def problems_in(documents, files, ignored=lambda path: False):
+	"""documents: name -> text of every Markdown file. files: every tracked file. ignored: is a file kept out
+	of git on purpose, so that a document may still name it? Gives a list of findings."""
 	folders = {str(parent) for name in files for parent in Path(name).parents}
 	exists = lambda name: name in files or name in folders  # noqa: E731
 	found, indexed = [], {INDEX}
@@ -81,7 +82,7 @@ def problems_in(documents, files):
 				continue
 			for match in NAME.finditer(line):
 				path = re.sub(r":\d+(-\d+)?$", "", match.group(1)).rstrip("/")
-				if path.startswith(OURS) and not re.search(r"[*<>{}$…\[\]]", path) and not exists(path) and not exists(resolve(name, path)):
+				if path.startswith(OURS) and not re.search(r"[*<>{}$…\[\]]", path) and not exists(path) and not exists(resolve(name, path)) and not ignored(path):
 					found.append(f"{name}:{number}: there is no {path} in this repository")
 	found += [f"{name}: not in {INDEX}" for name in sorted(documents) if name not in indexed]
 	return found
@@ -100,11 +101,15 @@ def resolve(name, target):
 	return "/".join(parts) or "."
 
 
+def left_out(path):
+	return subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=ROOT).returncode == 0
+
+
 def main():
 	listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True)
 	files = {name for name in listed.stdout.split("\0") if name and (ROOT / name).is_file()}
 	documents = {name: (ROOT / name).read_text(encoding="utf-8") for name in files if name.endswith(".md")}
-	problems = problems_in(documents, files)
+	problems = problems_in(documents, files, left_out)
 	if problems:
 		print("The documents don't match the repository. How to repair it: DOCUMENTATION_MAINTENANCE.md", file=sys.stderr)
 		print("\n".join(problems), file=sys.stderr)
