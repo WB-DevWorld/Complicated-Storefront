@@ -412,10 +412,21 @@
       "accent": "#5FAB12",
       "header": "#0FABBB",
       "fonts": "mulish-worksans",
+      "tagline": { "en": "Tools and hardware from our store in Accra.", "fr": "Outils et quincaillerie depuis notre magasin d'Accra." },
       "whatsapp": "233539003030",
       "email": "support@cetechbpa.com"
     },
     "seo": {
+      "home": {
+        "en": {
+          "title": "{shop} {country}: tools and hardware from our store in Accra",
+          "description": "Tools and hardware from our store in Accra. See prices, stock, quantity prices and delivery for {country}."
+        },
+        "fr": {
+          "title": "{shop} {country} : outils et quincaillerie d'Accra",
+          "description": "Outils et quincaillerie depuis notre magasin d'Accra. Prix, stock, prix par quantité et livraison pour ce pays."
+        }
+      },
       "indexedCountries": [
         "gh"
       ],

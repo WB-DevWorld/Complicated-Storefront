@@ -38,6 +38,8 @@ main.wrap { padding-block: 1rem 2.5rem; min-height: 60vh; }
 .soft { color: var(--soft); font-size: 0.9rem; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
 .notice { border: 1px solid var(--bad); border-left-width: 5px; border-radius: var(--radius); background: var(--card); padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.wrong { color: var(--bad); font-size: 0.9rem; font-weight: 600; }
+[aria-invalid="true"] { border-color: var(--bad); }
 .row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
 .two { display: grid; gap: 1.5rem; }
 @media (min-width: 800px) { .two { grid-template-columns: 1fr 1fr; } }

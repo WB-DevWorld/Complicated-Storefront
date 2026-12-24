@@ -43,6 +43,8 @@ it("shows the goods, every link of its menu, footer and front page, and lets nob
   await open()
   const go = browser(), home = await go(page)
   expect(home.status).toBe(200); expect(home.body.includes(`${page}/products/`)).toBe(true); expect(/test shop/i.test(home.body)).toBe(false)
+  // Search results say what the shop sells.
+  expect(home.body.match(/<title>(.*?)<\/title>/)?.[1]).toBe("CETECH Ghana: tools and hardware from our store in Accra")
   const own = JSON.stringify(live.content).match(/"to":"\/[^"]*"/g)!.map((x) => x.slice(6, -1))
   expect(own.length).toBeGreaterThan(3)
   for (const to of new Set(own)) { expect(home.body.includes(`${page}${to}"`), to).toBe(true); expect((await go(page + to)).status, to).toBe(200) }

@@ -22,6 +22,9 @@ it("leaves out anything of an unexpected shape", () => {
 it("reads Medusa's delivery terms once it sends them, and knows a rider is not free delivery", () => {
   const o = (cetech_delivery: unknown, code = "cb-delivery-same-day") => ({ id: "o", name: "x", type: { code, description: "" }, metadata: { cetech_delivery } }) as Delivery
   expect(termsOf(o({ area: { province: "Greater Accra", inside: true }, order_by: "15:00" }))).toEqual({ province: "Greater Accra", inside: true, before: "15:00" })
+  // Free for this basket: it has to be paid earlier. A rider's zero is no free delivery.
+  const terms = { area: { province: "Greater Accra", inside: true }, order_by: "15:00", free_before: "13:00" }
+  for (const [amount, code, before] of [[80, "cb-delivery-same-day", "15:00"], [0, "cb-delivery-same-day", "13:00"], [0, "cb-delivery-rider", "15:00"]] as const) expect(termsOf({ ...o(terms, code), amount }).before).toBe(before)
   expect(termsOf(o(null))).toEqual({}); expect(termsOf(o({ area: "x", order_by: "late" }))).toEqual({ province: undefined, inside: undefined, before: undefined })
   expect(byRider(o(null, "cb-delivery-rider"))).toBe(true); expect(byRider(o(null))).toBe(false)
 })
