@@ -28,7 +28,7 @@ describe("resized pictures", () => {
     expect(readAddress({ ...south, media: north.media }, good)).toBeNull()
   })
   it("refuses a site the shop's record does not name, even when signed", () =>
-    expect(readAddress(north, parts(resizedPath(north, 400, "http://169.254.169.254/x.jpg")))).toBeNull())
+    expect(readAddress(north, parts(resizedPath(north, 400, "http://192.0.2.10/x.jpg")))).toBeNull())
   it("always has a file name", () => { expect(fileName("https://a.test/%E0%A4%A")).toBe("e0-a4-a.webp"); expect(fileName("https://a.test/")).toBe("picture.webp") })
 })
 
