@@ -12,13 +12,16 @@ const price = (n: number) => ({ calculated_amount: n, currency_code: "ghs" })
 const variant = (id: string, title: string, n: number, more = {}) => ({ id, title, sku: id, manage_inventory: false, allow_backorder: false, calculated_price: price(n), prices: [], ...more })
 const thing = (i: number, more = {}) => ({ id: `prod_x${i}`, title: `Thing ${i}`, handle: `thing-${i}`, description: `<p>Thing number ${i}, for a test of long lists.</p>`, thumbnail: null, images: [], metadata: {}, updated_at: "2026-12-24T00:00:00Z", variants: [variant(`x${i}`, "One", i)], ...more })
 
+// Ace, written in two ways, has four products, three of them hammers. Bolt has too few for a page in search.
+const MADE = ["Ace", "Ace", "Ace", "Bolt", "ACE", "Bolt"]
+
 beforeAll(async () => {
   shop = await startShop()
   shop.back.state.more = [
     thing(1, { options: [{ id: "opt", title: "Colour" }], variants: [variant("red", "Red", 5, { options: [{ value: "Red", option_id: "opt" }] }), variant("blue", "Blue", 6, { options: [{ value: "Blue", option_id: "opt" }] })] }),
     thing(2, { metadata: { cetech_local_texts: [{ kind: "everywhere", locale: "fr", text: { title: "Chose 2", long_description: "Une chose pour un essai de longues listes." } }] } }),
     thing(3, { categories: [{ id: "c2" }], collection_id: "k1" }),
-    ...Array.from({ length: 57 }, (_, i) => thing(i + 4)),
+    ...Array.from({ length: 57 }, (_, i) => thing(i + 4, { categories: i < 4 ? [{ id: "c2", handle: "hammers" }] : [], metadata: i in MADE ? { cetech_brand: MADE[i] } : {} })),
   ]
   shop.back.state.categories = [
     { id: "c1", name: "Tools", handle: "tools", description: "<p>Every tool we sell.</p>", parent_category_id: null },
@@ -32,8 +35,13 @@ it("finds nothing wrong in the whole shop", async () => {
   const result = await audit(base, get, 1000)
   expect(result.wrong).toEqual([])
   // Two English versions with 61 products, one French version with the one product written in French, and for each
-  // of the three a home page, all products and all categories. Two categories and a collection, in English only.
-  expect(result).toMatchObject({ sitemaps: 3, listed: 138, read: 138 })
+  // of the three a home page, all products, all categories and all brands. Two categories, a collection, a brand and
+  // that brand's hammers, in English only.
+  expect(result).toMatchObject({ sitemaps: 3, listed: 145, read: 145 })
+  // Advice for people, which fails nothing: the pretend products have no pictures.
+  expect(result.weak["Product without a picture"]!.length).toBeGreaterThan(100)
+  expect(result.weak["Page no other page links to"]).toBeUndefined()
+  expect(result.weak["Link that goes round by a redirect"]).toBeUndefined()
 })
 
 it("has real 404s, so there are no endless pages", async () => {
@@ -45,6 +53,24 @@ it("keeps a category or a collection with no product out of search, and still sh
   const map = (await get(`${base}/sitemaps/gh-en-1.xml`)).body
   expect(map).toContain("/gh/en/categories/tools<"); expect(map).not.toContain("empty-shelf"); expect(map).not.toContain("/collections/old")
   for (const path of ["/gh/en/categories/empty-shelf", "/gh/en/collections/old"]) expect((await page(path)).robots, path).toBe("noindex, follow")
+})
+
+it("gives a brand its page, and one in a category where it isn't a copy of another page", async () => {
+  const brand = await page("/gh/en/brands/ace")
+  const made = await page("/gh/en/products/thing-8")
+  expect(made.anchors.map((a) => a.href)).toEqual(expect.arrayContaining(["/shop/gh/en/brands/ace"]))
+  expect(ofType((await page("/gh/en/products/thing-4")).data, "Product")[0]!.category).toBe("Tools > Hammers")
+  expect([brand.h1, brand.titles, brand.canonicals]).toEqual([["Ace"], ["Ace prices in Ghana | North Tools"], [`${base}/gh/en/brands/ace`]])
+  expect(brand.text).toContain("4 products from GH₵4.00 to GH₵8.00. 4 in stock now.")
+  expect(brand.anchors.map((a) => a.href)).toContain("/shop/gh/en/categories/hammers/ace")
+  const both = await page("/gh/en/categories/hammers/ace")
+  expect(both.h1).toEqual(["Ace Hammers"]); expect(ofType(both.data, "ListItem").filter((x) => /products/.test(x.url ?? ""))).toHaveLength(3)
+  expect((await page("/gh/en/categories/hammers")).anchors.map((a) => a.href)).toContain("/shop/gh/en/categories/hammers/ace")
+  // Too few products: open to people, closed to search. The same hammers under "Tools", or a brand nobody has: no page.
+  expect((await page("/gh/en/brands/bolt")).robots).toBe("noindex, follow")
+  for (const path of ["/gh/en/categories/tools/ace", "/gh/en/categories/hammers/bolt", "/gh/en/brands/none", "/gh/en/brands/ace?page=2"]) expect((await get(base + path)).status, path).toBe(404)
+  const map = (await get(`${base}/sitemaps/gh-en-1.xml`)).body
+  expect(map).toContain("/gh/en/brands/ace<"); expect(map).not.toContain("bolt"); expect(map).not.toContain("tools/ace")
 })
 
 it("keeps tracking parameters and chosen variants out of the address search engines keep", async () => {

@@ -37,6 +37,7 @@ The colours, fonts, logo, words and links of a shop work with every design.
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and says so in `.said`; without scripts it goes to the basket |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
+| Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Colours | `.swatch`, `.dots` on a card | Only for plain colour names, always beside the name |

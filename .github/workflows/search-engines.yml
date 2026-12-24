@@ -1,0 +1,38 @@
+name: Search engines
+# For a shop that is online and open to search: tells Bing and the other engines of indexnow.org what
+# changed, every hour, and reads the shop as a search engine does, every night. Until then it does nothing.
+on:
+  schedule:
+    - cron: "37 * * * *"
+    - cron: "11 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: search-engines-${{ github.event.schedule }}
+jobs:
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - id: shop
+        name: Is the shop online?
+        run: |
+          base=$(node --input-type=module -e 'import { shopsOf } from "./deploy/render.mjs"; const [s] = shopsOf("production"); console.log(s.publicOrigin + s.publicPath)')
+          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$base/sitemap.xml" || true)
+          echo "$base/sitemap.xml answered $status"
+          if [ "$status" = 200 ]; then echo "base=$base" >> "$GITHUB_OUTPUT"; else echo "::notice::The shop is not open to search engines yet."; fi
+      - name: Tell the engines what changed
+        if: steps.shop.outputs.base && github.event.schedule != '11 3 * * *'
+        # Three hours back, because a scheduled run can be late. Hearing of a page twice does no harm.
+        run: node scripts/index-now.ts "$BASE" 3
+        env: {BASE: "${{ steps.shop.outputs.base }}"}
+      - name: Read the shop as a search engine does
+        if: steps.shop.outputs.base && github.event.schedule != '37 * * * *'
+        run: node scripts/seo-audit.ts "$BASE" 300 --json report.json
+        env: {BASE: "${{ steps.shop.outputs.base }}"}
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.shop.outputs.base && github.event.schedule != '37 * * * *'
+        with: {name: search-report, path: report.json, if-no-files-found: ignore}

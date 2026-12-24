@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { branch, firstOfEach, listing } from "@/lib/catalogue"
+import { branch, brandHandle, firstOfEach, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
 import type { place } from "@/lib/page"
@@ -105,6 +105,7 @@ function Promos({ w: { t, path }, w, list }: { w: Where; list: Faced[] }) {
 function Brands({ w: { t, path }, names }: { w: Where; names: string[] }) {
   return names.length > 2 && <section aria-labelledby="brands" className="section">
     <header><h2 id="brands">{t.brands}</h2></header>
-    <ul className="makers">{names.slice(0, BRANDS).map((b) => <li key={b}><Link rel="nofollow" prefetch={false} href={`${path}/products${writeQuery({ page: 1, brands: [b], inStock: false, specs: {} })}`}>{b}<Pending /></Link></li>)}</ul>
+    <ul className="makers">{names.slice(0, BRANDS).map((b) => { const own = brandHandle(b); return <li key={b}><Link rel={own ? undefined : "nofollow"} prefetch={false}
+      href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b], inStock: false, specs: {} })}`}>{b}<Pending /></Link></li> })}</ul>
   </section>
 }
