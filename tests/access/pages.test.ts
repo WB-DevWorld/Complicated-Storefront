@@ -36,7 +36,7 @@ beforeAll(async () => {
   }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-afterAll(async () => { await browser?.close(); payPage?.close(); shop?.stop() })
+afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop() })
 
 /** The faults on the page as it is now, in words that say where to look. */
 async function faults(where: string) {
@@ -130,7 +130,12 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   })
 
   it("finds a product while typing, without a mouse", async () => {
-    await open("/categories"); await page.click('[role="combobox"]'); await page.keyboard.type("buck")
+    // Some designs keep the box behind a button on a phone.
+    const box = async () => {
+      if (!await page.locator('[role="combobox"]:visible').count()) await page.click('[popovertarget="find"]:visible, .top [popovertarget="menu"][aria-label]:visible')
+      await page.click('[role="combobox"]:visible')
+    }
+    await open("/categories"); await box(); await page.keyboard.type("buck")
     await page.waitForSelector('[role="option"].product')
     const found = await faults("search box")
     await page.keyboard.press("Escape"); expect(await page.isVisible('[role="listbox"]')).toBe(false)
@@ -138,7 +143,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.keyboard.press("ArrowDown"); await Promise.all([page.waitForURL("**/products/bucket"), page.keyboard.press("Enter")])
     expect(found).toEqual([])
     // Enter alone still opens the search page.
-    await page.fill('[role="combobox"]', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
+    await box(); await page.fill('[role="combobox"]:visible', "bucket"); await Promise.all([page.waitForURL("**/search?q=bucket"), page.keyboard.press("Enter")])
   })
 
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
