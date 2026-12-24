@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { Icon, Pending } from "@/components"
+import { HomeArticles } from "@/components/articles"
 import { Products } from "@/components/catalogue/product-card"
 import { menuCategories, tree } from "@/components/catalogue/tree"
 import { Banner, Banners, HomeWords, said } from "@/components/content"
@@ -57,6 +58,7 @@ export default async function Home({ params, searchParams }: Props) {
       case "banner": return <Banner w={w} banner={part} />
       case "banners": return <Banners w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
+      case "articles": return <HomeArticles w={w} part={part} />
       case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} counts={counts} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>
@@ -83,6 +85,7 @@ export default async function Home({ params, searchParams }: Props) {
     <ShopData where={w} />
     <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} brands={full ? newest.facets.brands : []} selling={selling} examples={examples} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
+    {!shop.content.home.length && <HomeArticles w={w} />}
     {m && !m.canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>
 }

@@ -16,6 +16,7 @@ import { mostOf, sellable } from "@/components/catalogue/offer"
 import { Recent } from "@/components/catalogue/recent"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
+import { Reviews, Stars } from "@/components/reviews"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
 import { brandHandle, brandOf, listing, type Scope } from "@/lib/catalogue"
 import { isAvailable, market, type Product, product, type Region } from "@/lib/medusa"
@@ -23,6 +24,7 @@ import { money, quantitySteps } from "@/lib/money"
 import { countryName, localCurrency } from "@/lib/countries"
 import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
+import { ratingOf } from "@/lib/reviews"
 import { sellerFor, sendTo } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { picturesOf } from "@/media/pictures"
@@ -77,7 +79,7 @@ export default async function ProductPage(props: Props) {
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
   return <>
-    <ProductData where={w} product={w.p} canPay={canBuy} kinds={way.map((c) => c.name)} />
+    <ProductData where={w} product={w.p} canPay={canBuy} rating={ratingOf(shop, p.id)} kinds={way.map((c) => c.name)} />
     <Breadcrumbs where={w} items={[...way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: words.title, tail: `/products/${encodeURIComponent(handle)}` }]} />
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
@@ -88,6 +90,7 @@ export default async function ProductPage(props: Props) {
         <Notice t={t} code={one(s.error)} />
         {brand && <p className="soft maker">{maker ? <Link href={`${path}/brands/${maker}`} prefetch={false}>{brand}</Link> : brand}</p>}
         <h1>{words.title}</h1>
+        <Stars shop={shop} product={p.id} t={t} lang={lang} to="#reviews" />
         <div className="big">
           {price === undefined ? <p>{t.noPrice}</p> : <span className="price">{money(price, currency, lang)}</span>}
           {v?.public_amount !== undefined && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {money(v.public_amount, currency, lang)}. {t.yourPriceMore}</span></p>}
@@ -122,6 +125,7 @@ export default async function ProductPage(props: Props) {
         {v?.sku && <p className="soft facts">{t.code}: {v.sku}</p>}
       </div>
     </article>
+    <Reviews w={w} product={p.id} write={`${here}/review`} />
     {near && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related to={p} scope={near} region={m.region} selling={{ w, currency, rates }} />
     </Suspense>}

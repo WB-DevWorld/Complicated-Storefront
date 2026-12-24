@@ -79,6 +79,10 @@ docker compose up -d dashboard
 
 This loses what staff changed after that copy.
 
+## The newsletter's list software
+
+A Compose service of its own, deployed by hand. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
+
 ## When something is wrong
 
 | What you see | Do |

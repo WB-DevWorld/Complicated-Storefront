@@ -8,6 +8,7 @@ import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
 import { showOwn } from "@/media/pictures"
+import { articlesOf, changedOn } from "@/lib/articles"
 import { contentSettings } from "@/settings/content"
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
@@ -125,4 +126,31 @@ describe("a shop's own words", () => {
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
   })
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
+})
+
+describe("articles", () => {
+  const body = { en: [{ kind: "paragraph" as const, text: [{ text: "Paint dries." }] }] }
+  const one = (name: string, date: string, more = {}) => ({ name, title: { en: name }, date, body, ...more })
+  const shopWith = (articles: object[], more = {}) => parseStorefronts([{ ...north, content: { articles, ...more } }])[0]!
+  const old = one("old", "2026-01-01T00:00:00Z"), fresh = one("fresh", "2026-02-01T00:00:00Z"), later = one("later", "2099-01-01T00:00:00Z")
+  it("come newest first, and not before their day, except in a preview", () => {
+    const shop = shopWith([old, later, fresh])
+    expect(articlesOf(shop).map((a) => a.name)).toEqual(["fresh", "old"]); expect(articlesOf(shop, Date.parse("2099-01-02")).map((a) => a.name)).toEqual(["later", "fresh", "old"])
+    expect(articlesOf({ ...shop, preview: true })).toHaveLength(3)
+  })
+  it("get a link of their own once there are any, unless staff gave one", () => {
+    const links = (shop: typeof north) => renderToStaticMarkup(<FooterLinks w={place(shop as never, "gh", "en")} />)
+    expect(links(shopWith([old]) as never)).toContain("/gh/en/articles"); expect(links(shopWith([later]) as never)).toBe("")
+    expect(links(shopWith([old], { footer: [{ label: { en: "Our blog" }, to: "/articles" }] }) as never).match(/articles/g)).toHaveLength(1)
+  })
+  it("are refused with one name twice, a link to one that isn't there, or too many", () => {
+    const why = (c: object) => contentSettings.safeParse(c).error?.message
+    expect(why({ articles: [old, old] })).toContain("Two articles are called old")
+    expect(why({ articles: [old], menu: [{ label: { en: "x" }, to: "/articles/gone" }] })).toContain("the article gone")
+    expect(why({ articles: Array.from({ length: 201 }, (_, i) => one(`a${i}`, old.date)) })).toContain("Unpublish an old one first")
+  })
+  it("were changed on the day staff say, and never before they came out", () => {
+    const [a] = articlesOf(shopWith([{ ...fresh, updated: "2025-01-01T00:00:00Z" }])), [b] = articlesOf(shopWith([{ ...fresh, updated: "2026-03-01T00:00:00Z" }]))
+    expect([changedOn(a!), changedOn(b!)]).toEqual([fresh.date, "2026-03-01T00:00:00Z"])
+  })
 })

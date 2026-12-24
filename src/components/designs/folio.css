@@ -152,3 +152,7 @@
   .foot h2 { font-size: 1.125rem; }
   .foot a { text-decoration-color: rgb(255 255 255 / 0.45); }
 }
+/* Articles: no box, like the covers. */
+[data-design="folio"] .story { border: 0; background: none; }
+[data-design="folio"] .story > div { padding: 1rem 0 0; }
+[data-design="folio"] .story > div > :first-child { font-size: 1.25rem; }
