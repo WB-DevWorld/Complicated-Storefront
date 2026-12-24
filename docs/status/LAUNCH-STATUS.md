@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 02:38 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 02:37.
+**Last updated: 24 Dec 2026, 02:39 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 02:37.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -42,13 +42,13 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Shop pages: home, categories, search, filters, product page | [PR 21](https://github.com/WB-DevWorld/Complicated-Storefront/pull/21), `8feae44`. Merged, not deployed |
 | Payments kept safe when the basket changes; test orders on the real Medusa code | [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18), `2876689`. Merged, not deployed |
 | Sign-in with AccessLobby, accounts and order history, **switched off** | [PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `989a1a7`. Merged, not deployed. AccessLobby's team tested sign-in locally; not tested on staging |
+| Many sizes at once, the real delivery choices with the bus station, products in stock first | [PR 24](https://github.com/WB-DevWorld/Complicated-Storefront/pull/24), `90ee156`. Merged, not deployed |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
 
 | What | State |
 |---|---|
-| Many sizes at once, the real delivery choices, products in stock first | [PR 24](https://github.com/WB-DevWorld/Complicated-Storefront/pull/24), open |
 | Settings from a dashboard without a restart | [PR 25](https://github.com/WB-DevWorld/Complicated-Storefront/pull/25), open |
 | Account link in the header | [PR 26](https://github.com/WB-DevWorld/Complicated-Storefront/pull/26), open |
 | Putting the shop online: image, staging and production releases, `/intl` switch | [PR 27](https://github.com/WB-DevWorld/Complicated-Storefront/pull/27), open. There is no server yet |
@@ -137,6 +137,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 02:39 | PR 24 merged (`90ee156`): many sizes at once and the real delivery choices. Fields agreed with ERPNext's team, not final until they work on staging |
 | 24 Dec 02:38 | Other teams read (02:37). Medusa merged our payment change (M1, M2) and staging is taking it. The Bridge made quantity prices switchable shop by shop (PR 85, a draft, no date). Sign-in (PR 20) merged here, switched off |
 | 24 Dec 02:22 | **The ERPNext, PIM and Bridge team answered: CETECH Ghana, its products, stock and quantity prices can't be ready by 26 December.** Staging tests of our shop from 28 December, as a target. The owner is asked. PR 18 (payment safety) and PR 23 merged |
 | 24 Dec 02:20 | The owner agreed that quantity prices may go out before Matlao's launch, for the CETECH shop only: staging first, then production by 25 Dec 12:00. The Bridge team is told |
