@@ -2,7 +2,7 @@ import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
 import { find, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, type Region } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -37,12 +37,12 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products) }))
   const list = [...new Map(found.map((p) => [p.id, p])).values()]
   return list.map((p) => {
-    const prices = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? [])
+    const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
     const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
       words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.map((f) => f.value), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => v.calculated_price && isAvailable(v)), pictured: Boolean(p.thumbnail) }
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail) }
   })
 }
 
