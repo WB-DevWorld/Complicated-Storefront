@@ -35,7 +35,7 @@ export default function BasketPanel({ basket, close, words }: { basket: string; 
         : <>
           <ul>{p.lines.map((i) => <li key={i.id}>
             <Picture picture={i.picture} alt="" sizes="4.5rem" />
-            <div><a href={i.href}>{i.title}</a><p className="soft">{i.kind}</p>
+            <div><a href={i.href}>{i.title}</a>{i.kind && <p className="soft">{i.kind}</p>}
               <LineQuantity action={p.change} line={i.id} name={i.title} quantity={i.quantity} words={t} done={setP} />
               <p className="soft">{i.quantity} × <span className="price">{i.each}</span></p></div>
             <LineRemove action={p.change} line={i.id} name={i.title} words={t} done={setP} />

@@ -1,5 +1,5 @@
 import { sums } from "@/lib/discount"
-import type { Cart } from "@/lib/medusa"
+import { type Cart, kindOf } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { picturesOf } from "@/media/pictures"
@@ -10,7 +10,7 @@ export function panelOf({ shop, lang, t, path }: ReturnType<typeof place>, c: Ca
   return {
     count: items.reduce((n, i) => n + i.quantity, 0),
     lines: items.map((i) => ({
-      id: i.id, title: i.product_title, kind: i.variant_title, href: `${path}/products/${i.product_handle}`, quantity: i.quantity,
+      id: i.id, title: i.product_title, kind: kindOf(i), href: `${path}/products/${i.product_handle}`, quantity: i.quantity,
       each: m(i.unit_price), picture: picturesOf({ thumbnail: i.thumbnail }, null, shop)[0],
     })),
     total: s ? m(s.total) : "", off: s && s.off > 0 ? `−${m(s.off)}` : "",

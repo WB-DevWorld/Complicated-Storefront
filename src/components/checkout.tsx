@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
-import type { Cart, Line } from "@/lib/medusa"
+import { type Cart, kindOf, type Line } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
@@ -53,7 +53,7 @@ export function Summary({ w, of: c, delivery, delivered, edit, children }: {
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
     <ul>{c.items.map((i) => <li key={i.id}>
       <LinePicture w={w} line={i} />
-      <span>{i.product_title} <span className="soft">{i.variant_title}</span><span className="soft">{i.quantity} × {m(i.unit_price)}</span></span>
+      <span>{i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}<span className="soft">{i.quantity} × {m(i.unit_price)}</span></span>
       <span>{m(i.original_total ?? i.total)}</span>
     </li>)}</ul>
     <dl>
