@@ -1,8 +1,9 @@
 import { countries as world } from "countries-list"
-import type { CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
+import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
 import { TARGET } from "@/settings/content"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, restoring } from "./access"
 import { check, previewLink, remember } from "./publish"
+import { written } from "./writing"
 
 export const fits = (rule: RegExp, say: string): TextFieldSingleValidation => (v, { required }) => (!v ? (required ? "Please fill this in" : true) : rule.test(v) || say)
 const colour = (name: string, label: string): Field => ({ name, label, type: "text", required: true, admin: { width: "33%", placeholder: "#1246AB", components: { afterInput: ["/components/swatch#Swatch"] } }, validate: fits(/^#[0-9a-fA-F]{6}$/, "A colour such as #1246AB") })
@@ -15,6 +16,24 @@ const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} 
 const hosts = (label: string): Field => ({ name: "hosts", label, type: "array", fields: [{ name: "host", type: "text", required: true, validate: fits(/^[a-z0-9.-]+(:\d+)?$/, "Only the host name, such as shop.example.com") }] })
 const links = (name: string, label: string): Field => ({ name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, fields: [{ type: "row", fields: [
   { name: "label", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, validate: target }] }] })
+
+/** Only this shop's own pictures are offered. */
+const picture = (name: string, label: string, description?: string): Field => ({ name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id }) => (id ? { shop: { equals: id } } : false), admin: { description } })
+const handle = (what: string): Field => ({ name: "handle", label: `${what} in Medusa`, type: "text", required: true, admin: { placeholder: "hand-tools", description: "The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show." }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") })
+const title: Field = { name: "title", type: "text", localized: true, maxLength: 80, admin: { description: "Empty: its own name." } }
+/** The parts a home page can have. Each slug is a `kind` in the shop's settings/content.ts. */
+const homeParts: Block[] = [
+  { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: [
+    { name: "title", type: "text", localized: true, required: true, maxLength: 80 }, { name: "text", type: "textarea", localized: true, maxLength: 240 },
+    picture("picture", "Picture", "Wide pictures fit best. Keep words out of the picture: phones make them too small to read."),
+    { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", validate: target }] }] },
+  { slug: "words", labels: { singular: "Text", plural: "Texts" }, fields: [{ name: "title", type: "text", localized: true, maxLength: 120 }, { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() }] },
+  { slug: "categories", labels: { singular: "All categories", plural: "All categories" }, fields: [] },
+  { slug: "newest", labels: { singular: "New products", plural: "New products" }, fields: [] },
+  { slug: "shelves", labels: { singular: "A row for each category", plural: "Rows for each category" }, fields: [] },
+  { slug: "category", labels: { singular: "Row of one category", plural: "Rows of one category" }, fields: [{ type: "row", fields: [handle("Category"), title] }] },
+  { slug: "collection", labels: { singular: "Row of one collection", plural: "Rows of one collection" }, fields: [{ type: "row", fields: [handle("Collection"), title] }] },
+]
 
 const owners = (group: { name: string; label: false; fields: Field[] }): GroupField => ({ ...group, type: "group", access: { create: ownerField, update: ownerEdits } })
 
@@ -52,7 +71,8 @@ export const Shops: CollectionConfig = {
         { type: "row", fields: [colour("primary", "Main colour"), colour("accent", "Second colour"), colour("header", "Header colour")] },
         { name: "fonts", type: "select", defaultValue: "system", required: true, options: [{ label: "The phone's own (fastest)", value: "system" }, { label: "Mulish and Work Sans", value: "mulish-worksans" }] },
         { name: "tagline", label: "One line under the name on the home page", type: "text", localized: true, maxLength: 160 },
-        { name: "logoUrl", label: "Address of the logo", type: "text", validate: https },
+        { type: "row", fields: [picture("logo", "Logo", "Shown 40 pixels high. A see-through background works best."), picture("icon", "App icon", "A square picture, at least 512 × 512. Used on a phone's home screen.")] },
+        { name: "logoUrl", label: "Or the address of a logo on another site", type: "text", validate: https, admin: { condition: (_, look) => !look?.logo } },
         { type: "row", fields: [
           { name: "phone", type: "text", validate: fits(/^\+?[0-9 ()-]{6,20}$/, "A phone number, such as +233 20 000 0000") },
           { name: "whatsapp", label: "WhatsApp", type: "text", validate: fits(/^\d{8,15}$/, "Only digits, with the country's code, such as 233200000000") },
@@ -61,7 +81,7 @@ export const Shops: CollectionConfig = {
         { name: "sameAs", label: "The brand's pages elsewhere", type: "array", labels: { singular: "Page", plural: "Pages" }, admin: { initCollapsed: true, description: "Facebook, YouTube and so on. Search engines use them to know the brand." }, fields: [{ name: "url", type: "text", required: true, validate: https }] },
         { type: "collapsible", label: "On a phone's home screen", admin: { initCollapsed: true }, fields: [
           { name: "appName", label: "Name under the icon", type: "text", maxLength: 30 },
-          { name: "icons", type: "group", admin: { description: "Leave these empty to use a letter on the main colour. Give both sizes, or neither." }, fields: [
+          { name: "icons", type: "group", admin: { description: "Only when the app icon above is empty. Give both sizes, or neither. With neither, the shop draws letters on the main colour." }, fields: [
             { name: "small", label: "192 × 192", type: "text", validate: https }, { name: "large", label: "512 × 512", type: "text", validate: https }, { name: "maskable", label: "512 × 512 with space around it", type: "text", validate: https }] },
         ] },
       ] }] },
@@ -69,6 +89,7 @@ export const Shops: CollectionConfig = {
         { name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
         { name: "noticeTo", label: "The notice goes to", type: "text", validate: target },
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
+        { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, and a row for each category." } },
       ] }] },
       { label: "Search engines", fields: [{ name: "search", label: false, type: "group", fields: [
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },

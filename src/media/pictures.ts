@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { Storefront } from "@/lib/config"
+import { OWN } from "@/settings/picture"
 import { mayResize, resizedPath, WIDTHS } from "./address"
 
 /** A picture ready for a page: every size it comes in. */
@@ -20,6 +21,17 @@ export function show(shop: Storefront, picture: string | Stored): Shown {
   if (last) return { src: last.url, srcSet: p.sizes.map((s) => `${s.url} ${s.width}w`).join(", "), width: last.width, height: last.height, alt: p.alt }
   if (!mayResize(shop, p.url)) return { src: p.url, alt: p.alt }
   return { src: resizedPath(shop, 960, p.url), srcSet: WIDTHS.map((w) => `${resizedPath(shop, w, p.url)} ${w}w`).join(", "), alt: p.alt }
+}
+
+/** A picture from the dashboard, whose size is known. No size is offered beyond the original. */
+export function showOwn(shop: Storefront, source: string): Shown {
+  const known = OWN.exec(source)
+  if (!known) return { src: source }
+  const width = Number(known[2]), height = Number(known[3]), longest = Math.max(width, height)
+  // The resizer fits a picture in a square, so a tall one comes out narrower than the size's name.
+  const sizes = WIDTHS.filter((w, i) => i === 0 || WIDTHS[i - 1]! < longest).map((w) => ({ w, real: Math.round(width * Math.min(1, w / longest)) }))
+  const middle = sizes.findLast((s) => s.w <= 960)!
+  return { src: resizedPath(shop, middle.w, source), srcSet: sizes.map((s) => `${resizedPath(shop, s.w, source)} ${s.real}w`).join(", "), width, height }
 }
 
 /**

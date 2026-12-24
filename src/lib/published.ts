@@ -1,6 +1,7 @@
 import { readFile, rename, writeFile } from "node:fs/promises"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
+import { keepOwn } from "@/media/own"
 import { fromFile, live, parseStorefronts, type Storefront, storefrontSchema } from "./config"
 import { previewId } from "./preview"
 
@@ -9,7 +10,7 @@ import { previewId } from "./preview"
  * never depends on it: it starts from its file, asks every few seconds, and keeps what it has when
  * the dashboard is away or sends something that doesn't fit. Without SETTINGS_URL, nothing here runs.
  */
-const EVERY = 15_000, PATIENCE = 5_000
+const EVERY = 15_000, PATIENCE = 5_000, PICTURES = 10_000
 const answerSchema = z.object({ storefronts: z.array(z.unknown()), drafts: z.array(z.unknown()).default([]) })
 export type Answer = z.infer<typeof answerSchema>
 
@@ -96,6 +97,7 @@ export async function ask(url: string, key: string, copy = process.env.SETTINGS_
   if (answer.status === 304) return
   if (!answer.ok) throw new Error(`the dashboard answered ${answer.status}`)
   const body: unknown = await answer.json()
+  await Promise.race([keepOwn(body, live.list), new Promise((r) => setTimeout(r, PICTURES).unref())]).catch((error) => say("pictures_not_kept", { reason: (error as Error).message }))
   use(body)
   live.from = "dashboard"
   state.tag = answer.headers.get("etag") ?? undefined

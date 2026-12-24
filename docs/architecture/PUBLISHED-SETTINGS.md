@@ -26,6 +26,12 @@ A record holds the **names** of secrets, never the secrets. A new brand therefor
 
 A draft becomes one more shop at `PREVIEW_ORIGIN/<shop id>`. It has no checkout, payments or sign-in, and search engines can't list it. It opens only with a link signed with `SETTINGS_KEY`, which holds for some hours and for that one shop.
 
+## Pictures
+
+An uploaded picture stands in a record as `own:///<fingerprint>/<width>x<height>/<name>.webp`. The shop asks `SETTINGS_URL/pictures/<fingerprint>` for it with the same key, checks it against its fingerprint, and keeps it in `shop-pictures`, beside `SETTINGS_COPY`. It fetches new ones before it uses new settings. A page shows the shop's own signed address, never the dashboard's. Without `SETTINGS_COPY` the copies are in the temporary folder and are fetched again after a restart.
+
+Release the shop before the dashboard when a record gets something new: an older shop ignores parts it doesn't know, and can't show pictures of this kind.
+
 ## The shop's own words
 
-`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, and pages at `/<country>/<language>/pages/<name>`. Text is stored as headings, paragraphs and lists, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
