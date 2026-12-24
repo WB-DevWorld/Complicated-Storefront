@@ -106,7 +106,7 @@ it("takes an order from the basket to the end, at the quantity price", async () 
   const pay = (await go("/shop/gh/en/checkout/pay")).body
   expect(pay).toContain("GH₵1,150.00"); expect(pay).toContain("VAT")
   expect((await go("/shop/gh/en/checkout/start", start)).to).toMatch(/^http:\/\/pay\.localhost:9922\/cart_/)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":10}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(10)
   // Coming back without having paid is not an order.
   expect((await go("/shop/payment/return?reference=anything")).to).toBe(`${site}/shop/gh/en/waiting`)
   shop.back.state.paid = true
@@ -167,14 +167,14 @@ it("still gives an order for a payment made after the basket was changed", async
   const paidCart = page.split("/")[3]!
   // Back in another tab, the customer changes their mind about the quantity.
   await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "2" })
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":2}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(2)
   const second = (await go("/shop/gh/en/checkout/start", { ...start, total: "290" })).to!
   expect(second.split("/")[3]).not.toBe(paidCart)
   // The first payment page was still open, and is the one that gets paid.
   expect(shop.back.state.carts.get(paidCart).lines[0].quantity).toBe(10)
   shop.back.state.paidCarts.add(paidCart)
   await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "3" })
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":3}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(3)
 })
 
 it("carries on without a product that left the shop while the payment page was open", async () => {
@@ -187,7 +187,7 @@ it("carries on without a product that left the shop while the payment page was o
   // The customer is told once, and nothing they asked for is changed behind their back.
   expect((await go("/shop/gh/en/checkout/save-address", address)).to).toBe(`${site}/shop/gh/en/checkout?error=left_out`)
   expect((await go("/shop/gh/en/basket?error=left_out")).body).toContain("we took it out of your basket")
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":10}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(10)
   expect((await go("/shop/gh/en/checkout/save-address", address)).to).toBe(`${site}/shop/gh/en/checkout/delivery`)
   expect(shop.back.state.carts.get(page.split("/")[3]).lines).toHaveLength(2)
   shop.back.state.gone.clear()
@@ -197,9 +197,9 @@ it("keeps the basket when the customer asks for more than there is after the pay
   const go = visitor()
   await toPay(go); await go("/shop/gh/en/checkout/start", start)
   expect((await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "500" })).to).toContain("error=stock")
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":10}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(10)
   await go("/shop/gh/en/basket/update", { line: "line_1", quantity: "12" })
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":12}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(12)
 })
 
 it("names the company that sells here in this currency, and sells nothing that nobody sells here", async () => {
@@ -253,10 +253,10 @@ it("notices a paid basket before letting anybody change it", async () => {
 it("adds a whole table of sizes at once, and leaves out the empty ones", async () => {
   const go = visitor()
   expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "3", "q.variant_2": "2", "q.variant_3": "", "q.variant_4": "0" })).to).toBe(`${site}/shop/gh/en/basket`)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":5}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(5)
   expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "" })).to).toContain("error=details")
   expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "1", "q.variant_2": "500" })).to).toBe(`${site}/shop/gh/en/basket?error=stock`)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":6}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(6)
 })
 
 it("puts a long list in the basket with a few questions to Medusa, and says what could not be had", async () => {
@@ -269,16 +269,16 @@ it("puts a long list in the basket with a few questions to Medusa, and says what
   const { to } = await go("/shop/gh/en/basket/add", { ...many, "q.variant_1": "6", "q.other_1": "1" })
   expect(to).toBe(`${site}/shop/gh/en/basket?error=stock`)
   expect(shop.back.state.calls.length - before).toBeLessThan(10)
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":${15 + 29 * 2}}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(15 + 29 * 2)
   expect((await go("/shop/gh/en/checkout")).body).toContain(address.address_1)
   // Nothing that can be had: the basket stays as it was.
   expect((await go("/shop/gh/en/basket/add", Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`q.other_${n}`, "1"])))).to).toContain("error=not_sold")
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":${15 + 29 * 2}}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(15 + 29 * 2)
   // One that leaves the shop at that moment makes Medusa refuse them all: the others still go in.
   shop.back.state.gone.add("variant_40")
   expect((await go("/shop/gh/en/basket/add", Object.fromEntries([38, 39, 40, 41, 42].map((n) => [`q.variant_${n}`, "1"])))).to).toContain("error=left_out")
   shop.back.state.gone.clear()
-  expect((await go("/shop/gh/en/basket/count")).body).toBe(`{"count":${15 + 29 * 2 + 4}}`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(15 + 29 * 2 + 4)
 })
 
 it("offers the real delivery choices only, and takes the bus station to the order", async () => {
@@ -372,6 +372,7 @@ it("shows and changes the basket without leaving the page", async () => {
   expect(await panel()).toMatchObject({ count: 0, lines: [] })
   await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "2" })
   const p = await panel()
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body)).toEqual({ count: 2, total: p.total }); expect(p.total).toMatch(/\d/)
   expect(p).toMatchObject({ count: 2, lines: [{ quantity: 2, href: "/shop/gh/en/products/paint" }], checkout: "/shop/gh/en/checkout" })
   const more = JSON.parse((await go("/shop/gh/en/basket/update", { line: p.lines[0].id, quantity: "3" }, stay)).body)
   expect(more.panel.count).toBe(3); expect(more.words).toBeUndefined()

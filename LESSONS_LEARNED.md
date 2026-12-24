@@ -8,7 +8,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 | Subject | Lessons |
 |---|---|
-| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is |
+| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading |
 | [Building the app](#building-the-app) | A lazy import that split nothing · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | Checks that finish out of order · A plan feature we didn't have |
@@ -47,7 +47,27 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** Two correct checks can add up to a wrong answer.
 7. **Do.** Whenever two things for sale share a stock count, test a basket that holds both.
 
+### A signed link can still tell too much
+
+1. **Context.** A guest gets a private link to follow an order.
+2. **Challenge.** A signed link with the order's id in it can't be changed, but it can be read.
+3. **Root cause.** Medusa's store API treats an order's long id as the proof of who may see it, address and phone number included.
+4. **Action.** The link is encrypted, and the page asks Medusa for no personal data (`src/lib/order-link.ts`). The order's id also left the order email's headers.
+5. **Outcome.** Tests check that neither the link nor the page holds the id, also on Medusa's real code.
+6. **What we learned.** Signing stops people changing something. It doesn't stop them reading it.
+7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
+
 ## Tests that tell the truth
+
+### A test that fails now and then had found a real fault
+
+1. **Context.** A keyboard test opens the search panel of the bloom design.
+2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82)).
+3. **Root cause.** The panel opens without scripts. When the scripts arrived later, their first run closed it again. On a slow phone a customer would have seen the same.
+4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
+5. **Outcome.** A test like it failed before the repair and passed after it.
+6. **What we learned.** Running it again would have hidden a customer's problem.
+7. **Do.** When something works without scripts, test the moment when the scripts arrive.
 
 ### A saved key in the test environment took away another key
 

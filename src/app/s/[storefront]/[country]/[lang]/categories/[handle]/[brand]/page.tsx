@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { AboutList, factsFor } from "@/components/catalogue/about-list"
+import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
 import { Listing } from "@/components/catalogue/listing"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
@@ -22,18 +22,18 @@ async function find({ params, searchParams }: Props) {
   if (!category || !brand) notFound()
   const up = `/categories/${encodeURIComponent(category.handle)}`
   const hidden = listWords(w.shop, "category", category.handle, w.lang).hidden || listWords(w.shop, "brand", brand.handle, w.lang).hidden
-  return { w, steps, title: `${brand.name} ${category.name}`, tail: `${up}/${brand.handle}`, hidden, scope: { categoryIds: branch(all, category.id), brands: brand.names }, query: { ...readQuery(await searchParams), q: undefined } }
+  return { w, steps, title: `${brand.name} ${category.name}`, tail: `${up}/${brand.handle}`, prices: `${encodeURIComponent(category.handle)}/${brand.handle}`, hidden, scope: { categoryIds: branch(all, category.id), brands: brand.names }, query: { ...readQuery(await searchParams), q: undefined } }
 }
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { w, title, tail, hidden, scope, query } = await find(props)
-  return listingMeta(w, { tail, title, own: { hidden }, page: query.page, filtered: isFiltered(query), facts: await factsFor(w, scope) })
+  const { w, title, tail, prices, hidden, scope, query } = await find(props)
+  return listingMeta(w, { tail, title, own: { hidden }, page: query.page, filtered: isFiltered(query), facts: await factsFor(w, scope), as: (await pricesFor(w, prices)) && "shop" })
 }
 export default async function BrandInCategory(props: Props) {
-  const { w, steps, title, tail, scope, query } = await find(props)
+  const { w, steps, title, tail, prices, scope, query } = await find(props)
   return <>
     <Breadcrumbs where={w} items={[...steps.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail }]} />
     <h1>{title}</h1>
-    {query.page === 1 && !isFiltered(query) && <AboutList w={w} scope={scope} />}
+    {query.page === 1 && !isFiltered(query) && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={prices} /></>}
     <Listing w={w} tail={tail} title={title} query={query} scope={scope} />
   </>
 }

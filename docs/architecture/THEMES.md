@@ -1,6 +1,23 @@
 # Themes: independent design systems on one foundation
 
-**RECOMMENDED**, 24 December 2026. The direction is [decided](../decisions/independent-themes.md); nothing on this page is built yet unless it says so. How shops look different **today** is in [designs](DESIGNS.md).
+**RECOMMENDED**, 24 December 2026, and begun. The direction is [decided](../decisions/independent-themes.md). Built so far is under [what works now](#what-works-now); the rest of this page is the plan. How the six designs work is in [designs](DESIGNS.md).
+
+## What works now
+
+- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
+- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. No theme is in it yet.
+- **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
+
+Theme settings have their defaults only. Staff can't change them until the dashboard draws the form.
+
+### To make a theme
+
+1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Product })`.
+2. `settings` is a Zod object. Every field has a default and limits, and `.meta({ title, ui: { group } })` for the form.
+3. `Product` gets `facts` and `settings`. Draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
+4. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
+5. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 
 ## Who owns what
 
@@ -54,9 +71,9 @@ src/themes/<name>/                         settings, tokens, presets, components
 | Phase | What | Go on when |
 |---|---|---|
 | 1 | Facts and actions for every page, the contract, the checks. The six designs run through one adapter | All six look and work as before |
-| 2 | One new theme from scratch, checkout included. Recommended: trade and industrial, which differs most from what we have | It passes the rules above |
+| 2 | The first theme from scratch: "International Dreams" (`atlas`), from the owner's own picture of a product page. A theme for trade and industry comes later | It passes the rules above |
 | 3 | Theme Settings in the dashboard: gallery, form, preview sizes, versions. May start beside phase 2 | Staff change theme and back, and nothing is lost |
 | 4 | The six designs, one at a time, the first shop's design last | The option tables and the adapter are gone |
 | 5 | Themes for new trades | A real brand is waiting for one |
 
-Phase 1 starts after the first shop is steady. No theme work touches a live shop's pages before that.
+Phase 1 began on 24 December 2026 with the product page. The first shop keeps its design until the owner chooses another.

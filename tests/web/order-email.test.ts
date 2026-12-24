@@ -20,7 +20,7 @@ let last = 0
 function placed(metadata: object = { storefront: "north", locale: "en" }) {
   const id = `order_${++last}`
   shop.back.state.carts.set(`made_${last}`, { id: `made_${last}`, metadata, lines: [], sessions: [] })
-  shop.back.state.orders.set(id, { id, display_id: 100 + last, email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, items: [line], cart: { id: `made_${last}` }, shipping_address: { address_1: "1 Test Street", phone: "+233 20 000 0000" } })
+  shop.back.state.orders.set(id, { id, display_id: 100 + last, email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, items: [line], cart: { id: `made_${last}` }, shipping_address: { address_1: "1 Test Street", phone: "+233 20 000 0000", country_code: "gh" }, created_at: new Date().toISOString() })
   return id
 }
 const notice = (id: string, topic = "order.placed", channel = "sc_north") => JSON.stringify({ id: "event", topic, occurred_at: "now", order: { id, display_id: 1, sales_channel_id: channel } })
@@ -41,6 +41,10 @@ it("sends one email for an order, however often Medusa tells", async () => {
   expect(to).toEqual(["ama@example.test"]); expect(from).toBe(FROM)
   expect(raw).toMatch(/Message-ID: <[0-9a-f]{32}@shop\.test>/); expect(raw).not.toContain(id); expect(raw).toContain("From: North Tools <orders@shop.test>")
   for (const said of [`Order number: ${100 + last}`, "Paint <b>, 4L", "Paint &#60;b&#62;, 4L", "GH₵290.00", "Please keep this email"]) expect(all).toContain(said)
+  // The way back to the order, for somebody without an account. The country is the order's own.
+  const link = all.match(/Follow your order: (\S+)/)![1]!
+  expect(link.startsWith(`${site}/shop/gh/en/order/`)).toBe(true); expect(all).toContain(`href="${link}"`)
+  expect((await visitor()(link)).body.replace(/<!-- -->/g, "")).toContain(`Order number ${100 + last}`)
   // What an email need not carry.
   for (const kept of ["1 Test Street", "+233 20 000 0000"]) expect(all).not.toContain(kept)
 })
