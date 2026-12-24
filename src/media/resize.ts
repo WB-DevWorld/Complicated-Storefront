@@ -1,4 +1,6 @@
 import sharp from "sharp"
+import { OWN } from "@/settings/picture"
+import { readOwn } from "./own"
 
 const MOST_BYTES = 25_000_000
 const KEEP_BYTES = 64_000_000
@@ -20,6 +22,7 @@ async function turn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 async function download(source: string): Promise<Buffer> {
+  if (OWN.test(source)) return readOwn(source)
   // No redirects: they could lead away from the sites the shop's record names.
   const answer = await fetch(source, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000), headers: { accept: "image/*" } })
   if (!answer.ok || !answer.body) throw new Error(`The picture's site answered ${answer.status}`)

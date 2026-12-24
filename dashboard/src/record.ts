@@ -17,8 +17,22 @@ export function tidy<T>(value: T): T {
   return Object.fromEntries(kept) as T
 }
 
+// ---- Pictures ----
+/** One shop's pictures by number. It notes which ones the record shows, and which it asked for and didn't find. */
+export function pictureBook(docs: Doc[]) {
+  const all = new Map(docs.map((d) => [d.id, d])), used = new Set<number>(), lost = new Set<unknown>()
+  return { used, lost, find(value: unknown) {
+    if (value === null || value === undefined) return undefined
+    const id = typeof value === "object" ? (value as Doc).id : value, d = all.get(id)
+    if (!d) { lost.add(id); return undefined }
+    used.add(d.id)
+    return { src: `own:///${d.hash}/${d.width}x${d.height}/${d.slug}.webp`, alt: d.title as Record<string, string> }
+  } }
+}
+type Book = ReturnType<typeof pictureBook>
+
 // ---- Written pages ----
-type Node = { type: string; children?: Node[]; text?: string; format?: number | string; tag?: string; listType?: string; fields?: { url?: string } }
+type Node = { type: string; children?: Node[]; text?: string; format?: number | string; tag?: string; listType?: string; fields?: { url?: string }; value?: unknown }
 function runs(nodes: Node[] = [], to?: string): Run[] {
   return nodes.flatMap((n): Run[] => {
     if (n.type === "text") { const f = Number(n.format ?? 0); return n.text ? [tidy({ text: n.text, bold: f & 1 ? true : undefined, italic: f & 2 ? true : undefined, to })] : [] }
@@ -29,9 +43,10 @@ function runs(nodes: Node[] = [], to?: string): Run[] {
 }
 /** A list inside a list becomes items of the outer one. */
 const items = (n: Node): Run[][] => (n.children ?? []).flatMap((li) => [runs(li.children), ...(li.children ?? []).filter((c) => c.type === "list").flatMap(items)]).filter((x) => x.length)
-export function blocks(state: { root?: Node } | null | undefined): Block[] {
+export function blocks(state: { root?: Node } | null | undefined, book: Book): Block[] {
   return (state?.root?.children ?? []).flatMap((n): Block[] => {
     if (n.type === "list") { const all = items(n); return all.length ? [{ kind: "list", numbered: n.listType === "number", items: all }] : [] }
+    if (n.type === "upload") { const p = book.find(n.value); return p ? [tidy({ kind: "picture" as const, ...p })] : [] }
     const text = runs(n.children)
     if (!text.some((r) => r.text.trim())) return []
     return [n.type === "heading" ? { kind: "heading", level: n.tag === "h3" ? 3 : 2, text } : { kind: "paragraph", text }]
@@ -39,10 +54,17 @@ export function blocks(state: { root?: Node } | null | undefined): Block[] {
 }
 const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: (v: any) => T) => Object.fromEntries(Object.entries(value ?? {}).map(([l, v]) => [l, of(v)]).filter(([, v]) => !Array.isArray(v) || v.length))
 
-const pageRecord = (p: Doc) => ({ name: p.name, title: p.title, description: p.description, body: eachLanguage(p.body, blocks) })
+const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, body: eachLanguage(p.body, (x) => blocks(x, book)) })
+const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
+/** The parts of the home page. The names of Payload's blocks are the shop's own kinds. */
+function homeRecord({ blockType: kind, ...b }: Doc, book: Book) {
+  if (kind === "banner") return { kind, title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined }
+  if (kind === "words") return { kind, title: b.title, body: eachLanguage(b.body, (x) => blocks(x, book)) }
+  return { kind, handle: b.handle, title: b.title }
+}
 
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[]) {
+export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
   const { look, content, search, address, selling, connection } = s
   const link = (l: Doc) => ({ label: l.label, to: l.to })
   return tidy({
@@ -53,13 +75,13 @@ export function toRecord(s: Doc, pages: Doc[]) {
     defaultLanguage: selling.defaultLanguage, languages: selling.languages, excludedCountries: selling.excludedCountries, priceCountry: selling.priceCountry, checkoutCountries: selling.checkoutCountries,
     countryLanguages: Object.fromEntries(list(selling.countryLanguages, (c) => [c.country, c.languages])),
     payments: list(selling.payments, (p) => ({ provider: p.provider, label: p.label, hosts: list(p.hosts, (h) => h.host) })), ratesUrl: selling.ratesUrl,
-    brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, appName: look.appName, logoUrl: look.logoUrl, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
+    brand: { primary: look.primary, accent: look.accent, header: look.header, fonts: look.fonts, appName: look.appName, logoUrl: book.find(look.logo)?.src ?? look.logoUrl, icon: book.find(look.icon)?.src, tagline: look.tagline, phone: look.phone, whatsapp: look.whatsapp, email: look.email,
       sameAs: list(look.sameAs, (x) => x.url), icons: { "192": look.icons?.small, "512": look.icons?.large, maskable: look.icons?.maskable } },
     seo: { indexedCountries: selling.indexedCountries, catalogueLanguage: selling.catalogueLanguage, about: search.about,
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
-    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), pages: pages.map(pageRecord) },
+    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)), pages: pages.map((p) => pageRecord(p, book)) },
   }, ) as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.
@@ -71,7 +93,7 @@ export function ownersPart(r: Doc) {
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage } })
 }
 
-/** An existing record as a draft, in one language. Pages aren't imported: today no file has any. */
+/** An existing record as a draft, in one language. Pages, uploaded pictures and the home page's parts aren't imported: no file has any. */
 export function fromRecord(r: Doc, lang: "en" | "fr") {
   const hosts = (xs: string[] | undefined) => (xs ?? []).map((host) => ({ host }))
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })
