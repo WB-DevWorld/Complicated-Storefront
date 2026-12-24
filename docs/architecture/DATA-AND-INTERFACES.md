@@ -136,6 +136,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Delivery in the basket | delivery choices for the customer's own basket and the facts of its products, asked on each view and never kept ([the rules](DELIVERY-CHOICES.md#before-the-checkout)). The page waits a second at most, then shows none |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
 
+**A product's description** is plain words or HTML. `src/components/catalogue/description.tsx` keeps the tags on the PIM's list (`h2` to `h4`, `p`, `br`, `strong`, `em`, `u`, `sub`, `sup`, lists, `blockquote`, `a`, whole tables, `img`) and drops all others, keeping their words. Links may go to `http`, `https`, `mailto` and `tel`; pictures only to `https`. The only style kept is `text-align`. In plain text, such as a description for search, `10<sup>6</sup>` becomes 10⁶, never 106. A tag the PIM adds later is dropped here until it is added to that file.
+
 **Fields read from Medusa's metadata**, written there by the Bridge or the other teams:
 
 | Field | Meaning |

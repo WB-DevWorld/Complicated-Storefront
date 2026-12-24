@@ -28,6 +28,7 @@ const translated = { ...paint, metadata: { ...paint.metadata, cetech_local_texts
 const data = (p: Product, canPay = true) => read(`<head></head>${renderToStaticMarkup(ProductData({ where: gh, product: p, canPay }) ?? <></>)}`).data
 
 describe("words", () => {
+  it("keeps raised figures apart in plain text", () => expect(plain("10<sup>6</sup> m<sup>-2</sup>, CO<sub>2</sub>, 4<sup>th</sup>")).toBe("10⁶ m⁻², CO₂, 4th"))
   it("turns catalogue HTML into text", () => expect(plain("<style>x</style><p>Good &amp; <b>str</b>ong</p><p>5&#8211;6&nbsp;&#x20AC;</p><!-- no -->")).toBe("Good & strong 5–6 €"))
   it("cuts at a word", () => { expect(clip("one two, three", 10)).toBe("one two…"); expect(clip("short", 10)).toBe("short"); expect(clip("a".repeat(30), 10).length).toBeLessThanOrEqual(10) })
   it("uses the country's approved words, then the ones for everywhere, and never a city's", () => {

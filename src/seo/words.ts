@@ -3,10 +3,14 @@ import { languagesFor } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
 
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", deg: "°", times: "×" }
+const RAISED = { up: ["0123456789+-−=()n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿ"], down: ["0123456789+-−=()", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎"] } as const
+/** 10<sup>6</sup> is not 106. Figures that have a raised or lowered sign get it; other words stay as they are. */
+const raise = (words: string, [from, to]: readonly [string, string]) => ([...words].every((c) => from.includes(c)) ? [...words].map((c) => to[from.indexOf(c)]).join("") : words)
 /** Catalogue text without its HTML. The result is text, never markup: escape it wherever it goes. */
 export function plain(html: string | null | undefined): string {
   return (html ?? "")
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(sup|sub)\b[^>]*>\s*([^<\s]+)\s*<\/\1\s*>/gi, (_, tag: string, words: string) => raise(words, tag.toLowerCase() === "sup" ? RAISED.up : RAISED.down))
     // A tag inside a sentence joins its words; a block ends them.
     .replace(/<\/?(?:b|strong|i|em|u|a|span|sup|sub)\b[^>]*>/gi, "").replace(/<\/?[a-z][^>]*>/gi, " ")
     .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec?: string, hex?: string, name?: string) => {
