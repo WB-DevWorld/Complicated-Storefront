@@ -1,3 +1,4 @@
+import { WithEmail } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -18,7 +19,7 @@ export default async function Account({ params }: { params: Params }) {
   return <>
     <h1>{t.yourAccount}</h1>
     <section className="panel">
-      <p>{t.hello}{person.name && <> <strong>{person.name}</strong></>}{person.email && <><br /><span className="soft">{person.email}</span></>}</p>
+      <p>{t.hello}{person.name && <> <strong>{person.name}</strong></>}{person.email && <><br /><span className="soft"><WithEmail>{person.email}</WithEmail></span></>}</p>
       {hasCustomers(shop) && <p className="row"><Link className="button" href={`${path}/account/orders`} prefetch={false}>{t.yourOrders}</Link><Link href={`${path}/account/addresses`} prefetch={false}>{t.yourAddresses}</Link></p>}
       <p><a href={`${shop.signIn.website}/identity#account-settings`}>{t.detailsAt}</a><br /><span className="soft">{t.detailsWhere}</span></p>
     </section>
