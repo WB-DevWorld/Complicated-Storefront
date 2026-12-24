@@ -1,0 +1,62 @@
+name: Release dashboard to staging
+# After "Checks" passes on main: build the operator dashboard, rehearse a release with it, publish it
+# and move the branch deploy-dashboard-staging, which Dokploy follows. The dashboard has no public
+# address, so nothing here can ask the running one if it works: Dokploy shows that.
+# Set-up, going back and restoring: docs/runbooks/HOSTING.md.
+#   DASHBOARD_RELEASES   repository variable; "off" stops these releases
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: dashboard-staging
+  cancel-in-progress: false
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha }}
+  IMAGE: ghcr.io/wb-devworld/complicated-storefront
+jobs:
+  release:
+    # Only a finished, green run on this repository's own main; never a pull request's.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      vars.DASHBOARD_RELEASES != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {contents: write, packages: write}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: "${{ env.COMMIT }}", fetch-depth: 0}
+      - name: Is there anything new to release
+        id: before
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          now=$(node deploy/release.mjs now dashboard-staging); echo "The branch has: ${now:-nothing}"
+          if [ -z "$now" ]; then exit 0; fi
+          if git merge-base --is-ancestor "$COMMIT" "$now"; then echo "It already has this commit, or a newer one."; echo "skip=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A release takes the dashboard away for a moment, so one that changes nothing is left out.
+          if git diff --quiet "$now" "$COMMIT" -- dashboard src config package.json pnpm-lock.yaml deploy/dashboard.yml; then echo "Nothing of the dashboard changed."; echo "skip=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Build
+        if: steps.before.outputs.skip != 'yes'
+        run: >-
+          docker build -f dashboard/Dockerfile -t "$IMAGE:$COMMIT-dashboard" --build-arg "RELEASE=$COMMIT"
+          --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$COMMIT" .
+      - name: Rehearse a release with it
+        if: steps.before.outputs.skip != 'yes'
+        run: node tests/release/rehearse-dashboard.mjs "$IMAGE:$COMMIT-dashboard"
+      - name: Publish and release
+        if: steps.before.outputs.skip != 'yes'
+        env: {TOKEN: "${{ github.token }}"}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push -q "$IMAGE:$COMMIT-dashboard"
+          docker logout ghcr.io
+          image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$COMMIT-dashboard")
+          docker manifest inspect "$image" > /dev/null
+          node deploy/release.mjs publish dashboard-staging "$COMMIT" "$image"

@@ -1,0 +1,20 @@
+name: Dashboard rehearsal
+# Rehearses releases of the operator dashboard with its real image and database, for changes that
+# can break one: tests/release/rehearse-dashboard.mjs. release-dashboard.yml does the same.
+on:
+  pull_request:
+    paths: ["dashboard/**", package.json, pnpm-lock.yaml, "config/**", deploy/dashboard.yml, deploy/render.mjs, deploy/release.mjs, tests/release/rehearse-dashboard.mjs, ".github/workflows/*dashboard*.yml"]
+concurrency:
+  group: dashboard-rehearsal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: docker build -f dashboard/Dockerfile -t dashboard:rehearsal .
+      - run: node tests/release/rehearse-dashboard.mjs dashboard:rehearsal
