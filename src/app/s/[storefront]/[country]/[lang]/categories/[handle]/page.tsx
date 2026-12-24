@@ -6,7 +6,8 @@ import { Listing } from "@/components/catalogue/listing"
 import { kindsNear, Subs } from "@/components/catalogue/near"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
-import { branch, brands, categories, inUse } from "@/lib/catalogue"
+import { partsOf } from "@/components/designs"
+import { branch, brands, categories, firstOfEach, inUse } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { type Search, where } from "@/lib/page"
 import { listWords } from "@/seo/lists"
@@ -32,11 +33,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 export default async function CategoryPage(props: Props) {
   const { w, steps, category, scope, own, tail, query } = await find(props)
-  const first = query.page === 1 && !isFiltered(query)
-  const m = first ? await market(w.shop, w.country) : null
+  const above = steps.at(-2), first = query.page === 1 && !isFiltered(query)
+  const { CategoryTop } = partsOf(w.shop), selling = first || CategoryTop ? await market(w.shop, w.country) : null, m = first ? selling : null
+  const example = CategoryTop && selling ? (await firstOfEach(w.shop, selling.region, [{ id: category.id, ...scope }])).get(category.id) : undefined
   return <>
     <Breadcrumbs where={w} items={steps.map((c) => ({ name: c.name, tail: tailOf(c.handle) }))} />
-    <h1>{category.name}</h1>
+    {CategoryTop ? <CategoryTop w={w} title={category.name} example={example} up={above ? { name: above.name, tail: tailOf(above.handle) } : { name: w.t.allCategories, tail: "/categories" }} /> : <h1>{category.name}</h1>}
     {own.intro && query.page === 1 ? <div className="intro"><p>{own.intro}</p></div> : category.description && query.page === 1 && <div className="intro"><Description source={category.description} /></div>}
     <Subs w={w} below={category.children} />
     {m && <AboutList w={w} scope={scope} />}

@@ -105,7 +105,7 @@ export function MarketLead({ w, top, banner, newest, examples, counts }: LeadPro
   return <div className="opening">
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
     <div className="large">
-      {large.length > 1 ? <Slides label={name} names={large.map((x) => x.name)} arrows={{ prev: t.prev, next: t.nextPage }}>{large.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />)}</Slides>
+      {large.length > 1 ? <Slides label={name} names={large.map((x) => x.name)} turn={{ prev: t.prev, next: t.nextPage }}>{large.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />)}</Slides>
         : large[0] ? <Banner w={w} banner={large[0].b} first sizes={wide} />
         : <div className="hello"><div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
           {star && <Link className="show" href={`${path}/products/${encodeURIComponent(star.handle)}`} prefetch={false} aria-label={star.title}><Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 28rem, 60vw" priority /><Pending /></Link>}</div>}

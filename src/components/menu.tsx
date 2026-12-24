@@ -33,7 +33,7 @@ export function Menu({ label, hover, children }: { label: string; hover?: boolea
       button.removeEventListener("click", press); removeEventListener("scroll", scrolled)
     }
   }, [hover])
-  return <nav ref={menu} id="menu" className="menu" popover="auto" aria-label={label} onClick={(e) => { if ((e.target as Element).closest("a")) e.currentTarget.hidePopover() }}>{children}</nav>
+  return <nav ref={menu} id="menu" className="menu" popover="auto" aria-label={label} onClick={(e) => { if ((e.target as Element).closest("a:not([role=tab])")) e.currentTarget.hidePopover() }}>{children}</nav>
 }
 /** Folds what follows it in or out. The stylesheet looks at aria-expanded. */
 export function Fold({ label }: { label: string }) {

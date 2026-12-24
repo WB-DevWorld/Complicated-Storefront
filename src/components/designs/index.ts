@@ -6,9 +6,10 @@ import { Dock, Footer, Header } from "../header"
 import { BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { FolioCategories, FolioLead } from "./folio"
-import { type CategoriesProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps } from "./home"
+import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
-import { StudioCategories, StudioLead } from "./studio"
+import { StudioCategories, StudioCategoryTop, StudioLead, StudioShelves } from "./studio"
+import { StudioFooter, StudioHeader } from "./studio-frame"
 import { VoltHeader, VoltLead, VoltShelves } from "./volt"
 
 /**
@@ -24,6 +25,8 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Newest?: (p: NewestProps) => ReactNode
   /** In place of two banners further down, when the first leads to a category. */
   Scene?: (p: SceneProps) => ReactNode
+  /** In place of the plain name on a category's page. */
+  CategoryTop?: (p: CategoryTopProps) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
   order: Section[]
   /** How many products a row on the home page asks for. */
@@ -35,7 +38,7 @@ const usual: Parts = { Header, Footer, Dock, Lead, Shelves, order, many: 6, kind
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
-  studio: { Lead: StudioLead, Categories: StudioCategories },
+  studio: { Header: StudioHeader, Footer: StudioFooter, Lead: StudioLead, Categories: StudioCategories, CategoryTop: StudioCategoryTop, Shelves: StudioShelves, order: [{ kind: "categories" }, { kind: "shelves" }, { kind: "newest" }], many: 10 },
   bloom: { Header: BloomHeader },
   volt: { Header: VoltHeader, Lead: VoltLead, Shelves: VoltShelves, order: [{ kind: "newest" }, { kind: "shelves" }] },
   folio: { Lead: FolioLead, Categories: FolioCategories },

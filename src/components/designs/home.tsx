@@ -25,6 +25,8 @@ export type LeadProps = {
 }
 /** `examples` holds one product of each category, for its picture. */
 export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product>; counts: Map<string, number> }
+/** The top of a category's page, with the page's only h1. `example` is one of its products, for its picture. */
+export type CategoryTopProps = { w: Where; title: string; example?: Product; /** The page above it. */ up?: { name: string; tail: string } }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type ShelvesProps = { rows: Row[]; selling: Selling }
 /** `rows` are the categories and collections staff put right behind the newest products. `first`: its first picture is the page's largest. */

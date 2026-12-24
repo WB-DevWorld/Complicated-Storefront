@@ -72,8 +72,9 @@
   .frames { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .frames:focus-visible { outline-offset: -3px; }
   .frames > * { flex: 0 0 100%; scroll-snap-align: start; }
-  .turner { position: absolute; top: calc(50% - 25px); right: 0; width: 44px; height: 50px; padding: 0; display: grid; place-content: center; background: none; color: #fff; filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7)); }
-  .turner.back { right: auto; left: 0; transform: scaleX(-1); }
+  .large .names { display: none; }
+  .turns button { position: absolute; top: calc(50% - 25px); right: 0; width: 44px; height: 50px; padding: 0; display: grid; place-content: center; background: none; color: #fff; filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7)); }
+  .turns button:first-child { right: auto; left: 0; transform: scaleX(-1); }
   .hello { display: grid; background: var(--primary); color: var(--on-primary); height: 100%; }
   .hello > div { padding: 2.5rem 45px; align-self: center; }
   .hello .button { background: var(--on-primary); color: var(--primary); }
