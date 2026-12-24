@@ -85,7 +85,8 @@ export function toRecord(s: Doc, pages: Doc[], book: Book = pictureBook([])) {
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
-    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)), pages: pages.map((p) => pageRecord(p, book)) },
+    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
+      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)) },
   }, ) as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.

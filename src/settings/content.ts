@@ -52,6 +52,8 @@ export const contentSettings = z.object({
   footer: z.array(link).max(12).default([]),
   /** Empty: the usual home page. */
   home: z.array(section).max(20).default([]),
+  /** Staff's own picture for a category, a collection or a brand, by the last part of its address. Left out, a design shows one of its products. */
+  pictures: z.array(z.object({ kind: z.enum(["category", "collection", "brand"]), handle, picture })).max(2000).default([]),
   /** The shop's own pages, at /pages/<name>. */
   pages: z.array(z.object({
     name: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(60),

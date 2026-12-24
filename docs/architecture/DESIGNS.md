@@ -22,6 +22,8 @@ The colours, fonts, logo, words and links of a shop work with every design.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
 4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `order` (what follows when staff arranged nothing), `many` (products in a row) and `kinds` (categories shown). A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom does. Short promises (`.promises`) are the same list in every design; give them another look in the stylesheet.
 
+A tile or circle of a category, collection or brand takes its picture from `pictureFor(shop, lang, kind, handle, example)` in `src/media/pictures.ts`: the one staff chose, or else one of the example product.
+
 ## Rules for a design
 
 - Start with the tokens in `styles/base.css` (`--radius`, `--card`, `--line`, `--gap` and the rest), then the classes that need more. New classes then follow by themselves.

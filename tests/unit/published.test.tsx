@@ -7,7 +7,7 @@ import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
-import { showOwn } from "@/media/pictures"
+import { pictureFor, showOwn } from "@/media/pictures"
 import { contentSettings } from "@/settings/content"
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
@@ -118,6 +118,11 @@ describe("a shop's own words", () => {
     const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
     expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
+  })
+  it("give a category staff's own picture, and one of its products without it", () => {
+    const own = `own:///${"b".repeat(64)}/1200x800/paint.webp`, [shop] = parseStorefronts([{ ...north, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own, alt: { en: "Tins of paint" } } }] } }]), tin = { thumbnail: "https://files.test/tin.png" }
+    expect(pictureFor(shop!, "fr", "category", "paint", tin)).toMatchObject({ width: 1200, height: 800, alt: "Tins of paint" })
+    for (const [kind, handle] of [["brand", "paint"], ["category", "tools"]] as const) { expect(pictureFor(shop!, "en", kind, handle, tin)?.src).toContain("tin.png"); expect(pictureFor(shop!, "en", kind, handle)).toBeUndefined() }
   })
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
 })

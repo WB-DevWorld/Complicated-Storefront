@@ -105,9 +105,10 @@ export const Shops: CollectionConfig = {
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },
         { name: "homeDescription", label: "Description of the home page", type: "textarea", localized: true },
         { name: "about", label: "About the business, in one or two true sentences", type: "textarea" },
-        { name: "lists", label: "Categories, collections and brands", type: "array", maxRows: 2000, labels: { singular: "List", plural: "Lists" }, admin: { description: "Your own words for one list of products. What you leave empty is written from the products themselves." }, fields: [
+        { name: "lists", label: "Categories, collections and brands", type: "array", maxRows: 2000, labels: { singular: "List", plural: "Lists" }, admin: { description: "Your own words and picture for one list of products. What you leave empty is written from the products themselves." }, fields: [
           { type: "row", fields: [{ name: "kind", label: "Kind of list", type: "select", required: true, defaultValue: "category", options: choices(LISTS) },
             { name: "handle", label: "Name in its address", type: "text", required: true, admin: { placeholder: "hand-tools" }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") }] },
+          picture("picture", "Picture", "For its tile or circle in the shop. Empty: a picture of one of its products."),
           { name: "title", label: "Title in search results", type: "text", localized: true, maxLength: 120, admin: { description: "About 15 to 65 letters. {shop} and {country} are filled in." } },
           { name: "description", label: "Description in search results", type: "textarea", localized: true, maxLength: 300, admin: { description: "About 70 to 155 letters. {shop} and {country} are filled in." } },
           { name: "intro", label: "Introduction, above the products", type: "textarea", localized: true, maxLength: 1500 },

@@ -5,6 +5,7 @@ import * as migration_20261224_084817_ships_from from './20261224_084817_ships_f
 import * as migration_20261224_085056_banners from './20261224_085056_banners';
 import * as migration_20261224_093211_promises from './20261224_093211_promises';
 import * as migration_20261224_095257_search_words from './20261224_095257_search_words';
+import * as migration_20261224_105143_list_pictures from './20261224_105143_list_pictures';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261224_095257_search_words.up,
     down: migration_20261224_095257_search_words.down,
-    name: '20261224_095257_search_words'
+    name: '20261224_095257_search_words',
+  },
+  {
+    up: migration_20261224_105143_list_pictures.up,
+    down: migration_20261224_105143_list_pictures.down,
+    name: '20261224_105143_list_pictures'
   },
 ];

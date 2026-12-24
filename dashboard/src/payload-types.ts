@@ -327,12 +327,16 @@ export interface Shop {
     homeDescription?: string | null;
     about?: string | null;
     /**
-     * Your own words for one list of products. What you leave empty is written from the products themselves.
+     * Your own words and picture for one list of products. What you leave empty is written from the products themselves.
      */
     lists?:
       | {
           kind: 'category' | 'collection' | 'brand';
           handle: string;
+          /**
+           * For its tile or circle in the shop. Empty: a picture of one of its products.
+           */
+          picture?: (number | null) | Picture;
           /**
            * About 15 to 65 letters. {shop} and {country} are filled in.
            */
@@ -2575,6 +2579,7 @@ export interface ShopsSelect<T extends boolean = true> {
           | {
               kind?: T;
               handle?: T;
+              picture?: T;
               title?: T;
               description?: T;
               intro?: T;
