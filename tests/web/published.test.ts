@@ -22,7 +22,8 @@ const picture = { bytes: Buffer.alloc(0), hash: "", src: "" }
 function open() {
   server = createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${KEY}`) { res.writeHead(401).end(); return }
-    board.asked++; board.refused = decodeURIComponent(String(req.headers["x-refused"]))
+    // The shop asks for reviews and pictures here too. Only this one says that the settings before it are in use.
+    if (req.url === "/published") { board.asked++; board.refused = decodeURIComponent(String(req.headers["x-refused"])) }
     if (req.url?.startsWith("/pictures/")) { const sent = req.url === `/pictures/${picture.hash}` ? picture.bytes : null; res.writeHead(sent ? 200 : 404).end(sent); return }
     const body = JSON.stringify(board.answer), tag = `"${body.length}-${Buffer.from(body).reduce((a, b) => (a * 31 + b) | 0, 7)}"`
     if (req.headers["if-none-match"] === tag) { res.writeHead(304).end(); return }

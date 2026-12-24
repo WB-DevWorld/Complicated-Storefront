@@ -4,6 +4,7 @@ import type { ProductFacts } from "@/commerce/product"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { Icon, Notice, Pending } from ".."
+import { partsOf } from "../designs"
 import { pageOf, slides } from "../designs/shared"
 import { Reviews, Stars } from "../reviews"
 import { Buy } from "./buy"
@@ -14,12 +15,13 @@ import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
 import { Products, WaitingRail } from "./product-card"
 import { Recent } from "./recent"
+import { Sending } from "./sending"
 import { isColour, Swatch } from "./swatch"
 
 /** The product page of every design that doesn't draw its own. */
 export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w
-  const look = pageOf(shop.brand.design)
+  const look = pageOf(shop.brand.design), { Maker } = partsOf(shop)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     x.description && { id: "description", title: t.description, inside: <Description source={x.description} more={look.folded ? undefined : t.readAll} /> },
@@ -68,6 +70,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
             <tbody>{x.several.map((kind) => <tr key={kind.id}><td>{kind.title}</td><td>{kind.price}</td>
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} />}
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
@@ -75,6 +78,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
       </div>
     </article>
     {look.below && parts.length > 0 && <div className="under">{facts}</div>}
+    {Maker && x.brand?.handle && <Suspense><Maker w={w} region={x.region} handle={x.brand.handle} product={x.id} /></Suspense>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related facts={x} />

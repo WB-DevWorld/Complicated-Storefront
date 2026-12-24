@@ -64,12 +64,13 @@ jobs:
         run: pnpm test:speed
       - name: The pages against WCAG 2.2 AA, and an order by keyboard alone, in a real browser
         run: pnpm test:access
+      # Only the file that DESIGN changes. The others choose their designs themselves, so they ran in full above.
       - name: The same in the first design, with a home page that staff arranged
-        run: pnpm test:access
+        run: pnpm test:access pages.test
         env:
           DESIGN: market
       - name: The same pages and order in the electronics design
-        run: pnpm test:access
+        run: pnpm test:access pages.test
         env:
           DESIGN: volt
       - run: pnpm audit --prod --audit-level high
