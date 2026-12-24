@@ -210,6 +210,7 @@
   .product .keep button:hover, .product .keep [aria-pressed="true"] { color: var(--link); }
   .product .keep button + button { margin-left: 20px; padding-left: 20px; border-left: 1px solid var(--line); min-height: 24px; }
   .product .keep .icon { width: 20px; height: 20px; }
+  .product .option h2, .product .steps h2 { font-size: 1rem; }
   .product .facts > h2 { border-top: 1px solid var(--line); padding-top: 1.25rem; position: relative; font-size: 1.375rem; }
   .product .facts > h2::before { content: ""; position: absolute; top: -2px; left: 0; width: 7rem; height: 3px; background: var(--link); }
   .facts :is(th, td) { padding: 0.75rem 0; }
