@@ -14,7 +14,11 @@
 //
 // Orders come from a pretend Medusa, unless settings.json also has the shop's "id" and
 // "medusa": { "url": "https://…", "publishableKey": "pk_…" }, and CUSTOMER_KEY_FILE names the file
-// with that shop's private key. Then the person's orders are read from that Medusa. Use a test one.
+// with that shop's private key. Then the person's orders are read from that Medusa.
+//
+// ORDER=yes also saves and removes an address there and places one pickup order, marked as a test,
+// with manual Mobile Money: no money moves, and Medusa cancels it by itself after about 15 minutes.
+// Only on an address with "staging" in it, or on this computer.
 import { execFileSync, spawn } from "node:child_process"
 import { createHash, generateKeyPairSync, X509Certificate } from "node:crypto"
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -28,9 +32,10 @@ import { medusa } from "../web/medusa.mjs"
 
 const APP = 3120, FRONT = 4020, BACK = 4921, CUSTOMERS = 4922
 const { id = "east", publicOrigin, publicPath, signIn, medusa: real } = JSON.parse(readFileSync(process.argv[2], "utf8"))
-const { TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2, TEST_PASSWORD_2, CUSTOMER_KEY_FILE, CHROME, HTTPS_PROXY } = process.env
+const { TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2, TEST_PASSWORD_2, CUSTOMER_KEY_FILE, ORDER, CHROME, HTTPS_PROXY } = process.env
 const host = new URL(publicOrigin).hostname, account = `${publicOrigin}${publicPath}/gh/en/account`
 const dir = mkdtempSync(join(tmpdir(), "live-sign-in-")), file = (name) => join(dir, name)
+if (ORDER && !/^(localhost|127\.0\.0\.1)$|staging/.test(new URL(real?.url ?? "http://none").hostname)) throw new Error("ORDER=yes needs a test Medusa in the settings")
 const running = []
 let bad = 0
 const check = (what, ok) => { console.log(`${ok ? "pass" : "FAIL"}  ${what}`); if (!ok) bad++; return ok }
@@ -42,7 +47,7 @@ async function run() {
   const spki = createHash("sha256").update(new X509Certificate(cert).publicKey.export({ type: "spki", format: "der" })).digest("base64")
 
   const shop = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))[0]
-  writeFileSync(file("shops.json"), JSON.stringify([{ ...shop, id, publicOrigin, publicPath, hosts: [`shop.localhost:${APP}`], signIn }]))
+  writeFileSync(file("shops.json"), JSON.stringify([{ ...shop, id, publicOrigin, publicPath, hosts: [`shop.localhost:${APP}`], signIn, ...(real ? { payments: [{ provider: "pp_momo_momo", label: { en: "Test", fr: "Test" } }] } : {}) }]))
   const key = generateKeyPairSync("ec", { namedCurve: "P-256" })
   const back = medusa(BACK, "http://pay.localhost:9922"), buyers = customers(CUSTOMERS, BACK, key.publicKey)
   running.push(() => back.server.close(), () => buyers.server.close())
@@ -60,7 +65,7 @@ async function run() {
   running.push(() => app.kill())
   for (let i = 0; ; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
 
-  const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: host } } : {}),
+  const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: `${host},127.0.0.1` } } : {}),
     args: ["--no-sandbox", `--host-resolver-rules=MAP ${host}:443 127.0.0.1:${FRONT}`, `--ignore-certificate-errors-spki-list=${spki}`] })
   running.push(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage()
@@ -101,6 +106,9 @@ async function run() {
   await page.goto(`${account}/orders`)
   const orders = (await page.locator("main").innerText()).replace(/\s+/g, " "), listed = await page.locator("main article").count()
   check(`the person's orders are read from ${real ? "the real" : "the pretend"} Medusa (${listed} found)`, listed > 0 || orders.includes("No orders yet"))
+  if (real && listed) console.log(`      The newest: ${(await page.locator("main article").first().innerText()).replace(/\s+/g, " ")}`)
+
+  const placed = ORDER ? await order(page) : null
 
   // AccessLobby is asked again after 30 seconds, so a real second answer is needed here.
   await page.waitForTimeout(35_000)
@@ -135,6 +143,7 @@ async function run() {
     check("and does not get the first person's basket", (await page.locator("main").innerText()).includes("Your basket is empty"))
     await page.goto(`${account}/orders`)
     check("and their orders page opens", /No orders yet/.test(await page.locator("main").innerText()) || await page.locator("main article").count() > 0)
+    if (placed) check("and can't open the first person's order", (await page.goto(placed)).status() === 404)
     await page.goto(account)
   }
 
@@ -147,6 +156,53 @@ async function run() {
   await open()
   await page.waitForURL((u) => u.origin === new URL(signIn.issuer).origin)
   check("and AccessLobby asks for the password again", await page.locator("input[name=username]").count() > 0)
+}
+
+const typed = "shop-test@example.test"
+const test = { first_name: "TEST", last_name: "Do not deliver", phone: "+233 20 000 0000", address_1: "TEST order, please ignore", city: "Accra", province: "Greater Accra" }
+/** An address and an order on the test Medusa. Gives the order's own page. */
+async function order(page) {
+  const shop = `${publicOrigin}${publicPath}/gh/en`, main = () => page.locator("main").innerText()
+  const fill = async (values) => { for (const [name, value] of Object.entries(values)) await page.fill(`main [name=${name}]`, value) }
+  const press = async (name) => { await page.locator("main").getByRole("button", { name }).first().click(); await page.waitForLoadState() }
+
+  await page.goto(`${account}/addresses`)
+  await page.locator("main summary").click()
+  await fill(test)
+  await press("Save address")
+  await page.goto(`${account}/addresses`)
+  check("an address is saved to the account", (await main()).includes(test.address_1))
+  await press("Remove")
+  await page.goto(`${account}/addresses`)
+  check("and removed again", !(await main()).includes(test.address_1))
+
+  await page.goto(`${shop}/products`)
+  const products = await page.locator("main a[href*='/products/']").evaluateAll((links) => [...new Set(links.map((a) => a.href))].slice(0, 20))
+  let found = false
+  for (const product of products) {
+    await page.goto(product)
+    if ((found = await page.locator("main").getByRole("button", { name: "Add to basket" }).count() > 0)) break
+  }
+  if (!check(`a product can be bought (${products.length} looked at)`, found)) return null
+  await press("Add to basket")
+  await page.waitForURL(/\/basket/)
+  await page.goto(`${shop}/checkout`)
+  await fill({ email: typed, ...test })
+  await press("Continue")
+  await page.waitForURL(/\/checkout\/delivery/)
+  await page.locator("label.radio", { hasText: /pick ?up/i }).first().click()
+  await press("Continue")
+  await page.waitForURL(/\/checkout\/pay/)
+  await page.locator("form[action$='/checkout/start'] button").click()
+  await page.waitForURL(/\/order$|\/waiting$|error=/)
+  if (!check("the order is placed, for the email typed at checkout", page.url().endsWith("/order") && (await main()).includes(typed))) { console.log(`      at ${page.url()}: ${(await main()).slice(0, 200)}`); return null }
+  const number = await page.locator("main p strong").first().innerText()
+  await page.goto(`${account}/orders`)
+  check(`order ${number} is in the account's list`, (await main()).includes(number))
+  await page.locator("main article a").first().click()
+  await page.waitForURL(/\/orders\/order_/)
+  check("and its own page opens", (await main()).includes(number))
+  return page.url()
 }
 
 try { await run() } catch (error) { check(`finished without a surprise: ${error.message.split("\n")[0]}`, false) }
