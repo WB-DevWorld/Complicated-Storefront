@@ -34,8 +34,8 @@ function linksOf({ shop }: Where, from: "menu" | "footer") {
   const own = shop.content[from]
   return own.some((l) => l.to === "/articles") || !articlesOf(shop).length ? own : [...own, { label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }]
 }
-export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
-  return linksOf(w, from).map((l, i) => {
+export function ShopLinks({ w, from, mark, had = [] }: { w: Where; from: "menu" | "footer"; /** Links this list already has, so nothing stands in it twice. */ had?: string[]; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
+  return linksOf(w, from).filter((l) => !had.includes(l.to)).map((l, i) => {
     const label = said(w.shop, l.label, w.lang)
     return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
   })

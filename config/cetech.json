@@ -14,7 +14,7 @@
       "salesChannelId": "sc_01MA70KH0WNCETX18B80CYKJ7K",
       "shipsFrom": "gh"
     },
-    "delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" },
+    "delivery": { "ways": ["order"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" },
     "defaultLanguage": "en",
     "languages": [
       "en",
@@ -24,12 +24,102 @@
     "checkoutCountries": [],
     "payments": [],
     "content": {
+      "menu": [
+        {
+          "label": {
+            "en": "All products",
+            "fr": "Tous les produits"
+          },
+          "to": "/products"
+        },
+        {
+          "label": {
+            "en": "Quick order",
+            "fr": "Commande rapide"
+          },
+          "to": "/quick-order"
+        }
+      ],
       "footer": [
+        {
+          "label": {
+            "en": "All products",
+            "fr": "Tous les produits"
+          },
+          "to": "/products"
+        },
         {
           "label": {
             "en": "Returns and refunds"
           },
           "to": "/pages/returns"
+        }
+      ],
+      "home": [
+        {
+          "kind": "newest"
+        },
+        {
+          "kind": "promises",
+          "promises": [
+            {
+              "icon": "place",
+              "title": {
+                "en": "Our store in Accra",
+                "fr": "Notre magasin à Accra"
+              },
+              "text": {
+                "en": "School Junction, Ashaley Botwe",
+                "fr": "School Junction, Ashaley Botwe"
+              }
+            },
+            {
+              "icon": "help",
+              "title": {
+                "en": "Ask on WhatsApp",
+                "fr": "Demander sur WhatsApp"
+              },
+              "text": {
+                "en": "Write to us before you buy",
+                "fr": "Écrivez-nous avant d'acheter"
+              },
+              "to": "https://wa.me/233539003030"
+            },
+            {
+              "icon": "bulk",
+              "title": {
+                "en": "A long list?",
+                "fr": "Une longue liste ?"
+              },
+              "text": {
+                "en": "Type the product codes on one page",
+                "fr": "Tapez les codes des produits sur une page"
+              },
+              "to": "/quick-order"
+            }
+          ]
+        },
+        {
+          "kind": "banners",
+          "banners": [
+            {
+              "title": {
+                "en": "Order by product code",
+                "fr": "Commandez par code produit"
+              },
+              "text": {
+                "en": "Paste your list, check the prices and put it all in the basket at once.",
+                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
+              },
+              "button": {
+                "label": {
+                  "en": "Quick order",
+                  "fr": "Commande rapide"
+                },
+                "to": "/quick-order"
+              }
+            }
+          ]
         }
       ],
       "pages": [

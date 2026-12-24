@@ -79,7 +79,7 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
       </li>)}
       <li><Link href={categories.length > ROWS ? `${path}/categories` : `${path}/products`} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>
     </ul>
-    <ul className="rest"><ShopLinks w={w} from="menu" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+    <ul className="rest"><ShopLinks w={w} from="menu" had={["/quick-order", ...(categories.length > ROWS ? [] : ["/products"])]} /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
       <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul>
   </Menu>
 }

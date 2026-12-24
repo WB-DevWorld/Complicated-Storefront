@@ -1,6 +1,8 @@
 # Opening the CETECH shop
 
-The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing about CETECH is in the code. As it stands, it shows products everywhere and lets nobody pay.
+The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing about CETECH is in the code. As it stands, it shows products everywhere and lets nobody pay. `tests/real/live-record.test.ts` runs it as it is on Medusa's real code, and then places an order with payment opened.
+
+**Paying the rider is off** (`delivery.ways` holds only `"order"`) until staff and riders have their written steps. Staging has it on. The contact, delivery and privacy pages, with their links, come once the owner has approved the words.
 
 ## Before Ghana can pay
 
