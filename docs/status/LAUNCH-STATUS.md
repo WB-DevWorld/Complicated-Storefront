@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 16:54 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 16:30.
+**Last updated: 24 Dec 2026, 17:10 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 17:09.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -16,7 +16,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **On staging:** `dc9d4c7` (seen 16:53), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `315496b`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, a whole order on staging, load with orders in it, screen readers. Payment is open on staging only, in test mode |
+| The CETECH shop's code | **On staging:** `dc9d4c7` (seen 17:09), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `f0a639d`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** the real Paystack, a whole order on staging, load with orders in it, screen readers. Payment is open on staging only, in test mode |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. M1, M2 and M3 are on staging; the other A items are not |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -108,6 +108,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | Shop: the bookshop design's promises on pale tiles | PR 113 (`1476bcb`), merged 16:08. Not on staging yet |
 | Shop: basket and checkout rebuilt; the order's language; an order email, switched off | PR 105 (`df9dfa2`), merged 16:33. Not on staging yet. Medusa is told ([issue 67](https://github.com/WB-DevWorld/CETECH_Medusa/issues/67)) |
 | Shop: orders and saved addresses in the staging shop's accounts | PR 119 (`315496b`), merged 16:51. Its release to staging waits in GitHub's queue |
+| Shop: small faults in all designs; the staging shop filled with contact details and a front page; the menu opens without categories | PR 111 (`f0a639d`), merged 16:53. Not on staging yet |
 | Update routine set up | A reminder about every 15 minutes, each one setting the next, with an hourly backup that restarts it if a round is missed. The first round ran by itself at 22:52 |
 
 ## In progress
@@ -115,7 +116,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 | What | State |
 |---|---|
 | Putting the shop online | Staging runs `dc9d4c7` (seen 16:30): checkout in Paystack's test mode, sign-in and the six new designs. The hosting thread walked it at 16:20, on phone and desktop, up to Paystack's page. The owner is asked for one test order there. Production needs the same set-up and the owner's yes; steps in `docs/runbooks/HOSTING.md` |
-| Documents; small fixes in the designs; server disk report | PRs [103](https://github.com/WB-DevWorld/Complicated-Storefront/pull/103) and [111](https://github.com/WB-DevWorld/Complicated-Storefront/pull/111), open |
+| Documents; small fixes in the designs; server disk report | [PR 103](https://github.com/WB-DevWorld/Complicated-Storefront/pull/103), open |
 | The live order test pays only with manual Mobile Money; delivery cost in the basket | PRs [120](https://github.com/WB-DevWorld/Complicated-Storefront/pull/120) and [123](https://github.com/WB-DevWorld/Complicated-Storefront/pull/123), open |
 | Delivery and returns links on product pages; a private link to follow a guest's order | PRs [107](https://github.com/WB-DevWorld/Complicated-Storefront/pull/107) and [109](https://github.com/WB-DevWorld/Complicated-Storefront/pull/109), open. Counting the way from visit to order without personal data: PRs [112](https://github.com/WB-DevWorld/Complicated-Storefront/pull/112) and [115](https://github.com/WB-DevWorld/Complicated-Storefront/pull/115), open, off for every shop |
 | Two sellers on our shop, Consolidated Businesses and CETECH Ghana | Medusa asks two changes in our checkout ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116), 15:51): show one company's delivery choices, and name the seller from the product. Built and tested on our own machine: [PR 122](https://github.com/WB-DevWorld/Complicated-Storefront/pull/122), open since 16:42. It merges after PR 119 has reached staging |
@@ -133,8 +134,8 @@ Dates are the ones in our requests, Ghana time.
 | By | What |
 |---|---|
 | 24 Dec, 18:00 | The other teams' **A** items on staging, or the reason they can't be |
-| 25 Dec, 12:00 | The **A** items on production, after each team's checks and the owner's approval |
-| 25 Dec, 18:00 | One real, small order from end to end, then refunded |
+| 25 Dec, 12:00 | ~~The **A** items on production~~. **Moved:** ERPNext updates production once, just before the opening, and asks for the opening day at least one day ahead ([its note](https://github.com/WB-DevWorld/CETECH_Medusa/issues/52#issuecomment-8040537020), 17:07). Everything is to be finished and tested on staging first |
+| After that update | One real, small order from end to end, then refunded. No order that ERPNext should see is placed on production before it |
 | 25 Dec, 20:00 | The owner's go or no-go. Anything unproven stays switched off, country by country |
 
 On our side: a server with the name `intl.cetechbpa.com`, the `/intl` route, tests on staging, and protection for `main` (a repository setting).
@@ -154,6 +155,8 @@ The owner's, newest first. The reasons are in the linked documents.
 
 | When | Decision |
 |---|---|
+| 24 Dec 17:07 | ERPNext production gets one update with everything in it, just before the opening, and none before (by ERPNext's page and [its note](https://github.com/WB-DevWorld/CETECH_Medusa/issues/52#issuecomment-8040537020)) |
+| 24 Dec 16:56 | Returns on this shop: within 72 hours of receiving the item, for now ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121), by Medusa's team). What happens with faulty goods is being asked |
 | 24 Dec 16:08 | Yes to one practice product with two price steps on staging, to test bulk prices |
 | 24 Dec 16:01 | The ranking of the opening products is approved, and all CETECH products are released for sale in batches of 50, so that staff can prepare each one. ERPNext is told ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116)) |
 | 24 Dec 15:52 | Yes to switching on our sign-in on production (by AccessLobby's page) |
@@ -231,17 +234,17 @@ Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you.
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 16:30 | Effect on us |
+| Team | State, 24 Dec 17:09 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`1e249a5`) | **Not ready.** Its staging runs `1e249a5` since 16:26 (its address says so): `ca288fa` (Medusa 2.24.3) with the promotion repair, the version it means to launch. By its page, production runs `b5fb68a`, the same server code, on all three servers since 13:04; the crash test passed earlier and a test alert arrived. Still to do there: products with prices and stock, the live Paystack key and a paid practice order | **M1 to M4** hold up our checkout |
 | [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`d27ebe0`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. **matlao.com runs `27e41a1` since 13:23**, with the shop closed and payments off, by its page. The owner's sign-in there works since 15:46. All 39 launch pictures open there since 15:54. Its first paid practice order went through to ERPNext on staging | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
-| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`44fbb57`) | **Not ready.** Now one production update instead of two: PIM 0.30.0 and Bridge 0.23.0. By its page it runs on staging, its full tests and rehearsal passed, and **production runs both since 10:44**, with all checks passed, by its page. The first 29 launch products are in the production PIM since 11:17; they wait for a second person's approval, prices and counted stock. Bridge 0.26.1 is on its way to staging (16:30). Staging runs, since 13:43, by its team: PIM 0.31.0 with Bridge 0.26.0 (shop categories, trade and pack prices, staff sign-in, all off). Its full test run passed at 15:07: 2,337 tests, none failed, by its page. Launch stock is not booked | **E1 to E3, P1, P2, B1 to B3** hold up our opening, and all follow its production update |
-| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`3538be0`) | **Not fully ready.** Sign-in works. Matlao's release and ERPNext's update are done. Matlao's client secret (16:18) and our shop's sign-in (16:02) are done on production. Next: the hosting update from 18:45 | Sign-in comes after the opening; guests can order |
+| [ERPNext, PIM and Bridge](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) (`eafa84c`) | **Not ready.** Now one production update instead of two: PIM 0.30.0 and Bridge 0.23.0. By its page it runs on staging, its full tests and rehearsal passed, and **production runs both since 10:44**, with all checks passed, by its page. The first 29 launch products are in the production PIM since 11:17; they wait for a second person's approval, prices and counted stock. Staging runs, by its team: PIM 0.31.0 and, since 16:36, Bridge 0.26.1 (shop categories, trade and pack prices, staff sign-in, all off). Its full test run passed at 17:02: 2,347 tests, none failed, by its page. Production stays as it is until one last update just before the opening. Launch stock is not booked | **E1 to E3, P1, P2, B1 to B3** hold up our opening, and all follow its production update |
+| [AccessLobby](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) (`d80d50a`) | **Not fully ready.** Sign-in works. Matlao's release and ERPNext's update are done. Matlao's client secret (16:18) and our shop's sign-in (16:02) are done on production. Next: the hosting update from 18:45 | Sign-in comes after the opening; guests can order |
 | [Delivery Engine](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`d928687`) | Its launch part is in Medusa and on staging. Medusa's team reports the delivery check passed there; the staff half of Mobile Money is not tested yet | D1 answered; we start with Matlao's prices |
 
 ## Risks to the launch, seen from here
 
-1. **The CETECH shop misses 26 December** unless a smaller opening is agreed and possible. See Readiness.
+1. **The CETECH shop misses 26 December** unless a smaller opening is agreed and possible. See Readiness. ERPNext's last production update comes just before the opening and needs about a day of tests before it, counted from the day the opening day is named (17:07). No opening day is named yet.
 2. **Very little time.** The CETECH shop was decided on 24 December at 01:09. It depends on work by six teams in under two days, over a public holiday.
 3. **Nothing to sell yet on production.** ERPNext, the PIM and the Bridge were updated on production by 10:44, by their page, but production Medusa holds no products.
    Also, **no order messages:** a guest gets no email or text after ordering, and none will come before the opening (M9). The order page is their only record. We built a small email of our own, switched off.
@@ -260,6 +263,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 17:10 | Read the seven repositories. **ERPNext updates production once more, just before the opening, and asks for the opening day at least one day ahead.** The period for returns is 72 hours for now. PR 111 merged; eleven are open. Staging still runs `dc9d4c7`; the release of `315496b` waits in GitHub's queue (4 waiting, 2 running). Bridge 0.26.1 is on ERPNext's staging, all tests passed, by its page |
 | 24 Dec 16:54 | PR 119 merged; its release to staging waits in GitHub's queue (15 waiting, 2 running). Staging still runs `dc9d4c7`. **ERPNext answered all its rows of the product page's data table,** and the threads concerned have the answers. Medusa agreed to add CETECH Ghana to our channel after our note. Twelve pull requests are open. Other teams' status files not read this round |
 | 24 Dec 16:37 | **The rebuilt basket and checkout are merged** (PR 105). The changes for two sellers are built, and Medusa has our answer on issue 116. Medusa answered all its rows of the product page's data table ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). Eleven pull requests are open. Staging runs `dc9d4c7`. GitHub's queue: 9 waiting, 2 running. Other teams' status files not read this round |
 | 24 Dec 16:31 | Read the seven repositories. **Staging runs `dc9d4c7`**, with the merges up to 15:26. No new merges; twelve pull requests are open. Medusa's repair of the promotion fault is on its staging. Our production sign-in is active since about 16:02, by AccessLobby's page. ERPNext is asked to answer its rows of the product page's data table ([issue 154](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/154)). GitHub's queue: 7 waiting, 3 running |
