@@ -141,3 +141,12 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
   .swatch { bottom: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* ---- Choosing a place, and the draft beside its form ---- */
+.places { width: 100%; max-width: 100%; margin-top: 6px; padding: 6px 10px; border: 1px solid var(--theme-elevation-200); border-radius: 6px; background: var(--theme-elevation-50); color: var(--theme-text); font: inherit; font-size: 13.5px; }
+.places-word { margin: 6px 0 0; color: var(--part); font-size: 13px; }
+.live-preview-toggler { display: flex; align-items: center; width: auto; gap: 6px; padding-inline: 8px 10px; }
+.live-preview-toggler .icon { position: static; flex: none; transform: none; }
+.live-preview-toggler::after { content: "Preview"; font-size: 13px; white-space: nowrap; }
+.live-preview-toggler--active::after { content: "Hide preview"; }
+@media (max-width: 1024px) { .live-preview-toggler { display: none; } }

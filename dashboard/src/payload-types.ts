@@ -140,7 +140,7 @@ export interface Shop {
    */
   name: string;
   /**
-   * Small letters, such as cetech. It can't be changed later.
+   * Small letters, such as cetech. It can't be changed once the shop has been public.
    */
   key: string;
   changedBy?: (number | null) | Staff;

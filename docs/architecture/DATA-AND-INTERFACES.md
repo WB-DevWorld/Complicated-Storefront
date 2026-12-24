@@ -153,7 +153,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 
 | Call | Answer |
 |---|---|
-| `GET SETTINGS_URL/published` with the key | Published records and drafts. Unchanged: 304 |
+| `GET SETTINGS_URL/published` with the key | Published records, drafts and the dashboard's own address. Unchanged: 304 |
+| `GET PREVIEW_ORIGIN/<shop id>/lists` with a preview pass, from the dashboard to the shop | Names of the shop's categories, collections and brands |
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |

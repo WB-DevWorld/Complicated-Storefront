@@ -2,6 +2,7 @@ import { Jump as Jump_1e079ed1bcaaaa05ffc29d86355d6835 } from '../../../componen
 import { Designs as Designs_444a9d4adcb11a39227f5a80b1aecbdb } from '../../../components/designs'
 import { Swatch as Swatch_9358609c5cf970e84c4cc9a504fb2073 } from '../../../components/swatch'
 import { RowName as RowName_e8f7eb81a53f10fc0db4fbf8d4376e5e } from '../../../components/row'
+import { LinkPlaces as LinkPlaces_74b57700750eef665bedc367142e333d } from '../../../components/places'
 import { PartName as PartName_e8f7eb81a53f10fc0db4fbf8d4376e5e } from '../../../components/row'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -16,6 +17,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { Note as Note_3b754d20bde2a6b7b2da7af07aaaf238 } from '../../../components/note'
+import { ListPlaces as ListPlaces_74b57700750eef665bedc367142e333d } from '../../../components/places'
 import { ShopAdvice as ShopAdvice_7abcffa8228da1a72f36c11b7c04ac32 } from '../../../components/advice'
 import { PageAdvice as PageAdvice_7abcffa8228da1a72f36c11b7c04ac32 } from '../../../components/advice'
 import { PictureCell as PictureCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
@@ -38,6 +40,7 @@ export const importMap = {
   "/components/designs#Designs": Designs_444a9d4adcb11a39227f5a80b1aecbdb,
   "/components/swatch#Swatch": Swatch_9358609c5cf970e84c4cc9a504fb2073,
   "/components/row#RowName": RowName_e8f7eb81a53f10fc0db4fbf8d4376e5e,
+  "/components/places#LinkPlaces": LinkPlaces_74b57700750eef665bedc367142e333d,
   "/components/row#PartName": PartName_e8f7eb81a53f10fc0db4fbf8d4376e5e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -52,6 +55,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/note#Note": Note_3b754d20bde2a6b7b2da7af07aaaf238,
+  "/components/places#ListPlaces": ListPlaces_74b57700750eef665bedc367142e333d,
   "/components/advice#ShopAdvice": ShopAdvice_7abcffa8228da1a72f36c11b7c04ac32,
   "/components/advice#PageAdvice": PageAdvice_7abcffa8228da1a72f36c11b7c04ac32,
   "/components/cells#PictureCell": PictureCell_b016ae6d863a576591047f8f1dd3aee4,

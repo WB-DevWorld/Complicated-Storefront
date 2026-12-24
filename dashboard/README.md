@@ -31,6 +31,9 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 
 - The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
 - The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
+- **Preview** shows the draft beside its form, as wide as a phone, a tablet or a computer, and new after every save. The button is there on wide screens; the one next to it opens the draft in its own tab. It needs `PREVIEW_ORIGIN`, on the same site as the dashboard.
+- Under every "Goes to" is a menu of the shop's own pages, articles, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.
+- **Make a copy**, under the three dots, starts a new shop with the look, menu and front page of another. Pictures, contact details, address, countries that may pay, ways to pay, search texts and connections are left out (`ownOnly` in `src/shops.ts`). A new setting that is one brand's own must be marked the same way. The owner can choose a shop's short name until it has been public once.
 - Editors and publishers don't see the parts only the platform owner may change.
 - A message about a refused publish names the part and the field as the form does (`src/names.ts`). A new setting needs its words there.
 - The look is `src/app/(payload)/look.css`, over Payload's own, in light and dark.

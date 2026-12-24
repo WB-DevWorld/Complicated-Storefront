@@ -27,7 +27,7 @@ beforeAll(async () => {
   board = await startDashboard()
   back = medusa(BACK, "http://pay.localhost:9922")
   shop = spawn("node", ["../.next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: resolve("../config/test.json"),
-    MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://preview.localhost:${SHOP}` } })
+    MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: `http://localhost:${SHOP}` } })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), // The shop was built for port 3100; its styles come from the copy running here.
     args: ["--no-sandbox", `--host-resolver-rules=MAP north-host.localhost:3100 127.0.0.1:${SHOP}`] })
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
@@ -156,7 +156,7 @@ it("shows a draft and its new design on the preview address, and to customers on
   let seen = ""
   for (let i = 0; i < 25 && !seen.includes("Only a draft"); i++) {
     await preview.goto(link!)
-    await preview.goto(`http://preview.localhost:${SHOP}/south/gh/en`)
+    await preview.goto(`http://localhost:${SHOP}/south/gh/en`)
     seen = await preview.content()
     if (!seen.includes("Only a draft")) await new Promise((r) => setTimeout(r, 1000))
   }
@@ -165,7 +165,7 @@ it("shows a draft and its new design on the preview address, and to customers on
   await preview.setViewportSize({ width: 390, height: 844 }); await look("11-draft-shop-phone", preview)
   const before = (await customer("/gh/en")).body
   expect(before).not.toContain("Only a draft"); expect(before).toContain('data-design="studio"')
-  expect((await customer("/south/gh/en", `preview.localhost:${SHOP}`)).status).toBe(403)
+  expect((await customer("/south/gh/en", `localhost:${SHOP}`)).status).toBe(403)
 
   await page.getByRole("link", { name: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
@@ -173,6 +173,29 @@ it("shows a draft and its new design on the preview address, and to customers on
   let after = ""
   for (let i = 0; i < 150 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
   expect(after).toContain('data-design="market"'); expect(after).toContain("Only a draft"); expect(after).toContain("Planting season is here")
+}, 90_000)
+
+it("shows the draft beside its form, new at every save, and offers the shop's own places for a link", async () => {
+  back.state.categories = [{ id: "c1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("#live-preview-toggler").click()
+  const beside = page.frameLocator("iframe")
+  await beside.getByText("Only a draft").first().waitFor()
+  await page.getByRole("button", { name: "Look and contact" }).click()
+  await page.fill("#field-look__tagline", "Seen beside the form")
+  await page.getByRole("button", { name: "Save draft" }).click()
+  await beside.getByText("Seen beside the form").first().waitFor()
+  await look("14-beside")
+  await page.getByRole("button", { name: "Words and links" }).click()
+  const to = page.locator("#field-content__noticeTo"), choose = page.getByRole("combobox", { name: "Choose where it goes" }).first()
+  await choose.selectOption({ label: "Returns and refunds" })
+  expect(await to.inputValue()).toBe("/pages/returns")
+  await to.fill("/pages/nowhere")
+  await page.getByText("This shop has no page with this address yet.").waitFor()
+  await page.locator("#live-preview-toggler").click()
+  await page.locator("iframe").waitFor({ state: "hidden" })
+  expect(errors).toEqual([])
 }, 90_000)
 
 it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {

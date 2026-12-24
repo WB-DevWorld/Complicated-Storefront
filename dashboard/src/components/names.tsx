@@ -6,6 +6,7 @@ const WORDS: Record<string, string> = {
   ".toolbar-popup__button-bold": "Bold", ".toolbar-popup__button-italic": "Italic", ".toolbar-popup__button-link": "Link", ".ContentEditable__root": "Text",
   ".doc-controls__popup .popup-button": "More", ".btn--withPopup .popup-button": "More ways to publish", ".clipboard-action__popup .popup-button": "Copy or paste all", ".array-actions .popup-button, .array-actions__button": "Move, copy or remove",
   ".collapsible__drag": "Drag to another place", ".date-time-picker__clear-button": "Empty the date", ".table tbody input[type=checkbox]": "Choose this row", ".table thead input[type=checkbox]": "Choose every row",
+  "#live-preview-iframe": "The draft, as customers would see it", ".toolbar-input": "Size in pixels",
 }
 function name(root: ParentNode) {
   for (const [where, words] of Object.entries(WORDS)) for (const at of root.querySelectorAll(where)) if (!at.hasAttribute("aria-label")) at.setAttribute("aria-label", words)
