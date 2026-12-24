@@ -1,6 +1,6 @@
 # Launch status: storefront, for 26 December 2026
 
-**Last updated: 24 Dec 2026, 07:09 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 06:53.
+**Last updated: 24 Dec 2026, 07:25 Ghana time (UTC).** Other teams' repositories last read: 24 Dec, 07:25.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through 26 December. If the time above is much older than that, a round was missed.
 
@@ -118,7 +118,7 @@ Nothing blocking found in their status files at 02:05. Medusa needs our staging 
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 24 Dec 06:53 | Effect on us |
+| Team | State, 24 Dec 07:25 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`ca288fa`) | **Not ready.** Its staging runs `ca288fa` (Medusa 2.24.3) since 03:37, by its page; this is the version it means to launch. Production waits for the owner's yes. Medusa runs on the three new production servers; one server loss must be repeated there after the update. Still to do there: an alert address, products and the practice order | **M1 to M4** hold up our checkout |
 | [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`50148c1`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. It waits for the owner: a signed-in check on staging, then the approval | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
@@ -145,6 +145,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 24 Dec 07:25 | Read the seven repositories: nothing merged since the last read, and no change on any production. All teams wait for the owner. Ours: no change; the staging address still does not exist |
 | 24 Dec 07:09 | No change here: no new merges, no new answers, and the staging address still does not exist |
 | 24 Dec 06:53 | Read the seven repositories: no change on any production. By their pages, the Matlao, ERPNext and Medusa production updates are ready and wait for the owner. The image with Bridge 0.24.0 is built and goes to staging after the production update. Ours: no change; the staging address still does not exist |
 | 24 Dec 06:37 | No change here: no new merges, no new answers, and the staging address still does not exist |
