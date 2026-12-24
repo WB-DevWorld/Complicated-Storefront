@@ -9,7 +9,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | What | Effect | Way out | Who |
 |---|---|---|---|
 | Production is not set up, and `/intl` is not switched on | No customer can reach the shop | [The set-up](../runbooks/HOSTING.md#production), after the tests on staging | Owner |
-| No message goes to a customer about an order | They only have the order page, and its private link if they saved it | A sender, in Medusa or beside it | Medusa's team, with the owner's choice of service |
+| No message goes to a customer about an order | They only have the order page, and its private link if they saved it | For a new order: switch on [the order email](../architecture/ORDER-EMAILS.md), which is built. For sent and cancelled: a sender in Medusa | Owner, then Medusa's team |
 | A paid basket whose page was closed becomes an order only through Paystack's message to Medusa, or "Check again" | An order can be late if that message is lost. Medusa's alarm reports it | A timer | Medusa's team or us |
 | Two lines of one basket can take the same stock, when packs and single pieces are both sold | More is sold than there is | M8 in [the requests](REQUESTS-TO-TEAMS.md). Packs stay off | Medusa's team |
 | The shop's compose file doesn't pass on `SETTINGS_URL` and the other names for the dashboard | A dashboard that is online would still not reach the shops | Add the names to `deploy/compose.yml` when it goes online | Hosting |
