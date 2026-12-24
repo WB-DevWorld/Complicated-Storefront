@@ -1,6 +1,13 @@
+import type { Instrumentation } from "next"
+
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
-  const { follow } = await import("./lib/published")
-  await follow()
+  const [{ follow }, { followReviews }] = await Promise.all([import("./lib/published"), import("./lib/reviews")])
+  await Promise.all([follow(), followReviews()])
+}
+
+/** One line for each page or form that failed, so that failures can be counted and somebody told. */
+export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  if (process.env.NEXT_RUNTIME === "nodejs") (await import("./lib/fault")).sayFault(error, request, context)
 }

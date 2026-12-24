@@ -16,6 +16,12 @@ const customer = (path: string, host = "south.localhost:3100") => new Promise<{ 
   request({ host: "127.0.0.1", port: SHOP, path, headers: { host } }, (r) => { let body = ""; r.on("data", (x) => (body += x)); r.on("end", () => done({ status: r.statusCode!, body })) }).on("error", () => done({ status: 0, body: "" })).end()
 })
 const errors: string[] = []
+/** The editor hands its text to the form when the browser is idle, up to half a second later. Publishing before that sends an empty text, so this waits its turn behind the editor. */
+const write = async (text: string) => {
+  await page.locator("[contenteditable=true]").first().click()
+  await page.keyboard.type(text)
+  await page.evaluate(() => new Promise<void>((done) => { requestIdleCallback(() => done()) }))
+}
 
 beforeAll(async () => {
   board = await startDashboard()
@@ -46,9 +52,18 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("option", { name: "South Garden" }).click()
   await page.fill("#field-name", "returns")
   await page.fill("#field-title", "Returns and refunds")
-  await page.locator("[contenteditable=true]").first().click()
-  await page.keyboard.type("Bring it back within seven days.")
+  await write("Bring it back within seven days.")
   await look("3-page")
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+
+  await page.goto(`${ORIGIN}/admin/collections/articles/create`)
+  await page.locator("#field-shop .rs__control").click()
+  await page.getByRole("option", { name: "South Garden" }).click()
+  await page.fill("#field-title", "Sowing in the dry season")
+  await page.fill("#field-description", "What to sow, and how to keep it wet.")
+  await write("Water early in the morning.")
+  await look("3-article")
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
@@ -63,6 +78,17 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await look("5-shop-words-phone")
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByRole("button", { name: "Search engines" }).click()
+  await page.fill("#field-search__homeTitle", "Garden")
+  await page.getByText("Home page, English: The title is short.").waitFor()
+  await page.getByRole("button", { name: "Add List" }).click()
+  await page.fill("#field-search__lists__0__handle", "paint")
+  await page.fill("#field-search__lists__0__title", "garden")
+  await page.getByText("Category paint, English: Another page has the same title.").waitFor()
+  await look("13-search")
+  await page.fill("#field-search__homeTitle", "Seeds and tools for your garden in {country}")
+  await page.fill("#field-search__lists__0__title", "Paint for every wall in {country}")
+  await page.locator(".search-advice").waitFor({ state: "detached" })
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await look("6-shop-countries")
   await page.getByRole("button", { name: "Publish changes" }).click()
@@ -87,14 +113,21 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByRole("button", { name: /webp/ }).first().click()
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "New products" }).click()
+  await page.getByRole("button", { name: "Add Part" }).click()
+  await page.getByRole("button", { name: "Short promises" }).click()
+  await page.getByRole("button", { name: "Add Promise" }).click()
+  await page.fill("#field-content__home__2__promises__0__title", "Collect it yourself")
   await look("9-home-page")
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
 
   let body = ""
-  for (let i = 0; i < 100 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
-  expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
+  for (let i = 0; i < 150 && !body.includes("Planting season is here"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  expect(body).toContain("<title>Seeds and tools for your garden in Ghana</title>"); expect((await customer("/gh/en/categories/paint")).status).toBeLessThan(500)
+  expect(body).toContain("Collect it yourself"); expect(body).toContain("Closed on Friday"); expect(body).toContain("Seeds and tools for every garden")
   expect((await customer("/gh/en/pages/returns")).body).toContain("Bring it back within seven days.")
+  const article = (await customer("/gh/en/articles/sowing-in-the-dry-season")).body
+  expect(article).toContain("Water early in the morning."); expect((await customer("/gh/en/articles")).body).toContain("What to sow, and how to keep it wet.")
 
   // The customer's picture comes from the shop, smaller, and never from the dashboard.
   const picture = /<section class="banner"[^>]*><img[^>]* src="([^"]+)"/.exec(body)?.[1]
@@ -139,6 +172,40 @@ it("shows a draft and its new design on the preview address, and to customers on
   await page.getByRole("button", { name: "Publish changes" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   let after = ""
-  for (let i = 0; i < 100 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
+  for (let i = 0; i < 150 && !after.includes('data-design="market"'); i++) { await new Promise((r) => setTimeout(r, 200)); after = (await customer("/gh/en")).body }
   expect(after).toContain('data-design="market"'); expect(after).toContain("Only a draft"); expect(after).toContain("Planting season is here")
 }, 90_000)
+
+it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.getByRole("button", { name: "Countries and payment" }).click()
+  await page.getByLabel("Customers may review what they bought").check()
+  await page.getByRole("button", { name: "Publish changes" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  const sent = (words: string) => fetch(`${ORIGIN}/reviews`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ do: "save", shop: "south", product: "prod_1", by: "b".repeat(43), proof: "p".repeat(43), title: "Paint", stars: 4, words, name: "Ama", lang: "en" }) })
+  expect((await sent("Covers well in one coat.")).status).toBe(200)
+
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "1 review waits for a look" }).click()
+  await look("13-reviews")
+  await page.locator("tbody a").first().click()
+  await page.locator("#field-words").waitFor()
+  expect(await page.locator("#field-words").isDisabled()).toBe(true)
+  const show = async () => {
+    await page.locator("#field-state .rs__control").click()
+    await page.getByRole("option", { name: "Show it" }).click()
+    await page.getByRole("button", { name: "Save", exact: true }).click()
+  }
+  // The customer changes it while it is open here: nobody approves words they never read.
+  await sent("Covers well in two coats.")
+  await show(); await page.getByText("The customer changed this review").first().waitFor()
+  await page.reload(); await page.fill("#field-answer", "Thank you, Ama.")
+  await look("14-review")
+  await show(); await page.getByText(/successfully/i).first().waitFor()
+  let body = ""
+  for (let i = 0; i < 100 && !body.includes("Covers well in two coats."); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en/products/paint")).body }
+  expect(body).toContain("Covers well in two coats."); expect(body).toContain("Thank you, Ama."); expect(body).toContain('"aggregateRating"')
+  await page.setViewportSize({ width: 390, height: 844 }); await look("15-review-phone"); await page.setViewportSize({ width: 1280, height: 900 })
+  expect(errors).toEqual([])
+}, 60_000)

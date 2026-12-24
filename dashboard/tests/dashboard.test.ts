@@ -35,9 +35,10 @@ beforeAll(async () => {
 })
 afterAll(() => board?.stop())
 
+let page: number
 describe("coming in", () => {
   it("shows nothing without a sign-in", async () => {
-    for (const path of ["/shops", "/pages", "/staff", "/shops/versions"]) expect((await fetch(`${ORIGIN}/api${path}`)).status, path).toBe(403)
+    for (const path of ["/shops", "/pages", "/articles", "/staff", "/shops/versions"]) expect((await fetch(`${ORIGIN}/api${path}`)).status, path).toBe(403)
     expect((await fetch(`${ORIGIN}/published`)).status).toBe(401)
     const page = await (await fetch(`${ORIGIN}/admin`, { redirect: "manual" })).text()
     expect(page).toContain("/admin/login"); expect(page).not.toContain("North Tools")
@@ -114,6 +115,18 @@ describe("roles", () => {
     expect((await live()).north).toEqual(before)
     expect((await publish(owner, north, { selling: { checkoutCountries: ["gh", "us"] } })).status).toBe(200)
   })
+  it("lets only the owner connect a newsletter, and refuses half of one", async () => {
+    const newsletter = { list: 7, from: "news@north.test", urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY" }
+    expect((await publish(publisher, north, { connection: { newsletter } })).status).toBe(200)
+    expect((await live()).north.newsletter).toBeUndefined()
+    const half = await publish(owner, north, { connection: { newsletter: { ...newsletter, from: null } } })
+    expect(half.status).toBe(400); expect(JSON.stringify(half.body)).toContain("newsletter")
+    expect((await publish(owner, north, { connection: { newsletter } })).status).toBe(200)
+    const { north: now } = await live()
+    expect(now.newsletter).toEqual(newsletter); expect(parseStorefronts([now])[0]!.newsletter).toMatchObject({ dailyLimit: 100 })
+    expect((await publish(owner, north, { connection: { newsletter: { list: null, from: null, urlEnv: null, keyEnv: null } } })).status).toBe(200)
+    expect((await live()).north.newsletter).toBeUndefined()
+  })
   it("lets a publisher bring back an old look, but not the payments that went with it", async () => {
     const count = async () => (await owner.call("GET", `/shops/versions?where[parent][equals]=${north}&sort=-updatedAt&limit=1`)).body.docs[0].id
     expect((await publish(owner, north, { look: { tagline: "Old look" }, selling: { checkoutCountries: ["gh", "us", "ng"] } })).status).toBe(200)
@@ -134,7 +147,6 @@ describe("roles", () => {
 })
 
 describe("one brand and another", () => {
-  let page: number
   it("shows and changes only a person's own shops", async () => {
     const seen = (await editor.call("GET", "/shops?draft=true")).body.docs
     expect(seen.map((s: { key: string }) => s.key)).toEqual(["north"])
@@ -164,11 +176,37 @@ describe("one brand and another", () => {
     expect((await owner.call("PATCH", `/pages/${page}`, { _status: "published" })).status).toBe(200)
     expect((await publish(owner, south, { content: { notice: "Closed on Friday", footer: [{ label: "Returns", to: "/pages/returns" }] } })).status).toBe(200)
     const south_ = (await live()).south
-    expect(south_.content).toEqual({ notice: { text: { en: "Closed on Friday" } }, menu: [], home: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }],
-      pages: [{ name: "returns", title: { en: "South returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "South words", bold: true }] }] } }] })
+    expect(south_.content).toEqual({ notice: { text: { en: "Closed on Friday" } }, menu: [], home: [], pictures: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }],
+      pages: [{ name: "returns", title: { en: "South returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "South words", bold: true }] }] } }], articles: [] })
     Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
     const { list, refused } = merge(file, file, (await published()).body, "http://preview.localhost:3390")
     expect(refused).toEqual({}); expect(list.map((s) => s.id).sort()).toEqual(["north", "north--draft", "south", "south--draft"])
+  })
+})
+
+describe("words for search engines", () => {
+  const paint = { kind: "category", handle: "paint", title: "Paint for every wall in {country}", intro: "Bright and long lasting." }
+  it("puts out what a publisher says about a list and a page, and the shop accepts it", async () => {
+    expect((await publish(publisher, north, { search: { homeTitle: "Tools in {country}", lists: [paint, { kind: "brand", handle: "ace", hidden: true }] } })).status).toBe(200)
+    expect((await live()).north.seo).toMatchObject({ home: { en: { title: "Tools in {country}" } }, lists: [{ kind: "category", handle: "paint", title: { en: paint.title }, intro: { en: paint.intro } }, { kind: "brand", handle: "ace", hidden: true }] })
+    expect(parseStorefronts([(await live()).north])[0]!.seo.lists.map((l) => l.hidden)).toEqual([false, true])
+    expect((await owner.call("PATCH", `/pages/${page}`, { hidden: true, _status: "published" })).status).toBe(200)
+    expect((await live()).south.content.pages[0].hidden).toBe(true)
+    await owner.call("PATCH", `/pages/${page}`, { hidden: false, _status: "published" })
+  })
+  it("refuses the same list twice", async () => {
+    const tried = await publish(publisher, north, { search: { lists: [paint, paint] } })
+    expect(tried.status).toBe(400); expect(JSON.stringify(tried.body)).toContain("category paint are there twice")
+  })
+  it("leaves the rule for returns and the IndexNow number to the platform owner", async () => {
+    const rule = { countries: ["gh"], days: 7, paidBy: "customer", how: ["store"] }, had = (await live()).north.seo
+    await publish(publisher, north, { selling: { returns: rule }, connection: { indexNowKey: "0123456789abcdef" } })
+    expect((await live()).north.seo).toEqual(had)
+    expect((await publish(owner, north, { selling: { returns: { countries: ["gh"] } } })).status).toBe(400) // half a rule
+    expect((await publish(owner, north, { selling: { returns: rule }, connection: { indexNowKey: "0123456789abcdef" } })).status).toBe(200)
+    expect((await live()).north.seo).toMatchObject({ returns: rule, indexNowKey: "0123456789abcdef" })
+    expect((await publish(owner, north, { selling: { returns: { countries: [], days: null, paidBy: null, how: [] } }, connection: { indexNowKey: null }, search: { homeTitle: null, lists: [] } })).status).toBe(200)
+    expect((await live()).north.seo.returns).toBeUndefined()
   })
 })
 
@@ -204,12 +242,13 @@ describe("pictures and the home page", () => {
     await draft(owner, north, { look: { logo: null } })
   })
   it("puts out a logo and a home page that the shop accepts, with the picture's own bytes", async () => {
-    const home = [{ blockType: "banner", title: "Pumps are here", text: "All sizes", picture: mine.id, label: "See them", to: "/categories/pumps" }, { blockType: "newest" }, { blockType: "category", handle: "paint", title: "Paint" }, { blockType: "banners", banners: [{ title: "Hoses", picture: mine.id }, { title: "Taps", label: "See taps", to: "/categories/taps" }] }, { blockType: "words", title: "Why us", body: text("Since 1990") }]
-    expect((await publish(publisher, north, { look: { logo: mine.id, icon: mine.id }, content: { home } })).status).toBe(200)
+    const home = [{ blockType: "banner", title: "Pumps are here", text: "All sizes", picture: mine.id, label: "See them", to: "/categories/pumps" }, { blockType: "newest" }, { blockType: "category", handle: "paint", title: "Paint" }, { blockType: "banners", banners: [{ title: "Hoses", picture: mine.id }, { title: "Taps", label: "See taps", to: "/categories/taps" }] }, { blockType: "promises", promises: [{ icon: "delivery", title: "We deliver", text: "In two days", to: "/categories/paint" }, { title: "Pay by phone" }] }, { blockType: "words", title: "Why us", body: text("Since 1990") }]
+    expect((await publish(publisher, north, { look: { logo: mine.id, icon: mine.id }, content: { home }, search: { lists: [{ kind: "category", handle: "paint", picture: mine.id }, { kind: "brand", handle: "ace" }] } })).status).toBe(200)
     const { north: shop } = await live(), src = shop.brand.logoUrl
     expect(src).toMatch(/^own:\/\/\/[0-9a-f]{64}\/2400x1200\/our-pump-1\.webp$/); expect(shop.brand.icon).toBe(src)
-    expect(shop.content.home).toMatchObject([{ kind: "banner", title: { en: "Pumps are here" }, picture: { src, alt: { en: "A yellow pump" } }, button: { label: { en: "See them" }, to: "/categories/pumps" } }, { kind: "newest" }, { kind: "category", handle: "paint" }, { kind: "banners", banners: [{ title: { en: "Hoses" }, picture: { src } }, { title: { en: "Taps" }, button: { to: "/categories/taps" } }] }, { kind: "words", body: { en: [{ kind: "paragraph" }] } }])
-    expect(parseStorefronts([shop])[0]!.content.home).toHaveLength(5)
+    expect(shop.content.home).toMatchObject([{ kind: "banner", title: { en: "Pumps are here" }, picture: { src, alt: { en: "A yellow pump" } }, button: { label: { en: "See them" }, to: "/categories/pumps" } }, { kind: "newest" }, { kind: "category", handle: "paint" }, { kind: "banners", banners: [{ title: { en: "Hoses" }, picture: { src } }, { title: { en: "Taps" }, button: { to: "/categories/taps" } }] }, { kind: "promises", promises: [{ icon: "delivery", title: { en: "We deliver" }, text: { en: "In two days" }, to: "/categories/paint" }, { title: { en: "Pay by phone" } }] }, { kind: "words", body: { en: [{ kind: "paragraph" }] } }])
+    expect(shop.content.pictures).toEqual([{ kind: "category", handle: "paint", picture: { src, alt: { en: "A yellow pump" } } }])
+    expect(parseStorefronts([shop])[0]!.content.home).toHaveLength(6)
     const hash = src.split("/")[3], answer = await fetch(`${ORIGIN}/pictures/${hash}`, key)
     expect(createHash("sha256").update(Buffer.from(await answer.arrayBuffer())).digest("hex")).toBe(hash)
   })
@@ -219,7 +258,128 @@ describe("pictures and the home page", () => {
     expect((await publisher.call("PATCH", `/pictures/${mine.id}`, { title: "A pump", hash: "0".repeat(64), shop: south })).status).toBe(200)
     expect((await live()).north.content.home[0].picture).toMatchObject({ src: expect.stringContaining(mine.hash ?? "own:"), alt: { en: "A pump" } })
     expect((await publish(owner, north, { look: { logo: null, icon: null }, content: { home: [] } })).status).toBe(200)
+    expect((await owner.call("DELETE", `/pictures/${mine.id}`)).status).toBe(400) // the category still shows it
+    expect((await publish(owner, north, { search: { lists: [] } })).status).toBe(200)
     expect((await owner.call("DELETE", `/pictures/${mine.id}`)).status).toBe(200)
+  })
+})
+
+describe("reviews", () => {
+  const print = (x: string) => x.repeat(43).slice(0, 43)
+  const ask = async (body: object, key = KEY) => { const r = await fetch(`${ORIGIN}/reviews`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }
+  const seen = async () => (await (await fetch(`${ORIGIN}/reviews`, { headers: { authorization: `Bearer ${KEY}` } })).json()).shops
+  const whose = (who: string, shop = "north") => ({ shop, product: "prod_1", by: print(who), proof: print(`${who}1`) })
+  const save = (who: string, more: object = {}, shop = "north") => ask({ do: "save", ...whose(who, shop), title: "Paint", stars: 2, words: "Too thin <b>", name: "Ama", lang: "en", ...more })
+  const list = async (who: Caller) => (await who.call("GET", "/reviews?depth=0&sort=id")).body.docs as any[]
+  const decide = (who: Caller, id: number, data: object) => who.call("PATCH", `/reviews/${id}`, data)
+
+  it("takes none until the owner switches them on, which no publisher can do", async () => {
+    expect((await publish(owner, north, { selling: { reviews: false } })).status).toBe(200)
+    expect((await save("a")).status).toBe(404)
+    await publish(publisher, north, { selling: { reviews: true } }); expect((await live()).north.reviews).toBeUndefined()
+    await draft(owner, north, { selling: { reviews: true } }); expect((await publish(publisher, north)).status).toBe(403)
+    expect((await publish(owner, north, { selling: { reviews: true } })).status).toBe(200); expect((await live()).north.reviews).toBe(true)
+  })
+  it("listens only to the shop's server, and only to what fits", async () => {
+    expect((await save("a")).status).toBe(200)
+    expect((await ask({ do: "find", ...whose("a") }, "wrong")).status).toBe(401); expect((await fetch(`${ORIGIN}/reviews`)).status).toBe(401)
+    for (const wrong of [{ stars: 6 }, { stars: 4.5 }, { words: " " }, { words: "x".repeat(2001) }, { name: "x".repeat(41) }, { by: "ama@example.test" }, { lang: "de" }]) expect((await save("b", wrong)).status, JSON.stringify(wrong)).toBe(400)
+    expect((await save("b", {}, "nowhere")).status).toBe(404)
+  })
+  it("keeps one for each person and order, waiting until somebody approves it", async () => {
+    expect((await save("a", { state: "shown", stars: 3 })).body.own).toMatchObject({ stars: 3, state: "waiting" })
+    // The same order seen from another browser, then the same person with another order.
+    await save("a", { by: print("other") }); await save("a", { proof: print("later") })
+    expect(await list(owner)).toHaveLength(1); expect(await seen()).toEqual({})
+    await Promise.all([1, 2, 3].map(() => save("twice", { stars: 5 }))); expect(await list(owner)).toHaveLength(2)
+  })
+  it("lets a publisher decide and answer, an editor read, and other shops' staff see nothing", async () => {
+    const [one] = await list(owner)
+    expect(await list(editor)).toHaveLength(2); expect(one.by).toBeUndefined(); expect(one.proof).toBeUndefined()
+    expect((await decide(editor, one.id, { state: "shown" })).status).toBeGreaterThanOrEqual(403)
+    expect((await stranger.call("GET", "/reviews")).status).toBe(403); expect((await fetch(`${ORIGIN}/api/reviews`)).status).toBe(403)
+    const person = board.lobby.person("Afia South")
+    await owner.call("POST", "/staff", { name: "Afia South", person: person.id, shops: [{ shop: south, role: "publisher" }] })
+    const other = await board.signIn(person)
+    expect(await list(other)).toEqual([]); expect((await decide(other, one.id, { state: "shown" })).status).toBeGreaterThanOrEqual(403)
+    expect((await other.call("GET", `/reviews/${one.id}`)).status).toBeGreaterThanOrEqual(403)
+    for (const who of [owner, publisher, editor]) expect((await who.call("POST", "/reviews", { shop: north, product: "prod_1", title: "x", stars: 5, words: "Made up", name: "Staff", lang: "en", said: new Date().toISOString(), by: print("s"), proof: print("t") })).status).toBe(403)
+    expect((await publisher.call("DELETE", `/reviews/${one.id}`)).status).toBe(403)
+
+    const done = await decide(publisher, one.id, { state: "shown", answer: "Try two coats." })
+    expect(done.status, JSON.stringify(done.body)).toBe(200)
+    const { north: shown } = await seen()
+    expect(shown).toEqual([{ product: "prod_1", stars: one.stars, words: "Too thin <b>", name: "Ama", lang: "en", at: expect.any(String), answer: "Try two coats." }])
+  })
+  it("never changes what the customer said, and stops a decision about words nobody read", async () => {
+    const [one] = await list(owner)
+    await decide(owner, one.id, { name: "Somebody", product: "prod_2", shop: south }); expect((await list(owner))[0]).toMatchObject({ name: "Ama", product: "prod_1", shop: north })
+    expect((await decide(owner, one.id, { words: "Very good", state: "shown" })).status).toBe(409)
+    // The customer changed it: the new words wait, and the answer to the old ones is gone.
+    await save("a", { proof: print("later"), words: "Really bad" }); expect(await seen()).toEqual({})
+    expect((await list(owner))[0]).toMatchObject({ words: "Really bad", state: "waiting", answer: null })
+    expect((await decide(owner, one.id, { words: one.words, stars: one.stars, state: "shown" })).status).toBe(409); expect(await seen()).toEqual({})
+  })
+  it("wants a reason for a refusal and tells it to the customer, who can delete the review", async () => {
+    const [one] = await list(owner), mine = { ...whose("a"), proof: print("later") }
+    expect((await decide(owner, one.id, { state: "refused" })).status).toBe(400)
+    expect((await decide(owner, one.id, { state: "refused", reason: "few-stars" })).status).toBe(400)
+    expect((await decide(owner, one.id, { state: "refused", reason: "off-topic" })).status).toBe(200)
+    expect((await ask({ do: "find", ...mine })).body.own).toMatchObject({ state: "refused", reason: "off-topic" })
+    expect((await ask({ do: "find", ...whose("nobody") })).body).toEqual({ own: null })
+    expect((await ask({ do: "remove", ...mine })).body).toEqual({ own: null }); expect(await list(owner)).toHaveLength(1)
+  })
+  it("shows none when the shop's reviews are switched off", async () => {
+    const [one] = await list(owner); await decide(owner, one.id, { state: "shown" }); expect((await seen()).north).toHaveLength(1)
+    await publish(owner, north, { selling: { reviews: false } }); expect(await seen()).toEqual({})
+  })
+})
+
+describe("articles", () => {
+  let mine: number, theirs: number, photo: any
+  const add = (who: Caller, shop: number, title: string, more: object = {}, how = "?draft=true") => who.call("POST", `/articles${how}`, { shop, title, body: text("Some words"), date: "2026-01-02T08:00:00.000Z", ...more })
+  it("are written by an editor, named after their title, and made public by a publisher", async () => {
+    photo = (await editor.upload(north, "A brush", await sharp({ create: { width: 900, height: 600, channels: 3, background: "#123456" } }).png().toBuffer())).body.doc
+    const made = await add(editor, north, "How to choose a brush?", { picture: photo.id, description: "Which one, and why." })
+    expect(made.status, JSON.stringify(made.body)).toBe(201); mine = made.body.doc.id; expect(made.body.doc.name).toBe("how-to-choose-a-brush")
+    expect((await editor.call("PATCH", `/articles/${mine}`, { _status: "published" })).status).toBe(403)
+    expect((await live()).north.content.articles).toEqual([])
+    expect((await publisher.call("PATCH", `/articles/${mine}`, { _status: "published", updated: "2026-02-03T08:00:00.000Z" })).status).toBe(200)
+    const [article] = (await live()).north.content.articles
+    expect(article).toEqual({ name: "how-to-choose-a-brush", title: { en: "How to choose a brush?" }, description: { en: "Which one, and why." }, picture: { src: expect.stringMatching(/^own:/), alt: { en: "A brush" } }, date: "2026-01-02T08:00:00.000Z", updated: "2026-02-03T08:00:00.000Z", body: { en: [{ kind: "paragraph", text: [{ text: "Some words", bold: true }] }] } })
+    expect((await editor.call("DELETE", `/articles/${mine}`)).status).toBeGreaterThanOrEqual(403)
+    expect((await owner.call("DELETE", `/pictures/${photo.id}`)).status).toBe(400)
+  })
+  it("stay in their shop, unseen by another shop's staff", async () => {
+    const made = await add(owner, south, "Southern secrets"); theirs = made.body.doc.id
+    expect((await fetch(`${ORIGIN}/api/articles`)).status).toBe(403); expect((await stranger.call("GET", "/articles")).status).toBe(403)
+    expect((await editor.call("GET", "/articles?draft=true")).body.docs.map((a: any) => a.id)).toEqual([mine])
+    expect((await editor.call("GET", `/articles/${theirs}?draft=true`)).status).toBeGreaterThanOrEqual(403)
+    expect(JSON.stringify((await editor.call("GET", "/articles/versions?limit=50")).body)).not.toContain("Southern")
+    expect((await editor.call("PATCH", `/articles/${theirs}?draft=true`, { title: "Changed" })).status).toBeGreaterThanOrEqual(403)
+    expect((await add(editor, south, "Not mine")).status).toBeGreaterThanOrEqual(400)
+    // An editor in that shop, and a publisher only in the other one.
+    expect((await publisher.call("PATCH", `/articles/${theirs}`, { _status: "published" })).status).toBe(403)
+    await owner.call("PATCH", `/articles/${theirs}?draft=true`, { shop: north })
+    expect((await owner.call("GET", `/articles/${theirs}?draft=true&depth=0`)).body.shop).toBe(south)
+    const { drafts, storefronts } = (await published()).body, names = (list: any[]) => Object.fromEntries(list.map((s) => [s.id, s.content.articles.map((a: any) => a.name)]))
+    expect(names(drafts)).toEqual({ north: ["how-to-choose-a-brush"], south: ["southern-secrets"] }); expect(names(storefronts)).toEqual({ north: ["how-to-choose-a-brush"], south: [] })
+    // Another shop's picture is never sent out with an article.
+    const tried = await owner.call("PATCH", `/articles/${theirs}`, { picture: photo.id, _status: "published" })
+    expect(tried.status).toBe(400); expect((await live()).south.content.articles).toEqual([])
+  })
+  it("don't hold back the shop's draft while one is only begun", async () => {
+    expect((await editor.call("POST", "/articles?draft=true", { shop: north, title: "", date: null })).status).toBe(201)
+    expect(parseStorefronts((await published()).body.drafts)[0]!.content.articles).toHaveLength(1)
+  })
+  it("can't share a name, or go while a link still needs them", async () => {
+    expect((await add(publisher, north, "How to choose a brush", { _status: "published" }, "")).status).toBeGreaterThanOrEqual(400)
+    expect((await publish(owner, north, { content: { footer: [{ label: "Brushes", to: "/articles/how-to-choose-a-brush" }], home: [{ blockType: "articles", title: "Good to know" }] } })).status).toBe(200)
+    expect((await live()).north.content.home).toEqual([{ kind: "articles", title: { en: "Good to know" } }])
+    expect((await owner.call("PATCH", `/articles/${mine}`, { _status: "draft" })).status).toBe(400)
+    expect((await publish(owner, north, { content: { footer: [], home: [] } })).status).toBe(200)
+    expect((await publisher.call("DELETE", `/articles/${mine}`)).status).toBe(200)
+    expect((await live()).north.content.articles).toEqual([])
   })
 })
 

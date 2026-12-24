@@ -13,6 +13,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
 | A trade request that could not be sent | The shop's memory, for that person only | 15 minutes at most |
+| Newsletter addresses | Our list software. Before confirming, only encrypted in the link of one email | Until the person stops, or staff remove them |
 | Orders, addresses, customers | Medusa. Never here | Medusa's rules |
 
 The shop has no database.
@@ -32,8 +33,10 @@ The shop has no database.
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
+| `reviews` | Whether customers may review what they bought. Off when left out | same |
+| `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact | `src/settings/brand.ts` |
-| `content` | Notice, menu, footer, front page, pages | `src/settings/content.ts` |
+| `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
 | `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
@@ -67,13 +70,16 @@ erDiagram
   PICTURES }o--|| PICTURE_FILES : "drawn from, by fingerprint"
   SHOPS ||--o{ SHOP_VERSIONS : "every save"
   PAGES ||--o{ PAGE_VERSIONS : "every save"
+  SHOPS ||--o{ REVIEWS : has
 ```
 
 | Collection | Holds | File |
 |---|---|---|
 | `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
 | `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
+| `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
+| `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop
@@ -85,6 +91,7 @@ erDiagram
 | `/` | Choose a country |
 | `/<country>/<language>` | Front page |
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
+| `…/products/<handle>/review`, `…/review/save` | A buyer writes, changes or deletes a review |
 | `…/categories`, `…/categories/<handle>`, `…/categories/<handle>/<brand>`, `…/collections/<handle>`, `…/brands`, `…/brands/<handle>` | Lists |
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
@@ -94,6 +101,8 @@ erDiagram
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/pages/<name>` | Pages written by staff |
+| `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come answers 404 |
+| `…/newsletter`, `…/newsletter/join`, `…/newsletter/confirm` | Signing up for the newsletter |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/<name>`, `/llms.txt`, `/indexnow.txt` | For search engines |
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
 | `/media/<width>/<signature>/<source>/<name>` | Resized pictures |
@@ -127,7 +136,11 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 
 ## A request for trade prices
 
-`src/auth/trade-request.ts` sends one form to the Bridge's address on the ERPNext server: the only call of the shop that goes to neither Medusa, AccessLobby nor the dashboard, apart from pictures and exchange rates. Off for every real shop. The rules around it: [sign-in](SIGN-IN.md#asking-for-trade-prices).
+`src/auth/trade-request.ts` sends one form to the Bridge's address on the ERPNext server: the only call of the shop that goes to neither Medusa, AccessLobby nor the dashboard, apart from pictures, exchange rates and the newsletter. Off for every real shop. The rules around it: [sign-in](SIGN-IN.md#asking-for-trade-prices).
+
+## Calls to the list software
+
+`src/newsletter/service.ts` sends the confirming email and adds a person to the shop's list, through listmonk's API. Off for every real shop. The rules around it: [newsletter](NEWSLETTER.md).
 
 ## Between shop and dashboard
 
@@ -135,6 +148,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 |---|---|
 | `GET SETTINGS_URL/published` with the key | Published records and drafts. Unchanged: 304 |
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
+| `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
+| `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -155,6 +170,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `<SHOP>_EDGE_KEY` | The website in front proves itself with it | When the record names it |
 | `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
 | The two names in `tradeRequests` | The ERPNext server's address, and a key that can only receive these requests | When the record names them |
+| `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
 | `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
@@ -175,12 +191,16 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 
 | Event | Written when |
 |---|---|
+| `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
+| `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
+| `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
+| `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |
 | `shop_away` | From the Worker: the shop did not answer |

@@ -10,7 +10,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 
 - A measured load ([how](PASS-MARKS.md)), real phones, a screen reader.
 - A test-mode payment through the real Paystack.
-- A real sign-in, for a customer and for staff.
+- A real sign-in for staff, and for a customer on production. A customer's passed on AccessLobby staging on 24 December 2026, also in the hosted staging shop. A signed-in order there is not tested yet.
 - An order that reaches ERPNext with the right company, tax and total.
 
 ## 2. Open Ghana
@@ -27,9 +27,6 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 |---|---|
 | Designs closer to the examples the owner chose | [68](https://github.com/WB-DevWorld/Complicated-Storefront/pull/68), [69](https://github.com/WB-DevWorld/Complicated-Storefront/pull/69), [83](https://github.com/WB-DevWorld/Complicated-Storefront/pull/83), [84](https://github.com/WB-DevWorld/Complicated-Storefront/pull/84), [85](https://github.com/WB-DevWorld/Complicated-Storefront/pull/85), [86](https://github.com/WB-DevWorld/Complicated-Storefront/pull/86) |
 | Short promises on the front page, by staff | [70](https://github.com/WB-DevWorld/Complicated-Storefront/pull/70) |
-| Articles | [72](https://github.com/WB-DevWorld/Complicated-Storefront/pull/72) |
-| Customer reviews by real buyers | [74](https://github.com/WB-DevWorld/Complicated-Storefront/pull/74) |
-| Newsletter sign-up, hidden until a mail service is set | [75](https://github.com/WB-DevWorld/Complicated-Storefront/pull/75) |
 
 ## 4. After the opening
 
@@ -37,10 +34,14 @@ Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CET
 |---|---|
 | Sales outside Ghana | Dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
 | Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
+| Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
+| The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
+| Articles | Built. The dashboard online, and articles the owner approved |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
 | A second real brand by settings only | A brand. It is the proof of the whole idea |
 | Packs | M8 and B8 |
+| Independent themes, each with its own pages and settings | [Decided](../decisions/independent-themes.md). Five phases, the first after the first shop is steady ([order of work](../architecture/THEMES.md#order-of-work)) |
 
 ## 5. Recommended, not decided
 

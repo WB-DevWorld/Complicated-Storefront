@@ -69,7 +69,9 @@ export interface Config {
   collections: {
     shops: Shop;
     pages: Page;
+    articles: Article;
     pictures: Picture;
+    reviews: Review;
     staff: Staff;
     'picture-files': PictureFile;
     'payload-kv': PayloadKv;
@@ -81,7 +83,9 @@ export interface Config {
   collectionsSelect: {
     shops: ShopsSelect<false> | ShopsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
     pictures: PicturesSelect<false> | PicturesSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -206,7 +210,7 @@ export interface Shop {
         }[]
       | null;
     /**
-     * The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, and a row for each category.
+     * The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any.
      */
     home?:
       | (
@@ -238,6 +242,21 @@ export interface Shop {
               id?: string | null;
               blockName?: string | null;
               blockType: 'banners';
+            }
+          | {
+              /**
+               * Such as how you deliver, how customers pay and which brands you sell. Three or four fit best. Write only what the shop really does.
+               */
+              promises: {
+                title: string;
+                icon?: ('delivery' | 'payment' | 'returns' | 'quality' | 'help' | 'place' | 'bulk' | 'brands') | null;
+                text?: string | null;
+                to?: string | null;
+                id?: string | null;
+              }[];
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'promises';
             }
           | {
               title?: string | null;
@@ -277,6 +296,15 @@ export interface Shop {
             }
           | {
               /**
+               * Empty: its own name.
+               */
+              title?: string | null;
+              id?: string | null;
+              blockName?: string | null;
+              blockType: 'articles';
+            }
+          | {
+              /**
                * The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show.
                */
               handle: string;
@@ -311,6 +339,33 @@ export interface Shop {
     homeTitle?: string | null;
     homeDescription?: string | null;
     about?: string | null;
+    /**
+     * Your own words and picture for one list of products. What you leave empty is written from the products themselves.
+     */
+    lists?:
+      | {
+          kind: 'category' | 'collection' | 'brand';
+          handle: string;
+          /**
+           * For its tile or circle in the shop. Empty: a picture of one of its products.
+           */
+          picture?: (number | null) | Picture;
+          /**
+           * About 15 to 65 letters. {shop} and {country} are filled in.
+           */
+          title?: string | null;
+          /**
+           * About 70 to 155 letters. {shop} and {country} are filled in.
+           */
+          description?: string | null;
+          intro?: string | null;
+          /**
+           * Customers can still open the page.
+           */
+          hidden?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
     redirects?:
       | {
           from: string;
@@ -1890,13 +1945,286 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show.
+     */
+    reviews?: boolean | null;
     ratesUrl?: string | null;
+    /**
+     * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
+     */
+    returns?: {
+      countries?:
+        | (
+            | 'af'
+            | 'ax'
+            | 'al'
+            | 'dz'
+            | 'as'
+            | 'ad'
+            | 'ao'
+            | 'ai'
+            | 'aq'
+            | 'ag'
+            | 'ar'
+            | 'am'
+            | 'aw'
+            | 'ac'
+            | 'au'
+            | 'at'
+            | 'az'
+            | 'bs'
+            | 'bh'
+            | 'bd'
+            | 'bb'
+            | 'by'
+            | 'be'
+            | 'bz'
+            | 'bj'
+            | 'bm'
+            | 'bt'
+            | 'bo'
+            | 'bq'
+            | 'ba'
+            | 'bw'
+            | 'bv'
+            | 'br'
+            | 'io'
+            | 'vg'
+            | 'bn'
+            | 'bg'
+            | 'bf'
+            | 'bi'
+            | 'cv'
+            | 'kh'
+            | 'cm'
+            | 'ca'
+            | 'ky'
+            | 'cf'
+            | 'td'
+            | 'cl'
+            | 'cn'
+            | 'cx'
+            | 'cc'
+            | 'co'
+            | 'km'
+            | 'ck'
+            | 'cr'
+            | 'hr'
+            | 'cu'
+            | 'cw'
+            | 'cy'
+            | 'cz'
+            | 'cd'
+            | 'dk'
+            | 'dj'
+            | 'dm'
+            | 'do'
+            | 'tl'
+            | 'ec'
+            | 'eg'
+            | 'sv'
+            | 'gq'
+            | 'er'
+            | 'ee'
+            | 'sz'
+            | 'et'
+            | 'fk'
+            | 'fo'
+            | 'fj'
+            | 'fi'
+            | 'fr'
+            | 'gf'
+            | 'pf'
+            | 'tf'
+            | 'ga'
+            | 'gm'
+            | 'ge'
+            | 'de'
+            | 'gh'
+            | 'gi'
+            | 'gr'
+            | 'gl'
+            | 'gd'
+            | 'gp'
+            | 'gu'
+            | 'gt'
+            | 'gg'
+            | 'gn'
+            | 'gw'
+            | 'gy'
+            | 'ht'
+            | 'hm'
+            | 'hn'
+            | 'hk'
+            | 'hu'
+            | 'is'
+            | 'in'
+            | 'id'
+            | 'ir'
+            | 'iq'
+            | 'ie'
+            | 'im'
+            | 'il'
+            | 'it'
+            | 'ci'
+            | 'jm'
+            | 'jp'
+            | 'je'
+            | 'jo'
+            | 'kz'
+            | 'ke'
+            | 'ki'
+            | 'xk'
+            | 'kw'
+            | 'kg'
+            | 'la'
+            | 'lv'
+            | 'lb'
+            | 'ls'
+            | 'lr'
+            | 'ly'
+            | 'li'
+            | 'lt'
+            | 'lu'
+            | 'mo'
+            | 'mg'
+            | 'mw'
+            | 'my'
+            | 'mv'
+            | 'ml'
+            | 'mt'
+            | 'mh'
+            | 'mq'
+            | 'mr'
+            | 'mu'
+            | 'yt'
+            | 'mx'
+            | 'fm'
+            | 'md'
+            | 'mc'
+            | 'mn'
+            | 'me'
+            | 'ms'
+            | 'ma'
+            | 'mz'
+            | 'mm'
+            | 'na'
+            | 'nr'
+            | 'np'
+            | 'nl'
+            | 'nc'
+            | 'nz'
+            | 'ni'
+            | 'ne'
+            | 'ng'
+            | 'nu'
+            | 'nf'
+            | 'kp'
+            | 'mk'
+            | 'mp'
+            | 'no'
+            | 'om'
+            | 'pk'
+            | 'pw'
+            | 'ps'
+            | 'pa'
+            | 'pg'
+            | 'py'
+            | 'pe'
+            | 'ph'
+            | 'pn'
+            | 'pl'
+            | 'pt'
+            | 'pr'
+            | 'qa'
+            | 'cg'
+            | 're'
+            | 'ro'
+            | 'ru'
+            | 'rw'
+            | 'bl'
+            | 'sh'
+            | 'kn'
+            | 'lc'
+            | 'mf'
+            | 'pm'
+            | 'vc'
+            | 'ws'
+            | 'sm'
+            | 'st'
+            | 'sa'
+            | 'sn'
+            | 'rs'
+            | 'sc'
+            | 'sl'
+            | 'sg'
+            | 'sx'
+            | 'sk'
+            | 'si'
+            | 'sb'
+            | 'so'
+            | 'za'
+            | 'gs'
+            | 'kr'
+            | 'ss'
+            | 'es'
+            | 'lk'
+            | 'sd'
+            | 'sr'
+            | 'sj'
+            | 'se'
+            | 'ch'
+            | 'sy'
+            | 'tw'
+            | 'tj'
+            | 'tz'
+            | 'th'
+            | 'tg'
+            | 'tk'
+            | 'to'
+            | 'tt'
+            | 'ta'
+            | 'tn'
+            | 'tr'
+            | 'tm'
+            | 'tc'
+            | 'tv'
+            | 'um'
+            | 'vi'
+            | 'ug'
+            | 'ua'
+            | 'ae'
+            | 'gb'
+            | 'us'
+            | 'uy'
+            | 'uz'
+            | 'vu'
+            | 'va'
+            | 've'
+            | 'vn'
+            | 'wf'
+            | 'eh'
+            | 'ye'
+            | 'zm'
+            | 'zw'
+          )[]
+        | null;
+      days?: number | null;
+      paidBy?: ('shop' | 'customer') | null;
+      how?: ('mail' | 'store')[] | null;
+      page?: string | null;
+    };
   };
   connection: {
     urlEnv: string;
     publishableKeyEnv: string;
     customerKeyEnv?: string | null;
     salesChannelId?: string | null;
+    /**
+     * Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers.
+     */
+    indexNowKey?: string | null;
     media?: {
       hosts?:
         | {
@@ -1918,6 +2246,16 @@ export interface Shop {
       website?: string | null;
       privateKeyEnv?: string | null;
       organizations?: boolean | null;
+    };
+    /**
+     * Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here.
+     */
+    newsletter?: {
+      urlEnv?: string | null;
+      keyEnv?: string | null;
+      list?: number | null;
+      from?: string | null;
+      dailyLimit?: number | null;
     };
   };
   updatedAt: string;
@@ -1990,6 +2328,10 @@ export interface Page {
   name: string;
   title: string;
   description?: string | null;
+  /**
+   * Customers can still open the page.
+   */
+  hidden?: boolean | null;
   body: {
     root: {
       type: string;
@@ -2009,6 +2351,89 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Guides, advice and news for readers. The shop lists them at /articles, newest first, and shows the newest on the usual home page. Write only what is true: customers and search engines rely on it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: number;
+  shop: number | Shop;
+  title: string;
+  /**
+   * Leave it empty to make it from the title. Links to the article stop working when you change it later.
+   */
+  name?: string | null;
+  /**
+   * Shown under the title in lists, and by search engines. Empty: the first words of the text.
+   */
+  description?: string | null;
+  /**
+   * At the top of the article and on its card. Wide pictures fit best.
+   */
+  picture?: (number | null) | Picture;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Publish it with a later time, and it stays hidden until then.
+   */
+  date: string;
+  /**
+   * Set this only when you change what the article says. Readers and search engines see it.
+   */
+  updated?: string | null;
+  /**
+   * A person's name, if you want one shown. Ask them first.
+   */
+  author?: string | null;
+  hidden?: boolean | null;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Only people who bought the product can send one. Show every honest review, also one with few stars: hiding bad ones misleads customers, and in many countries it is against the law. Refuse one only for a reason in the list. The customer sees that reason.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  title: string;
+  stars: number;
+  name: string;
+  lang: 'en' | 'fr';
+  words: string;
+  state: 'waiting' | 'shown' | 'refused';
+  reason?: ('off-topic' | 'insult' | 'private' | 'advert' | 'fake' | 'unlawful') | null;
+  /**
+   * Everybody can read it under the review. Leave out what you know about the customer or the order.
+   */
+  answer?: string | null;
+  shop: number | Shop;
+  said: string;
+  decidedBy?: (number | null) | Staff;
+  product: string;
+  by: string;
+  proof: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2054,8 +2479,16 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'articles';
+        value: number | Article;
+      } | null)
+    | ({
         relationTo: 'pictures';
         value: number | Picture;
+      } | null)
+    | ({
+        relationTo: 'reviews';
+        value: number | Review;
       } | null)
     | ({
         relationTo: 'staff';
@@ -2194,6 +2627,21 @@ export interface ShopsSelect<T extends boolean = true> {
                     id?: T;
                     blockName?: T;
                   };
+              promises?:
+                | T
+                | {
+                    promises?:
+                      | T
+                      | {
+                          title?: T;
+                          icon?: T;
+                          text?: T;
+                          to?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                    blockName?: T;
+                  };
               words?:
                 | T
                 | {
@@ -2217,6 +2665,13 @@ export interface ShopsSelect<T extends boolean = true> {
               shelves?:
                 | T
                 | {
+                    id?: T;
+                    blockName?: T;
+                  };
+              articles?:
+                | T
+                | {
+                    title?: T;
                     id?: T;
                     blockName?: T;
                   };
@@ -2244,6 +2699,18 @@ export interface ShopsSelect<T extends boolean = true> {
         homeTitle?: T;
         homeDescription?: T;
         about?: T;
+        lists?:
+          | T
+          | {
+              kind?: T;
+              handle?: T;
+              picture?: T;
+              title?: T;
+              description?: T;
+              intro?: T;
+              hidden?: T;
+              id?: T;
+            };
         redirects?:
           | T
           | {
@@ -2296,7 +2763,17 @@ export interface ShopsSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        reviews?: T;
         ratesUrl?: T;
+        returns?:
+          | T
+          | {
+              countries?: T;
+              days?: T;
+              paidBy?: T;
+              how?: T;
+              page?: T;
+            };
       };
   connection?:
     | T
@@ -2305,6 +2782,7 @@ export interface ShopsSelect<T extends boolean = true> {
         publishableKeyEnv?: T;
         customerKeyEnv?: T;
         salesChannelId?: T;
+        indexNowKey?: T;
         media?:
           | T
           | {
@@ -2328,6 +2806,15 @@ export interface ShopsSelect<T extends boolean = true> {
               privateKeyEnv?: T;
               organizations?: T;
             };
+        newsletter?:
+          | T
+          | {
+              urlEnv?: T;
+              keyEnv?: T;
+              list?: T;
+              from?: T;
+              dailyLimit?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2342,7 +2829,28 @@ export interface PagesSelect<T extends boolean = true> {
   name?: T;
   title?: T;
   description?: T;
+  hidden?: T;
   body?: T;
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles_select".
+ */
+export interface ArticlesSelect<T extends boolean = true> {
+  shop?: T;
+  title?: T;
+  name?: T;
+  description?: T;
+  picture?: T;
+  body?: T;
+  date?: T;
+  updated?: T;
+  author?: T;
+  hidden?: T;
   changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2366,6 +2874,28 @@ export interface PicturesSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  title?: T;
+  stars?: T;
+  name?: T;
+  lang?: T;
+  words?: T;
+  state?: T;
+  reason?: T;
+  answer?: T;
+  shop?: T;
+  said?: T;
+  decidedBy?: T;
+  product?: T;
+  by?: T;
+  proof?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

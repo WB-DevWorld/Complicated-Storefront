@@ -10,7 +10,7 @@ type Said = { where: string; title?: Words; description?: Words; intro?: Words; 
 export type ShopWords = {
   name?: string
   seo?: { home?: Record<string, { title?: string; description?: string } | undefined>; lists?: { kind: string; handle: string; title?: Words; description?: Words; intro?: Words; hidden?: boolean }[] }
-  content?: { pages?: { name: string; title?: Words; description?: Words; hidden?: boolean }[] }
+  content?: { pages?: { name: string; title?: Words; description?: Words; hidden?: boolean }[]; articles?: { name: string; title?: Words; description?: Words; hidden?: boolean }[] }
 }
 
 /** Google cuts titles by width, near 60 letters, and descriptions near 155. */
@@ -24,6 +24,7 @@ export function weakWords(record: ShopWords): Weak[] {
     ...(record.seo?.lists ?? []).filter((l) => !l.hidden).map((l) => ({ where: `${l.kind} ${l.handle}`, title: l.title, description: l.description, intro: l.intro })),
     // A page's title gets the shop's name behind it, so it may be short.
     ...(record.content?.pages ?? []).filter((p) => !p.hidden).map((p) => ({ where: `page ${p.name}`, title: p.title, description: p.description, needs: true })),
+    ...(record.content?.articles ?? []).filter((a) => !a.hidden).map((a) => ({ where: `article ${a.name}`, title: a.title, description: a.description, needs: true })),
   ]
   const found: Weak[] = [], seen = { title: new Map<string, Weak>(), description: new Map<string, Weak>() }
   for (const x of all) for (const language of new Set([x.title, x.description, x.intro].flatMap((w) => Object.keys(w ?? {})))) {

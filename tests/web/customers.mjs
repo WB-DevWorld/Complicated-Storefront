@@ -4,7 +4,7 @@ import http from "node:http"
 import { compactVerify } from "jose"
 
 export function customers(port, to, publicKey) {
-  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: null }
+  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: /** @type {any} */ (null), more: {}, refuse: 0 }
   const jwt = (o) => `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600, ...o })).toString("base64url")}.s`
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
@@ -20,6 +20,7 @@ export function customers(port, to, publicKey) {
     }
     const who = req.headers.authorization ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null
     if (path === "/store/customers" && req.method === "POST") {
+      if (state.refuse) return send({ type: "unauthorized", message: "Unauthorized" }, state.refuse)
       if ([...state.customers.values()].some((c) => c.email === body.email)) return send({ type: "duplicate_error", message: "taken" }, 422)
       state.customers.set(who.person, { id: `cus_${state.customers.size + 1}`, ...body }); return send({ customer: {} })
     }
@@ -36,7 +37,7 @@ export function customers(port, to, publicKey) {
       const all = []
       for (const [cart, customer] of state.carts) if (customer === who.actor_id) {
         const r = await fetch(`http://127.0.0.1:${to}/store/orders/order_${cart}`)
-        if (r.ok) all.push({ ...(await r.json()).order, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "east" }, payment_status: "captured", fulfillment_status: "not_fulfilled" })
+        if (r.ok) all.push({ ...(await r.json()).order, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "east" }, payment_status: "captured", fulfillment_status: "not_fulfilled", ...state.more })
       }
       if (state.foreign) all.push(state.foreign)
       const found = all.filter((o) => !url.searchParams.get("id") || o.id === url.searchParams.get("id"))

@@ -1,15 +1,16 @@
 # Putting the shop online, and going back
 
-**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Nobody can pay or sign in there yet. Production waits for the owner's set-up below and an explicit yes.
+**State on 24 December 2026, 10:20 UTC: staging is online** at `https://staging-intl.cetechbpa.com/intl`, with products and prices from Medusa staging. Ghana can check out there with Paystack's **test** payments only, on the owner's yes of 24 December, and every page says it is a test shop. Nobody can sign in there yet. Production waits for the owner's set-up below and an explicit yes.
 
 ## How a change reaches customers
 
 1. A pull request passes "Checks". One that touches the image, `deploy/`, `edge/` or the shop records also passes "Release rehearsal".
-2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch.
+2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch. A merge that changes only documents starts no checks of the shop and no release: the image holds no documents.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
 5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
+7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again.
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
 
@@ -66,7 +67,7 @@ It has no public address, and gets one only after a real staff sign-in has been 
 
 **Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Nothing outside the server can check it: look in Dokploy, where the service `dashboard` must be healthy.
 
-**Copies of the database:** one just before every release and one every 24 hours, kept 14 days in the volume `backups`. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
+**Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
 
@@ -78,6 +79,10 @@ docker compose up -d dashboard
 ```
 
 This loses what staff changed after that copy.
+
+## The newsletter's list software
+
+A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
 
 ## When something is wrong
 

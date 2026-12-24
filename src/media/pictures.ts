@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { Storefront } from "@/lib/config"
+import type { Language, Storefront } from "@/lib/config"
 import { OWN } from "@/settings/picture"
 import { mayResize, resizedPath, WIDTHS } from "./address"
 
@@ -32,6 +32,13 @@ export function showOwn(shop: Storefront, source: string): Shown {
   const sizes = WIDTHS.filter((w, i) => i === 0 || WIDTHS[i - 1]! < longest).map((w) => ({ w, real: Math.round(width * Math.min(1, w / longest)) }))
   const middle = sizes.findLast((s) => s.w <= 960)!
   return { src: resizedPath(shop, middle.w, source), srcSet: sizes.map((s) => `${resizedPath(shop, s.w, source)} ${s.real}w`).join(", "), width, height }
+}
+
+/** The picture staff chose for a category, a collection or a brand, or else the first one of a product in it. `alt` is empty where they gave no words. */
+export function pictureFor(shop: Storefront, lang: Language, kind: "category" | "collection" | "brand", handle: string, example?: Held | null): Shown | undefined {
+  const own = shop.content.pictures.find((p) => p.kind === kind && p.handle === handle)?.picture
+  if (own) return { ...showOwn(shop, own.src), alt: own.alt[lang] ?? own.alt[shop.defaultLanguage] ?? "" }
+  return example ? picturesOf(example, null, shop)[0] : undefined
 }
 
 /**

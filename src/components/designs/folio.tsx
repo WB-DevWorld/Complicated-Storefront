@@ -1,47 +1,202 @@
 import Link from "next/link"
-import { countryName } from "@/lib/countries"
+import { type ReactNode, Suspense } from "react"
+import { countryName, languagesFor } from "@/lib/countries"
+import type { Product } from "@/lib/medusa"
+import { money } from "@/lib/money"
+import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
-import { picturesOf } from "@/media/pictures"
+import { pictureFor, picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
-import { Banner, Banners } from "../content"
+import { contentText } from "@/text/content"
+import { designText } from "@/text/designs"
+import { Brand, Icon } from ".."
+import { Arrows } from "../arrows"
+import { BasketCount } from "../basket-count"
+import { KeptCount } from "../catalogue/keep"
+import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
+import type { Branch } from "../catalogue/tree"
+import { Banner, ShopLinks, ShopNotice } from "../content"
+import { Account, SearchForm } from "../header"
+import { Menu } from "../menu"
 import { Pending } from "../pending"
-import type { CategoriesProps, LeadProps } from "./home"
+import type { CategoriesProps, LeadProps, Row, ShelvesProps } from "./home"
+import { Tabs } from "./tabs"
 
-const COVERS = 3, WORDS = 7
+/** "Folio": a bookshop. Black on white, everything square, covers in ruled rows, a few panels in the shop's own colours. */
+type Where = ReturnType<typeof place>
+const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3
+/** So many letters fill a wide screen. Half of what passes by must, or a gap shows. */
+const WIDE = 80
 
-/**
- * The staff's own banner. Several side by side stand next to the categories on a wide screen. Without
- * one, a panel in the shop's colours with its newest covers, spread like a hand of cards.
- */
-export function FolioLead({ w, top, banner, newest }: LeadProps) {
+export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
-  const title = <h1>{shop.name} {countryName(country, lang)}</h1>, tagline = shop.brand.tagline[lang]
-  if (banner) return <>
-    <div className="welcome">{title}{tagline && <p>{tagline}</p>}</div>
-    {banner.kind === "banner" ? <Banner w={w} banner={banner} first /> : <div className="front">
-      {top.length > 0 && <nav aria-label={t.categories}><ul>{top.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul></nav>}
-      <Banners w={w} part={banner} first />
-    </div>}
+  const { phone, whatsapp } = shop.brand
+  const places = <>
+    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
-  const covers = newest.flatMap((p) => { const picture = picturesOf(p, null, shop)[0]; return picture ? [{ p, picture }] : [] }).slice(0, COVERS)
-  return <section className="opening">
-    <div>{title}{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
-    <ul>{covers.map(({ p, picture }, i) => <li key={p.id}><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
-      <Picture picture={picture} alt={productWords(p, country, lang).title} sizes="(min-width: 900px) 15rem, 40vw" priority={i === 0} />
-    </Link></li>)}</ul>
-  </section>
+  return <>
+    <a className="skip" href="#main">{t.skip}</a>
+    <ShopNotice w={w} />
+    <header className="top">
+      <div className="masthead"><div className="wrap">
+        <div className="places calls">
+          {phone && <a href={`tel:${phone}`}>{phone}</a>}
+          {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
+          <Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link>
+        </div>
+        <div className="places">{places}</div>
+      </div></div>
+      <div className="finder"><div className="wrap">
+        <div className="start"><Brand shop={shop} href={path} />
+          <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><span>{t.allCategories}</span></button></div>
+        <SearchForm w={w} />
+        <div className="end">
+          <Account w={w} className="desk" />
+          <Link className="desk" href={`${path}/saved`} prefetch={false}>{t.saved}<KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
+          <Link className="bag-link" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+        </div>
+      </div></div>
+    </header>
+    <Menu label={t.allCategories}>
+      <div className="hand"><SearchForm w={w} /></div>
+      <ul>
+        {categories.map((c) => <li key={c.id}>
+          <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
+          {c.children.length > 0 && <details><summary><span className="unseen">{t.categories}: {c.name}</span><Icon name="next" /></summary>
+            <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul></details>}
+        </li>)}
+        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="menu" />
+      </ul>
+      <div className="hand places">{places}</div>
+    </Menu>
+  </>
 }
 
-/** Every category with the cover of one of its products. */
-export function FolioCategories({ w, top, examples }: CategoriesProps) {
+export function FolioDock({ w }: { w: Where }) {
   const { shop, t, path } = w
+  return <nav className="dock" aria-label={t.mainMenu}>
+    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
+    {shop.signIn ? <Account w={w} /> : <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>}
+  </nav>
+}
+
+const coverOf = (w: Where, p?: Product) => p && picturesOf(p, null, w.shop)[0]
+
+/**
+ * Tall panels in a row that slides, beside the categories in large words. The panels are the staff's
+ * banners, and otherwise the shop itself with its newest covers and then some of its categories.
+ */
+export function FolioLead({ w, top, banner, newest, examples }: LeadProps) {
+  const { shop, country, lang, t, path } = w
+  const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
+  const told = banner?.kind === "banners" ? banner.banners : banner ? [banner] : []
+  const covers = newest.flatMap((p) => { const picture = coverOf(w, p); return picture ? [{ p, picture }] : [] }).slice(0, COVERS)
+  const shown = top.flatMap((c) => { const picture = pictureFor(w.shop, w.lang, "category", c.handle, examples.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, PANELS)
+  const wide = "(min-width: 1100px) 24rem, (min-width: 760px) 60vw, 100vw"
+  return <>
+    {told.length > 0 && <h1 className="unseen">{name}</h1>}
+    <div className="front">
+      {top.length > 0 && <nav aria-label={t.categories}><ul>{top.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul></nav>}
+      <div className="slider"><div className="banners" role="group" aria-label={name} tabIndex={0}>
+        {told.length > 0 ? told.map((b, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />) : <>
+          <section className="banner"><div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
+            <ul className="covers">{covers.map(({ p, picture }, i) => <li key={p.id}><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
+              <Picture picture={picture} alt={productWords(p, country, lang).title} sizes="11rem" priority={i === 0} /></Link></li>)}</ul></section>
+          {shown.map(({ c, picture }) => <section className="banner" key={c.id}><div><h2>{c.name}</h2><Link className="button" href={`${path}/categories/${c.handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {c.name}</span><Pending /></Link></div>
+            <div className="covers"><Picture picture={picture} alt="" sizes="15rem" /></div></section>)}
+        </>}
+      </div><Arrows words={{ prev: t.prev, next: t.nextPage }} /></div>
+    </div>
+  </>
+}
+
+/** Every category with the cover of one of its products. Only where staff ask for the categories: the opening has them already. */
+export function FolioCategories({ w, top, examples }: CategoriesProps) {
+  const { t, path } = w
   return <section aria-labelledby="kinds" className="section">
     <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
-    <ul className="kinds">{top.map((c) => {
-      const p = examples.get(c.id), picture = p && picturesOf(p, null, shop)[0]
+    <ul className="aisles">{top.map((c) => {
+      const picture = pictureFor(w.shop, w.lang, "category", c.handle, examples.get(c.id))
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>
         <span>{c.name}</span>{picture && <Picture picture={picture} alt="" sizes="6rem" />}<Pending />
       </Link></li>
     })}</ul>
   </section>
+}
+
+type Full = Row & { list: Product[] }
+/** A row, then two short lists beside a panel, a band of large words, and the other categories one at a time. */
+export function FolioShelves({ rows, selling }: ShelvesProps) {
+  const first = rows[0]
+  return first && <Suspense fallback={<section className="section"><header><h2>{first.name}</h2></header><WaitingRail /></section>}><Filled rows={rows} selling={selling} /></Suspense>
+}
+async function Filled({ rows, selling }: ShelvesProps) {
+  const { w } = selling, words = designText(w.lang)
+  const all = (await Promise.all(rows.map(async (r): Promise<Full> => ({ ...r, list: await r.products() })))).filter((r) => r.list.length > 1)
+  const [first, left, right, panel, ...rest] = all
+  const picked = left && right && panel ? [left, right] : []
+  // With enough of them the page ends as it began, with a row of its own.
+  const last = rest.length > 3 ? rest.at(-1) : undefined, more = last ? rest.slice(0, -1) : rest
+  const lines = [w.shop.brand.tagline[w.lang], rows.length > 2 && rows.map((r) => r.name).join(" / ")].filter((x): x is string => Boolean(x))
+  const plain = picked.length ? (more.length > 1 ? [] : more) : all.slice(1)
+  return <>
+    {first && <Shown row={first} selling={selling} />}
+    {picked.length > 0 && <section className="section picks" aria-labelledby="picks">
+      <div><h2 id="picks">{words.picks}</h2><p>{words.picksMore}</p>
+        <div className="short-lists">{picked.map((r) => <div key={r.href}><h3><Link href={r.href} prefetch={false}>{r.name}<Pending /></Link></h3>
+          <ul>{r.list.slice(0, PICKED).map((p) => <Pick key={p.id} p={p} selling={selling} />)}</ul></div>)}</div></div>
+      <Shown row={panel!} selling={selling} className="stage" />
+    </section>}
+    {plain.map((r) => <Shown key={r.href} row={r} selling={selling} />)}
+    {lines.length > 0 && <Band lines={lines} pause={words.pause} />}
+    {picked.length > 0 && more.length > 1 && <section className="section bykind" aria-labelledby="by-kind">
+      <header><h2 id="by-kind">{words.byCategory}</h2></header>
+      <Tabs label={words.byCategory} tabs={more.map(({ name, href }) => ({ name, href }))}>{more.map((r) => <Products key={r.href} list={r.list} rail {...selling} />)}</Tabs>
+    </section>}
+    {last && <Shown row={last} selling={selling} />}
+  </>
+}
+function Shown({ row: { name, href, list }, selling, className = "section" }: { row: Full; selling: Selling; className?: string }): ReactNode {
+  return <section className={className} aria-label={name}>
+    <header><h2>{name}</h2><Link href={href} prefetch={false}>{selling.w.t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
+    <Products list={list} rail {...selling} />
+  </section>
+}
+function Pick({ p, selling: { w, currency } }: { p: Product; selling: Selling }) {
+  const amounts = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? [])
+  return <li><Link href={`${w.path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
+    <Picture picture={coverOf(w, p)} alt="" sizes="7rem" />
+    <span className="told"><span className="name">{productWords(p, w.country, w.lang).title}</span>
+      {amounts.length > 0 && <span>{amounts.some((a) => a !== amounts[0]) && <span className="soft">{w.t.from} </span>}<span className="price">{money(Math.min(...amounts), currency, w.lang)}</span></span>}</span>
+    <Pending />
+  </Link></li>
+}
+/** Large words that pass by. They say nothing that the page doesn't say elsewhere, and anybody can stop them. */
+function Band({ lines, pause }: { lines: string[]; pause: string }) {
+  return <div className="band"><label><input type="checkbox" className="unseen" /><span className="unseen">{pause}</span><span className="bars" aria-hidden /></label>
+    {lines.map((line, i) => <div key={i} aria-hidden>{Array.from({ length: 2 * Math.ceil(WIDE / line.length) }, (_, n) => <span key={n}>{line} / </span>)}</div>)}</div>
+}
+
+export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] }) {
+  const { shop, country, lang, t, path } = w
+  const { phone, whatsapp, email, tagline } = shop.brand
+  const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const Part = ({ name, children }: { name: string; children: ReactNode }) => <details><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
+  return <footer className="foot">
+    <div className="wrap cols">
+      <div className="about"><p className="motto">{tagline[lang] ?? shop.name}</p>
+        <p><a className="button" href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
+      {categories.length > 0 && <Part name={t.categories}>{categories.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</Part>}
+      <Part name={contentText(lang).information}><ShopLinks w={w} from="footer" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li></Part>
+      {(phone || whatsapp || email) && <Part name={t.contact}>
+        {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
+        {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
+        {email && <li><a href={`mailto:${email}`}>{email}</a></li>}
+      </Part>}
+    </div>
+    <div className="wrap last"><p>© {new Date().getFullYear()} {shop.name}</p><Brand shop={shop} href={path} />{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>
+  </footer>
 }

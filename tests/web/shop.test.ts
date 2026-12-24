@@ -17,6 +17,21 @@ beforeAll(async () => { shop = await startShop() })
 afterAll(() => shop?.stop())
 beforeEach(() => { shop.back.state.paid = false; shop.back.state.down = false })
 
+it("never sells what has no price: not on its page, not in a list, not through the checkout", async () => {
+  const go = visitor()
+  shop.back.state.more.push({ id: "prod_0", title: "Vest", handle: "vest", description: "", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd" }, variants: [{ id: "vest_1", title: "M", sku: "V0", manage_inventory: false, allow_backorder: false, calculated_price: { calculated_amount: 0, currency_code: "ghs" }, prices: [{ amount: 0, currency_code: "ghs" }] }] })
+  const vest = await go("/shop/gh/en/products/vest"); expect(vest.status).toBe(200); expect(vest.body).not.toContain("/basket/add")
+  expect(vest.body).not.toMatch(/0\.00/); expect((await go("/shop/gh/en/products")).body).not.toMatch(/₵0\.00/)
+  // Put in by hand, or its price taken away after it went in.
+  await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" }); expect((await go("/shop/gh/en/checkout")).status).toBe(200)
+  await go("/shop/gh/en/checkout/save-address", { email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })
+  await go("/shop/gh/en/checkout/save-delivery", { option: "so_1" })
+  shop.back.state.free = true
+  for (const step of ["", "/delivery", "/pay"]) expect((await go(`/shop/gh/en/checkout${step}`)).to).toContain("/basket?error=not_sold")
+  expect((await go("/shop/gh/en/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "50" })).to).toContain("error=not_sold")
+  shop.back.state.free = false; shop.back.state.more.pop()
+})
+
 it("leaves the website in front alone", async () => expect((await visitor()("/gh")).body).toBe("the company website"))
 
 it("asks for the country first, and shows no product without one", async () => {
@@ -43,6 +58,11 @@ it("loads its styles from the app's own address, not from the website in front",
 it("escapes what the catalogue sends", async () => {
   const { body } = await visitor()("/shop/gh/en/products/paint")
   expect(body).not.toContain("Paint <b>"); expect(body).not.toContain("Good </script>")
+})
+
+it("shows all products where categories would be, until there are some", async () => {
+  const { status, to } = await visitor()("/shop/gh/en/categories")
+  expect(status).toBe(307); expect(to).toMatch(/\/gh\/en\/products$/)
 })
 
 it("lets a country without payment look but not buy", async () => {
@@ -261,6 +281,16 @@ it("keeps the basket when Medusa does not answer after paying", async () => {
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/waiting`)
   shop.back.state.down = false; shop.back.state.paid = true
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
+})
+
+it("writes one line about a page that failed, without the visitor's words", async () => {
+  shop.back.state.down = true
+  const from = shop.log().length
+  expect((await visitor()("/shop/gh/en/products?q=ama%40north.test")).status).toBe(500)
+  const said = shop.log().slice(from)
+  const lines = said.split("\n").filter((l) => l.includes('"server_error"')).map((l) => JSON.parse(l))
+  expect(lines).toEqual([expect.objectContaining({ storefront: "north", page: "/[country]/[lang]/products", method: "GET", reason: "Medusa answered 500 to /store/regions" })])
+  expect(said).not.toContain("north.test")
 })
 
 it("runs only its own scripts, and lets a form lead to the payment page", async () => {

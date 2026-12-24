@@ -3,6 +3,12 @@ import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import { sellerFor, sendTo } from "@/lib/seller"
 
 const MOST = 100_000
+/** The price before a sale, and how much is off. Only a price list Medusa calls a sale counts: a price agreed with one business isn't one. */
+export function sale(v: Variant | undefined): { was: number; off: number } | null {
+  const now = v?.calculated_price?.calculated_amount, was = v?.calculated_price?.original_amount
+  if (v?.public_amount !== undefined || v?.calculated_price?.calculated_price?.price_list_type !== "sale" || now === undefined || !was || was <= now) return null
+  return { was, off: Math.floor((1 - now / was) * 100) }
+}
 /** The kinds of a product with a price, stock and a seller in this shop. */
 export const sellable = (s: Storefront, currency: string, p: Product): Variant[] => p.variants.filter((v) => v.calculated_price && isAvailable(v) && sellerFor(s, currency, p, v).sold)
 /** Whether a list may say "In stock": the same question the product page asks of one kind. */

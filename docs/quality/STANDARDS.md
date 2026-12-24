@@ -47,7 +47,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 | Cryptographic failures | Standard HMAC and ES256 from known libraries; https | |
 | Injection | React escapes text, staff text is never HTML, zod checks input, no database in the shop | |
 | Insecure design | A payment return proves nothing; the dashboard can't open payment | |
-| Authentication failures | AccessLobby holds passwords; short sessions | Not tested with the real one |
+| Authentication failures | AccessLobby holds passwords; short sessions | A real sign-in passed on AccessLobby staging (24 December 2026). Not tested on production |
 | Integrity failures | Uploaded pictures checked by fingerprint; only green commits are released | Images are not signed |
 | Logging and alerting | One line of JSON for each error, no personal data | **Nobody is called** |
 | Exceptional conditions | "No answer" and "refused" are kept apart; a page says "we can't check", never a guess | |
@@ -79,7 +79,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 ## Continuous integration and delivery
 
 - **Why it applies.** Many small changes a day by many hands.
-- **State: followed as far as staging.** Every change to the code passes five groups of checks, and every change to a document the quick ones. A green `main` becomes an image, is rehearsed, and moves staging's branch. Going back is built.
+- **State: followed as far as staging.** Every change to the code passes five groups of checks, and every change to a document the quick ones. A green `main` becomes an image, is rehearsed, and moves staging's branch. Going back was practised on staging on 24 December.
 - **Evidence.** `.github/workflows/`, `tests/release/rehearse.mjs`.
 - **Gaps.** Production has never been released. At busy times the checks wait in a queue.
 - **Next (1).** Practise going back on staging. (2) Skip the browser suites for a change to documents only.
@@ -115,7 +115,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 | Performance | Limits in every pull request; real visits not measured |
 | Compatibility | Chrome and the iPhone's engine; Firefox is not tested |
 | Interaction capability | WCAG above; two languages |
-| Reliability | Two copies, going back, last known settings. Not practised on the server |
+| Reliability | Two copies, going back, last known settings. Practised on staging in 13 seconds; not in production |
 | Security | Above |
 | Maintainability | Areas, types, tests, these documents |
 | Flexibility | A new shop by settings. Not yet proven with a second real brand |
