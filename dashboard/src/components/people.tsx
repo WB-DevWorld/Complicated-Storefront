@@ -29,7 +29,7 @@ export async function PeoplePage(props: AdminViewServerProps) {
     <div className="split"><div className="split__main">
       {team && <><Card title="Who works here" icon="customers">
         {team.staff.length ? <Table columns={[{ name: "Name" }, { name: "Role" }, { name: "" }]} rows={team.staff.map((p) => { const you = p.id === user?.id; return { key: String(p.id), cells: [<>{p.name}{you && " (you)"}{p.off && <> <Badge tone="off">Switched off</Badge></>}</>, p.roles.map((r) => r.name).join(" and ") || "None",
-          now("staff.manage") && (p.mine || you) && <span key="d" className="people-do">
+          now("staff.manage") && (p.mine || you) && <span key="d" className="people-do people-acts">
             {!you && <><ChangeRole staff={p.id} shop={shop.id} name={p.name} has={p.roles} roles={choices} />
               <Do path="/people/switch" body={{ staff: p.id, shop: shop.id, off: !p.off }} label={p.off ? "Switch on" : "Switch off"} ask={p.off ? undefined : `Switch ${p.name} off in ${shop.name}? They can do nothing here until you switch them on again.`} /></>}
             <Do path="/people/remove" body={{ staff: p.id, shop: shop.id }} label="Remove" ask={`Take away ${p.name}’s access to ${shop.name}? It ends at once.`} /></span>] } })} /> : <p>Nobody yet, apart from the platform owners.</p>}

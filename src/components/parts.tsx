@@ -17,7 +17,7 @@ import { Pending } from "./pending"
  * so that they work in every design. `first` says that no picture stands above them.
  */
 export async function PageParts({ w, parts, first }: { w: ReturnType<typeof place>; parts: Section[]; first: boolean }) {
-  const { shop, country, lang, t, path } = w, { Title, many, rails, stories } = partsOf(shop)
+  const { shop, country, lang, t, path } = w, { Title, many, rails, stories, Stories } = partsOf(shop)
   const has = (...kinds: Section["kind"][]) => parts.some((p) => kinds.includes(p.kind)), sells = has("categories", "newest", "shelves", "category", "collection")
   const [m, rates, all, sets] = await Promise.all([sells ? market(shop, country) : null, sells ? ratesFor(shop) : null, sells ? menuCategories(shop) : [], has("collection") ? collections(shop).catch(() => []) : []])
   const selling = m && { w, currency: m.region.currency_code, rates }, top = tree(all)
@@ -31,7 +31,7 @@ export async function PageParts({ w, parts, first }: { w: ReturnType<typeof plac
       case "banners": return <Banners key={i} w={w} part={part} first={first && i === 0} />
       case "promises": return <Promises key={i} w={w} part={part} />
       case "words": return <HomeWords key={i} w={w} part={part} />
-      case "articles": return <HomeArticles key={i} w={w} part={part} most={stories} Heading={Title} />
+      case "articles": return <HomeArticles key={i} w={w} part={part} most={stories} Heading={Title} Cards={Stories} />
       case "categories": return top.length > 0 && <section key={i} aria-label={t.categories} className="section">
         <header><Title>{t.categories}</Title><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { ArticleCards, ArticlePages, pageOfArticles, Topics } from "@/components/articles"
+import { ArticlePages, pageOfArticles, Topics } from "@/components/articles"
+import { partsOf } from "@/components/designs"
 import { articlesOf, topicsOf } from "@/lib/articles"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { articlesMeta } from "@/seo/metadata"
@@ -20,12 +21,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return articlesMeta(w, page)
 }
 export default async function Articles(props: Props) {
-  const { w, page, last, list } = await read(props), t = contentText(w.lang)
+  const { w, page, last, list } = await read(props), t = contentText(w.lang), { Stories } = partsOf(w.shop)
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail }]} />
     <h1>{t.articles}</h1>
     <Topics w={w} list={topicsOf(w.shop)} />
-    {list.length ? <><ArticleCards w={w} list={list} first /><ArticlesData where={w} list={list} /></> : <div className="nothing"><p>{t.none}</p></div>}
+    {list.length ? <><Stories w={w} list={list} first /><ArticlesData where={w} list={list} /></> : <div className="nothing"><p>{t.none}</p></div>}
     <ArticlePages w={w} here={w.path + tail} page={page} last={last} />
   </>
 }
