@@ -46,7 +46,7 @@ export default async function PastOrder({ params }: Props) {
         <Steps w={w} o={o} />{o.fulfillment_status !== "delivered" && o.fulfillment_status !== "canceled" && <p className="soft">{t.stepsNote}</p>}
       </section>
       <div className="me-beside">
-        <section className="panel me-bought"><h2>{t.items}</h2>
+        <section className="panel me-bought"><h2>{t.ordered}</h2>
           <ul>{o.items.map((i) => { const to = i.product_handle && `${path}/products/${encodeURIComponent(i.product_handle)}`; return <li key={i.id}>
             <LinePicture w={w} line={i} />
             <div>{to ? <Link href={to} prefetch={false}>{i.product_title}</Link> : i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}

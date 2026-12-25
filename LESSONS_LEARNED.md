@@ -597,3 +597,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** One set of styles fits all seven designs.
 6. **What we learned.** Accessibility checks don't see a layout that is merely wrong.
 7. **Do.** Give shared parts names of their own, and look at every design before merging.
+
+### A new word that changed the price table
+
+1. **Context.** On 25 December 2026 the account pages got new words in `src/text/account.ts`.
+2. **Challenge.** The price table on product pages said "100 more" instead of "100 or more". Only the check with a real Medusa saw it, before the merge.
+3. **Root cause.** `src/lib/text.ts` joins the words of five areas, and the last one wins without a word. `andMore` was already used in `catalogue.ts`. The same had long hidden the French name of same-day delivery at the checkout.
+4. **Action.** The names were made different, and `tests/unit/words.test.ts` fails when two areas use the same name.
+5. **Outcome.** The table is right again, and French customers read where same-day delivery goes.
+6. **What we learned.** Types don't notice two texts under one name, because both are text.
+7. **Do.** Where parts are joined into one list, test that no name stands in two of them.

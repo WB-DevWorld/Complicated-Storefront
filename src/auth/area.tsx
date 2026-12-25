@@ -53,7 +53,7 @@ export function OrderCard({ w, o, steps, Heading = "h2" }: { w: Where; o: PastOr
     <p className="soft">{t.placedOn} {dayOf(o.created_at, lang)}</p>
     {steps && <Steps w={w} o={o} />}
     <div className="me-what">
-      <span className="me-pics">{o.items.slice(0, PICTURES).map((i) => <LinePicture key={i.id} w={w} line={i} sizes="4rem" />)}{more > 0 && <span className="me-rest">+{more}<span className="unseen"> {t.andMore}</span></span>}</span>
+      <span className="me-pics">{o.items.slice(0, PICTURES).map((i) => <LinePicture key={i.id} w={w} line={i} sizes="4rem" />)}{more > 0 && <span className="me-rest">+{more}<span className="unseen"> {t.moreGoods}</span></span>}</span>
       <span className="me-names">{o.items.slice(0, 2).map((i) => `${i.quantity} × ${i.product_title}`).join(", ")}{o.items.length > 2 && ` +${o.items.length - 2}`}</span>
       <strong className="price">{money(o.total, o.currency_code, lang)}</strong>
     </div>
