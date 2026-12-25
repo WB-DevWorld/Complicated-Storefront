@@ -355,3 +355,11 @@ it.runIf(process.env.DESIGN === "market")("opens the categories under a resting 
   await page.locator("#menu .fold").first().click(); expect(await inside.isVisible()).toBe(true)
   await context.close()
 })
+
+it("keeps the title of a page that isn't there once the scripts run", async () => {
+  context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  for (const gone of ["/nowhere", "/products/nowhere", "/categories/nowhere", "/collections/nowhere", "/brands/nowhere", "/pages/nowhere", "/articles/nowhere"]) {
+    await open(gone, 404); await page.waitForLoadState("networkidle")
+    expect(await page.title(), gone).toMatch(/^This page does not exist/)
+  }
+})
