@@ -70,5 +70,5 @@ describe("words that mean the same", () => {
 describe("what may have been meant", () => {
   it("offers words that find something, the likeliest first", () => { expect(meant(tools, "jammer")).toEqual(["hammer"]); expect(meant(tools, "plyars")).toEqual(["pliers"]); expect(meant(tools, "tpae")).toEqual(["tape"]) })
   it("mends each word, and leaves out one that is nowhere near", () => { expect(meant(tools, "claw jammer")).toEqual(["claw hammer"]); expect(meant(tools, "jammer qqqqqq")).toEqual(["hammer"]) })
-  it("says nothing about strangers, numbers and what was found", () => { for (const q of ["", "xylophone", "12345", "hammer", "zz"]) expect(meant(tools, q), q).toEqual([]) })
+  it("says nothing about strangers, numbers, a sentence and what was found", () => { for (const q of ["", "claw jammer one two three four", "xylophone", "12345", "hammer", "zz"]) expect(meant(tools, q), q).toEqual([]) })
 })

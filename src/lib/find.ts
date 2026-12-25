@@ -143,13 +143,15 @@ export function find<T extends Has>(items: T[], typed: string, synonyms: string[
   return { list: ranked(scored.filter((x) => x.gain >= most * 0.75)), partly: true }
 }
 
-const MOST_MEANT = 3
+const MOST_MEANT = 3, MOST_GUESSED = 5
 /**
  * For a search that found nothing: what the customer may have meant, the likeliest first. It forgives more
  * than `find`, so a page only asks. Each one does find something, and is made of words that products have.
+ * A whole sentence is no slip, so nothing is guessed for it.
  */
 export function meant(items: Has[], typed: string, synonyms: string[][] = []): string[] {
   const known = everyWord(items), wanted = telling(typed)
+  if (wanted.length > MOST_GUESSED) return []
   const choices = wanted.map((typed) => {
     if (find(items, typed, synonyms).list.length) return [typed]
     const word = one(typed)
