@@ -49,18 +49,19 @@ x-shop: &shop
 services:
   storefront-staging-a:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:914fbca9364865909f9b5c7e559456ec701dabe5fa9390f9dfb549103ab729aa
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:ff49d2ebaa48a04c3007a9b93bcd130594cee8f39eb7597487ab7165c238dbe0
+    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
       - "traefik.http.routers.storefront-staging-a.rule=Host(`staging-intl.cetechbpa.com`)"
-      - "traefik.http.routers.storefront-staging-a.priority=1042"
+      - "traefik.http.routers.storefront-staging-a.priority=1044"
       - "traefik.http.routers.storefront-staging-a.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-a.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-a.service=storefront-staging-a"
       - "traefik.http.services.storefront-staging-a.loadbalancer.server.port=3000"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.rule=Header(`x-platform-key`, `${PLATFORM_EDGE_KEY}`)}"
-      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999958}"
+      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999956}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.entrypoints=websecure}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.tls=true}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.service=storefront-staging-a}"
@@ -70,7 +71,6 @@ services:
   storefront-staging-b:
     <<: *shop
     image: ghcr.io/wb-devworld/complicated-storefront@sha256:6e06f2c92a538544b53c73c9bb81d9e307190247f2757bf306ba5c09ddd8084f
-    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
