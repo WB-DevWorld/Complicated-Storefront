@@ -59,7 +59,7 @@ This part only reads. Sending, cancelling, paying back and changing an order are
 ## Switching it on
 
 1. In Medusa's admin, make a user only for the dashboard, and with it a **secret API key** under Settings. Not the Bridge's user or key: Medusa here holds those to the Bridge's own calls.
-2. On the dashboard's server, type `MEDUSA_URL` (an address that this server can reach) and `MEDUSA_ADMIN_KEY`. Start the dashboard again.
+2. On the dashboard's server, type `MEDUSA_URL` (an address that this server can reach) and `MEDUSA_ADMIN_KEY`. Only the owner types that key. Start the dashboard again.
 3. Check that each public shop has its sales channel under Connections.
 4. Give people the role "Orders" or "Brand owner" under Staff.
 
