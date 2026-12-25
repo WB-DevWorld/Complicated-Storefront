@@ -3,6 +3,7 @@ import type { AdminViewServerProps } from "payload"
 import { countries } from "countries-list"
 import type { Source, Step } from "@/settings/measure"
 import { isOwner, shopsOf } from "../access"
+import { Reads } from "./reads"
 import { report, SEEN, WORDS_DAYS } from "../totals"
 
 /** From a visit to an order, for one shop: how many, and where people stop. Every number is one the shop counted. */
@@ -53,6 +54,7 @@ export async function TotalsPage({ initPageResult: { req, permissions, visibleEn
       <dl>{([["visit", "Visits"], ["product", "Looks at products"], ["search", "Searches"], ["order", "Orders made"]] as const).map(([s, name]) => <div key={s}><dt className="soft">{name}</dt><dd>{n(had(s))}</dd></div>)}</dl>
       <Bars title="Where baskets stop" list={WAY.map(([s, name]) => [name, had(s)])} share={{ of: had("basket"), word: "Of baskets begun" }} />
       {r.sources.length > 0 && <Bars title="What brought the visits" list={r.sources.map(([s, x]) => [SOURCE[s], x])} share={{ of: had("visit"), word: "Of visits" }} />}
+      <Reads payload={payload} shop={shop.id} days={days} country={country} names={SOURCE} />
       <section><h2 style={{ fontSize: 18 }}>Searches that found nothing</h2>
         <p>{n(had("empty"))} of {n(had("search"))} searches.</p>
         {r.words.length > 0 && <table><thead><tr><th scope="col">Words</th><th scope="col">Times</th></tr></thead><tbody>{r.words.map(([w, x]) => <tr key={w}><th scope="row">{w}</th><td>{n(x)}</td></tr>)}</tbody></table>}

@@ -1,11 +1,12 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { type Article, articlesOf, articleTail, changedOn } from "@/lib/articles"
+import { type Article, articlesOf, articleTail, changedOn, type Topic, topicsOf, topicTail } from "@/lib/articles"
 import type { Language } from "@/lib/config"
 import type { place } from "@/lib/page"
 import type { Section } from "@/settings/content"
 import { contentText } from "@/text/content"
-import { foreign, openingOf, OwnPicture, said } from "./content"
+import { pageNumbers } from "./catalogue/query"
+import { foreign, openingOf, OwnPicture, said, sharing } from "./content"
 import { Pending } from "./pending"
 
 /** The articles a shop's own staff write: the cards, the row on the home page, and one article's words. */
@@ -15,7 +16,7 @@ type Where = ReturnType<typeof place>
 export function wordsOf(w: Where, a: Article) {
   const title = said(w.shop, a.title, w.lang), body = said(w.shop, a.body, w.lang)
   if (!title || !body) return null
-  return { title: a.title[body.lang] ?? title.words, description: a.description[body.lang] ?? openingOf(body.words), body: body.words, foreign: foreign(w, body.lang) }
+  return { title: a.title[body.lang] ?? title.words, description: a.description[body.lang] ?? openingOf(body.words), body: body.words, foreign: foreign(w, body.lang), searchTitle: a.searchTitle?.[body.lang], share: sharing(w, a, body.lang) }
 }
 export function Day({ date, lang }: { date: string; lang: Language }) {
   return <time dateTime={date}>{new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(date))}</time>
@@ -36,6 +37,32 @@ export function ArticleCards({ w, list, first, level: Title = "h2" }: { w: Where
         {words.description && <p className="about">{words.description}</p>}</div>
     </article></li>
   })}</ul>
+}
+/** Links to topics. On a topic's own page, `now` is that one. */
+export function Topics({ w, list, now }: { w: Where; list: Topic[]; now?: string }) {
+  return list.length > 0 && <nav aria-label={contentText(w.lang).topics}><ul className="topics">{list.map((x) => {
+    const title = said(w.shop, x.title, w.lang)
+    return title && <li key={x.name}><Link href={w.path + topicTail(x)} lang={foreign(w, title.lang)} aria-current={x.name === now ? "page" : undefined} prefetch={false}>{title.words}</Link></li>
+  })}</ul></nav>
+}
+/** An article's own topics, of those people can open. */
+export const topicsIn = (w: Where, a: Article) => topicsOf(w.shop).filter((x) => a.topics.includes(x.name))
+
+const PER_PAGE = 12
+/** The articles of one numbered page, or null when there is no such page. */
+export function pageOfArticles(all: Article[], asked = "1") {
+  const page = /^[1-9]\d{0,3}$/.test(asked) ? Number(asked) : 1, last = Math.max(1, Math.ceil(all.length / PER_PAGE))
+  return page > last ? null : { page, last, list: all.slice((page - 1) * PER_PAGE, page * PER_PAGE) }
+}
+export function ArticlePages({ w, here, page, last }: { w: Where; here: string; page: number; last: number }) {
+  const at = (n: number) => (n === 1 ? here : `${here}?page=${n}`)
+  return last > 1 && <nav className="pages" aria-label={w.t.pages}>
+    {page > 1 && <a rel="prev" href={at(page - 1)}>{w.t.prev}</a>}
+    {pageNumbers(page, last).map((n, i) => n === null ? <span key={`gap${i}`} aria-hidden>…</span>
+      : n === page ? <span key={n} aria-current="page"><span className="unseen">{w.t.page} </span>{n}</span>
+      : <a key={n} href={at(n)}><span className="unseen">{w.t.page} </span>{n}</a>)}
+    {page < last && <a rel="next" href={at(page + 1)}>{w.t.nextPage}</a>}
+  </nav>
 }
 /** The newest articles. Nothing at all while the shop has none. */
 export function HomeArticles({ w, part, most = 3, Heading }: { w: Where; part?: Extract<Section, { kind: "articles" }>; most?: number; /** The design's own heading. */ Heading?: (p: { id?: string; children: string }) => ReactNode }) {

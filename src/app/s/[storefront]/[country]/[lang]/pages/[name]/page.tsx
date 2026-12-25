@@ -1,24 +1,35 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { Blocks, pageOf } from "@/components/content"
 import { ContactList, nameOf } from "@/components/page-links"
-import { type Params, where } from "@/lib/page"
+import { PageParts } from "@/components/parts"
+import { renamed } from "@/lib/articles"
+import { type Params, type Search, where } from "@/lib/page"
+import { pagesOf } from "@/lib/pages"
+import { countRead } from "@/measure/tally"
+import { outside } from "@/media/address"
 import { writtenMeta } from "@/seo/metadata"
-import { Breadcrumbs } from "@/seo/structured"
+import { Breadcrumbs, PageData } from "@/seo/structured"
 
 /** A page the shop's staff wrote, such as delivery or returns. */
-type Props = { params: Promise<Awaited<Params> & { name: string }> }
+type Props = { params: Promise<Awaited<Params> & { name: string }>; searchParams: Search }
+async function read(params: Props["params"]) {
+  const w = await where(params), { name } = await params, page = pageOf(w, name), moved = page ? undefined : renamed(pagesOf(w.shop), name)
+  if (moved) permanentRedirect(`${w.url}/pages/${moved}`)
+  if (!page) notFound()
+  return { w, name, page }
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const w = await where(params), { name } = await params, page = pageOf(w, name)
-  if (!page) notFound()
-  return writtenMeta(w, { tail: `/pages/${name}`, title: page.title, description: page.description ?? page.opening, languages: page.languages, hidden: page.hidden })
+  const { w, name, page } = await read(params), first = page.parts.flatMap((p) => (p.kind === "banner" ? [p.picture] : p.kind === "banners" ? p.banners.map((b) => b.picture) : [])).find(Boolean)
+  return writtenMeta(w, { tail: `/pages/${name}`, title: page.title, description: page.description ?? page.opening, languages: page.languages, hidden: page.hidden, searchTitle: page.searchTitle, share: page.share, image: outside(w.shop, first?.src) })
 }
-export default async function ShopPage({ params }: Props) {
-  const w = await where(params), { name } = await params, page = pageOf(w, name)
-  if (!page) notFound()
+export default async function ShopPage({ params, searchParams }: Props) {
+  const { w, name, page } = await read(params), landing = page.parts.length > 0
+  await countRead(w, `/pages/${name}`, await searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
     <article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article>
+    {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
   </>
 }

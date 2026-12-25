@@ -10,7 +10,7 @@ import { platformDomain, serverHosts, typedHosts, under } from "./hosts"
 import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
-import { butAddress, complete, ownersPart, pictureBook, spokenIn, toRecord, withDomains } from "./record"
+import { butAddress, complete, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
 import { ownKeys } from "./sealed"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
@@ -21,7 +21,7 @@ async function records({ payload, req, draft, shop }: Ask) {
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
   const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }
-  const [shops, pages, articles, pictures, domains, keys] = [
+  const [shops, pages, articles, pictures, domains, keys, topics] = [
     await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
     await payload.find({ collection: "pages", ...texts, sort: "name" }),
     await payload.find({ collection: "articles", ...texts, sort: ["-date", "name"] }),
@@ -29,13 +29,15 @@ async function records({ payload, req, draft, shop }: Ask) {
     await payload.find({ collection: "domains", ...common, draft: false, sort: "id", where: { and: [{ status: { in: ["proven", "certificate", "live"] } }, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
     // They are hidden from every answer to a person. Here they are still locked.
     await payload.find({ collection: "keys", ...common, draft: false, sort: "id", showHiddenFields: true, where: shop ? { shop: { equals: shop } } : {} }),
+    await payload.find({ collection: "topics", ...common, draft: false, sort: "name", where: shop ? { shop: { equals: shop } } : {} }),
   ]
-  // The pages, articles and pictures of a shop are found by its number, so one shop's can't end up in another's record.
+  // The pages, articles, topics and pictures of a shop are found by its number, so one shop's can't end up in another's record.
   return shops.docs.map((s) => {
     const book = pictureBook(pictures.docs.filter((p) => idOf(p.shop) === s.id))
     const mine = <T extends { shop: unknown }>(docs: T[]) => docs.filter((d) => idOf(d.shop) === s.id)
     // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
-    const typed = complete(toRecord(s, mine(pages.docs), mine(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book, ownKeys(s.key, mine(keys.docs))))
+    const shown = <T extends { shop: unknown }>(docs: T[]) => (draft ? mine(docs).filter(showable) : mine(docs))
+    const typed = complete(toRecord(s, shown(pages.docs), shown(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book, ownKeys(s.key, mine(keys.docs)), mine(topics.docs)))
     return { shop: s.id, typed, address: s.address, record: withDomains(typed, mine(domains.docs)), book }
   })
 }
@@ -206,11 +208,14 @@ export async function textLink(req: PayloadRequest, kind: "pages" | "articles", 
 
 /** The names of the shop's categories, collections and brands. They are Medusa's, so the shop's server knows them, not this one. */
 const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString }>>>)
-export async function listsOf(key: string) {
+export const listsOf = (key: string) => fromPreview(key, "/lists", listsSchema)
+/** Null when the shop's server gives no answer. */
+export const productsIn = async (key: string, q: string) => (await fromPreview(key, `/lists?${new URLSearchParams({ products: q })}`, z.object({ products: z.array(z.object({ handle: z.string(), name: z.string() })).max(50) })))?.products ?? null
+async function fromPreview<T>(key: string, tail: string, schema: z.ZodType<T>): Promise<T | null> {
   const origin = process.env.PREVIEW_ORIGIN
   if (!origin || !process.env.SETTINGS_KEY) return null
   try {
-    const answer = await fetch(`${origin}/${key}/lists`, { headers: { cookie: `${previewCookie(previewId(key))}=${passFor(key)}` }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000) })
-    return answer.ok ? listsSchema.parse(await answer.json()) : null
+    const answer = await fetch(`${origin}/${key}${tail}`, { headers: { cookie: `${previewCookie(previewId(key))}=${passFor(key)}` }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000) })
+    return answer.ok ? schema.parse(await answer.json()) : null
   } catch { return null }
 }

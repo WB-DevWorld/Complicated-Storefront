@@ -7,6 +7,7 @@ import { drafts as latest, heard, openRecords, previewLink, standing } from "../
 import { waiting } from "../reviews"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
+import { Checks } from "./checks"
 import { Front } from "./front"
 import { ago } from "./when"
 
@@ -58,6 +59,7 @@ export async function Home({ payload, user }: ServerProps) {
       <p className="desk-live" data-on={connected}>{asked === null ? "The shop's server has not asked for settings yet. Until it does, it uses its own file." : connected ? "The shop's server is connected." : `The shop's server last asked for settings ${Math.round(asked / 60)} minutes ago. It keeps its last settings.`}</p>
     </header>
     {look > 0 && <p className="desk-waits"><span>Customers are waiting.</span> <Link href="/admin/collections/reviews?where[state][equals]=waiting">{look === 1 ? "1 review waits" : `${look} reviews wait`} for a look</Link></p>}
+    <Checks payload={payload} user={user} />
     {shops.docs.length === 0 && <div className="desk-empty"><h2>There is no shop yet</h2><p>A shop needs a name, a design and an address. Everything stays a draft until you publish it.</p><p><Link className="btn btn--style-primary btn--size-medium" href="/admin/collections/shops/create">Make the first shop</Link></p></div>}
     <ul className="desk-shops">
       {shops.docs.map((s) => {

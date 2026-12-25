@@ -1,5 +1,6 @@
 import type { Block, Run } from "@/settings/content"
 import type { Own } from "./sealed"
+import { cellsOf, handleOf } from "./writing"
 
 /**
  * Turns what staff typed into the record the shop reads (storefrontSchema in ../src/lib/config.ts),
@@ -33,7 +34,7 @@ export function pictureBook(docs: Doc[]) {
 type Book = ReturnType<typeof pictureBook>
 
 // ---- Written pages ----
-type Node = { type: string; children?: Node[]; text?: string; format?: number | string; tag?: string; listType?: string; fields?: { url?: string }; value?: unknown }
+type Node = { type: string; children?: Node[]; text?: string; format?: number | string; tag?: string; listType?: string; fields?: { url?: string; blockType?: string } & Doc; value?: unknown }
 function runs(nodes: Node[] = [], to?: string): Run[] {
   return nodes.flatMap((n): Run[] => {
     if (n.type === "text") { const f = Number(n.format ?? 0); return n.text ? [tidy({ text: n.text, bold: f & 1 ? true : undefined, italic: f & 2 ? true : undefined, to })] : [] }
@@ -48,16 +49,51 @@ export function blocks(state: { root?: Node } | null | undefined, book: Book): B
   return (state?.root?.children ?? []).flatMap((n): Block[] => {
     if (n.type === "list") { const all = items(n); return all.length ? [{ kind: "list", numbered: n.listType === "number", items: all }] : [] }
     if (n.type === "upload") { const p = book.find(n.value); return p ? [tidy({ kind: "picture" as const, ...p })] : [] }
+    if (n.type === "block") return madeBlock(n.fields ?? {}, book)
     const text = runs(n.children)
     if (!text.some((r) => r.text.trim())) return []
     return [n.type === "heading" ? { kind: "heading", level: n.tag === "h3" ? 3 : 2, text } : { kind: "paragraph", text }]
   })
 }
+const typed = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : undefined)
+const productsIn = (all: unknown) => [...new Set((Array.isArray(all) ? all : []).map((x) => handleOf(String(x))).filter(Boolean))]
+/** Questions, tables, buttons and so on. One that isn't finished is left out, so that a draft can still be looked at; publishing says what it lacks. */
+function madeBlock({ blockType: kind, ...b }: Doc, book: Book): Block[] {
+  const title = typed(b.title)
+  if (kind === "questions") {
+    const questions = list(b.questions, (q) => ({ ask: typed(q.ask) ?? "", answer: blocks(q.answer, book).filter((x) => x.kind === "paragraph" || x.kind === "list") })).filter((q) => q.ask && q.answer.length)
+    return questions.length ? [tidy({ kind, title, questions })] : []
+  }
+  if (kind === "table") {
+    const [head, ...rows] = cellsOf(b.rows)
+    // Not tidied: an empty cell is a cell.
+    return head && head.length > 1 && rows.length ? [{ kind, ...(title ? { title } : {}), head, rows }] : []
+  }
+  if (kind === "products") { const products = productsIn(b.products); return products.length ? [tidy({ kind, title, products })] : [] }
+  if (kind === "button") { const label = typed(b.label), to = typed(b.to); return label && to ? [{ kind, label, to }] : [] }
+  if (kind === "quote") { const text = typed(b.text); return text ? [tidy({ kind, text, by: typed(b.by) })] : [] }
+  return []
+}
 const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: (v: any) => T) => Object.fromEntries(Object.entries(value ?? {}).map(([l, v]) => [l, of(v)]).filter(([, v]) => !Array.isArray(v) || v.length))
 
-const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) })
+/** What pages and articles share. */
+const textRecord = (p: Doc, book: Book) => {
+  const picture = book.find(p.share?.picture), former = list(p.former, (x) => x.name).filter(Boolean)
+  return { name: p.name, title: p.title, description: p.description, searchTitle: p.searchTitle, share: filled(p.share?.title) || filled(p.share?.description) || picture ? { title: p.share.title, description: p.share.description, picture } : undefined,
+    former: former.length ? former : undefined, until: p.until, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) }
+}
+const pageRecord = (p: Doc, book: Book) => ({ ...textRecord(p, book), from: p.from, parts: p.parts?.length ? list(p.parts, (b) => homeRecord(b, book)) : undefined })
+const topicRecord = (t: Doc) => ({ name: t.name, title: t.title, description: t.description, searchTitle: t.searchTitle, hidden: t.hidden || undefined })
+/** Whether a draft is far enough to be shown: one without a title or a word would keep the shop's whole draft from being looked at. */
+export const showable = (p: Doc) => Boolean(p.name) && filled(p.title) && (Boolean(p.parts?.length) || Object.values(p.body ?? {}).some((x: any) => x?.root?.children?.length))
 /** Only one with a name and a date: a draft may still miss them, and would keep the shop's whole draft from being shown. */
-const articleRecord = (a: Doc, book: Book) => (a.name && a.date ? [{ ...pageRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, hidden: a.hidden || undefined }] : [])
+function articleRecord(a: Doc, book: Book, topics: Doc[], articles: Doc[]) {
+  if (!a.name || !a.date) return []
+  // A topic or an article that is gone, not public or another shop's is left out.
+  const named = (of: Doc[], chosen: unknown) => { const names = list(chosen as Doc[], (x) => of.find((d) => d.id === (typeof x === "object" ? x?.id : x))?.name).filter(Boolean); return names.length ? names : undefined }
+  const products = productsIn(a.products)
+  return [{ ...textRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, topics: named(topics, a.topics), related: named(articles, a.related), products: products.length ? products : undefined }]
+}
 /** Every language a page of this shop can be in, by its record or by its form, where the countries are rows. */
 export const spokenIn = (r: Doc): string[] => [...new Set([...(r.languages ?? []), ...Object.values(r.countryLanguages ?? {}).flatMap((x: any) => (Array.isArray(x) ? x : x?.languages ?? []))] as string[])]
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
@@ -95,7 +131,7 @@ function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
 }
 
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}) {
+export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}, topics: Doc[] = []) {
   const { look, content, search, address, selling, connection } = s
   // A sign-in key without a sign-in has nothing to do in the record.
   const own = connection.signIn?.clientId ? keys : { ...keys, signin: undefined }
@@ -124,7 +160,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     // Left out while nothing is set, so that the server's file stays in charge.
     orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
-      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
+      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), topics: topics.length ? topics.map(topicRecord) : undefined, articles: articles.flatMap((a) => articleRecord(a, book, topics, articles)) },
   }), ...themes } as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.

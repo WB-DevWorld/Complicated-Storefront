@@ -30,18 +30,19 @@ export const leaving: Endpoint = {
     const [shop] = (await payload.find({ ...all, collection: "shops", draft: true, where: { id: { equals: id } } })).docs
     if (!shop) return new Response(null, { status: 404 })
     const texts = { ...mine, draft: true, locale: "all", sort: "name" } as const
-    const [records, pages, articles, pictures, reviews, history, staff, shut] = [await published(payload), await payload.find({ ...texts, collection: "pages" }), await payload.find({ ...texts, collection: "articles" }),
+    const [records, pages, articles, topics, pictures, reviews, history, staff, shut] = [await published(payload), await payload.find({ ...texts, collection: "pages" }), await payload.find({ ...texts, collection: "articles" }), await payload.find({ ...mine, collection: "topics", locale: "all", sort: "name" }),
       await payload.find({ ...mine, collection: "pictures", locale: "all", sort: "id" }), await payload.find({ ...mine, collection: "reviews", sort: "said" }), await payload.find({ ...mine, collection: "history", sort: "createdAt" }), await worksIn(payload, id), await shutShops(payload)]
     // Searches that few people made stay out, as on the page with the numbers: one could be a person's name.
     const { rows: totals } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select day, country, kind, name, count::float8 count from total_rows t where shop_id = ${id}
       and (kind <> 'words' or (select sum(count) from total_rows w where w.shop_id = t.shop_id and w.kind = 'words' and w.name = t.name) >= ${SEEN}) order by day, country, kind, name`)
-    const text = (d: Record<string, unknown>) => Object.fromEntries(["name", "title", "description", "body", "date", "updated", "author", "hidden", "createdAt", "updatedAt"].filter((k) => d[k] !== undefined).map((k) => [k, d[k]]))
+    const text = (d: Record<string, unknown>) => Object.fromEntries(["name", "title", "description", "searchTitle", "share", "body", "parts", "products", "former", "from", "until", "date", "updated", "author", "hidden", "remark", "createdAt", "updatedAt"].filter((k) => d[k] !== undefined).map((k) => [k, d[k]]))
     const of = (list: { id: string }[]) => { const r = list.find((x) => x.id === shop.key); return r ? withoutKeys(r) : null }
     const file = {
       about: "One shop's own data. Pictures are addresses: open them while you can still sign in. Orders, customers, products and prices are not here.",
       made: new Date().toISOString(), shop: { name: shop.name, id: shop.key, closed: shut.has(id) },
       record: of(records.storefronts), draft: of(records.drafts),
       pages: pages.docs.map((d) => ({ ...text(d as never), public: d._status === "published" })), articles: articles.docs.map((d) => ({ ...text(d as never), public: d._status === "published" })),
+      topics: topics.docs.map((d) => text(d as never)),
       pictures: pictures.docs.map((p) => ({ title: p.title, width: p.width, height: p.height, address: `${process.env.DASHBOARD_ORIGIN}/api/pictures/file/${p.filename}` })),
       reviews: reviews.docs.map((r) => ({ product: r.product, title: r.title, stars: r.stars, words: r.words, name: r.name, language: r.lang, sent: r.said, state: r.state, reason: r.reason ?? null, answer: r.answer ?? null })),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),
