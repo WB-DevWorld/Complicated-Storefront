@@ -56,7 +56,7 @@ describe("in the running dashboard", () => {
   type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
   let board: Awaited<ReturnType<typeof startDashboard>>, owner: Caller, writer: Caller, orders: Caller, north: number, browser: Browser
   beforeAll(async () => {
-    board = await startDashboard(); owner = await board.signIn(board.owner); browser = await chromium.launch({ executablePath: process.env.CHROME })
+    board = await startDashboard(); owner = await board.signIn(board.owner); browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
     const shops = (await owner.call("GET", "/shops?draft=true&depth=0")).body.docs, idOf = (key: string) => shops.find((s: { key: string }) => s.key === key).id
     north = idOf("north")
     for (const shop of [north, idOf("south")]) expect((await owner.call("PATCH", `/shops/${shop}`, { selling: { ratesUrl: null }, _status: "published" })).status).toBe(200)
