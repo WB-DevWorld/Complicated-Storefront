@@ -12,6 +12,7 @@ import { Account, Places, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Find, Kinds } from "./bloom-live"
 import { Email } from "../email"
+import { Deeper, type Foot, FootWays, navOf, WayBar, WayLink } from "../ways"
 
 type Where = ReturnType<typeof place>
 const LINKS = 5, LISTED = 7
@@ -23,21 +24,21 @@ const ToBasket = ({ w: { t, path }, top }: { w: Where; top?: boolean }) =>
 
 /** Categories on the left, the shop's name in the middle, search and basket on the right. Menu and search open without scripts. */
 export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, t, path } = w
+  const { shop, t, path } = w, nav = navOf(w, categories)
   const to = (c: Branch) => ({ name: c.name, href: `${path}/categories/${c.handle}` })
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
-        {shop.content.menu.length > 0 && <ul className="links"><ShopLinks w={w} from="menu" /></ul>}
+        {!nav.bar && shop.content.menu.length > 0 && <ul className="links"><ShopLinks w={w} from="menu" /></ul>}
         <Places w={w} />
       </div></div>
       <div className="bar"><div className="wrap">
         <nav aria-label={t.mainMenu}>
-          <button type="button" className={categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button>
+          <button type="button" className={nav.bar || categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button>
           <button type="button" className="small" popoverTarget="find" aria-label={t.go}><Icon name="search" /></button>
-          <Kinds links={categories.slice(0, LINKS).map(to)} />
+          {nav.bar ? <WayBar w={w} ways={nav.bar} within /> : <Kinds links={categories.slice(0, LINKS).map(to)} />}
         </nav>
         <Brand shop={shop} href={path} />
         <div className="mine">
@@ -54,15 +55,15 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
     </Find>
     <Menu label={t.allCategories}>
       <div className="sheethead"><strong>{t.allCategories}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
-      <ul>
-        {categories.map((c) => <li key={c.id}>{c.children.length === 0 ? <Link href={to(c).href} prefetch={false}>{c.name}</Link>
+      {nav.side.map((s) => <ul key={s.on ?? "all"} data-on={s.on}>
+        {s.ways.map((c) => <li key={c.id}>{c.children.length === 0 ? <WayLink way={c} />
           : <details><summary>{c.name}<Icon name="next" /></summary><ul>
-            <li><Link href={to(c).href} prefetch={false}>{t.seeAll}<span className="unseen">: {c.name}</span></Link></li>
-            {c.children.map((x) => <li key={x.id}><Link href={to(x).href} prefetch={false}>{x.name}</Link></li>)}
+            {c.href && <li><WayLink way={c}>{t.seeAll}<span className="unseen">: {c.name}</span></WayLink></li>}
+            {c.children.map((x) => <li key={x.id}><WayLink way={x} /><Deeper way={x} /></li>)}
           </ul></details>}</li>)}
-        <ShopLinks w={w} from="menu" />
-        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>
-      </ul>
+        {s.links && <ShopLinks w={w} from="menu" />}
+        {!s.own && <><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li></>}
+      </ul>)}
       <Places w={w} />
     </Menu>
   </>
@@ -82,18 +83,18 @@ export function BloomDock({ w }: { w: Where }) {
 
 /** A dark panel: who the shop is, its links, and how to reach it. On a phone the lists fold; each heading holds a tick box, so they do without scripts. */
 export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
+  const { shop, country, lang, t, path } = w, { foot } = navOf(w, categories)
   const { phone, whatsapp, email, tagline } = shop.brand
   const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
-  const List = ({ name, children }: { name: string; children: ReactNode }) => <div className="folds"><h2><label>{name}<input type="checkbox" className="unseen" /><Icon name="next" /></label></h2><ul>{children}</ul></div>
+  const List = ({ name, on, children }: { name: string; on?: Foot["on"]; children: ReactNode }) => <div className="folds" data-on={on}><h2><label>{name}<input type="checkbox" className="unseen" /><Icon name="next" /></label></h2><ul>{children}</ul></div>
   return <footer className="foot"><div className="wrap">
     <div className="inner">
       <div className="who"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
         {pays.length > 0 && <ul className="pays">{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>
       <div className="lists">
-        {categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</List>}
+        {foot ? foot.map((f) => <List key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><FootWays ways={f.ways} /></List>) : <>{categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</List>}
         <List name={t.products}>{[["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/saved", t.saved], ["/compare", t.compare]].map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)}</List>
-        {shop.content.footer.length > 0 && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}
+        {shop.content.footer.length > 0 && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}</>}
       </div>
       <div className="talk">
         {(phone || whatsapp || email) && <><h2>{t.contact}</h2><ul>

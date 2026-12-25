@@ -103,6 +103,26 @@ Release the shop before the dashboard when a record gets something new: an older
 
 `src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
 
+### Menus
+
+`content.menus` (`src/settings/menus.ts`) holds the menus a shop arranges itself. They are part of that shop's own record, so no shop can change another's.
+
+| Place | Where |
+|---|---|
+| `header` | In the header of a computer. Its links also stand in the menu that opens, because a phone has no other room for them |
+| `side` | The menu that opens, in place of the categories and the header's links |
+| `top` | A line above the header |
+| `beside` | Beside pages and articles; below them on a phone |
+| `footer` | A column at the bottom of every page, four at most, in the order they have in the record |
+
+- `on` is `all`, `computer` or `phone`. A menu for one kind of screen comes before one for all. The limit between the two is 900 pixels.
+- A link has words in each language, a place to go (`/…` in the shop, or `https://…`), and up to two levels under it. Without a place to go it is a heading. With `fill`, a link to a category shows the categories below it as Medusa has them, and one to `/categories` shows all.
+- **A place without a menu is drawn as before**, from the categories and the older lists `menu` and `footer`. A header menu replaces the links of `menu`. Any footer menu replaces the design's own columns of links, on both kinds of screen.
+- A design never reads these settings. It asks `navOf` in `src/components/ways.tsx`, which answers the same way for a shop with menus and one without. `src/components/styles/menus.css` draws what opens under a link; a design sets only the letters (`--way`) and the room.
+- Tests: `tests/unit/menus.test.tsx`, and `tests/access/menus.test.ts` in all designs at four widths.
+
+The six test shops on staging have example menus (`config/cetech-staging.json`). CETECH's own shop has none.
+
 Four page names have a meaning of their own (`src/components/page-links.tsx`). Without the page, nothing is shown.
 
 | Name | What the shop does with it |

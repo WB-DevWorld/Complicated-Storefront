@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Blocks, pageOf } from "@/components/content"
 import { ContactList, nameOf } from "@/components/page-links"
+import { WithBeside } from "@/components/ways"
 import { type Params, where } from "@/lib/page"
 import { writtenMeta } from "@/seo/metadata"
 import { Breadcrumbs } from "@/seo/structured"
@@ -19,6 +20,6 @@ export default async function ShopPage({ params }: Props) {
   if (!page) notFound()
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
-    <article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article>
+    <WithBeside w={w}><article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article></WithBeside>
   </>
 }

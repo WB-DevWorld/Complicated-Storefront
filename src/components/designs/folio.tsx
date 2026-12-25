@@ -26,6 +26,7 @@ import { Pending } from "../pending"
 import type { CategoriesProps, LeadProps, Row, ShelvesProps } from "./home"
 import { Tabs } from "./tabs"
 import { Email } from "../email"
+import { Deeper, type Foot, FootWays, navOf, WayBar, WayLink } from "../ways"
 
 /** "Folio": a bookshop. Black on white, everything square, covers in ruled rows, a few panels in the shop's own colours. */
 type Where = ReturnType<typeof place>
@@ -36,7 +37,7 @@ const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3, ARTICLES = 4
 const WIDE = 80
 
 export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
+  const { shop, country, lang, t, path } = w, nav = navOf(w, categories)
   const { phone, whatsapp } = shop.brand
   const places = <>
     <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
@@ -63,18 +64,18 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
           <Link className="desk" href={`${path}/saved`} prefetch={false}>{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
           <Link className="bag-link" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
         </div>
-      </div></div>
+      </div>{nav.bar && <div className="wrap ownbar"><WayBar w={w} ways={nav.bar} /></div>}</div>
     </header>
     <Menu label={t.allCategories}>
       <div className="hand"><SearchForm w={w} /></div>
-      <ul>
-        {categories.map((c) => <li key={c.id}>
-          <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
+      {nav.side.map((s) => <ul key={s.on ?? "all"} data-on={s.on}>
+        {s.ways.map((c) => <li key={c.id}>
+          <WayLink way={c} />
           {c.children.length > 0 && <details><summary><span className="unseen">{t.categories}: {c.name}</span><Icon name="next" /></summary>
-            <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul></details>}
+            <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} /><Deeper way={x} /></li>)}</ul></details>}
         </li>)}
-        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li><ShopLinks w={w} from="menu" />
-      </ul>
+        {!s.own && <><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li></>}{s.links && <ShopLinks w={w} from="menu" />}
+      </ul>)}
       <div className="hand places">{places}</div>
     </Menu>
   </>
@@ -206,17 +207,17 @@ function Band({ lines, pause }: { lines: string[]; pause: string }) {
 /** The shop's own pages elsewhere, by the name people know. Others in the shop's record are for search engines only. */
 const NETWORKS: Record<string, string> = { "facebook\\.com": "Facebook", "instagram\\.com": "Instagram", "threads\\.(net|com)": "Threads", "youtube\\.com": "YouTube", "tiktok\\.com": "TikTok", "(x|twitter)\\.com": "X", "linkedin\\.com": "LinkedIn", "pinterest\\.com": "Pinterest" }
 export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
+  const { shop, country, lang, t, path } = w, { foot } = navOf(w, categories)
   const { phone, whatsapp, email, tagline } = shop.brand
   const follow = (shop.brand.sameAs ?? []).flatMap((href) => { const name = Object.entries(NETWORKS).find(([host]) => new RegExp(`(^|\\.)${host}$`).test(new URL(href).hostname))?.[1]; return name ? [{ name, href }] : [] })
   const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
-  const Part = ({ name, children }: { name: string; children: ReactNode }) => <details><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
+  const Part = ({ name, on, children }: { name: string; on?: Foot["on"]; children: ReactNode }) => <details data-on={on}><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
   return <footer className="foot">
     <div className="wrap cols">
       <div className="about"><p className="motto">{tagline[lang] ?? shop.name}</p>
         <p><a className="button" href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
-      {categories.length > 0 && <Part name={t.categories}>{categories.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</Part>}
-      <Part name={contentText(lang).information}><ShopLinks w={w} from="footer" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li></Part>
+      {foot ? foot.map((f) => <Part key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><FootWays ways={f.ways} /></Part>) : <>{categories.length > 0 && <Part name={t.categories}>{categories.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</Part>}
+      <Part name={contentText(lang).information}><ShopLinks w={w} from="footer" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li></Part></>}
       {(phone || whatsapp || email) && <Part name={t.contact}>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}

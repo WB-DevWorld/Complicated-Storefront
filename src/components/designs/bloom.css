@@ -567,6 +567,7 @@
     & .bar .wrap { min-height: 90px; gap: 20px; }
     & .bar nav { flex-wrap: wrap; height: 44px; overflow: hidden; column-gap: 30px; margin-left: 0; }
     & .bar nav .small { display: none; }
+    & .bar nav:has(.wayline) { flex-wrap: nowrap; height: auto; overflow: visible; }
     & .bar nav button { margin-inline: -10px -15px; }
     & .bar nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
     & .bar nav a::after { content: ""; position: absolute; inset: auto 0 9px; height: 2px; background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform 0.3s; }

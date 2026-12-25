@@ -1,10 +1,11 @@
 import { z } from "zod"
+import { menuSettings, menuTargets } from "./menus"
 import { ownPicture } from "./picture"
+import { TARGET } from "./target"
 
 /** Words by language. A language left out shows the shop's default language. */
 const words = (max: number) => z.partialRecord(z.enum(["en", "fr"]), z.string().trim().min(1).max(max))
-/** A page of the shop, such as /pages/returns or /categories/paint, or an https address elsewhere. */
-export const TARGET = /^((?!\S*\/\.{1,2}(\/|$|[?#]))(?!\S*%2e)\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\]+)$/i
+export { TARGET }
 const target = z.string().max(500).regex(TARGET, "an address in the shop that starts with /, or one that starts with https://")
 const link = z.object({ label: words(60), to: target })
 
@@ -56,6 +57,8 @@ export const contentSettings = z.object({
   /** Links after the categories in the menu, and in the footer. */
   menu: z.array(link).max(12).default([]),
   footer: z.array(link).max(12).default([]),
+  /** The menus staff arranged themselves. In its place, each stands for the links above and what the design shows by itself. */
+  menus: menuSettings,
   /** Empty: the usual home page. */
   home: z.array(section).max(20).default([]),
   /** Staff's own picture for a category, a collection or a brand, by the last part of its address. Left out, a design shows one of its products. */
@@ -85,7 +88,7 @@ export const contentSettings = z.object({
   for (const [kind, all] of Object.entries(names)) for (const n of new Set(all.filter((n, i) => all.indexOf(n) !== i))) ctx.addIssue({ code: "custom", message: `Two ${kind}s are called ${n}` })
   const texts = [...c.pages.map((p) => p.body), ...c.articles.map((a) => a.body), ...c.home.flatMap((x) => (x.kind === "words" ? [x.body] : []))].flatMap((b) => Object.values(b)).flat()
   const written = texts.flatMap((b) => (b.kind === "picture" ? [] : b.kind === "list" ? b.items.flat() : b.text)).map((r) => r.to)
-  for (const to of [c.notice?.to, ...c.home.flatMap((x) => (x.kind === "banner" ? [x] : x.kind === "banners" ? x.banners : [])).map((b) => b.button?.to), ...c.home.flatMap((x) => (x.kind === "promises" ? x.promises : [])).map((p) => p.to), ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...written]) {
+  for (const to of [c.notice?.to, ...c.home.flatMap((x) => (x.kind === "banner" ? [x] : x.kind === "banners" ? x.banners : [])).map((b) => b.button?.to), ...c.home.flatMap((x) => (x.kind === "promises" ? x.promises : [])).map((p) => p.to), ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...menuTargets(c.menus), ...written]) {
     const [, kind, name] = to?.match(/^\/(page|article)s\/([^/?#]+)/) ?? []
     if (name && !names[kind as keyof typeof names].includes(name)) ctx.addIssue({ code: "custom", message: `A link goes to the ${kind} ${name}, which is not there` })
   }
