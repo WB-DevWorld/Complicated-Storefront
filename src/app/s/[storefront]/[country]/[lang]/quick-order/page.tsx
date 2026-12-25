@@ -3,6 +3,7 @@ import { ownPrices } from "@/auth/trade"
 import { Notice } from "@/components"
 import { Away } from "@/components/away"
 import { type Meant, MOST_LINES, understand } from "@/components/catalogue/lines"
+import { NewRow } from "@/components/catalogue/new-row"
 import { offered } from "@/components/catalogue/offer"
 import { Once } from "@/components/catalogue/once"
 import { OrderRows } from "@/components/catalogue/order-rows"
@@ -43,5 +44,6 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
       {choices.map((l, i) => <section className="panel" key={i}><h2>{t.whichOne} “{l.text}”{l.quantity ? ` (${l.quantity})` : ""}</h2><OrderRows w={w} currency={currency} list={l.kinds} /></section>)}
       <button>{t.addAll}</button>
     </Once>}
+    {!typed && <NewRow w={w} />}
   </>
 }

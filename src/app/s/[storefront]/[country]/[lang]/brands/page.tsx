@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Pending } from "@/components"
+import { NewRow } from "@/components/catalogue/new-row"
 import { ListFilter } from "@/components/list-filter"
 import { type Brand, brands } from "@/lib/catalogue"
 import { priceLists } from "@/lib/price-lists"
@@ -43,6 +44,6 @@ export default async function AllBrands({ params }: { params: Params }) {
       <ListFilter list="makers" label={`${w.t.findIn} ${title}`} />
       <nav className="letters" aria-label={title}><ul>{groups.map(([key]) => <li key={key}><a href={`#letter-${key}`}>{key}</a></li>)}</ul></nav>
       <div id="makers">{groups.map(([key, of]) => <section key={key} id={`letter-${key}`}><h2>{key}</h2><Names of={of} /></section>)}</div>
-    </> : <Names of={list} />}
+    </> : <><Names of={list} /><NewRow w={w} /></>}
   </>
 }
