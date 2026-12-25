@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { type Article, articlesOf, articleTail, changedOn } from "@/lib/articles"
 import type { Language } from "@/lib/config"
 import type { place } from "@/lib/page"
@@ -9,7 +10,6 @@ import { Pending } from "./pending"
 
 /** The articles a shop's own staff write: the cards, the row on the home page, and one article's words. */
 type Where = ReturnType<typeof place>
-const ON_HOME = 3
 
 /** An article in one language: this page's, or else the first it is written in. */
 export function wordsOf(w: Where, a: Article) {
@@ -38,10 +38,11 @@ export function ArticleCards({ w, list, first, level: Title = "h2" }: { w: Where
   })}</ul>
 }
 /** The newest articles. Nothing at all while the shop has none. */
-export function HomeArticles({ w, part }: { w: Where; part?: Extract<Section, { kind: "articles" }> }) {
-  const list = articlesOf(w.shop).slice(0, ON_HOME), t = contentText(w.lang), title = part && said(w.shop, part.title, w.lang)
+export function HomeArticles({ w, part, most = 3, Heading }: { w: Where; part?: Extract<Section, { kind: "articles" }>; most?: number; /** The design's own heading. */ Heading?: (p: { id?: string; children: string }) => ReactNode }) {
+  const list = articlesOf(w.shop).slice(0, most), t = contentText(w.lang), title = part && said(w.shop, part.title, w.lang)
   return list.length > 0 && <section className="section" aria-labelledby="articles">
-    <header><h2 id="articles" lang={title ? foreign(w, title.lang) : undefined}>{title?.words ?? t.articles}</h2><Link href={`${w.path}/articles`} prefetch={false}>{w.t.seeAll}<span className="unseen">: {t.articles}</span><Pending /></Link></header>
+    <header>{Heading ? <div lang={title ? foreign(w, title.lang) : undefined}><Heading id="articles">{title?.words ?? t.articles}</Heading></div>
+      : <h2 id="articles" lang={title ? foreign(w, title.lang) : undefined}>{title?.words ?? t.articles}</h2>}<Link href={`${w.path}/articles`} prefetch={false}>{w.t.seeAll}<span className="unseen">: {t.articles}</span><Pending /></Link></header>
     <ArticleCards w={w} list={list} level="h3" />
   </section>
 }

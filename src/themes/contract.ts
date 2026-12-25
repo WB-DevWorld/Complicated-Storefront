@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import type { z } from "zod"
+import type { HomeFacts } from "@/commerce/home"
 import type { ProductFacts } from "@/commerce/product"
 import type { Settings } from "./settings"
 
@@ -12,6 +13,7 @@ import type { Settings } from "./settings"
 export type Theme<S extends Settings = Settings> = {
   /** The default of the theme's settings.ts, which also has its line in themes/settings.ts. */
   settings: S
+  Home?: (p: { facts: HomeFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
   Product?: (p: { facts: ProductFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 }
 /** So that a theme's pages know the types of its own settings. */

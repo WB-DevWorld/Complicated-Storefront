@@ -8,14 +8,24 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 | Subject | Lessons |
 |---|---|
-| [Money and orders](#money-and-orders) | A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
+| [Money and orders](#money-and-orders) | A discount one percent too small · A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon · A preview that made the tests fail |
-| [Building the app](#building-the-app) | A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
 
 ## Money and orders
+
+### A discount shown one percent too small
+
+1. **Context.** A sale shows how much is off, rounded down, so that it never promises more than it gives.
+2. **Challenge.** GH₵48 in place of GH₵60 showed "−19%". Nobody noticed until a sample shop had many sales at exactly 20%.
+3. **Root cause.** A computer keeps 48 ÷ 60 as a number a hair away from 0.8. Rounding down turned that hair into a whole percent.
+4. **Action.** Multiply first, divide last, and allow for the hair before rounding down (`sale()` in `src/lib/medusa.ts`).
+5. **Outcome.** 20% shows as 20%, and 29.99% still shows as 29% (`tests/unit/extras.test.ts`).
+6. **What we learned.** The old test used prices that happened to divide well.
+7. **Do.** Test any rounding of money with the round discounts shops really give: 10, 20, 25, 30%, from prices that don't divide evenly.
 
 ### A customer can pay for a basket that has changed
 
@@ -130,6 +140,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
 
 ## Building the app
+
+### A front page tried only with a full catalogue
+
+1. **Context.** The Volt design was compared with its example for two rounds, always with test products that had categories.
+2. **Challenge.** On 24 December 2026 the Medusa team wrote that [categories arrive after the opening](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121). Without them the opening banner stood empty and the footer was out of line.
+3. **Root cause.** The banner took its pictures from the categories, and the footer counted on four columns.
+4. **Action.** The banner falls back to the newest products, the footer has a shape for three columns, and lower prices show without categories too. A test opens the page without categories (`tests/access/volt.test.ts`).
+5. **Outcome.** The front page is complete in both states, on a computer and a phone, with test products.
+6. **What we learned.** A design depends on the data of the day it was drawn with, and the opening day has less of it.
+7. **Do.** Look at every page three times: with everything, with only what the other teams have confirmed, and with nothing.
 
 ### A panel opened early shut itself
 

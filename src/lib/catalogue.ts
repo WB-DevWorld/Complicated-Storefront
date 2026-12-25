@@ -25,6 +25,11 @@ export function specificationsOf(p: Pick<Product, "metadata">): Specification[] 
   const list = p.metadata?.cetech_specifications
   return Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
 }
+/** Who wrote a book, or made music or a film: the specification with the code `author`. `field` is the name it stands under, for a list of everything by the same hand. */
+export function authorsOf(p: Pick<Product, "metadata">): { field: string; names: string[] } | undefined {
+  const said = specificationsOf(p).filter((s) => s.code === "author")
+  return said.length ? { field: said[0]!.name, names: [...new Set(said.map((s) => s.value.trim()))] } : undefined
+}
 export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${s.unit}` : s.value)
 /** The Bridge sends yes or no as true or false. Filters and addresses keep that, and a page says it in its own language. */
 export const inWords = (value: string, t: { yes: string; no: string }) => (value === "true" ? t.yes : value === "false" ? t.no : value)

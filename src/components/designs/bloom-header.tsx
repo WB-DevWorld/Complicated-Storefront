@@ -4,7 +4,7 @@ import { countryName } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
-import { BasketCount } from "../basket-count"
+import { BasketCount, BasketTotal } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
 import { ShopLinks, ShopNotice } from "../content"
 import { Account, Places, SearchForm } from "../header"
@@ -15,10 +15,10 @@ import { Email } from "../email"
 type Where = ReturnType<typeof place>
 const LINKS = 5, LISTED = 7
 
-const ToSaved = ({ w: { shop, t, path }, className }: { w: Where; className?: string }) =>
-  <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="name">{t.saved}</span><SavedCount shop={shop.id} /><Pending /></Link>
-const ToBasket = ({ w: { t, path } }: { w: Where }) =>
-  <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+const ToSaved = ({ w: { shop, t, path }, top }: { w: Where; top?: boolean }) =>
+  <Link className={top ? "desk" : undefined} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="name">{t.saved}</span><SavedCount shop={shop.id} zero={top} /><Pending /></Link>
+const ToBasket = ({ w: { t, path }, top }: { w: Where; top?: boolean }) =>
+  <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{top ? <BasketTotal url={`${path}/basket/count`} name={t.basket} /> : <span className="name">{t.basket}</span>}<BasketCount url={`${path}/basket/count`} words={t.items} zero={top} /><Pending /></Link>
 
 /** Categories on the left, the shop's name in the middle, search and basket on the right. Menu and search open without scripts. */
 export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] }) {
@@ -39,11 +39,11 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
           <Kinds links={categories.slice(0, LINKS).map(to)} />
         </nav>
         <Brand shop={shop} href={path} />
-        <div className="ends">
+        <div className="mine">
           <Account w={w} className="desk who" />
           <button type="button" className="desk" popoverTarget="find"><Icon name="search" />{t.go}</button>
-          <ToSaved w={w} className="desk" />
-          <ToBasket w={w} />
+          <ToSaved w={w} top />
+          <ToBasket w={w} top />
         </div>
       </div></div>
     </header>

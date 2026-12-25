@@ -166,9 +166,12 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
     expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
     await page.unroute("**/*.js*")
+    // With key points of its own under the picture, the description waits in a panel.
+    shop.back.state.facts = { cetech_key_features: { en: ["Dries in an hour", "No smell"] } }
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
+    shop.back.state.facts = {}
     // With a mouse, nothing may lie over the button for a closer look.
     if (viewport.width >= 900) {
       await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
@@ -281,6 +284,13 @@ it("keeps the bloom design's search open for somebody who opened it before the s
   await context.close()
 })
 
+it("shows the bloom design's search and basket in the header without scripts", async () => {
+  const plain = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", javaScriptEnabled: false }), page = await plain.newPage()
+  try {
+    await page.goto(bloom)
+    for (const x of ['.bar [popovertarget="find"]:visible', '.bar a[href$="/saved"]', '.bar a[href$="/basket"]']) expect(await page.locator(x).first().isVisible(), x).toBe(true)
+  } finally { await plain.close() }
+})
 it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
   context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   for (const [i, name] of ["bucket", "paint"].entries()) {
