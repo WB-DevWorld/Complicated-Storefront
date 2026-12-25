@@ -92,8 +92,10 @@ it("names each delivery in a few words from the product page to the payment, wit
     const one = visitor(); let ahead = ""
     await expect.poll(async () => (ahead = list((await one(`${page}/products/paint`)).body))).toContain("Next working day")
     await start(one); const basket = list((await one(`${page}/basket`)).body), { body } = await one(`${page}/checkout/delivery`), form = body.replaceAll("<!-- -->", "").match(/<form class="form".*?<\/form>/s)![0]
+    // The sentence goes by the clock in Ghana, which keeps UTC. Nobody told this shop its delivery days, so it never says "today".
+    const hour = new Date().getUTCHours(), nextDay = hour < 17 ? "Order before 5:00 PM, or it goes a day later." : "Too late for the next working day: it goes a day later.", sameDay = hour < 15 ? "Pay before 3:00 PM, or it goes the next working day." : "Too late for today: it goes the next working day."
     for (const html of [ahead, basket, form]) {
-      expect(seen(html)).toMatch(/Next working day in Greater Accra .*Order before 5:00 PM, or it goes a day later\./); expect(seen(html)).toContain("Pay before 3:00 PM, or it goes the next working day.")
+      expect(seen(html)).toContain(`Next working day in Greater Accra GH₵50.00 ${nextDay}`); expect(seen(html)).toContain(`Same day in Greater Accra GH₵80.00 ${sameDay}`)
       expect(html).not.toContain("from Seller Ltd"); expect(seen(html)).not.toContain("10,000"); expect(html).toContain("Free on orders of GHS 10,000 or more.")
     }
     expect(plain(form).match(/Seller Ltd/g)).toHaveLength(1)

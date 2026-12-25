@@ -169,7 +169,9 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // With key points under the picture and more to read than the description, the texts wait in panels.
     shop.back.state.facts = { cetech_model: "WP-4", cetech_key_features: { en: ["Dries in an hour", "No smell"] } }
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
-    await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
+    await page.waitForSelector(".drawer:popover-open")
+    // Tabbing scrolled the page behind the drawer as far as its words are long. At its top nothing lies half under the header.
+    await page.evaluate(() => scrollTo(0, 0)); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
     shop.back.state.facts = {}
     // With a mouse, nothing may lie over the button for a closer look.
@@ -419,3 +421,20 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     await context.close()
   }
 })
+it("puts an older copy of a page right by the clock, and never back to an hour that has passed", async () => {
+  shop.back.state.told = true
+  const context = await browser.newContext({ viewport: SCREENS.phone, timezoneId: "Asia/Tokyo" }), tab = await context.newPage()
+  try {
+    const at = async (time: string) => { const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10); await tab.clock.setFixedTime(new Date(`${day}T${time}:00Z`)); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow"))) }
+    const note = tab.locator(".sending .note").filter({ hasText: /5:00 PM|working day:/ }).first()
+    await tab.goto(`${home}/products/paint`)
+    await tab.evaluate(() => fetch("/shop/gh/en/basket/add", { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ variant: "variant_1", handle: "paint", quantity: "1" }) }).then((r) => r.json()))
+    await tab.goto(`${home}/basket`)
+    // A page made on one day and looked at on the next, on a phone that keeps another country's time.
+    await at("16:59"); await expect.poll(() => note.innerText()).toBe("Order before 5:00 PM, or it goes a day later.")
+    await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes a day later.")
+    // A phone whose clock is behind the shop's changes nothing.
+    await tab.reload(); const made = await note.innerText(); await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
+    await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)
+  } finally { shop.back.state.told = false; await context.close() }
+}, 60_000)
