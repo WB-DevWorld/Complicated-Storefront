@@ -411,6 +411,10 @@ it("keeps the title of a page that isn't there once the scripts run", async () =
     await open(gone, 404); await page.waitForLoadState("networkidle")
     expect(await page.title(), gone).toMatch(/^This page does not exist/)
   }
+  // In the page's own language only, with ways on that no other page shows.
+  const ways = page.locator(".ways-on"), told = async () => (await page.locator("main h1").innerText()).trim()
+  expect(await told()).toBe("This page does not exist"); expect(await ways.isVisible()).toBe(true)
+  await ways.getByRole("link", { name: "All products" }).click(); await page.waitForURL("**/products"); await page.locator(".ways-on").waitFor({ state: "hidden" })
 })
 
 it("shows the checkout's form first on a phone, with the order in one line that opens, also without scripts", async () => {

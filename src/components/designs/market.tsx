@@ -1,10 +1,15 @@
 import Link from "next/link"
 import { Suspense } from "react"
+import { openingOf, pointsOf } from "@/commerce/points"
+import { brands, listing } from "@/lib/catalogue"
 import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
+import type { Product, Region } from "@/lib/medusa"
+import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
+import { plain, productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
@@ -22,7 +27,7 @@ import { Email } from "../email"
 
 /** "Market": a large store with many departments. Square, close together, everything in reach from a bar in the shop's colour. */
 type Where = ReturnType<typeof place>
-const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8, ROWS = 12, BESIDE = 3
+const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8, ROWS = 12, BESIDE = 3, POINTS = 3
 
 export function MarketHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
@@ -179,9 +184,41 @@ async function Beside({ row, selling }: Pick<SceneProps, "row" | "selling">) {
 }
 
 /** The first categories in one place: their names on the left, a few products of the chosen one on the right. */
-export function MarketShelves({ rows, selling }: ShelvesProps) {
+export function MarketShelves({ rows, selling, newest = [], region }: ShelvesProps) {
   const words = designText(selling.w.lang).byCategory
+  // A shop's first weeks: no categories yet, and one row of products would be the whole page.
+  if (!rows.length) return <><Closer newest={newest} selling={selling} />{region && <Suspense><Makers w={selling.w} region={region} /></Suspense>}</>
   return rows.length > 0 && <Suspense fallback={<section className="section"><header><h2>{words}</h2></header><WaitingRail /></section>}><Filled rows={rows} words={words} selling={selling} /></Suspense>
+}
+/** One product with what its maker says about it in short points. Not the one in the opening, and none when no description has such a list. */
+function Closer({ newest, selling: { w, currency } }: { newest: Product[]; selling: ShelvesProps["selling"] }) {
+  const { shop, country, lang, path } = w, words = designText(lang), star = newest.find((p) => picturesOf(p, null, shop).length)
+  for (const p of newest) {
+    const [picture, second] = picturesOf(p, null, shop), own = productWords(p, country, lang), { points, rest } = pointsOf(own.description)
+    if (p === star || !picture || points.length < POINTS) continue
+    const href = `${path}/products/${encodeURIComponent(p.handle)}`, prices = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []), least = Math.min(...prices)
+    return <section className="section spotlit" aria-labelledby="closer">
+      <Link className="views" href={href} prefetch={false} tabIndex={-1} aria-hidden><Picture picture={picture} alt="" sizes="(min-width: 900px) 28rem, 100vw" />{second && <Picture picture={second} alt="" sizes="14rem" />}</Link>
+      <div><p className="soft">{words.closer}</p><h2 id="closer">{own.title}</h2>
+        {plain(rest) && <p>{openingOf(rest, 180)}</p>}
+        <ul>{points.slice(0, 6).map((x) => <li key={x}>{x}</li>)}</ul>
+        {prices.length > 0 && <p className="price">{Math.max(...prices) > least && <span className="soft">{w.t.from} </span>}{money(least, currency, lang)}</p>}
+        <Link className="button" href={href} prefetch={false}>{words.seeProduct}<span className="unseen">: {own.title}</span><Pending /></Link></div>
+    </section>
+  }
+  return null
+}
+/** The makers, each with one of their products, in the round pictures of the categories. */
+async function Makers({ w, region }: { w: Where; region: Region }) {
+  const { shop, lang, t, path } = w, largest = (await brands(shop, region)).brands.toSorted((a, b) => b.count - a.count).slice(0, ROWS / 2)
+  if (largest.length < POINTS) return null
+  const examples = await Promise.all(largest.map((b) => listing(shop, region, { brands: b.names, filters: { inStock: true }, sort: "newest", limit: 1, offset: 0 }).catch(() => null)))
+  return <section aria-labelledby="makers-row" className="section">
+    <header><h2 id="makers-row">{t.brands}</h2><Link href={`${path}/brands`} prefetch={false}>{t.seeAll}<Pending /></Link></header>
+    <ul className="circles">{largest.map((b, i) => <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}>
+      <span className="round"><Picture picture={pictureFor(shop, lang, "brand", b.handle, examples[i]?.products[0])} alt="" sizes="7rem" /></span><strong>{b.name}</strong><span className="soft">{designText(lang).products(b.count)}</span><Pending />
+    </Link></li>)}</ul>
+  </section>
 }
 async function Filled({ rows, words, selling }: ShelvesProps & { words: string }) {
   const all = (await Promise.all(rows.map(async (r) => ({ ...r, list: (await r.products()).slice(0, FEW) })))).filter((r) => r.list.length > 1)
