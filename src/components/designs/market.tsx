@@ -1,12 +1,12 @@
 import Link from "next/link"
-import { Fragment, Suspense } from "react"
+import { Fragment, type ReactNode, Suspense } from "react"
 import { openingOf, pointsOf } from "@/commerce/points"
 import { brands, listing } from "@/lib/catalogue"
 import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { Product, Region } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
-import { placeOf } from "@/lib/signals"
+import { openHoursOf, placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
 import { plain, productWords } from "@/seo/words"
@@ -21,6 +21,7 @@ import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
 import { Account, SearchForm } from "../header"
 import { Fold, Menu } from "../menu"
 import type { CategoriesProps, LeadProps, NewestProps, SceneProps, ShelvesProps } from "./home"
+import { OpenNow } from "../open-now"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 import { Email } from "../email"
@@ -32,7 +33,7 @@ const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8, ROWS = 12, BESIDE = 3, POINTS
 
 export function MarketHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
-  const { phone, whatsapp } = shop.brand, spot = placeOf(w), nav = navOf(w, categories)
+  const { phone, whatsapp } = shop.brand, spot = placeOf(w), open = openHoursOf(w), words = designText(lang), nav = navOf(w, categories)
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -44,6 +45,7 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
           {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
         </div>
         {spot && <details className="visit"><summary>{t.visitUs}<Icon name="next" /></summary><div className="panel"><Hours spot={spot} t={t} /></div></details>}
+        {open && <OpenNow terms={open} words={{ until: words.openUntil, closed: words.closedNow }} />}
         <div className="places calls">
           {phone && <a href={`tel:${phone}`}>{phone}</a>}
           {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
@@ -187,18 +189,16 @@ async function Beside({ row, selling }: Pick<SceneProps, "row" | "selling">) {
 /** The first categories in one place: their names on the left, a few products of the chosen one on the right. */
 export function MarketShelves({ rows, selling, newest = [], region }: ShelvesProps) {
   const words = designText(selling.w.lang).byCategory
-  // A shop's first weeks: no categories yet, and one row of products would be the whole page.
-  if (!rows.length) return <><Closer newest={newest} selling={selling} />{region && <Suspense><Makers w={selling.w} region={region} /></Suspense>}</>
-  return rows.length > 0 && <Suspense fallback={<section className="section"><header><h2>{words}</h2></header><WaitingRail /></section>}><Filled rows={rows} words={words} selling={selling} /></Suspense>
+  return <><Closer newest={newest} selling={selling} region={region} />{rows.length > 0 && <Suspense fallback={<section className="section"><header><h2>{words}</h2></header><WaitingRail /></section>}><Filled rows={rows} words={words} selling={selling} /></Suspense>}{region && <Suspense><Makers w={selling.w} region={region} /></Suspense>}</>
 }
-/** One product with what its maker says about it in short points. Not the one in the opening, and none when no description has such a list. */
-function Closer({ newest, selling: { w, currency } }: { newest: Product[]; selling: ShelvesProps["selling"] }) {
-  const { shop, country, lang, path } = w, words = designText(lang), star = newest.find((p) => picturesOf(p, null, shop).length)
+/** One product with what its maker says about it in short points, and beside it others of its kind when there are enough. Not the one in the opening, and none when no description has such a list. */
+function Closer({ newest, selling, region }: Pick<ShelvesProps, "newest" | "selling" | "region"> & { newest: Product[] }) {
+  const { w, currency } = selling, { shop, country, lang, path } = w, words = designText(lang), star = newest.find((p) => picturesOf(p, null, shop).length)
   for (const p of newest) {
     const [picture, second] = picturesOf(p, null, shop), own = productWords(p, country, lang), { points, rest } = pointsOf(own.description)
     if (p === star || !picture || points.length < POINTS) continue
     const href = `${path}/products/${encodeURIComponent(p.handle)}`, prices = p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []), least = Math.min(...prices)
-    return <section className="section spotlit" aria-labelledby="closer">
+    const about = <section className="section spotlit" aria-labelledby="closer">
       <Link className="views" href={href} prefetch={false} tabIndex={-1} aria-hidden><Picture picture={picture} alt="" sizes="(min-width: 900px) 28rem, 100vw" />{second && <Picture picture={second} alt="" sizes="14rem" />}</Link>
       <div><p className="soft">{words.closer}</p><h2 id="closer">{own.title}</h2>
         {plain(rest) && <p>{openingOf(rest, 180)}</p>}
@@ -206,8 +206,23 @@ function Closer({ newest, selling: { w, currency } }: { newest: Product[]; selli
         {prices.length > 0 && <p className="price">{Math.max(...prices) > least && <span className="soft">{w.t.from} </span>}{money(least, currency, lang)}</p>}
         <Link className="button" href={href} prefetch={false}>{words.seeProduct}<span className="unseen">: {own.title}</span><Pending /></Link></div>
     </section>
+    const groups = p.categories?.toReversed() ?? []
+    return region && groups.length ? <Suspense fallback={about}><Paired about={about} but={[p.id, star?.id]} groups={groups} region={region} selling={selling} /></Suspense> : about
   }
   return null
+}
+/** Beside others of its narrowest category with enough that can be bought now. Alone and wide when none has. */
+async function Paired({ about, but, groups, region, selling }: { about: ReactNode; but: (string | undefined)[]; groups: { id: string; name: string; handle: string }[]; region: Region; selling: ShelvesProps["selling"] }) {
+  const { shop, t, path } = selling.w
+  const rows = await Promise.all(groups.map(async (group) => ({ group, list: await listing(shop, region, { categoryIds: [group.id], filters: { inStock: true }, sort: "newest", limit: BESIDE + but.length, offset: 0 })
+    .then((found) => found.products.filter((p) => !but.includes(p.id)).slice(0, BESIDE), () => []) })))
+  const near = rows.find((r) => r.list.length === BESIDE)
+  if (!near) return about
+  const { group, list } = near
+  return <div className="pairing">{about}<section className="along" aria-labelledby="same-kind">
+    <header><h2 id="same-kind">{group.name}</h2><Link href={`${path}/categories/${group.handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {group.name}</span><Pending /></Link></header>
+    <Products list={list} rail {...selling} />
+  </section></div>
 }
 /** The makers, each with one of their products, in the round pictures of the categories. */
 async function Makers({ w, region }: { w: Where; region: Region }) {
