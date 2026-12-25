@@ -587,3 +587,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The joined branch went through the checks once, instead of four pull requests one after another.
 6. **What we learned.** A join without conflicts says nothing about whether the parts agree.
 7. **Do.** After joining, ask of each new thing what the other new thing may do to it, and write that as a test.
+
+### A test that failed now and then, and was right
+
+1. **Context.** On 25 December 2026 a pull request that touched no menu failed in the test of the menu form.
+2. **Challenge.** The same test had passed elsewhere, so it looked like a slow machine on GitHub.
+3. **Root cause.** After "Add a link" the form put the cursor in the first field one drawing step later, even when somebody was typing in that row already. Their words landed in the wrong field.
+4. **Action.** The step was repeated on its own, 14 times, with a note of what stood in each field: 5 went wrong. Now the form leaves the cursor alone when that row has it.
+5. **Outcome.** None of 25 went wrong.
+6. **What we learned.** "Now and then" is a number that can be measured, and the state at the moment of failing says more than the error.
+7. **Do.** Repeat the one step alone, many times, before blaming the machine. Code that moves the cursor later must first look where it is.
