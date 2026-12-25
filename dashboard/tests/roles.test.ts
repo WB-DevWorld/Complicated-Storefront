@@ -222,7 +222,7 @@ describe("nobody gets more than they were given", () => {
     // Somebody of the other shop doesn't work here, so their number says nothing.
     for (const path of ["remove", "switch", "role"]) expect((await post(c, `/people/${path}`, { staff: about, shop: north, off: true, roles: [{ role: "content" }] })).status, path).toBe(404)
     for (const [list, one] of [["pages", page[south]], ["reviews", review[south]], ["shops", south]] as const) { expect((await c.call("PATCH", `/${list}/${one}?draft=true`, { shop: north, title: "Mine" })).status, list).toBeGreaterThanOrEqual(403); expect((await c.call("GET", `/${list}/${one}?draft=true`)).status, list).toBeGreaterThanOrEqual(403) }
-    for (const path of ["orders", "orders/order_south", "orders.csv", "customers", "products", "order-counts", "export", "ready", "places"]) for (const s of [south, east]) expect((await c.go(`/api/shops/${s}/${path}`)).status, path).toBeGreaterThanOrEqual(403)
+    for (const path of ["orders", "orders/order_south", "orders.csv", "customers", "products", "product-pages.csv", "order-counts", "export", "ready", "places"]) for (const s of [south, east]) expect((await c.go(`/api/shops/${s}/${path}`)).status, path).toBeGreaterThanOrEqual(403)
     expect((await c.call("GET", `/shops/${north}/orders/order_south`)).status).toBe(404)
     for (const list of ["shops", "pages", "articles", "pictures", "reviews", "domains", "history"]) for (const d of (await c.call("GET", `/${list}?limit=500&depth=2&draft=true`)).body.docs ?? []) expect(JSON.stringify(d), list).not.toMatch(/South Garden|"key":"(south|east)"/)
     // What the shop's own page can't take over to its own side either.
