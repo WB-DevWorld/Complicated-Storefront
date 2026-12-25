@@ -54,7 +54,7 @@ With `PLATFORM_DOMAIN=shops.example.com`, a new shop `blue-door` has `https://bl
 |---|---|
 | `PLATFORM_DOMAIN` | Addresses from the platform. Works without the rest |
 | `PLATFORM_TARGET` | The name that brands' CNAME records point to, such as `customers.example.com` |
-| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | The platform's zone, and a token for that zone alone with "SSL and Certificates: Edit" |
+| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | The platform's zone, and a token for that zone alone with "SSL and Certificates: Edit" and no other right. Only the owner types it |
 | `DNS_SERVERS` | Optional: other DNS servers to ask, with commas |
 | `DOMAIN_SECONDS` | Optional: seconds between rounds, 180 when empty. `0` switches them off |
 

@@ -36,6 +36,14 @@ test("the compose file asks for every key a shop record names, and holds none", 
   expect(() => render("staging", { a: { image: "x\n  privileged: true", order: 1 } })).toThrow(/not a copy/)
 })
 
+test("production's compose file stays as it was until production joins the parts for many brands", async () => {
+  const copies = publish(publish({}, c(1), image(1)), c(2), image(2))
+  const shops = [{ hosts: ["shop.example"], edgeKeyEnv: "EDGE_KEY", medusa: { urlEnv: "MEDUSA_URL", publishableKeyEnv: "SHOP_KEY" }, orderEmails: { passwordEnv: "ORDER_MAIL" } }]
+  await expect(render("production", copies, shops)).toMatchFileSnapshot("production-compose.yml")
+  expect(render("production", copies)).not.toMatch(/SETTINGS_|VAULT_KEY|PLATFORM_EDGE_KEY|SHOP_COPIES/)
+  for (const part of ["VAULT_KEY: ${VAULT_KEY:-}", "settings:/home/node", "${PLATFORM_EDGE_KEY:+traefik", "scale: ${SHOP_COPIES:-1}"]) expect(render("staging", copies)).toContain(part)
+})
+
 test("staging is production's shop at another address, and search engines may list none of it", () => {
   const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
   parseStorefronts([staging])
