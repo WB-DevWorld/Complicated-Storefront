@@ -26,6 +26,8 @@ const en = {
   questions: "Questions and answers",
   needs: "You may also need",
   ends: "Offer ends",
+  openUntil: "Open until",
+  closedNow: "Closed now",
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
@@ -52,6 +54,8 @@ const fr: typeof en = {
   questions: "Questions et réponses",
   needs: "À prévoir avec ce produit",
   ends: "Offre valable jusqu’au",
+  openUntil: "Ouvert jusqu’à",
+  closedNow: "Fermé en ce moment",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const designText = (language: Language) => all[language]
