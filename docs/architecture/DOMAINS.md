@@ -19,7 +19,7 @@ The dashboard looks after all domains every 3 minutes, one dashboard at a time (
 
 ## Who may do what
 
-The brand's owner and the platform owner add, check, choose and remove. Publishers and editors of the shop may look. Order staff and other brands' staff see nothing. Nobody can write a status, a token or a proof through the API: a domain can only be added, and each button is checked on the server.
+Whoever has the permission `domains.manage` in the shop, and the platform owner, add, check, choose and remove. People who work on the shop's content may look. Order staff and other brands' staff see nothing. Nobody can write a status, a token or a proof through the API: a domain can only be added, and each button is checked on the server.
 
 ## The proof
 
