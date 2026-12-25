@@ -39,10 +39,11 @@ It doesn't handle orders from Medusa, and nothing on Monday depends on it.
 
 | # | Team | What | When |
 |---|---|---|---|
-| 1 | Everyone | **One place where an order is marked.** Our proposal: staff do it in Medusa Admin until the Bridge's switches are proven. Never in both. Matlao's own Ready and Sent buttons don't reach Medusa | Before Monday |
-| 2 | Bridge and ERPNext | Say whether "Tell the Store When an Order Is Delivered" is on in production. If it is, staff must not pack in Medusa | Before Monday |
-| 3 | Bridge and Matlao | **Pickup, before that switch is used:** ERPNext's Delivery Note is made when the goods leave, and Matlao reads it as "ready to collect". A customer would be told "ready" after collecting, and "collected" never comes | After the opening |
-| 4 | Bridge | **Our own riders and the bus:** only an ERPNext Shipment sends "on its way". A Delivery Trip sends "delivered" alone | After the opening |
-| 5 | Bridge and ERPNext | Two pages say that Medusa tells the customer (the Bridge's page "Medusa", and ERPNext's page "Switches"). It doesn't | When convenient |
-| 6 | Storefront | **A paid order can say "Cancelled".** When staff undo a packing to pack again, Medusa gives the delivery status `canceled` while the order is open and paid. The order pages then show "Status: Cancelled". Better: show nothing unless the order itself is cancelled. `src/auth/bought.ts` leaves such an order out for reviews too | After the opening. Until then staff pack again at once |
-| 7 | Storefront | For pickup, "Packed" and "Delivered" are Medusa's words. "Ready to collect" and "Collected" would be clearer | After the opening |
+| 1 | Everyone | **One place where an order is marked.** Our proposal: staff do it in Medusa Admin until the Bridge's switches are proven. Never in both. Matlao's own Ready and Sent buttons don't reach Medusa. **Medusa's team agrees** ([25 December, 23:07](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285#issuecomment-8078653776)), if row 2 is "off" | Before Monday |
+| 2 | Bridge and ERPNext | Say whether "Tell the Store When an Order Is Delivered" is on in production. If it is, staff must not pack in Medusa. **Not answered yet** | Before Monday |
+| 3 | Shop staff | **Submit the Sales Order in ERPNext before packing in Medusa.** Raised by Medusa's team, and read by us in the Bridge's code (`open_orders`): a draft stops keeping its pieces aside once Medusa says packed, not only once it says sent | From the first order |
+| 4 | Bridge and Matlao | **Pickup, before that switch is used:** ERPNext's Delivery Note is made when the goods leave, and Matlao reads it as "ready to collect". A customer would be told "ready" after collecting, and "collected" never comes | After the opening |
+| 5 | Bridge | **Our own riders and the bus:** only an ERPNext Shipment sends "on its way". A Delivery Trip sends "delivered" alone | After the opening |
+| 6 | Bridge and ERPNext | Two pages say that Medusa tells the customer (the Bridge's page "Medusa", and ERPNext's page "Switches"). It doesn't | When convenient |
+| 7 | Storefront | **A paid order can say "Cancelled".** When staff undo a packing to pack again, Medusa gives the delivery status `canceled` while the order is open and paid. The order pages then show "Status: Cancelled". Better: show nothing unless the order itself is cancelled. `src/auth/bought.ts` leaves such an order out for reviews too | After the opening. Until then staff pack again at once |
+| 8 | Storefront | For pickup, "Packed" and "Delivered" are Medusa's words. "Ready to collect" and "Collected" would be clearer | After the opening |

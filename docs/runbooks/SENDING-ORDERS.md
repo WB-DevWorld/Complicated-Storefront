@@ -19,10 +19,12 @@ For the people who pack, send and hand over orders of the CETECH shop. Written b
    | Next day | After 5:00 pm | One delivery day later; on a Saturday, still Monday |
 
    Delivery days are Monday to Saturday. There are no deliveries on Friday 1 January 2027.
-4. **Pack:** in Medusa Admin, open the order, **Fulfill items**, choose the store, **Create Fulfillment**. The customer's page says "Packed".
-5. **Hand over,** by the choice below. In ERPNext, submit the Delivery Note when the goods leave.
+4. **In ERPNext, submit the Sales Order before you pack.** The order arrives there as a draft, within about an hour. While it is a draft, only the shop's order keeps the pieces aside, and that ends as soon as you pack. The same pieces could then be sold again. If there is no draft yet, wait for it or ask the ERPNext team.
+5. **In Medusa Admin, pack:** open the order, **Fulfill items**, choose the store, **Create Fulfillment**. The customer's page says "Packed".
+6. **Hand over,** by the choice below, and mark it in Medusa.
+7. **In ERPNext, submit the Delivery Note** when the goods leave, on the same day.
 
-Mark an order in **one** place. If the ERPNext team says that ERPNext now tells the shop, don't pack in Medusa.
+Packed, sent, delivered and picked up are marked in **Medusa Admin only**. Medusa's team agrees. It holds while the Bridge's switch "Tell the Store When an Order Is Delivered" is off on production, which the Bridge's team still has to confirm. If that switch is on, don't pack in Medusa.
 
 ## By the customer's choice
 
@@ -63,4 +65,4 @@ Mark an order in **one** place. If the ERPNext team says that ERPNext now tells 
 | The customer changed their mind | Within 14 days, unused and in the original packaging. The cost of sending it back is taken off the refund |
 | Wrong, damaged or faulty goods | Not decided for this shop yet. Take photos, don't refuse, and ask the owner |
 
-**Cancelling a paid order refunds it.** Don't refund it a second time. For Mobile Money that staff confirmed by hand, Medusa only writes the refund down: send the money yourself. Correct ERPNext too, because the Bridge doesn't do that.
+**Cancelling a paid order refunds it.** Don't refund it a second time. For Mobile Money that staff confirmed by hand, Medusa only writes the refund down: send the money yourself. Correct ERPNext too, because the Bridge doesn't do that: a submitted Sales Order goes on keeping the pieces aside until somebody cancels it.
