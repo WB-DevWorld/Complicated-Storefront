@@ -20,7 +20,7 @@ x-shop: &shop
     # Seconds a product answer from Medusa is kept.
     CATALOGUE_SECONDS: ${CATALOGUE_SECONDS:-30}
     # Any value here closes payment at once in every shop, and nothing else. Leave it out to follow the records.
-    PAYMENTS_CLOSED: "yes"
+    PAYMENTS_CLOSED: ${PAYMENTS_CLOSED:-}
     CETECH_CUSTOMER_KEY: ${CETECH_CUSTOMER_KEY:?Set CETECH_CUSTOMER_KEY in the Environment tab}
     CETECH_MEDUSA_KEY: ${CETECH_MEDUSA_KEY:?Set CETECH_MEDUSA_KEY in the Environment tab}
     VISITS_URL: ${VISITS_URL:?Set VISITS_URL in the Environment tab}
