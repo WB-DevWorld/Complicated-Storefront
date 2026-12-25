@@ -117,7 +117,7 @@ it("a shop that keeps to itself takes no sign-in from another shop, and works wi
 
 it("a shop that keeps to itself says what to do when AccessLobby knows somebody else in this browser", async () => {
   const b = browser()
-  expect(await page(b, "alone", "account/sign-in")).toContain("Is somebody else signed in to AccessLobby"); expect(await page(b, "open", "account/sign-in")).not.toContain("Is somebody else signed in to AccessLobby")
+  expect(await page(b, "alone", "account/sign-in")).toContain("somebody else’s name, press “Not you?”"); expect(await page(b, "open", "account/sign-in")).not.toContain("somebody else’s name, press “Not you?”")
 })
 
 it("doesn't believe an answer without the proof, even when somebody takes the question out of the address", async () => {
