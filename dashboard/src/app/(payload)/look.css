@@ -174,7 +174,7 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .people-do { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .people-form { display: grid; gap: 14px; width: 100%; max-width: 34rem; justify-items: start; } .people-form > label { display: grid; gap: 4px; width: 100%; } .people-form fieldset { border: 1px solid var(--theme-elevation-200); border-radius: 8px; display: grid; gap: 6px; padding: 8px 14px 12px; }
 .people-form select, .people-form input:not([type="checkbox"]) { width: 100%; padding: 8px 10px; border: 1px solid var(--theme-elevation-250); border-radius: 6px; background: var(--sheet); color: var(--theme-text); font: inherit; }
-.roles { list-style: none; padding: 0; display: grid; } .roles > li { display: grid; gap: 10px; padding: 11px 0; border-top: 1px solid var(--theme-elevation-100); } .roles > li:first-child { border-top: 0; } .roles summary { cursor: pointer; } .roles details ul { margin-top: 8px; padding-left: 20px; } .role-form { max-width: none; } .role-form fieldset { width: 100%; } .role-form fieldset label, .people-form fieldset label { display: flex; gap: 8px; align-items: baseline; }
+.roles { list-style: none; padding: 0; display: grid; } .roles > li { display: grid; gap: 10px; padding: 11px 0; border-top: 1px solid var(--theme-elevation-100); } .roles > li:first-child { border-top: 0; } .roles > li:has(> .people-do) { grid-template-columns: minmax(0, 1fr) auto; } .roles > li:has(form) { grid-template-columns: minmax(0, 1fr); } .roles summary .soft { font-weight: 400; } .roles summary { cursor: pointer; } .roles details ul { margin-top: 8px; padding-left: 20px; } .role-form { max-width: none; } .role-form fieldset { width: 100%; } .role-form fieldset label, .people-form fieldset label { display: flex; gap: 8px; align-items: baseline; }
 @media (min-width: 1025px) { .people-acts { flex-wrap: nowrap; white-space: nowrap; } }
 .people-link { display: grid; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 10px; background: var(--on-soft); }
 
@@ -236,6 +236,22 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .parts table { table-layout: fixed; min-width: 640px; } .parts th:first-child { width: 42%; } .parts th:nth-child(2) { width: 14%; } .parts th:last-child { width: 22%; }
 @media (max-width: 768px) { .parts table { min-width: 0; } .parts th:first-child { width: auto; } }
 
+/* ---- Payload's own lists and forms, in the same dress as the pages of work ---- */
+.template-default__wrap:has(.collection-list, .collection-edit, .versions) { --theme-bg: var(--paper); background: var(--paper); }
+.list-create-new-doc__create-new-button { --bg-color: var(--brand); --color: var(--on-brand); --hover-bg: var(--brand-strong); --hover-color: var(--on-brand); background: var(--brand); color: var(--on-brand); }
+.collection-list .search-bar { background: var(--sheet); border: 1px solid var(--theme-elevation-200); border-radius: 10px; }
+.collection-list .table, .versions .table { background: var(--sheet); border: 1px solid var(--theme-elevation-150); border-radius: 12px; overflow-x: auto; } .collection-list .table tbody tr, .versions .table tbody tr { background: none; } .collection-list :is(.table th, .table td), .versions :is(.table th, .table td) { border-top: 1px solid var(--theme-elevation-100); } .collection-list .table thead th, .versions .table thead th { border-top: 0; }
+.collection-list .table tbody tr:hover, .versions .table tbody tr:hover { background: var(--theme-elevation-50); }
+.document-fields__edit { margin: 20px var(--gutter-h) 32px; padding: 24px; background: var(--sheet); border: 1px solid var(--theme-elevation-150); border-radius: 12px; }
+.document-fields__sidebar-wrap { background: transparent; border-left: 0; } .document-fields__sidebar-fields:not(:empty):not(:has(> .render-fields:empty)) { margin: 20px var(--gutter-h) 32px 0; padding: 20px; background: var(--sheet); border: 1px solid var(--theme-elevation-150); border-radius: 12px; }
+/* Payload lets a list run to the edges of a narrow screen; a card keeps its margins. */
+@media (max-width: 1024px) { :is(.collection-list, .versions) .table { width: 100%; max-width: 100%; left: 0; margin-inline: 0; padding-left: 0; } :is(.collection-list, .versions) .table::after { content: none; } .document-fields__sidebar-fields:not(:empty):not(:has(> .render-fields:empty)) { margin: 0 var(--gutter-h) 20px; } }
+@media (max-width: 768px) {
+  .document-fields__edit { margin: 14px 12px 20px; padding: 16px 14px; } .document-fields__sidebar-fields:not(:empty):not(:has(> .render-fields:empty)) { margin: 0 12px 20px; padding: 16px 14px; }
+  :is(.collection-list, .versions) .table table, :is(.collection-list, .versions) .table tbody { display: block; } :is(.collection-list, .versions) .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.collection-list, .versions) .table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 13px 14px; border-top: 1px solid var(--theme-elevation-100); } :is(.collection-list, .versions) .table tbody tr:first-child { border-top: 0; }
+  :is(.collection-list, .versions) .table tbody td { display: block; border: 0; padding: 0; min-width: 0; color: var(--theme-elevation-600); font-size: 13.5px; } :is(.collection-list, .versions) .table tbody td:nth-child(2) { flex: 1 1 60%; font-size: 15px; color: var(--theme-text); }
+}
 /* ---- The links of a menu ---- */
 .tree { margin-bottom: 24px; container-type: inline-size; } .tree p { margin: 0; } .tree-help { font-size: 13px; color: var(--theme-elevation-500); max-width: 80ch; } .tree-bad { color: var(--bad); font-weight: 600; } .tree > * + * { margin-top: 10px !important; } .tree > .hide { margin: 0 !important; }
 .tree-rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; } .tree-rows > li { position: relative; margin-left: calc(var(--level) * 28px); background: var(--sheet); border: 1px solid var(--theme-elevation-150); border-radius: 9px; min-width: 0; }

@@ -66,7 +66,7 @@ async function everyOrder(who: Caller, shop: number, query = "") {
   }
   throw new Error("No end")
 }
-const WAYS = ["orders", "orders/order_1", "orders.csv", "customers", "products", "order-counts"]
+const WAYS = ["orders", "orders/order_1", "orders.csv", "customers", "products", "product-pages.csv", "order-counts"]
 
 describe("who sees orders", () => {
   it("nobody without a sign-in, and nobody who only edits or publishes", async () => {
@@ -201,6 +201,14 @@ describe("the file", () => {
     expect(sheet).toContain(`"'=HYPERLINK(""http://evil.test"")"`); expect(sheet).toContain(`"'@SUM(1)"`); expect(sheet).toContain(`"'+233200000000"`); expect(sheet).toContain(`"x,=1+1"`)
     expect(sheet).toContain(`"2 x Hammer (Large)","Next-day delivery","GHS",45.5,4.5,0,50`)
   })
+  it("of what product pages lack names this shop's products and parts, never a value", async () => {
+    medusa.state.mode = "good"
+    const answer = await brand.go(`/api/shops/${north}/product-pages.csv`), sheet = Buffer.from(await answer.arrayBuffer()).toString("utf8"), lines = sheet.trim().split("\r\n")
+    expect(answer.status).toBe(200); expect(answer.headers.get("content-disposition")).toMatch(/^attachment; filename="north-product-pages-[\d-]+\.csv"$/)
+    expect(lines[0]).toContain('"Part of its page"'); expect(lines.length).toBeGreaterThan(1); expect(sheet).toContain('"PIM staff"')
+    expect(sheet).not.toMatch(/secret-cost|Southern/)
+    expect((await brand.go(`/api/shops/${south}/product-pages.csv`)).status).toBe(403)
+  })
   it("makes every dangerous beginning harmless", () => {
     for (const bad of ["=1", "+1", "-1", "@a", "\t=1", "\r=1", " =1", "\n@a", "\0=1", "＝1"]) expect(cell(bad), JSON.stringify(bad)).toMatch(/^"'/)
     expect(cell("Ama \"A\" Test")).toBe('"Ama ""A"" Test"'); expect(cell("a;=1")).toBe('"a,=1"'); expect(cell(-3)).toBe("-3"); expect(cell(null)).toBe('""')
@@ -210,7 +218,9 @@ describe("the file", () => {
 describe("Medusa away, or its key wrong", () => {
   it("says so in plain words, and tells nobody the key, the address or what Medusa said", async () => {
     medusa.state.mode = "off"
-    for (const way of WAYS) {
+    // What pages lack is looked at once in five minutes, so its file still answers with what it saw.
+    const kept = await owner.go(`/api/shops/${north}/product-pages.csv`); expect(kept.status).toBe(200); expect(await kept.text()).toContain("Part of its page")
+    for (const way of WAYS.filter((w) => w !== "product-pages.csv")) {
       const { status, body } = await owner.call("GET", `/shops/${north}/${way}`)
       expect(status, way).toBe(503); expect(errorOf(body)).toContain("doesn't answer now"); expect(JSON.stringify(body)).not.toMatch(/sk_|127\.0\.0\.1|ama@/)
     }
@@ -236,7 +246,9 @@ describe("the screens", () => {
     const goods = (await page(brand, "shop-products?shop=north")).html; expect(goods).toContain("GH₵19.50 to GH₵25.00"); expect(goods).not.toContain("secret-cost")
     expect((await page(brand, "orders?shop=north&see=days&days=30")).html).toContain("GH₵3,010.10")
     const good = (await page(brand, "shop-products?shop=north&product=p1")).html; expect(good).toContain("What its page needs"); expect(good).toContain("Key features"); expect(good).not.toContain("secret-cost")
-    const lack = (await page(brand, "shop-products?shop=north&see=pages")).html; expect(lack).toContain("Needed on every page"); expect(lack).toContain("0 of 1"); expect(lack).toContain("1 of 1")
+    const lack = (await page(brand, "shop-products?shop=north&see=pages")).html; expect(lack).toContain("Needed on every page"); expect(lack).toContain("0 of 1"); expect(lack).toContain("1 of 1"); expect(lack).toContain("product-pages.csv")
+    const part = (await page(brand, "shop-products?shop=north&see=pages&part=questions")).html; expect(part).toContain("Questions and answers"); expect(part).toContain("product=p1"); expect(part).toContain("Nobody yet")
+    expect((await page(brand, "shop-products?shop=north&see=pages&part=nothing")).html).toContain("Needed on every page")
     for (const mode of ["good", "careless"] as const) {
       medusa.state.mode = mode
       for (const id of ["p2", "p404", "..", "p1?x=1"]) expect((await page(brand, `shop-products?shop=north&product=${encodeURIComponent(id)}`)).html, id).toContain("There is no such product in this shop")
