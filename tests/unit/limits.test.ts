@@ -48,8 +48,8 @@ it("lets the Worker name the visitor, whatever the visitor named", async () => {
 
 it("counts only what makes the shop search", () => {
   const of = (path: string, asked = "") => costly(`/s/north/gh/en/${path}`, new URLSearchParams(asked))
-  expect([of("search", "q=paint"), of("search/suggest", "q=pa"), of("quick-order", "list=A,1"), of("%73earch", "q=a")]).toEqual(["search", "suggest", "quick-order", "search"])
-  for (const [path, asked] of [["search"], ["search", "q=%20"], ["quick-order"], ["products", "sort=name&page=2"], ["products/search", "q=x"], ["categories/paint", "brand=x"], ["search/brief", "id=1"], ["%", "q=1"]] as const) expect(of(path, asked), path).toBeNull()
+  expect([of("search", "q=paint"), of("search/suggest", "q=pa"), of("quick-order", "list=A,1"), of("basket/shared", "p=A.1"), of("%73earch", "q=a")]).toEqual(["search", "suggest", "quick-order", "quick-order", "search"])
+  for (const [path, asked] of [["search"], ["search", "q=%20"], ["quick-order"], ["basket/shared"], ["products", "sort=name&page=2"], ["products/search", "q=x"], ["categories/paint", "brand=x"], ["search/brief", "id=1"], ["%", "q=1"]] as const) expect(of(path, asked), path).toBeNull()
 })
 it("gives each kind of search its own count, apart from forms", () => {
   let fine = 0

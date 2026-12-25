@@ -2,12 +2,16 @@
 // The shop's address is https here, as in life, so the cookies are the real ones.
 import { type ChildProcess, spawn } from "node:child_process"
 import { generateKeyPairSync } from "node:crypto"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import http, { request } from "node:http"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { accessLobby } from "./accesslobby.mjs"
 import { board, KEY } from "./board.mjs"
 import { customers } from "./customers.mjs"
 import { edge } from "./edge.mjs"
+import { mailbox } from "./mail.mjs"
 import { medusa } from "./medusa.mjs"
 
 const APP = 3110, FRONT = 4010, BACK = 4901, CUSTOMERS = 4902, LOBBY = 4910, BOARD = 4912, ERP = 4920
@@ -15,6 +19,14 @@ const site = "https://company.example.test"
 let app: ChildProcess, front: { close(): void }, back: ReturnType<typeof medusa>, buyers: ReturnType<typeof customers>, lobby: Awaited<ReturnType<typeof accessLobby>>, desk: ReturnType<typeof board>
 
 let erp: http.Server
+/** The mail service, only for what customers ask staff about an order. */
+let mail: ReturnType<typeof mailbox>
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
+function shops() {
+  const list = JSON.parse(readFileSync("config/test-accounts.json", "utf8")), file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
+  Object.assign(list[0], { buyAgain: true, returnRequests: true, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" } }); list[0].brand.email ??= "help@east.test"
+  writeFileSync(file, JSON.stringify(list)); return file
+}
 /** The pretend ERPNext: what reached it, and what it answers. */
 const leads: { path: string; key?: string; body: Record<string, string> }[] = []
 const took = { status: 200, answer: { message: { received: true, reference: "CRM-LEAD-0007" } } as unknown }
@@ -64,13 +76,14 @@ beforeAll(async () => {
     leads.push({ path: req.url!, key: req.headers.authorization, body: JSON.parse(raw) })
     res.writeHead(trade.status, { "content-type": "application/json" }); res.end(JSON.stringify(trade.answer))
   }).listen(ERP)
+  mail = mailbox(9466, FROM, PASSWORD)
   front = edge({ port: FRONT, to: APP, host: "east-host.localhost:3110", path: "/shop", key: "test-only-edge-key" })
-  app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: `${process.cwd()}/config/test-accounts.json`,
+  app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shops(), MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca,
     MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: "pk_east", SETTINGS_URL: `http://127.0.0.1:${BOARD}`, SETTINGS_KEY: KEY, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_ERP_URL: `http://127.0.0.1:${ERP}`, EAST_TRADE_KEY: "test-only:trade", EAST_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await wait(200) }
   throw new Error("The app did not start")
 })
-afterAll(() => { app?.kill(); front?.close(); back?.server.close(); buyers?.server.close(); lobby?.server.close(); erp?.close(); desk?.server.close() })
+afterAll(() => { app?.kill(); front?.close(); back?.server.close(); buyers?.server.close(); lobby?.server.close(); erp?.close(); desk?.server.close(); mail?.server.close() })
 beforeEach(() => { leads.length = 0; Object.assign(trade, took); Object.assign(lobby.state, { down: false, refuse: null, organization: null, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.foreign = null })
 
 it("signs a person in and brings them back to the page they left", async () => {
@@ -233,6 +246,24 @@ it("shows a person their own orders, and nobody else's", async () => {
   await signIn(kofi)
   expect((await kofi.go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(404)
   expect((await browser().go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(307)
+})
+
+it("lets the owner of an order buy it again and ask to return it, and nobody else", async () => {
+  const ama = browser(), form = { reason: "faulty", note: "It stopped." }
+  await signIn(ama); await order(ama)
+  const placed = [...back.state.orders.values()].at(-1), here = `/shop/gh/en/account/orders/${placed.id}`, ask = { ...form, [`r.${placed.items[0].id}`]: "2" }
+  const page = (await ama.go(here)).body
+  expect(page).toContain("Put these in the basket again"); expect(page).toContain(`href="${here}/return"`)
+  expect((await ama.go(`${here}/return`)).body).toContain("What would you like to return?")
+  // The customer's own email about the order comes in its own time.
+  const asked = () => mail.state.mails.filter((m) => m.raw.includes("asks to return goods"))
+  lobby.state.person = lobby.person("Efua Test"); const efua = browser(); await signIn(efua)
+  expect((await efua.go(`${here}/return`)).status).toBe(404); expect((await efua.go(`${here}/return/send`, ask)).to).not.toContain("sent=")
+  expect((await browser().go(`${here}/return`)).status).toBe(307); expect((await browser().go(`${here}/return/send`, ask)).to).toContain("/account/sign-in")
+  expect(asked()).toHaveLength(0)
+  const done = (await ama.go(`${here}/return/send`, ask)).to
+  expect(done).toContain("sent="); expect((await ama.go(done)).body).toContain("We have your request")
+  expect(asked()).toHaveLength(1); expect(asked()[0]!.raw).toContain("Sent by the signed-in customer"); expect(asked()[0]!.raw).toMatch(/Reply-To: typed@example\.test/i)
 })
 
 it("keeps a guest's basket when they sign in, and empties it for the next person", async () => {

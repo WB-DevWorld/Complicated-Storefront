@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { Icon, Notice } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
+import { ShareBasket } from "@/components/basket/share"
 import { Products, type Selling } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, DeliveryLine, LinePicture, Off, Way } from "@/components/checkout"
@@ -54,6 +55,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <p><span className="label">{t.subtotal}</span><span className="price">{m(i.original_total ?? i.total)}</span></p>
         </li>)}</ul>
         <Code w={w} codes={s.codes} at="basket" />
+        <ShareBasket w={w} c={c} />
       </section>
       <section className="panel sum"><h2>{t.basketTotal}</h2>
         <dl><div><dt>{t.subtotal}</dt><dd>{m(s.goods)}</dd></div>
