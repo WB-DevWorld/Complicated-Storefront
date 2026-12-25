@@ -6,7 +6,9 @@ import { returnPath } from "@/auth/place"
 import { signInPath } from "@/auth/session"
 import { one, type Params, type Search, where } from "@/lib/page"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: (await where(params)).t.signIn, robots: { index: false } }
+}
 /** Nobody is sent on from here by itself, so a sign-in that keeps failing can't go round in a circle. */
 export default async function SignIn({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)

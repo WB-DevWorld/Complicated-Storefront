@@ -1,6 +1,9 @@
-import { readFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { expect, test } from "vitest"
-import { back, byAge, publish } from "../../deploy/release.mjs"
+import { opened } from "../../deploy/opening.mjs"
+import { back, byAge, payments, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 import { parseStorefronts } from "@/lib/config"
 
@@ -18,6 +21,13 @@ test("a release replaces the copy that is not serving, and going back the one th
   expect(() => publish({}, "main", image(1))).toThrow(/full commit/)
 })
 
+test("closing payment closes both copies, and only opening it again undoes that", () => {
+  const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2)), shut: Copies = payments(two, true)
+  expect(render("production", two)).toContain("PAYMENTS_CLOSED: ${PAYMENTS_CLOSED:-}")
+  for (const copies of [shut, publish(shut, c(3), image(3)), back(shut), back(publish(shut, c(3), image(3)))]) expect(render("production", copies)).toContain('PAYMENTS_CLOSED: "yes"')
+  expect(payments(shut, false)).toEqual(two); expect(commits(shut)).toEqual(commits(two))
+})
+
 test("the compose file asks for every key a shop record names, and holds none", () => {
   const text = render("production", publish({}, c(1), image(1)))
   expect(text).toContain("CETECH_EDGE_KEY: ${CETECH_EDGE_KEY:?"); expect(text).toContain('rule: "Host(`intl.cetechbpa.com`)"'); expect(text).toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@/)
@@ -30,13 +40,21 @@ test("staging is production's shop at another address, and search engines may li
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
   // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
   // The same look. Ways to reach the shop may stand on staging first; one that production has too must be the same.
   const { whatsapp, email, phone, tagline, ...look } = staging.brand
   expect({ ...look, ...Object.fromEntries(Object.entries({ whatsapp, email, phone, tagline }).filter(([k]) => k in live.brand)) }).toEqual(live.brand)
   // Everybody who can pay on staging is told that it is not a real shop.
   expect(staging.content.notice.text.en).toMatch(/test shop/); expect(live.content?.notice).toBeUndefined()
+  // Ways to pay for delivery are tried on staging first. The rest of delivery is the same.
+  expect(staging.delivery).toEqual({ ...live.delivery, ways: staging.delivery.ways }); for (const way of live.delivery.ways) expect(staging.delivery.ways).toContain(way)
+  // What stands in the live menu, footer and front page was seen on staging, and no link leads to a page that isn't there.
+  const parts = ({ menu = [], footer = [], home = [] }: Record<string, any[]>) => [...menu, ...footer, ...home.flatMap((p) => p.promises ?? p.banners ?? [p])]
+  const seen = parts(staging.content), kinds = (shop: { content: { home: { kind: string }[] } }) => shop.content.home.map((p) => p.kind)
+  expect(kinds(live)).toEqual(kinds(staging))
+  for (const part of parts(live.content)) expect(seen.some((x) => JSON.stringify({ ...x, to: part.to }) === JSON.stringify({ ...part, to: part.to })), JSON.stringify(part)).toBe(true)
+  for (const shop of [staging, live]) for (const [, name] of JSON.stringify(shop.content).matchAll(/"to":"\/pages\/([\w-]+)"/g)) expect(shop.content.pages.map((p: { name: string }) => p.name)).toContain(name)
   for (const shop of [staging, live]) expect(shop.media.salesChannelId).toBe(shop.medusa.salesChannelId)
   expect(staging.medusa.salesChannelId).not.toBe(live.medusa.salesChannelId)
   // Visits are counted only by a shop whose privacy page says so, and never staging's among the live ones.
@@ -80,4 +98,45 @@ test("tells search engines the same return time as the shop's own page", () => {
     const [shop] = JSON.parse(readFileSync(`config/${file}.json`, "utf8")), page = shop.content.pages.find((p: { name: string }) => p.name === shop.seo.returns.page)
     expect(JSON.stringify(page.body.en), file).toContain(`within ${shop.seo.returns.days} days`)
   }
+})
+
+test("the live shop opens step by step, with what was tried on staging, and nothing opens early", () => {
+  const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
+  // Whatever step the real record has reached, this starts before the first one.
+  const { signIn: _, ...rest } = live, { customerKeyEnv: __, ...medusa } = live.medusa
+  const pages = live.content.pages.filter((p: { name: string }) => p.name === "returns")
+  const closed = { ...rest, medusa, checkoutCountries: [], payments: [], content: { footer: [], pages } }
+  const upTo = (...names: string[]) => { const shop = opened(closed, staging, ...names); parseStorefronts([shop]); return shop }
+
+  const front = upTo("front"), text = JSON.stringify(front)
+  expect([front.payments, front.checkoutCountries, front.signIn]).toEqual([[], [], undefined])
+  expect(text).not.toMatch(/Paystack|test shop|staging/i)
+  // Every page a link names is there.
+  const names = front.content.pages.map((p: { name: string }) => p.name)
+  for (const [, page] of text.matchAll(/"\/pages\/([\w-]+)"/g)) expect(names).toContain(page)
+  expect(upTo("front", "front")).toEqual(front)
+
+  const paid = upTo("front", "payment")
+  expect([paid.payments, paid.checkoutCountries]).toEqual([staging.payments, ["gh"]]); expect(paid.content.notice).toBeUndefined()
+  expect(() => upTo("payment")).toThrow(/front first/); expect(() => upTo("account")).toThrow(/sign-in first/); expect(() => upTo("everything")).toThrow(/One of/)
+
+  const all = upTo("front", "payment", "sign-in", "account")
+  expect(all.signIn.clientId).toBe("cetech-shop"); expect(JSON.stringify(all)).not.toMatch(/staging/i)
+  expect([all.publicOrigin, all.hosts, all.edgeKeyEnv, all.medusa.salesChannelId]).toEqual([live.publicOrigin, live.hosts, live.edgeKeyEnv, live.medusa.salesChannelId])
+})
+
+test("the first release of all makes the branch, and going back only ever moves it forward", () => {
+  const dir = mkdtempSync(`${tmpdir()}/deploy-branch-`), git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" }).trim()
+  git("init", "-q", "--bare")
+  const env = { ...process.env, REMOTE: dir, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.test", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.test" }
+  const run = (...a: string[]) => execFileSync("node", ["deploy/release.mjs", ...a], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
+  expect(run("now", "production")).toBe("")
+  expect(() => run("back", "production")).toThrow(/no release before/)
+  expect(run("publish", "production", c(1), image(1))).toBe(c(1)); expect(run("now", "production")).toBe(c(1))
+  run("publish", "production", c(2), image(2)); expect(run("back", "production")).toBe(c(1)); expect(run("now", "production")).toBe(c(1))
+  run("close", "production"); expect(git("show", "deploy-production:compose.yml")).toContain('PAYMENTS_CLOSED: "yes"')
+  run("open", "production"); expect(git("show", "deploy-production:compose.yml")).not.toContain('PAYMENTS_CLOSED: "yes"')
+  expect(() => run("close", "dashboard-staging")).toThrow(/no shop here/)
+  expect(git("rev-list", "--count", "deploy-production")).toBe("5")
+  expect(git("show", "deploy-production:compose.yml")).toContain(image(1)); expect(git("branch", "--list")).toBe("deploy-production")
 })

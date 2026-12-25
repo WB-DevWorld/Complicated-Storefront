@@ -1,4 +1,5 @@
 import { attachCustomer } from "@/auth/customer"
+import { paymentsClosed } from "@/lib/config"
 import { addressDone, choicesFor, looked } from "@/lib/basket"
 import { cart, type Cart, doubled, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
@@ -7,6 +8,7 @@ import { keepPaying, ownCart, setAside, settle } from "@/lib/settle"
 
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
+  if (paymentsClosed()) return goTo(`${w.url}/basket`)
   const form = await request.formData()
   const provider = w.shop.payments.find((p) => p.provider === form.get("provider"))
   if (!provider) return goTo(`${w.url}/checkout/pay?error=details`)

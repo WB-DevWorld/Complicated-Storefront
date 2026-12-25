@@ -2,9 +2,10 @@ import { expect, it } from "vitest"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import { specifications } from "@/components/catalogue/facts"
 import { byRider, termsOf } from "@/lib/delivery"
-import type { Delivery, Product, Variant } from "@/lib/medusa"
+import { authorsOf } from "@/lib/catalogue"
+import { type Delivery, type Product, sale, type Variant } from "@/lib/medusa"
 import { text } from "@/lib/text"
-import { openingOf } from "@/themes/atlas/points"
+import { openingOf } from "@/commerce/points"
 
 const product = (metadata: object | null, subtitle?: string) => ({ id: "p", title: "x", handle: "x", description: null, thumbnail: null, variants: [], metadata, subtitle }) as Product
 
@@ -22,6 +23,9 @@ it("leaves out anything of an unexpected shape", () => {
 it("reads Medusa's delivery terms once it sends them, and knows a rider is not free delivery", () => {
   const o = (cetech_delivery: unknown, code = "cb-delivery-same-day") => ({ id: "o", name: "x", type: { code, description: "" }, metadata: { cetech_delivery } }) as Delivery
   expect(termsOf(o({ area: { province: "Greater Accra", inside: true }, order_by: "15:00" }))).toEqual({ province: "Greater Accra", inside: true, before: "15:00" })
+  // Free for this basket: it has to be paid earlier. A rider's zero is no free delivery.
+  const terms = { area: { province: "Greater Accra", inside: true }, order_by: "15:00", free_before: "13:00" }
+  for (const [amount, code, before] of [[80, "cb-delivery-same-day", "15:00"], [0, "cb-delivery-same-day", "13:00"], [0, "cb-delivery-rider", "15:00"]] as const) expect(termsOf({ ...o(terms, code), amount }).before).toBe(before)
   expect(termsOf(o(null))).toEqual({}); expect(termsOf(o({ area: "x", order_by: "late" }))).toEqual({ province: undefined, inside: undefined, before: undefined })
   expect(byRider(o(null, "cb-delivery-rider"))).toBe(true); expect(byRider(o(null))).toBe(false)
 })
@@ -48,4 +52,13 @@ it("opens with whole sentences, and never with a heading", () => {
   expect(openingOf("<h2>GEM Cistern – Durable</h2><p>The GEM cistern is a strong one for homes and offices. It flushes well with one push of the button on the top. It lasts.</p>", 115)).toBe("The GEM cistern is a strong one for homes and offices. It flushes well with one push of the button on the top.")
   expect(openingOf("A title of it\n\nThis is what the product really does for you every day.", 100)).toBe("This is what the product really does for you every day.")
   expect(openingOf("word ".repeat(80), 50)).toMatch(/…$/)
+})
+it("knows an author by the specification's code, whatever its name says", () => {
+  const of = (list: object[]) => authorsOf(product({ cetech_specifications: list }))
+  expect(of([{ code: "author", name: "Auteur", value: "Ama" }, { code: "author", name: "Auteur", value: "Kofi" }, { code: "author", name: "Auteur", value: "Ama" }])).toEqual({ field: "Auteur", names: ["Ama", "Kofi"] })
+  expect(of([{ code: "colour", name: "Author", value: "Red" }])).toBeUndefined()
+})
+it("says 20% for a price that is 20% lower, and never more than it is", () => {
+  const off = (was: number, now: number) => sale({ id: "v", calculated_price: { calculated_amount: now, original_amount: was, calculated_price: { price_list_type: "sale" } } } as unknown as Variant)?.off
+  expect([off(60, 48), off(120, 96), off(100, 71), off(100, 70.01), off(3, 2)]).toEqual([20, 20, 29, 29, 33])
 })

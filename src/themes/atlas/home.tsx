@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { tradeForm } from "@/auth/trade-request"
+import type { HomeFacts } from "@/commerce/home"
 import { Icon, Pending } from "@/components"
 import { HomeArticles } from "@/components/articles"
 import { sale } from "@/components/catalogue/offer"
@@ -11,13 +12,12 @@ import type { Branch } from "@/components/catalogue/tree"
 import { Banner, Banners, Go, HomeWords, Promises, said } from "@/components/content"
 import { branch, brandHandle, countOfEach, firstOfEach, forSale, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
-import type { Category, Collection, Product, Region } from "@/lib/medusa"
+import type { Product, Region } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { mostSold } from "@/measure/sold"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
-import { ShopData } from "@/seo/structured"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { Slides } from "./live"
@@ -25,14 +25,15 @@ import { Mark } from "./marks"
 import { atlasText } from "./text"
 
 type Where = ReturnType<typeof place>
-type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }
 type Told = Omit<Extract<Section, { kind: "banner" }>, "kind">
 
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "categories" }, { kind: "newest" }, { kind: "shelves" }]
-const DEPARTMENTS = 8, BELOW = 3, BESIDE = 2, SHELVES = 4, ROW = 10, FEW = 3, STEPS = 4, UNDER = 5, IN_AISLE = 4, BEST = 4, BRANDS = 14
+/** Offers and quantity prices are looked for among so many of the newest products. */
+const POOL = 24, DEPARTMENTS = 8, BELOW = 3, BESIDE = 2, SHELVES = 4, ROW = 10, FEW = 3, STEPS = 4, UNDER = 5, IN_AISLE = 4, BEST = 4, BRANDS = 14
 
-export async function AtlasHome({ w, selling, region, canPay, all, top, sets, newest }: Props) {
+export async function AtlasHome({ facts }: { facts: HomeFacts }) {
+  const { w, selling, region, canPay, all, top, sets } = facts, newest = await facts.newest(POOL)
   const { shop, lang, t, path } = w, words = atlasText(lang)
   const full = Boolean(selling && region && newest?.count), pool = full ? newest!.products : []
   const arranged = shop.content.home, first = arranged[0]
@@ -80,7 +81,6 @@ export async function AtlasHome({ w, selling, region, canPay, all, top, sets, ne
     }
   }
   return <>
-    <ShopData where={w} />
     <Opening w={w} banners={banners} stars={pool.filter((p) => picturesOf(p, null, shop).length)} selling={selling} kinds={kinds} faces={faces} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {full && <Brands w={w} names={newest!.facets.brands.map((b) => b.value)} />}

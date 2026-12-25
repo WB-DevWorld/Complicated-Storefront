@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { askedIn, pointsOf } from "@/themes/atlas/points"
+import { askedIn, pointsOf } from "@/commerce/points"
 import settings from "@/themes/atlas/settings"
 
 it("takes the lines at a glance from the maker's own list, and leaves the rest as the description", () => {

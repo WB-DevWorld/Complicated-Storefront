@@ -4,10 +4,13 @@ import { word } from "@/auth/parts"
 import { Summary } from "@/components/checkout"
 import { followedOrder } from "@/lib/medusa"
 import { openOrder, stillOpen } from "@/lib/order-link"
-import { where } from "@/lib/page"
+import { type Params, where } from "@/lib/page"
 import { soldBy } from "@/lib/sold-by"
 
-export const metadata: Metadata = { robots: { index: false, follow: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: t.yourOrder, robots: { index: false, follow: false } }
+}
 /**
  * An order, for whoever has its private link. No name, address, phone number or email: a link is
  * passed on more easily than a password. A link that is not this shop's, or too old, says the same
