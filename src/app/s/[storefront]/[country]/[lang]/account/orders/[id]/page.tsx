@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { cache } from "react"
 import { hasCustomers, orderOf } from "@/auth/customer"
 import { Back, CantCheck, customerPart, word } from "@/auth/parts"
-import { signedIn } from "@/auth/session"
+import { session, signedIn } from "@/auth/session"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
@@ -10,16 +11,27 @@ import { money } from "@/lib/money"
 import { where } from "@/lib/page"
 import { mayWrite } from "@/lib/reviews"
 
-export const metadata: Metadata = { robots: { index: false } }
-export default async function PastOrder({ params }: { params: Promise<{ storefront: string; country: string; lang: string; id: string }> }) {
+type Props = { params: Promise<{ storefront: string; country: string; lang: string; id: string }> }
+/** Asked once, for the title and the page. */
+const found = cache(orderOf)
+const isId = (id: string) => /^\w{1,80}$/.test(id)
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { shop, t } = await where(params), { id } = await params
+  const s = hasCustomers(shop) && isId(id) ? await session(shop) : null
+  // The page itself says what went wrong. Its title then has no number.
+  const o = s?.state === "active" ? await found(shop, s.person, id).catch(() => null) : null
+  return { title: o ? `${t.orderNo} ${o.display_id}` : t.orderNo, robots: { index: false } }
+}
+export default async function PastOrder({ params }: Props) {
   const w = await where(params)
   const { shop, lang, t, path } = w
   const { id } = await params
-  if (!hasCustomers(shop) || !/^\w{1,80}$/.test(id)) notFound()
+  if (!hasCustomers(shop) || !isId(id)) notFound()
   const here = `${path}/account/orders/${id}`
   const s = await signedIn(w, here)
   if (s.state !== "active") return <CantCheck w={w} path={here} />
-  return customerPart(w, () => orderOf(shop, s.person, id), (o) => {
+  return customerPart(w, () => found(shop, s.person, id), (o) => {
     if (!o) notFound()
     const m = (n: number) => money(n, o.currency_code, lang)
     const a = o.shipping_address, { off, codes, delivery } = sums(o, true)

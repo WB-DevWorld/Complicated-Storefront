@@ -97,7 +97,69 @@
       ],
       "home": [
         {
+          "kind": "banners",
+          "banners": [
+            {
+              "title": {
+                "en": "Tools and hardware from our store in Accra",
+                "fr": "Outils et quincaillerie depuis notre magasin d'Accra"
+              },
+              "text": {
+                "en": "Order online for delivery, or pick it up at the store.",
+                "fr": "Commandez en ligne, faites-vous livrer ou retirez au magasin."
+              },
+              "button": {
+                "label": {
+                  "en": "All products",
+                  "fr": "Tous les produits"
+                },
+                "to": "/products"
+              }
+            },
+            {
+              "title": {
+                "en": "Order by product code",
+                "fr": "Commandez par code produit"
+              },
+              "text": {
+                "en": "Paste your list, check the prices and put it all in the basket at once.",
+                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
+              },
+              "button": {
+                "label": {
+                  "en": "Quick order",
+                  "fr": "Commande rapide"
+                },
+                "to": "/quick-order"
+              }
+            },
+            {
+              "title": {
+                "en": "Come and see it first",
+                "fr": "Venez voir sur place"
+              },
+              "text": {
+                "en": "Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.",
+                "fr": "Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."
+              },
+              "button": {
+                "label": {
+                  "en": "Address and hours",
+                  "fr": "Adresse et horaires"
+                },
+                "to": "/pages/contact"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "categories"
+        },
+        {
           "kind": "newest"
+        },
+        {
+          "kind": "shelves"
         },
         {
           "kind": "promises",
@@ -148,45 +210,6 @@
                 "fr": "Tapez les codes des produits sur une page"
               },
               "to": "/quick-order"
-            }
-          ]
-        },
-        {
-          "kind": "banners",
-          "banners": [
-            {
-              "title": {
-                "en": "Order by product code",
-                "fr": "Commandez par code produit"
-              },
-              "text": {
-                "en": "Paste your list, check the prices and put it all in the basket at once.",
-                "fr": "Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."
-              },
-              "button": {
-                "label": {
-                  "en": "Quick order",
-                  "fr": "Commande rapide"
-                },
-                "to": "/quick-order"
-              }
-            },
-            {
-              "title": {
-                "en": "Come and see it first",
-                "fr": "Venez voir sur place"
-              },
-              "text": {
-                "en": "Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.",
-                "fr": "Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."
-              },
-              "button": {
-                "label": {
-                  "en": "Address and hours",
-                  "fr": "Adresse et horaires"
-                },
-                "to": "/pages/contact"
-              }
             }
           ]
         }
@@ -370,6 +393,14 @@
                     "text": "We delete these records after 25 months. If your browser sends Do Not Track or Global Privacy Control, we don't count you in these statistics."
                   }
                 ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Cloudflare, the company that carries our pages to you, also gives us visitor figures and measures how fast pages open. We keep its counter off the private page of an order."
+                  }
+                ]
               }
             ],
             "fr": [
@@ -402,6 +433,14 @@
                 "text": [
                   {
                     "text": "Nous supprimons ces données après 25 mois. Si votre navigateur envoie « Do Not Track » ou « Global Privacy Control », nous ne vous comptons pas dans ces statistiques."
+                  }
+                ]
+              },
+              {
+                "kind": "paragraph",
+                "text": [
+                  {
+                    "text": "Cloudflare, l'entreprise qui vous transmet nos pages, nous donne aussi des chiffres de visite et mesure la vitesse d'ouverture des pages. Son compteur n'est pas présent sur la page privée d'une commande."
                   }
                 ]
               }

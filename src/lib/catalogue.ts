@@ -3,7 +3,7 @@ import type { Storefront } from "./config"
 import { find, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -12,11 +12,11 @@ import { call, type Category, type Collection, inOrder, isAvailable, type Produc
  * when nobody looked for a while. The basket always asks Medusa.
  */
 export type Sort = "relevance" | "newest" | "price-asc" | "price-desc" | "name"
-export type Filters = { brands?: string[]; inStock?: boolean; minPrice?: number; maxPrice?: number; specifications?: Record<string, string[]> }
-export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number }
+export type Filters = { brands?: string[]; inStock?: boolean; /** Only what costs less than before. */ sale?: boolean; minPrice?: number; maxPrice?: number; specifications?: Record<string, string[]> }
+export type Facets = { brands: Count[]; specifications: { name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number; sale: number }
 export type Count = { value: string; count: number }
 export type Specification = { code?: string; group?: string; group_order?: number; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; words: Words; pictured?: boolean; code?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; code?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -24,6 +24,11 @@ export const brandOf = (p: Pick<Product, "metadata">) => words(p.metadata?.cetec
 export function specificationsOf(p: Pick<Product, "metadata">): Specification[] {
   const list = p.metadata?.cetech_specifications
   return Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
+}
+/** Who wrote a book, or made music or a film: the specification with the code `author`. `field` is the name it stands under, for a list of everything by the same hand. */
+export function authorsOf(p: Pick<Product, "metadata">): { field: string; names: string[] } | undefined {
+  const said = specificationsOf(p).filter((s) => s.code === "author")
+  return said.length ? { field: said[0]!.name, names: [...new Set(said.map((s) => s.value.trim()))] } : undefined
 }
 export const specificationValue = (s: Specification) => (s.unit ? `${s.value} ${s.unit}` : s.value)
 /** The Bridge sends yes or no as true or false. Filters and addresses keep that, and a page says it in its own language. */
@@ -55,7 +60,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
       words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), code: p.external_id ?? undefined,
+      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
       kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
   })
 }
@@ -68,25 +73,37 @@ export const products = index
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
   if (f.inStock && !e.inStock) return false
+  if (f.sale && !e.sale) return false
   if (except !== "price" && f.minPrice !== undefined && !(e.price !== null && e.price >= f.minPrice)) return false
   if (except !== "price" && f.maxPrice !== undefined && !(e.price !== null && e.price <= f.maxPrice)) return false
   return Object.entries(f.specifications ?? {}).every(([name, values]) => except === `s:${name}` || !values.length || e.specifications.some((s) => s.name === name && values.includes(specificationValue(s))))
 }
-function count(values: string[]): Count[] {
-  const n = new Map<string, number>()
-  for (const v of values) n.set(v, (n.get(v) ?? 0) + 1)
-  return [...n].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
-}
-/** Each group counts what the other filters leave, so choosing one brand still shows the others. */
+const ordered = (n: Map<string, number>): Count[] => [...n].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+/**
+ * Each group counts what the other filters leave, so choosing one brand still shows the others. One
+ * walk through the list: a product that fails no filter counts everywhere, one that fails a single
+ * filter counts in that filter's own group only.
+ */
 export function facetsOf(list: Entry[], f: Filters): Facets {
-  const names = [...new Set(list.flatMap((e) => e.specifications.map((s) => s.name)))]
-  const prices = list.filter((e) => matches(e, f, "price")).flatMap((e) => e.price ?? [])
-  return {
-    brands: count(list.filter((e) => matches(e, f, "brand")).flatMap((e) => e.brand ?? [])),
-    specifications: names.map((name) => ({ name, values: count(list.filter((e) => matches(e, f, `s:${name}`)).flatMap((e) => [...new Set(e.specifications.filter((s) => s.name === name).map(specificationValue))])) })),
-    price: prices.length ? { min: prices.reduce((a, b) => Math.min(a, b)), max: prices.reduce((a, b) => Math.max(a, b)) } : null,
-    inStock: list.filter((e) => matches(e, { ...f, inStock: true })).length,
+  const brands = new Map<string, number>(), specs = new Map<string, Map<string, number>>()
+  const add = (m: Map<string, number>, value: string) => m.set(value, (m.get(value) ?? 0) + 1)
+  let min = Infinity, max = -Infinity, inStock = 0, onSale = 0
+  const chosen = ["brand", "price", ...Object.keys(f.specifications ?? {}).map((name) => `s:${name}`)]
+  for (const e of list) {
+    const fits = matches(e, f), only = fits ? null : chosen.find((group) => matches(e, f, group))
+    const values = new Map<string, Set<string>>()
+    for (const s of e.specifications) values.set(s.name, (values.get(s.name) ?? new Set()).add(specificationValue(s)))
+    for (const [name, own] of values) {
+      const group = specs.get(name) ?? new Map<string, number>()
+      specs.set(name, group)
+      if (fits || only === `s:${name}`) for (const v of own) add(group, v)
+    }
+    if (e.brand && (fits || only === "brand")) add(brands, e.brand)
+    if (e.price !== null && (fits || only === "price")) { min = Math.min(min, e.price); max = Math.max(max, e.price) }
+    if (fits && e.inStock) inStock++
+    if (fits && e.sale) onSale++
   }
+  return { brands: ordered(brands), specifications: [...specs].map(([name, values]) => ({ name, values: ordered(values) })), price: min <= max ? { min, max } : null, inStock, sale: onSale }
 }
 export function sorted(list: Entry[], sort: Sort): Entry[] {
   const price = (e: Entry, last: number) => e.price ?? last

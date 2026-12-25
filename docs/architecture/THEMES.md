@@ -4,20 +4,25 @@
 
 ## What works now
 
-- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for all six designs.
-- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a product page. A page it leaves out is the usual one, so a theme takes over page by page.
-- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. `atlas` is the first theme in it.
+- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for the two designs without a page of their own, Market and Studio.
+- **Key points.** `src/commerce/points.ts` reads the first list and the first sentences out of a product's description, for themes that show them while the PIM sends none of its own.
+- **Home page facts.** `src/commerce/home.ts` gives what a country's home page can show: the categories, the newest products, the collections and what prices need. The usual page is `src/components/home-view.tsx`.
+- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a home page and a product page. A page it leaves out is the usual one, so a theme takes over page by page.
+- **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. Five themes are in it: `atlas`, `volt`, `clay`, `bloom` and `folio`. `clay` draws its own product page and takes the rest from `src/components/designs/` until it moves over.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
-- **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Header, home and category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
+- **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Its header, footer and top of a category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
+- **Volt.** `src/themes/volt/` draws its own product page: delivery costs above the price (after it on a phone), the first specifications as tiles under the pictures, what goes with the product in a box beside them, and the second picture beside the description. The rest of Volt still stands in `src/components/designs/`.
+- **Bloom.** `src/themes/bloom/` draws its product page: one large picture with the key points under it, and one panel with everything needed to buy, where the longer texts open from the side. Summary, points, model, uses, questions and what goes with a product come from the PIM's fields when they arrive. Until then the first list in the description or the first specifications stand in, and otherwise the description itself. Its other pages still stand in `src/components/designs`.
+- **Folio.** `src/themes/folio/` draws the product page of the bookshop design: the cover stays in sight, the words stand in one column, and the rest is folded under a few headings. A product with an author (the specification with the code `author`, whatever it is called) shows every author as a link and "More by" the first one; any other product shows its brand in the same places. The brand's text for the lists stands there as "About". Four settings: names under covers, articles above the footer, an open description, and links to share. The rest of Folio is still a design in `src/components/designs/`.
 - **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
 
-A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard has no gallery of themes and no ready-made starting looks yet.
+A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard shows the designs as pictures to choose from and the draft beside the form ([its guide](../../dashboard/README.md)). There are no ready-made starting looks yet.
 
 ### To make a theme
 
-1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Product })`.
+1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Home, Product })`. A page it leaves out is the usual one.
 2. `settings` stands in `settings.ts` in that folder, as its default export, with its line in `src/themes/settings.ts`. It is a flat Zod object. Every field has a default, limits where they make sense, and `.meta({ title, description, ui: { group, options } })` for the form; `colour()` makes a colour. The file loads nothing but zod, because the dashboard reads it without the theme's pages. A new setting needs no step in the dashboard's database.
-3. `Product` gets `facts` and `settings`. Draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
+3. `Home` and `Product` get `facts` and `settings`, and staff's own arrangement of the home page is in `facts.w.shop.content.home`. On the product page, draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
 4. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
 5. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 
@@ -49,7 +54,9 @@ src/themes/<name>/                         settings, tokens, presets, components
 - **The record** holds the theme's name, its version and only the values staff changed, kept apart for each theme. Changing the theme and going back loses nothing, and an untouched setting follows the theme's own default.
 - **Themes are our code**, released with the app. Nobody uploads one, so no stranger's code runs beside a payment page. Changing settings needs no release.
 
-## Rules, checked in every pull request
+## Rules for every theme
+
+Tests check the first two in every pull request. The third is a goal that most themes don't meet yet ([measured](#what-we-tested)).
 
 1. No file outside the themes folder asks which theme is chosen.
 2. No theme imports from another. Copying a part is fine.
@@ -60,9 +67,18 @@ src/themes/<name>/                         settings, tokens, presets, components
 
 ## What we tested
 
-**VERIFIED** on 24 December 2026, in a copy of the app that was not kept:
+**VERIFIED**, the first and the last two on 24 December 2026 in a copy of the app that was not kept:
 
-- **How alike the designs are.** Tags and class names of each part, compared for all 15 pairs, at 1440 pixels with real products. Average shared: header 56%, footer 60%, home 66%, product page 92%, list 96%, basket 100%. Checkout was not measured: the test shop could not place an order.
+- **How alike the designs are**, on 24 December before the first theme. Tags and class names of each part, compared for all 15 pairs, at 1440 pixels with real products. Average shared: header 56%, footer 60%, home 66%, product page 92%, list 96%, basket 100%. Checkout was not measured: the test shop could not place an order.
+- **How alike they are since five themes have a product page of their own.** Measured on 25 December 2026 with test products that have twelve specifications, by the share of elements with the same tag and classes inside the page's main part. The code of 24 December, 18:00, was measured in the same way, because the figures above come from another count.
+
+  | Page | Before, six designs | Now, seven designs | Pairs now at 70% or more |
+  |---|---|---|---|
+  | Home | 81% | 73% | 13 of 21 |
+  | Product page | 95% | 76% | 15 of 21 |
+  | List | 95% | 93% | 21 of 21 |
+
+  Only Atlas's product page stays below 70% with every other design (58% to 64%). The most alike of the new ones are Bloom and Volt, with 89%. The count sees the page's structure, not its colours, sizes and places, so two pages can look less alike than their figure. A product with few details makes them more alike, because the table of specifications is the same in most.
 - **Loading one theme only.** `import()` in server code was not enough: the scripts of all six designs stayed in one file. Putting a design's interactive parts behind `next/dynamic` in a client file gave Volt and Bloom, the two tried, a small file of their own, which only their shops download. The pages stayed the same.
 - **One schema for shop and form.** Zod's JSON Schema output kept defaults, limits, labels and our own notes for the form.
 

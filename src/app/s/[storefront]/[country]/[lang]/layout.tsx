@@ -20,10 +20,11 @@ export default async function Layout({ children, params }: { children: ReactNode
   const w = await where(params)
   // The menu is not worth losing the page for: without Medusa, the basket and the payment check still open.
   const shelves = tree(await menuCategories(w.shop))
-  const { Header, Footer, Dock } = partsOf(w.shop)
+  const { Header, Footer, Dock, Closing } = partsOf(w.shop)
   return <Shell shop={w.shop} lang={`${w.lang}-${w.country.toUpperCase()}`}>
     <Header w={w} categories={shelves} />
     <main id="main" className="wrap" tabIndex={-1}>{children}</main>
+    {Closing && <Closing w={w} />}
     <NewsletterBand w={w} />
     <Footer w={w} categories={shelves} />
     <Dock w={w} />

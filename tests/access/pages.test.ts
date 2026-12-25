@@ -166,9 +166,12 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
     expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
     await page.unroute("**/*.js*")
+    // With key points of its own under the picture, the description waits in a panel.
+    shop.back.state.facts = { cetech_key_features: { en: ["Dries in an hour", "No smell"] } }
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
+    shop.back.state.facts = {}
     // With a mouse, nothing may lie over the button for a closer look.
     if (viewport.width >= 900) {
       await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
@@ -221,7 +224,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
   it("brings the buttons along on a long page, and remembers what was looked at", async () => {
     await open("/products/bucket"); await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith("_seen"))); await open("/products/paint"); await page.waitForSelector(".recent a")
     expect(await page.locator(".recent a").evaluateAll((l) => l.map((a) => a.getAttribute("href")))).toEqual(["/shop/gh/en/products/bucket"])
-    await page.evaluate(() => { document.querySelector<HTMLElement>("main")!.style.minHeight = "3000px"; scrollTo(0, 2000) })
+    // Past the last product, so that the bar is judged and not a card that is half under it on the way down.
+    await page.evaluate(() => { const main = document.querySelector<HTMLElement>("main")!, end = main.offsetTop + main.offsetHeight; main.style.minHeight = `${end + 3000}px`; scrollTo(0, end + 1000) })
     if (screen === "desktop") await page.waitForSelector(".follow button"); else expect(await page.isVisible(".buy .go")).toBe(true)
     expect(await faults("far down the product page")).toEqual([])
     if (screen === "desktop") { await Promise.all([page.waitForURL("**/checkout"), page.click('.follow button[name="now"]')]) }
@@ -280,6 +284,13 @@ it("keeps the bloom design's search open for somebody who opened it before the s
   await context.close()
 })
 
+it("shows the bloom design's search and basket in the header without scripts", async () => {
+  const plain = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", javaScriptEnabled: false }), page = await plain.newPage()
+  try {
+    await page.goto(bloom)
+    for (const x of ['.bar [popovertarget="find"]:visible', '.bar a[href$="/saved"]', '.bar a[href$="/basket"]']) expect(await page.locator(x).first().isVisible(), x).toBe(true)
+  } finally { await plain.close() }
+})
 it("puts a product in the basket by touch on a tablet, with nothing lying over the button", async () => {
   context = await browser.newContext({ viewport: { width: 834, height: 1112 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   for (const [i, name] of ["bucket", "paint"].entries()) {

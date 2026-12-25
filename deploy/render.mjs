@@ -17,6 +17,8 @@ function variables(value) {
 
 const pattern = (file) => readFileSync(new URL(file, root), "utf8").replace(/^#.*\n/gm, "")
 const write = (file, fill) => `# Written by deploy/render.mjs. Change ${file} on main instead.\n${Object.entries(fill).reduce((text, [k, v]) => text.replaceAll(k, () => v), pattern(file))}`
+/** Closed by `release.mjs close`. The mark sits on the copies, so it outlives a release. */
+export const isClosed = (copies) => Object.values(copies).some((c) => c.closed)
 const isImage = (image) => /^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)
 
 /** The dashboard runs one copy: the newest. The other stays in release.json, to go back to. */
@@ -50,6 +52,6 @@ export function render(environment, copies) {
       traefik.http.routers.${name}.service: ${name}
       traefik.http.services.${name}.loadbalancer.server.port: "3000"`
   })
-  const fill = { "@RECORDS@": environments[environment], "@SECRETS@": secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`).join("\n"), "@COPIES@": services.join("\n") }
+  const fill = { "@RECORDS@": environments[environment], "@SECRETS@": secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`).join("\n"), "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n") }
   return write("deploy/compose.yml", fill)
 }

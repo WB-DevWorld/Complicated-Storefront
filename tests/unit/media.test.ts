@@ -110,8 +110,12 @@ describe("the installed app", () => {
   it("keeps pages people read, and none about their order", () => {
     const keptName = new Function("self", `${workerSource(north, "")}\nreturn keptName`)({ addEventListener() {}, location: { origin: "https://x.example" } }) as (url: URL) => string | null
     const kept = (path: string) => keptName(new URL(`/shop${path}`, "https://x.example"))
-    for (const path of ["/gh/en", "/gh/en/products/paint", "/gh/en/pages/delivery"]) expect(kept(path)).toBe(`/shop${path}`)
+    for (const path of ["/gh/en", "/gh/en/products/paint", "/gh/en/pages/delivery", "/gh/en/brands/bosmt"]) expect(kept(path)).toBe(`/shop${path}`)
     for (const path of ["/gh/en/pages", "/gh/en/pages/a/b", "/gh/en/products/paint/review", "/gh/en/basket", "/gh/en/checkout", "/gh/en/order/1", "/gh/en/account", "/gh/en/search?q=a", "/gh/en/pages/delivery?x=1", "/pages/delivery"]) expect(kept(path), path).toBeNull()
+  })
+  it("changes when the offline page does, so phones fetch the new one", () => {
+    expect(workerSource({ ...north, name: "Another name" }, "")).not.toBe(workerSource(north, ""))
+    expect(workerSource(north, "")).toBe(workerSource(north, ""))
   })
   it("can be taken off every phone by the shop's record", () => {
     const off = workerSource({ ...north, media: { ...north.media, offline: false } }, "")

@@ -8,7 +8,9 @@ import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
 
 const PER_PAGE = 20
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: (await where(params)).t.yourOrders, robots: { index: false } }
+}
 export default async function Orders({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, lang, t, path } = w

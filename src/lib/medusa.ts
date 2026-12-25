@@ -2,6 +2,7 @@ import { cache } from "react"
 import { secret, type Storefront } from "./config"
 import { PRICES, remember } from "./keep"
 import type { RawPrice } from "./money"
+import { readAnswer } from "./signs"
 
 export class Refused extends Error {
   constructor(readonly status: number, readonly type: string, message: string) { super(message) }
@@ -59,7 +60,7 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
     throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
   }
   if (answer.status >= 500) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
-  const body = text ? JSON.parse(text) : {}
+  const body = text ? readAnswer(text) : {}
   if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "")
   return body as T
 }
@@ -80,6 +81,12 @@ export async function market(s: Storefront, country: string) {
   return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && (s.payments.length > 0 || s.tryCheckout) } : null
 }
 
+/** The price before a sale, and how much is off. Only a price list Medusa calls a sale counts: a price agreed with one business isn't one. */
+export function sale(v: Variant | undefined): { was: number; off: number } | null {
+  const now = v?.calculated_price?.calculated_amount, was = v?.calculated_price?.original_amount
+  if (v?.public_amount !== undefined || v?.calculated_price?.calculated_price?.price_list_type !== "sale" || now === undefined || !was || was <= now) return null
+  return { was, off: Math.floor(((was - now) * 100) / was + 1e-9) }
+}
 /** Medusa gives sizes in no fixed order. The order set in Medusa comes first, then the lowest price, then the name. */
 /** A price of zero is a price nobody has filled in, never a gift. */
 export const realPrice = <P extends { calculated_amount: number }>(p: P | null | undefined) => (p && p.calculated_amount > 0 ? p : undefined)

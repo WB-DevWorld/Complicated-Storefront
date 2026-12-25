@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { parseStorefronts } from "@/lib/config"
+import { parseStorefronts, type Storefront } from "@/lib/config"
 import type { Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
 import { llmsTxt, readSitemapName, robotsTxt, sitemap, sitemapNames } from "@/seo/files"
@@ -28,7 +28,11 @@ const translated = { ...paint, metadata: { ...paint.metadata, cetech_local_texts
 const data = (p: Product, canPay = true) => read(`<head></head>${renderToStaticMarkup(ProductData({ where: gh, product: p, canPay }) ?? <></>)}`).data
 
 describe("words", () => {
-  it("turns catalogue HTML into text", () => expect(plain("<style>x</style><p>Good &amp; <b>str</b>ong</p><p>5&#8211;6&nbsp;&#x20AC;</p><!-- no -->")).toBe("Good & strong 5–6 €"))
+  it("turns catalogue HTML into text", () => expect(plain("<style>x</style><p>Good &amp; <b>str</b>ong</p><p>5&#8211;6&nbsp;&#x20AC;</p><!-- no -->")).toBe("Good & strong. 5–6 €"))
+  it("ends each line of a list like a sentence, without a second full stop", () => {
+    expect(plain("<p>For indoor rooms.</p><ul>\n<li><p>6 W, 540 lumens</p></li>\n<li>Pin base (B22)</li><li>white light</li></ul>")).toBe("For indoor rooms. 6 W, 540 lumens. Pin base (B22), white light")
+    expect(plain("<h2>Sizes:</h2>5<br>6<br/>7<p></p>")).toBe("Sizes: 5. 6. 7"); expect(plain("one line<br>goes on")).toBe("one line goes on")
+  })
   it("cuts at a word", () => { expect(clip("one two, three", 10)).toBe("one two…"); expect(clip("short", 10)).toBe("short"); expect(clip("a".repeat(30), 10).length).toBeLessThanOrEqual(10) })
   it("uses the country's approved words, then the ones for everywhere, and never a city's", () => {
     expect(productWords(translated, "tg", "fr").title).toBe("Peinture Togo")
@@ -88,12 +92,15 @@ describe("what a page says about itself", () => {
     expect(homeMeta(gh).alternates?.languages).toHaveProperty("x-default", base)
     expect(chooseMeta(north, "x").alternates?.canonical).toBe(base)
     expect(chooseMeta(south, "x").robots).toMatchObject({ index: false })
+    expect(chooseMeta(north, "x").description).toBeTruthy()
+    const says = { ...gh, shop: { ...north, brand: { ...north.brand, tagline: { en: "Paint and tools." } } } }
+    expect(homeMeta(says).description).toMatch(/^Paint and tools\. Shop online at /)
   })
 })
 
 describe("structured data", () => {
   it("says a single product with its brand, price, stock and seller", () =>
-    expect(data(paint)[0]).toMatchObject({ "@type": "Product", name: "Paint", sku: "S-a", description: "Good & strong paint", image: ["https://files.test/a.jpg"], brand: { name: "Shield" }, offers: { price: 5, priceCurrency: "GHS", availability: "https://schema.org/InStock", seller: { name: "Seller" } } }))
+    expect(data(paint)[0]).toMatchObject({ "@type": "Product", name: "Paint", sku: "S-a", description: "Good & strong, paint", image: ["https://files.test/a.jpg"], brand: { name: "Shield" }, offers: { price: 5, priceCurrency: "GHS", availability: "https://schema.org/InStock", seller: { name: "Seller" } } }))
   it("groups variants, each with its own address, and leaves out one without a price", () => {
     const options = [{ value: "Red", option_id: "o1" }, { value: "4", option_id: "o2" }]
     const group = data({ ...paint, options: [{ id: "o1", title: "Colour" }, { id: "o2", title: "Litres" }], variants: [variant("a", { options }), variant("b", { calculated_price: undefined }), variant("c")] } as Product)[0] as any
@@ -112,7 +119,7 @@ describe("files for crawlers", () => {
   it("lets every crawler read pages, pictures of them and numbered lists, but no filter, sort or search", () => {
     const txt = robotsTxt(north), may = (path: string) => mayCrawl(txt, "Googlebot", base + path)
     for (const p of ["", "/gh/en", "/gh/en/products/paint?v=a", "/gh/en/categories/paint?page=2", "/gh/en/products/q-tip", "/gh/en?utm_source=x", "/gh/en/products/paint?srsltid=x"]) expect(may(p), p).toBe(true)
-    for (const p of ["/gh/en?q=paint", "/gh/en/search?q=a", "/gh/en/categories/paint?page=2&sort=name", "/gh/en/categories/paint?brand=x", "/gh/en/products?s.Finish=Matt", "/gh/en/products?page=2&s.Finish=Matt"]) expect(may(p), p).toBe(false)
+    for (const p of ["/gh/en?q=paint", "/gh/en/search?q=a", "/gh/en/categories/paint?page=2&sort=name", "/gh/en/categories/paint?brand=x", "/gh/en/products?sale=1", "/gh/en/products?s.Finish=Matt", "/gh/en/products?page=2&s.Finish=Matt"]) expect(may(p), p).toBe(false)
   })
   it("splits the sitemap by version and size, and reads only its own names", () => {
     expect(sitemapNames(north, 1001)).toEqual(["gh-en-1.xml", "gh-en-2.xml", "tg-fr-1.xml", "tg-fr-2.xml", "tg-en-1.xml", "tg-en-2.xml"])
@@ -128,6 +135,10 @@ describe("files for crawlers", () => {
   it("tells assistants only what the record says", () => {
     expect(llmsTxt(north)).toContain(`[Togo, French](${base}/tg/fr)`)
     expect(llmsTxt(south)).not.toContain("sitemap")
+    const page = { name: "returns", title: { en: "Returns" }, description: {}, body: { en: [] } }
+    const with_ = (more: object) => llmsTxt({ ...north, content: { ...north.content, pages: [{ ...page, ...more }] } } as unknown as Storefront)
+    expect(with_({})).toContain(`- [Returns](${base}/gh/en/pages/returns)`); expect(with_({ hidden: true })).not.toContain("/pages/")
+    expect(llmsTxt(north)).toContain(`${base}/gh/en/products)`); expect(llmsTxt(north)).not.toContain("/categories")
   })
 })
 
@@ -255,5 +266,18 @@ describe("price lists", () => {
     // Too long for the whole title, and still not the same as the shopping page's.
     expect(listingMeta(gh, { tail: "/prices/x", title: "Drill and screwdriver accessories for metal", facts, as: "prices" }).title).toBe("Drill and screwdriver accessories for metal price list")
     expect(listingMeta(gh, { tail: "/categories/paint", title: "Paint", facts, as: "shop" }).title).toEqual({ absolute: "Buy Paint in Ghana | North Tools" })
+  })
+})
+
+describe("our own shops' records", () => {
+  const read = (name: string) => parseStorefronts(JSON.parse(readFileSync(`config/${name}.json`, "utf8")))
+  it("keeps every shop on the test server out of search", () => {
+    for (const s of read("cetech-staging")) { expect(s.seo.indexedCountries, s.id).toEqual([]); expect(robotsTxt(s)).not.toContain("Sitemap") }
+  })
+  it("tells search engines the same return period as the page about returns", () => {
+    for (const s of [...read("cetech"), ...read("cetech-staging")].filter((x) => x.seo.returns)) {
+      const { days, page } = s.seo.returns!, own = s.content.pages.find((p) => p.name === page)
+      expect(JSON.stringify(own?.body.en), s.id).toContain(`within ${days} days`)
+    }
   })
 })

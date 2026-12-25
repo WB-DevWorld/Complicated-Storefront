@@ -11,7 +11,13 @@ process.env.SESSION_SECRET = "test-only"
 vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, IBM_Plex_Sans: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
 vi.mock("next/link", () => ({ default: ({ href, prefetch: _, ...rest }: { href: string; prefetch?: boolean }) => <a href={href} {...rest} />, useLinkStatus: () => ({ pending: false }) }))
 vi.mock("@/components/catalogue/product-card", () => ({ Products: ({ list }: { list: Product[] }) => <ul>{list.map((p) => <li key={p.id}>{p.title}</li>)}</ul>, WaitingRail: () => null }))
-const { FolioCategories, FolioLead, FolioShelves } = await import("@/components/designs/folio")
+const made = vi.hoisted(() => ({ products: [] as unknown[] }))
+vi.mock("@/lib/catalogue", async (load) => ({ ...(await load<object>()), brands: async () => ({ brands: [{ name: "Row", handle: "row", names: ["Row"], count: 3 }], inCategory: new Map() }), listing: async () => made }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
+vi.mock("@/lib/rates", () => ({ ratesFor: async () => null }))
+const { FolioCategories, FolioClosing, FolioFooter, FolioHeader, FolioLead, FolioShelves } = await import("@/components/designs/folio")
+const { Maker } = await import("@/themes/folio/maker")
+const { Feedback } = await import("@/themes/folio/feedback")
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const w = place(parseStorefronts(raw)[0]!, "gh", "en")
@@ -57,4 +63,46 @@ it.each([
   expect([...html.matchAll(/<h3><a href="[^"]*">(Row \d)/g)].map((m) => m[1])).toEqual(short)
   expect(count(html, /role="tab"/g)).toBe(tabs)
   for (let i = 0; i < n; i++) expect(count(html, new RegExp(`Book ${i * 10}<`, "g")), `row ${i}`).toBe(1)
+})
+it("lets two lines of categories pass each other in a shop without a slogan", async () => {
+  const rows = Array.from({ length: 9 }, (_, i) => ({ name: `Row ${i}`, href: `/r${i}`, products: async () => [book(i * 10), book(i * 10 + 1)] }))
+  const plain = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, tagline: {} } } }
+  const { prelude } = await prerender(<FolioShelves rows={rows} selling={{ w: plain, currency: "ghs", rates: null }} />)
+  const html = await new Response(prelude).text()
+  expect(html).toMatch(/<span>Row 0 \/ Row 1 \/ Row 2 \/ Row 3 \/ Row 4</)
+  expect(html).toMatch(/<span>Row 5 \/ Row 6 \/ Row 7 \/ Row 8</)
+})
+it("shows what else a maker has, other kinds first, and nothing for a maker of one product", async () => {
+  const kind = (n: number, id: string) => ({ ...book(n), categories: [{ id }] })
+  const drawn = async (list: unknown[], author = {}) => { made.products = list; const el = await Maker({ w, region: { id: "r", currency_code: "ghs" } as never, brand: "row", product: "p1", ...author }); return el && renderToStaticMarkup(el) }
+  const html = await drawn([kind(1, "a"), kind(2, "a"), kind(3, "b")])
+  expect(html).toContain("More from Row")
+  expect([...html!.matchAll(/<li>(Book \d)/g)].map((m) => m[1])).toEqual(["Book 3", "Book 2"])
+  expect(await drawn([kind(1, "a")])).toBeNull()
+  // An author goes before the brand, and leads to everything by the same hand.
+  const written = await drawn([kind(1, "a"), kind(2, "a")], { author: { field: "Author", names: ["Ama Ata"] } })
+  expect(written).toContain("More by Ama Ata"); expect(written).toMatch(/href="[^"]*\/products\?s(\.|%)[^"]*Ama\+Ata"/)
+})
+it("adds up what buyers gave, and shows no sums before anybody has", () => {
+  const review = (stars: number, name: string) => ({ product: "p1", stars, words: "Good.", name, lang: "en" as const, at: "2026-12-01T10:00:00Z" })
+  const html = renderToStaticMarkup(<Feedback w={w} rating={{ average: 4.3, count: 3, list: [review(5, "Esi"), review(5, "Yaw"), review(3, "Ama")] }} />)
+  expect(html).toContain("5 out of 5 stars: 2"); expect(html).toContain("4 out of 5 stars: 0"); expect(html).toContain("3 out of 5 stars: 1")
+  expect(count(html, /<strong>(Esi|Yaw|Ama)</g)).toBe(3)
+  const none = renderToStaticMarkup(<Feedback w={w} write="/review" />)
+  expect(none).toContain("No reviews yet"); expect(none).not.toContain("average")
+  expect(renderToStaticMarkup(<>{Feedback({ w })}</>)).toBe("")
+})
+it("shows the newest articles above the footer unless staff turn them off, and says when names stand under the covers", () => {
+  const article = (n: number) => ({ name: `a${n}`, title: { en: `Article ${n}` }, description: {}, date: `2026-01-0${n}T08:00:00Z`, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } })
+  const with_ = (themeSettings: object) => ({ ...w, shop: { ...w.shop, content: { ...w.shop.content, articles: [1, 2, 3, 4, 5].map(article) }, themeSettings } }) as unknown as typeof w
+  const html = renderToStaticMarkup(<>{FolioClosing({ w: with_({}) })}</>)
+  expect([...html.matchAll(/>(Article \d)</g)].map((m) => m[1])).toEqual(["Article 5", "Article 4", "Article 3", "Article 2"])
+  expect(renderToStaticMarkup(<>{FolioClosing({ w: with_({ folio: { articles: false } }) })}</>)).toBe("")
+  expect(renderToStaticMarkup(<>{FolioClosing({ w })}</>)).toBe("")
+  expect(renderToStaticMarkup(<FolioHeader w={with_({ folio: { names: "always" } })} categories={[]} />)).toContain('data-names="always"')
+})
+it("names the shop's pages elsewhere in the footer, and only those people know", () => {
+  const own = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, sameAs: ["https://www.facebook.com/shop", "https://notfacebook.com/shop", "https://www.wikidata.org/wiki/Q1", "https://x.com/shop"] } } }
+  const html = renderToStaticMarkup(<FolioFooter w={own} categories={[]} />)
+  expect([...html.matchAll(/rel="noopener">([^<]+)</g)].map((m) => m[1])).toEqual(["Facebook", "X"])
 })

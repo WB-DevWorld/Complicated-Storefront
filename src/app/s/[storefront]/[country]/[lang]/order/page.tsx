@@ -9,7 +9,10 @@ import { type Params, where } from "@/lib/page"
 import { read } from "@/lib/session"
 import { soldBy } from "@/lib/sold-by"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: t.placed, robots: { index: false } }
+}
 /** The order this browser made. Its number is never taken from the address. */
 export default async function OrderPage({ params }: { params: Params }) {
   const w = await where(params)

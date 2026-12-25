@@ -7,7 +7,7 @@ import { writtenIn } from "./words"
 /** What search and AI crawlers fetch instead of a page: robots.txt, sitemaps and llms.txt. */
 
 /** How every parameter that filters, sorts or searches a list begins. A new filter goes here too. Specifications are s.<name>=. */
-export const ENDLESS = ["q=", "sort=", "brand=", "stock=", "min=", "max=", "s."]
+export const ENDLESS = ["q=", "sort=", "brand=", "stock=", "sale=", "min=", "max=", "s."]
 /** Products in one sitemap. Search engines take 50,000 addresses in a file; a smaller file answers quickly. */
 export const PER_SITEMAP = 1000
 
@@ -64,6 +64,8 @@ export function llmsTxt(shop: Storefront): string {
   const base = publicBase(shop), { brand, seo } = shop
   const contact = [brand.phone && `Phone: ${brand.phone}`, brand.whatsapp && `WhatsApp: https://wa.me/${brand.whatsapp}`, brand.email && `Email: ${brand.email}`].filter(Boolean)
   const versions = listedVersions(shop)
+  // The shop's own pages, such as returns, in the first version they are written in.
+  const pages = shop.content.pages.flatMap((p) => { const v = versions.find((x) => p.body[x.lang]); return v && !p.hidden ? [`- [${p.title[v.lang] ?? p.name}](${versionUrl(shop, v, `/pages/${p.name}`)})`] : [] })
   return [
     `# ${shop.name}`, "",
     ...(seo.about ? [`> ${seo.about}`, ""] : []),
@@ -72,8 +74,10 @@ export function llmsTxt(shop: Storefront): string {
     "", "## Finding a product", "",
     `- [All countries](${base})`,
     ...(versions.length ? [`- [Sitemap of every product](${base}/sitemap.xml)`] : []),
-    ...versions.slice(0, 1).flatMap((v) => [`- [Categories](${versionUrl(shop, v, "/categories")})`]),
+    // Not the categories: before products are sorted into them, that address only leads on to this one.
+    ...versions.slice(0, 1).map((v) => `- [All products](${versionUrl(shop, v, "/products")})`),
     "- Each product page has its price, stock and quantity prices as text and as schema.org Product data.",
+    ...(pages.length ? ["", "## Rules and help", "", ...pages] : []),
     ...(contact.length ? ["", "## Contact", "", ...contact.map((c) => `- ${c}`)] : []), "",
   ].join("\n")
 }
