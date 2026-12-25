@@ -1,6 +1,6 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 25 Dec 2026, 22:50 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 22:42.
+**Last updated: 25 Dec 2026, 22:51 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 22:42.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -382,6 +382,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 25 Dec 22:51 | Two gaps of [the readiness list](READINESS.md) raised with their teams: proving the till, with a last-piece question ([ERPNext issue 190](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/190)), and a check that a booking can't be paid on the opening day ([Matlao issue 264](https://github.com/WB-DevWorld/ContentDomains/issues/264#issuecomment-8078351744)) |
 | 25 Dec 22:50 | **The owner asked at 22:45 to get the whole ecosystem ready.** New: [one readiness list for every repository](READINESS.md), with owner, proof, blocker and next step for 37 items, and the way to Monday |
 | 25 Dec 22:43 | PR 224 merged: lessons read every day, and safer steps for putting a backup back. Ten pull requests are open, most from the owner's new round on the designs. **The shared server is free for our release since 22:43;** AccessLobby waits behind us. Staging still runs `75f3502`. Read all teams: Matlao moved to `feea8bf` (on staging), ERPNext to `772cf7e` and the Bridge to `5f62a29`, for the version after the opening |
 | 25 Dec 22:27 | **PR 218 merged (22:26): each shop has its own pages, menus, roles and rules. The pause of merges is over.** Our staging release hangs at GitHub and has not touched the server; Matlao has the turn (22:26), we come after it and end before 23:30. Staging runs `75f3502`. The owner asked all teams to share lessons all the time: one shared page, POII issue 446 |
