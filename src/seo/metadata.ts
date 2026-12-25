@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { type Language, publicBase, type Storefront } from "@/lib/config"
-import { type Article, articleLanguages, articlesOf, articleTail, changedOn } from "@/lib/articles"
+import { type Article, articleLanguages, articlesOf, articleTail, changedOn, type Topic, topicLanguages, topicTail } from "@/lib/articles"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { ListFacts } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
@@ -87,19 +87,22 @@ export function listingMeta(w: Where, o: { tail: string; title: string; descript
     languages: number > 1 || o.filtered || o.empty || o.own?.hidden || !written ? undefined : hreflang(w.shop, listedVersions(w.shop).filter((v) => o.translated || isMainVersion(w.shop, v.country, v.lang)), o.tail),
   })
 }
+/** What staff wrote for a link in a chat or on social media. It changes nothing else. */
+type Shared = { title?: string; description?: string; image?: string }
 /** A page the shop's staff wrote, such as returns. `languages` are the ones it is written in; in any other it is a copy. */
-export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[]; hidden?: boolean; image?: string }): Metadata {
+export function writtenMeta(w: Where, o: { tail: string; title: string; description: string; languages: Language[]; hidden?: boolean; image?: string; /** Only for results; the heading and the preview keep the title. */ searchTitle?: string; share?: Shared }): Metadata {
   const spoken = languagesFor(w.shop, w.country)
   const lang = o.languages.includes(w.lang) ? w.lang : (o.languages.find((l) => spoken.includes(l)) ?? w.lang)
-  return page(w, {
-    title: o.title, preview: o.title, image: o.image, index: !o.hidden, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
+  const meta = page(w, {
+    title: o.searchTitle ?? o.title, preview: o.share?.title ?? o.title, image: o.share?.image ?? o.image, index: !o.hidden, description: describe(o.description, fill(seoText(w.lang).pageDescription, values(w, o.title))),
     url: versionUrl(w.shop, { country: w.country, lang }, o.tail),
     languages: o.languages.includes(w.lang) && !o.hidden ? hreflang(w.shop, listedVersions(w.shop).filter((v) => o.languages.includes(v.lang)), o.tail) : undefined,
   })
+  return o.share?.description ? { ...meta, openGraph: { ...meta.openGraph, description: o.share.description } } : meta
 }
 /** One article. It follows the rule for a page staff wrote, and a preview shows its picture and dates. */
-export function articleMeta(w: Where, a: Article, words: { title: string; description: string }): Metadata {
-  const meta = writtenMeta(w, { tail: articleTail(a), ...words, languages: w.shop.languages.filter((l) => a.body[l]), hidden: a.hidden, image: outside(w.shop, a.picture?.src) })
+export function articleMeta(w: Where, a: Article, words: { title: string; description: string; searchTitle?: string; share?: Shared }): Metadata {
+  const meta = writtenMeta(w, { tail: articleTail(a), title: words.title, description: words.description, searchTitle: words.searchTitle, share: words.share, languages: w.shop.languages.filter((l) => a.body[l]), hidden: a.hidden, image: outside(w.shop, a.picture?.src) })
   return { ...meta, openGraph: { ...meta.openGraph, type: "article", publishedTime: a.date, modifiedTime: changedOn(a), ...(a.author ? { authors: [a.author] } : {}) } }
 }
 /** The list of articles. Each numbered page is its own page; an empty list is not for search engines. */
@@ -108,9 +111,23 @@ export function articlesMeta(w: Where, number: number): Metadata {
     tail: "/articles", title: number > 1 ? `${title}, ${seoText(w.lang).page} ${number}` : title, description: fill(seoText(w.lang).articlesDescription, values(w)),
     languages: articleLanguages(w.shop), hidden: !articlesOf(w.shop).length,
   })
-  if (number === 1) return meta
+  // The feed of this page's own language, on every numbered page.
+  const types = { "application/rss+xml": `${w.url}/articles/feed.xml` }
+  return number === 1 ? { ...meta, alternates: { ...meta.alternates, types } } : nth(meta, number, types)
+}
+/** A later page of a list is a page of its own, without other languages. */
+function nth(meta: Metadata, number: number, types?: Record<string, string>): Metadata {
   const url = `${meta.alternates!.canonical}?page=${number}`
-  return { ...meta, alternates: { canonical: url }, openGraph: { ...meta.openGraph, url } }
+  return { ...meta, alternates: { canonical: url, ...(types ? { types } : {}) }, openGraph: { ...meta.openGraph, url } }
+}
+/** The articles about one topic. Search engines may list it in the languages that have enough of them (lib/articles.ts). */
+export function topicMeta(w: Where, topic: Topic, title: { words: string; lang: Language }, number: number): Metadata {
+  const languages = topicLanguages(w.shop, topic), nthWords = number > 1 ? `, ${seoText(w.lang).page} ${number}` : ""
+  const meta = writtenMeta(w, {
+    tail: topicTail(topic), title: title.words + nthWords, searchTitle: topic.searchTitle[title.lang] && topic.searchTitle[title.lang] + nthWords,
+    description: (number === 1 && topic.description[title.lang]) || fill(seoText(w.lang).topicDescription, values(w, title.words + nthWords)), languages: languages.length ? languages : [title.lang], hidden: !languages.length,
+  })
+  return number === 1 ? meta : nth(meta, number)
 }
 /** Search results: useful to people, endless to a crawler. */
 export function searchMeta(w: Where, title: string): Metadata {

@@ -101,9 +101,23 @@ Release the shop before the dashboard when a record gets something new: an older
 
 ## The shop's own words
 
-`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as blocks, never as HTML: headings, paragraphs, lists, pictures, questions with answers, tables, quotes, buttons and rows of products (by the last part of their addresses, with today's prices). Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
 
 Four page names have a meaning of their own (`src/components/page-links.tsx`). Without the page, nothing is shown.
+
+What pages and articles can also have:
+
+| Setting | What it does |
+|---|---|
+| `former` | Names the text had before. Their addresses send visitors on (308) to the newest name, but only while customers can see the text |
+| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. Read on every request, so nobody has to publish or take back anything at that hour |
+| `searchTitle`, `share` | Words for search results, and for a shared link. The page's own heading stays its title |
+| `parts`, for a page | Makes a landing page: the same parts as the home page, below its text |
+| `topics`, `related`, `products`, for an article | Its topics, up to three to read next, and the products it is about, which then link back to it |
+
+`content.topics` holds the shop's topics, each at `/articles/topics/<name>` once an article has it. All of this belongs to one shop's record: two shops can use the same names.
+
+**Release order for all of the above (25 December 2026):** the shop first, then the dashboard soon after. An older shop refuses a record with a kind of block it doesn't know, and keeps the last good one. An older dashboard refuses day totals that count reading, and those are lost.
 
 | Name | What the shop does with it |
 |---|---|

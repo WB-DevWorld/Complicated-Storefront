@@ -26,6 +26,20 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",
   closed: "The shop follows it. A switch of its own (src/brands.ts), so that it takes effect without a publish",
   keys: "Documents of their own, under Keys, which never show in a form (src/keys.ts)",
+  "content.pages[].searchTitle": "The shop learns it first. Its form comes with the next change of the dashboard",
+  "content.pages[].share": "The same",
+  "content.pages[].former": "The same",
+  "content.pages[].until": "The same",
+  "content.pages[].from": "The same",
+  "content.pages[].parts": "The same",
+  "content.topics": "The same",
+  "content.articles[].searchTitle": "The same",
+  "content.articles[].share": "The same",
+  "content.articles[].former": "The same",
+  "content.articles[].until": "The same",
+  "content.articles[].topics": "The same",
+  "content.articles[].related": "The same",
+  "content.articles[].products": "The same",
   preview: "Not a setting: the app marks a draft with it",
 }
 /** The form asks for it, and nothing in the shop changes. */
@@ -36,6 +50,7 @@ const ONLY_IN_THE_FORM: Record<string, string> = {
 const OTHER_LIMITS: Record<string, string> = {
   "content.pages": "Pages are documents of their own, so no field can count them. Publishing refuses one too many",
   "content.articles": "The same for articles",
+  "content.topics": "Topics become documents of their own too",
 }
 
 type Any = Record<string, any>

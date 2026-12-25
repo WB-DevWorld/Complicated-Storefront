@@ -6,7 +6,7 @@ import http from "node:http"
 import axe from "axe-core"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { site, someArticles, startShop } from "../web/start"
+import { site, someTexts, startShop } from "../web/start"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }
@@ -20,7 +20,8 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
-  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true } })
+  const texts = await someTexts()
+  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true } })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -90,7 +91,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
@@ -305,7 +306,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

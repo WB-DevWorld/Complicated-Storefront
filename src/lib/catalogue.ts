@@ -3,7 +3,7 @@ import type { Storefront } from "./config"
 import { find, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -228,6 +228,14 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
   return products.map(inOrder)
+}
+
+/** The products at these addresses that are sold here, in this order. For a row inside a text, so never a reason to lose a page. */
+export async function byHandle(s: Storefront, region: Region, wanted: string[]): Promise<Product[]> {
+  try {
+    const all = await Promise.all([...new Set(wanted)].map((h) => product(s, region.id, h)))
+    return await ownPrices(s, region, all.filter((p): p is Product => Boolean(p?.variants.some((v) => realPrice(v.calculated_price)))))
+  } catch { return [] }
 }
 
 /** The products with these codes of the PIM that can be bought here, in the order of the codes. Never a reason to lose a page. */

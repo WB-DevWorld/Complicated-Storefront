@@ -45,7 +45,7 @@ The shop has no database.
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart. A logo is a picture from the dashboard, a web address, or a small SVG in the record itself (`data:image/svg+xml;base64,…`), which the shop serves at `/icons/logo.svg` | `src/settings/brand.ts` |
-| `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
+| `content` | Notice, menu, footer, front page, pages, articles (200 at most), topics | `src/settings/content.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
 | `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
@@ -113,7 +113,9 @@ erDiagram
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/pages/<name>` | Pages written by staff |
-| `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come answers 404 |
+| `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come, or is over, answers 404. An earlier name leads to the new one |
+| `…/articles/topics/<name>` | The articles about one topic |
+| `…/articles/feed.xml` | The newest articles for feed readers (RSS), in this language |
 | `…/newsletter`, `…/newsletter/join`, `…/newsletter/confirm` | Signing up for the newsletter |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/<name>`, `/llms.txt`, `/indexnow.txt` | For search engines |
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
@@ -173,7 +175,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | Call | Answer |
 |---|---|
 | `GET SETTINGS_URL/published` with the key | Published records, drafts and the dashboard's own address. Unchanged: 304 |
-| `GET PREVIEW_ORIGIN/<shop id>/lists` with a preview pass, from the dashboard to the shop | Names of the shop's categories, collections and brands |
+| `GET PREVIEW_ORIGIN/<shop id>/lists` with a preview pass, from the dashboard to the shop | Names of the shop's categories, collections and brands. With `?products=<words>`: products found by those words |
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |

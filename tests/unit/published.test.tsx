@@ -12,7 +12,7 @@ import { follow, merge } from "@/lib/published"
 import { outside } from "@/media/address"
 import { pictureFor, showOwn } from "@/media/pictures"
 import { pictureSource } from "@/settings/picture"
-import { articlesOf, changedOn } from "@/lib/articles"
+import { articlesOf, changedOn, readNext, topicLanguages, topicsOf } from "@/lib/articles"
 import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 
@@ -259,6 +259,27 @@ describe("articles", () => {
     expect(why({ articles: [old, old] })).toContain("Two articles are called old")
     expect(why({ articles: [old], menu: [{ label: { en: "x" }, to: "/articles/gone" }] })).toContain("the article gone")
     expect(why({ articles: Array.from({ length: 201 }, (_, i) => one(`a${i}`, old.date)) })).toContain("Unpublish an old one first")
+  })
+  it("go to those about the same things, unless staff chose others", () => {
+    const shop = shopWith([one("a", "2026-01-01T00:00:00Z", { topics: ["x"] }), one("b", "2026-01-02T00:00:00Z", { topics: ["x"] }), one("c", "2026-01-03T00:00:00Z"), one("d", "2026-01-04T00:00:00Z"), one("e", "2026-01-05T00:00:00Z", { topics: ["x"], related: ["c", "gone"] })], { topics: [{ name: "x", title: { en: "X" } }, { name: "unused", title: { en: "Unused" } }] })
+    const next = (name: string) => readNext(shop, articlesOf(shop).find((a) => a.name === name)!, 3).map((a) => a.name)
+    expect(next("a")).toEqual(["e", "b", "d"]); expect(next("e")).toEqual(["c", "b", "a"])
+    expect(topicsOf(shop).map((t) => t.name)).toEqual(["x"]); expect(topicLanguages(shop, shop.content.topics[0]!)).toEqual(["en"])
+  })
+  it("end when staff say, and a topic that holds them all stays out of search", () => {
+    const ended = one("ended", "2026-01-01T00:00:00Z", { until: "2026-02-01T00:00:00Z" }), shop = shopWith([ended, { ...old, topics: ["x"] }, { ...fresh, topics: ["x"] }], { topics: [{ name: "x", title: { en: "X" } }] })
+    expect(articlesOf(shop).map((a) => a.name)).toEqual(["fresh", "old"]); expect(articlesOf(shop, Date.parse("2026-01-15")).map((a) => a.name)).toEqual(["old", "ended"].sort())
+    expect(topicLanguages(shop, shop.content.topics[0]!)).toEqual([])
+  })
+  it("are refused with an address that is taken, was another one's, or leads nowhere", () => {
+    const why = (c: object) => contentSettings.safeParse(c).error?.message, link = (to: string) => ({ menu: [{ label: { en: "x" }, to }] })
+    expect(why({ articles: [one("topics", old.date)] })).toContain("can't be called topics")
+    expect(why({ articles: [old, { ...fresh, former: ["old"] }] })).toContain("still leads to"); expect(why({ articles: [{ ...old, former: ["x"] }, { ...fresh, former: ["x"] }] })).toContain("still leads to")
+    expect(why({ articles: [{ ...old, former: ["older"] }], ...link("/articles/older") })).toBeUndefined(); expect(why(link("/articles/topics/none"))).toContain("the topic none")
+    expect(why({ articles: [{ ...old, until: old.date }] })).toContain("disappear before it appears")
+    expect(why({ pages: [{ name: "empty", title: { en: "Empty" } }] })).toContain("is empty")
+    expect(why({ pages: [{ name: "p", title: { en: "P" }, parts: [{ kind: "banner", title: { en: "B" }, button: { label: { en: "x" }, to: "/pages/none" } }] }] })).toContain("the page none")
+    expect(why({ articles: [{ ...old, body: { en: [{ kind: "questions", questions: [{ ask: "Why?", answer: [{ kind: "paragraph", text: [{ text: "So", to: "/articles/none" }] }] }] }] } }] })).toContain("the article none")
   })
   it("were changed on the day staff say, and never before they came out", () => {
     const [a] = articlesOf(shopWith([{ ...fresh, updated: "2025-01-01T00:00:00Z" }])), [b] = articlesOf(shopWith([{ ...fresh, updated: "2026-03-01T00:00:00Z" }]))
