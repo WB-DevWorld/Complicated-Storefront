@@ -39,7 +39,7 @@ A shop without a sales channel, or one that isn't public, shows only the reason.
 
 - **Orders:** newest first, 25 at a time, by status or by order number. One order shows its products, amounts, delivery choice, payment, contact and address. An order made without a mark says so.
 - **Customers:** name, email, how many orders and the last one, from this shop's orders only. Medusa's own customer record is never asked, because it is one record for all brands.
-- **Products:** those of the channel, with state, the price for one, and the stock of the stores that serve this channel. Prices for a quantity, a group or a sale don't show. One product also shows which parts of its page are there, thin or missing, and "What their pages lack" adds that up for the newest 300 products on sale (looked at again every five minutes). Only whether a part is there leaves the server, never the value: a product's notes can hold what the brand paid for it. The product is asked for by its number, and then checked to be in this shop's channel, the same as an order.
+- **Products:** those of the channel, with state, the price for one, and the stock of the stores that serve this channel. Prices for a quantity, a group or a sale don't show. One product also shows which parts of its page are there, thin or missing, and "What their pages lack" adds that up for the newest 300 products on sale (looked at again every five minutes), names the products that lack a chosen part, and gives the same as a file with one line for each thing to do. Only whether a part is there leaves the server, never the value: a product's notes can hold what the brand paid for it. The product is asked for by its number, and then checked to be in this shop's channel, the same as an order.
 - **The first page:** paid orders that wait to be packed, and the orders and money of the last seven days, for people who may see that shop's orders.
 - **Day by day:** orders and money by currency. It is what was ordered, not what was paid, and not the books.
 - **The file:** the orders of the last 7, 30, 90 or 365 days. A cell that a spreadsheet would run as a formula gets a quote mark in front, so a phone number such as +233… has one too. With too many orders for one file it says so and gives none, never a part that looks whole.
@@ -55,7 +55,7 @@ This part only reads. Sending, cancelling, paying back and changing an order are
 - Nothing is stored here, and answers are never cached (`private, no-store`).
 - The log says only that Medusa failed, for which kind of question, and with which status. No address, name or order.
 - `noted()` in `orders.ts` writes a line in the shop's history before somebody sees one order, the customers or the file. The brand's owner reads it there. It holds no customer's name.
-- The addresses are `/api/shops/<number>/orders`, `/orders/<id>`, `/orders.csv`, `/customers`, `/products` and `/order-counts`, for signed-in staff only.
+- The addresses are `/api/shops/<number>/orders`, `/orders/<id>`, `/orders.csv`, `/customers`, `/products`, `/product-pages.csv` and `/order-counts`, for signed-in staff only.
 
 ## Switching it on
 
