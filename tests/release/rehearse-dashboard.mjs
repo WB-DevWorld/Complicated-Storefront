@@ -1,9 +1,10 @@
 // Rehearses releases of the operator dashboard with its real image, database and compose file:
 //   node tests/release/rehearse-dashboard.mjs <image>
-// A first release, a second one, going back, and restoring a copy. Needs Docker only.
+// A first release, a second one, going back, restoring a copy, and restoring one shop only.
+// Needs Docker only.
 import { execFileSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { back, publish } from "../../deploy/release.mjs"
@@ -13,7 +14,7 @@ const real = process.argv[2]
 if (!real) throw new Error("which image?")
 const folder = mkdtempSync(join(tmpdir(), "dashboard-")), file = join(folder, "compose.yml"), project = "dashboard-rehearsal"
 const run = (command, args, env = {}) => execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } }).trim()
-const settings = { DATABASE_PASSWORD: randomBytes(16).toString("hex"), DASHBOARD_SECRET: randomBytes(32).toString("hex") }
+const settings = { DATABASE_PASSWORD: randomBytes(16).toString("hex"), DASHBOARD_SECRET: randomBytes(32).toString("hex"), SETTINGS_KEY: randomBytes(32).toString("hex") }
 const compose = (args, env = settings) => run("docker", ["compose", "-p", project, "-f", file, ...args], env)
 const sql = (text) => compose(["exec", "-T", "database", "psql", "-U", "dashboard", "-d", "dashboard", "-Atc", text])
 const dumps = () => compose(["exec", "-T", "backup", "ls", "/backups"]).split("\n").filter((name) => name.endsWith(".dump")).sort()
@@ -26,6 +27,8 @@ function release(copies) {
   compose(["up", "-d", "--wait", "--wait-timeout", "180"])
   return JSON.parse(compose(["exec", "-T", "dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>r.text()).then(t=>console.log(t))"])).release
 }
+/** What the dashboard tells the shop about every draft, by the shop's short name. */
+const drafts = () => Object.fromEntries(JSON.parse(compose(["exec", "-T", "dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/published',{headers:{authorization:'Bearer '+process.env.SETTINGS_KEY}}).then(r=>r.text()).then(t=>console.log(t))"])).drafts.map((d) => [d.id, JSON.stringify(d)]))
 const commit = (n) => String(n).repeat(40)
 try {
   for (const n of [1, 2]) {
@@ -58,6 +61,36 @@ try {
   compose(["exec", "-T", "backup", "pg_restore", "--clean", "--if-exists", "--single-transaction", "-d", "dashboard", `/backups/${dumps()[earlier]}`])
   compose(["up", "-d", "--wait", "dashboard"])
   must(sql("select word from rehearsal") === "before" && sql("select count(*) from shops") === shops, "a copy can be put back")
+
+  // One shop from a copy, as in docs/runbooks/HOSTING.md, while the dashboard runs and another shop goes on changing.
+  const [[shop, mine], [next, other]] = sql("select key, id from shops order by id limit 2").split("\n").map((l) => l.split("|"))
+  const person = sql("insert into staff (name, person) values ('Rehearsal', 'rehearsal') returning id").split("\n")[0]
+  sql(`insert into staff_shops (_order, _parent_id, id, shop_id) values (1, ${person}, 'rehearsal', ${mine})`)
+  sql(`insert into picture_files (hash, data) values ('${"a".repeat(64)}', 'eA==')`)
+  sql(`insert into pictures (shop_id, hash, width, height) values (${mine}, '${"a".repeat(64)}', 1, 1)`)
+  sql(`update shops set look_logo_id = (select max(id) from pictures) where id = ${mine}`)
+  sql(`update shops set changed_by_id = ${person} where id = ${mine}`)
+  const count = () => sql(`select (select count(*) from _shops_v where parent_id = ${mine}), (select count(*) from _pages_v v join pages p on p.id = v.parent_id where p.shop_id = ${mine}), (select count(*) from pages where shop_id = ${mine}), (select count(*) from pictures where shop_id = ${mine})`)
+  const was = drafts(), rows = count()
+  compose(["exec", "-T", "backup", "pg_dump", "-Fc", "-f", "/backups/good.dump"])
+  sql(`update shops set name = 'Spoiled' where id = ${mine}; update _shops_v set version_name = 'Spoiled' where parent_id = ${mine}; delete from shops_selling_languages where parent_id = ${mine}; delete from _pages_v where version_shop_id = ${mine}; delete from pages where shop_id = ${mine}; delete from pictures where shop_id = ${mine}; delete from picture_files`)
+  sql(`update shops set name = 'Changed since' where id = ${other}; update _shops_v set version_name = 'Changed since' where parent_id = ${other}`)
+  const now = drafts()
+  must(now[shop] !== was[shop] && now[next] !== was[next], "one shop is spoiled, and another has changed since the copy")
+  const restore = (shop) => execFileSync("docker", ["compose", "-p", project, "-f", file, "exec", "-T", "-u", "postgres", "database", "psql", "-U", "dashboard", "-d", "dashboard", "-v", "ON_ERROR_STOP=1", "-v", `shop=${shop}`], { input: readFileSync(new URL("../../deploy/restore-shop.sql", import.meta.url)), encoding: "utf8", env: { ...process.env, ...settings }, stdio: ["pipe", "pipe", "pipe"] })
+  compose(["exec", "-T", "backup", "createdb", "earlier"]); compose(["exec", "-T", "backup", "pg_restore", "-d", "earlier", "/backups/good.dump"])
+  let no = ""; try { restore("nobody") } catch (error) { no = String(error.stderr) }
+  must(/the copy has no shop "nobody"/.test(no) && drafts()[shop] === now[shop], "a wrong name changes nothing")
+  restore(shop)
+  const after = drafts()
+  must(after[shop] === was[shop], "the spoiled shop is back as it was, by what the dashboard tells the shop")
+  must(count() === rows, `with its pages, pictures and histories (${rows})`)
+  must(Object.keys(now).every((k) => k === shop || after[k] === now[k]), "every other shop stayed as it is now")
+  must(sql(`select count(*) from staff_shops where shop_id = ${mine}`) === "1", "its staff still have it")
+  sql(`update shops set name = 'Again' where id = ${mine}`); sql("delete from staff"); restore(shop)
+  must(drafts()[shop] === was[shop], "again, after a colleague it names has left")
+  compose(["exec", "-T", "backup", "dropdb", "earlier"])
+
   say("The dashboard's rehearsal passed.")
 } catch (error) {
   console.error(error.stderr || error)

@@ -20,7 +20,7 @@ const { convertV4MiniflareOptions, Miniflare, Response: WorkerResponse } = creat
 const built = process.argv[2]
 const root = new URL("../..", import.meta.url).pathname, dir = mkdtempSync(`${tmpdir()}/release-`)
 const [shop] = JSON.parse(readFileSync(`${root}config/cetech.json`, "utf8")), hosting = shop.hosts[0], base = shop.publicOrigin + shop.publicPath
-const KEY = "test-only-edge-key", PORT = 8443, BACK = 4900
+const KEY = "test-only-edge-key", PLATFORM = "test-only-platform-key", PORT = 8443, ROUTER = 8444, BACK = 4900
 const docker = (...a) => execFileSync("docker", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
 const quiet = (...a) => { try { return docker(...a) } catch { return "" } }
 const compose = (...a) => docker("compose", "-p", "shop-rehearsal", "--env-file", `${dir}/.env`, "-f", `${dir}/compose.yml`, ...a)
@@ -61,15 +61,22 @@ const release = (name, dockerfile) => { execFileSync("docker", ["build", "-q", "
 // The live record keeps the shop closed, so nobody can fill a basket. Here it is opened with the same
 // steps as on the day itself. Sign-in stays out: it needs AccessLobby.
 const [tried] = JSON.parse(readFileSync(`${root}config/cetech-staging.json`, "utf8"))
-const open = `RUN echo ${Buffer.from(JSON.stringify([opened(shop, tried, "front", "payment")])).toString("base64")} | base64 -d > config/cetech.json`
-let copies = {}
-const write = () => writeFileSync(`${dir}/compose.yml`, render("production", copies))
+// A brand with a domain of its own, which the repository's records and so the router's exact rules don't know.
+const brand = { ...shop, id: "brand", hosts: ["shop.brand.example"], publicOrigin: "https://shop.brand.example", publicPath: "", edgeKeyEnv: undefined }
+const open = `RUN echo ${Buffer.from(JSON.stringify([opened(shop, tried, "front", "payment"), brand])).toString("base64")} | base64 -d > config/cetech.json`
+// First with the compose file of an environment that hasn't joined the parts for many brands, then with one that has.
+let copies = {}, brands = false
+/** What the router knows, by its own account. */
+const routes = async () => (await (await fetch(`http://127.0.0.1:${ROUTER}/api/http/routers?per_page=100`)).json()).filter((r) => r.provider === "docker")
+/** Straight to the router, as Cloudflare does for any domain that points to us. */
+const knock = (host, headers = {}) => new Promise((done, fail) => https.get({ host: "127.0.0.1", port: PORT, servername: host, rejectUnauthorized: false, path: "/gh/en", headers: { host, ...headers } }, (r) => { let text = ""; r.on("data", (x) => { text += x }); r.on("end", () => done({ status: r.statusCode, text })) }).on("error", fail))
+const write = () => writeFileSync(`${dir}/compose.yml`, render("production", copies, undefined, brands))
 const put = (name) => { copies = publish(copies, sha[name], image[name]); write() }
 
 try {
-  quiet("rm", "-f", "shop-rehearsal-router")
-  docker("run", "-d", "--name", "shop-rehearsal-router", "--network", "dokploy-network", "-p", `127.0.0.1:${PORT}:443`, "-v", "/var/run/docker.sock:/var/run/docker.sock:ro", "traefik:v3.6",
-    "--providers.docker=true", "--providers.docker.exposedbydefault=false", "--providers.docker.network=dokploy-network", "--entrypoints.websecure.address=:443",
+  quiet("rm", "-f", "shop-rehearsal-router", "shop-rehearsal-neighbour")
+  docker("run", "-d", "--name", "shop-rehearsal-router", "--network", "dokploy-network", "-p", `127.0.0.1:${PORT}:443`, "-p", `127.0.0.1:${ROUTER}:8080`, "-v", "/var/run/docker.sock:/var/run/docker.sock:ro", "traefik:v3.6",
+    "--api.insecure=true", "--providers.docker=true", "--providers.docker.exposedbydefault=false", "--providers.docker.network=dokploy-network", "--entrypoints.websecure.address=:443",
     // No certificate can be made here, so Traefik uses its own. The caller above does not check it.
     "--certificatesresolvers.letsencrypt.acme.tlschallenge=true", "--certificatesresolvers.letsencrypt.acme.storage=/acme.json", "--certificatesresolvers.letsencrypt.acme.caserver=https://127.0.0.1:1/none")
   for (const name of ["one", "two"]) image[name] = release(name, `ENV RELEASE=${sha[name]}\n${open}`)
@@ -171,6 +178,58 @@ try {
     assert.match(page, /Paint/); assert.equal(/can’t pay here for a short while/.test(page), closed)
   }
 
+  step("The server joins the parts for many brands, with none of their settings")
+  brands = true; write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60, log: () => {} }), [])
+  // And leaves them again, which is what going back to a file from before does.
+  brands = false; write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60, log: () => {} }), [])
+  brands = true; write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60, log: () => {} }), [])
+
+  step("Without its setting there is no road for brands' own domains")
+  assert.ok((await routes()).length > 0); assert.ok((await routes()).every((r) => /^Host\(`[a-z.]+`\)$/.test(r.rule)), "only exact names")
+  // The router's own answer, in small letters. The shop's begins with a capital.
+  for (const headers of [{}, { "x-platform-key": "" }, { "x-platform-key": PLATFORM }]) assert.deepEqual(await knock("shop.brand.example", headers), { status: 404, text: "404 page not found\n" })
+
+  step("With it, a brand's own domain reaches the shop, and nobody else's traffic does")
+  docker("run", "-d", "--name", "shop-rehearsal-neighbour", "--network", "dokploy-network", "-l", "traefik.enable=true", "-l", "traefik.http.routers.neighbour.rule=Host(`neighbour.example`)", "-l", "traefik.http.routers.neighbour.tls=true", "-l", "traefik.http.services.neighbour.loadbalancer.server.port=3000",
+    built, "node", "-e", "require('http').createServer((q, r) => r.end('the neighbour')).listen(3000)")
+  // The router leaves a container out until its health check has passed once.
+  const next = async () => (await knock("neighbour.example")).text
+  for (let i = 0; i < 80 && (await next()) !== "the neighbour"; i++) await new Promise((d) => setTimeout(d, 500))
+  assert.equal(await next(), "the neighbour")
+  const settings = readFileSync(`${dir}/.env`, "utf8")
+  writeFileSync(`${dir}/.env`, `${settings}PLATFORM_EDGE_KEY=${PLATFORM}\nSHOP_COPIES=2\n`)
+  assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  assert.deepEqual(await check(shop, { get, commit: sha.one, wait: 60, log: () => {} }), [])
+  const known = async () => { const r = await knock("shop.brand.example", { "x-platform-key": PLATFORM }); return r.status === 200 && r.text.includes("shop.brand.example") }
+  for (let i = 0; i < 60 && !(await known()); i++) await new Promise((d) => setTimeout(d, 500))
+  assert.ok(await known(), "the brand's own shop answers")
+  for (const headers of [{}, { "x-platform-key": "" }, { "x-platform-key": "wrong" }]) assert.equal((await knock("shop.brand.example", headers)).text, "404 page not found\n")
+  assert.match((await knock("unknown.example", { "x-platform-key": PLATFORM })).text, /^Page not found/, "a domain no brand has")
+  assert.equal((await knock("neighbour.example", { "x-platform-key": PLATFORM })).text, "the neighbour", "another team's own name wins, with the key too")
+  assert.ok((await routes()).filter((r) => r.name.includes("-domains@")).every((r) => r.priority < 0))
+  // The folder that lasts can be written by the shop's own user.
+  compose("exec", "-T", `storefront-production-${byAge(copies)[0][0]}`, "sh", "-c", "echo kept > /home/node/rehearsal")
+
+  step("Two containers of the newest release, and a release while customers read")
+  const names = (letter) => docker("ps", "--filter", `label=com.docker.compose.service=storefront-production-${letter}`, "--format", "{{.Names}}").split("\n").filter(Boolean)
+  const steady = async (letter, number) => { for (let i = 0; i < 120; i++) { if (names(letter).length === number && names(letter).every((n) => docker("inspect", n, "-f", "{{.State.Health.Status}}") === "healthy")) { await new Promise((d) => setTimeout(d, 3000)); return } await new Promise((d) => setTimeout(d, 500)) } assert.fail(`not ${number} healthy copies of ${letter}: ${names(letter)}`) }
+  const [[new1], [old1]] = byAge(copies); await steady(new1, 2); await steady(old1, 1)
+  const lost = [], from = asked; busy = true
+  const more = Array.from({ length: 12 }, async () => { while (busy) { const r = await get(`${base}/gh/en/basket`, { headers: { cookie } }).catch((e) => ({ status: String(e), text: () => "" })); const t = await r.text(); asked++; if (r.status !== 200 || !t.includes("Paint")) lost.push(r.status); await new Promise((d) => setTimeout(d, 20)) } })
+  await new Promise((d) => setTimeout(d, 2000))
+  copies = publish(copies, sha.two, image.two); write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
+  const [[new2], [old2]] = byAge(copies); await steady(new2, 2); await steady(old2, 1)
+  assert.equal(compose("exec", "-T", `storefront-production-${new2}`, "cat", "/home/node/rehearsal"), "kept")
+  console.log(`${asked - from} pages read meanwhile, ${lost.length} failed ${lost.slice(0, 5)}`); assert.equal(lost.length, 0)
+  const runs = async () => (await (await get(`https://${hosting}/healthz`)).json()).release
+  const settled = async (wanted, words) => { let row = 0; for (let i = 0; i < 100 && row < 5; i++) { row = (await runs().catch(() => "")) === wanted ? row + 1 : 0; await new Promise((d) => setTimeout(d, 200)) } assert.equal(row, 5, words) }
+  docker("kill", names(new2)[0]); await settled(sha.two, "the other one of the newest goes on")
+  docker("kill", names(new2)[0]); await settled(sha.one, "with both gone, the release before takes over")
+  busy = false; await Promise.all(more); console.log(`with containers killed: ${lost.length} of ${asked - from} pages failed`)
+
   step("The whole shop is down, and the alarm says so")
   const [SHOP_NAME, HOME, HEALTH] = watched("production"), said = []
   const watch = new Miniflare(convertV4MiniflareOptions({ modules: true, scriptPath: `${root}edge/watch.mjs`, compatibilityDate: "2026-12-01", durableObjects: { WATCH: { className: "Watch", useSQLite: true } }, bindings: { SHOP_NAME, HOME, HEALTH, ALARM_TOPIC: "test-only", ALARM_TOKEN: "test-only" },
@@ -192,6 +251,6 @@ try {
   console.error(error); console.error(quiet("compose", "-p", "shop-rehearsal", "logs", "--tail", "40")); console.error(quiet("logs", "--tail", "20", "shop-rehearsal-router"))
   process.exitCode = 1
 } finally {
-  quiet("compose", "-p", "shop-rehearsal", "down", "-t", "1"); quiet("rm", "-f", "shop-rehearsal-router"); if (made) quiet("network", "rm", "dokploy-network")
+  quiet("compose", "-p", "shop-rehearsal", "down", "-v", "-t", "1"); quiet("rm", "-f", "shop-rehearsal-router", "shop-rehearsal-neighbour"); if (made) quiet("network", "rm", "dokploy-network")
   await edge.dispose(); back.server.closeAllConnections(); back.server.close()
 }

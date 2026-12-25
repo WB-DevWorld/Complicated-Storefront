@@ -182,6 +182,38 @@ docker compose up -d dashboard
 
 This loses what staff changed after that copy.
 
+### Many brands on one server
+
+Built into `deploy/compose.yml` and `deploy/render.mjs`, and **off**: without its line in the Environment tab each part is empty, and the server runs as before. Rehearsed with the real image and router on 25 December 2026, not tried on a server.
+
+**Only staging's file has these parts.** Production's stays word for word as it was, and `tests/unit/release.test.ts` holds it to that. After the opening, and once staging has run with them and gone back, production joins with one word in the list `manyBrands` in `deploy/render.mjs`. The router's labels are then written as a list, some of them empty, and a volume `settings` is made. Dokploy rewrites the file with a Docker Compose of its own, so watch the first release: health, every route, and going back.
+
+Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUDFLARE_API_TOKEN` and `MEDUSA_ADMIN_KEY`.
+
+| Line in the Environment tab | What it does |
+|---|---|
+| `SETTINGS_URL`, `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The dashboard's address, the key both know, and the address for drafts |
+| `SETTINGS_MAY_SELL` | The shops whose payment and sign-in follow the dashboard. `*` for all |
+| `SETTINGS_COPY` | `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
+| `VAULT_KEY` | Opens brands' keys that come locked from the dashboard. The same there, 32 characters or more |
+| `PLATFORM_EDGE_KEY` | Opens a road for brands' own domains, see below |
+| `SHOP_COPIES` | How many containers of the newest release share the visitors. Empty is one. Each may use 640 MB |
+
+**Brands' own domains.** Cloudflare adds the header `x-platform-key` with the value of `PLATFORM_EDGE_KEY` to requests for brands' domains ([switching it on](../architecture/DOMAINS.md#switching-it-on)). The router then has one more rule for the shop: that header with that value, whatever the host name. So a new brand needs no release. It is no catch-all: without the key nothing matches, and its priority is below zero, so the exact name of any other team on the router always wins. The shop itself answers "not found" for a domain that no brand has. Use a new random value (`openssl rand -hex 32`), and only letters and digits.
+
+**More containers.** While a release takes over, a request that reached no container is sent once more, so readers notice nothing. When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
+
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, pictures and their versions, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+
+```
+docker compose exec backup createdb earlier
+docker compose exec backup pg_restore -d earlier /backups/<file>
+docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql
+docker compose exec backup dropdb earlier
+```
+
+An error anywhere changes nothing. A shop's domains, keys, brand and staff are not part of it: they stay as they are now.
+
 ## The newsletter's list software
 
 A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
@@ -214,7 +246,7 @@ It takes about a minute and uses the same router as Dokploy, Cloudflare's own Wo
 
 **Not covered by it:** Dokploy itself, real certificates, Cloudflare's cache and security rules, and real speed. Those need staging.
 
-The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back and restoring.
+The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back, restoring all of it and restoring one shop.
 
 ```
 docker build -f dashboard/Dockerfile -t dashboard:rehearsal .

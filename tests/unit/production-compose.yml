@@ -1,0 +1,71 @@
+# Written by deploy/render.mjs. Change deploy/compose.yml on main instead.
+x-shop: &shop
+  # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
+  restart: always
+  init: true
+  read_only: true
+  tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 640m
+  stop_grace_period: 15s
+  networks: [dokploy-network]
+  volumes: ["order-email-marks:/marks"]
+  logging:
+    driver: json-file
+    options: {max-size: "20m", max-file: "5"}
+  environment:
+    STOREFRONTS_FILE: config/cetech.json
+    MEDUSA_URL: ${MEDUSA_URL:?Set MEDUSA_URL in the Environment tab}
+    SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the Environment tab}
+    # Seconds a product answer from Medusa is kept.
+    CATALOGUE_SECONDS: ${CATALOGUE_SECONDS:-30}
+    # The router above adds the caller to x-forwarded-for, so the limits know whom they count
+    # (src/lib/visitor-address.ts). No port is open beside it: keep it so, or take this line out.
+    ADDRESS_FROM: router
+    # Any value here closes payment at once in every shop, and nothing else. Leave it out to follow the records.
+    PAYMENTS_CLOSED: ${PAYMENTS_CLOSED:-}
+    EDGE_KEY: ${EDGE_KEY:?Set EDGE_KEY in the Environment tab}
+    ORDER_MAIL: ${ORDER_MAIL:?Set ORDER_MAIL in the Environment tab}
+    SHOP_KEY: ${SHOP_KEY:?Set SHOP_KEY in the Environment tab}
+    ORDER_EMAIL_MARKS: /marks
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 60s
+    start_interval: 1s
+
+services:
+  storefront-production-a:
+    <<: *shop
+    image: ghcr.io/x/shop@sha256:1111111111111111111111111111111111111111111111111111111111111111
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.storefront-production-a.rule: "Host(`shop.example`)"
+      traefik.http.routers.storefront-production-a.priority: "1001"
+      traefik.http.routers.storefront-production-a.entrypoints: websecure
+      traefik.http.routers.storefront-production-a.tls.certresolver: letsencrypt
+      traefik.http.routers.storefront-production-a.service: storefront-production-a
+      traefik.http.services.storefront-production-a.loadbalancer.server.port: "3000"
+  storefront-production-b:
+    <<: *shop
+    image: ghcr.io/x/shop@sha256:2222222222222222222222222222222222222222222222222222222222222222
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.storefront-production-b.rule: "Host(`shop.example`)"
+      traefik.http.routers.storefront-production-b.priority: "1002"
+      traefik.http.routers.storefront-production-b.entrypoints: websecure
+      traefik.http.routers.storefront-production-b.tls.certresolver: letsencrypt
+      traefik.http.routers.storefront-production-b.service: storefront-production-b
+      traefik.http.services.storefront-production-b.loadbalancer.server.port: "3000"
+
+networks:
+  dokploy-network:
+    external: true
+
+volumes:
+  order-email-marks:
