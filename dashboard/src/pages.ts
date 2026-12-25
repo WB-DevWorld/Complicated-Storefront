@@ -3,11 +3,11 @@ import { changeIn, guardPublic, idOf, inShopsWith, may, noteDraft, onlyShopWith,
 import { freeName } from "./copies"
 import { note, notePublic } from "./history"
 import { type Area, EDITS, READS } from "./permissions"
-import { check, remember, textLink } from "./publish"
+import { check, menuLink, remember, textLink } from "./publish"
 import { fits, sizes } from "./shops"
 import { written } from "./writing"
 
-const KIND = { pages: "page", articles: "article" } as const
+const KIND = { pages: "page", articles: "article", menus: "menu" } as const
 /**
  * What everything a shop has drafts of shares: who may see and change it, and the check before it is
  * public. `area` says which permissions count: `<area>.edit` for a draft, `<area>.publish` for the
@@ -33,10 +33,11 @@ export const ofShop = (slug: keyof typeof KIND, area: Area) => ({
     afterDelete: [async ({ req, doc }) => { await check(req, idOf(doc.shop)); await note(req, { shop: doc.shop, what: "deleted", words: `Deleted the ${KIND[slug]} “${doc.name ?? "without a name"}”` }) }],
   },
 }) satisfies Partial<CollectionConfig>
+const linkTo = (req: PayloadRequest, kind: "pages" | "articles" | "menus", doc: Record<string, unknown>, locale: string | undefined) => (kind === "menus" ? menuLink(req, doc, locale) : textLink(req, kind, doc, locale))
 /** The draft as customers would see it, beside the form or in its own tab. */
-export const seen = (kind: "pages" | "articles") => ({
-  preview: (doc: Record<string, unknown>, { locale, req }: { locale: string; req: PayloadRequest }) => textLink(req, kind, doc, locale),
-  livePreview: { url: ({ data, locale, req }: { data: Record<string, unknown>; locale: { code: string }; req: PayloadRequest }) => textLink(req, kind, data, locale?.code), breakpoints: sizes },
+export const seen = (kind: "pages" | "articles" | "menus") => ({
+  preview: (doc: Record<string, unknown>, { locale, req }: { locale: string; req: PayloadRequest }) => linkTo(req, kind, doc, locale),
+  livePreview: { url: ({ data, locale, req }: { data: Record<string, unknown>; locale: { code: string }; req: PayloadRequest }) => linkTo(req, kind, data, locale?.code), breakpoints: sizes },
 })
 export const shopField: Field = { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring }, defaultValue: onlyShopWith(EDITS), admin: { position: "sidebar", allowCreate: false, allowEdit: false, appearance: "select" } }
 export const NAME = fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes")

@@ -5,8 +5,8 @@ import type { Places } from "../places"
 
 /** One question for the whole form, however many links it has. Asked again after a minute. */
 const asked = new Map<unknown, { at: number; answer: Promise<Places | null> }>()
-function usePlaces() {
-  const { id } = useDocumentInfo(), [places, setPlaces] = useState<Places | null>(null)
+export function usePlaces(shop?: number | string | null) {
+  const { id: here } = useDocumentInfo(), id = shop === undefined ? here : shop, [places, setPlaces] = useState<Places | null>(null)
   useEffect(() => {
     if (!id) return
     let stop = false, had = asked.get(id)
@@ -25,17 +25,21 @@ const kinds = Object.keys(LISTS) as Kind[]
 /** Under a link's address: choose where it goes, and a word when it goes nowhere. The address can still be typed, also one on another site. */
 export function LinkPlaces({ path }: { path: string }) {
   const { value, setValue, disabled } = useField<string>({ path }), places = usePlaces()
+  return <PlaceChoice places={places} value={value} choose={(to) => setValue(to)} disabled={disabled} />
+}
+/** `choose` is also told the name of the place, for a link that has no words yet. */
+export function PlaceChoice({ places, value, choose, disabled }: { places: Places | null; value?: string | null; choose: (to: string, name: string) => void; disabled?: boolean }) {
   if (!places) return null
-  const own = (list: Places["pages"], at: string) => list.map((p) => <option key={p.name} value={`/${at}/${p.name}`}>{p.title}{p.open ? "" : " (draft)"}</option>)
+  const own = (list: Places["pages"], at: string) => list.map((p) => <option key={p.name} value={`/${at}/${p.name}`} data-name={p.title}>{p.title}{p.open ? "" : " (draft)"}</option>)
   const [, at, name = ""] = /^\/(pages|articles)\/([^/?#]+)/.exec(value ?? "") ?? [], known = at && places[at as "pages" | "articles"].find((p) => p.name === name)
   const listed = kinds.flatMap((k) => (places.lists?.[k] ?? []).map((x) => `/${LISTS[k][0]}/${x.handle}`))
   const all = [...Object.keys(FIXED), ...places.pages.map((p) => `/pages/${p.name}`), ...places.articles.map((p) => `/articles/${p.name}`), ...listed]
   return <>
-    {!disabled && <select className="places" aria-label="Choose where it goes" value={all.includes(value ?? "") ? value : ""} onChange={(e) => { if (e.target.value) setValue(e.target.value) }}>
+    {!disabled && <select className="places" aria-label="Choose where it goes" value={value && all.includes(value) ? value : ""} onChange={(e) => { if (e.target.value) choose(e.target.value, e.target.selectedOptions[0]?.dataset.name ?? "") }}>
       <option value="">Choose from this shop…</option>
       {places.pages.length > 0 && <optgroup label="Pages">{own(places.pages, "pages")}</optgroup>}
-      <optgroup label="The shop">{Object.entries(FIXED).map(([to, name]) => <option key={to} value={to}>{name}</option>)}</optgroup>
-      {kinds.map((k) => (places.lists?.[k].length ? <optgroup key={k} label={LISTS[k][1]}>{places.lists[k].map((x) => <option key={x.handle} value={`/${LISTS[k][0]}/${x.handle}`}>{x.name}</option>)}</optgroup> : null))}
+      <optgroup label="The shop">{Object.entries(FIXED).map(([to, name]) => <option key={to} value={to} data-name={name}>{name}</option>)}</optgroup>
+      {kinds.map((k) => (places.lists?.[k].length ? <optgroup key={k} label={LISTS[k][1]}>{places.lists[k].map((x) => <option key={x.handle} value={`/${LISTS[k][0]}/${x.handle}`} data-name={x.name}>{x.name}</option>)}</optgroup> : null))}
       {places.articles.length > 0 && <optgroup label="Articles">{own(places.articles, "articles")}</optgroup>}
     </select>}
     {at && !known && <p className="places-word" role="status">This shop has no {at === "pages" ? "page" : "article"} with this address yet.</p>}

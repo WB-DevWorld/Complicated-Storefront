@@ -1,4 +1,6 @@
 import type { Block, Run } from "@/settings/content"
+import { FOOTER_MENUS, type ShopMenu } from "@/settings/menus"
+import { finished } from "./menu-items"
 import type { Area } from "./permissions"
 import type { Own } from "./sealed"
 
@@ -96,7 +98,24 @@ function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
 }
 
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}) {
+/** A menu of the shop's own, in the shop's words. */
+export const menuRecord = (m: Doc): ShopMenu => ({ place: m.place, on: m.screens, title: tidy(m.title ?? {}), items: m.items ?? [] })
+/**
+ * All menus of a shop's draft, as if they were public. Two for one place: the one somebody worked on last
+ * counts, so that a new menu can be looked at beside the old one. `there`: whether a link leads to something.
+ */
+export function draftMenus(menus: Doc[], there: (to: string) => boolean): Doc[] {
+  const kept: Doc[] = []
+  for (const m of [...menus].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))) {
+    const items = finished(m.items ?? [], there), meets = (x: Doc) => x.place === m.place && (x.place === "footer" ? x.screens === "all" || m.screens === "all" || x.screens === m.screens : x.screens === m.screens)
+    if (items.length && kept.filter(meets).length < (m.place === "footer" ? FOOTER_MENUS : 1)) kept.push({ ...m, items })
+  }
+  return kept
+}
+/** The columns at the bottom stand in the order staff gave them. */
+const inOrder = (menus: Doc[]) => [...menus].sort((a, b) => (a.order ?? 1) - (b.order ?? 1) || a.id - b.id)
+
+export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}, menus: Doc[] = []) {
   const { look, content, search, address, selling, connection } = s
   // A sign-in key without a sign-in has nothing to do in the record.
   const own = connection.signIn?.clientId ? keys : { ...keys, signin: undefined }
@@ -124,7 +143,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     // Left out while nothing is set, so that the server's file stays in charge.
     orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
-    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
+    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), menus: menus.length ? inOrder(menus).map(menuRecord) : undefined, home: list(content.home, (b) => homeRecord(b, book)),
       pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
   }), ...themes } as Doc & { id: string }
 }
@@ -158,11 +177,11 @@ export function ownersPart(r: Doc) {
 
 /** The rest of the record, by the permission it takes to publish it. Something new in it belongs to the shop's look until it is named here. */
 export function areasOf({ name, brand, themeSettings, content = {}, redirects, seo, signals }: Doc): Record<Area, string> {
-  const { pages, articles, menu, footer, pictures, ...look } = content, { indexedCountries, catalogueLanguage, returns, indexNowKey, ...search } = seo ?? {}
-  return { shop: JSON.stringify([name, brand, themeSettings, signals, look]), content: JSON.stringify([pages, articles]), menus: JSON.stringify([menu, footer]), search: JSON.stringify([redirects, search, pictures]) }
+  const { pages, articles, menu, footer, menus, pictures, ...look } = content, { indexedCountries, catalogueLanguage, returns, indexNowKey, ...search } = seo ?? {}
+  return { shop: JSON.stringify([name, brand, themeSettings, signals, look]), content: JSON.stringify([pages, articles]), menus: JSON.stringify([menu, footer, menus]), search: JSON.stringify([redirects, search, pictures]) }
 }
 
-/** An existing record as a draft, in one language. Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
+/** An existing record as a draft, in one language. Menus come beside it (seed.ts). Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
 export function fromRecord(r: Doc, lang: "en" | "fr") {
   const hosts = (xs: string[] | undefined) => (xs ?? []).map((host) => ({ host }))
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })

@@ -87,6 +87,7 @@ erDiagram
 |---|---|---|
 | `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
 | `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
+| `menus` | A shop's own menus: place, kind of screen, and the links as one list of up to three levels | `dashboard/src/menus.ts` |
 | `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |

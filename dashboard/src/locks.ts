@@ -14,7 +14,7 @@ const mine: Access = async ({ req }) => {
   const ways: Where[] = [{ and: [{ "user.relationTo": { equals: "staff" } }, { "user.value": { equals: req.user.id } }] }]
   const about = (collection: string, ids: unknown[]) => { if (ids.length) ways.push({ and: [{ "document.relationTo": { equals: collection } }, { "document.value": { in: ids } }] }) }
   about("shops", shops)
-  if (shops.length) for (const collection of ["pages", "articles", "pictures", "reviews"] as const)
+  if (shops.length) for (const collection of ["pages", "articles", "menus", "pictures", "reviews"] as const)
     about(collection, (await req.payload.find({ collection, where: { shop: { in: shops } }, depth: 0, pagination: false, select: {}, overrideAccess: true })).docs.map((d) => d.id))
   return { or: ways }
 }

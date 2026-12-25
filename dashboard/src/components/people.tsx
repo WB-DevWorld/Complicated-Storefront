@@ -57,7 +57,7 @@ export async function PeoplePage(props: AdminViewServerProps) {
       </Card>
       {now("staff.manage") && choices.length > 0 && <Card title="Invite somebody" icon="people"><Invite shops={shops.filter((s) => may(user, s.id, "staff.manage")).map((s) => ({ id: s.id, name: s.name }))} here={shop.id} roles={choices} key={shop.id} /></Card>}
       {look("data.download") && <Card title="Take your data along">
-        <p>One file with this shop’s settings, pages, articles, reviews, day totals, history and the names of its staff, and the addresses of its pictures. Open those while you can still sign in. Orders and customers are not in it.</p>
+        <p>One file with this shop’s settings, pages, articles, menus, reviews, day totals, history and the names of its staff, and the addresses of its pictures. Open those while you can still sign in. Orders and customers are not in it.</p>
         <p><a className="btn btn--style-secondary btn--size-medium" href={`/api/shops/${shop.id}/export`} download>Download the shop’s data</a></p></Card>}
     </div></div>
   </>)

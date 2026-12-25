@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import type { Payload } from "payload"
 import { parseStorefronts } from "@/lib/config"
+import { MENU_PLACES } from "@/settings/menus"
 import { fromRecord, tidy } from "./record"
 
 /** Rows of a list keep their number, so the second language is added to them and not beside them. */
@@ -15,6 +16,11 @@ export async function importFile(payload: Payload, file = process.env.IMPORT_FIL
   for (const record of parseStorefronts(JSON.parse(readFileSync(file, "utf8")))) {
     const made = await payload.create({ collection: "shops", locale: "en", draft: true, data: tidy(fromRecord(record, "en")) as never })
     await payload.update({ collection: "shops", id: made.id, locale: "fr", draft: true, data: sameRows(tidy(fromRecord(record, "fr")), made) })
+    // A file's menus become drafts of the shop's own, or the shop would lose them with its first publish here.
+    for (const [i, { place, on, title, items }] of record.content.menus.entries()) {
+      const menu = await payload.create({ collection: "menus", locale: "en", draft: true, data: { shop: made.id, name: `${MENU_PLACES[place]} ${i + 1}`, place, screens: on, order: 1 + record.content.menus.slice(0, i).filter((m) => m.place === place).length, title: title.en, items } as never })
+      if (title.fr) await payload.update({ collection: "menus", id: menu.id, locale: "fr", draft: true, data: { title: title.fr } })
+    }
     payload.logger.info(`Copied the shop ${record.id} as a draft`)
   }
 }

@@ -105,7 +105,7 @@ Release the shop before the dashboard when a record gets something new: an older
 
 ### Menus
 
-`content.menus` (`src/settings/menus.ts`) holds the menus a shop arranges itself. They are part of that shop's own record, so no shop can change another's.
+`content.menus` (`src/settings/menus.ts`) holds the menus a shop arranges itself. They are part of that shop's own record, so no shop can change another's. Staff make them in [the dashboard](../../dashboard/README.md#menus).
 
 | Place | Where |
 |---|---|

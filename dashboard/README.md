@@ -75,6 +75,17 @@ Customers send them from the shop, and only for what they bought. The first scre
 
 Each shop on the first screen links to its numbers: visits and what brought them, searches that found nothing, and where baskets stop. Switched on for a shop under Countries and payment. What the numbers mean and what they can't say: [measuring](../docs/architecture/MEASURING.md).
 
+## Menus
+
+- Under Menus: each menu belongs to one shop and never moves to another. It has a place (header, the menu that opens, a line above the header, beside pages, the bottom), and is for computers, phones or both.
+- **Links** are rows. Drag one by its handle: up or down for its place, sideways for its level, three at most. What is under a link goes with it. The arrow keys on the handle and the buttons in the row do the same (`src/menu-items.ts` has the steps, `src/components/menu-tree.tsx` the form).
+- A link goes to a page, an article, a list of products, a product found by its name, or an https address. Without a place to go it is a heading. A category can show the ones below it by itself.
+- A draft may be unfinished. Publishing names each link that isn't. Drafts show beside the form, without the unfinished links; of two for one place, the one changed last shows.
+- Only one public menu fits a place and kind of screen, and four at the bottom. Publishing a second says which to unpublish first.
+- `menus.edit` saves drafts. `menus.publish` publishes, takes back, brings back an old version and deletes. Each of those leaves a line under Who did what.
+- A shop without menus keeps the links under Words and links. A product search needs the shop's preview address (`PREVIEW_ORIGIN`).
+- Tests: `tests/menu-items.test.ts`, `tests/menus.test.ts` (three shops, eight kinds of staff), and "makes a menu" in `tests/together.test.ts`.
+
 ## Articles
 
 - Under Articles: a title, a summary, a picture and the text, for one shop. The same roles as pages: an editor saves drafts, a publisher makes them public.
