@@ -82,7 +82,7 @@ Please confirm that a registration may have a path (`/intl`) on a hostname that 
 
 ## 6. Delivery Engine and Delivery HQ
 
-Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 waits for the owner, D2 is a proposal, D3 is a draft.
+Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 is decided (25 December): the same Ghana prices as Matlao, with delivery Monday to Saturday. D2 is a proposal, D3 is a draft.
 
 | # | Need | Why | Done when |
 |---|---|---|---|

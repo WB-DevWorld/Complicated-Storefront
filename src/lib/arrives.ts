@@ -13,24 +13,33 @@ export type Terms = {
   days?: Day[]
   /** Dates without delivery, such as "2026-12-25". */
   closed?: string[]
-  /** `rule` is true at any time. `today` before the hour, `late` after it, `shut` on a day without delivery. */
-  say: { rule: string; today?: string; late?: string; shut?: string }
+  /**
+   * `rule` is true at any time. `today` before the hour, `late` after it, `shut` on a day without delivery. `lateNext`
+   * is `late` for a delivery on the next working day: only when tomorrow is one. On a Saturday it comes on Monday either way.
+   */
+  say: { rule: string; today?: string; late?: string; lateNext?: string; shut?: string }
 }
 const WEEK: Day[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
+/** The time zones of a country, as the machine knows them. */
+export function zonesOf(country: string | undefined): string[] {
+  if (!country) return []
+  const place = new Intl.Locale(`und-${country.toUpperCase()}`) as Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] }
+  return place.getTimeZones?.() ?? place.timeZones ?? []
+}
 /** The one time zone of a country. Undefined for a country with several: nobody can tell which is the shop's. */
 export function zoneOf(country: string | undefined): string | undefined {
-  if (!country) return undefined
-  const place = new Intl.Locale(`und-${country.toUpperCase()}`) as Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] }
-  const zones = place.getTimeZones?.() ?? place.timeZones ?? []
+  const zones = zonesOf(country)
   return zones.length === 1 ? zones[0] : undefined
 }
 
 export function arrives({ before, zone, days, closed, say }: Terms, now: number): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]))
-  const date = `${p.year}-${p.month}-${p.day}`, day = WEEK[(new Date(`${date}T00:00Z`).getUTCDay() + 6) % 7]!
-  if (closed?.includes(date) || (days && !days.includes(day))) return say.shut ?? say.rule
-  return (`${p.hour}:${p.minute}` >= before ? say.late : days && say.today) ?? say.rule
+  /** Whether anything is delivered today, or tomorrow (1). */
+  const goes = (ahead: number) => { const d = new Date(Date.parse(`${p.year}-${p.month}-${p.day}T00:00Z`) + ahead * 86_400_000); return !closed?.includes(d.toISOString().slice(0, 10)) && (!days || days.includes(WEEK[(d.getUTCDay() + 6) % 7]!)) }
+  if (!goes(0)) return say.shut ?? say.rule
+  if (`${p.hour}:${p.minute}` < before) return (days && say.today) ?? say.rule
+  return say.late ?? (days && goes(1) ? say.lateNext : undefined) ?? say.rule
 }
 
 /**

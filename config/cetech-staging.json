@@ -22,7 +22,9 @@
       "riderRegions": [
         "Greater Accra"
       ],
-      "mixedBy": "cb"
+      "mixedBy": "cb",
+      "days": ["mon", "tue", "wed", "thu", "fri", "sat"],
+      "closed": ["2027-01-01"]
     },
     "defaultLanguage": "en",
     "languages": [
@@ -855,7 +857,9 @@
       "riderRegions": [
         "Greater Accra"
       ],
-      "mixedBy": "cb"
+      "mixedBy": "cb",
+      "days": ["mon", "tue", "wed", "thu", "fri", "sat"],
+      "closed": ["2027-01-01"]
     },
     "defaultLanguage": "en",
     "languages": [
@@ -1325,7 +1329,7 @@
                       "bold": true
                     },
                     {
-                      "text": " for orders placed before the time shown."
+                      "text": " for orders paid before the time shown."
                     }
                   ],
                   [
@@ -2208,7 +2212,7 @@
     "publicPath": "/furniture",
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
-    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
     "defaultLanguage": "en",
     "languages": ["en","fr"],
     "priceCountry": "us",
@@ -2293,7 +2297,7 @@
     "publicPath": "/makeup",
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
-    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
     "defaultLanguage": "en",
     "languages": ["en","fr"],
     "priceCountry": "us",
@@ -2378,7 +2382,7 @@
     "publicPath": "/electronics",
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
-    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
     "defaultLanguage": "en",
     "languages": ["en","fr"],
     "priceCountry": "us",
@@ -2461,7 +2465,7 @@
     "publicPath": "/books",
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
-    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
     "defaultLanguage": "en",
     "languages": ["en","fr"],
     "priceCountry": "us",
@@ -2546,7 +2550,7 @@
     "publicPath": "/pottery",
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
-    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
     "defaultLanguage": "en",
     "languages": ["en","fr"],
     "priceCountry": "us",

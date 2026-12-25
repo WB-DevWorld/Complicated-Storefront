@@ -409,7 +409,7 @@ export interface Shop {
       areas?: string | null;
       before: string;
       /**
-       * The shop knows no public holidays. Before one, say in the notice above every page that nothing is delivered that day.
+       * The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day.
        */
       days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
       to?: string | null;
@@ -444,7 +444,7 @@ export interface Shop {
       hours?:
         | {
             /**
-             * The shop knows no public holidays. Before one, say in the notice above every page that nothing is delivered that day.
+             * The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day.
              */
             days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
             from: string;

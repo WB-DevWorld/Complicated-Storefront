@@ -66,7 +66,7 @@ const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAg
 /** The search's words came later too. A dashboard that leaves them out leaves the file's. */
 const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
-  const { mixedBy: _, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
+  const { mixedBy: _, days: __, closed: ___, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
   const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
   // The privacy page must say who is told about page views before anybody is.
@@ -75,7 +75,7 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
   }
   // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
   // Words that mean the same in the search ask for nobody's agreement: they open nothing.
-  const s = { ...published, ...later, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
+  const s = { ...published, ...later, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
   const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
   const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]

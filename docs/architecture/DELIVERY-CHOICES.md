@@ -12,10 +12,10 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | The rider, directly | `"rider"` | "Paid to the rider (not in the total)", never "Free" or a price of 0 |
 
 ```json
-"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" }
+"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb", "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "closed": ["2027-01-01"] }
 ```
 
-- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy` is only in the file.
+- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy`, `days` and `closed` are only in the file.
 - `ways` needs at least one. Left out, both are on, and Medusa decides what there is. Picking up is always offered.
 - `riderRegions` can only make Medusa's own area smaller. Medusa offers the rider in Greater Accra only, so **another region must be switched on in Medusa too**. It counts for nothing while `"rider"` is off. Left out, the product page doesn't mention the rider, because no region is known there.
 - With `"order"` off, a customer outside those regions can only pick up.
@@ -37,30 +37,31 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | The seller | Left out when the page says who sells and there is one: "from Seller Ltd", "at the Seller Ltd store" | Medusa's full name. With several sellers it says who sends |
 | Next day | "Next working day in Greater Accra", because Medusa's description says "the next working day" | "Next-day delivery in Greater Accra" |
 | Same day, rider | "Same day in …", "By rider in …", when the name says exactly a day, a region and nothing more | Medusa's name |
-| The hour | In sight, with what happens after it: "Order before 5:00 PM, or it goes a day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
+| The hour | In sight, with what happens after it: "Pay before 5:00 PM, or it goes one working day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
 | By bus, rider, picking up | In sight: the station's own fare, that the price comes later, that we confirm first | Nothing beside the name |
 
-- We never say "tomorrow". Medusa counts working days and doesn't say which days those are.
-- **The hour goes by the clock where the goods are** (`clockOf` in `src/lib/delivery.ts`, `src/lib/arrives.ts`). A page that stays open goes on by the server's time and the time that has passed since. The visitor's own clock, which may be wrong, can only make the sentence more careful, for a phone that slept or a kept copy: it never brings back "today". Without scripts the page shows what was true when it was made.
+- We never say "tomorrow". Medusa counts working days.
+- `delivery.days` puts "We deliver Monday to Saturday." in sight under the choices on the product page and in the basket, and above them at the checkout. Only near the shop, and not when everything is picked up. The owner decided CETECH's days on 25 December 2026.
+- A day without delivery follows in the same line, from a week before until it is over: "No deliveries on Friday 1 January." The dates come from Medusa (`cetech_delivery.closed`, each a date or `{ date, name }`), once it sends them, and from `delivery.closed` in the server's file. A Sunday isn't named when Sundays have no delivery anyway. Nothing is refused on such a day: it is information.
+- **The hour goes by the clock where the goods are** (`clockOf` in `src/lib/delivery.ts`, `src/lib/arrives.ts`), by `delivery.days` and by the dates without delivery. A page that stays open goes on by the server's time and the time that has passed since. The visitor's own clock, which may be wrong, can only make the sentence more careful, for a phone that slept or a kept copy: it never brings back "today". Without scripts the page shows what was true when it was made.
 
 | When | Same day | Next day |
 |---|---|---|
-| Before the hour | "Pay before 3:00 PM to get it today.", but only when the delivery days are known. Else the rule: "Pay before 3:00 PM, or it goes the next working day." | The rule |
-| After the hour | "Too late for today: it goes the next working day." | "Too late for the next working day: it goes a day later." |
+| Before the hour | "Pay before 3:00 PM to get it today.", but only when the shop has `delivery.days`. Else the rule: "Pay before 3:00 PM, or it goes the next working day." | The rule |
+| After the hour | "Too late for today: it goes the next working day." | "Too late for the next working day: it goes one working day later." The rule when nothing is delivered tomorrow: paid on a Saturday, it still arrives on Monday |
 | On a day without delivery | "No delivery today: it goes the next working day." | The rule |
 
 - The time zone comes from `cetech_delivery.time_zone`, else from the country in `medusa.shipsFrom` if it has only one. Without either the rule stays.
-- French finds the same hour in Medusa's English description. The French conditions are our own words and name hours too, so **a new hour in Medusa needs a change in `src/text/commerce.ts`**.
+- Delivery on the same day as staff promise it (`signals.sameDay`) goes by the same clock, on the days they ticked. It never says "today" on a day or date without delivery.
+- French finds the same hour in Medusa's English description. The French conditions are our own words and name hours and days too, so **a new hour or day in Medusa needs a change in `src/text/commerce.ts`**.
 - Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.
 - In the basket, one line says that there is one delivery price for everything, when the cheapest delivery with a price costs more than the goods.
 
 ### The days of delivery
 
-They are `signals.sameDay.days`, which staff tick in the dashboard under Trust and service, "Same-day delivery".
+They are `delivery.days` and `delivery.closed`, for the line about the days and for the clock. Only the server's file sets them.
 
-**Warning: the shop knows no public holidays.** On one that falls on a ticked day it still says "today", until Medusa sends the closed dates. Before each holiday, staff must say in the notice above every page that nothing is delivered that day.
-
-Once Medusa sends `cetech_delivery.days` and `closed` (M14 in [the requests](../plan/REQUESTS-TO-TEAMS.md)), its days come first and its closed dates count. Opening hours don't count: an open store is no promise to deliver.
+**Warning: the shop knows only the public holidays in that list,** until Medusa sends them too. On any other it still says "today". Put each holiday in the list before it comes, or say in the notice above every page that nothing is delivered that day. Opening hours don't count: an open store is no promise to deliver.
 
 ## The region is picked from a list
 

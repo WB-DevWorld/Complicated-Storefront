@@ -26,7 +26,7 @@ beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
   mail = mailbox(9465, FROM, PASSWORD)
-  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
+  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -457,9 +457,9 @@ it("makes an older copy of a page more careful by the clock, and never brings ba
     await tab.goto(`${home}/basket`)
     // A page made on one day and looked at on the next, on a phone that keeps another country's time. An earlier hour changes nothing the shop said.
     const said = await note.innerText(), hour = new Date().getUTCHours()
-    if (hour !== 16) expect(said).toBe(hour < 17 ? "Order before 5:00 PM, or it goes a day later." : "Too late for the next working day: it goes a day later.")
+    if (hour !== 16) expect(said).toBe(hour < 17 ? "Pay before 5:00 PM, or it goes one working day later." : "Too late for the next working day: it goes one working day later.")
     await at("16:59"); await tab.waitForTimeout(200); expect(await note.innerText()).toBe(said)
-    await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes a day later.")
+    await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes one working day later.")
     // A phone whose clock is behind the shop's changes nothing.
     await tab.reload(); const made = await note.innerText(); await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
     await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)

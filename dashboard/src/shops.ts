@@ -77,7 +77,7 @@ export const unstick: Field = { name: "unstick", type: "ui", admin: { disableLis
 /** The sizes to look at a draft in, beside its form. */
 export const sizes = [{ label: "Phone", name: "phone", width: 390, height: 780 }, { label: "Tablet", name: "tablet", width: 820, height: 1100 }, { label: "Computer", name: "computer", width: 1440, height: 900 }]
 const WEEK: Record<(typeof DAYS)[number], string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }
-const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK), admin: { description: "The shop knows no public holidays. Before one, say in the notice above every page that nothing is delivered that day." } }
+const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK), admin: { description: "The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day." } }
 const time = (name: string, label: string, placeholder: string): Field => ({ name, label, type: "text", required: true, admin: { placeholder }, validate: fits(TIME, "A time such as 07:30") })
 /** One thing the shop may show: a switch, and what goes with it only while it is on. */
 const offer = (name: string, label: string, on: string, description: string, fields: Field[]): Field => ({ name, label, type: "group", fields: [

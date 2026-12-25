@@ -86,11 +86,11 @@ describe("records from the dashboard", () => {
     const draft = merge(ours, ours, { storefronts: [], drafts: [north] }, "https://look.test").list.find((s) => s.preview); expect(draft).toMatchObject({ search })
   })
   it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
-    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one" } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two" } })
-    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one" }); expect(kept.refused.north).toContain("delivery")
+    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two", days: ["sun"], closed: [] } })
+    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(kept.refused.north).toContain("delivery")
     process.env.SETTINGS_MAY_SELL = "north"
     const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL
-    expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one" }); expect(open.refused).toEqual({})
+    expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(open.refused).toEqual({})
     expect(none.refused.north).toContain("at least one way")
     // A shop nobody changed gets no warning.
     const plain = parseStorefronts([north]); expect(merge(plain, plain, published(north)).refused).toEqual({})
