@@ -358,6 +358,7 @@
   /* A product without a picture: large pale discs, so that the place doesn't look broken. */
   .slides .pic:not(img), .card .pic:not(img) { background: radial-gradient(circle, var(--mist) 69%, transparent 70%) 50% 50% / 6rem 6rem; }
   .card .pic:not(img) { background-size: 4rem 4rem; }
+  :is(.slides, .card) span.pic::before { content: none; }
   .thumbs button { height: 76px; background: none; }
   .thumbs .pic { aspect-ratio: 3 / 4; height: 100%; }
   .gallery .look { border: 0; }

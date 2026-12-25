@@ -132,12 +132,12 @@ function specsOf(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: Ret
 function Share({ title, url, words }: { title: string; url: string; words: ReturnType<typeof bloomText> }) {
   const to = (base: string, ask: Record<string, string>) => `${base}?${new URLSearchParams(ask)}`
   const all = [
-    { name: "WhatsApp", href: to("https://wa.me/", { text: `${title} ${url}` }) },
-    { name: "Facebook", href: to("https://www.facebook.com/sharer/sharer.php", { u: url }) },
-    { name: "X", href: to("https://x.com/intent/post", { text: title, url }) },
+    { name: "WhatsApp", mark: <Icon name="whatsapp" />, href: to("https://wa.me/", { text: `${title} ${url}` }) },
+    { name: "Facebook", mark: "f", href: to("https://www.facebook.com/sharer/sharer.php", { u: url }) },
+    { name: "X", mark: "X", href: to("https://x.com/intent/post", { text: title, url }) },
   ]
-  return <div className="share"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank">{s.name}</a></li>)}
-    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}>{words.email}</a></li></ul></div>
+  return <div className="share"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank" title={s.name}><span className="unseen">{s.name}</span><span aria-hidden>{s.mark}</span></a></li>)}
+    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} title={words.email}><span className="unseen">{words.email}</span><Icon name="mail" /></a></li></ul></div>
 }
 async function Needs({ facts: { w, region, selling }, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
   const list = await byCode(w.shop, region, codes, NEEDS)

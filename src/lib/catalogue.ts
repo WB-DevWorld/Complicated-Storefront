@@ -21,9 +21,11 @@ export type Entry = { id: string; title: string; created: string; categories: st
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
 export const brandOf = (p: Pick<Product, "metadata">) => words(p.metadata?.cetech_brand)
+/** A warranty counts only when the PIM also says who gives it (`warranty_by`), as all teams agreed: nobody can hold a shop to one without a giver. */
 export function specificationsOf(p: Pick<Product, "metadata">): Specification[] {
   const list = p.metadata?.cetech_specifications
-  return Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
+  const all = Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
+  return all.some((x) => x.code === "warranty_by") ? all : all.filter((x) => x.code !== "warranty")
 }
 /** Who wrote a book, or made music or a film: the specification with the code `author`. `field` is the name it stands under, for a list of everything by the same hand. */
 export function authorsOf(p: Pick<Product, "metadata">): { field: string; names: string[] } | undefined {

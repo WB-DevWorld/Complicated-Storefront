@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import "@/components/style.css"
 import { Shell } from "@/components"
+import { WaysOn } from "@/components/ways-on"
 import { ShopHelper } from "@/components/catalogue/helper"
 import { menuCategories, tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
@@ -26,7 +27,7 @@ export default async function Layout({ children, params }: { children: ReactNode
   const { Header, Footer, Dock, Closing } = partsOf(w.shop)
   return <Shell shop={w.shop} lang={`${w.lang}-${w.country.toUpperCase()}`}>
     <Header w={w} categories={shelves} />
-    <main id="main" className="wrap" tabIndex={-1} data-away={away || undefined}>{children}</main>
+    <main id="main" className="wrap" tabIndex={-1} data-away={away || undefined}>{children}<WaysOn w={w} categories={shelves} /></main>
     {Closing && <Closing w={w} />}
     <NewsletterBand w={w} />
     <Footer w={w} categories={shelves} />
