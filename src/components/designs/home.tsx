@@ -27,8 +27,6 @@ export type LeadProps = {
 export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product>; counts: Map<string, number> }
 /** The top of a category's page, with the page's only h1. `example` is one of its products, for its picture. */
 export type CategoryTopProps = { w: Where; handle: string; title: string; example?: Product; /** The page above it. */ up?: { name: string; tail: string } }
-/** The maker of the product on the page, by the last part of its address. */
-export type MakerProps = { w: Where; region: Region; handle: string; /** The product's id. */ product: string }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type TitleProps = { id?: string; children: string }
 /** `newest` and `region` are for a design that has something else to show while the shop has no categories. */

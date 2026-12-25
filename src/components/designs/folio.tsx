@@ -2,7 +2,8 @@ import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import { articlesOf } from "@/lib/articles"
 import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
-import type { Product } from "@/lib/medusa"
+import { listing } from "@/lib/catalogue"
+import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
@@ -35,6 +36,9 @@ const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3, ARTICLES = 4
 /** So many letters fill a wide screen. Half of what passes by must, or a gap shows. */
 const WIDE = 80
 
+/** Whether staff put a link there already, so that it doesn't stand there twice. */
+const listed = (w: Where, from: "menu" | "footer", to: string) => w.shop.content[from].some((l) => l.to === to)
+
 export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp } = shop.brand
@@ -42,6 +46,15 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
     <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
+  const kinds = <ul className="kindred">{categories.map((c) => <li key={c.id}>
+    <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
+    {c.children.length > 0 && <details><summary><span className="unseen">{t.categories}: {c.name}</span><Icon name="next" /></summary>
+      <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul></details>}
+  </li>)}</ul>
+  const way = (to: string, name: string) => !listed(w, "menu", to) && <li><Link href={path + to} prefetch={false}>{name}</Link></li>
+  const rest = <ul className="ways">
+    {way("/products", t.allProducts)}{way("/quick-order", t.quickOrder)}<ShopLinks w={w} from="menu" />{way("/compare", t.compare)}
+  </ul>
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -56,7 +69,7 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
       </div></div>
       <div className="finder"><div className="wrap">
         <div className="start"><Brand shop={shop} href={path} />
-          <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><span>{t.allCategories}</span></button></div>
+          <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><span>{categories.length > 0 ? t.allCategories : t.menu}</span></button></div>
         <SearchForm w={w} />
         <div className="end">
           <Account w={w} className="desk" />
@@ -65,19 +78,32 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
         </div>
       </div></div>
     </header>
-    <Menu label={t.allCategories}>
+    <Menu label={t.mainMenu}>
       <div className="hand"><SearchForm w={w} /></div>
-      <ul>
-        {categories.map((c) => <li key={c.id}>
-          <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
-          {c.children.length > 0 && <details><summary><span className="unseen">{t.categories}: {c.name}</span><Icon name="next" /></summary>
-            <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul></details>}
-        </li>)}
-        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li><ShopLinks w={w} from="menu" />
-      </ul>
+      <div className="chart" data-deep={categories.some((c) => c.children.length > 0) || undefined}>
+        {categories.length > 0 ? <Tabs label={t.mainMenu} tabs={[{ name: t.categories, href: `${path}/categories` }, { name: t.menu, href: path }]}>{[kinds, rest]}</Tabs> : rest}
+        <Suspense><MenuNewest w={w} /></Suspense>
+      </div>
       <div className="hand places">{places}</div>
     </Menu>
   </>
+}
+
+/** In the open menu on a wide screen: a panel with the newest covers, and the products after those with their prices. Nothing while the shop's list can't be read. */
+async function MenuNewest({ w }: { w: Where }) {
+  const { shop, t, path } = w
+  const found = await (async () => {
+    const m = await market(shop, w.country)
+    return m && { currency: m.region.currency_code, list: (await listing(shop, m.region, { sort: "newest", filters: { inStock: true }, limit: COVERS + PICKED, offset: 0 })).products }
+  })().catch(() => null)
+  const covers = found?.list.flatMap((p) => coverOf(w, p) ?? []).slice(0, COVERS) ?? []
+  // A small shop shows its books in the list again rather than an empty one.
+  const list = found && found.list.length >= COVERS + PICKED ? found.list.slice(-PICKED) : found?.list.slice(0, PICKED)
+  return found && list && list.length > 0 && <div className="arrivals">
+    <div className="banner"><div><h2>{t.newest}</h2><Link className="button" href={`${path}/products`} prefetch={false}>{t.seeAll}<span className="unseen">: {t.newest}</span></Link></div>
+      <div className="covers">{covers.map((picture, i) => <span key={i}><Picture picture={picture} alt="" sizes="9rem" /></span>)}</div></div>
+    <ul>{list.map((p) => <Pick key={p.id} p={p} selling={{ w, currency: found.currency, rates: null }} />)}</ul>
+  </div>
 }
 
 export function FolioDock({ w }: { w: Where }) {
@@ -216,7 +242,7 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
       <div className="about"><p className="motto">{tagline[lang] ?? shop.name}</p>
         <p><a className="button" href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
       {categories.length > 0 && <Part name={t.categories}>{categories.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</Part>}
-      <Part name={contentText(lang).information}><ShopLinks w={w} from="footer" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li></Part>
+      <Part name={contentText(lang).information}><ShopLinks w={w} from="footer" />{!listed(w, "footer", "/quick-order") && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}</Part>
       {(phone || whatsapp || email) && <Part name={t.contact}>
         {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}

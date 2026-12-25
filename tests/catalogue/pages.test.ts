@@ -256,7 +256,7 @@ it("tells about the maker on a product's page in the studio design, by something
   try {
     const { body } = await visitor()("/gh/en/products/tin-3", undefined, { port: 3100, host: "south.localhost:3100" })
     const maker = body.split('class="about-maker"')[1]?.split("</section>")[0] ?? ""
-    expect(maker).toMatch(/<h2 id="maker">Odd<\/h2>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
+    expect(maker).toMatch(/<h3>Odd<\/h3>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
     expect(maker).toContain("tin-27.webp")
   } finally { Object.assign(other, before) }
 })
