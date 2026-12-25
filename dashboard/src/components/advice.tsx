@@ -1,5 +1,5 @@
 "use client"
-import { useAllFormFields, useFormFields, useLocale } from "@payloadcms/ui"
+import { useAllFormFields, useDocumentInfo, useFormFields, useLocale } from "@payloadcms/ui"
 import { reduceFieldsToValues } from "payload/shared"
 import { weakText } from "../weak-text"
 import { type Problem, type ShopWords, type Weak, weakWords } from "@/seo/advice"
@@ -35,7 +35,8 @@ export function ShopAdvice() {
   return <Advice found={found} open />
 }
 export function PageAdvice() {
+  const article = useDocumentInfo().collectionSlug === "articles"
   const found = useWritten((page, said) => ({ content: { pages: [{ name: page.name ?? "", hidden: page.hidden, title: said(page.title), searchTitle: said(page.searchTitle), description: said(page.description) }] } }))
   const body = useFormFields(([f]) => f.body?.value), parts = useFormFields(([f]) => f.parts?.rows?.length ?? 0), more = parts ? [] : weakText(body)
-  return <><Advice found={found} open />{more.length > 0 && <details open className="search-advice"><summary>{more.length === 1 ? "One thing" : `${more.length} things`} to improve in the text</summary><ul>{more.map((x) => <li key={x}>{x}</li>)}</ul></details>}</>
+  return <><Advice found={article ? found.map((x) => ({ ...x, where: x.where.replace(/^page/, "article") })) : found} open />{more.length > 0 && <details open className="search-advice"><summary>{more.length === 1 ? "One thing" : `${more.length} things`} to improve in the text</summary><ul>{more.map((x) => <li key={x}>{x}</li>)}</ul></details>}</>
 }

@@ -110,7 +110,7 @@ What pages and articles can also have:
 | Setting | What it does |
 |---|---|
 | `former` | Names the text had before. Their addresses send visitors on (308) to the newest name, but only while customers can see the text |
-| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. Read on every request, so nobody has to publish or take back anything at that hour |
+| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. A link to it goes too: a menu leaves it out, a text keeps its words. Read on every request, so nobody has to publish or take back anything at that hour |
 | `searchTitle`, `share` | Words for search results, and for a shared link. The page's own heading stays its title |
 | `parts`, for a page | Makes a landing page: the same parts as the home page, below its text |
 | `topics`, `related`, `products`, for an article | Its topics, up to three to read next, and the products it is about, which then link back to it |

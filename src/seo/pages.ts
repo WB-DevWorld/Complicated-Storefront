@@ -17,7 +17,7 @@ export async function listTails(shop: Storefront, v: Version): Promise<Tail[]> {
   const own = pagesOf(shop).filter((p) => pageLanguages(p).includes(v.lang) && !p.hidden).map((p) => `/pages/${p.name}`)
   const articles = articlesOf(shop).filter((a) => a.body[v.lang])
   const last = (list: typeof articles) => list.map(changedOn).sort().at(-1)!
-  const topics = topicsOf(shop).filter((t) => topicLanguages(shop, t).includes(v.lang)).map((t) => ({ tail: topicTail(t), changed: last(articlesAbout(shop, t).filter((a) => a.body[v.lang])) }))
+  const topics = topicsOf(shop).filter((t) => topicLanguages(shop, t).includes(v.lang)).map((t) => ({ tail: topicTail(t), changed: last(articlesAbout(shop, t).filter((a) => !a.hidden && a.body[v.lang])) }))
   const written: Tail[] = [...own, ...(articles.length ? [{ tail: "/articles", changed: last(articles) }] : []), ...topics, ...articles.filter((a) => !a.hidden).map((a) => ({ tail: articleTail(a), changed: changedOn(a) }))]
   const m = await market(shop, v.country)
   if (!m) return ["", ...written]

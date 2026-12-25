@@ -111,9 +111,9 @@ export function articlesMeta(w: Where, number: number): Metadata {
     tail: "/articles", title: number > 1 ? `${title}, ${seoText(w.lang).page} ${number}` : title, description: fill(seoText(w.lang).articlesDescription, values(w)),
     languages: articleLanguages(w.shop), hidden: !articlesOf(w.shop).length,
   })
-  // The feed of this page's own language, on every numbered page.
-  const types = { "application/rss+xml": `${w.url}/articles/feed.xml` }
-  return number === 1 ? { ...meta, alternates: { ...meta.alternates, types } } : nth(meta, number, types)
+  // The feed of this page's own language, on every numbered page. Without an article in it the feed is empty, so it isn't named.
+  const types = !articleLanguages(w.shop).includes(w.lang) ? undefined : { "application/rss+xml": `${w.url}/articles/feed.xml` }
+  return number === 1 ? { ...meta, alternates: { ...meta.alternates, ...(types ? { types } : {}) } } : nth(meta, number, types)
 }
 /** A later page of a list is a page of its own, without other languages. */
 function nth(meta: Metadata, number: number, types?: Record<string, string>): Metadata {
@@ -125,7 +125,9 @@ export function topicMeta(w: Where, topic: Topic, title: { words: string; lang: 
   const languages = topicLanguages(w.shop, topic), nthWords = number > 1 ? `, ${seoText(w.lang).page} ${number}` : ""
   const meta = writtenMeta(w, {
     tail: topicTail(topic), title: title.words + nthWords, searchTitle: topic.searchTitle[title.lang] && topic.searchTitle[title.lang] + nthWords,
-    description: (number === 1 && topic.description[title.lang]) || fill(seoText(w.lang).topicDescription, values(w, title.words + nthWords)), languages: languages.length ? languages : [title.lang], hidden: !languages.length,
+    description: (number === 1 && topic.description[title.lang]) || fill(seoText(w.lang).topicDescription, values(w, title.words + nthWords)), languages: languages.length ? languages : [title.lang],
+    // Nor where nobody can read one of those languages.
+    hidden: !languages.some((l) => languagesFor(w.shop, w.country).includes(l)),
   })
   return number === 1 ? meta : nth(meta, number)
 }
