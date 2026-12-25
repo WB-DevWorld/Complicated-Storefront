@@ -1,0 +1,49 @@
+name: Alarm
+# Puts the alarm (edge/watch.mjs) on Cloudflare. It reads the shop every minute and sends a message to
+# a phone when something stops answering. It changes nothing on the website or on a server.
+# Its first message says "the alarm is on": that is the test. docs/runbooks/HOSTING.md, "The alarm".
+# Production waits for the owner, and until /intl is on: before that, the alarm would ring at once.
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ALARM_TOPIC, ALARM_TOKEN, and if there is one
+# MEDUSA_HEALTH_STAGING or MEDUSA_HEALTH_PRODUCTION, an address where Medusa answers 200 when it is well.
+on:
+  workflow_dispatch:
+    inputs:
+      environment: {description: "Which shop", type: choice, options: [staging, production], default: staging}
+      state: {description: "on or off", type: choice, options: ["on", "off"], default: "on"}
+permissions:
+  contents: read
+concurrency:
+  group: alarm-${{ inputs.environment }}
+jobs:
+  alarm:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
+      - name: Switch on
+        if: inputs.state == 'on'
+        env:
+          ALARM_TOPIC: ${{ secrets.ALARM_TOPIC }}
+          ALARM_TOKEN: ${{ secrets.ALARM_TOKEN }}
+          MEDUSA_HEALTH: ${{ inputs.environment == 'production' && secrets.MEDUSA_HEALTH_PRODUCTION || secrets.MEDUSA_HEALTH_STAGING }}
+        run: |
+          [ "${#ALARM_TOPIC}" -ge 20 ] || { echo "The secret ALARM_TOPIC is missing or shorter than 20 characters. Whoever knows it can read the messages."; exit 1; }
+          [ -n "$ALARM_TOKEN" ] || { echo "The secret ALARM_TOKEN is missing."; exit 1; }
+          [ -n "$MEDUSA_HEALTH" ] || echo "::notice::No address for Medusa. The alarm still notices when the shop has no products."
+          { read -r name; read -r home; read -r health; } < <(node deploy/watched.mjs "$ENVIRONMENT")
+          code=$(curl -s -o /dev/null -w '%{http_code}' -A storefront-release-check "$home")
+          [ "$code" = 200 ] || { echo "$home answers $code. Switch the alarm on once it is open to everybody."; exit 1; }
+          umask 077; jq -n '{ALARM_TOPIC: env.ALARM_TOPIC, ALARM_TOKEN: env.ALARM_TOKEN} + if env.MEDUSA_HEALTH == "" then {} else {MEDUSA_HEALTH: env.MEDUSA_HEALTH} end' > "$RUNNER_TEMP/secrets.json"
+          cd edge && pnpm exec wrangler deploy --config watch.jsonc --name "shop-watch-$ENVIRONMENT" --secrets-file "$RUNNER_TEMP/secrets.json" --var "SHOP_NAME:$name" --var "HOME:$home" --var "HEALTH:$health"; rm "$RUNNER_TEMP/secrets.json"
+          echo "The phone gets \"the alarm is on\" within about two minutes. If it doesn't, the alarm does not work yet." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Switch off
+        if: inputs.state == 'off'
+        run: cd edge && pnpm exec wrangler delete --config watch.jsonc --name "shop-watch-$ENVIRONMENT" --force

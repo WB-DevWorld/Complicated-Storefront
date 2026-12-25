@@ -78,6 +78,8 @@ Then in GitHub, Settings, Secrets and variables, Actions:
 | `SHOP_TESTER_KEY` | A new random value of 20 characters or more. The owner keeps it: it is in the address testers open |
 | `CLOUDFLARE_ACCOUNT_ID` | From the overview page of `cetechbpa.com` in Cloudflare |
 
+The alarm needs two more: [below](#the-alarm).
+
 ### A new setting, such as the customer sign-in key
 
 A shop record that names a new variable makes the next release ask for it, and refuse to start without it. So type the value into Dokploy's Environment tab first, and merge the change to the record after. For the customer sign-in key, Medusa must also have its public half before that: the command and the order are in [Sign-in and accounts](../architecture/SIGN-IN.md#switching-it-on-for-a-shop).
@@ -108,6 +110,56 @@ It needs nobody's yes. Use the first way you have access to:
 - **Open again:** the same workflow, action `open`, with the link to the owner's yes for production. If somebody typed the variable in Dokploy, delete its line and deploy: any value closes, `no` too. Opening gives back only what the shop's record allows.
 
 It works from the first release that holds it. Changing the shop's record instead takes a merge, its checks and a release: about an hour.
+
+## The alarm
+
+A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute from outside its server, as a customer would, and sends a message to a phone through [ntfy](https://ntfy.sh). It only reads. **Not switched on yet: it waits for the owner's set-up below.**
+
+| It reads | It rings when |
+|---|---|
+| `/healthz` on the hosting name | the shop's server doesn't answer |
+| The front page at the public address | customers can't open the shop, whatever the reason |
+| The product list, and the first product on it | a page is broken, or the shop shows no products |
+| Medusa's own health address, if one is given | Medusa doesn't answer |
+
+- **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
+- **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
+- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops every hour.
+
+**Set-up, by the owner, about 15 minutes (an estimate):**
+
+1. Decide who is called, and who when that person can't. Each installs the app ntfy on their phone.
+2. Make a free account on ntfy.sh and an access token in it. Without an account, ntfy counts messages by internet address, and Cloudflare's machines share theirs with strangers.
+3. Think of a topic name of 20 random letters and numbers or more. It is like a password: whoever knows it can read the messages. Each phone subscribes to it in the app.
+4. On Android, switch on instant delivery for the topic, and allow the highest priority to ring in "Do not disturb". On an iPhone, look what your Focus settings let through.
+5. In GitHub, Settings, Secrets and variables, Actions: `ALARM_TOPIC` and `ALARM_TOKEN`, and if they aren't there yet `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If Medusa's team names an address that answers 200 when it is well: `MEDUSA_HEALTH_STAGING` and `MEDUSA_HEALTH_PRODUCTION`.
+
+Then start the workflow **"Alarm"**, first for staging. Within about two minutes each phone gets "the alarm is on". Production follows once `/intl` is open to everybody; before that the workflow refuses, because the alarm would ring at once. `off` in the same workflow removes it, for example before planned work.
+
+**When it rings:** [the shop is down](../operations/OPERATIONS.md#the-shop-is-down).
+
+## Too many requests
+
+The shop itself limits what one visitor may send ([`src/lib/limit.ts`](../../src/lib/limit.ts)). A flood should end before it reaches the server, so Cloudflare gets one rule on top. It is looser than the shop's own limits on purpose: many phones on a mobile network share one internet address. **Not entered yet.** It changes the live website's Cloudflare settings, so the owner enters it, once `/intl` is on.
+
+In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting rule**. The free plan allows one such rule and these choices. If a rule is there already, don't replace it: send its text first.
+
+| Field | Value |
+|---|---|
+| Name | `Shop: search and forms` |
+| Expression (Edit expression) | see below |
+| Counted by | IP address |
+| Requests, period | 100 in 10 seconds |
+| Action, how long | Block, 10 seconds |
+
+```
+(starts_with(http.request.uri.path, "/intl/") and (http.request.uri.path contains "/search" or http.request.uri.path contains "/basket" or http.request.uri.path contains "/checkout" or http.request.uri.path contains "/quick-order" or http.request.uri.path contains "/account" or http.request.uri.path contains "/pages/"))
+```
+
+- `/gh` and the rest of the website are not in it. Pictures, scripts and styles aren't either.
+- The rule covers staging's `/intl` too, which is on the same zone. That is the place to look at it first: 100 quick requests to a search page must end in 429, and pass again after 10 seconds. Agree the time with the teams that share the server.
+- On a paid plan: count for 1 minute, 300 requests, and block for 1 minute.
+- **If customers are stopped by it** (Cloudflare, Security, Events shows them), raise the number or switch the rule off. The shop's own limits stay.
 
 ## The operator dashboard
 

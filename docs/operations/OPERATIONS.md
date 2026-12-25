@@ -9,13 +9,14 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | Signal | Where | Tells |
 |---|---|---|
 | `/healthz` on the hosting name | Browser, router, Dokploy | 200: the release number and whether settings came from the `file`, the `dashboard` or its `copy`. 503: it can't serve |
-| "Live check", every hour | GitHub, Actions | The online shops answer from outside. A red run is the alarm |
+| [The alarm](../runbooks/HOSTING.md#the-alarm), every minute, once the owner has set it up | A phone | The shop, a product page or Medusa doesn't answer |
+| "Live check", every hour | GitHub, Actions | The online shops answer from outside. A red run is an alarm too |
 | "Search engines", every night | GitHub, Actions | Broken links, wrong search data |
 | Log lines with an `event` | Dokploy, the service, Logs | See below. Kept: 5 files of 20 MB for each copy of the shop |
 | `vital` lines | The same log | How fast real visits are |
 | Medusa's own alarm | Medusa's team | Paid, but no order |
 
-**Gap:** a red run sends an email to whoever follows the repository on GitHub. Nobody's phone rings. **RECOMMENDED** before the first real customer: an outside service that opens `/healthz` and the front page every minute and sends a message, and one named person for each day.
+**Gap on 25 December 2026:** the alarm is built and rehearsed, and not switched on: it needs [15 minutes of the owner](../runbooks/HOSTING.md#the-alarm). Until then nobody's phone rings; a red run sends an email to whoever follows the repository on GitHub. **RECOMMENDED** before the first real customer, with one named person for each day.
 
 ## What the log says
 
@@ -77,7 +78,8 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 
 | Harm | Do |
 |---|---|
-| Payment goes wrong | [Stop payment](../plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay): empty `checkoutCountries` and restart. Placed orders are safe in Medusa |
+| Payment goes wrong | [Close payment](../runbooks/HOSTING.md#close-payment). Placed orders are safe in Medusa |
+| A flood of requests | [Too many requests](../runbooks/HOSTING.md#too-many-requests) |
 | A bad release | Go back: [hosting](../runbooks/HOSTING.md#when-something-is-wrong) |
 | The shop harms the website beside it | Switch the path off |
 | A key may be known to others | Replace it where it was made, then on the server, then restart. Removing it from a file is not enough |
