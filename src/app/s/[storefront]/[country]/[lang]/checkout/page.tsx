@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { checkoutPerson, SignInAtCheckout } from "@/auth/checkout"
+import { checkoutPerson, JoinAtCheckout, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
 import { CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
@@ -22,7 +22,7 @@ export default async function Details({ params, searchParams }: { params: Params
   const { country, lang, t, path, c } = w
   countBasket(w, "address", c.id)
   const asked = await searchParams
-  const { canSignIn, canSave, email, saved } = await checkoutPerson(w)
+  const { canSignIn, canSave, email, saved, stranger } = await checkoutPerson(w)
   // The address picked here, or the order's own, or the one saved last.
   const picked = saved.find((s) => s.id === one(asked.address))
   const typed = one(asked.error) === "details" ? await typedBefore(w.shop, country) : undefined, wrong = typed?.wrong ?? {}, first = BOXES.find((b) => wrong[b])
@@ -36,6 +36,7 @@ export default async function Details({ params, searchParams }: { params: Params
   return <>
     <CheckoutTop w={w} /><Way w={w} at={1} />{first ? <p className="notice" role="alert">{t.checkBoxes} {BOXES.filter((b) => wrong[b]).map((b) => labels[b]).join(", ")}.</p> : <Notice t={t} code={one(asked.error)} />}
     {canSignIn && <SignInAtCheckout w={w} path={`${path}/checkout`} />}
+    {stranger && <JoinAtCheckout w={w} />}
     {saved.length > 1 && <nav className="panel" aria-label={t.yourAddresses}><p>{t.yourAddresses}</p><ul>
       {saved.map((s) => <li key={s.id}><Link href={`${path}/checkout?address=${encodeURIComponent(s.id)}`} prefetch={false} aria-current={picked?.id === s.id || undefined}>{s.first_name} {s.last_name}, {s.address_1}, {s.city}</Link></li>)}
     </ul></nav>}

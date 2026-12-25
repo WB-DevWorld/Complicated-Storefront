@@ -19,6 +19,10 @@ One person can be a customer of several shops on the same Medusa, with one custo
 
 Addresses from before this mark show in every shop of the server's own file, where they were saved, and never in a shop that only the dashboard has. `tests/web/account.test.ts` shows it with a pretend Medusa. `tests/real/account.test.ts` has the same for the real code.
 
+## Customers of other shops
+
+One AccessLobby account works in every shop, and each shop decides what that means: [one account, many shops](CUSTOMERS-ACROSS-SHOPS.md).
+
 ## Addresses
 
 `/account/sign-in`, `/account/callback`, `/account/sign-out` and `/account/signed-out` belong to the whole shop, because AccessLobby registers one of each. The pages are under a country, such as `/gh/en/account/orders`.

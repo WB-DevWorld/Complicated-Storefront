@@ -60,6 +60,8 @@ function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owne
 }
 /** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics and discount codes follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).some((x) => x === "*" || x === id)
+/** In words, for the people who read the note in the dashboard. */
+const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes" }
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
 const LATER = ["orderEmails", "visitors", "discountCodes"] as const
@@ -72,11 +74,13 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")
   }
   // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
-  const s = { ...published, ...later, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
+  const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
+  const s = { ...published, ...later, access, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
   const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
   const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
-  if (held.length) notes.push(`Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.`)
+  if (held.length) notes.push(`Shown. ${[...new Set(held.map((k) => HELD[k] ?? k))].join(", ")}: the server still uses its own file for this. The platform owner lets it follow the dashboard by naming this shop in SETTINGS_MAY_SELL there.`)
   return { shop: { ...s, ...kept }, ...(notes.length ? { held: notes.join(" ") } : {}) }
 }
 

@@ -43,6 +43,13 @@ export function customers(port, to, publicKey) {
       const found = all.filter((o) => !url.searchParams.get("id") || o.id === url.searchParams.get("id"))
       return send({ orders: found, count: found.length })
     }
+    if (path === "/store/customers/me") {
+      const [person, me] = [...state.customers].find(([, c]) => c.id === who?.actor_id) ?? []
+      if (!me) return send({ type: "unauthorized" }, 401)
+      // As the real one does: the named entries change, the others stay.
+      if (req.method === "POST") state.customers.set(person, { ...me, ...body, metadata: { ...me.metadata, ...body.metadata } })
+      return send({ customer: { id: me.id, metadata: state.customers.get(person).metadata ?? null } })
+    }
     const own = state.addresses.get(who?.actor_id) ?? []
     if (path === "/store/customers/me/addresses") {
       if (req.method === "POST") { state.addresses.set(who.actor_id, [...own, { id: `addr_${Date.now()}_${own.length}`, ...body }]); return send({ customer: {} }) }

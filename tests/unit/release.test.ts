@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { expect, test } from "vitest"
 import { opened } from "../../deploy/opening.mjs"
 import { back, byAge, payments, publish } from "../../deploy/release.mjs"
-import { render } from "../../deploy/render.mjs"
+import { dashboards, render, renderDashboard } from "../../deploy/render.mjs"
 import { parseStorefronts } from "@/lib/config"
 import { designNames } from "@/settings/brand"
 
@@ -48,8 +48,8 @@ test("staging is production's shop at another address, and search engines may li
   const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
-  // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  // These may differ: the address, Medusa's channel number, the line that says it is a test, how it deals with customers of other shops, and what is tried on staging before it is opened to customers.
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, access, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
   // The store's address and hours stand on staging's contact page first, so here too. What production has must be the same.
   if (live.signals) expect(staging.signals).toEqual(live.signals)
@@ -95,13 +95,19 @@ test("staging's other shops only show another design each, and ask the server fo
   }
 })
 
-test("the dashboard gets no public address, and going back runs the image before", () => {
-  const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2))
-  const text = render("dashboard-staging", two)
-  expect(text).toContain(image(2)); expect(text).not.toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@/)
-  expect(text).not.toMatch(/traefik|ports:|dokploy-network/)
+test("the dashboard has a public address only when it is opened, and going back runs the image before", () => {
+  const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2)), site = dashboards.staging
+  const shut = renderDashboard("staging", two, { ...site, open: false }), open = renderDashboard("staging", two, { ...site, open: true })
+  for (const text of [shut, open]) { expect(text).toContain(image(2)); expect(text).not.toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@|ports:/) }
+  expect(shut).not.toContain("traefik"); expect(open).toContain(`traefik.http.routers.storefront-dashboard.rule=Host(\`${site.host}\`)`)
+  // The drafts are served by the shops, under a router of their own.
+  const shops = (yes: boolean) => render("staging", two, undefined, true, { ...site, open: yes })
+  expect(shops(false)).not.toContain(site.preview + "`"); expect(shops(true).match(/-preview\.rule=/g)).toHaveLength(2)
+  expect(shops(true)).toContain(`SETTINGS_URL: \${SETTINGS_URL:-${site.inside}}`); expect(shops(true)).toContain(`PREVIEW_ORIGIN: \${PREVIEW_ORIGIN:-https://${site.preview}}`)
+  // The dashboard answers to a name no other team has, and finds only its own database.
+  expect(open).toContain(`${new URL(site.inside).hostname}:\n`); expect(open).toContain("@storefront-dashboard-database:")
   expect(render("dashboard-staging", back(two))).toContain(image(1))
-  expect(() => render("dashboard-other", two)).toThrow(/staging or production/)
+  expect(() => render("dashboard-other", two)).toThrow(/staging or production/); expect(() => render("dashboard-production", two)).toThrow(/no dashboard/)
 })
 
 test("after a crash of Docker the containers come back by themselves", () => {

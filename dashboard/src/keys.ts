@@ -18,7 +18,7 @@ const isPair = (d: { kind?: Kind }) => d.kind === "customer" || d.kind === "sign
 export const Keys: CollectionConfig = {
   slug: "keys",
   labels: { singular: "Key", plural: "Keys" },
-  admin: { useAsTitle: "setting", defaultColumns: ["setting", "kind", "shop", "last", "updatedAt", "changedBy"], group: "Platform", hideAPIURL: true, hidden: ({ user }) => !isOwner(user), disableCopyToLocale: true,
+  admin: { useAsTitle: "setting", defaultColumns: ["setting", "kind", "shop", "last", "updatedAt", "changedBy"], group: false, hideAPIURL: true, hidden: ({ user }) => !isOwner(user), disableCopyToLocale: true,
     description: vaultOn() ? "A shop's keys, kept locked. Nobody can read a key here again, only replace or remove it. The shop uses a new one within about 15 seconds." : OFF },
   disableDuplicate: true,
   disableBulkEdit: true,

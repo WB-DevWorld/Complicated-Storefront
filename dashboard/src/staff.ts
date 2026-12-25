@@ -13,7 +13,7 @@ export const Staff: CollectionConfig = {
   slug: "staff",
   labels: { singular: "Staff member", plural: "Staff" },
   auth: { disableLocalStrategy: true, strategies: [strategy] },
-  admin: { useAsTitle: "name", defaultColumns: ["name", "email", "platform", "updatedAt"], group: "Platform", hideAPIURL: true, hidden: ({ user }) => !isOwner(user), description: "Who may work here, and in which shops. The easy way is to invite them, under People and shops. Or ask the person to sign in once: the page shows their number." },
+  admin: { useAsTitle: "name", defaultColumns: ["name", "email", "platform", "updatedAt"], group: false, hideAPIURL: true, hidden: ({ user }) => !isOwner(user), description: "Who may work here, and in which shops. The easy way is to invite them, under People and shops. Or ask the person to sign in once: the page shows their number." },
   access: {
     admin: ({ req }) => Boolean(req.user),
     read: ({ req }) => isOwner(req.user) || (req.user ? { id: { equals: req.user.id } } : false),

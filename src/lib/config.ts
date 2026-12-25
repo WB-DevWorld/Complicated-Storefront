@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { z } from "zod"
+import { accessSettings } from "@/settings/access"
 import { authSettings } from "@/settings/auth"
 import { brandSettings } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
@@ -80,6 +81,8 @@ export const storefrontSchema = z.object({
   seo: seoSettings,
   media: mediaSettings,
   signIn: authSettings,
+  /** Being found from other shops, and what customers who signed in elsewhere may do here. */
+  access: accessSettings,
   newsletter: newsletterSettings,
   /** A shop customers used before this one. Its accounts and orders stay there, so the account pages link to it. */
   earlierShop: z.object({

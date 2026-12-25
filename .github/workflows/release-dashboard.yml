@@ -1,7 +1,8 @@
 name: Release dashboard to staging
 # After "Checks" passes on main: build the operator dashboard, rehearse a release with it, publish it
-# and move the branch deploy-dashboard-staging, which Dokploy follows. The dashboard has no public
-# address, so nothing here can ask the running one if it works: Dokploy shows that.
+# and move the branch deploy-dashboard-staging, which Dokploy follows. Once the dashboard has a public
+# address, read it from outside. A failure goes back only by hand, because the newer one may have
+# changed the database's tables.
 # Set-up, going back and restoring: docs/runbooks/HOSTING.md.
 #   DASHBOARD_RELEASES   repository variable; "off" stops these releases
 on:
@@ -53,7 +54,7 @@ jobs:
           if [ -z "$now" ]; then exit 0; fi
           if git merge-base --is-ancestor "$COMMIT" "$now"; then echo "It already has this commit, or a newer one."; echo "skip=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           # A release takes the dashboard away for a moment, so one that changes nothing is left out.
-          if git diff --quiet "$now" "$COMMIT" -- dashboard src config package.json pnpm-lock.yaml deploy/dashboard.yml; then echo "Nothing of the dashboard changed."; echo "skip=yes" >> "$GITHUB_OUTPUT"; fi
+          if git diff --quiet "$now" "$COMMIT" -- dashboard src config package.json pnpm-lock.yaml deploy/dashboard.yml deploy/render.mjs; then echo "Nothing of the dashboard changed."; echo "skip=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Build
         if: steps.before.outputs.skip != 'yes'
         run: >-
@@ -72,3 +73,6 @@ jobs:
           image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$COMMIT-dashboard")
           docker manifest inspect "$image" > /dev/null
           node deploy/release.mjs publish dashboard-staging "$COMMIT" "$image"
+      - name: Read it from outside
+        if: steps.before.outputs.skip != 'yes'
+        run: node deploy/check-dashboard.mjs staging "$COMMIT"
