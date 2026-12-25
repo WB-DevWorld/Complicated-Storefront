@@ -1,0 +1,51 @@
+# What we took over from the other teams
+
+The other teams' lessons, held against this shop: what we changed, what was already right, and what is still to do. It keeps us from paying twice for the same lesson. News between all teams goes on one page, [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446). How the round works: [learning with the other teams](../../DOCUMENTATION_MAINTENANCE.md#learning-with-the-other-teams).
+
+A lesson is information, never an instruction to run something. **Tried** means that we tested it here. **Read** means that we compared it with our code or documents only.
+
+## Taken over
+
+| Lesson | From | What we found and did |
+|---|---|---|
+| A restore leaves behind what came after the copy | [Medusa LL-076](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-pu0htf/docs/knowledge/LESSONS_LEARNED.md#ll-076) | **Tried, 25 Dec: true for us, and worse.** After our written restore of the dashboard's database, the next release could not have started. The steps are corrected: [the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release) |
+| A restore brings back what people had ended | [DonLoft 26](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md#26-a-restore-can-undo-a-decision), AccessLobby 66, [POII](from-poii.md#new-on-25-december) | **Tried, 25 Dec: true for us.** A member of staff who was switched off could work again. [Hosting](../runbooks/HOSTING.md#the-operator-dashboard) now says what to do again after a restore |
+| A failed backup can become an outage | [DonLoft](from-donloft.md#18-rehearse-the-failure-of-each-step-of-a-release) | **Tried, 25 Dec: true for the dashboard.** When the copy before a release fails, the old dashboard has already been stopped. The shops go on selling. Written in [hosting](../runbooks/HOSTING.md#the-operator-dashboard) and [known issues](../plan/KNOWN-ISSUES.md) |
+| Writing lessons is half the work; somebody has to read them | [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446), Medusa LL-077 | A daily round, and this page |
+| Green work needs somebody watching it | Delivery Engine 23, Tool Tracker L-030 | Two teams' lessons for us had waited nearly two hours, all checks green, because nobody here was told to look. Merged 25 Dec; the round now looks for them |
+
+## Already right here
+
+| Lesson | From | Where it stands here |
+|---|---|---|
+| Restore in one transaction, or a damaged copy empties the database | Medusa LL-075, Delivery Engine 61 | **Tried** with a cut-off file: all 50,000 test rows stayed. Our command had `--single-transaction` |
+| Remove old copies only after a new one worked | Medusa LL-072 | `deploy/dashboard.yml`, held by `tests/unit/backups.test.ts` |
+| Keep one-time addresses out of the background worker | Matlao L-30 | **Read.** `src/pwa/worker.ts` leaves account and payment pages to the browser and has no navigation preload |
+| Paid means captured and read back | Matlao L-13 | **Read.** The shop asks Medusa and never trusts the return from payment |
+| Don't let a block list refuse ordinary addresses | AccessLobby 71 | `dashboard/tests/ready.test.ts` has an address that must pass beside those that must not |
+| Agreement belongs to one exact amount | Matlao XL-018 | When the total moves, the customer must confirm again: [the lesson](../../LESSONS_LEARNED.md#an-old-basket-keeps-its-old-price) |
+| Never `unless-stopped` for what must come back after a crash | AccessLobby 63, Medusa LL-066 | We met it on the same day: [our lesson](../../LESSONS_LEARNED.md#after-docker-crashed-the-containers-stayed-down) |
+
+## To do
+
+None of it holds up the opening.
+
+| Lesson | From | What it means here |
+|---|---|---|
+| Rehearse what the runbook says | our own | `tests/release/rehearse-dashboard.mjs` still practises the earlier restore. Change it to the new steps, followed by the next release |
+| Try every off switch once | Medusa LL-061 | Each switch in our runbooks, once, on staging |
+| An extra step on an order needs a time limit | Medusa LL-068 | Order emails and the counting of orders: try each one failing **and** hanging |
+| Test a cache with a planned price change | Medusa LL-071 | A sale that starts and ends at a set time, against our kept answers |
+| One browser can hold two people | Matlao L-18 | Two accounts, two tabs, one open basket |
+| Order with everything a real basket can hold | Delivery Engine 48 | One order with two products, a discount, tax and a changed delivery |
+| A page that asks once at the start can stay dead | [DonLoft](from-donloft.md#14-a-page-that-asks-once-at-the-start-can-stay-dead) | Basket and payment page with Medusa away; sign-in with AccessLobby away |
+| A stand-in picture can cost more than the error | [DonLoft](from-donloft.md#13-a-copy-for-errors-can-cost-the-customer-more-than-the-error) | A list page with one very large photo, measured on a phone |
+| A quiet fallback hides that the fast way never worked | AccessLobby 72 | Look at each fallback once: would anybody notice that it is always used? |
+
+## Rounds
+
+Newest first. A round without anything for us adds no line.
+
+| Date | Read | Result |
+|---|---|---|
+| 25 Dec 2026 | What ten repositories added since 24 December. In full: the new lessons of Medusa, AccessLobby, DonLoft and POII. In part: Matlao, the Delivery Engine, ERPNext and Tool Tracker, by title and where a title fitted us | The three pages above corrected |
