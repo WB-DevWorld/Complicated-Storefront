@@ -78,6 +78,12 @@ describe("what a design draws", () => {
     }) }, shop = place({ ...base, content } as typeof base, "gh", "en")
     expect(navOf(shop, categories).bar!.map((b) => [b.name, b.href, names(b.children as never)])).toEqual([["Returns", `${shop.path}/pages/returns`, []], ["Sale", undefined, ["Under"]]])
   })
+  it("is as without a menu when all its links have ended", () => {
+    const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [link("Sale", "/pages/sale")] }, { place: "footer", title: { en: "Sales" }, items: [link("Sale", "/pages/sale")] }],
+      pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [{ kind: "paragraph", text: [{ text: "Words" }] }] }, until: "2020-01-01T00:00:00Z" }] }) }
+    const { bar, foot } = navOf(place({ ...base, content } as typeof base, "gh", "en"), categories)
+    expect({ bar, foot }).toEqual({ bar: null, foot: null })
+  })
   it("draws the bottom of the page from up to four menus", () => {
     const { foot } = nav([{ place: "footer", title: { en: "Help" }, items: [link("a", "/x")] }, { place: "footer", on: "phone", items: [link("b", "/x")] }])
     expect(foot!.map((f) => [f.title, f.on, names(f.ways)])).toEqual([["Help", undefined, ["a"]], [undefined, "phone", ["b"]]])
