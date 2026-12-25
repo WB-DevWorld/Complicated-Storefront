@@ -16,7 +16,7 @@ vi.mock("@/lib/catalogue", async (load) => ({ ...(await load<object>()), brands:
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
 vi.mock("@/lib/rates", () => ({ ratesFor: async () => null }))
 const { FolioCategories, FolioClosing, FolioFooter, FolioHeader, FolioLead, FolioShelves } = await import("@/components/designs/folio")
-const { Maker } = await import("@/themes/folio/maker")
+const { Maker, onePerson } = await import("@/themes/folio/maker")
 const { Feedback } = await import("@/themes/folio/feedback")
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
@@ -112,4 +112,11 @@ it("fills a staff banner without a picture with covers, and no cover twice", () 
   expect(html.split('<section class="banner"').slice(1).map(images)).toEqual([3, 1, 1, 0])
   expect(html).not.toContain("/products/book-")
   expect(count(html, /class="covers/g)).toBe(4)
+})
+it("links an author, but not several names in one text", async () => {
+  expect(["Ama Ata", "J. R. Mensah", "Andrea Etienne"].map(onePerson)).toEqual([true, true, true])
+  expect(["Ama Ata, Kofi Mensah", "Ama Ata and Kofi Mensah", "Ama Ata & Kofi Mensah", "Ama Ata; Kofi Mensah"].map(onePerson)).toEqual([false, false, false, false])
+  made.products = [book(1), book(2)]
+  const el = await Maker({ w, region: { id: "r", currency_code: "ghs" } as never, author: { field: "Author", names: ["Ama Ata, Kofi Mensah"] }, product: "p1" })
+  expect(el).toBeNull()
 })
