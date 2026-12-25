@@ -1,12 +1,15 @@
 import { DAYS, type Day } from "@/settings/signals"
 import { soldOf } from "@/measure/sold"
 import { viewing } from "@/measure/viewing"
+import { fill } from "@/text/seo"
 import type { Language, Storefront } from "./config"
+import type { Delivery } from "./medusa"
 import type { place } from "./page"
+import type { text } from "./text"
 
 type Where = Pick<ReturnType<typeof place>, "shop" | "country" | "lang">
 /** A place to visit and delivery on the same day are for people where the goods are. */
-const near = ({ shop, country }: Pick<Where, "shop" | "country">) => { const home = shop.medusa.shipsFrom ?? shop.priceCountry; return !home || home === country }
+export const near = ({ shop, country }: Pick<Where, "shop" | "country">) => { const home = shop.medusa.shipsFrom ?? shop.priceCountry; return !home || home === country }
 
 /** What was really counted for a product, and only from the number staff chose. */
 export function countsOf(shop: Storefront, product: string) {
@@ -26,13 +29,22 @@ export function roundly(n: number, lang: Language) {
 }
 export const customersOf = ({ shop, lang }: Pick<Where, "shop" | "lang">) => (shop.signals.customers ? roundly(shop.signals.customers, lang) : null)
 
+// The first of January 2024 was a Monday.
+const dayName = (d: Day, lang: Language, width: "long" | "short" = "long") => new Intl.DateTimeFormat(lang, { weekday: width, timeZone: "UTC" }).format(Date.UTC(2024, 0, 1 + DAYS.indexOf(d)))
 /** "Monday – Friday, Sunday", from days in the order of the week. */
 export function daysText(days: readonly Day[], lang: Language, width: "long" | "short" = "long") {
-  // The first of January 2024 was a Monday.
-  const name = (d: Day) => { const x = new Intl.DateTimeFormat(lang, { weekday: width, timeZone: "UTC" }).format(Date.UTC(2024, 0, 1 + DAYS.indexOf(d))); return x[0]!.toUpperCase() + x.slice(1) }
+  const name = (d: Day) => { const x = dayName(d, lang, width); return x[0]!.toUpperCase() + x.slice(1) }
   const runs: Day[][] = []
   for (const d of days) { const last = runs.at(-1); if (last && DAYS.indexOf(last.at(-1)!) === DAYS.indexOf(d) - 1) last.push(d); else runs.push([d]) }
   return runs.map((r) => (r.length > 2 ? `${name(r[0]!)} – ${name(r.at(-1)!)}` : r.map(name).join(", "))).join(", ")
+}
+
+/** "We deliver Monday to Saturday." Nothing for a shop that named no days, for people elsewhere, or when nothing can be sent. */
+export function daysLine(w: Where & { t: ReturnType<typeof text> }, choices: Delivery[]) {
+  const { days } = w.shop.delivery
+  if (!days || !near(w) || choices.every((o) => o.type?.code.endsWith("-pickup"))) return null
+  const names = days.map((d) => dayName(d, w.lang)), oneRun = names.length > 2 && DAYS.indexOf(days.at(-1)!) - DAYS.indexOf(days[0]!) === names.length - 1
+  return oneRun ? fill(w.t.deliverFromTo, { from: names[0]!, to: names.at(-1)! }) : fill(w.t.deliverOn, { days: new Intl.ListFormat(w.lang).format(names) })
 }
 
 /** Delivery on the day of the order, as staff promise it. */

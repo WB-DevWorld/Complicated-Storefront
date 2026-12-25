@@ -11,7 +11,7 @@ import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { ratedShop } from "@/lib/reviews"
-import { customersOf, placeOf, sameDayOf } from "@/lib/signals"
+import { customersOf, daysLine, placeOf, sameDayOf } from "@/lib/signals"
 import { Mark } from "./marks"
 import { atlasText } from "./text"
 
@@ -45,7 +45,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 /** What goes for people near the shop, for those farther away, and for those who come. The list to choose from works without scripts (product.css). */
 export async function Sending({ w, region, company, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
   const { shop, country, lang, t } = w, words = atlasText(lang)
-  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w)
+  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), sent = daysLine(w, list)
   const pickup = (o: (typeof list)[number]) => Boolean(o.type?.code.endsWith("-pickup"))
   // Medusa names the region once it sends it. Until then staff do.
   const area = list.map((o) => termsOf(o).province).find(Boolean) ?? (shop.signals.area && said(shop, shop.signals.area, lang)?.words)
@@ -61,6 +61,7 @@ export async function Sending({ w, region, company, seller, more }: { w: Where; 
       {rows.map((r) => { const line = <>{r.name}: <strong>{r.price}</strong></>, note = r.note && <small>{r.note}</small>
         return <li key={r.id} data-to={choose ? r.to : undefined}><Mark name="check" />{r.more ? <details><summary>{line}<Icon name="next" />{note}</summary><p>{r.more}</p></details> : <span>{line}{note}</span>}</li> })}
     </ul>
+    {sent && <p>{sent}</p>}
     {day?.to ? <p><Go w={w} to={day.to} className="more">{words.moreDelivery}<Mark name="arrow" /></Go></p> : more && <p><Link className="more" href={more} prefetch={false}>{words.moreDelivery}<Mark name="arrow" /></Link></p>}
   </section>
 }
