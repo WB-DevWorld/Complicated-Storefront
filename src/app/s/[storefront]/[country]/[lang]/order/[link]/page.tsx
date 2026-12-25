@@ -1,10 +1,12 @@
 import { Email } from "@/components/email"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
 import { ReturnLink } from "@/components/returns"
-import { followedOrder } from "@/lib/medusa"
+import { followedOrder, order } from "@/lib/medusa"
+import { unpaidMomo } from "@/lib/momo"
 import { openOrder, stillOpen } from "@/lib/order-link"
 import { type Params, where } from "@/lib/page"
 import { soldLine } from "@/lib/seller"
@@ -25,15 +27,17 @@ export default async function Follow({ params }: { params: Promise<{ storefront:
   const contact = (phone || email) && <p>{t.mailAsk} {phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>
   const { link } = await params, id = openOrder(shop, link), o = id ? await followedOrder(shop, id) : null
   if (!o || !stillOpen(o.created_at)) return <div className="panel"><h1>{t.linkEnded}</h1><p>{t.linkEndedBody}</p>{contact}</div>
-  const pay = word(t, "pay", o.payment_status)
+  // Only for an order that isn't paid is Medusa asked for the email, which opens its Mobile Money. The page never shows it.
+  const whole = /^(authorized|canceled)$/.test(o.payment_status ?? "") ? await order(shop, o.id) : null, momo = whole && (await unpaidMomo(shop, whole))
+  const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status)
   // "Not sent yet" is left out: nobody tells the shop yet when an order leaves, so it could be untrue.
   const ship = o.fulfillment_status !== "not_fulfilled" && word(t, "ship", o.fulfillment_status)
   const sellers = await soldBy(shop, o)
   return <div className="till">
     <div className="panel"><h1>{t.orderNo} {o.display_id}</h1>
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
-      {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{ship && <p>{t.status}: <strong>{ship}</strong></p>}
-      <p className="soft">{t.linkPrivate}</p>{contact}<BuyAgain w={w} items={o.items} /><ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} /></div>
+      {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{momo && <p><Link className="button" href={`${w.path}/order/${link}/pay`} prefetch={false}>{t.momoOpen}</Link></p>}{ship && <p>{t.status}: <strong>{ship}</strong></p>}
+      <p className="soft">{t.linkPrivate}</p>{contact}<BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} />}</div>
     <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
   </div>
 }
