@@ -1,7 +1,9 @@
 import type { ReactNode } from "react"
+import { clockNearby } from "@/lib/delivery"
 import type { place } from "@/lib/page"
 import { countsOf, customersOf, placeOf, sameDayOf } from "@/lib/signals"
 import { TURN } from "@/measure/viewing"
+import { Arrives } from "../arrives"
 import { foreign, Go, said } from "../content"
 import { Icon } from "../icons"
 import { Viewing } from "./viewing"
@@ -18,9 +20,9 @@ export function Counts({ w, product, icons, brief }: { w: Where; product: string
 }
 /** What the shop does for people nearby, as staff wrote it: delivery the same day, and a place to come to. */
 export function Nearby({ w, buy }: { w: Where; /** Whether this product can be ordered now. */ buy: boolean }) {
-  const { t } = w, day = buy && sameDayOf(w), areas = day && said(w.shop, day.areas, w.lang), spot = placeOf(w)
+  const { t } = w, day = buy && sameDayOf(w), areas = day && said(w.shop, day.areas, w.lang), spot = placeOf(w), clock = clockNearby(w.shop, t, w.lang)
   return (areas || spot) && <section className="panel nearby">
-    {day && areas && <div><h2><Icon name="delivery" />{t.sameDay}</h2><p lang={foreign(w, areas.lang)}>{areas.words}</p><p className="soft">{t.orderBefore} {day.before}. {day.days}. {day.to && <Go w={w} to={day.to}>{t.moreAbout}</Go>}</p></div>}
+    {day && areas && <div><h2><Icon name="delivery" />{t.sameDay}</h2><p lang={foreign(w, areas.lang)}>{areas.words}</p><p className="soft">{clock ? <Arrives terms={clock} now={Date.now()} /> : `${t.orderBefore} ${day.before}.`} {day.days}. {day.to && <Go w={w} to={day.to}>{t.moreAbout}</Go>}</p></div>}
     {spot && <div><h2><Icon name="place" />{t.visitUs}</h2><Hours spot={spot} t={t} /></div>}
   </section>
 }

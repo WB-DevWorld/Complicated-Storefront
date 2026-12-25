@@ -41,6 +41,16 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | By bus, rider, picking up | In sight: the station's own fare, that the price comes later, that we confirm first | Nothing beside the name |
 
 - We never say "tomorrow". Medusa counts working days and doesn't say which days those are.
+- **The hour goes by the clock where the goods are** (`clockOf` in `src/lib/delivery.ts`, `src/lib/arrives.ts`). A page that stays open, or a kept copy, is put right in the browser; without scripts it shows what was true when it was made.
+
+| When | Same day | Next day |
+|---|---|---|
+| Before the hour | "Pay before 3:00 PM to get it today.", but only when the delivery days are known. Else the rule: "Pay before 3:00 PM, or it goes the next working day." | The rule |
+| After the hour | "Too late for today: it goes the next working day." | "Too late for the next working day: it goes a day later." |
+| On a day without delivery | "No delivery today: it goes the next working day." | The rule |
+
+- The days come from `cetech_delivery.days` and `closed` once Medusa sends them (M14 in [the requests](../plan/REQUESTS-TO-TEAMS.md)), else from the days staff wrote for delivery on the same day (`signals.sameDay`). Opening hours don't count: an open store is no promise to deliver. **Until Medusa sends `closed`, the shop knows no public holidays,** so staff who fill in their days should say so in the notice above the shop.
+- The time zone comes from `cetech_delivery.time_zone`, else from the country in `medusa.shipsFrom` if it has only one. Without either the rule stays.
 - French finds the same hour in Medusa's English description. The French conditions are our own words and name hours too, so **a new hour in Medusa needs a change in `src/text/commerce.ts`**.
 - Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.
 - In the basket, one line says that there is one delivery price for everything, when the cheapest delivery with a price costs more than the goods.
@@ -72,4 +82,4 @@ Each code starts with the selling company's short word, such as `cb-pickup`. Whe
 
 A mixed basket is one order and one payment. In ERPNext each company's part waits for a person (CETECH-ERPNext issue 116).
 
-Tests: `tests/unit/delivery.test.ts` (with Medusa's own words of 25 December 2026), `tests/web/rider.test.ts`, `tests/real/order.test.ts`. The rider's test in the last one is skipped until the Medusa code in our checks has the choice.
+Tests: `tests/unit/arrives.test.ts` (the clock), `tests/unit/delivery.test.ts` (with Medusa's own words of 25 December 2026), `tests/web/rider.test.ts`, `tests/real/order.test.ts`. The rider's test in the last one is skipped until the Medusa code in our checks has the choice.

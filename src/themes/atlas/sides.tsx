@@ -2,11 +2,12 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { tradeForm } from "@/auth/trade-request"
 import { Brand, Icon } from "@/components"
+import { Arrives } from "@/components/arrives"
 import { Email } from "@/components/email"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
 import type { ProductFacts } from "@/commerce/product"
-import { offeredFor, byBus, byRider, priceOf, shortFor, termsOf } from "@/lib/delivery"
+import { offeredFor, byBus, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -46,11 +47,11 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 /** What goes for people near the shop, for those farther away, and for those who come. The list to choose from works without scripts (product.css). */
 export async function Sending({ w, region, company, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
   const { shop, country, lang, t } = w, words = atlasText(lang)
-  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w)
+  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), nearby = clockNearby(shop, t, lang)
   const pickup = (o: (typeof list)[number]) => Boolean(o.type?.code.endsWith("-pickup"))
   // Medusa names the region once it sends it. Until then staff do.
   const area = list.map((o) => termsOf(o).province).find(Boolean) ?? (shop.signals.area && said(shop, shop.signals.area, lang)?.words)
-  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
+  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), clock: clockOf(shop, o, t, lang), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
   const ways = [["near", area], ["far", area && words.outside(area)], ["collect", words.collect]].filter(([to, name]) => name && rows.some((r) => r.to === to))
   const choose = area && ways.length > 1
   if (!rows.length && !areas) return null
@@ -58,8 +59,8 @@ export async function Sending({ w, region, company, seller, more }: { w: Where; 
     <div className="titled"><h2 id="sending"><Icon name="delivery" />{words.sending}</h2>{rows.length > 0 && <Info label={words.about(words.sending)}><p>{t.deliveryAhead}</p></Info>}</div>
     {choose && <label>{words.whereTo}<select defaultValue={ways[0]![0]}>{ways.map(([to, name]) => <option key={to} value={to}>{name}</option>)}</select></label>}
     <ul className="ticks">
-      {day && areas && <li data-to={choose ? "near" : undefined}><Mark name="check" /><div><span lang={foreign(w, areas.lang)}>{words.sameDayIn} {areas.words}</span><p>{words.before} {day.before}, {day.days}</p></div></li>}
-      {rows.map((r) => { const line = <>{r.name}: <strong>{r.price}</strong></>, note = r.note && <small>{r.note}</small>
+      {day && areas && <li data-to={choose ? "near" : undefined}><Mark name="check" /><div><span lang={foreign(w, areas.lang)}>{words.sameDayIn} {areas.words}</span><p>{nearby ? <><Arrives terms={nearby} now={Date.now()} /> {day.days}</> : `${words.before} ${day.before}, ${day.days}`}</p></div></li>}
+      {rows.map((r) => { const line = <>{r.name}: <strong>{r.price}</strong></>, note = r.note && <small>{r.clock ? <Arrives terms={r.clock} now={Date.now()} /> : r.note}</small>
         return <li key={r.id} data-to={choose ? r.to : undefined}><Mark name="check" />{r.more ? <details><summary>{line}<Icon name="next" />{note}</summary><p>{r.more}</p></details> : <span>{line}{note}</span>}</li> })}
     </ul>
     {day?.to ? <p><Go w={w} to={day.to} className="more">{words.moreDelivery}<Mark name="arrow" /></Go></p> : more && <p><Link className="more" href={more} prefetch={false}>{words.moreDelivery}<Mark name="arrow" /></Link></p>}
