@@ -9,7 +9,7 @@ import { Code, DeliveryLine, LinePicture, Off, Way } from "@/components/checkout
 import { PageLinks } from "@/components/page-links"
 import { listing, productsById } from "@/lib/catalogue"
 import { paymentsClosed } from "@/lib/config"
-import { riderPaid, wordsFor } from "@/lib/delivery"
+import { riderPaid, shortFor } from "@/lib/delivery"
 import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
 import { type Cart, cart, kindOf, market } from "@/lib/medusa"
@@ -56,13 +56,13 @@ export default async function Basket({ params, searchParams }: { params: Params;
       </section>
       <section className="panel sum"><h2>{t.basketTotal}</h2>
         <dl><div><dt>{t.subtotal}</dt><dd>{m(s.goods)}</dd></div>
-          <DeliveryLine t={t} name={way && wordsFor(way, t, lang).name} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
+          <DeliveryLine t={t} name={way && shortFor(way, t, lang, sellers).name} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
           <Off t={t} s={s} m={m} />
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
         {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
         {paymentsClosed() ? <p className="notice" role="status">{t.paymentsClosed}</p> : <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p>}<p><Link href={path}>{t.keepShopping}</Link></p>
-        <SendingBasket w={w} list={sending} currency={c.currency_code} />
+        <SendingBasket w={w} list={sending} currency={c.currency_code} goods={s.goods} sellers={sellers} />
         <PageLinks w={w} of={["delivery", "returns"]} />
       </section>
     </div>

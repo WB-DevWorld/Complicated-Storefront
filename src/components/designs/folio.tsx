@@ -60,8 +60,8 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
         <SearchForm w={w} />
         <div className="end">
           <Account w={w} className="desk" />
-          <Link className="desk" href={`${path}/saved`} prefetch={false}>{t.saved}<KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
-          <Link className="bag-link" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+          <Link className="desk" href={`${path}/saved`} prefetch={false}>{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+          <Link className="bag-link" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="name">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
         </div>
       </div></div>
     </header>
@@ -73,7 +73,7 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
           {c.children.length > 0 && <details><summary><span className="unseen">{t.categories}: {c.name}</span><Icon name="next" /></summary>
             <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul></details>}
         </li>)}
-        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="menu" />
+        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li><ShopLinks w={w} from="menu" />
       </ul>
       <div className="hand places">{places}</div>
     </Menu>
@@ -84,8 +84,8 @@ export function FolioDock({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
     {shop.signIn ? <Account w={w} /> : <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>}
   </nav>
 }

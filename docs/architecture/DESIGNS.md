@@ -56,7 +56,8 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Delivery on the product page and in the basket | `.sending`, in the basket inside `.sum` | `<Sending>` and `<SendingBasket>`. The names, prices and times come from Medusa: for a small order on the product page, for what is in it in the basket. Nothing shows where Medusa offers no choice or nobody can order |
 | Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
-| Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one |
+| Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one. A search sent without a connection waits and runs when it is back (`src/pwa/waiting-search.ts`) |
+| Numbers in the header and the bottom bar | `.badge` | `<BasketCount>` and `<KeptCount>`. Nothing shows for none. Comparing has no place in a bottom bar: it is in the menu, and Market and Volt give its place to WhatsApp in a shop that has it |
 | Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |

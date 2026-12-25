@@ -1,10 +1,18 @@
 // A pretend Medusa with just what the shop asks for. Its answers copy the shape of the real one.
 import http from "node:http"
 const RIDER = "Delivery in Greater Accra from Seller Ltd, paid to the rider"
+/** The choices with the names and conditions that Medusa really sends. `state.told` shows them in place of the short ones. */
+const told = (goods) => [
+  ["so_pickup", "Pick up at the Seller Ltd store", 0, "pickup", "Collect it yourself, free"],
+  ["so_1", "Next-day delivery in Greater Accra from Seller Ltd", goods >= 10000 ? 0 : 50, "delivery-next-day", "Inside Greater Accra, delivered the next working day for orders placed by 5:00 pm. Orders after 5:00 pm go a day later. Free on orders of GHS 10,000 or more."],
+  ["so_same", "Same-day delivery in Greater Accra from Seller Ltd", goods >= 10000 ? 0 : 80, "delivery-same-day", "Inside Greater Accra, delivered today for orders paid before 3:00 pm; later orders go the next working day. Free on orders of GHS 10,000 or more paid before 1:00 pm; a free order paid later goes the next working day."],
+  ["so_bus", "Outside Greater Accra, by bus from Seller Ltd", 30, "delivery-station", "GHS 30 takes it to the Accra station you choose (one that sends goods to your area). The station calls you with its fare to you, which you pay them. If you don't agree with the station, we refund you and take the goods back to our warehouse."],
+  ["so_rider", RIDER, 0, "delivery-rider", "Nothing is added to this order for delivery. We tell you the rider's price before your order leaves, and you pay the rider yourself when it arrives."],
+].map(([id, name, amount, code, description]) => ({ id, name, amount, type: { code: `co-${code}`, description } }))
 export function medusa(port, payOrigin) {
-  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, auto: false, free: false, few: false, ends: false, kind: "4L", rider: false, near: false, pickup: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), /** Only what is in `more`, without the usual tin of paint. */ own: false, categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, auto: false, free: false, few: false, ends: false, kind: "4L", rider: false, near: false, told: false, /** Another price for one piece. */ each: 0, pickup: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), /** Only what is in `more`, without the usual tin of paint. */ own: false, categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
-  const priceOf = (q) => tiers.findLast(([from]) => q >= from)[1]
+  const priceOf = (q) => state.each || tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
   const usd = { id: "reg_us", currency_code: "usd", countries: [{ iso_2: "us" }] }
   const product = (r) => ({ id: "prod_1", title: "Paint <b>", handle: "paint", description: "Good </script> paint", thumbnail: null, images: [], metadata: { company_name: "Seller Ltd", ...state.facts }, updated_at: "2026-12-24T00:00:00Z",
@@ -35,6 +43,7 @@ export function medusa(port, payOrigin) {
     if (path === "/store/product-variants") return send({ variants: url.searchParams.getAll("id[]").filter((id) => id.startsWith("variant_")).map((id) => ({ id, manage_inventory: true, allow_backorder: false, inventory_quantity: 20 })) })
     if (path === "/store/product-categories") return send({ product_categories: state.categories, count: state.categories.length })
     if (path === "/store/collections") return send({ collections: state.collections })
+    if (path === "/store/shipping-options" && state.told) { const c = state.carts.get(url.searchParams.get("cart_id")); return send({ shipping_options: told(c ? view(c).item_total : 0).filter((o) => o.id !== "so_rider" || c?.shipping_address?.province === "Greater Accra") }) }
     if (path === "/store/shipping-options") return send({ shipping_options: [...(state.rider && state.carts.get(url.searchParams.get("cart_id"))?.shipping_address?.province === "Greater Accra" ? [{ id: "so_rider", name: RIDER, amount: 0, type: { code: "co-delivery-rider", description: "You pay the rider" } }] : []), ...(state.pickup ? [{ id: "so_pickup", name: "Pick up at the store", amount: 0, type: { code: "co-pickup", description: "Free" } }] : []), { id: "so_1", name: state.near ? "Next-day delivery in Greater Accra from Seller Ltd" : "Next day", amount: 50, type: { code: "co-delivery-next-day", description: "Order by 5 pm" } }, { id: "so_old", name: "Delivery", amount: 30, type: { code: "co-delivery", description: "Old" } }, { id: "so_bus", name: "By bus", amount: 30, type: { code: "co-delivery-station", description: "The station calls" } }] })
     if (path === "/store/payment-collections") return send({ payment_collection: { id: `pay_${body.cart_id}` } })
     const pay = path.match(/^\/store\/payment-collections\/pay_(\w+)\/payment-sessions$/)
