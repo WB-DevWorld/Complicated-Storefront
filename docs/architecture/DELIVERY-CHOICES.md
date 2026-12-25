@@ -42,6 +42,7 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 
 - We never say "tomorrow". Medusa counts working days.
 - `delivery.days` puts "We deliver Monday to Saturday." in sight under the choices on the product page and in the basket, and above them at the checkout. Only near the shop, and not when everything is picked up. The owner decided CETECH's days on 25 December 2026.
+- Medusa's own facts go first, in `metadata.cetech_delivery` of each choice: `closed_weekdays` (such as `["sunday"]`) before `delivery.days`, `counted_from` (`payment` or `order`) before the verb in its sentence, and `timezone`. Its staging sends them since 25 December 2026, and its production doesn't yet.
 - A day without delivery follows in the same line, from a week before until it is over: "No deliveries on Friday 1 January." The dates come from Medusa (`cetech_delivery.closed`, each a date or `{ date, name }`), once it sends them, and from `delivery.closed` in the server's file. A Sunday isn't named when Sundays have no delivery anyway. Nothing is refused on such a day: it is information.
 - French finds the same hour in Medusa's English description. The French conditions are our own words and name hours and days too, so **a new hour or day in Medusa needs a change in `src/text/commerce.ts`**.
 - Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.

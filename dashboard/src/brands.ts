@@ -42,7 +42,7 @@ const platform = { create: ownerField, update: ownerField }
 export const Brands: CollectionConfig = {
   slug: "brands",
   labels: { singular: "Brand", plural: "Brands" },
-  admin: { useAsTitle: "name", defaultColumns: ["name", "status", "contactName", "updatedAt"], group: "Shops", hideAPIURL: true, hidden: ({ user }) => !isOwner(user) && !shopsAs(user, ["owner"]).length, description: "The companies whose shops run here. Choose a shop's brand in the shop's own form." },
+  admin: { useAsTitle: "name", defaultColumns: ["name", "status", "contactName", "updatedAt"], group: false, hideAPIURL: true, hidden: ({ user }) => !isOwner(user) && !shopsAs(user, ["owner"]).length, description: "The companies whose shops run here. Choose a shop's brand in the shop's own form." },
   disableDuplicate: true,
   // Never deleted: a brand that left is "closed", and its history stays.
   access: { create: ownerOnly, read: theirs(false), update: theirs(true), delete: nobody },

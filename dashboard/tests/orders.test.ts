@@ -165,8 +165,16 @@ describe("customers, products and counts", () => {
   it("shows the channel's products with the price for one, and the stock of its own stores", async () => {
     for (const mode of ["good", "careless"] as const) {
       medusa.state.mode = mode
-      expect((await staff.call("GET", `/shops/${north}/products`)).body.products, mode).toEqual([{ id: "p1", title: "Hammer", status: "published", kinds: 2, prices: { ghs: { from: 19.5, to: 25 } }, stock: 8 }])
-      expect((await southBrand.call("GET", `/shops/${south}/products`)).body.products, mode).toEqual([{ id: "p2", title: "Southern spade", status: "draft", kinds: 1, prices: {}, stock: null }])
+      expect((await staff.call("GET", `/shops/${north}/products`)).body.products, mode).toMatchObject([{ id: "p1", title: "Hammer", status: "published", kinds: 2, prices: { ghs: { from: 19.5, to: 25 } }, stock: 8 }])
+      expect((await southBrand.call("GET", `/shops/${south}/products`)).body.products, mode).toMatchObject([{ id: "p2", title: "Southern spade", status: "draft", kinds: 1, prices: {}, stock: null }])
+    }
+  })
+  it("says what a product's page lacks, and never what the product's own notes hold", async () => {
+    for (const mode of ["good", "careless"] as const) {
+      medusa.state.mode = mode
+      const { body } = await staff.call("GET", `/shops/${north}/products`), { facts } = body.products[0]
+      expect(facts.price.state).toBe("there"); expect(facts.name.state).toBe("there"); expect(facts.features.state).toBe("missing"); expect(facts.pictures.state).toBe("missing")
+      expect(JSON.stringify(body)).not.toMatch(/secret-cost|metadata|spade/)
     }
   })
   it("adds up orders and money for each day and currency, without cancelled ones", async () => {
@@ -214,7 +222,7 @@ describe("Medusa away, or its key wrong", () => {
   })
   it("only ever read, and asked for one channel each time", () => {
     expect(medusa.state.asked.length).toBeGreaterThan(50)
-    for (const { method, url } of medusa.state.asked) { expect(method).toBe("GET"); if (!/^\/admin\/orders\/./.test(url.pathname)) expect(url.searchParams.getAll("sales_channel_id[]")).toHaveLength(1) }
+    for (const { method, url } of medusa.state.asked) { expect(method).toBe("GET"); if (!/^\/admin\/(orders|products)\/./.test(url.pathname)) expect(url.searchParams.getAll("sales_channel_id[]")).toHaveLength(1) }
   })
 })
 
@@ -227,6 +235,12 @@ describe("the screens", () => {
     expect((await page(brand, "customers?shop=north")).html).toContain("buyer1@example.test")
     const goods = (await page(brand, "shop-products?shop=north")).html; expect(goods).toContain("GH₵19.50 to GH₵25.00"); expect(goods).not.toContain("secret-cost")
     expect((await page(brand, "orders?shop=north&see=days&days=30")).html).toContain("GH₵3,010.10")
+    const good = (await page(brand, "shop-products?shop=north&product=p1")).html; expect(good).toContain("What its page needs"); expect(good).toContain("Key features"); expect(good).not.toContain("secret-cost")
+    const lack = (await page(brand, "shop-products?shop=north&see=pages")).html; expect(lack).toContain("Needed on every page"); expect(lack).toContain("0 of 1"); expect(lack).toContain("1 of 1")
+    for (const mode of ["good", "careless"] as const) {
+      medusa.state.mode = mode
+      for (const id of ["p2", "p404", "..", "p1?x=1"]) expect((await page(brand, `shop-products?shop=north&product=${encodeURIComponent(id)}`)).html, id).toContain("There is no such product in this shop")
+    }
   })
   it("refuse as the web addresses do, and never send the key", async () => {
     // Another shop's name falls back to the person's own.
