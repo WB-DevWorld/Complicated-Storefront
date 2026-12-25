@@ -57,6 +57,8 @@ They are the other records in `config/cetech-staging.json`, under the same host 
 - They have no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the basket and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
 - Search engines are asked to stay out, as on all of staging, and their visits aren't counted.
 
+Each also has example articles, two topics and a landing page (`/pages/weekend-jobs`), so that everything a shop can write can be seen. They say that they are examples. `/intl` and the real shop have none.
+
 The check after a release reads `/intl` in full, and the home and one product of every test shop. A fault in one of them puts the release before back. To try the check on your own machine, start the built shop with this file. To take a test shop away, delete its record, and its design from the test's list.
 
 ### Production

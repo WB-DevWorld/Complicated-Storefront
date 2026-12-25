@@ -38,6 +38,8 @@ Under People and shops, whoever has "Make and change roles" can make a new role,
 
 Adding a permission: one line in `PERMISSIONS`, in the same change as the code that asks for it, and one line in `dashboard/tests/roles.test.ts`, which tries it for every role in two shops. No database step.
 
+A new collection that belongs to a shop gets one line in `dashboard/tests/isolation.test.ts`, which fails until it has one. That test makes three shops with something of every kind, and lets each owner try to read, change, copy, plant and delete everything of the other two, over the API.
+
 **Not here yet.** Changing products, and packing, cancelling or paying back an order, are done in the PIM, ERPNext and Medusa. Medusa's admin knows no shops, so nobody of a brand gets a login there. There is no permission for these, because nothing here would do it: [M17](../plan/REQUESTS-TO-TEAMS.md).
 
 ## A brand

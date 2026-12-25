@@ -466,3 +466,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** A test that saves an unfinished look as one person and publishes as another is refused, and says which part is in the way.
 6. **What we learned.** Check the result and not only the request. The same comparison also covers pages, menus and pictures, without a rule for each.
 7. **Do.** Try each permission by whether the thing happened. Some forbidden changes answered 200, because the field was quietly left as it was.
+
+### Two finished parts that were each right, and together were not
+
+1. **Context.** On 25 December 2026 menus and pages of a shop were built side by side, each with its own tests, all green.
+2. **Challenge.** Pages learned to appear, disappear and change their name. Menus learned to link to pages. Neither part knew of the other.
+3. **Root cause.** Joined without a conflict in that file, a menu would still have led customers to a page that is not there now, or round by its old address.
+4. **Action.** One rule in `src/lib/leads.ts` says whether a link leads somewhere and under which name, and texts and menus both ask it. A test holds the two together.
+5. **Outcome.** The joined branch went through the checks once, instead of four pull requests one after another.
+6. **What we learned.** A join without conflicts says nothing about whether the parts agree.
+7. **Do.** After joining, ask of each new thing what the other new thing may do to it, and write that as a test.
