@@ -73,7 +73,7 @@ Payload makes the tables from the definitions in `dashboard/src/`. Changes are m
 
 ```mermaid
 erDiagram
-  STAFF }o--o{ SHOPS : "editor or publisher of"
+  STAFF }o--o{ SHOPS : "has roles in"
   SHOPS ||--o{ PAGES : has
   SHOPS ||--o{ PICTURES : has
   PICTURES }o--|| PICTURE_FILES : "drawn from, by fingerprint"

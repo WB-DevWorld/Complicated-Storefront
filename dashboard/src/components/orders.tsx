@@ -1,7 +1,8 @@
 import type { AdminViewServerProps } from "payload"
 import { countries } from "countries-list"
 import { money } from "@/lib/money"
-import { runs } from "../access"
+import { may } from "../access"
+import type { Permission } from "../permissions"
 import { countsOf, customersOf, type Goods, noted, orderName, orderOf, ordersOf, PAID, pageFactsOf, PERIODS, productOf, productsOf, Say, SENT, type Shop, shopOf, shopsWithOrders, STATES, wish } from "../orders"
 import { FACTS, GROUPS, scoreOf, type State, sumOf } from "../page-facts"
 import { recordOf } from "../publish"
@@ -26,14 +27,14 @@ type Link = (more?: Record<string, string | number | undefined>, page?: string) 
 type Inside = (x: { shop: Shop; asked: Asked; link: Link; props: AdminViewServerProps }) => Promise<React.ReactNode>
 /** The parts of a page that belong together, such as the list of orders and the same day by day. */
 const VIEWS: Record<string, [string, string][]> = { orders: [["", "All orders"], ["days", "Day by day"]], "shop-products": [["", "All products"], ["pages", "What their pages lack"]] }
-async function frame(props: AdminViewServerProps, page: string, title: string, inside: Inside) {
+async function frame(props: AdminViewServerProps, page: string, title: string, inside: Inside, need: Permission = "orders.see") {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req
   const asked: Asked = (name) => String([searchParams?.[name]].flat()[0] ?? "").trim() || undefined
   // The person's own shops and no other. shopOf() asks again for the one that is shown.
-  const shops = await shopsWithOrders(payload, user), mine = shops.find((s) => s.key === asked("shop")) ?? shops[0], see = asked("see") ?? ""
+  const shops = await shopsWithOrders(payload, user, need), mine = shops.find((s) => s.key === asked("shop")) ?? shops[0], see = asked("see") ?? ""
   const link: Link = (more = {}, to = page) => `/admin/${to}?${new URLSearchParams(Object.entries({ shop: mine?.key, ...more }).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`
   let content: React.ReactNode
-  try { content = mine ? await inside({ shop: await shopOf(payload, user, mine.id), asked, link, props }) : <p>You look after no shop's orders. Ask the platform owner or the brand's owner.</p> } catch (error) {
+  try { content = mine ? await inside({ shop: await shopOf(payload, user, mine.id, need), asked, link, props }) : <p>You don't see this for any shop. Ask the person who runs yours.</p> } catch (error) {
     if (!(error instanceof Say)) throw error
     content = <p role="alert" className="desk-bad">{error.message}</p>
   }
@@ -60,9 +61,9 @@ const Orders: Inside = async ({ shop, asked, link, props }) => {
         <label>Order number<input name="number" inputMode="numeric" defaultValue={typed} size={9} placeholder="1041" /></label><button>Find</button></form>
     </div>
     {wrong ? <p role="alert">An order number has only digits.</p> : orders.length === 0 ? <p className="work-none">{older ? "Not among the orders looked at so far." : number || status || before ? "No order fits." : "No orders yet."}</p>
-      : <Table columns={[{ name: "Order" }, { name: "Customer" }, { name: "Time (UTC)" }, { name: "Status" }, { name: "Payment" }, { name: "Delivery" }, { name: "Total", num: true }]} rows={orders.map((o) => ({ key: o.id, cells: [<a key="o" href={link({ order: o.id })}>#{o.number ?? "?"}</a>, o.name ?? o.email ?? "–", <time key="t" dateTime={o.at}>{time(o.at)}</time>, <Said key="s" what={o.status} words={STATES} />, <Said key="p" what={o.payment} words={PAID} off={o.status === "canceled"} />, <Said key="d" what={o.delivery} words={SENT} off={o.status === "canceled"} />, price(o.total, o.currency)] }))} />}
+      : <Table columns={[{ name: "Order" }, { name: "Customer" }, { name: "Time (UTC)" }, { name: "Status" }, { name: "Payment" }, { name: "Delivery" }, ...(shop.money ? [{ name: "Total", num: true }] : [])]} rows={orders.map((o) => ({ key: o.id, cells: [<a key="o" href={link({ order: o.id })}>#{o.number ?? "?"}</a>, o.name ?? o.email ?? "–", <time key="t" dateTime={o.at}>{time(o.at)}</time>, <Said key="s" what={o.status} words={STATES} />, <Said key="p" what={o.payment} words={PAID} off={o.status === "canceled"} />, <Said key="d" what={o.delivery} words={SENT} off={o.status === "canceled"} />, ...(shop.money ? [price(o.total, o.currency)] : [])] }))} />}
     <On list={[["Newest", before && link({ status, number: typed })], ["Older orders", older && link({ status, number: typed, before: older })]]} />
-    {runs(user, shop.id) && <Card title="Download"><p>For a spreadsheet. The file holds customers' names, emails and phone numbers. Keep it safe, and delete it when you are done.</p><nav className="work-on" aria-label="Download">{PERIODS.map((d) => <a key={d} className="desk-act" href={`/api/shops/${shop.id}/orders.csv?days=${d}`} download>Last {d} days (CSV)</a>)}</nav></Card>}
+    {may(user, shop.id, "orders.download") && <Card title="Download"><p>For a spreadsheet. The file holds customers' names, emails and phone numbers. Keep it safe, and delete it when you are done.</p><nav className="work-on" aria-label="Download">{PERIODS.map((d) => <a key={d} className="desk-act" href={`/api/shops/${shop.id}/orders.csv?days=${d}`} download>Last {d} days (CSV)</a>)}</nav></Card>}
     <p className="soft">To send, cancel or pay back an order, ask whoever works in Medusa: it can't be done here.</p>
   </>
 }
@@ -82,8 +83,8 @@ const Order: Inside = async ({ shop, asked, link, props }) => {
       : <ol className="way" aria-label="How far this order is">{WAY.map(([name, done]) => <li key={name} data-done={done(o)}>{name}<span className="hide">{done(o) ? ": done" : ": not yet"}</span></li>)}</ol>}
     <div className="split">
       <div className="split__main">
-        <Card title="Products" icon="products"><Table columns={[{ name: "Product" }, { name: "Code" }, { name: "How many", num: true, label: true }, { name: "Packed", num: true, label: true }, { name: "Each", num: true, label: true }, { name: "Together", num: true }]} rows={o.items.map((i, x) => ({ key: String(x), cells: [<>{i.name}{i.kind && i.kind !== i.name && <small> {i.kind}</small>}</>, i.code ?? "–", i.quantity === null ? "–" : n(i.quantity), i.packed === null ? "–" : n(i.packed), sum(i.each), sum(i.total)] }))} /></Card>
-        <Card title="Money" icon="money"><Facts list={[["Products", sum(a.items)], ["Delivery", sum(a.delivery)], ["Discount", a.discount ? <>{sum(a.discount)}{o.codes.length > 0 && ` (${o.codes.join(", ")})`}</> : null], ["Total", <strong key="t">{sum(a.total)}</strong>], ["Taxes in it", a.tax ? sum(a.tax) : null], ["Way to pay", o.ways.map(wayOf).join(", ")], ["Received", sum(a.paid)], ["Paid back", a.refunded ? sum(a.refunded) : null]]} /></Card>
+        <Card title="Products" icon="products"><Table columns={[{ name: "Product" }, { name: "Code" }, { name: "How many", num: true, label: true }, { name: "Packed", num: true, label: true }, ...(a ? [{ name: "Each", num: true, label: true }, { name: "Together", num: true }] : [])]} rows={o.items.map((i, x) => ({ key: String(x), cells: [<>{i.name}{i.kind && i.kind !== i.name && <small> {i.kind}</small>}</>, i.code ?? "–", i.quantity === null ? "–" : n(i.quantity), i.packed === null ? "–" : n(i.packed), ...(a ? [sum(i.each), sum(i.total)] : [])] }))} /></Card>
+        {a && <Card title="Money" icon="money"><Facts list={[["Products", sum(a.items)], ["Delivery", sum(a.delivery)], ["Discount", a.discount ? <>{sum(a.discount)}{o.codes.length > 0 && ` (${o.codes.join(", ")})`}</> : null], ["Total", <strong key="t">{sum(a.total)}</strong>], ["Taxes in it", a.tax ? sum(a.tax) : null], ["Way to pay", o.ways.map(wayOf).join(", ")], ["Received", sum(a.paid)], ["Paid back", a.refunded ? sum(a.refunded) : null]]} /></Card>}
       </div>
       <div className="split__side">
         <Card title="Customer" icon="customers"><Facts list={[["Name", o.name], ["Phone", o.phone && <a href={`tel:${o.phone.replace(/[^+\d]/g, "")}`}>{o.phone}</a>], ["Email", o.email && <a href={`mailto:${encodeURIComponent(o.email)}`}>{o.email}</a>]]} /></Card>
@@ -96,14 +97,14 @@ const Order: Inside = async ({ shop, asked, link, props }) => {
 
 const Days: Inside = async ({ shop, asked, link }) => {
   const days = wish.days(asked("days")), { days: list, all } = await countsOf(shop, days), sums = new Map<string, { orders: number; amount: number; cancelled: number }>()
-  for (const d of list) { const s = sums.get(d.currency) ?? { orders: 0, amount: 0, cancelled: 0 }; sums.set(d.currency, { orders: s.orders + d.orders, amount: s.amount + d.amount, cancelled: s.cancelled + d.cancelled }) }
-  const columns: Column[] = [{ name: "Day" }, { name: "Orders", num: true, label: true }, { name: "Cancelled", num: true, label: true }, { name: "Ordered for", num: true }]
+  for (const d of list) { const s = sums.get(d.currency) ?? { orders: 0, amount: 0, cancelled: 0 }; sums.set(d.currency, { orders: s.orders + d.orders, amount: s.amount + (d.amount ?? 0), cancelled: s.cancelled + d.cancelled }) }
+  const columns: Column[] = [{ name: "Day" }, { name: "Orders", num: true, label: true }, { name: "Cancelled", num: true, label: true }, ...(shop.money ? [{ name: "Ordered for", num: true }] : [])]
   return <><Pick label="Days" list={PERIODS.map((d) => ({ name: `${d} days`, to: link({ see: "days", days: d }), now: d === days }))} />
     {!all && <p role="alert" className="desk-bad">There are more orders in this time than can be counted at once. These are only the newest. Choose fewer days.</p>}
     {list.length === 0 ? <p className="work-none">No orders in this time.</p> : [...sums].map(([c, s]) => <section key={c} className="panel"><h2>{sums.size > 1 ? `In ${c.toUpperCase()}` : `Last ${days} days`}</h2>
-      <Tiles list={[{ name: "Ordered for", value: price(s.amount, c) }, { name: "Orders", value: n(s.orders) }, { name: "An order on average", value: s.orders ? price(s.amount / s.orders, c) : "–" }, { name: "Cancelled", value: n(s.cancelled) }]} />
-      <Columns title={days > 100 ? "Ordered for, month by month" : "Ordered for, day by day"} list={inTime(days, new Map(list.filter((d) => d.currency === c).map((d) => [d.day, d.amount])), (x) => price(x, c))} />
-      <details><summary>The same as a table</summary><Table columns={columns} rows={list.filter((d) => d.currency === c).map((d) => ({ key: d.day, cells: [dayName(d.day, true), n(d.orders), n(d.cancelled), price(d.amount, c)] }))} /></details></section>)}
+      <Tiles list={[...(shop.money ? [{ name: "Ordered for", value: price(s.amount, c) }] : []), { name: "Orders", value: n(s.orders) }, ...(shop.money ? [{ name: "An order on average", value: s.orders ? price(s.amount / s.orders, c) : "–" }] : []), { name: "Cancelled", value: n(s.cancelled) }]} />
+      <Columns title={`${shop.money ? "Ordered for" : "Orders"}, ${days > 100 ? "month by month" : "day by day"}`} list={inTime(days, new Map(list.filter((d) => d.currency === c).map((d) => [d.day, d.amount ?? d.orders])), (x) => (shop.money ? price(x, c) : n(x)))} />
+      <details><summary>The same as a table</summary><Table columns={columns} rows={list.filter((d) => d.currency === c).map((d) => ({ key: d.day, cells: [dayName(d.day, true), n(d.orders), n(d.cancelled), ...(shop.money ? [price(d.amount, c)] : [])] }))} /></details></section>)}
     <p className="soft">What customers ordered, delivery included, whether or not they have paid. Cancelled orders are left out and money paid back is not taken off. The books are in ERPNext. A day is a day in UTC.</p></>
 }
 
@@ -119,7 +120,7 @@ export const CustomersPage = (props: AdminViewServerProps) => frame(props, "cust
       <Table columns={[{ name: "Name" }, { name: "Email" }, { name: "Orders", num: true, label: true }, { name: "Last order (UTC)" }]} rows={shown.map((c) => ({ key: c.email, cells: [c.name ?? "–", <a key="e" href={`mailto:${encodeURIComponent(c.email)}`}>{c.email}</a>, n(c.orders), <time key="t" dateTime={c.last}>{time(c.last)}</time>] }))} /></>}
     <On list={[["Earlier", page > 1 && link({ page: page - 1 })], ["More", page * PEOPLE < customers.length && link({ page: page + 1 })]]} />
     <p className="soft">People who ordered in this shop, by email. What somebody bought from another brand never shows here. An order is no permission to send adverts: the newsletter has its own list of people who said yes.</p></>
-})
+}, "customers.see")
 
 const SOLD: Record<string, [string, Tone]> = { published: ["On sale", "on"], draft: ["Not on sale yet", "off"], proposed: ["Waits for a yes", "part"], rejected: ["Turned down", "bad"] }
 const Selling = ({ p }: { p: Goods }) => <Badge tone={SOLD[p.status]?.[1] ?? "off"}>{SOLD[p.status]?.[0] ?? p.status}</Badge>
@@ -174,4 +175,4 @@ const Pages: Inside = async ({ shop, link }) => {
     <div className="parts"><Card title="Good to have">{table(false)}</Card></div>
     <p className="soft">What a customer needs to decide, taken from the design of the product page. Where most products lack something, it stands on top. Looked at again every five minutes. <a href={link()}>Open one product</a> to see what is missing there.</p></>
 }
-export const ProductsPage = (props: AdminViewServerProps) => frame(props, "shop-products", "Products", (x) => (x.asked("product") ? Product : x.asked("see") === "pages" ? Pages : Products)(x))
+export const ProductsPage = (props: AdminViewServerProps) => frame(props, "shop-products", "Products", (x) => (x.asked("product") ? Product : x.asked("see") === "pages" ? Pages : Products)(x), "products.see")
