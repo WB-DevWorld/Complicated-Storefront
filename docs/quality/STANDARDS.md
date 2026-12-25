@@ -95,7 +95,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 
 - **Why it applies.** One image, many shops, more than one server.
 - **State: followed.** One repository; exact dependencies; settings from the environment; services by address; build, release and run apart; no state in the process that matters; a port; quick start and stop; logs as lines; the same image rehearsed and released.
-- **Gap.** `ASSET_ORIGIN` is fixed in the build, so staging and production have an image each. The limit of forms counts in each copy.
+- **Gap.** `ASSET_ORIGIN` is fixed in the build, so staging and production have an image each. The limits of forms and searches count in each copy.
 - **Next (3).** None needed until there are more than two copies.
 
 ## Infrastructure as code

@@ -27,6 +27,12 @@ class PublicSafety(unittest.TestCase):
         text = "Medusa 2.24.0 answers at https://medusastaging.cetechbpa.com\nExample host 192.0.2.10\n"
         self.assertEqual(problems_in(text), [])
 
+    def test_lets_only_cloudflares_whole_networks_through(self):
+        self.assertEqual(problems_in('"104.16.0.0/13", "172.64.0.0/13"'), [])
+        for own in (".".join(["104", "16", "0", "9"]), ".".join(["104", "16", "0", "0"]), ".".join(["104", "16", "0", "0"]) + "/32"):
+            with self.subTest(own):
+                self.assertTrue(problems_in(own))
+
     def test_stops_files_nobody_can_read(self):
         self.assertTrue(unreadable("dump.rdb"))
         self.assertEqual(unreadable("public/icon.png"), [])

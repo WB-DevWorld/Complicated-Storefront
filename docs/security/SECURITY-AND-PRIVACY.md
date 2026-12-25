@@ -16,7 +16,8 @@ This page is public, so it describes protections and not the state of any runnin
 | Forms sent from another site | Refused unless they come from the shop's own address. SameSite cookies | `src/proxy.ts` |
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
-| Floods of forms | A limit for each visitor and shop, in each copy | `src/lib/limit.ts` |
+| Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
+| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. Everything else can be read without a limit, also by search engines | `src/lib/limit.ts` |
 | The picture resizer used by others, or to reach inside | Signed addresses, only for sites named in the record | `src/media/address.ts` |
 | A stolen or careless staff account | Roles for each shop. Payment, sign-in and connections need the server's yes. Every change is a version with a name | `dashboard/src/access.ts`, [published settings](../architecture/PUBLISHED-SETTINGS.md) |
 | Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |
@@ -26,6 +27,22 @@ This page is public, so it describes protections and not the state of any runnin
 | A harmful package | Exact versions. High-risk faults fail the checks | `pnpm-lock.yaml` |
 | A break-in at the container | Read-only files, an ordinary user, no extra rights, a memory limit | `deploy/compose.yml`, `Dockerfile` |
 | A harmful release | Only green commits of `main`; workflows have only the rights they need; production needs a person | `.github/workflows/` |
+
+## Whom a limit counts
+
+Only an address that the visitor can't write counts (`src/lib/visitor-address.ts`):
+
+| Set-up | Who says it |
+|---|---|
+| A website in front, with an edge key | The Worker, in `x-client-ip`. The key proves it is the Worker |
+| The shop on its own host name, with `ADDRESS_FROM=router` on the server | Our router, which adds the caller itself. When the caller is one of Cloudflare's own networks, Cloudflare's name for its visitor |
+| Neither, or the router can't see who called | Nobody. Then nobody is limited, because all customers would share one count and stop each other. The log says `visitor_unknown` |
+
+- `deploy/compose.yml` sets `ADDRESS_FROM`. Set it only where every request comes through a router that adds the caller to `x-forwarded-for`, and no port of the shop is open beside it.
+- **The limits are high on purpose.** Phone networks in Ghana put very many customers behind one address, so a limit made for one person would stop them all. The numbers and their reasons are in `src/lib/limit.ts`.
+- **Each copy counts for itself,** in memory. Two copies can let through twice as much, and a restart starts again. It is a brake on a flood and not a wall: the website in front should limit too. A shared count would need a store that every copy asks; we have none, and it isn't worth one for two copies.
+- Cloudflare's networks are written in the code. Compare them with [its list](https://www.cloudflare.com/ips/) at each review of the documents.
+- An edge key is the stronger proof. A shop behind a Worker needs one.
 
 ## Sign-in
 
@@ -45,7 +62,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Business name, contact, phone, town, tax number, from a request for trade prices (off) | So that the sales team can decide | ERPNext | Passes through; 15 minutes in memory if it could not be sent |
 | Stars, words and the name a customer chose for a review (off) | To show it to other customers | The dashboard's database, and the shop's memory and copy file once approved. No email, phone, address or order number | Until the customer or the owner deletes it |
 | Email address for the newsletter (off) | To send it, after the person confirmed | Our list software, with the country, language and day | Passes through; encrypted in the link for 3 days |
-| Visitor's internet address | To limit floods of forms | Memory | A minute or somewhat more |
+| Visitor's internet address, or the network of an IPv6 one | To limit floods of forms and searches | Memory | A minute or somewhat more |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | A page view (off): page, country, region, city, device, language, the website somebody came from | To know what people look at and where they come from | The company's own Umami, without a name, cookie or internet address ([what exactly](../architecture/VISITORS.md#what-umami-is-told)) | 25 months; the visitor's number changes every day |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
