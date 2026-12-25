@@ -51,10 +51,16 @@ const PAGE = 200, AT_ONCE = 4
  * Where another product had that number first, ERPNext's ends in -WEB. The number without it then means both.
  */
 export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
-  return [...new Set([v.sku, words(v.metadata?.erpnext_item), shownCode(v)].flatMap((x) => x || []))]
+  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v)].flatMap((x) => x || []))]
 }
-/** The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none. Links and search engines keep Medusa's. */
-export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
+/** The number the PIM gives by itself to each thing it knows. It stands on no box and in no list a customer has. */
+const COUNTED = /^PIM-\d+/i
+/**
+ * The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none.
+ * None at all where both are only the PIM's count. Links and search engines keep Medusa's, and typing any of them still finds it.
+ */
+export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => [ownNumber(v), v.sku].find((x) => x && !COUNTED.test(x)) ?? undefined
+const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
 
 function entryOf(p: Product): Entry {
   const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])

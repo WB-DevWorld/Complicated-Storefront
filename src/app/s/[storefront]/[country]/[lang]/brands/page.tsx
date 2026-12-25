@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 export default async function AllBrands({ params }: { params: Params }) {
   const { w, list, priced, title } = await find(params)
-  const Names = ({ of }: { of: Brand[] }) => <ul className="brandlist">{of.map((b) => <li key={b.handle}><Link href={`${w.path}${tail}/${b.handle}`} prefetch={false}><span>{b.name}</span><small>{b.count}<span className="unseen"> {w.t.products}</span></small><Pending /></Link></li>)}</ul>
+  const Names = ({ of }: { of: Brand[] }) => <ul className="brandlist">{of.map((b) => <li key={b.handle}><Link href={`${w.path}${tail}/${b.handle}`} prefetch={false}><span>{b.name}</span><small>{b.count}<span className="unseen"> {b.count === 1 ? w.t.product : w.t.products}</span></small><Pending /></Link></li>)}</ul>
   const groups = list.length > MANY ? letters(list) : []
   return <>
     <Breadcrumbs where={w} items={[{ name: title, tail }]} />

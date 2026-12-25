@@ -16,6 +16,7 @@ import { type Cart, cart, kindOf, market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
+import { soldLine } from "@/lib/seller"
 import { read } from "@/lib/session"
 import { soldBy } from "@/lib/sold-by"
 
@@ -60,7 +61,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <Off t={t} s={s} m={m} />
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
-        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
+        {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {paymentsClosed() ? <p className="notice" role="status">{t.paymentsClosed}</p> : <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p>}<p><Link href={path}>{t.keepShopping}</Link></p>
         <SendingBasket w={w} list={sending} currency={c.currency_code} goods={s.goods} sellers={sellers} />
         <PageLinks w={w} of={["delivery", "returns"]} />

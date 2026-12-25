@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { busy } from "./lib/busy"
 import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
+import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
@@ -48,6 +49,18 @@ function visited(shop: Storefront, path: string, request: NextRequest) {
   if (!measures(shop) || (country !== "choose" && country.length !== 2) || /^(checkout|order|waiting|account)$/.test(part) || !opensPage(headers) || !isPerson(headers)) return
   const source = sourceOf(shop, request.nextUrl.searchParams, headers)
   if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
+}
+
+const listSeen = (shop: Storefront) => `sf_${shop.id}_countries`
+/**
+ * A shop with one country to buy in opens there. Only for a person who opens the shop's own address. A program
+ * reads the list of countries. So does somebody who opened that list before (`sf_<shop>_countries`), and somebody
+ * the website in front says is in another country: the list tells them that the shop doesn't deliver there.
+ */
+function opensIn(shop: Storefront, { headers, cookies }: NextRequest) {
+  const country = onlyCountry(shop), from = (headers.get("cf-ipcountry") ?? "").toLowerCase()
+  if (!country || (isCountry(from) && from !== country) || cookies.has(listSeen(shop)) || !opensPage(headers) || !isPerson(headers)) return undefined
+  return `${shop.publicOrigin}${shop.publicPath}/${country}/${languagesFor(shop, country)[0]}`
 }
 
 /** Whom to count. Once an hour the log says that a shop's limits can't work. */
@@ -99,6 +112,12 @@ export async function proxy(request: NextRequest) {
     const visitor = counted(found.storefront, request)
     if (visitor && !mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
   }
+  const at = pathname.replace(/\/+$/, "")
+  if (request.method === "GET" && at === found.storefront.publicPath) {
+    const to = opensIn(found.storefront, request)
+    // Before the visit is counted: the browser asks again there, and says once more where it came from.
+    if (to) return NextResponse.redirect(to + search, { status: 307, headers: { "cache-control": "no-store" } })
+  }
   if (request.method === "GET") visited(found.storefront, found.path, request)
   const url = request.nextUrl.clone()
   url.pathname = found.path
@@ -109,6 +128,7 @@ export async function proxy(request: NextRequest) {
   headers.delete("x-platform-key")
   const answer = NextResponse.rewrite(url, { request: { headers } })
   answer.headers.set("content-security-policy", csp)
+  if (onlyCountry(found.storefront) && at === listOfCountries(found.storefront)) answer.cookies.set(listSeen(found.storefront), "1", { httpOnly: true, sameSite: "lax", secure: publicOrigin.startsWith("https:"), path: found.storefront.publicPath || "/", maxAge: 30 * 86_400 })
   if (SECRET_ADDRESS.test(found.path)) for (const [name, value] of Object.entries(KEEP_ADDRESS)) answer.headers.set(name, value)
   return answer
 }

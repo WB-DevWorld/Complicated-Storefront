@@ -1,6 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { countryName } from "@/lib/countries"
+import { countryName, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
@@ -100,7 +100,7 @@ export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] 
           {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
           {email && <li><Email to={email} /></li>}
         </ul>{whatsapp && <p><a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a></p>}</>}
-        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+        <p><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
       </div>
     </div>
     <p className="last">© {new Date().getFullYear()} {shop.name}</p>

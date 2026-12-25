@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import { articlesOf } from "@/lib/articles"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -39,7 +39,7 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp } = shop.brand
   const places = <>
-    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
   return <>
@@ -214,7 +214,7 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
   return <footer className="foot">
     <div className="wrap cols">
       <div className="about"><p className="motto">{tagline[lang] ?? shop.name}</p>
-        <p><a className="button" href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
+        <p><a className="button" href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p></div>
       {categories.length > 0 && <Part name={t.categories}>{categories.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</Part>}
       <Part name={contentText(lang).information}><ShopLinks w={w} from="footer" /><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li></Part>
       {(phone || whatsapp || email) && <Part name={t.contact}>
