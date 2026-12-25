@@ -4,7 +4,7 @@
 
 ## What works now
 
-- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for every design without a page of its own.
+- **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for the two designs without a page of their own, Market and Studio.
 - **Key points.** `src/commerce/points.ts` reads the first list and the first sentences out of a product's description, for themes that show them while the PIM sends none of its own.
 - **Home page facts.** `src/commerce/home.ts` gives what a country's home page can show: the categories, the newest products, the collections and what prices need. The usual page is `src/components/home-view.tsx`.
 - **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a home page and a product page. A page it leaves out is the usual one, so a theme takes over page by page.
@@ -16,7 +16,7 @@
 - **Folio.** `src/themes/folio/` draws the product page of the bookshop design: the cover stays in sight, the words stand in one column, and the rest is folded under a few headings. A product with an author (the specification with the code `author`, whatever it is called) shows every author as a link and "More by" the first one; any other product shows its brand in the same places. The brand's text for the lists stands there as "About". Four settings: names under covers, articles above the footer, an open description, and links to share. The rest of Folio is still a design in `src/components/designs/`.
 - **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
 
-A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard has no gallery of themes and no ready-made starting looks yet.
+A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard shows the designs as pictures to choose from and the draft beside the form ([its guide](../../dashboard/README.md)). There are no ready-made starting looks yet.
 
 ### To make a theme
 
@@ -54,7 +54,9 @@ src/themes/<name>/                         settings, tokens, presets, components
 - **The record** holds the theme's name, its version and only the values staff changed, kept apart for each theme. Changing the theme and going back loses nothing, and an untouched setting follows the theme's own default.
 - **Themes are our code**, released with the app. Nobody uploads one, so no stranger's code runs beside a payment page. Changing settings needs no release.
 
-## Rules, checked in every pull request
+## Rules for every theme
+
+Tests check the first two in every pull request. The third is a goal that most themes don't meet yet ([measured](#what-we-tested)).
 
 1. No file outside the themes folder asks which theme is chosen.
 2. No theme imports from another. Copying a part is fine.
@@ -65,9 +67,18 @@ src/themes/<name>/                         settings, tokens, presets, components
 
 ## What we tested
 
-**VERIFIED** on 24 December 2026, in a copy of the app that was not kept:
+**VERIFIED**, the first and the last two on 24 December 2026 in a copy of the app that was not kept:
 
-- **How alike the designs are.** Tags and class names of each part, compared for all 15 pairs, at 1440 pixels with real products. Average shared: header 56%, footer 60%, home 66%, product page 92%, list 96%, basket 100%. Checkout was not measured: the test shop could not place an order.
+- **How alike the designs are**, on 24 December before the first theme. Tags and class names of each part, compared for all 15 pairs, at 1440 pixels with real products. Average shared: header 56%, footer 60%, home 66%, product page 92%, list 96%, basket 100%. Checkout was not measured: the test shop could not place an order.
+- **How alike they are since five themes have a product page of their own.** Measured on 25 December 2026 with test products that have twelve specifications, by the share of elements with the same tag and classes inside the page's main part. The code of 24 December, 18:00, was measured in the same way, because the figures above come from another count.
+
+  | Page | Before, six designs | Now, seven designs | Pairs now at 70% or more |
+  |---|---|---|---|
+  | Home | 81% | 73% | 13 of 21 |
+  | Product page | 95% | 76% | 15 of 21 |
+  | List | 95% | 93% | 21 of 21 |
+
+  Only Atlas's product page stays below 70% with every other design (58% to 64%). The most alike of the new ones are Bloom and Volt, with 89%. The count sees the page's structure, not its colours, sizes and places, so two pages can look less alike than their figure. A product with few details makes them more alike, because the table of specifications is the same in most.
 - **Loading one theme only.** `import()` in server code was not enough: the scripts of all six designs stayed in one file. Putting a design's interactive parts behind `next/dynamic` in a client file gave Volt and Bloom, the two tried, a small file of their own, which only their shops download. The pages stayed the same.
 - **One schema for shop and form.** Zod's JSON Schema output kept defaults, limits, labels and our own notes for the form.
 
