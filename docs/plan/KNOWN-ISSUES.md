@@ -35,9 +35,9 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | Limits and kept answers live in each copy's memory | Right for two copies, wrong for ten. A limit can let through as many times its number as there are copies, and a restart starts it again ([more](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) |
 | Marks of sent order emails are in a folder of one server | Right while both copies run on one server. More servers need Medusa's mark, M13 in [the requests](REQUESTS-TO-TEAMS.md). Order emails are off |
 | Cloudflare's networks are written in `src/lib/visitor-address.ts` | When Cloudflare adds one, visitors who come through it to a shop without an edge key share one count, until it is added |
-| The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. The dashboard checks its record against the shop's rules before it publishes |
+| The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. `dashboard/tests/settings.test.ts` fails when one side misses it, or has other choices or limits. Settings that only the server's file may set are listed there with the reason |
 | Each published change checks the whole list of shops once for every shop (`merge` in `src/lib/published.ts`) | 0.4 seconds with 100 shops and 5.3 with 400, measured on a test machine on 25 December 2026. The app answers nobody meanwhile |
-| The whole list of products is read into memory | Tried with 3,800 products. **UNKNOWN** beyond that |
+| The whole list of products is read into memory | Measured with made-up products: quick to 10,000, about a quarter of a second for a whole list at 50,000, while everybody else waits ([the numbers](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)). What reading 50,000 costs Medusa is **UNKNOWN** |
 | Fixed ports in the browser suites | They can't run at the same time on one machine |
 | Two lock files with packages that must match | Easy to update only one |
 | No tool for style | Differences come up in review |
