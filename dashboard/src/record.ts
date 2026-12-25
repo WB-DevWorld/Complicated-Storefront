@@ -95,6 +95,12 @@ function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
   return order && rider && !regions ? undefined : { ways: [...(order ? ["order"] : []), ...(rider ? ["rider"] : [])], riderRegions: regions }
 }
 
+/** The rules for customers of other shops, as the shop reads them. They have a list of their own (visiting.ts). */
+export const accessRecord = ({ found, showsOthers, sharedSignIn, visitors }: Record<string, any>) => ({
+  found: found === true, showsOthers: showsOthers === true, sharedSignIn: sharedSignIn === true,
+  visitors: { join: visitors?.join !== false, buy: visitors?.buy !== false, review: visitors?.review !== false, trade: visitors?.trade !== false },
+})
+
 // ---- The shop ----
 export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}) {
   const { look, content, search, address, selling, connection } = s
@@ -152,7 +158,8 @@ export const butAddress = ({ publicOrigin, hosts, formerHosts, edgeKeyEnv, ...re
 /** What only the platform owner may change, to compare what is public with what is about to be. `closed` is no setting of the form: brands.ts says who may. */
 export function ownersPart(r: Doc) {
   // Only the owner can change `keys`, and that needs nobody to publish: a new one must not stand in the way of a publisher.
-  const { name, brand, themeSettings, content, redirects, seo, signals, closed, keys, ...rest } = r
+  // `access` has a list and a permission of its own (visiting.ts), and counts without a publish.
+  const { name, brand, themeSettings, content, redirects, seo, signals, closed, keys, access, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 

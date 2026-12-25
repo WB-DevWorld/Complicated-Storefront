@@ -15,6 +15,7 @@ export async function importFile(payload: Payload, file = process.env.IMPORT_FIL
   for (const record of parseStorefronts(JSON.parse(readFileSync(file, "utf8")))) {
     const made = await payload.create({ collection: "shops", locale: "en", draft: true, data: tidy(fromRecord(record, "en")) as never })
     await payload.update({ collection: "shops", id: made.id, locale: "fr", draft: true, data: sameRows(tidy(fromRecord(record, "fr")), made) })
+    if (record.access) await payload.create({ collection: "shop-access", data: { shop: made.id, ...record.access } })
     payload.logger.info(`Copied the shop ${record.id} as a draft`)
   }
 }

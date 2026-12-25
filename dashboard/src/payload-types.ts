@@ -83,6 +83,7 @@ export interface Config {
     closings: Closing;
     invitations: Invitation;
     roles: Role;
+    'shop-access': ShopAccess;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +107,7 @@ export interface Config {
     closings: ClosingsSelect<false> | ClosingsSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     roles: RolesSelect<false> | RolesSelect<true>;
+    'shop-access': ShopAccessSelect<false> | ShopAccessSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2868,6 +2870,44 @@ export interface Invitation {
   createdAt: string;
 }
 /**
+ * Customers have one account for every shop here. That only says who they are. Each shop decides whether customers of the others may come in, and what they may do. What you save counts within about 15 seconds.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-access".
+ */
+export interface ShopAccess {
+  id: number;
+  title?: string | null;
+  shop: number | Shop;
+  /**
+   * Other shops may then name it on their page of shops.
+   */
+  found?: boolean | null;
+  /**
+   * Adds a page with the shops that want to be found, and a link to it at the bottom of every page.
+   */
+  showsOthers?: boolean | null;
+  /**
+   * Somebody who signed in at another shop here comes in without typing a password again. Unticked, everybody who is new signs in at your shop once. Your own customers keep their account either way.
+   */
+  sharedSignIn?: boolean | null;
+  /**
+   * For somebody who came in with a sign-in from another shop. Whoever signs in at your shop itself is your own customer, and these don't count for them. Everybody can look around, and order as a guest.
+   */
+  visitors?: {
+    /**
+     * They are asked first, and only then does your shop know them. Unticked, they are asked to sign in at your shop itself.
+     */
+    join?: boolean | null;
+    buy?: boolean | null;
+    review?: boolean | null;
+    trade?: boolean | null;
+  };
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2938,6 +2978,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'brands';
         value: number | Brand;
+      } | null)
+    | ({
+        relationTo: 'shop-access';
+        value: number | ShopAccess;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3586,6 +3630,28 @@ export interface RolesSelect<T extends boolean = true> {
   name?: T;
   base?: T;
   permissions?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-access_select".
+ */
+export interface ShopAccessSelect<T extends boolean = true> {
+  title?: T;
+  shop?: T;
+  found?: T;
+  showsOthers?: T;
+  sharedSignIn?: T;
+  visitors?:
+    | T
+    | {
+        join?: T;
+        buy?: T;
+        review?: T;
+        trade?: T;
+      };
+  changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
