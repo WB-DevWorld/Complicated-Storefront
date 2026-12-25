@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import { numbersOf, shownCode } from "@/lib/catalogue"
 import type { Variant } from "@/lib/medusa"
+import { nameIn, nameParts } from "@/lib/person"
 import { soldLine } from "@/lib/seller"
 import { text } from "@/lib/text"
 
@@ -14,4 +15,9 @@ it("says who sells through whose shop, and nothing twice", () => {
   const say = (sellers: string[], lang: "en" | "fr" = "en") => soldLine({ shop: { name: "North" }, t: text(lang) }, sellers)
   expect(say(["Seller Ltd"])).toBe("Sold by Seller Ltd through North"); expect(say(["Seller Ltd", "Other Ltd"])).toBe("Sold by Seller Ltd, Other Ltd through North")
   expect(say(["NORTH"])).toBe("Sold by NORTH"); expect(say(["Seller Ltd"], "fr")).toBe("Vendu par Seller Ltd via North")
+})
+it("keeps a name as it was typed, in one box or in two", () => {
+  const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
+  expect(nameIn(form({ name: "  Ama  Serwaa Test " }))).toBe("Ama Serwaa Test"); expect(nameIn(form({ first_name: "Ama", last_name: "Test" }))).toBe("Ama Test"); expect(nameIn(form({ name: " " }))).toBe("")
+  expect(nameParts("Ama Serwaa Test")).toEqual({ first_name: "Ama Serwaa", last_name: "Test" }); expect(nameParts("Ama")).toEqual({ first_name: "Ama", last_name: "" })
 })

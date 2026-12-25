@@ -130,7 +130,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
-    for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
+    for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
     await press('form[action$="/checkout/save-address"] button', "**/checkout/delivery")
@@ -403,8 +403,8 @@ it("shows the checkout's form first on a phone, with the order in one line that 
       expect(await page.locator(".calm a:visible").count(), path).toBeGreaterThanOrEqual(2)
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}${path.replaceAll("/", "-")}.png` })
     }
-    await first("/checkout", "main [name=first_name]")
-    for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Tema" })) await page.fill(`main [name=${name}]`, value)
+    await first("/checkout", "main [name=name]")
+    for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Tema" })) await page.fill(`main [name=${name}]`, value)
     await page.selectOption("main [name=province]", { label: "Greater Accra" }); await send("/checkout/save-address", "/checkout/delivery")
     await first("/checkout/delivery", "main [name=option]"); expect(await line.innerText()).toContain("Not chosen yet")
     await page.check('[value="so_1"]'); await send("/checkout/save-delivery", "/checkout/pay")
