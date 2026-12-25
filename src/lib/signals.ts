@@ -2,6 +2,7 @@ import { DAYS, type Day } from "@/settings/signals"
 import { soldOf } from "@/measure/sold"
 import { viewing } from "@/measure/viewing"
 import { fill } from "@/text/seo"
+import { closedSoon, dateName } from "./days-off"
 import type { Language, Storefront } from "./config"
 import type { Delivery } from "./medusa"
 import type { place } from "./page"
@@ -39,10 +40,16 @@ export function daysText(days: readonly Day[], lang: Language, width: "long" | "
   return runs.map((r) => (r.length > 2 ? `${name(r[0]!)} – ${name(r.at(-1)!)}` : r.map(name).join(", "))).join(", ")
 }
 
-/** "We deliver Monday to Saturday." Nothing for a shop that named no days, for people elsewhere, or when nothing can be sent. */
-export function daysLine(w: Where & { t: ReturnType<typeof text> }, choices: Delivery[]) {
+/** "We deliver Monday to Saturday. No deliveries on Friday 1 January." Nothing for a shop that named no days, for people elsewhere, or when nothing can be sent. */
+export function daysLine(w: Where & { t: ReturnType<typeof text> }, choices: Delivery[], now = Date.now()) {
+  const sent = choices.filter((o) => !o.type?.code.endsWith("-pickup"))
+  if (!near(w) || !sent.length) return null
+  const shut = closedSoon(w.shop, sent, now).map((d) => (w.lang === "fr" ? `le ${dateName(d, "fr")}` : dateName(d, w.lang)))
+  return [usualDays(w), shut.length > 0 && fill(w.t.notOn, { days: new Intl.ListFormat(w.lang === "en" ? "en-GB" : w.lang).format(shut) })].filter(Boolean).join(" ") || null
+}
+function usualDays(w: Where & { t: ReturnType<typeof text> }) {
   const { days } = w.shop.delivery
-  if (!days || !near(w) || choices.every((o) => o.type?.code.endsWith("-pickup"))) return null
+  if (!days) return null
   const names = days.map((d) => dayName(d, w.lang)), oneRun = names.length > 2 && DAYS.indexOf(days.at(-1)!) - DAYS.indexOf(days[0]!) === names.length - 1
   return oneRun ? fill(w.t.deliverFromTo, { from: names[0]!, to: names.at(-1)! }) : fill(w.t.deliverOn, { days: new Intl.ListFormat(w.lang).format(names) })
 }
