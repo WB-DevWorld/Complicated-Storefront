@@ -6,6 +6,7 @@ import { sums } from "@/lib/discount"
 import { kindOf, type Order, type PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { orderLink } from "@/lib/order-link"
+import { soldLine } from "@/lib/seller"
 import { text } from "@/lib/text"
 
 const safe = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -29,7 +30,7 @@ export function letter(shop: Storefront, o: Placed, sellers: string[]) {
   const totals = [[t.subtotal, m(s.goods)], [t.delivery, riderPaid(o) ? `${t.toRider} ${t.riderApart}` : m(s.delivery)], ...(s.off > 0 ? [[s.codes.length ? `${t.discount} (${s.codes.join(", ")})` : t.discount, `−${m(s.off)}`] as const] : []), [t.total, m(o.total)]] as const
   const ask = [phone, email].filter(Boolean).join(", ")
   const subject = `${shop.name}: ${t.orderNo} ${o.display_id}`
-  const after = [...(sellers.length ? [`${t.soldBy} ${sellers.join(", ")}`] : []), t.mailKeep, ...(ask ? [`${t.mailAsk} ${ask}`] : [])]
+  const after = [...(sellers.length ? [soldLine({ shop, t }, sellers)] : []), t.mailKeep, ...(ask ? [`${t.mailAsk} ${ask}`] : [])]
   const cell = "padding:10px 0;border-bottom:1px solid #e3e6eb;vertical-align:top"
   const button = `display:inline-block;background:${primary};color:${wordsOn(primary)};padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none`
   return {

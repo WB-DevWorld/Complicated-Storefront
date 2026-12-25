@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
@@ -50,7 +50,7 @@ export function Places({ w: { shop, country, lang, t } }: { w: Where }) {
       {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
     </div>
     <div className="places">
-      <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+      <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
       {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
     </div>
   </>
@@ -94,7 +94,7 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
   const { phone, whatsapp, email, tagline } = shop.brand
   return <footer className="foot"><div className="wrap">
     <div><h2>{shop.name}</h2>{tagline[lang] && <p>{tagline[lang]}</p>}
-      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+      <p><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
       <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
     {foot ? <FootColumns foot={foot} /> : categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}

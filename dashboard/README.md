@@ -63,6 +63,10 @@ Under "Look and contact", below the design: a box with the settings of that desi
 - The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
 - The rule for returns and the IndexNow number are the platform owner's.
 
+## Words that mean the same
+
+Under Words and links: one line for each group, such as `spanner, wrench`. Whoever searches for one also finds the other. What belongs there and what doesn't: [the shop's own search](../docs/architecture/SHOP-SEARCH.md#words-that-mean-the-same).
+
 ## How customers pay for delivery
 
 Under Countries and payment, for the platform owner: with the order, to the rider, or both. One must stay on. The rider can be kept to some of Ghana's regions; a region chosen here must be switched on in Medusa too. A server follows this only for shops in `SETTINGS_MAY_SELL`. How the shop uses it: [DELIVERY-CHOICES.md](../docs/architecture/DELIVERY-CHOICES.md).
@@ -151,9 +155,9 @@ For the platform owner alone. Nobody else sees that there are any.
 - **When `VAULT_KEY` changes, every key must be put in again.** Keep a copy of it where the other secrets are.
 - A name of a setting on the shop's server, typed under Connections, still works. A key kept here comes before it.
 
-## Order emails, visitor statistics and discount codes
+## Order emails, visitor statistics, discount codes, baskets and orders again
 
-For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md).
+For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md), [baskets and orders again](../docs/architecture/BASKETS-AND-ORDERS-AGAIN.md).
 
 ## Running it
 

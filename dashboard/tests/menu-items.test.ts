@@ -71,6 +71,10 @@ describe("in the shop's record", () => {
     expect(draftMenus([menu(1), menu(3), menu(2), menu(4, { screens: "phone" }), menu(5, { items: [{ label: {} }] })], () => true).map((m) => m.id)).toEqual([4, 3])
     expect(draftMenus([1, 2, 3, 4, 5, 6].map((id) => menu(id, { place: "footer" })), () => true)).toHaveLength(4)
   })
+  it("counts words that mean the same as the shop's own, so nobody who may only publish search words puts them out", () => {
+    const a = areasOf({ content: {} }), b = areasOf({ content: {}, search: { synonyms: [["spanner", "wrench"]] } })
+    expect(Object.keys(a).filter((k) => a[k as "shop"] !== b[k as "shop"])).toEqual(["shop"])
+  })
   it("counts menus as menus, not as the shop's look", () => {
     const a = areasOf({ content: {} }), b = areasOf({ content: { menus: [menu(1)] } })
     expect(Object.keys(a).filter((k) => a[k as "shop"] !== b[k as "shop"])).toEqual(["menus"])

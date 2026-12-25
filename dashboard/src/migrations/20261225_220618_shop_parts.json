@@ -2372,6 +2372,88 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.shops_content_synonyms": {
+      "name": "shops_content_synonyms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "words": {
+          "name": "words",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "shops_content_synonyms_order_idx": {
+          "name": "shops_content_synonyms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shops_content_synonyms_parent_id_idx": {
+          "name": "shops_content_synonyms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shops_content_synonyms_parent_id_fk": {
+          "name": "shops_content_synonyms_parent_id_fk",
+          "tableFrom": "shops_content_synonyms",
+          "tableTo": "shops",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.shops_signals_same_day_days": {
       "name": "shops_signals_same_day_days",
       "schema": "",
@@ -4636,6 +4718,27 @@
         },
         "selling_discount_codes": {
           "name": "selling_discount_codes",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_share_basket": {
+          "name": "selling_share_basket",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_buy_again": {
+          "name": "selling_buy_again",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_return_requests": {
+          "name": "selling_return_requests",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -7602,6 +7705,94 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._shops_v_version_content_synonyms": {
+      "name": "_shops_v_version_content_synonyms",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "words": {
+          "name": "words",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_shops_v_version_content_synonyms_order_idx": {
+          "name": "_shops_v_version_content_synonyms_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_shops_v_version_content_synonyms_parent_id_idx": {
+          "name": "_shops_v_version_content_synonyms_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_shops_v_version_content_synonyms_parent_id_fk": {
+          "name": "_shops_v_version_content_synonyms_parent_id_fk",
+          "tableFrom": "_shops_v_version_content_synonyms",
+          "tableTo": "_shops_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._shops_v_version_signals_same_day_days": {
       "name": "_shops_v_version_signals_same_day_days",
       "schema": "",
@@ -9926,6 +10117,27 @@
         },
         "version_selling_discount_codes": {
           "name": "version_selling_discount_codes",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_share_basket": {
+          "name": "version_selling_share_basket",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_buy_again": {
+          "name": "version_selling_buy_again",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_return_requests": {
+          "name": "version_selling_return_requests",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -26210,6 +26422,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "3fd87956-f3b1-4320-b198-f58646c5a367",
+  "id": "dca57297-35ce-4fde-9328-82a387cd4a37",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

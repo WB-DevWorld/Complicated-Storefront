@@ -58,25 +58,28 @@ function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owne
     if (mail.host !== had.host || mail.port !== had.port || mail.from !== had.from) throw new Error(`${mail.passwordEnv} only goes to the mail service that this server's file names`)
   } else if (mail && mail.passwordEnv !== ownName(id, "_MAIL_PASSWORD")) throw new Error(`${mail.passwordEnv} is not this shop's own mail password, which is named ${ownName(id, "_MAIL_PASSWORD")}`)
 }
-/** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics and discount codes follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
+/** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics, discount codes and what customers may do with a basket or an order follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).some((x) => x === "*" || x === id)
 /** In words, for the people who read the note in the dashboard. */
 const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes" }
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
-const LATER = ["orderEmails", "visitors", "discountCodes"] as const
+const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests"] as const
+/** The search's words came later too. A dashboard that leaves them out leaves the file's. */
+const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   const { mixedBy: _, days: __, closed: ___, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
-  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
   // The privacy page must say who is told about page views before anybody is.
   if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))) {
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")
   }
   // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
+  // Words that mean the same in the search ask for nobody's agreement: they open nothing.
   // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
   const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
-  const s = { ...published, ...later, access, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  const s = { ...published, ...later, access, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
   const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
   const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
@@ -145,7 +148,7 @@ export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infe
   }
   if (previewOrigin) for (const raw of answer.drafts) {
     const id = idOf(raw)
-    try { const s = asPreview(storefrontSchema.parse(raw), previewOrigin); rightKeys(s, id, ours.get(id), owners); needsKeys(s, id, ours.get(id)); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
+    try { const draft = storefrontSchema.parse(raw), s = asPreview({ ...draft, search: wordsFor(draft, raw, ours.get(id)) }, previewOrigin); rightKeys(s, id, ours.get(id), owners); needsKeys(s, id, ours.get(id)); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
   }
   // Whoever uses a domain now has it. The shop that had it before stays open and only loses the redirect, whichever of the two was published last.
   for (const [id, hosts] of lostHosts([...list.values()])) {

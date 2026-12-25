@@ -113,7 +113,7 @@ describe("in the first design", () => {
       await press('main a[href$="/account/orders"]', "**/account/orders"); await press('main a[href$="/account"]', "**/account")
       await press('main a[href$="/account/addresses"]', "**/account/addresses"); found.push(...await look("/account/addresses", "Your addresses", "no addresses"))
       await tabTo("summary"); await page.keyboard.press("Enter"); await page.waitForSelector("details[open]"); found.push(...await faults("the form for an address"))
-      for (const name of ["first_name", "last_name", "phone", "address_1", "city", "province"] as const) { await tabTo(`[name="${name}"]`); await page.keyboard.type(place[name]) }
+      for (const [name, value] of Object.entries({ name: "Ama Test", phone: place.phone, address_1: place.address_1, city: place.city, province: place.province })) { await tabTo(`[name="${name}"]`); await page.keyboard.type(value) }
       await press('form[action$="/save"] button', "**/account/addresses"); await page.waitForSelector('form[action$="/remove"]')
       found.push(...await look("/account/addresses", "Your addresses"), ...await look("/account/addresses?error=details", "Your addresses"))
       await press('form[action$="/remove"] button', "**/account/addresses"); expect(await page.locator('form[action$="/remove"]').count()).toBe(0)

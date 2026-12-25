@@ -13,7 +13,8 @@ import * as migration_20261224_182143_atlas_signals from './20261224_182143_atla
 import * as migration_20261224_192455_theme_settings from './20261224_192455_theme_settings';
 import * as migration_20261225_044911_many_brands from './20261225_044911_many_brands';
 import * as migration_20261225_202501_shop_roles from './20261225_202501_shop_roles';
-import * as migration_20261225_210855_shop_parts from './20261225_210855_shop_parts';
+import * as migration_20261225_212002_shop_search_and_baskets from './20261225_212002_shop_search_and_baskets';
+import * as migration_20261225_220618_shop_parts from './20261225_220618_shop_parts';
 
 export const migrations = [
   {
@@ -92,8 +93,13 @@ export const migrations = [
     name: '20261225_202501_shop_roles',
   },
   {
-    up: migration_20261225_210855_shop_parts.up,
-    down: migration_20261225_210855_shop_parts.down,
-    name: '20261225_210855_shop_parts'
+    up: migration_20261225_212002_shop_search_and_baskets.up,
+    down: migration_20261225_212002_shop_search_and_baskets.down,
+    name: '20261225_212002_shop_search_and_baskets',
+  },
+  {
+    up: migration_20261225_220618_shop_parts.up,
+    down: migration_20261225_220618_shop_parts.down,
+    name: '20261225_220618_shop_parts'
   },
 ];

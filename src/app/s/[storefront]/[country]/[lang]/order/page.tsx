@@ -6,6 +6,7 @@ import { Summary, Way } from "@/components/checkout"
 import { order } from "@/lib/medusa"
 import { orderLink } from "@/lib/order-link"
 import { type Params, where } from "@/lib/page"
+import { soldLine } from "@/lib/seller"
 import { read } from "@/lib/session"
 import { soldBy } from "@/lib/sold-by"
 
@@ -27,7 +28,7 @@ export default async function OrderPage({ params }: { params: Params }) {
       <div className="panel"><h1>{t.thanks}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong></p><p>{t.keepOrder} {!shop.orderEmails && t.noOrderEmail}</p><p>{shop.orderEmails ? t.orderEmail : t.sentTo} {o.email && <WithEmail>{o.email}</WithEmail>}</p>
         <p><a href={orderLink(url, shop, o.id)}>{t.follow}</a><br /><span className="soft">{t.followWhy} {t.linkPrivate}</span></p>
         <p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
-      <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}</Summary>
+      <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
     </div>
   </>
 }

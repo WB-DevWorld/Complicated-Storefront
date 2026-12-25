@@ -2,7 +2,7 @@ import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import { kindOf } from "@/commerce/extras"
 import { brandHandle, listing } from "@/lib/catalogue"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import { market, sale } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -45,7 +45,7 @@ export function VoltTitle({ children, id }: TitleProps) {
 /** Beside the name in the top line: the country and the other languages. */
 function Places({ w: { shop, country, lang, t } }: { w: Where }) {
   return <>
-    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
 }
@@ -135,7 +135,7 @@ export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }
   return <footer className="foot">
     <div className="wrap">
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={shop.publicPath || "/"}>{t.changeCountry}</a></p>
+        <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={listOfCountries(shop)}>{t.changeCountry}</a></p>
         {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><Email to={email} /></>}</p>}</div>
       {foot ? foot.map((f) => <Fold key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><ul><FootWays ways={f.ways} /></ul></Fold>) : <><Fold name={contentText(lang).information}><ul><Always w={w} from="footer" /><ShopLinks w={w} from="footer" /></ul></Fold>
       {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}</>}

@@ -4,6 +4,8 @@ import { cache } from "react"
 import { hasCustomers, orderOf } from "@/auth/customer"
 import { Back, CantCheck, customerPart, word } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
+import { BuyAgain } from "@/components/again"
+import { ReturnLink } from "@/components/returns"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
@@ -50,6 +52,8 @@ export default async function PastOrder({ params }: Props) {
           <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
           {pay && <p>{t.payment}: {pay}</p>}{ship && <p>{t.status}: {ship}</p>}
           {a?.address_1 && <><h2>{t.deliverTo}</h2><p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</p></>}
+          <BuyAgain w={w} items={o.items} />
+          <ReturnLink w={w} o={o} here={here} />
         </div>
       </div>
     </>

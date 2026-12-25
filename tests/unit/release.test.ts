@@ -86,6 +86,7 @@ test("staging's other shops only show another design each, and ask the server fo
   for (const shop of others) {
     expect([shop.publicOrigin, shop.hosts], shop.id).toEqual([first.publicOrigin, first.hosts])
     expect([shop.medusa.salesChannelId, shop.media], shop.id).toEqual([first.medusa.salesChannelId, first.media])
+    expect(shop.search, shop.id).toEqual(first.search)
     expect(shop.seo.indexedCountries, shop.id).toEqual([]); expect(shop.content.notice.text.en, shop.id).toMatch(/test shop/)
     // A name the server doesn't know would stop the whole release, the first shop's too.
     expect([...names(shop)].filter((n) => !names(first).has(n)), shop.id).toEqual([])

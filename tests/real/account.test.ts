@@ -7,9 +7,11 @@ import { join } from "node:path"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { accessLobby } from "../web/accesslobby.mjs"
 import { edge } from "../web/edge.mjs"
+import { mailbox } from "../web/mail.mjs"
 import { admin, seed } from "./seed.mjs"
 
 const APP = 3130, FRONT = 4030, LOBBY = 4930, site = "https://company.localhost:4030", page = "/shop/gh/en"
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", mail = mailbox(9466, FROM, PASSWORD)
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
 const dir = mkdtempSync(join(tmpdir(), "real-account-")), records = join(dir, "shops.json")
 let app: ChildProcess, front: ReturnType<typeof edge>, lobby: Awaited<ReturnType<typeof accessLobby>>, call: Awaited<ReturnType<typeof admin>>
@@ -21,15 +23,16 @@ beforeAll(async () => {
   front = edge({ port: FRONT, to: APP, host: `east-host.localhost:${APP}`, path: "/shop", key: "test-only-edge-key" })
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
   const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
+    buyAgain: true, returnRequests: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
     payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }
   // Beside it a second shop, with rules for customers of other shops.
   writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
   app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: records, MEDUSA_URL: url,
-    EAST_KEY: process.env.MEDUSA_KEY!, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_CUSTOMER_KEY: readFileSync(process.env.SHOP_KEY_FILE ?? "/tmp/shop-key.pem", "utf8") } })
+    EAST_KEY: process.env.MEDUSA_KEY!, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca, EAST_CUSTOMER_KEY: readFileSync(process.env.SHOP_KEY_FILE ?? "/tmp/shop-key.pem", "utf8") } })
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
   throw new Error("The app did not start")
 }, 60_000)
-afterAll(() => { app?.kill(); front?.close(); lobby?.server.close(); rmSync(dir, { recursive: true }) })
+afterAll(() => { app?.kill(); front?.close(); lobby?.server.close(); mail.server.close(); rmSync(dir, { recursive: true }) })
 
 function browser() {
   const jar = new Map<string, string>()
@@ -74,6 +77,12 @@ it("puts a signed-in customer's order in their account, and nobody else's", asyn
   expect(await orders(kofi)).toEqual([])
   expect((await kofi(`${page}/account/orders/${id}`)).status).toBe(404)
   expect((await kofi(`${page}/account/addresses`)).body).not.toContain("1 Test Street")
+  // Their own order goes in the basket again, or back to the shop when staff agree.
+  const here = `${page}/account/orders/${id}`, mine = (await ama(here)).body, item = (await ama(`${here}/return`)).body.match(/name="(r\.[^"]+)"/)![1]!, ask = { [item]: "1", reason: "mind", note: "" }
+  expect(mine).toMatch(/name="q\.variant_\w+"/)
+  expect((await kofi(`${here}/return/send`, ask)).to).not.toContain("sent=")
+  expect((await ama((await ama(`${here}/return/send`, ask)).to)).body).toContain("We have your request")
+  const told = mail.state.mails.filter((m) => m.to.includes("help@shop.test")); expect(told).toHaveLength(1); expect(told[0]!.raw).toContain(`Reply-To: ${typed}`)
 }, 60_000)
 
 it("keeps each brand's saved addresses to itself, and reads them all", async () => {

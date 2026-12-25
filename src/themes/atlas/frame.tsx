@@ -7,7 +7,7 @@ import type { Branch } from "@/components/catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "@/components/content"
 import { SearchForm } from "@/components/header"
 import { Fold, Menu } from "@/components/menu"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { placeOf } from "@/lib/signals"
@@ -32,7 +32,7 @@ function Person({ w: { shop, lang, t, path }, className }: { w: Where; className
 }
 function Country({ w: { shop, country, lang, t }, short }: { w: Where; /** Only the country's two letters in sight, where a line is full. */ short?: boolean }) {
   return <>
-    <a href={shop.publicPath || "/"}><Mark name="globe" /><span className="unseen">{t.changeCountry}: </span>{short ? <><span aria-hidden title={countryName(country, lang)}>{country.toUpperCase()}</span><span className="unseen">{countryName(country, lang)}</span></> : countryName(country, lang)}</a>
+    <a href={listOfCountries(shop)}><Mark name="globe" /><span className="unseen">{t.changeCountry}: </span>{short ? <><span aria-hidden title={countryName(country, lang)}>{country.toUpperCase()}</span><span className="unseen">{countryName(country, lang)}</span></> : countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
 }
@@ -120,7 +120,7 @@ export function AtlasFooter({ w, categories }: Props) {
     {(phone || whatsapp || email) && <div className="askus"><div className="wrap"><div><h2>{words.ask}</h2><p>{words.askMore}</p></div><Reach w={w} /></div></div>}
     <div className="wrap parts">
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p className="where"><Mark name="globe" /><span>{t.shopIn} {countryName(country, lang)}<br /><a href={shop.publicPath || "/"}>{t.changeCountry}</a></span></p></div>
+        <p className="where"><Mark name="globe" /><span>{t.shopIn} {countryName(country, lang)}<br /><a href={listOfCountries(shop)}>{t.changeCountry}</a></span></p></div>
       {foot ? <FootColumns foot={foot} /> : <>{categories.length > 0 && <div><h2>{words.shop}</h2><ul>
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
         <li><Link href={`${path}/categories`} prefetch={false}>{t.allCategories}</Link></li>

@@ -30,7 +30,7 @@ Three more count a shop's own texts, by their address, such as `articles/paint-s
 
 A text keeps its numbers under the name it had then. What a search engine showed without a visit isn't known here: that is in the shop's own Search Console.
 
-For searches that found nothing, the words are kept too, because they say what customers miss.
+For searches that found nothing, the words are kept too, because they say what customers miss. What the page then shows is in [the shop's own search](SHOP-SEARCH.md#when-nothing-is-found).
 
 ## What never leaves the shop
 

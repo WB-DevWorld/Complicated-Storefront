@@ -11,7 +11,7 @@ import { admin, seed } from "./seed.mjs"
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
 let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>
 /** Medusa's signed notices, which it sends to the Bridge for now, come to the shop here (BRIDGE_WEBHOOK_URL). */
-const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", mail = mailbox(9465, FROM, PASSWORD)
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", DESK = "help@shop.test", mail = mailbox(9465, FROM, PASSWORD)
 const mailsTo = (email: string) => mail.state.mails.filter((m) => m.to.includes(email))
 const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
 
@@ -25,7 +25,7 @@ beforeAll(async () => {
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url, key: process.env.MEDUSA_KEY! },
-    record: { medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } },
+    record: { medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, brand: { ...north.brand, email: DESK } },
     env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.BRIDGE_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
   })
 }, 60_000)
@@ -129,6 +129,31 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect(judge([order], order.items[0]!.product_id)).toMatchObject({ state: "early" }); expect(judge([order], "prod_other")).toBeNull()
   expect(judge([order], order.items[0]!.product_id, Date.now() + 6 * 86_400_000)).toEqual({ state: "may", order: order.id })
 })
+
+it("puts a sent basket and an earlier order in another person's basket, and tells staff of a return", async () => {
+  const plain = (html: string) => html.replaceAll("<!-- -->", ""), hidden = (html: string) => Object.fromEntries([...html.matchAll(/<input[^>]*name="(q\.[^"]+)"[^>]*value="(\d+)"/g)].map((m) => [m[1]!, m[2]!]))
+  const go = visitor(), email = someone(), count = async (who: Go) => JSON.parse((await who(`${page}/basket/count`)).body).count
+  await add(go, "emulsion-paint", 10); await add(go, "work-gloves", 3)
+  const link = plain((await go(`${page}/basket`)).body).match(/value="([^"]+\/basket\/shared\?p=[\w.-]+)"/)![1]!
+  // Somebody else opens it with goods of their own. Looking changes nothing, and nothing of theirs is lost.
+  const payer = visitor(); await add(payer, "angle-grinder", 1)
+  const list = plain((await payer(link)).body)
+  expect(list).toContain("Emulsion paint"); expect(list).toContain("Your basket already has products in it"); expect(await count(payer)).toBe(1)
+  expect((await payer(`${page}/basket/add`, hidden(list))).to).toBe(`${site}${page}/basket`); expect(await count(payer)).toBe(14); expect(await count(go)).toBe(13)
+  await toPay(go, email); const p = await pay(go); bank.pay(p.reference)
+  expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
+  const follow = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!, other = visitor()
+  const again = plain((await other(follow)).body).match(/<section class="again">.*?<\/section>/s)![0]
+  expect(again).not.toContain("<li>"); expect(Object.values(hidden(again)).sort()).toEqual(["10", "3"])
+  expect((await other(`${page}/basket/add`, hidden(again))).to).toBe(`${site}${page}/basket`); expect(await count(other)).toBe(13)
+  const form = plain((await other(`${follow}/return`)).body), lines = [...form.matchAll(/name="(r\.[^"]+)"/g)].map((m) => m[1]!)
+  expect(lines).toHaveLength(2)
+  const done = (await other(`${follow}/return/send`, { [lines[0]!]: "2", reason: "wrong", note: "Another colour." })).to!
+  expect(plain((await other(done)).body)).toContain("We have your request")
+  const told = mailsTo(DESK); expect(told).toHaveLength(1); expect(told[0]!.raw).toContain(`Reply-To: ${email}`); expect(told[0]!.raw).toContain("> Another colour.")
+  // Medusa's order is as it was: staff decide.
+  const [{ id }] = await ordersOf(email) as [Order]; expect((await call(`/admin/returns?order_id=${id}`)).returns).toEqual([])
+}, 60_000)
 
 it("refuses a payment of another amount", async () => {
   const go = visitor(), email = someone()

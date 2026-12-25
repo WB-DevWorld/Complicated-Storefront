@@ -151,3 +151,28 @@ html:has(.phases) { --bottom-bar: 0px; }
 .code p { margin: 0; align-self: center; overflow-wrap: anywhere; }
 .sum .code { padding: 0 0 1.25rem; }
 .sum .code label { max-width: none; }
+
+/* A basket sent to somebody else */
+.send-on { border-top: 1px solid var(--line); }
+.send-on summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
+.send-on summary::-webkit-details-marker { display: none; }
+.send-on summary .icon { width: 18px; height: 18px; transition: rotate 0.15s; }
+.send-on[open] summary .icon { rotate: 90deg; }
+.send-on[open] { padding-bottom: 1rem; }
+.send-on label { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; }
+.send-on [role="status"] { margin-inline-start: 0.75rem; }
+
+/* Buying an order again, and asking to return something */
+.again { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1.25rem; }
+.again h2 { font-size: 1.125rem; }
+.again ul { padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+.again .soft { margin: 0.5rem 0 0; }
+/* The longest reason must not make the form wider than a phone. */
+.returning, .returning label { grid-template-columns: minmax(0, 1fr); }
+.returning select { width: 100%; min-width: 0; }
+.returning fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; min-width: 0; }
+.returning legend { font-weight: 700; padding: 0; }
+.returning fieldset p, .returning > p { margin: 0; }
+.returning label.many { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.5rem; border-bottom: 1px solid var(--line); }
+.returning .many > span { min-width: 0; overflow-wrap: anywhere; }
+.returning .many input { flex: none; width: 5.5rem; }

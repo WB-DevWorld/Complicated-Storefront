@@ -86,6 +86,12 @@ describe("records from the dashboard", () => {
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
       expect(merge(ours, ours, published({ ...north, name: "New", earlierShop })).list[0]).toMatchObject({ name: "New", earlierShop: { account: "https://old.test/account" } })
   })
+  it("bring their own words that mean the same, and leave the file's when they have none", () => {
+    const search = { synonyms: [["spanner", "wrench"]] }, mine = { synonyms: [["tap", "faucet"]] }, ours = parseStorefronts([{ ...north, search }])
+    expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", search })
+    const own = merge(ours, ours, published({ ...north, search: mine })); expect(own.list[0]).toMatchObject({ search: mine }); expect(own.refused).toEqual({})
+    const draft = merge(ours, ours, { storefronts: [], drafts: [north] }, "https://look.test").list.find((s) => s.preview); expect(draft).toMatchObject({ search })
+  })
   it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
     const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two", days: ["sun"], closed: [] } })
     const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(kept.refused.north).toContain("Delivery:")
@@ -101,6 +107,15 @@ describe("records from the dashboard", () => {
     process.env.SETTINGS_MAY_SELL = "north"
     const closed = merge(file, file, more), kept = merge(ours, ours, published(north)); delete process.env.SETTINGS_MAY_SELL
     expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
+  })
+  it("take what customers may do with a basket or an order from the dashboard only where the server agrees, and from the file when it says nothing", () => {
+    const more = { shareBasket: true, buyAgain: true, returnRequests: true }, ours = parseStorefronts([{ ...north, ...more }])
+    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false, returnRequests: false }); expect(held.refused.north).toContain("shareBasket, buyAgain, returnRequests")
+    process.env.SETTINGS_MAY_SELL = "north"
+    try {
+      expect(merge(file, file, published({ ...north, ...more })).list.find((s) => s.id === "north")).toMatchObject(more)
+      expect(merge(ours, ours, published(north)).list[0]).toMatchObject(more)
+    } finally { delete process.env.SETTINGS_MAY_SELL }
   })
   it("follow the dashboard for every shop with a star, also for emails, statistics and codes, which stay the file's when left out", () => {
     const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, orderEmails = { host: "smtp.north.test", port: 465, from: "orders@north.test", passwordEnv: "NORTH_MAIL_PASSWORD" }

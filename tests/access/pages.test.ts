@@ -6,22 +6,28 @@ import http from "node:http"
 import axe from "axe-core"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { sealOrder } from "@/lib/order-link"
+import { mailbox } from "../web/mail.mjs"
 import { site, someTexts, startShop } from "../web/start"
+
+process.env.SESSION_SECRET = "test-only" // The same as the shop's in start.ts.
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }
 const home = `${site}/shop/gh/en`
 /** The same goods in the bloom design. */
 const bloom = "http://spring.localhost:3100/gh/en"
-let shop: Awaited<ReturnType<typeof startShop>>, payPage: http.Server, browser: Browser, context: BrowserContext, page: Page
+let shop: Awaited<ReturnType<typeof startShop>>, payPage: http.Server, browser: Browser, context: BrowserContext, page: Page, mail: ReturnType<typeof mailbox>
 
 const size = (id: string, value: string, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } })
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
+  mail = mailbox(9465, FROM, PASSWORD)
   const texts = await someTexts()
-  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true } })
+  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -41,7 +47,7 @@ beforeAll(async () => {
   }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop() })
+afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop(); mail?.server.close() })
 
 /** The faults on the page as it is now, in words that say where to look. */
 async function faults(where: string) {
@@ -91,11 +97,29 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/basket", "/basket/shared?p=1.2-9.1", "/basket/shared?p=0", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
     await open("/products/none", 404); found.push(...await faults("not found"))
+    expect(found).toEqual([])
+  })
+
+  it("has no fault while somebody sends a basket, buys an order again or asks to return something, by keyboard", async () => {
+    const found: string[] = [], line = (id: string, product_id: string, product_title: string, variant_title: string, quantity: number) => ({ id: `l_${id}`, variant_id: id, product_id, product_title, variant_title, product_handle: "x", thumbnail: null, quantity, unit_price: 40, total: 40 * quantity })
+    const id = `order_access_${screen}`, link = `${home}/order/${sealOrder({ id: "north" }, id)}`
+    shop.back.state.orders.set(id, { id, display_id: 90, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [line("variant_1", "prod_1", "Paint", "4L", 2), line("b20", "prod_b", "Bucket", "20L", 5), line("b4", "prod_b", "Bucket", "4L", 1)] })
+    await open(link); expect(await page.locator(".again li").allInnerTexts()).toEqual(["Bucket, 4L: can't be ordered now", "Bucket, 20L: only 3 (you ordered 5)"]); found.push(...await faults("an order"))
+    await press('a[href$="/return"]', "**/return"); found.push(...await faults("the form for a return"))
+    await tabTo('[name="r.l_b20"]'); await page.keyboard.type("2"); await tabTo('[name="reason"]'); await page.keyboard.type("It does")
+    await tabTo('[name="note"]'); await page.keyboard.type("No handle.")
+    await press(".returning button", "**/return?sent=*"); expect(await page.locator('main [role="status"] h1').innerText()).toBe("We have your request"); found.push(...await faults("a sent request"))
+    await open(`${link.slice(home.length)}/return?error=return_failed`); found.push(...await faults("a request that was not sent"))
+    await open(link); await press(".again form button", "**/basket")
+    // A basket with goods named as Medusa names them.
+    await context.clearCookies(); await openWithHelper("/products/paint"); await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter"); await page.waitForSelector("dialog.tray li")
+    await open("/basket"); await tabTo(".send-on summary"); await page.keyboard.press("Enter")
+    expect(await page.locator(".send-on input").inputValue()).toMatch(/\/basket\/shared\?p=/); found.push(...await faults("the link to a basket"))
     expect(found).toEqual([])
   })
 
@@ -131,7 +155,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
-    for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
+    for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
     await press('form[action$="/checkout/save-address"] button', "**/checkout/delivery")
@@ -170,7 +194,9 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // With key points under the picture and more to read than the description, the texts wait in panels.
     shop.back.state.facts = { cetech_model: "WP-4", cetech_key_features: { en: ["Dries in an hour", "No smell"] } }
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
-    await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
+    await page.waitForSelector(".drawer:popover-open")
+    // Tabbing scrolled the page behind the drawer as far as its words are long. At its top nothing lies half under the header.
+    await page.evaluate(() => scrollTo(0, 0)); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
     shop.back.state.facts = {}
     // With a mouse, nothing may lie over the button for a closer look.
@@ -306,7 +332,8 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  const order = `/order/${sealOrder({ id: "north" }, "order_access_phone")}`
+  for (const path of [`${site}/shop`, "", order, `${order}/return`, `${site}/shop/tg/fr${order}/return`, "/basket/shared?p=1.2", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)
@@ -408,8 +435,8 @@ it("shows the checkout's form first on a phone, with the order in one line that 
       expect(await page.locator(".calm a:visible").count(), path).toBeGreaterThanOrEqual(2)
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}${path.replaceAll("/", "-")}.png` })
     }
-    await first("/checkout", "main [name=first_name]")
-    for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Tema" })) await page.fill(`main [name=${name}]`, value)
+    await first("/checkout", "main [name=name]")
+    for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Tema" })) await page.fill(`main [name=${name}]`, value)
     await page.selectOption("main [name=province]", { label: "Greater Accra" }); await send("/checkout/save-address", "/checkout/delivery")
     await first("/checkout/delivery", "main [name=option]"); expect(await line.innerText()).toContain("Not chosen yet")
     await page.check('[value="so_1"]'); await send("/checkout/save-delivery", "/checkout/pay")
@@ -424,3 +451,22 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     await context.close()
   }
 })
+it("makes an older copy of a page more careful by the clock, and never brings back an hour that has passed", async () => {
+  shop.back.state.told = true
+  const context = await browser.newContext({ viewport: SCREENS.phone, timezoneId: "Asia/Tokyo" }), tab = await context.newPage()
+  try {
+    const at = async (time: string) => { const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10); await tab.clock.setFixedTime(new Date(`${day}T${time}:00Z`)); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow"))) }
+    const note = tab.locator(".sending .note").filter({ hasText: /5:00 PM|working day:/ }).first()
+    await tab.goto(`${home}/products/paint`)
+    await tab.evaluate(() => fetch("/shop/gh/en/basket/add", { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ variant: "variant_1", handle: "paint", quantity: "1" }) }).then((r) => r.json()))
+    await tab.goto(`${home}/basket`)
+    // A page made on one day and looked at on the next, on a phone that keeps another country's time. An earlier hour changes nothing the shop said.
+    const said = await note.innerText(), hour = new Date().getUTCHours()
+    if (hour !== 16) expect(said).toBe(hour < 17 ? "Pay before 5:00 PM, or it goes one working day later." : "Too late for the next working day: it goes one working day later.")
+    await at("16:59"); await tab.waitForTimeout(200); expect(await note.innerText()).toBe(said)
+    await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes one working day later.")
+    // A phone whose clock is behind the shop's changes nothing.
+    await tab.reload(); const made = await note.innerText(); await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
+    await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)
+  } finally { shop.back.state.told = false; await context.close() }
+}, 60_000)

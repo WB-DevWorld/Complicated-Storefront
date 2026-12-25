@@ -7,7 +7,7 @@ const REGIONS: Record<string, string[]> = {
 }
 export const regionsOf = (country: string) => REGIONS[country] ?? []
 
-/** Where letters and parcels go without a postcode, the checkout has no box for one. Ghana's digital address goes with the street. */
+/** Where letters and parcels go without a postcode, the checkout has no box for one. An address there is one box, with the digital address or a landmark in it. */
 const NO_POSTCODES = new Set(["gh"])
 export const hasPostcodes = (country: string) => !NO_POSTCODES.has(country)
 

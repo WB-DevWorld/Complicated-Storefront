@@ -5,7 +5,7 @@ let shop: Awaited<ReturnType<typeof startShop>>
 beforeAll(async () => { shop = await startShop() })
 afterAll(() => shop?.stop())
 
-const page = "/shop/gh/en", right = { email: "ama@example.test", first_name: "Ama", last_name: "Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "By the school", city: "Tema", province: "Greater Accra", postal_code: "GA-1" }
+const page = "/shop/gh/en", right = { email: "ama@example.test", name: "Ama Serwaa Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "By the school", city: "Tema", province: "Greater Accra", postal_code: "GA-1" }
 type Go = ReturnType<typeof visitor>
 const start = async () => { const go = visitor(); await go(`${page}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "1" }); return go }
 const send = (go: Go, more: Record<string, string>, at = page) => go(`${at}/checkout/save-address`, { ...right, ...more })
@@ -16,6 +16,9 @@ it("keeps every other box when one is wrong, names it and says what it wants", a
   const go = await start(), { to } = await send(go, { phone: "12" })
   expect(to).toBe(`${site}${page}/checkout?error=details`)
   const { body } = await go(`${page}/checkout?error=details`)
+  // One box for the whole name, and in Ghana one for the address.
+  const fresh = (await (await start())(`${page}/checkout`)).body, form = fresh.match(/<form[^>]*save-address.*?<\/form>/s)![0]
+  expect([...form.matchAll(/ name="(\w+)"/g)].map((m) => m[1])).toEqual(["name", "phone", "email", "address_1", "city", "province"]); expect(box(form, "email")).toContain("required")
   for (const [name, value] of Object.entries({ ...right, phone: "12" })) if (!["province", "postal_code"].includes(name)) expect(box(body, name)).toContain(`value="${value}"`)
   expect(body).toMatch(/<option selected="">Greater Accra<\/option>/)
   expect(alert(body)).toBe("Please check: Phone."); expect(body, "Ghana has no postcodes").not.toContain('name="postal_code"')
@@ -27,6 +30,7 @@ it("keeps every other box when one is wrong, names it and says what it wants", a
   const kept = () => [...go.jar].find(([name]) => name.includes("typed"))
   expect(kept()![1]).not.toContain("Mensah"); expect(Buffer.from(kept()![1], "base64url").toString("latin1")).not.toContain("Mensah")
   expect((await send(go, {})).to).toBe(`${site}${page}/checkout/delivery`); expect(kept()).toBeUndefined()
+  expect([...shop.back.state.carts.values()].some((c) => c.shipping_address?.first_name === "Ama Serwaa" && c.shipping_address.last_name === "Mensah")).toBe(true)
 })
 it("names every wrong box, and puts the cursor in the first", async () => {
   const go = await start(); await send(go, { email: "ama@", city: " ", province: "Atlantis", address_1: "x".repeat(300) })

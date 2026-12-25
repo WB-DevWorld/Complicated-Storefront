@@ -11,6 +11,7 @@ import { riderPaid, shortFor } from "@/lib/delivery"
 import { taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { soldLine } from "@/lib/seller"
 import { countBasket } from "@/measure/tally"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -40,7 +41,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
       </Summary>
       <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span></p>]}>
         {/* Here and not in the order in short, which is folded on a phone: who sells is said where the customer pays. */}
-        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
+        {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
         {!shop.payments.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
           <input type="hidden" name="total" value={c.total} />
