@@ -207,16 +207,20 @@
   .covers { position: relative; display: flex; align-items: center; justify-content: center; list-style: none; margin: 0; padding: 20px; min-height: 0; background: repeating-linear-gradient(transparent 0 14px, var(--two) 14px 20px); }
   .banner:nth-child(3n + 2) .covers { background: radial-gradient(circle, color-mix(in srgb, var(--one) 30%, white) 69%, transparent 70%) 0 0 / 50% 50%; background-size: 50% auto; background-size: 9rem 9rem; }
   .banner:nth-child(3n) .covers { background: radial-gradient(ellipse at 50% 100%, var(--two) 69%, transparent 70%) 0 100% / 5rem 2.5rem; }
+  .still { display: grid; min-height: 0; }
   .covers .pic { background: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.35)); }
-  div.covers .pic { width: auto; max-width: 78%; height: 100%; max-height: 15.5rem; aspect-ratio: 3 / 4; rotate: 8deg; }
-  .banner:nth-child(3n) div.covers .pic { rotate: -5deg; }
-  .covers li { position: relative; flex: 0 0 47%; }
+  /* In a staff banner the words may be long: the covers take what is left. */
+  .still .covers > span { display: grid; align-items: center; height: 100%; min-height: 0; }
+  .still .covers > span .pic { height: 100%; }
+  .covers.lone .pic { width: auto; max-width: 78%; height: 100%; max-height: 15.5rem; aspect-ratio: 3 / 4; rotate: 8deg; }
+  .banner:nth-child(3n) .covers.lone .pic { rotate: -5deg; }
+  .covers > :is(li, span) { position: relative; flex: 0 0 47%; }
   .covers li a { display: block; }
   .covers li a:focus-visible { outline: 3px solid var(--ink); box-shadow: 0 0 0 6px #fff; }
-  .covers li .pic { aspect-ratio: 2 / 3; max-height: 14rem; }
-  .covers li:first-child { z-index: 1; order: 1; }
-  .covers li:nth-child(2) { rotate: -9deg; margin-right: -18%; }
-  .covers li:nth-child(3) { order: 2; rotate: 9deg; margin-left: -18%; }
+  .covers > :is(li, span) .pic { aspect-ratio: 2 / 3; max-height: 14rem; }
+  .covers > :is(li, span):first-child { z-index: 1; order: 1; }
+  .covers > :is(li, span):nth-child(2) { rotate: -9deg; margin-right: -18%; }
+  .covers > :is(li, span):nth-child(3) { order: 2; rotate: 9deg; margin-left: -18%; }
   @media (min-width: 640px) { .banner { flex-basis: 60%; aspect-ratio: 480 / 655; } }
   @media (min-width: 1100px) {
     .front { padding-top: 20px; margin-bottom: 100px; }
@@ -581,6 +585,7 @@
   @media (min-width: 860px) { .closing .stories { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); } .closing .stories:not(:has(> :nth-child(3))) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 1100px) { .closing h2 { font-size: 2.375rem; } }
   main:has(.phases, .stories) ~ .closing { display: none; }
+  main:has(> .front):has(> .promises:last-child) { padding-bottom: 0; > .promises:last-child { margin-bottom: 0; } }
   main:has(> .front):has(> .section:last-child > .stories) { padding-bottom: 0; > .section:last-child { display: none; } ~ .closing { display: block; } > .promises:nth-last-child(2) { margin-bottom: 0; } }
 
   /* The newsletter: the top of the footer */
@@ -603,7 +608,7 @@
   .foot [open] summary .icon { rotate: -90deg; }
   .foot li a { padding: 8px 0; color: #fff; font-size: 1.125rem; line-height: 1.3; text-decoration: none; }
   .foot li a:hover { text-decoration: underline; }
-  .foot .last { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 15px; padding-block: 30px; font-size: 0.875rem; color: #cfcfcf; }
+  .foot .last { display: grid; grid-template-columns: 1fr; grid-auto-flow: row; justify-items: center; gap: 15px; padding-block: 30px; font-size: 0.875rem; color: #cfcfcf; }
   .foot .last p { margin: 0; }
   .foot .last .brand { color: #fff; font: 700 1.625rem/1 var(--heading); }
   .foot .last ul { display: flex; flex-wrap: wrap; gap: 5px 20px; }
