@@ -4,7 +4,7 @@ import { cache } from "react"
 import type { Storefront } from "@/lib/config"
 import type { place } from "@/lib/page"
 import type { Session } from "./kit/index.mjs"
-import { knownBrowser, sessionCookie, sessionFrom } from "./service"
+import { cameDirectly, knownBrowser, sessionCookie, sessionFrom } from "./service"
 
 type Where = ReturnType<typeof place>
 
@@ -16,6 +16,12 @@ type Where = ReturnType<typeof place>
 export const session = cache(async (shop: Storefront): Promise<Session> =>
   shop.signIn ? sessionFrom(shop, shop.signIn, (await cookies()).get(sessionCookie(shop))?.value) : { state: "signed-out" })
 
+/** Whether this person proved at this shop itself who they are. Otherwise they came along with a sign-in from elsewhere. */
+export async function signedInHere(shop: Storefront, personId: string) {
+  const jar = await cookies()
+  return cameDirectly(shop, personId, (name) => jar.get(name)?.value)
+}
+
 /** For a page that belongs to a person. `path` is the page itself, so signing in comes back to it. */
 export async function signedIn(w: Where, path: string) {
   const s = await session(w.shop)
@@ -26,4 +32,4 @@ export async function signedIn(w: Where, path: string) {
   redirect(`${w.url}/account/sign-in?returnTo=${encodeURIComponent(path)}`)
 }
 export const signInUrl = (w: Where, path: string) => `${w.shop.publicOrigin}${signInPath(w, path)}`
-export const signInPath = (w: Where, path: string, create = false) => `${w.shop.publicPath}/account/sign-in?${new URLSearchParams({ returnTo: path, ...(create ? { create: "1" } : {}) })}`
+export const signInPath = (w: Where, path: string, create = false, fresh = false) => `${w.shop.publicPath}/account/sign-in?${new URLSearchParams({ returnTo: path, ...(create ? { create: "1" } : {}), ...(fresh ? { fresh: "1" } : {}) })}`

@@ -24,6 +24,8 @@ export default async function SignIn({ params, searchParams }: { params: Params;
     <p>{t.signInWhy}</p>
     {shop.earlierShop && <p><strong>{t.earlierNotice}</strong></p>}
     <p className="row"><a className="button" href={signInPath(w, to)}>{t.signInWith}</a><a href={signInPath(w, to, true)}>{t.createAccount}</a></p>
+    {/* Asked to prove who they are, AccessLobby refuses another person than the one it knows in this browser. */}
+    {shop.access && !shop.access.sharedSignIn && <p className="soft">{t.otherPerson} <a href={shop.signIn.website}>{t.otherPersonGo}</a></p>}
     <p><Link href={path}>{t.keepShopping}</Link></p>
   </div>
   <EarlierOrders w={w} /></>
