@@ -80,3 +80,10 @@ it("puts what is out of stock last, and keeps the order of a search otherwise", 
   expect(ids(sorted(found, "relevance"))).toBe("yzx")
   expect(ids(sorted(found, "price-asc"))).toBe("zyx")
 })
+
+it("leaves a warranty out until the PIM says who gives it", () => {
+  const told = (...list: { code: string; name: string; value: string }[]) => specificationsOf({ metadata: { cetech_specifications: list } }).map((s) => s.code)
+  const warranty = { code: "warranty", name: "Warranty", value: "2 years" }, power = { code: "power", name: "Power", value: "6 W" }
+  expect(told(power, warranty)).toEqual(["power"])
+  expect(told(power, warranty, { code: "warranty_by", name: "Warranty by", value: "The maker" })).toEqual(["power", "warranty", "warranty_by"])
+})

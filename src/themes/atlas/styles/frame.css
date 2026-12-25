@@ -46,6 +46,7 @@
   input, select, textarea { border-radius: 6px; border-color: var(--edge); background-color: var(--card); }
   :is(input, select, textarea):hover { border-color: var(--ink); }
   :is(input, select, textarea):focus-visible { outline-width: 2px; outline-offset: 0; border-color: var(--link); }
+  .hour { white-space: nowrap; }
   .badge { background: var(--sea); color: #fff; }
   .shopnotice { background: var(--night); color: #fff; }
 
@@ -77,7 +78,9 @@
     /* The number stands over the word, clear of the drawing. */
     .counted { padding-top: 14px; gap: 0.5rem; }
     .counted > .icon { margin-top: -14px; }
-    .counted > .badge { position: absolute; top: 1px; left: 33px; min-width: 18px; height: 18px; font-size: 0.6875rem; line-height: 18px; padding: 0 4px; }
+    /* Nothing in it yet: the picture of the design shows a nought. Only to be seen, because a count of nothing isn't worth hearing. */
+    .counted:not(:has(> .badge))::before { content: "0" / ""; box-sizing: border-box; border-radius: 999px; background: var(--sea); color: #fff; font-weight: 700; text-align: center; }
+    .counted > .badge, .counted:not(:has(> .badge))::before { position: absolute; top: 1px; left: 33px; min-width: 18px; height: 18px; font-size: 0.6875rem; line-height: 18px; padding: 0 4px; }
     .bar { display: block; background: var(--sea); color: #fff; }
     .bar .wrap { padding-block: 0; display: flex; align-items: stretch; gap: 0.25rem; min-height: 41px; }
     .bar button.all { background: none; border-radius: 0; min-height: 41px; padding: 0 0.5rem; margin-right: 0.25rem; font-size: 0.875rem; white-space: nowrap; }

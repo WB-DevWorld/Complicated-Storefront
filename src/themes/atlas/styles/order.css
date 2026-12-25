@@ -49,13 +49,23 @@
   main > article.written > h1::before { content: ""; position: absolute; z-index: -1; width: 24rem; aspect-ratio: 1; right: 1rem; top: -6rem; background: var(--lines) center / contain no-repeat; opacity: 0.28; }
   main > article.written > h1 + p { max-width: 46rem; font-size: 1.125rem; }
   @media (min-width: 900px) {
-    main > article.written { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 46rem) minmax(0, 1fr); gap: 0 2.5rem; }
+    main > article.written { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 0 2.5rem; }
+    main > article.written > :is(p, ul, ol):not(:has(> li > :first-child > strong)) { max-width: 46rem; }
     main > article.written > * { grid-column: 2; }
     main > article.written > :is(h1, h1 + p) { grid-column: 1 / -1; }
     main > article.written > h1 { min-height: 10rem; padding: 1.5rem 2rem; }
     main > article.written > h2 { grid-column: 1; margin: 1rem 0 0; font-size: 1.1875rem; line-height: 1.4; }
-    main > article.written > h2 + * { margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    main > article.written > h2, main > article.written > h2 + * { border-top: 1px solid var(--line); }
+    main > article.written > h2 + * { margin-top: 1rem; padding-top: 1.25rem; max-width: none; }
   }
+  /* A list whose lines start with a name in bold is a list of things on offer: a card for each. */
+  main > article.written > ul:has(> li > :first-child > strong) { list-style: none; padding-left: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
+  main > article.written > ul > li:has(> :first-child > strong) { margin: 0; padding: 0.875rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); color: var(--soft); font-size: 0.9375rem; line-height: 1.45; }
+  main > article.written > ul > li > :first-child > strong { display: block; color: var(--ink); }
+  /* Steps, each with its number on the shop's colour. */
+  main > article.written > ol { list-style: none; padding-left: 0; counter-reset: step; display: grid; gap: 0.75rem; }
+  main > article.written > ol > li { counter-increment: step; position: relative; min-height: 2rem; margin: 0; padding: 0.1875rem 0 0 2.75rem; }
+  main > article.written > ol > li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; place-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--wash); color: var(--sea); font-weight: 700; }
   .written h1, .reading h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); }
   .written h2 { font-size: 1.3125rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
   main > .panel { padding: 1.25rem; }
