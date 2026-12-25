@@ -25,6 +25,9 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",
   visitors: "The privacy page has to come first. Only the server's file may",
   orderEmails: "A mail account. Only the server's file may",
+  formerHosts: "The shop follows them. The dashboard's part comes with brands' own domains",
+  closed: "The shop follows it. The dashboard's switch comes with brands and their staff",
+  keys: "The shop opens them. The dashboard's part comes with brands' keys",
   preview: "Not a setting: the app marks a draft with it",
 }
 /** The form asks for it, and nothing in the shop changes. */

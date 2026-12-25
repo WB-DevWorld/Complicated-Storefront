@@ -28,11 +28,13 @@ The shop has no database.
 |---|---|---|
 | `id`, `name` | Short name, and the name customers see | `src/lib/config.ts` |
 | `publicOrigin`, `publicPath`, `hosts` | The public address, and the host names that bring requests | same |
+| `formerHosts`, `closed` | [Earlier domains](PUBLISHED-SETTINGS.md#earlier-domains), and [closing a shop](PUBLISHED-SETTINGS.md#closing-a-shop). Neither when left out | same |
+| `keys` | [Locked keys](PUBLISHED-SETTINGS.md#keys-that-staff-type-in-the-dashboard) from the dashboard, by name | same, and `src/lib/vault.ts` |
 | `edgeKeyEnv` | Name of the variable with the edge key | same |
 | `medusa` | `urlEnv`, `publishableKeyEnv`, `customerKeyEnv`: names of variables. `salesChannelId`, `shipsFrom` | same |
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop. A country without prices of its own or borrowed ones is told where the shop sells (the `checkoutCountries` that have a region in Medusa), with a link there. The country chooser puts these countries first too, names the visitor's own only when it is one of them, and keeps every other version one press below; this ends by itself once a region or a `priceCountry` with prices covers it | same |
-| `payments` | Medusa's provider, its label, the hosts of its payment page | same |
+| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets; only the server's file sets it | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
@@ -120,6 +122,7 @@ erDiagram
 | `<country>/<language>/viewing` | An open product page says that it is open, and learns [how many are](TRUST-AND-SERVICE.md#how-viewing-is-counted) |
 | `/visits` | Receives page views for the [visitor statistics](VISITORS.md). 404 while they are off |
 | `/healthz` (no shop's path) | 200 with the release and where settings came from, or 503 |
+| `/healthz/shops` (no shop's path) | [How each shop is](PUBLISHED-SETTINGS.md#how-each-shop-is), for monitoring with `SETTINGS_KEY`. 404 for everybody else |
 
 Every address that changes something takes a form (POST), only from the shop's own pages, and answers with a redirect.
 
@@ -181,6 +184,8 @@ The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
 The Worker (`edge/worker.mjs`) sets `x-edge-key` and `x-client-ip` itself, so nothing a visitor sends under those names reaches the shop. Settings: `SHOP_PATH`, `SHOP_HOST`, and the secret `EDGE_KEY`.
 
+A brand's own domain has no Worker. Its requests come from our Cloudflare account with `x-platform-key`, which only the server's router reads to pick them out. The shop passes it on to no page. Who the visitor is: [whom a limit counts](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts).
+
 ## Settings of the servers
 
 Values are typed on the server and never stored here. Examples: `.env.example` and `dashboard/.env.example`.
@@ -192,6 +197,8 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `MEDUSA_URL`, `<SHOP>_MEDUSA_KEY` | Medusa's address, and each shop's publishable key | Yes |
 | `SESSION_SECRET` | Signs cookies and picture addresses, and locks the private order links. The same on every copy | Yes |
 | `<SHOP>_EDGE_KEY` | The website in front proves itself with it | When the record names it |
+| `VAULT_KEY` | Opens the keys that come locked from the dashboard. At least 32 characters, the same on both servers | When a record brings locked keys |
+| `<SHOP>_MAIL_PASSWORD`, `<SHOP>_NOTICE_KEY` | The password of the order emails' sender, and the secret of Medusa's notices | When a record from the dashboard names them |
 | `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
 | The two names in `tradeRequests` | The ERPNext server's address, and a key that can only receive these requests | When the record names them |
 | `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |

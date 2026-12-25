@@ -84,6 +84,8 @@ async function robots(request, env) {
 
 /** Why this answer means that the shop itself did not answer, or "". */
 async function down(answer) {
+  // A shop that is closed for now says so itself.
+  if (answer.headers.get("x-shop-closed")) return ""
   if (GONE.has(answer.status)) return `status ${answer.status}`
   // The server's own router says this while no copy of the shop is ready. Search engines must not
   // read it as "this page is gone".

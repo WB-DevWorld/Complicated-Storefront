@@ -74,6 +74,22 @@ it("puts a signed-in customer's order in their account, and nobody else's", asyn
   expect((await kofi(`${page}/account/addresses`)).body).not.toContain("1 Test Street")
 }, 60_000)
 
+it("keeps each brand's saved addresses to itself, and reads them all", async () => {
+  const go = browser(), person = someone("Adwoa Test"), at = `${page}/account/addresses`
+  await signIn(go, person); await go(`${at}/save`, address)
+  const [customer] = (await call(`/admin/customers?email=${encodeURIComponent(person.email)}`)).customers
+  const add = (address_1: string, metadata?: object) => call(`/admin/customers/${customer.id}/addresses`, "POST", { ...address, address_1, country_code: "gh", ...(metadata ? { metadata } : {}) })
+  for (let i = 0; i < 101; i++) await add(`${i} West Lane`, { storefront: "west" })
+  await add("5 Old Road")
+  const { addresses } = await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id,address_1,metadata`), named = (street: string) => addresses.find((a: { address_1: string }) => a.address_1 === street)
+  expect(named("1 Test Street").metadata).toEqual({ storefront: "east" })
+  const { body } = await go(at)
+  expect(body).toContain("1 Test Street"); expect(body).toContain("5 Old Road"); expect(body).not.toContain("West Lane")
+  expect((await go(`${at}/remove`, { id: named("3 West Lane").id })).to).toContain("error=")
+  expect((await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id`)).addresses).toHaveLength(103)
+  await go(`${at}/remove`, { id: named("5 Old Road").id }); expect((await go(at)).body).not.toContain("5 Old Road")
+}, 120_000)
+
 it("keeps the order of somebody who signs in only before paying", async () => {
   const go = browser()
   await toPay(go)

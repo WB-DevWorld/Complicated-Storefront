@@ -209,7 +209,7 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
   const follow = (shop.brand.sameAs ?? []).flatMap((href) => { const name = Object.entries(NETWORKS).find(([host]) => new RegExp(`(^|\\.)${host}$`).test(new URL(href).hostname))?.[1]; return name ? [{ name, href }] : [] })
-  const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   const Part = ({ name, children }: { name: string; children: ReactNode }) => <details><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
   return <footer className="foot">
     <div className="wrap cols">
