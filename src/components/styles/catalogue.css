@@ -400,11 +400,13 @@ span.pic { background: #eceff3; }
 .sending summary::-webkit-details-marker { display: none; }
 .sending summary .icon { width: 16px; height: 16px; color: var(--soft); transition: rotate 0.15s; }
 .sending [open] > summary .icon { rotate: 90deg; }
+.sending .note { grid-column: 1 / -1; font-size: 0.875rem; }
 .sending li p { margin: 0 0 0.625rem; font-size: 0.875rem; }
-.sending .price { font-size: inherit; }
+.sending .price { max-width: 7rem; font-size: inherit; text-align: right; }
 .sending > p { margin: 0.25rem 0 0; font-size: 0.875rem; }
 .sum .sending { margin-top: 1.25rem; }
 .sum .sending h3 { font-size: 1rem; margin: 0 0 0.5rem; }
+.sum .sending > h3 + p { margin: 0 0 0.75rem; }
 .sum .sending ul { max-height: none; overflow: visible; }
 .sum .sending li { display: block; padding: 0; border-bottom: 0; }
 .sum .sending li > :last-child { color: inherit; }

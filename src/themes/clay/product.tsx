@@ -98,7 +98,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
         {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
         {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
         <PageLinks w={w} of={["delivery", "returns"]} />
         <Nearby w={w} buy={!!x.buy} />
         <Customers w={w} />

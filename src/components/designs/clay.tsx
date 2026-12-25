@@ -39,8 +39,8 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
         <div className="places">{places}</div>
         {shop.signIn && <a className="wide" href={`${path}/account`}><Icon name="person" /><span>{t.account}</span></a>}
         <button type="button" popoverTarget="find"><Icon name="search" /><span>{t.go}</span></button>
-        <Link className="wide kept" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
-        <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+        <Link className="wide kept" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+        <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div>
     </div></header>
     <div id="find" className="find" popover="auto"><div className="wrap">
@@ -56,6 +56,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
           {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
         </li>)}
         <ShopLinks w={w} from="menu" />
+        <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>
       </ul>
       <div className="places">{places}</div>
     </Menu>
@@ -67,8 +68,8 @@ export function ClayDock({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
   </nav>
 }
 

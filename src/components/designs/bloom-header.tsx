@@ -5,20 +5,21 @@ import type { place } from "@/lib/page"
 import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount, BasketTotal } from "../basket-count"
+import { KeptCount } from "../catalogue/keep"
 import type { Branch } from "../catalogue/tree"
 import { ShopLinks, ShopNotice } from "../content"
 import { Account, Places, SearchForm } from "../header"
 import { Menu } from "../menu"
-import { Find, Kinds, SavedCount } from "./bloom-live"
+import { Find, Kinds } from "./bloom-live"
 import { Email } from "../email"
 
 type Where = ReturnType<typeof place>
 const LINKS = 5, LISTED = 7
 
 const ToSaved = ({ w: { shop, t, path }, top }: { w: Where; top?: boolean }) =>
-  <Link className={top ? "desk" : undefined} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="name">{t.saved}</span><SavedCount shop={shop.id} zero={top} /><Pending /></Link>
+  <Link className={top ? "desk" : undefined} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="name">{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
 const ToBasket = ({ w: { t, path }, top }: { w: Where; top?: boolean }) =>
-  <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{top ? <BasketTotal url={`${path}/basket/count`} name={t.basket} /> : <span className="name">{t.basket}</span>}<BasketCount url={`${path}/basket/count`} words={t.items} zero={top} /><Pending /></Link>
+  <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{top ? <BasketTotal url={`${path}/basket/count`} name={t.basket} /> : <span className="name">{t.basket}</span>}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
 
 /** Categories on the left, the shop's name in the middle, search and basket on the right. Menu and search open without scripts. */
 export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] }) {
@@ -60,7 +61,7 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
             {c.children.map((x) => <li key={x.id}><Link href={to(x).href} prefetch={false}>{x.name}</Link></li>)}
           </ul></details>}</li>)}
         <ShopLinks w={w} from="menu" />
-        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>
       </ul>
       <Places w={w} />
     </Menu>

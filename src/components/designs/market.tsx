@@ -58,18 +58,19 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
     <MarketMenu w={w} categories={categories} />
   </>
 }
-/** What somebody put aside, compares and buys, each with how many. */
-function Mine({ w: { shop, t, path }, className }: { w: Where; className?: string }) {
+/** What somebody put aside, compares and buys, each with how many. The bottom bar has WhatsApp in the place of comparing, in a shop that has it. */
+function Mine({ w: { shop, t, path }, className, dock }: { w: Where; className?: string; dock?: boolean }) {
   return <>
-    <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
-    <Link className={className} href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span>{t.compare}</span><KeptCount shop={shop.id} list="compare" words={t.items} /><Pending /></Link>
-    <Link className={className} href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+    <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+    {dock ? shop.brand.whatsapp && <a href={`https://wa.me/${shop.brand.whatsapp}`}><Icon name="whatsapp" /><span>WhatsApp</span></a>
+      : <Link className={className} href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span>{t.compare}</span><KeptCount shop={shop.id} list="compare" words={[t.countOne, t.countMany]} /><Pending /></Link>}
+    <Link className={className} href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
   </>
 }
 /** On a computer the categories stand on the left, and what is in one opens beside them. On a phone it is a drawer that folds. */
 function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w, to = (c: Branch) => `${path}/categories/${c.handle}`
-  // Staff may have put these two in the menu themselves.
+  // Staff may have put these in the menu themselves.
   const theirs = (tail: string) => shop.content.menu.some((l) => l.to === tail), more = categories.length > ROWS ? "/categories" : "/products"
   return <Menu label={t.allCategories} hover>
     <button type="button" className="plain shut" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button>
@@ -85,15 +86,16 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
       {(categories.length > 0 || !theirs(more)) && <li><Link href={path + more} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>}
     </ul>
     <ul className="rest"><ShopLinks w={w} from="menu" />{!theirs("/quick-order") && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}
+      {!theirs("/compare") && <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>}
       <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul>
   </Menu>
 }
-/** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of comparing. */
+/** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of WhatsApp. */
 export function MarketDock({ w }: { w: Where }) {
   return <nav className="dock" aria-label={w.t.mainMenu}>
     <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.menu}</button>
     <button type="button" className="plain narrowing" popoverTarget="filters"><Icon name="filter" />{w.t.filters}</button>
-    <Mine w={w} />
+    <Mine w={w} dock />
     <Account w={w} />
   </nav>
 }

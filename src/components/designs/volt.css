@@ -512,6 +512,7 @@
   .deal .sending li + li { border-top: 1px solid var(--line); }
   .deal .sending :is(summary, li > div) { grid-template-columns: 24px minmax(0, 1fr) auto 1rem; }
   .deal .sending :is(summary, li > div)::before { content: ""; width: 24px; height: 24px; background: var(--link); mask: var(--van) center / contain no-repeat; }
+  .deal .sending .note { grid-column: 2 / -1; }
   .deal .sending strong { font-weight: 600; }
   .deal .sending li p { padding-left: 2.25rem; }
   .deal .sending > p { font-size: 0.8125rem; }

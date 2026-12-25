@@ -1,6 +1,8 @@
-import type { Storefront } from "./config"
+import type { Language, Storefront } from "./config"
 import type { Delivery } from "./medusa"
+import { clock } from "./signals"
 import type { text } from "./text"
+import { fill } from "@/text/seo"
 
 /**
  * Medusa's delivery choices. A choice is known by the end of its code, because the start is the
@@ -63,6 +65,55 @@ export function wordsFor(o: Delivery, t: ReturnType<typeof text>, lang: string) 
   if (byBus(o)) return { name: t.byBus, description: t.byBusBody }
   if (pickup) return { ...own, name: t.pickup }
   return own
+}
+
+const TIME = String.raw`(\d{1,2})(?::(\d\d))? ?([ap])\.?m\b`
+/**
+ * Until when to order or pay, and what happens after that, if Medusa says it in figures or in words that
+ * can be read in one way only. A free delivery has its own hour, which stands in the sentence about it.
+ */
+function cutOff(o: Delivery, t: ReturnType<typeof text>, lang: Language) {
+  const said = o.type?.description ?? "", free = said.match(/\bfree on orders[^.]*/i)?.[0] ?? "", rest = said.replace(free, "")
+  const hour = (words: string) => words.match(new RegExp(String.raw`\b(placed|ordered|order|paid|pay) (?:by|before) ${TIME}`, "i"))
+  const forFree = priceOf(o) === 0 && !byRider(o) ? hour(free) : null, words = forFree ? free : rest, hours = new Set([...words.matchAll(new RegExp(TIME, "gi"))].map(([, h, m = "00", half]) => h + m + half))
+  // Two hours, such as another one on Saturdays, are more than this can say.
+  const found = hours.size === 1 ? forFree ?? hour(rest) : null
+  const [, verb = "", h, m = "00", half] = found ?? [], before = termsOf(o).before ?? (h && `${(Number(h) % 12) + (half!.toLowerCase() === "p" ? 12 : 0)}:${m}`)
+  if (!before) return undefined
+  const late = /\blater (?:orders go|goes) the next working day\b/i.test(words) ? t.lateWorkingDay : /\b(?:later orders|orders after [\d: apm.]+) go a day later\b/i.test(words) ? t.lateDay : ""
+  return `${fill(/^pa/i.test(verb) ? t.cutPay : t.cutOrder, { time: clock(before, lang) })}${late}.`
+}
+
+/**
+ * A choice in a few words: its short name, the one thing to know now (`note`), and the rest, which waits
+ * behind a tap (`more`). Only what is certain is made shorter. The seller leaves the name when the same
+ * page says who sells, and there is one: with several, the name says who sends. An hour that can't be
+ * read keeps all of Medusa's words in sight. "Tomorrow" is never said, because Medusa counts working days.
+ */
+export function shortFor(o: Delivery, t: ReturnType<typeof text>, lang: Language, sellers: string[] = []): { name: string; note?: string; more?: string } {
+  const words = wordsFor(o, t, lang), code = o.type?.code ?? "", said = o.type?.description ?? "", seller = sellers.length === 1 ? sellers[0]! : undefined
+  let name = words.name
+  if (seller && name.endsWith(` from ${seller}`)) name = name.slice(0, -` from ${seller}`.length)
+  else if (seller) name = name.replace(` from ${seller}, `, ", ").replace(` at the ${seller} store`, " at the store")
+  const region = onlyIn(o), day = code.match(/-delivery-(same|next)-day$/)?.[1]
+  // The same thing in fewer words, under a heading that says "Delivery". A name that says more than day and region stays.
+  if (day && region && (lang !== "en" || name.toLowerCase() === `${day}-day delivery in ${region}`.toLowerCase())) {
+    if (day === "same") name = fill(t.sameDayIn, { region })
+    else if (/\bthe next working day for orders\b/i.test(said)) name = fill(t.nextWorkingDayIn, { region })
+  }
+  const inside = byRider(o) && o.name.match(/^Delivery in (.+?) from .+, paid to the rider$/i)?.[1]
+  if (inside && (lang !== "en" || name === `Delivery in ${inside}, paid to the rider`)) name = fill(t.riderIn, { region: inside })
+  if (code.endsWith("-pickup")) return { name, note: t.pickupNote }
+  const cut = cutOff(o, t, lang)
+  if (!cut && /\d ?[ap]\.?m\b|\d:\d\d/i.test(said)) return { name, note: words.description }
+  const note = cut ?? (byBus(o) && /\bfare\b/i.test(said) ? t.busNote : byRider(o) && /\bprice before your order leaves\b/i.test(said) ? t.riderNote : undefined)
+  return { name, note, more: words.description || undefined }
+}
+
+/** Whether the cheapest delivery with a price costs more than the goods, and whether picking up is free. Nothing to say when a delivery is free. */
+export function dearDelivery(list: Delivery[], goods: number) {
+  const sent = list.filter((o) => !o.type?.code.endsWith("-pickup") && !byRider(o)).map((o) => priceOf(o)!)
+  return sent.length > 0 && Math.min(...sent) > goods ? { pickup: list.some((o) => o.type?.code.endsWith("-pickup") && priceOf(o) === 0) } : null
 }
 
 // The bus station travels at the start of the second address line, so staff see it on the order.

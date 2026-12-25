@@ -1,13 +1,6 @@
 "use client"
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
-import { useRemembered } from "../catalogue/memory"
 import { Icon } from "../icons"
-
-/** How many products are saved or beside each other. The link around it says which list. */
-export function KeptCount({ shop, list }: { shop: string; list: "saved" | "compare" }) {
-  const n = useRemembered(shop, list)?.length ?? 0
-  return n > 0 ? <span className="badge">{n}</span> : null
-}
 
 /** A list of links that folds under its name on a phone. On a computer, and without scripts, it is always open. */
 export function Fold({ name, children }: { name: string; children: ReactNode }) {

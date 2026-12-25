@@ -2,7 +2,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react"
-import { useRemembered } from "../catalogue/memory"
 import { Pending } from "../pending"
 
 const never = () => () => {}
@@ -13,12 +12,6 @@ export function Kinds({ links }: { links: { name: string; href: string }[] }) {
   usePathname()
   const here = useSyncExternalStore(never, () => location.pathname, () => "")
   return links.map((l) => <Link key={l.href} href={l.href} prefetch={false} aria-current={here === l.href ? "page" : undefined}>{l.name}<Pending /></Link>)
-}
-
-/** How many products this browser has saved. */
-export function SavedCount({ shop, zero }: { shop: string; /** Show a nought too. */ zero?: boolean }) {
-  const many = useRemembered(shop, "saved")?.length ?? 0
-  return (many > 0 || zero) && <span className="badge">{many}</span>
 }
 
 /** The search panel. It opens without scripts, and closes once a chosen product or category has come. */
