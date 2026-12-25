@@ -7,7 +7,7 @@ import { nobody } from "./access"
  * The way from a visit to an order: one number for each shop, day, country and name. The shop's
  * servers send what to add. Nothing here is about a person (src/settings/measure.ts).
  */
-type Kind = "step" | "source" | "words" | "sold"
+type Kind = "step" | "source" | "words" | "sold" | "reads" | "landed" | "led"
 /** Words of searches are deleted after these days: the shop can't always tell a name from a product. */
 export const WORDS_DAYS = 90
 /** Fewer than this many searches for the same words are never shown, and could be one person's. */
@@ -44,7 +44,7 @@ export async function add(payload: Payload, { batch, totals }: Totals) {
   const all = totals.flatMap((r) => {
     const shop = shops.get(r.shop)
     const of = (kind: Kind, counts: Record<string, number>) => Object.entries(counts).map(([name, count]) => ({ shop, day: r.day, country: r.country ?? "", kind, name, count }))
-    return shop === undefined ? [] : [...of("step", r.steps as Record<string, number>), ...of("source", r.sources as Record<string, number>), ...of("words", r.emptyFor), ...of("sold", r.sold ?? {})]
+    return shop === undefined ? [] : [...of("step", r.steps as Record<string, number>), ...of("source", r.sources as Record<string, number>), ...of("words", r.emptyFor), ...of("sold", r.sold ?? {}), ...of("reads", r.reads ?? {}), ...of("landed", r.landed ?? {}), ...of("led", r.led ?? {})]
   })
   // Always in one order, so that two batches can't wait for each other.
   const key = (x: (typeof all)[number]) => JSON.stringify([x.shop, x.day, x.country, x.kind, x.name])
@@ -74,7 +74,7 @@ export type Report = { steps: Partial<Record<Step, number>>; sources: [Source, n
 export async function report(payload: Payload, shop: number, days: number, country?: string): Promise<Report> {
   const from = today(days - 1), place = country ? sql`and country = ${country}` : sql``
   const [sums, daily, places] = [
-    await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} and kind <> 'sold' ${place} group by kind, name order by n desc, name`),
+    await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} and kind in ('step', 'source', 'words') ${place} group by kind, name order by n desc, name`),
     await db(payload).execute(sql`select day, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} and kind = 'step' and name in ('visit', 'basket', 'order') ${place} group by day, name`),
     await db(payload).execute(sql`select distinct country from total_rows where shop_id = ${shop} and day >= ${from} and country <> '' order by country`),
   ]
@@ -82,6 +82,19 @@ export async function report(payload: Payload, shop: number, days: number, count
   const list = Array.from({ length: days }, (_, i) => ({ day: today(i), visit: 0, basket: 0, order: 0 })), byDay = new Map(list.map((x) => [x.day, x]))
   for (const r of daily.rows) { const x = byDay.get(String(r.day)); if (x) x[r.name as "visit" | "basket" | "order"] = Number(r.n) }
   return { steps: Object.fromEntries(of("step")), sources: of("source") as [Source, number][], words: of("words").filter(([, n]) => n >= SEEN).slice(0, 50), days: list, countries: places.rows.map((r) => String(r.country)) }
+}
+
+/** The shop's own texts that were opened, the most read one first. `landed`: the visits that began there, by what brought them. The caller has checked that the person may see this shop. */
+export async function reads(payload: Payload, shop: number, days: number, country?: string) {
+  const place = country ? sql`and country = ${country}` : sql``
+  const { rows } = await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${today(days - 1)} and kind in ('reads', 'landed', 'led') ${place} group by kind, name order by n desc, name`)
+  const all = new Map<string, { name: string; reads: number; led: number; landed: [Source, number][] }>()
+  for (const r of rows) {
+    const [source, text] = r.kind === "landed" ? String(r.name).split(" ") : [undefined, String(r.name)], one = all.get(text!) ?? { name: text!, reads: 0, led: 0, landed: [] }
+    all.set(text!, one)
+    if (source) one.landed.push([source as Source, Number(r.n)]); else one[r.kind as "reads" | "led"] = Number(r.n)
+  }
+  return [...all.values()].sort((a, b) => b.reads - a.reads || a.name.localeCompare(b.name)).slice(0, 100)
 }
 
 /** Pieces ordered of each product over the days staff chose, only for published shops that show them. */

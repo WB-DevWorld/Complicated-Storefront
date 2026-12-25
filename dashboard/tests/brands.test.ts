@@ -57,6 +57,7 @@ const texts = (kind: "pages" | "articles") => {
   const make = async (c: Caller, shop: number) => c.call("POST", `/${kind}?draft=true`, { shop, name: `x${++n}`, title: `Text ${n}`, body: text("Words"), date: "2026-01-01T00:00:00.000Z" })
   return { make, own: async (shop: number) => (await make(who.platform, shop)).body.doc.id as number }
 }
+const topicOf = async (shop: number) => (await who.platform.call("POST", "/topics", { shop, title: `Topic ${++n}` })).body.doc.id as number
 const pages = texts("pages"), articles = texts("articles")
 type Try = (caller: Caller, shop: number) => Promise<boolean>
 const ALL: Role[] = ["platform", "owner", "publisher", "editor"], PUBLISH: Role[] = ["platform", "owner", "publisher"], RUN: Role[] = ["platform", "owner"], PLATFORM: Role[] = ["platform"]
@@ -64,7 +65,7 @@ const READS: [string, Role[], Try][] = [
   ["read the shop", ALL, async (c, s) => ok(await c.call("GET", `/shops/${s}?draft=true`))],
   ["find the shop in the list", ALL, async (c, s) => { const { body } = await c.call("GET", `/shops?where[id][equals]=${s}`); return (body.docs ?? []).length > 0 }],
   ["read its versions", ALL, async (c, s) => { const { body } = await c.call("GET", `/shops/versions?where[parent][equals]=${s}`); return (body.docs ?? []).length > 0 }],
-  ["read its pages", ALL, some("pages?draft=true")], ["read its articles", ALL, some("articles?draft=true")],
+  ["read its pages", ALL, some("pages?draft=true")], ["read its articles", ALL, some("articles?draft=true")], ["read its topics", ALL, async (c, s) => { await topicOf(s); return some("topics")(c, s) }],
   ["read the pages' versions", ALL, async (c, s) => { const { body } = await c.call("GET", `/pages/versions?where[version.shop][equals]=${s}`); return (body.docs ?? []).length > 0 }],
   ["read its pictures", ALL, some("pictures")], ["open a picture's file", ALL, async (c, s) => (await c.go(`/api/pictures/file/${shown[s]!.filename}`)).status === 200],
   ["read its reviews", ALL, some("reviews")], ["read the places a link can go", ALL, async (c, s) => ok(await c.call("GET", `/shops/${s}/places`))],
@@ -86,6 +87,8 @@ const CHANGES: [string, Role[], Try][] = [
   ["publish a page", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/pages/${page[s]}`, { _status: "published" }))],
   ["publish an article", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/articles/${await articles.own(s)}`, { _status: "published" }))],
   ["delete a page", PUBLISH, async (c, s) => ok(await c.call("DELETE", `/pages/${await pages.own(s)}`))], ["delete an article", PUBLISH, async (c, s) => ok(await c.call("DELETE", `/articles/${await articles.own(s)}`))],
+  ["make a topic", PUBLISH, async (c, s) => ok(await c.call("POST", "/topics", { shop: s, title: `Topic ${++n}` }))],
+  ["change a topic", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/topics/${await topicOf(s)}`, { title: `Topic ${++n}` }))], ["delete a topic", PUBLISH, async (c, s) => ok(await c.call("DELETE", `/topics/${await topicOf(s)}`))],
   ["copy a page", ALL, async (c, s) => ok(await c.call("POST", `/pages/${page[s]}/duplicate?draft=true`, {}))],
   ["upload a picture", ALL, async (c, s) => ok(await c.upload(s, "Brown", picture))],
   ["change a picture's words", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/pictures/${shown[s]!.id}`, { title: `Brown ${++n}` }))],

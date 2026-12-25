@@ -78,6 +78,7 @@
   .chart :is(.kindred, .ways) > li > a { padding: 14px 15px; font: 500 1rem/1.375 var(--heading); overflow-wrap: anywhere; }
   .menu a:hover { color: var(--ink); }
   .menu summary { position: absolute; top: 0; right: 0; width: 50px; height: 50px; display: grid; place-content: center; border-left: 1px solid var(--line); list-style: none; cursor: pointer; }
+  .side { display: contents; }
   .kindred > li:has(details) > a { margin-right: 50px; }
   .menu summary::-webkit-details-marker, .foot summary::-webkit-details-marker { display: none; }
   .menu summary .icon { width: 16px; height: 16px; }
@@ -94,6 +95,7 @@
     .masthead .places a { min-height: 40px; }
     .masthead .icon { width: 15px; height: 15px; }
     .finder .wrap { grid-template-columns: minmax(max-content, 1fr) minmax(12rem, 409px) minmax(max-content, 1fr); gap: 20px; min-height: 90px; }
+    .finder .ownbar { display: block; min-height: 0; padding-bottom: 10px; }
     .finder .start { display: flex; align-items: center; gap: 20px; min-width: 0; }
     .finder .brand { font-size: 2rem; }
     .finder .brand:not(:has(img)) { white-space: nowrap; }
@@ -112,8 +114,8 @@
     .menu::backdrop { background: rgb(0 0 0 / 0.65); }
     .menu :is(.hand, .pills) { display: none; }
     .chart { position: relative; display: grid; grid-template: auto 1fr / 280px minmax(0, 1fr); gap: 25px 40px; }
-    .chart > [role="tabpanel"] { display: block; grid-column: 1; }
-    .chart > .ways { grid-column: 1; }
+    .chart [role="tabpanel"] { display: block; grid-column: 1; }
+    .chart :is(.ways, .kindred) { grid-column: 1; }
     /* A long list of categories scrolls by itself, so that what is in one stays in sight beside it. */
     .kindred { max-height: max(240px, calc(100dvh - var(--under) - 190px)); overflow-y: auto; scrollbar-width: thin; }
     .kindred:has(> :nth-child(11)) { --name: 1.25rem; }
@@ -121,7 +123,7 @@
     .kindred > li:has(details) > a { margin: 0; }
     .chart .kindred > li > a { padding: 6px 0; font-size: var(--name, 1.625rem); line-height: 1.4; }
     .kindred > li:hover > a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
-    .chart > .ways > li > a { padding: 6px 0; font-size: 1.625rem; line-height: 1.4; }
+    .chart .ways > li > a { padding: 6px 0; font-size: 1.625rem; line-height: 1.4; }
     .chart [role="tabpanel"] > .ways { columns: 2; column-gap: 20px; }
     .chart [role="tabpanel"] > .ways > li > a { padding: 5px 0; color: var(--soft); font: 400 0.9375rem/1.4 var(--body); }
     .arrivals { display: grid; grid-column: 2; grid-row: 1 / span 2; align-content: start; gap: 30px; padding-left: 40px; border-left: 1px solid var(--line); }
@@ -276,6 +278,8 @@
   .covers > :is(li, span):nth-child(2) { rotate: -9deg; margin-right: -18%; }
   .covers > :is(li, span):nth-child(3) { order: 2; rotate: 9deg; margin-left: -18%; }
   @media (min-width: 640px) { .banner { flex-basis: 60%; aspect-ratio: 480 / 655; } }
+  /* Alone on a landing page it has the whole width, and would stand as tall as two screens. */
+  @media (min-width: 640px) { main > .banner, article > .banner { aspect-ratio: auto; height: 26rem; grid-template: 1fr / 1fr 1fr; } main > .banner > div:first-of-type, article > .banner > div:first-of-type { align-self: center; } }
   @media (min-width: 1100px) {
     .front { padding-top: 20px; margin-bottom: 100px; }
     .front:has(nav) { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 30px; }

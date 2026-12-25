@@ -57,6 +57,8 @@ They are the other records in `config/cetech-staging.json`, under the same host 
 - They have no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the basket and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
 - Search engines are asked to stay out, as on all of staging, and their visits aren't counted.
 
+Each also has example articles, two topics and a landing page (`/pages/weekend-jobs`), so that everything a shop can write can be seen. They say that they are examples. `/intl` and the real shop have none.
+
 The check after a release reads `/intl` in full, and the home and one product of every test shop. A fault in one of them puts the release before back. To try the check on your own machine, start the built shop with this file. To take a test shop away, delete its record, and its design from the test's list.
 
 ### Production
@@ -200,11 +202,17 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 ```
 docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
-docker compose exec backup pg_restore --clean --if-exists --single-transaction -d dashboard /backups/<file>
+docker compose exec backup createdb restored
+docker compose exec backup pg_restore --exit-on-error -d restored /backups/<file>
+docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard"
 docker compose up -d storefront-dashboard
 ```
 
-This loses what staff changed after that copy.
+The copy goes into an empty database, which then takes the place of the old one. A damaged file stops at the second command and nothing has changed: `dropdb restored`, and take an older file. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The new commands were tried on a small database in containers, not yet with the whole dashboard.
+
+**Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
+
+**If the copy before a release fails,** the dashboard is already stopped, and going back would first make a copy too. Read `docker compose logs backup`, repair the cause (often a full disk), and deploy again. The shops keep selling with their last settings.
 
 ### Many brands on one server
 
@@ -228,7 +236,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 **More containers.** While a release takes over, a request that reached no container is sent once more, so readers notice nothing. When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
 
-**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, pictures and their versions, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, and its rules for customers of other shops, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
 
 ```
 docker compose exec backup createdb earlier

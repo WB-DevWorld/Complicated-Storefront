@@ -38,7 +38,7 @@ it("looks closer at one product on the front page, beside others of its kind, an
   const body = (await get("")).body.replaceAll("<!-- -->", "")
   // What comes late stands at the end of the page. Its cards are read where they belong.
   const place = body.slice(body.indexOf('id="same-kind"')).match(/<template id="P:(\w+)">|<ul class="grid/), late = place?.[1] ? body.slice(body.indexOf(`id="S:${place[1]}"`)) : body.slice(body.indexOf('id="same-kind"'))
-  const row = titles(late.slice(0, late.search(/<\/li><\/ul>/)))
+  const row = titles(late.slice(0, late.search(/<\/ul>(?!<\/li>)/)))
   expect(body).toContain('<h2 id="closer">Tin 25</h2>'); expect(body).toContain("<li>Covers 40 m²</li>"); expect(body).toMatch(/id="same-kind">Paint</)
   expect(row).toHaveLength(3); expect(row).not.toContain("Tin 25")
 })
