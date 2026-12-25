@@ -1,12 +1,14 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 25 Dec 2026, 22:43 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 22:42.
+**Last updated: 25 Dec 2026, 22:50 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 22:42.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
 Status words: planned, built, merged, deployed, tested, accepted, production-ready.
 
 ## Readiness
+
+**New, 25 December, 22:52: [one readiness list for every repository](READINESS.md),** asked for by the owner at 22:45. It covers tills, bookings, trade customers and memberships too.
 
 **The CETECH shop opens on Monday 28 December, the same day as Matlao.** The owner decided this on 24 December at 17:22, by [Medusa's note](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116). Consolidated Businesses and CETECH Ghana should both be ready to sell there by then. The scope stays: full retail, quantity (bulk) prices, online checkout and orders, at `cetechbpa.com/intl`.
 
@@ -380,6 +382,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 25 Dec 22:50 | **The owner asked at 22:45 to get the whole ecosystem ready.** New: [one readiness list for every repository](READINESS.md), with owner, proof, blocker and next step for 37 items, and the way to Monday |
 | 25 Dec 22:43 | PR 224 merged: lessons read every day, and safer steps for putting a backup back. Ten pull requests are open, most from the owner's new round on the designs. **The shared server is free for our release since 22:43;** AccessLobby waits behind us. Staging still runs `75f3502`. Read all teams: Matlao moved to `feea8bf` (on staging), ERPNext to `772cf7e` and the Bridge to `5f62a29`, for the version after the opening |
 | 25 Dec 22:27 | **PR 218 merged (22:26): each shop has its own pages, menus, roles and rules. The pause of merges is over.** Our staging release hangs at GitHub and has not touched the server; Matlao has the turn (22:26), we come after it and end before 23:30. Staging runs `75f3502`. The owner asked all teams to share lessons all the time: one shared page, POII issue 446 |
 | 25 Dec 22:11 | **Merges into `main` are paused until PR 218 is in** (22:07), unless the opening needs one. PR 214 merged just before. Our release `22a0df2` still waits for a GitHub machine; staging runs `75f3502`. Read all teams: **ERPNext's opening version (PIM 0.34.0, Bridge 0.28.1) passed its tests: 2,604 run, none failed (by Medusa's page);** it waits only for the sign-in to the staging server. Free space there: 18.6 GB at 22:06 |
