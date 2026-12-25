@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
-import { Blocks, FooterLinks, pageOf, ShopNotice } from "@/components/content"
+import { Blocks, FooterLinks, pageOf, ShopLinks, ShopNotice } from "@/components/content"
 import { ContactList, PageLinks } from "@/components/page-links"
 import { partsOf } from "@/components/designs"
 import { live, parseStorefronts } from "@/lib/config"
@@ -13,6 +13,7 @@ import { outside } from "@/media/address"
 import { pictureFor, showOwn } from "@/media/pictures"
 import { pictureSource } from "@/settings/picture"
 import { articlesOf, changedOn, readNext, topicLanguages, topicsOf } from "@/lib/articles"
+import { articlesMeta, topicMeta } from "@/seo/metadata"
 import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 
@@ -284,5 +285,25 @@ describe("articles", () => {
   it("were changed on the day staff say, and never before they came out", () => {
     const [a] = articlesOf(shopWith([{ ...fresh, updated: "2025-01-01T00:00:00Z" }])), [b] = articlesOf(shopWith([{ ...fresh, updated: "2026-03-01T00:00:00Z" }]))
     expect([changedOn(a!), changedOn(b!)]).toEqual([fresh.date, "2026-03-01T00:00:00Z"])
+  })
+})
+
+describe("texts whose time is over, and languages without a text", () => {
+  const words = (t: string, to?: string) => ({ kind: "paragraph", text: [{ text: t, ...(to ? { to } : {}) }] })
+  const article = (name: string, more: object = {}) => ({ name, title: { en: name }, date: "2026-01-01T00:00:00.000Z", topics: ["tips"], body: { en: [words("Words.")] }, ...more })
+  const shop = (content: object, more: object = {}) => parseStorefronts([{ ...north, ...more, content }])[0]!
+  it("links to nothing that answers 404: a menu leaves it out, a text keeps its words, a button goes", () => {
+    const over = { until: "2026-02-01T00:00:00.000Z" }, link = (to: string) => ({ label: { en: `to ${to}` }, to })
+    const w = place(shop({ topics: [{ name: "tips", title: { en: "Tips" } }, { name: "old", title: { en: "Old" } }], articles: [article("open", { former: ["before"] }), article("gone", { ...over, topics: ["old"] })],
+      pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [words("x")] }, ...over }], menu: ["/pages/sale", "/articles/gone", "/articles/topics/old", "/articles/open", "/articles/before", "/articles/topics/tips", "/articles", "/products"].map(link) }), "gh", "en")
+    const menu = renderToStaticMarkup(<ul><ShopLinks w={w} from="menu" /></ul>)
+    expect([...menu.matchAll(/href="[^"]*\/gh\/en([^"]*)"/g)].map((m) => m[1])).toEqual(["/articles/open", "/articles/open", "/articles/topics/tips", "/articles", "/products"]); expect(menu).not.toMatch(/sale|gone|old/)
+    const text = renderToStaticMarkup(<Blocks w={w} blocks={[words("Our sale", "/pages/sale"), { kind: "button", label: "Go there", to: "/pages/sale" }] as never} />)
+    expect(text).toContain("Our sale"); expect(text).not.toMatch(/<a |Go there/)
+  })
+  it("keeps a topic out of search where nobody reads its language, and names no empty feed", () => {
+    const own = shop({ topics: [{ name: "tips", title: { en: "Tips" } }], articles: [article("one"), article("two"), article("three", { topics: [] })] }, { countryLanguages: { tg: ["fr"] }, seo: { ...north.seo, indexedCountries: ["gh", "tg"] } })
+    const meta = (country: string, lang: "en" | "fr") => { const w = place(own, country, lang); return { topic: JSON.stringify(topicMeta(w, own.content.topics[0]!, { words: "Tips", lang: "en" }, 1).robots), feed: JSON.stringify(articlesMeta(w, 1).alternates).includes("feed.xml") } }
+    expect(meta("gh", "en").topic).not.toContain("false"); expect(meta("tg", "fr").topic).toContain('"index":false'); expect([meta("gh", "en").feed, meta("tg", "fr").feed]).toEqual([true, false])
   })
 })

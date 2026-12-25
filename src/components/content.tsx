@@ -1,7 +1,7 @@
 import { WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { articlesOf } from "@/lib/articles"
+import { articlesOf, topicsOf } from "@/lib/articles"
 import { pageLanguages, pagesOf } from "@/lib/pages"
 import type { Language, Storefront } from "@/lib/config"
 import type { place } from "@/lib/page"
@@ -26,8 +26,16 @@ function today({ content }: Storefront, to: string) {
   const [, kind, name] = /^\/(pages|articles)\/([^/?#]+)/.exec(to) ?? [], now = name && content[kind as "pages" | "articles"].find((x) => x.name === name || x.former.includes(name))?.name
   return now ? to.replace(name!, now) : to
 }
-/** A link staff wrote: into the shop, or away from it. */
+/** Whether a link leads somewhere now. A page or an article outside its time answers 404, and so does a topic without articles. */
+export function leads(shop: Storefront, to: string) {
+  const [, path, name] = /^\/(pages|articles\/topics|articles)\/([^/?#.]+)(?=[?#]|$)/.exec(to) ?? []
+  if (!name) return true
+  if (path === "articles/topics") return topicsOf(shop).some((x) => x.name === name)
+  return (path === "pages" ? pagesOf(shop) : articlesOf(shop)).some((x) => x.name === name || x.former.includes(name))
+}
+/** A link staff wrote: into the shop, or away from it. One that leads nowhere now leaves its words, and a button goes. */
 export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
+  if (!leads(w.shop, to)) return more.className ? null : <span lang={more.lang}>{children}</span>
   return to.startsWith("/") ? <Link href={w.path + today(w.shop, to)} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
 }
 export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
@@ -45,7 +53,7 @@ function linksOf({ shop }: Where, from: "menu" | "footer") {
 export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
   return linksOf(w, from).map((l, i) => {
     const label = said(w.shop, l.label, w.lang)
-    return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
+    return label && leads(w.shop, l.to) && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
   })
 }
 export function FooterLinks({ w }: { w: Where }) {
@@ -116,7 +124,7 @@ export function Blocks({ w, blocks }: { w: Where; blocks: Block[] }) {
   return blocks.map((b, i) => {
     if (b.kind === "list") { const items = b.items.map((x, n) => <li key={n}><Words w={w} text={x} /></li>); return b.numbered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul> }
     if (b.kind === "picture") return <OwnPicture key={i} w={w} picture={b} sizes="(min-width: 760px) 44rem, 100vw" />
-    if (b.kind === "button") return <p key={i}><Go w={w} to={b.to} className="button">{b.label}</Go></p>
+    if (b.kind === "button") return leads(w.shop, b.to) && <p key={i}><Go w={w} to={b.to} className="button">{b.label}</Go></p>
     if (b.kind === "quote") return <figure key={i} className="quote"><blockquote><p>{b.text}</p></blockquote>{b.by && <figcaption>{b.by}</figcaption>}</figure>
     if (b.kind === "products") return <ChosenProducts key={i} w={w} handles={b.products} title={b.title} />
     // It can be wider than a phone. Then it scrolls by itself, also from a keyboard, and the page doesn't.
