@@ -13,6 +13,11 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | A paid basket whose page was closed becomes an order only through Paystack's message to Medusa, or "Check again" | An order can be late if that message is lost. Medusa's alarm reports it | A timer | Medusa's team or us |
 | Two lines of one basket can take the same stock, when packs and single pieces are both sold | More is sold than there is | M8 in [the requests](REQUESTS-TO-TEAMS.md). Packs stay off | Medusa's team |
 | The shop's compose file doesn't pass on `SETTINGS_URL` and the other names for the dashboard | A dashboard that is online would still not reach the shops | Add the names to `deploy/compose.yml` when it goes online | Hosting |
+| A shop's new domain needs a release. The route and certificate are written from `config/cetech*.json` by `deploy/render.mjs`, not from the dashboard's record. Tried on 25 December 2026 | A shop made in the dashboard is known to the app, but its domain leads nowhere | A route for every proven domain, with automatic certificates | Hosting |
+| A shop that moves to a new domain leaves no redirect behind | Old links and search results say "not found" | Keep earlier domains in the record | Dashboard, then shop |
+| Paystack works only for the shops named in Medusa's code | A new shop can't take online payments | A setting for each channel | Medusa's team |
+| The dashboard says "published" when the shop's server has no key for that shop yet | Staff think the shop is open. Its address says "not found" | Check the key before publishing | Dashboard |
+| A shop with English only can't be published until its payment label also has French words | A confusing refusal | Ask only for the shop's own languages (`src/lib/config.ts`) | Dashboard, then shop |
 | Lists sort and filter by the public price | A business with its own prices sees them out of order | Accepted for now | Catalogue |
 | A basket filled before sign-in shows public prices until the address is saved | Surprise, never a wrong charge | Accepted for now | Sign-in |
 | A guest who lost the private link can't find the order again | They must contact staff | M10 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
@@ -29,6 +34,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | `REQUESTS-TO-TEAMS.md` holds requests, answers and dates in long table cells | Hard to read and easy to collide on. When the shop is open, close it and keep open items as issues |
 | Limits and kept answers live in each copy's memory | Right for two copies, wrong for ten |
 | The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. The dashboard checks its record against the shop's rules before it publishes |
+| Each published change checks the whole list of shops once for every shop (`merge` in `src/lib/published.ts`) | 0.4 seconds with 100 shops and 5.3 with 400, measured on a test machine on 25 December 2026. The app answers nobody meanwhile |
 | The whole list of products is read into memory | Tried with 3,800 products. **UNKNOWN** beyond that |
 | Fixed ports in the browser suites | They can't run at the same time on one machine |
 | Two lock files with packages that must match | Easy to update only one |
