@@ -1,6 +1,6 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 25 Dec 2026, 06:57 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 05:36.
+**Last updated: 25 Dec 2026, 07:13 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 05:36.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -20,14 +20,14 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **On staging:** `324816c` (seen 25 Dec, 06:56), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `bbc58f8`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
+| The CETECH shop's code | **On staging:** `324816c` (seen 25 Dec, 07:12), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `bbc58f8`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. M1, M2 and M3 are on staging; the other A items are not |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
 
 ## What we need from each team for Monday
 
-Read against each team's own issue and status page on 25 December, 06:40. "Answered" means that the team has said when or how; it is done only when it runs.
+Read against each team's own issue and status page on 25 December, 07:12. "Answered" means that the team has said when or how; it is done only when it runs.
 
 | Team | What we need | By | What it holds up | State |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ A storefront platform, **on the owner's word of 23 Dec**: one Next.js app that s
 
 | What | State |
 |---|---|
-| Putting the shop online | Staging runs `324816c` (seen 25 Dec, 06:56): checkout in Paystack's test mode, sign-in and the six new designs. The hosting thread walked it at 16:20, on phone and desktop, up to Paystack's page. The owner is asked for one test order there. Production needs the same set-up and the owner's yes; steps in `docs/runbooks/HOSTING.md` |
+| Putting the shop online | Staging runs `324816c` (seen 25 Dec, 07:12): checkout in Paystack's test mode, sign-in and the six new designs. The hosting thread walked it at 16:20, on phone and desktop, up to Paystack's page. The owner is asked for one test order there. Production needs the same set-up and the owner's yes; steps in `docs/runbooks/HOSTING.md` |
 | Two sellers on our shop, Consolidated Businesses and CETECH Ghana | **On staging, both sell in our channel since 20:58** (Medusa, [issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116)). A basket shows five delivery choices and not ten, checked at 21:02. Next: ERPNext sends CETECH Ghana's first product there, expected on 25 December after 09:00; then two test orders. The one with goods of both companies is prepared but not paid until ERPNext answers. We have no objection to adding CETECH Ghana on production before our shop is there; the owner's yes is needed. |
 | Everything the product page needs, field by field | A table of 75 rows with source, field and owner ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). ERPNext is asked for its rows ([issue 154](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/154), 16:28). **Both teams have answered their rows** (Medusa 16:32, ERPNext 16:42). The Bridge built and merged most new fields by 17:37, switched off, in no release yet. **They come after the opening:** Matlao's team agreed (17:51), once it has checked them on staging |
 | Orders and saved addresses in a customer's account | Needs a key on the staging server, from the owner. Then a signed-in order is tested on staging. Sign-in on production waits for the production shop |
@@ -353,6 +353,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 25 Dec 07:13 | Read all teams: `main` unchanged at all of them, nothing new asked of us. The hosting thread started the release of `bbc58f8` to staging at 07:10, with a practice of going back; at 07:12 staging still answered with `324816c`. ERPNext still waits for the sign-in to the staging server |
 | 25 Dec 06:57 | No change here: `main` at `bbc58f8`, staging on `324816c`, no pull request open. AccessLobby's install that signs everyone out on staging once comes at about 07:35 at the earliest |
 | 25 Dec 06:41 | Going back one version on staging and forward again worked (the hosting thread, about 06:27); staging runs `324816c`. PRs 188 and 189 merged; no pull request is open here. Read all teams: `main` unchanged at all of them; ERPNext still waits for the sign-in to the staging server. AccessLobby's install that signs everyone out there once comes not before about 07:30. It answered on [issue 141](https://github.com/WB-DevWorld/Complicated-Storefront/issues/141): with a database that hangs, its access check refuses everybody within 11 seconds (a local test) |
 | 25 Dec 06:25 | **Staging runs `324816c`.** The hosting thread is practising there: going back one version and forward again, "done" expected by about 06:35. PR 187 merged at 06:17; 188 and 189 are open |
