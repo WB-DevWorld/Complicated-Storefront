@@ -38,58 +38,103 @@ export function near(a: string, b: string, most: number): boolean {
 }
 
 /** How well a word of a product answers a word typed: 0 is not at all, 1 is the same word. */
-function direct(typed: string, word: string): number {
+function direct(typed: string, word: string, many = one(word)): number {
   if (typed === word) return 1
   if (/^\p{N}/u.test(typed)) return 0
-  if (one(typed) === one(word)) return 0.95
+  if (one(typed) === many) return 0.95
   if (typed.length >= 3 && word.startsWith(one(typed))) return 0.8
   return typed.length >= 4 && word.includes(typed) ? 0.4 : 0
 }
-function misspelt(typed: string, word: string): number {
+function misspelt(typed: string, word: string, many = one(word)): number {
   if (typed.length < 5 || /^\p{N}/u.test(typed) || typed[0] !== word[0]) return 0
-  return near(one(typed), one(word), typed.length >= 8 ? 2 : 1) ? 0.5 : 0
+  return near(one(typed), many, typed.length >= 8 ? 2 : 1) ? 0.5 : 0
 }
 
-/** Every word of a list of products. Kept for as long as the list itself, because collecting them is half the work of a search. */
-const wordsIn = new WeakMap<object, Set<string>>()
-function everyWord(items: { words: Words }[]) {
+/** The words typed that say something about a product. */
+function telling(typed: string) {
+  const every = [...new Set(bare(typed.slice(0, 200)).match(/[\p{L}\p{N}]+/gu) ?? [])], some = every.filter((w) => !SMALL.has(w))
+  return (some.length ? some : every).slice(0, MOST_WORDS)
+}
+type Has = { words: Words }
+/** For each product, how well it answers all of these. What stands in the name or the brand counts most. */
+function answering(items: Has[], parts: Map<string, number>[]) {
+  if (parts.some((w) => !w.size)) return items.map(() => 0)
+  const best = (from: string[], w: Map<string, number>) => { let most = 0; for (const x of from) most = Math.max(most, w.get(x) ?? 0); return most }
+  return items.map(({ words: { name, brand, more } }) => {
+    let sum = 0
+    for (const w of parts) {
+      const s = Math.max(best(name, w) * 3, best(brand, w) * 3, best(more, w))
+      if (!s) return 0
+      sum += s
+    }
+    return sum / parts.length
+  })
+}
+
+const phrases = new WeakMap<string[][], { word: string; many: string }[][][]>()
+/** The groups of words that mean the same, each phrase as its words. Kept too: there may be hundreds. */
+function groupsOf(synonyms: string[][]) {
+  const had = phrases.get(synonyms) ?? synonyms.map((group) => group.map((p) => telling(p).map((word) => ({ word, many: one(word) }))).filter((p) => p.length))
+  phrases.set(synonyms, had)
+  return had
+}
+
+/** Every word of a list of products, with its form for one of them. Kept for as long as the list itself, because collecting them is half the work of a search. */
+const wordsIn = new WeakMap<object, Map<string, string>>()
+function everyWord(items: Has[]) {
   const had = wordsIn.get(items)
   if (had) return had
-  const all = new Set<string>()
-  for (const { words: w } of items) for (const some of [w.name, w.brand, w.more]) for (const x of some) all.add(x)
+  const all = new Map<string, string>()
+  for (const { words: w } of items) for (const some of [w.name, w.brand, w.more]) for (const x of some) if (!all.has(x)) all.set(x, one(x))
   wordsIn.set(items, all)
   return all
 }
 
 export type Found<T> = { list: T[]; /** Nothing has every word: these have most of them. */ partly: boolean }
-/** The products that answer what was typed, the best first. A list must not change after its first search: make a new one. */
-export function find<T extends { words: Words }>(items: T[], typed: string): Found<T> {
-  const every = [...new Set(bare(typed.slice(0, 200)).match(/[\p{L}\p{N}]+/gu) ?? [])], telling = every.filter((w) => !SMALL.has(w))
-  const wanted = (telling.length ? telling : every).slice(0, MOST_WORDS), whole = code(typed)
+/**
+ * The products that answer what was typed, the best first. Those that only have a word that means the same
+ * (`synonyms`) come after the others. A list must not change after its first search: make a new one.
+ */
+export function find<T extends Has>(items: T[], typed: string, synonyms: string[][] = []): Found<T> {
+  const wanted = telling(typed), whole = code(typed)
   if (!wanted.length) return { list: [], partly: false }
   const known = everyWord(items)
-  const best = (from: string[], w: Map<string, number>) => from.reduce((m, x) => Math.max(m, w.get(x) ?? 0), 0)
+  const score = (t: string, how: typeof direct) => { const found = new Map<string, number>(); for (const [w, many] of known) { const s = how(t, w, many); if (s) found.set(w, s) } return found }
   // For each word typed, how well each product answers it. "50l" is one word: it needs its 50 and its l.
-  const answers = wanted.map((word) => {
+  const own = wanted.map((word) => {
+    let sold = true
     const parts = split(word).map((t) => {
-      const score = (how: typeof direct) => new Map([...known].flatMap((w) => { const s = how(t, w); return s ? [[w, s] as const] : [] }))
-      const exact = score(direct)
+      const exact = score(t, direct)
+      if (exact.size) return exact
       // Spelling is only forgiven when nobody sells anything by that word.
-      return exact.size ? exact : score(misspelt)
+      sold = false
+      return score(t, misspelt)
     })
-    const per = items.map(({ words: { name, brand, more } }) => {
-      const each = parts.map((w) => Math.max(best(name, w) * 3, best(brand, w) * 3, best(more, w)))
-      return each.every(Boolean) ? each.reduce((a, b) => a + b, 0) / each.length : 0
-    })
+    return { word, many: one(word), sold, per: answering(items, parts) }
+  })
+  // Where typed words are a phrase of a group, a product with another phrase of that group answers them too.
+  const lent = wanted.map(() => new Map<number, number>())
+  const says = (at: number, { word, many }: { word: string; many: string }) => { const w = own[at]!; return w.many === many || (!w.sold && misspelt(w.word, word, many) > 0) }
+  for (const group of groupsOf(synonyms)) for (const phrase of group) for (let at = 0; at + phrase.length <= wanted.length; at++) {
+    if (!phrase.every((w, i) => says(at + i, w))) continue
+    for (const other of group) {
+      if (other === phrase) continue
+      // Whole words only: a faucet is a tap, and never a tape.
+      const per = answering(items, other.flatMap((w) => split(w.word)).map((t) => score(t, (a, b, many) => (one(a) === many ? 1 : 0))))
+      per.forEach((s, i) => { if (s) phrase.forEach((_, k) => lent[at + k]!.set(i, Math.max(lent[at + k]!.get(i) ?? 0, s / 2))) })
+    }
+  }
+  const answers = own.map(({ word, per: direct }, at) => {
+    const per = lent[at]!.size ? direct.map((s, i) => s || (lent[at]!.get(i) ?? 0)) : direct
     // A word that few products have says more than one that many have, and a bare number says little.
     const met = per.filter(Boolean).length
     return { per, weight: met ? Math.log(1 + items.length / met) * (/^\p{N}+$/u.test(word) ? 0.5 : 1) : 0 }
   })
   const scored = items.map((item, i) => {
     const byCode = whole.length >= 3 && item.words.codes.includes(whole)
-    return { item, all: byCode || answers.every((a) => a.per[i]), gain: answers.reduce((n, a) => n + (a.per[i] ? a.weight : 0), 0), score: answers.reduce((n, a) => n + a.per[i]! * a.weight, byCode ? 1000 : 0) }
+    return { item, all: byCode || answers.every((a) => a.per[i]), borrowed: !byCode && own.some((w, at) => !w.per[i] && lent[at]!.has(i)), gain: answers.reduce((n, a) => n + (a.per[i] ? a.weight : 0), 0), score: answers.reduce((n, a) => n + a.per[i]! * a.weight, byCode ? 1000 : 0) }
   })
-  const ranked = (list: typeof scored) => list.sort((a, b) => b.score - a.score).map((x) => x.item)
+  const ranked = (list: typeof scored) => list.sort((a, b) => Number(a.borrowed) - Number(b.borrowed) || b.score - a.score).map((x) => x.item)
   const full = scored.filter((x) => x.all)
   if (full.length) return { list: ranked(full), partly: false }
   // Words that no product has at all ("price", "ghana") are passed over. Of the rest, most must be there.
@@ -97,4 +142,32 @@ export function find<T extends { words: Words }>(items: T[], typed: string): Fou
   const said = answers.some((a, i) => a.weight && !/^\p{N}+$/u.test(wanted[i]!))
   if (!said || most < total / 2) return { list: [], partly: false }
   return { list: ranked(scored.filter((x) => x.gain >= most * 0.75)), partly: true }
+}
+
+const MOST_MEANT = 3, MOST_GUESSED = 5
+/**
+ * For a search that found nothing: what the customer may have meant, the likeliest first. It forgives more
+ * than `find`, so a page only asks. Each one does find something, and is made of words that products have.
+ * A whole sentence is no slip, so nothing is guessed for it.
+ */
+export function meant(items: Has[], typed: string, synonyms: string[][] = []): string[] {
+  const known = everyWord(items), wanted = telling(typed)
+  if (wanted.length > MOST_GUESSED) return []
+  const choices = wanted.map((typed) => {
+    if (find(items, typed, synonyms).list.length) return [typed]
+    const word = one(typed)
+    if (word.length < 4 || /\p{N}/u.test(word)) return []
+    const close = new Map<string, { slips: number; count: number }>()
+    for (const [w, many] of known) {
+      if (many.length < 3 || /\p{N}/u.test(many)) continue
+      const most = word.length >= 8 || (word.length >= 5 && word[0] === w[0]) ? 2 : 1
+      const slips = [1, 2].find((n) => n <= most && near(word, many, n))
+      if (slips) close.set(w, { slips: slips * 2 + Number(word[0] !== w[0]), count: 0 })
+    }
+    if (close.size > 1) for (const { words: { name, brand, more } } of items) for (const list of [name, brand, more]) for (const w of list) { const c = close.get(w); if (c) c.count++ }
+    const best = [...close].sort(([a, x], [b, y]) => x.slips - y.slips || y.count - x.count || a.localeCompare(b)).map(([w]) => w)
+    return best.filter((w, i) => best.findIndex((x) => one(x) === one(w)) === i).slice(0, MOST_MEANT)
+  })
+  const guesses = Array.from({ length: MOST_MEANT }, (_, n) => choices.flatMap((c) => c[n] ?? c[0] ?? []).join(" "))
+  return [...new Set(guesses)].filter((q) => { const { list, partly } = q && q !== wanted.join(" ") ? find(items, q, synonyms) : { list: [], partly: true }; return list.length > 0 && !partly })
 }

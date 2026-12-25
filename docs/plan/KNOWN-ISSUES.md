@@ -19,7 +19,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | A guest who lost the private link can't find the order again | They must contact staff | M10 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
 | An order made as a guest can't be added to an account | The customer doesn't find it there | Not planned | Sign-in |
 | The page can't say that goods are used, what fits which vehicle, or a price for one kilo or litre | Such goods should not be sold here yet | [What our shop lacks](../architecture/PRODUCT-KINDS.md#what-our-shop-lacks) | PIM and Bridge first, then catalogue |
-| Search knows no synonyms | "Spanner" doesn't find "wrench" | A list from the PIM | Catalogue |
+| The search's list of words that mean the same holds general English only | A local trade word finds nothing | Store staff [confirm the list](../architecture/SHOP-SEARCH.md#words-that-mean-the-same) and add theirs | Owner, then catalogue |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
 

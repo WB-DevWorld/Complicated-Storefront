@@ -3,6 +3,7 @@ import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidat
 import { type Design, DESIGNS, FONTS, WORDS } from "@/settings/brand"
 import { regionsOf } from "@/lib/regions"
 import { PROMISE_ICONS, TARGET } from "@/settings/content"
+import { searchSettings, wordsIn } from "@/settings/search"
 import { DAYS, MARKS, SPANS, TIME } from "@/settings/signals"
 import { themeSettings, wrongIn } from "@/themes/settings"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly } from "./access"
@@ -193,6 +194,8 @@ export const Shops: CollectionConfig = {
         { ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", maxLength: 500, validate: target, admin: goes },
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
         { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
+        { name: "synonyms", label: "Words that mean the same, for the shop's search", type: "array", maxRows: 500, labels: { singular: "Group of words", plural: "Groups of words" }, admin: { components: named("Group"), description: "Whoever types one word of a group also finds products that are named by another, after those named as typed. Add the names your customers use, and leave out words that are only alike: pincers are not pliers. No groups: the shop server's own file decides." }, fields: [
+          { name: "words", label: "Words, with a comma between them", type: "text", required: true, maxLength: 750, admin: { placeholder: "spanner, wrench" }, validate: (v: unknown, { required }: { required?: boolean }) => (!v ? (required ? "Please fill this in" : true) : (typeof v === "string" && v.length <= 750 && searchSettings.safeParse({ synonyms: [wordsIn(v)] }).success) || "Two to twelve words or short phrases, with commas between them, such as spanner, wrench") }] },
       ] }] },
       { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },
       { label: "Search engines", fields: [{ ...ownOnly, name: "search", label: false, type: "group", fields: [

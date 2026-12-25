@@ -59,6 +59,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Roles, inviting people, suspending a brand, closing a shop, history, and a brand that leaves |
 | [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
+| [The shop's own search](docs/architecture/SHOP-SEARCH.md) | What a customer's words find, teaching it words that mean the same, and the page when nothing is found |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |

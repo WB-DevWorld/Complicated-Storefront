@@ -368,6 +368,15 @@ export interface Shop {
             }
         )[]
       | null;
+    /**
+     * Whoever types one word of a group also finds products that are named by another, after those named as typed. Add the names your customers use, and leave out words that are only alike: pincers are not pliers. No groups: the shop server's own file decides.
+     */
+    synonyms?:
+      | {
+          words: string;
+          id?: string | null;
+        }[]
+      | null;
   };
   signals: {
     sold?: {
@@ -3072,6 +3081,12 @@ export interface ShopsSelect<T extends boolean = true> {
                     id?: T;
                     blockName?: T;
                   };
+            };
+        synonyms?:
+          | T
+          | {
+              words?: T;
+              id?: T;
             };
       };
   signals?:

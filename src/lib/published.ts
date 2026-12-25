@@ -63,6 +63,8 @@ const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
 const LATER = ["orderEmails", "visitors", "discountCodes"] as const
+/** The search's words came later too. A dashboard that leaves them out leaves the file's. */
+const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   const { mixedBy: _, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
@@ -72,7 +74,8 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")
   }
   // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
-  const s = { ...published, ...later, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
+  // Words that mean the same in the search ask for nobody's agreement: they open nothing.
+  const s = { ...published, ...later, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
   const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
   const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
@@ -141,7 +144,7 @@ export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infe
   }
   if (previewOrigin) for (const raw of answer.drafts) {
     const id = idOf(raw)
-    try { const s = asPreview(storefrontSchema.parse(raw), previewOrigin); rightKeys(s, id, ours.get(id), owners); needsKeys(s, id, ours.get(id)); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
+    try { const draft = storefrontSchema.parse(raw), s = asPreview({ ...draft, search: wordsFor(draft, raw, ours.get(id)) }, previewOrigin); rightKeys(s, id, ours.get(id), owners); needsKeys(s, id, ours.get(id)); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
   }
   // Whoever uses a domain now has it. The shop that had it before stays open and only loses the redirect, whichever of the two was published last.
   for (const [id, hosts] of lostHosts([...list.values()])) {

@@ -62,6 +62,10 @@ Under "Look and contact", below the design: a box with the settings of that desi
 - The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
 - The rule for returns and the IndexNow number are the platform owner's.
 
+## Words that mean the same
+
+Under Words and links: one line for each group, such as `spanner, wrench`. Whoever searches for one also finds the other. What belongs there and what doesn't: [the shop's own search](../docs/architecture/SHOP-SEARCH.md#words-that-mean-the-same).
+
 ## How customers pay for delivery
 
 Under Countries and payment, for the platform owner: with the order, to the rider, or both. One must stay on. The rider can be kept to some of Ghana's regions; a region chosen here must be switched on in Medusa too. A server follows this only for shops in `SETTINGS_MAY_SELL`. How the shop uses it: [DELIVERY-CHOICES.md](../docs/architecture/DELIVERY-CHOICES.md).

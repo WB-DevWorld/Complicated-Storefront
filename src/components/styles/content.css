@@ -19,6 +19,7 @@
 .written p { white-space: pre-line; }
 .written li { margin-bottom: 0.4rem; }
 .pagelinks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; padding: 0; margin: 1rem 0 0; }
+.nothing .pagelinks { justify-content: center; }
 .pagelinks a { display: inline-block; padding-block: 0.5rem; }
 /* Beside the order's sum, a list is a row for each product. This one isn't. */
 .sum .pagelinks li { display: block; padding: 0; border: 0; }
