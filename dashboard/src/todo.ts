@@ -22,7 +22,7 @@ export function untranslated(value: unknown, language: string, all: string[]): n
 /** `record` is the shop's latest draft in the shop's own form (record.ts), with its pages and articles. */
 export function stepsOf(record: Doc, owner: boolean): Step[] {
   const { brand = {}, content = {}, seo = {} } = record, pages = (content.pages ?? []) as Doc[], languages = (record.languages ?? []) as string[]
-  const linked = JSON.stringify([content.menu, content.footer, content.home ?? []])
+  const linked = JSON.stringify([content.menu, content.footer, content.menus ?? [], content.home ?? []])
   const page = (name: string, say: string, ...names: string[]): Step => ({ say, done: pages.some((p) => [name, ...names].includes(p.name)), to: `/admin/collections/pages/create`, opening: name })
   const main = record.defaultLanguage ?? "en", said = main === "en" ? "" : `, in ${LANGUAGES[main]}`
   return [

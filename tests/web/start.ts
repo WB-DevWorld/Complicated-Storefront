@@ -14,11 +14,11 @@ export const APP = 3100, FRONT = 4000, BACK = 4900, MAIL = 4960
 export const site = "http://company.localhost:4000"
 
 /** The shops to test with: the two usual ones, and one for each design they don't show. The first has a newsletter. DESIGN=volt gives the first one that design, and a home page that opens with two banners and says a few things about the shop. */
-export function shopsFile({ design = process.env.DESIGN, list = 7, content, record, support }: { design?: string; list?: number; content?: object; record?: object; support?: string } = {}) {
+export function shopsFile({ design = process.env.DESIGN, list = 7, content, record, second, support }: { design?: string; list?: number; content?: object; record?: object; second?: object; support?: string } = {}) {
   const read = (name: string) => JSON.parse(readFileSync(`config/${name}.json`, "utf8"))
   const shops = [...read("test"), ...read("test-designs")], banner = (en: string) => ({ title: { en }, text: { en: "For home and work" }, button: { label: { en: `See ${en.toLowerCase()}` }, to: "/products" } })
   shops[0].newsletter = { urlEnv: "NEWSLETTER_URL", keyEnv: "NEWSLETTER_KEY", list, from: "news@north.test", dailyLimit: 20 }
-  Object.assign(shops[0], record)
+  Object.assign(shops[0], record); Object.assign(shops[1], second)
   if (support) shops[0].brand.email = support
   if (design) {
     Object.assign(shops[0].brand, { design, phone: "+233 20 000 0000", tagline: { en: "Delivered to your door." } })
@@ -43,11 +43,33 @@ export async function someArticles() {
     { name: "not-yet", title: { en: "News that has to wait" }, date: "2099-01-01T09:00:00.000Z", body: { en: text("Later.") } },
   ] }
 }
+/** The same with everything else staff can make: topics, an article with every kind of block, one whose time has gone, one with an earlier name, and a landing page. */
+export async function someTexts() {
+  const { articles: [brush, store, wall, later] } = await someArticles() as { articles: { picture?: object }[] }, words = (text: string) => ({ kind: "paragraph", text: [{ text }] })
+  return {
+    topics: [{ name: "painting", title: { en: "Painting at home", fr: "Peindre chez soi" }, description: { en: "How to paint a room by yourself, from washing the wall to the last coat of paint." } }, { name: "storing", title: { en: "Storing things" } }],
+    articles: [
+      { ...brush, topics: ["painting"], products: ["paint", "none-such"], share: { title: { en: "Which brush?" }, description: { en: "A short guide to brushes for friends." } } }, { ...store, topics: ["storing"], former: ["leftover-paint"], searchTitle: { en: "How to store leftover paint" } }, { ...wall, topics: ["painting"], related: ["store-paint"] }, later,
+      { name: "gone-by", title: { en: "An offer that ended" }, date: "2026-01-01T09:00:00.000Z", until: "2026-02-01T09:00:00.000Z", topics: ["storing"], body: { en: [words("Over.")] } },
+      { name: "paint-sizes", title: { en: "Which size of tin do I need?" }, date: "2025-12-01T09:00:00.000Z", description: { en: "How many square metres each size of tin covers, with a table and the questions customers ask most." }, body: { en: [
+        words("One litre covers about ten square metres."),
+        { kind: "table", title: "What a tin covers", head: ["Tin", "One coat", "Two coats"], rows: [["4 litres", "40 m²", "20 m²"], ["20 litres", "200 m²", ""]] },
+        { kind: "questions", title: "Questions about sizes", questions: [{ ask: "Is one coat enough?", answer: [words("Mostly not. Plan for two.")] }, { ask: "What if some is left?", answer: [{ kind: "paragraph", text: [{ text: "Keep it", to: "/articles/leftover-paint" }, { text: "." }] }, { kind: "list", numbered: false, items: [[{ text: "Close the tin" }]] }] }] },
+        { kind: "quote", text: "Buy the tin once, not twice.", by: "A painter" }, { kind: "products", title: "Paint we sell", products: ["paint"] }, { kind: "button", label: "See the spring offers", to: "/pages/spring" }] } },
+    ],
+    pages: [
+      { name: "spring", title: { en: "Spring at the shop" }, description: { en: "Everything for the first warm weeks: paint for the walls outside, and what goes with it." }, former: ["spring-2025"], parts: [
+        { kind: "banner", title: { en: "Paint outside again" }, text: { en: "The dry weeks are here." }, picture: brush!.picture, button: { label: { en: "All products" }, to: "/products" } }, { kind: "promises", promises: [{ icon: "delivery", title: { en: "We bring it" } }] },
+        { kind: "words", title: { en: "Why now" }, body: { en: [words("Paint needs dry days.")] } }, { kind: "newest" }, { kind: "articles", title: { en: "Read first" } }] },
+      { name: "last-year", title: { en: "Last year's offers" }, until: "2026-01-01T09:00:00.000Z", body: { en: [words("Over.")] } },
+    ],
+  }
+}
 /** The built app, a website in front of it and a pretend Medusa, or the real one given. Other test folders may use this too. */
-export async function startShop({ real, news, design, content, record, support, env }: { real?: { url: string; key: string }; news?: { url: string; key: string; list: number }; design?: string; content?: object; /** Goes into the first shop's record. */ record?: object; /** The first shop's own email address. */ support?: string; env?: Record<string, string> } = {}) {
+export async function startShop({ real, news, design, content, record, second, support, env }: { real?: { url: string; key: string }; news?: { url: string; key: string; list: number }; design?: string; content?: object; /** Goes into the first shop's record. */ record?: object; /** Goes into the second shop's record, at south.localhost:3100. */ second?: object; /** The first shop's own email address. */ support?: string; env?: Record<string, string> } = {}) {
   const back = medusa(BACK, "http://pay.localhost:9922"), mail = lists(MAIL)
   const front = edge({ port: FRONT, to: APP, host: "north-host.localhost:3100", path: "/shop", key: "test-only-edge-key" })
-  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "inherit", "pipe"], env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile({ design, list: news?.list, content, record, support }),
+  const app: ChildProcess = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "inherit", "pipe"], env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: shopsFile({ design, list: news?.list, content, record, second, support }),
     MEDUSA_URL: real?.url ?? `http://127.0.0.1:${BACK}`, NORTH_KEY: real?.key ?? "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", NEWSLETTER_KEY: news?.key ?? "test-only-mail-key", NEWSLETTER_URL: news?.url ?? `http://127.0.0.1:${MAIL}`, ...env } })
   let errors = ""
   app.stderr!.on("data", (part: Buffer) => { process.stderr.write(part); errors += part })

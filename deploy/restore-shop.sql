@@ -5,8 +5,8 @@
 --   psql -v ON_ERROR_STOP=1 -v shop=<its short name> -d dashboard -f restore-shop.sql
 --
 -- Everything happens in one step: an error anywhere changes nothing. It names no field, so new fields need no
--- change here. It follows the database's own links instead: the shop, its pages, articles and pictures, their
--- histories, and the rows inside each.
+-- change here. It follows the database's own links instead: the shop, its pages, articles, topics, menus and
+-- pictures, its rules for customers of other shops, their histories, and the rows inside each.
 \set QUIET on
 begin;
 select set_config('restore.shop', :'shop', true) \g /dev/null
@@ -30,7 +30,7 @@ begin
   -- What belongs to the shop, as "table, number of the row". Parents first.
   create temp table mine (tab text, id text, step int, primary key (tab, id)) on commit drop;
   insert into mine values ('shops', shop::text, 0);
-  for t in select * from (values ('pages', 'shop_id'), ('articles', 'shop_id'), ('pictures', 'shop_id')) x(tab, col) loop
+  for t in select * from (values ('pages', 'shop_id'), ('articles', 'shop_id'), ('topics', 'shop_id'), ('menus', 'shop_id'), ('shop_access', 'shop_id'), ('pictures', 'shop_id')) x(tab, col) loop
     if to_regclass('earlier.' || t.tab) is not null then
       execute format('insert into mine select %L, id::text, 0 from earlier.%I where %I = $1', t.tab, t.tab, t.col) using shop;
       -- A row of the copy that belongs to another shop today is never taken over.
@@ -42,7 +42,7 @@ begin
     end if;
   end loop;
   -- Their histories: _pages_v and so on.
-  for t in select x.tab from unnest(array['shops', 'pages', 'articles']) x(tab) where to_regclass('earlier._' || x.tab || '_v') is not null loop
+  for t in select x.tab from unnest(array['shops', 'pages', 'articles', 'menus']) x(tab) where to_regclass('earlier._' || x.tab || '_v') is not null loop
     execute format('insert into mine select %L, v.id::text, 1 from earlier.%I v join mine m on m.tab = %L and m.id = v.parent_id::text', '_' || t.tab || '_v', '_' || t.tab || '_v', t.tab);
   end loop;
   -- The tables inside a document start with its name and go when it goes. Those of other parts of the dashboard, such as staff and locks, don't.
@@ -61,12 +61,17 @@ begin
   end loop;
 
   -- Today's histories and inner rows make room. The documents themselves are changed, not deleted, or staff would lose their right to the shop.
-  for t in select x.tab from unnest(array['shops', 'pages', 'articles']) x(tab) where to_regclass('public._' || x.tab || '_v') is not null loop
+  for t in select x.tab from unnest(array['shops', 'pages', 'articles', 'menus']) x(tab) where to_regclass('public._' || x.tab || '_v') is not null loop
     execute format('delete from public.%I v using mine m where (m.tab = %L and m.id = v.parent_id::text) or (m.tab = %L and m.id = v.id::text)', '_' || t.tab || '_v', t.tab, '_' || t.tab || '_v');
   end loop;
-  for t in select i.* from inside i where i.parent in ('shops', 'pages', 'articles', 'pictures') loop
+  for t in select i.* from inside i where i.parent in ('shops', 'pages', 'articles', 'topics', 'menus', 'shop_access', 'pictures') loop
     execute format('delete from public.%I c using mine m where m.tab = %L and m.id = c.%I::text', t.child, t.parent, t.col);
   end loop;
+
+  -- A shop has one set of these rules at most. One that was made again since the copy goes.
+  if exists (select from mine where tab = 'shop_access') then
+    execute 'delete from public.shop_access where shop_id = $1 and id::text not in (select id from mine where tab = ''shop_access'')' using shop;
+  end if;
 
   -- The pictures' bytes stand under their fingerprint, shared by whoever uploaded the same file.
   if to_regclass('earlier.picture_files') is not null then
@@ -75,7 +80,7 @@ begin
   end if;
 
   -- Pictures before what shows them, then parents before what is inside them.
-  for t in select tab, min(step) as step, count(*) as rows from mine group by tab order by tab <> 'pictures', min(step), tab loop
+  for t in select tab, min(step) as step, count(*) as rows from mine group by tab order by tab <> 'pictures', min(step), tab <> 'topics', tab loop
     select string_agg(quote_ident(a.attname), ', ' order by a.attnum), string_agg(format('%1$I = excluded.%1$I', a.attname), ', ' order by a.attnum) filter (where a.attname <> 'id')
       into cols, sets from pg_attribute a join pg_attribute b on b.attrelid = format('public.%I', t.tab)::regclass and b.attname = a.attname and b.attnum > 0 and not b.attisdropped
       where a.attrelid = format('earlier.%I', t.tab)::regclass and a.attnum > 0 and not a.attisdropped;
@@ -92,7 +97,7 @@ begin
     if n <> t.rows then raise exception '% rows of % came back, not %', n, t.tab, t.rows; end if;
     if t.step = 0 then raise notice '%: % back', t.tab, n; end if;
   end loop;
-  for t in select x.tab from unnest(array['pages', 'articles']) x(tab) where to_regclass('public.' || x.tab) is not null loop
+  for t in select x.tab from unnest(array['pages', 'articles', 'topics', 'menus']) x(tab) where to_regclass('public.' || x.tab) is not null loop
     execute format('select count(*) from public.%I p where p.shop_id = $1 and p.id::text not in (select id from mine where tab = %L)', t.tab, t.tab) into n using shop;
     if n > 0 then raise notice '% of its % are newer than the copy and were left as they are', n, t.tab; end if;
   end loop;

@@ -11,6 +11,7 @@ import { drafts as latest, heard, openRecords, previewLink, standing } from "../
 import { waiting } from "../reviews"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
+import { Checks } from "./checks"
 import { Front } from "./front"
 import { price } from "./orders"
 import { ago } from "./when"
@@ -42,9 +43,9 @@ export async function Home({ payload, user }: ServerProps) {
 
   const ask = { depth: 0, pagination: false, overrideAccess: false, user } as const
   const texts = { ...ask, draft: true, limit: 500, sort: "-updatedAt", select: { title: true, name: true, shop: true, _status: true, updatedAt: true, changedBy: true } } as const
-  const [shops, main, pages, articles, records, look, shut, now] = await Promise.all([
+  const [shops, main, pages, articles, menus, records, look, shut, now] = await Promise.all([
     payload.find({ ...ask, collection: "shops", sort: "name", draft: true }), payload.find({ ...ask, collection: "shops", draft: false }),
-    payload.find({ ...texts, collection: "pages" }), payload.find({ ...texts, collection: "articles" }), latest(payload), waiting(payload, user), shutShops(payload), openRecords(payload),
+    payload.find({ ...texts, collection: "pages" }), payload.find({ ...texts, collection: "articles" }), payload.find({ ...texts, collection: "menus", select: { name: true, shop: true, _status: true, updatedAt: true, changedBy: true } }), latest(payload), waiting(payload, user), shutShops(payload), openRecords(payload),
   ])
   const troubled = (await payload.find({ ...ask, collection: "domains", where: { or: [{ missingSince: { exists: true } }, { status: { equals: "failed" } }] } })).docs
   const marks = shops.docs.flatMap((s) => idOf(s.look?.logo) ?? [])
@@ -54,6 +55,7 @@ export async function Home({ payload, user }: ServerProps) {
     ...shops.docs.map((d) => ({ what: "Shop", name: d.name, href: `/admin/collections/shops/${d.id}`, shop: "", ...of(d) })),
     ...pages.docs.map((d) => ({ what: "Page", name: d.title || d.name || "No title yet", href: `/admin/collections/pages/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
     ...articles.docs.map((d) => ({ what: "Article", name: d.title || d.name || "No title yet", href: `/admin/collections/articles/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
+    ...menus.docs.map((d) => ({ what: "Menu", name: d.name || "No name yet", href: `/admin/collections/menus/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8)
   // Only the names of the people behind the changes this person may see.
   const by = [...new Set(changes.flatMap((c) => c.by ?? []))]
@@ -67,6 +69,7 @@ export async function Home({ payload, user }: ServerProps) {
       <p className="desk-live" data-on={connected}>{asked === null ? "The shop's server has not asked for settings yet. Until it does, it uses its own file." : connected ? "The shop's server is connected." : `The shop's server last asked for settings ${Math.round(asked / 60)} minutes ago. It keeps its last settings.`}</p>
     </header>
     {look > 0 && <p className="desk-waits"><span>Customers are waiting.</span> <Link href="/admin/collections/reviews?where[state][equals]=waiting">{look === 1 ? "1 review waits" : `${look} reviews wait`} for a look</Link></p>}
+    <Checks payload={payload} user={user} />
     {shops.docs.length === 0 && <div className="desk-empty"><h2>There is no shop yet</h2><p>A shop needs a name, a design and an address. Everything stays a draft until you publish it.</p><p><Link className="btn btn--style-primary btn--size-medium" href="/admin/collections/shops/create">Make the first shop</Link></p></div>}
     <ul className="desk-shops">
       {shops.docs.map((s) => {
@@ -74,7 +77,7 @@ export async function Home({ payload, user }: ServerProps) {
         const stands = standing(now.find((r) => r.id === s.key)), link = previewLink(s.key), record = records.get(s.id) as Doc | undefined
         const address = record?.publicOrigin ? record.publicOrigin + (record.publicPath ?? "") : null
         const steps = record ? stepsOf(record, owner) : [], open_ = steps.filter((x) => !x.done), done = steps.length - open_.length
-        const notYet = [begun(pages.docs, s.id) && count(begun(pages.docs, s.id), "page", "pages"), begun(articles.docs, s.id) && count(begun(articles.docs, s.id), "article", "articles")].filter(Boolean).join(" and ")
+        const notYet = new Intl.ListFormat("en").format([begun(pages.docs, s.id) && count(begun(pages.docs, s.id), "page", "pages"), begun(articles.docs, s.id) && count(begun(articles.docs, s.id), "article", "articles"), begun(menus.docs, s.id) && count(begun(menus.docs, s.id), "menu", "menus")].filter((x) => typeof x === "string"))
         return <li key={s.id} className="desk-shop">
           <Front name={s.name} logo={logos.get(idOf(s.look?.logo)) ?? s.look?.logoUrl ?? undefined} colours={s.look} design={s.look?.design as Design} />
           <div className="desk-shop__body">

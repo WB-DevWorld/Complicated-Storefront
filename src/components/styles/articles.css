@@ -18,3 +18,9 @@
 .reading > img { width: 100%; height: auto; border-radius: var(--radius); display: block; margin-bottom: 1.5rem; }
 .reading .written { font-size: 1.0625rem; line-height: 1.65; }
 .byline { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; color: var(--soft); font-size: 0.9375rem; }
+.topics { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.reading .topics { margin-top: 1.5rem; }
+.topics a { display: inline-flex; align-items: center; min-height: 36px; padding: 0.25rem 0.875rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font-size: 0.9375rem; }
+.topics a:hover { border-color: var(--link); color: var(--link); }
+.topics a[aria-current] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.topic-about { max-width: 44rem; margin: 0 0 1.25rem; color: var(--soft); }
