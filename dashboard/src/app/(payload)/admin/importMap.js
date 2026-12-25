@@ -31,6 +31,7 @@ import { PictureCell as PictureCell_b016ae6d863a576591047f8f1dd3aee4 } from '../
 import { StarsCell as StarsCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
 import { Said as Said_0f8f53d7b797901486268e7c054e6c99 } from '../../../components/said'
 import { RoleCell as RoleCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
+import { PlaceSketch as PlaceSketch_a3b9bd28660729ea9020e1a9991e7c32 } from '../../../components/place-sketch'
 import { MenuTree as MenuTree_dc28ea93ab31984b0f38d1085717d84c } from '../../../components/menu-tree'
 import { SignOut as SignOut_17673832b0ddccc974c32d32e366d082 } from '../../../components/sign-out'
 import { Icon as Icon_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
@@ -82,6 +83,7 @@ export const importMap = {
   "/components/cells#StarsCell": StarsCell_b016ae6d863a576591047f8f1dd3aee4,
   "/components/said#Said": Said_0f8f53d7b797901486268e7c054e6c99,
   "/components/cells#RoleCell": RoleCell_b016ae6d863a576591047f8f1dd3aee4,
+  "/components/place-sketch#PlaceSketch": PlaceSketch_a3b9bd28660729ea9020e1a9991e7c32,
   "/components/menu-tree#MenuTree": MenuTree_dc28ea93ab31984b0f38d1085717d84c,
   "/components/sign-out#SignOut": SignOut_17673832b0ddccc974c32d32e366d082,
   "/components/login#Icon": Icon_cb279351fc49d14b3b2ca4d3a0df9fee,
