@@ -1,51 +1,57 @@
 import { type Access, APIError, type CollectionBeforeOperationHook, type FieldAccess, type PayloadRequest } from "payload"
+import type { Area, Permission } from "./permissions"
 
 /**
- * Who may do what. The platform owner may do everything. Other staff work only in the shops they
- * were given: an editor saves drafts, a publisher also makes them public, a brand owner also runs the
- * shop's staff. Nobody but the platform owner touches addresses, countries, payments, sign-in and
- * connections. The whole table: docs/architecture/BRANDS-AND-STAFF.md.
+ * Who may do what, asked on the server at every step. The platform owner may do everything. Everybody
+ * else has permissions in the shops they were given, and none anywhere else. rights.ts reads them
+ * from the database for each request; what each one means stands in permissions.ts. Nobody but the
+ * platform owner touches addresses, countries, payments and connections.
+ * The whole table: docs/architecture/BRANDS-AND-STAFF.md.
  */
-type Id = number | string
-/** In one brand's shop. An owner runs it: publishes, adds staff and domains, and sees its orders. "orders" sees only orders. */
-export type Role = "owner" | "publisher" | "editor" | "orders"
-type Member = { platform?: boolean | null; shops?: { shop: Id | { id: Id }; role: Role }[] | null; /** Shops of a brand that is suspended or closed: only to look at (auth.ts fills it in). */ stopped?: Id[] | null }
+export type Id = number | string
+type Member = { platform?: boolean | null
+  /** By the shop's number: what this person may do there. Without it a person may do nothing, so a check that forgot to ask refuses. */
+  can?: Record<string, readonly Permission[]>
+  /** The shops they own. */
+  owns?: Id[]
+  /** Shops of a brand that is suspended or closed: only to look at. */
+  stopped?: Id[] }
+type Asked = Permission | readonly Permission[]
 
 export const idOf = (x: unknown): Id | undefined => (x && typeof x === "object" ? (x as { id?: Id }).id : (x as Id | undefined)) ?? undefined
 export const isOwner = (user: unknown) => (user as Member | null)?.platform === true
-/** The shops whose settings this person may read, or with `publisher` those where they may publish now. Order staff are in neither. */
-export const shopsOf = (user: unknown, publisher = false) =>
-  publisher ? open(user, shopsAs(user, ["owner", "publisher"])) : shopsAs(user, ["owner", "publisher", "editor"])
-/** The shops where this person has one of these roles, also while their brand is suspended. So it says what they may see, never what they may change. */
-export const shopsAs = (user: unknown, roles: readonly Role[]) =>
-  [...new Set(((user as Member | null)?.shops ?? []).filter((s) => roles.includes(s.role)).flatMap((s) => idOf(s.shop) ?? []))]
 /** The platform suspended or closed this shop's brand. Its people can look, and change nothing. */
 export const isStopped = (user: unknown, shop: unknown) => !isOwner(user) && ((user as Member | null)?.stopped ?? []).includes(idOf(shop)!)
-const open = (user: unknown, ids: Id[]) => ids.filter((id) => !isStopped(user, id))
-/** The shops where this person may save drafts now. */
-export const editsIn = (user: unknown) => open(user, shopsOf(user))
-export const mayEdit = (user: unknown, shop: unknown) => isOwner(user) || editsIn(user).includes(idOf(shop)!)
-const has = (user: unknown, shop: unknown, roles: readonly Role[]) => isOwner(user) || shopsAs(user, roles).includes(idOf(shop)!)
-/** Runs this shop now: staff, domains, closing it. Not while its brand is suspended. */
-export const runs = (user: unknown, shop: unknown) => has(user, shop, ["owner"]) && !isStopped(user, shop)
-/** May look at what only a brand owner sees: its staff, its history, its own data to take along. Also while the brand is suspended. */
-export const seesAllOf = (user: unknown, shop: unknown) => has(user, shop, ["owner"])
-/** May see this shop's orders and customers. */
-export const seesOrders = (user: unknown, shop: unknown) => has(user, shop, ["owner", "orders"])
-export const mayPublish = (user: unknown, shop: unknown) => isOwner(user) || shopsOf(user, true).includes(idOf(shop)!)
+const rightsIn = (user: unknown, shop: Id | undefined): readonly Permission[] => { const can = (user as Member | null)?.can; return shop !== undefined && can && Object.hasOwn(can, shop) ? can[shop]! : [] }
+const any = (has: readonly Permission[], asked: Asked) => (typeof asked === "string" ? [asked] : asked).some((p) => has.includes(p))
+
+/** May look: also while the brand is suspended. With a list, one of them is enough. */
+export const sees = (user: unknown, shop: unknown, asked: Asked) => isOwner(user) || any(rightsIn(user, idOf(shop)), asked)
+/** May do it now. */
+export const may = (user: unknown, shop: unknown, asked: Asked) => isOwner(user) || (!isStopped(user, shop) && any(rightsIn(user, idOf(shop)), asked))
+/** Whether this person may do all that is on the list there. So nobody gives, or takes away, more than they have. */
+export const covers = (user: unknown, shop: unknown, list: readonly Permission[]) => isOwner(user) || (!isStopped(user, shop) && list.every((p) => rightsIn(user, idOf(shop)).includes(p)))
+/** Owns this shop, or the whole platform. Asked only where a permission is not enough: owners and what belongs to the company. */
+export const owns = (user: unknown, shop: unknown) => isOwner(user) || ((user as Member | null)?.owns ?? []).includes(idOf(shop)!)
+/** The numbers of the shops where this person has one of these, for a list or a first choice. Empty for the platform owner, who needs no list. */
+export const shopsWith = (user: unknown, asked: Asked, now = false): Id[] =>
+  Object.entries((user as Member | null)?.can ?? {}).filter(([, has]) => any(has, asked)).map(([id]) => Number(id)).filter((id) => !now || !isStopped(user, id))
+/** Somebody with one shop doesn't have to choose it. */
+export const onlyShopWith = (asked: Asked) => ({ user }: { user: unknown }) => { const mine = shopsWith(user, asked, true); return mine.length === 1 ? mine[0] : undefined }
+export const somewhere = (user: unknown, asked: Asked) => isOwner(user) || shopsWith(user, asked).length > 0
 
 export const ownerOnly: Access = ({ req }) => isOwner(req.user)
 export const ownerField: FieldAccess = ({ req }) => isOwner(req.user)
-/** Restoring an old version writes every field again, so fields nobody may edit must let that through. The hooks below decide what it may bring back. */
+/** Restoring an old version writes every field again, so fields nobody may edit must let that through. The hooks decide what it may bring back. */
 export const restoring: FieldAccess = ({ req }) => req.context.isRestoringVersion === true
 export const ownerEdits: FieldAccess = (args) => ownerField(args) || restoring(args)
 export const nobody: Access = () => false
 
-/** Limits a rule to the person's shops. `path` is where the shop's number stands. With `publisher` it is a rule for changing. */
-export const inMyShops = (path: string, publisher = false): Access => ({ req }) => limit(req.user, path, shopsOf(req.user, publisher))
-const limit = (user: unknown, path: string, ids: Id[]) => isOwner(user) || (ids.length ? { [path]: { in: ids } } : false)
-/** Payload asks with the new status, so the Publish button is hidden from editors too. */
-export const changeIn = (path: string): Access => ({ req, data }) => limit(req.user, path, data?._status === "published" ? shopsOf(req.user, true) : editsIn(req.user))
+const limit = (user: unknown, path: string, asked: Asked, now: boolean) => { if (isOwner(user)) return true; const ids = shopsWith(user, asked, now); return ids.length ? { [path]: { in: ids } } : false }
+/** A rule: only in shops where the person has one of these. `path` is where the shop's number stands. With `now` it is a rule for changing. */
+export const inShopsWith = (path: string, asked: Asked, now = false): Access => ({ req }) => limit(req.user, path, asked, now)
+/** For a change that can be a draft or public. Payload asks with the new status, so the Publish button is hidden from whoever may not. */
+export const changeIn = (path: string, ...areas: Area[]): Access => ({ req, data }) => limit(req.user, path, areas.map((a) => `${a}.${data?._status === "published" ? "publish" : "edit"}` as const), true)
 
 export const STOPPED = "The platform has suspended this brand. You can look at everything, but not change it. Ask the platform owner."
 export function refuse(message: string, status = 403): never { throw new APIError(message, status, undefined, true) }
@@ -59,8 +65,10 @@ export const noteDraft: CollectionBeforeOperationHook = ({ args, operation, req 
   req.locale ??= "en"
   if (["create", "update", "restoreVersion"].includes(operation)) req.context.draftOnly = (args as { draft?: boolean }).draft === true || operation === "create"
 }
-export function guardPublic(req: PayloadRequest, shop: unknown, status: unknown) {
+export const goesPublic = (req: PayloadRequest, status: unknown) => status === "published" || !req.context.draftOnly
+/** `areas`: publishing one of them is enough here. Whoever calls it with two checks each part by itself. */
+export function guardPublic(req: PayloadRequest, shop: unknown, status: unknown, ...areas: Area[]) {
   if (!req.user) return // The app itself, such as the first import. Requests without a person never get this far.
   if (isStopped(req.user, shop)) refuse(STOPPED)
-  if ((status === "published" || !req.context.draftOnly) && !mayPublish(req.user, shop)) refuse("You can save drafts for this shop, but not publish or unpublish. Ask the platform owner.")
+  if (goesPublic(req, status) && !may(req.user, shop, areas.map((a) => `${a}.publish` as const))) refuse("You can save drafts for this shop, but not publish or unpublish. Ask somebody who runs the shop.")
 }

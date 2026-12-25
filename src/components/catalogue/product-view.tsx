@@ -9,7 +9,6 @@ import { Breadcrumbs } from "@/seo/structured"
 import { designText } from "@/text/designs"
 import { Icon, Notice, Pending } from ".."
 import { ShopPromises } from "../content"
-import { partsOf } from "../designs"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
@@ -37,7 +36,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const extra = extrasOf(x.product, w.country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang), specs = specsOf(x, extra, words)
   // What people who know the product say goes with it. Never the product itself, and not again among the others like it.
   const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
-  const look = pageOf(shop.brand.design), { Maker } = partsOf(shop)
+  const look = pageOf(shop.brand.design)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     extra.features.length > 0 && { id: "features", title: words.highlights, inside: <ul className="highlights">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },
@@ -111,7 +110,6 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
     </article>
     {look.below && under.length > 0 && <div className="under">{under}</div>}
     {extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>}
-    {Maker && x.brand?.handle && <Suspense><Maker w={w} region={x.region} handle={x.brand.handle} product={x.id} /></Suspense>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related facts={x} needs={needs} />
