@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { find, near, wordsOf } from "@/lib/find"
+import { find, meant, near, wordsOf } from "@/lib/find"
+import { searchSettings } from "@/settings/search"
 
 const goods = [
   { id: "paint", name: "Leyland Emulsion Paint 20L", brand: "LeyLand", more: ["White"], codes: ["LEY-20"] },
@@ -30,4 +32,43 @@ describe("search", () => {
     expect(again.found).toEqual(first.found); expect(again.read).toBe(first.read - goods.length)
   })
   it("counts a swap of two letters as one slip", () => { expect(near("piant", "paint", 1)).toBe(true); expect(near("pant", "plaint", 1)).toBe(false) })
+})
+
+const make = (id: string, name: string, more: string[] = []) => ({ id, words: wordsOf({ name: [name], brand: null, more, codes: [] }) })
+const tools = [make("claw", "Claw Hammer 500g"), make("sledge", "Sledge Hammer 5kg"), make("wrench", "Adjustable Wrench 10 inch"), make("tap", "Garden Tap"), make("tape", "Masking Tape"), make("cut", "Cut-off Wheel 115mm"), make("grind", "Grinding Disc 115mm"), make("plier", "Combination Pliers")]
+const same = [["spanner", "wrench"], ["cutting disc", "cut off wheel"], ["disc", "disk"], ["Sledgehammer", "sledge hammer"], ["tap", "faucet"]]
+const got = (typed: string, items = tools) => find(items, typed, same).list.map((g) => g.id)
+
+describe("words that mean the same", () => {
+  it("finds a hammer by a slip, with or without them", () => { expect(find(tools, "hamer").list.map((g) => g.id)).toEqual(["claw", "sledge"]); expect(got("claw hamer")).toEqual(["claw"]) })
+  it("finds a wrench by spanner, one or many, with a slip, and with other words", () => {
+    expect(find(tools, "spanner").list).toEqual([])
+    for (const q of ["spanner", "Spanners", "spaner", "adjustable spanner", "spanner 10 inch"]) expect(got(q), q).toEqual(["wrench"])
+    expect(find(tools, "spanner 12 inch", same)).toMatchObject({ partly: true, list: [{ id: "wrench" }] })
+  })
+  it("takes a phrase whole, in its order", () => {
+    expect(got("cutting disc")).toEqual(["cut"]); expect(got("cutting disc 115mm")).toEqual(["cut"]); expect(got("sledgehammer")).toEqual(["sledge"]); expect(got("grinding disk")).toEqual(["grind"])
+    expect(find(tools, "cutting", same).list).toEqual([])
+  })
+  it("lends whole words only: a faucet is a tap, and never a tape", () => expect(got("faucet")).toEqual(["tap"]))
+  it("puts what has the word as typed first, wherever it stands", () => {
+    const both = [make("w", "Wrench Wrench Spare"), make("s", "Tool set", ["Spanner"]), make("p", "Superspanners")]
+    expect(got("spanner", both)).toEqual(["p", "s", "w"]); expect(got("wrench", both)).toEqual(["w", "s"])
+  })
+  it("leaves words alone that aren't the same", () => { expect(got("pincers")).toEqual([]); expect(got("plier")).toEqual(["plier"]) })
+  it("refuses a group of one, and words without a letter", () => {
+    for (const bad of [[["spanner"]], [["12", "wrench"]], [["", "wrench"]]]) expect(searchSettings.safeParse({ synonyms: bad }).success).toBe(false)
+    expect(searchSettings.parse(undefined)).toEqual({ synonyms: [] })
+  })
+  it("has a list for tools in which no word stands twice, and pliers and pincers stay apart", () => {
+    const { synonyms } = searchSettings.parse(JSON.parse(readFileSync("config/cetech.json", "utf8"))[0].search), all = synonyms.flat()
+    expect(new Set(all).size).toBe(all.length); expect(all).toEqual(expect.arrayContaining(["spanner", "wrench"]))
+    expect(all.join()).not.toMatch(/pincer|filing/)
+  })
+})
+
+describe("what may have been meant", () => {
+  it("offers words that find something, the likeliest first", () => { expect(meant(tools, "jammer")).toEqual(["hammer"]); expect(meant(tools, "plyars")).toEqual(["pliers"]); expect(meant(tools, "tpae")).toEqual(["tape"]) })
+  it("mends each word, and leaves out one that is nowhere near", () => { expect(meant(tools, "claw jammer")).toEqual(["claw hammer"]); expect(meant(tools, "jammer qqqqqq")).toEqual(["hammer"]) })
+  it("says nothing about strangers, numbers and what was found", () => { for (const q of ["", "xylophone", "12345", "hammer", "zz"]) expect(meant(tools, q), q).toEqual([]) })
 })

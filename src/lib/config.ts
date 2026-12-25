@@ -6,6 +6,7 @@ import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
+import { searchSettings } from "@/settings/search"
 import { seoSettings } from "@/settings/seo"
 import { signalSettings } from "@/settings/signals"
 import { visitorSettings } from "@/settings/visitors"
@@ -74,6 +75,8 @@ export const storefrontSchema = z.object({
   /** What staff changed in each theme, by the theme's name. Each theme keeps its own, so going back to one loses nothing. The theme checks them (src/themes/settings.ts). */
   themeSettings: z.record(z.string(), z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()]))).default({}),
   seo: seoSettings,
+  /** Words that mean the same in the shop's own search. */
+  search: searchSettings,
   media: mediaSettings,
   signIn: authSettings,
   newsletter: newsletterSettings,

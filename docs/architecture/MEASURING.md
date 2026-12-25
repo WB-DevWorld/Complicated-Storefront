@@ -20,7 +20,7 @@ A shop that shows [how many were sold](TRUST-AND-SERVICE.md#how-sold-is-counted)
 
 What brought a visit is one of nine words: `search`, `ai` (assistants such as ChatGPT), `social`, `chat` (WhatsApp and others), `email`, `ad`, `own` (the company's other website), `other`, `direct` (typed, saved, or not said). Links in a campaign say it themselves with `utm_source` and `utm_medium`.
 
-For searches that found nothing, the words are kept too, because they say what customers miss.
+For searches that found nothing, the words are kept too, because they say what customers miss. What the page then shows is in [the shop's own search](SHOP-SEARCH.md#when-nothing-is-found).
 
 ## What never leaves the shop
 

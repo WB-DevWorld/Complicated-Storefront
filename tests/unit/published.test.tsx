@@ -79,6 +79,12 @@ describe("records from the dashboard", () => {
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
       expect(merge(ours, ours, published({ ...north, name: "New", earlierShop })).list[0]).toMatchObject({ name: "New", earlierShop: { account: "https://old.test/account" } })
   })
+  it("bring their own words that mean the same, and leave the file's when they have none", () => {
+    const search = { synonyms: [["spanner", "wrench"]] }, mine = { synonyms: [["tap", "faucet"]] }, ours = parseStorefronts([{ ...north, search }])
+    expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", search })
+    const own = merge(ours, ours, published({ ...north, search: mine })); expect(own.list[0]).toMatchObject({ search: mine }); expect(own.refused).toEqual({})
+    const draft = merge(ours, ours, { storefronts: [], drafts: [north] }, "https://look.test").list.find((s) => s.preview); expect(draft).toMatchObject({ search })
+  })
   it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
     const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one" } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two" } })
     const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one" }); expect(kept.refused.north).toContain("delivery")
