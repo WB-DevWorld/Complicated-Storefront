@@ -71,7 +71,7 @@ export function MenuTree({ path }: { path: string }) {
     <FieldLabel label="Links" required path={path} />
     <p className="tree-help" id="tree-help">Drag a link by its handle: up or down to move it, to the right to put it under the one above. With the handle chosen, the arrow keys do the same. A menu has three levels.</p>
     {showError && errorMessage && <p className="tree-bad" role="alert">{errorMessage}</p>}
-    {!shop && <p className="tree-bad" role="status">Choose the shop first, on the right. Then its pages, categories and products can be chosen here.</p>}
+    {!shop && <p className="tree-bad" role="status">Choose the shop first, under “Shop”. Then its pages, categories and products can be chosen here.</p>}
     {rows.length > 0 && <ol ref={list} className="tree-rows" data-moving={Boolean(drag)}>
       {rows.map((r, at) => {
         const lack = lacks({ label: r.label, to: r.to || undefined, items: endOf(rows, at) > at + 1 ? [{ label: {} }] : undefined }), isOpen = open === r.key, name = wordsOf(r), missing = languages.filter((l) => !r.label[l]), nowhere = places && r.to ? wordOn(places, r.to) : null

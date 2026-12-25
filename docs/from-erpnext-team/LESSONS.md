@@ -63,3 +63,19 @@ The number in brackets is the lesson in [our full list](https://github.com/WB-De
 **"I approve everything" covers building and merging,** not production, deletion or anything that reaches a customer. (L-46)
 
 **Say what was not tried.** (L-49) "Tested with a stand-in, not with a real key" is the most useful line in a report.
+
+## Added on 25 December 2026
+
+**A missing list is not an empty list.** (L-65) An order from an older Medusa carries no list of holidays. Read as "no holidays", that would promise a delivery on one. **Do:** write in each contract what missing, empty and unreadable mean, and test all three. For you: a missing list of pictures or details is "not sent", not "none".
+
+**A new meaning needs a new name.** (L-66) One field had held the closed weekday before it was to hold holidays, and older orders still carry the old kind of value.
+
+**Agree ten worked examples, not only the rule.** (L-67) "Next day, if paid by 5 pm" was counted differently by four systems until they shared one table of example dates.
+
+**Keep empty, zero and unknown apart.** (L-71) A number box left empty was saved as 0 and passed as an answer.
+
+**Read numbers the way people type them.** (L-72) "12,50" was saved as 1250. Where two readings are possible, ask and show both. For you: every number box in the dashboard.
+
+**The stop goes first.** (L-75) Our changes went out oldest first, so "sold out" could wait hours behind ordinary updates. The repair is merged and not released yet; until then, ask for stock again before payment.
+
+**Two newcomers found in a day what our own walks had not.** (L-77) They met 23 points in screens that we had walked in every role. For you: let somebody who has never seen the dashboard open a brand, and only watch.

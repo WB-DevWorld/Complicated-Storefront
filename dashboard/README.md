@@ -30,7 +30,7 @@ The table shows three of the roles. Each shop has eleven ready-made ones, from S
 - To remove a person, delete their line under Staff. That works even if nobody can reach the AccessLobby registration.
 - Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
 - Every save and publish is kept as a version with the person's name, and can be brought back.
-- **What a product's page lacks** is under Products: each product shows how many of its page's parts are there, and "What their pages lack" counts it for the whole shop, with who fills each part in and where. The list of parts is `src/page-facts.ts`. Nothing is typed here: texts belong in the PIM, prices and stock in ERPNext.
+- **What a product's page lacks** is under Products: each product shows how many of its page's parts are there, and "What their pages lack" counts it for the whole shop, with who fills each part in and where. Choose a part to see which products lack it, or download one list (CSV) with a line for each thing to do, to give to the PIM and ERPNext staff. The list of parts is `src/page-facts.ts`. Nothing is typed here: texts belong in the PIM, prices and stock in ERPNext.
 - **Orders, customers and products** can be read here and not changed, by the platform owner and by people whose role in that shop says so. Amounts, the list of customers and the download are permissions of their own. They come from Medusa each time, and nothing is kept. They need `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`: [how it works](../docs/architecture/BRAND-ORDERS.md).
 - ERPNext, the PIM and Medusa own products, prices, stock and orders. Change them there.
 
