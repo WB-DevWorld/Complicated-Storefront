@@ -19,7 +19,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `pnpm test:speed` | B | Speed limits, pictures, offline use, on a slowed Chrome | same |
 | `pnpm test:access` | B | WCAG 2.2 AA with axe, an order by keyboard alone, 320 pixels wide. The main pages and the account pages of every design, and menus that staff arranged. `DESIGN=volt` runs the whole set in another design | same |
 | `pnpm test:iphone` | B | The engine of the iPhone's browser | same |
-| `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts | **CETECH Medusa's real code** with a pretend Paystack |
+| `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts, lost and repeated messages around a payment, two shops on one Medusa | **CETECH Medusa's real code** with a pretend Paystack |
 | `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it. The form and the shop's rules agree on every setting (`dashboard/tests/settings.test.ts`, which needs no database) | A real Postgres |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
 | `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies | The real image and database |

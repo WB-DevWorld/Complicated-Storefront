@@ -1,5 +1,5 @@
 import { newCart } from "@/auth/trade"
-import { addLine, cart, joined, market, Refused } from "@/lib/medusa"
+import { addLine, type Cart, cart, joined, market, Refused } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { keep } from "@/lib/session"
 import { errorText } from "@/lib/text"
@@ -17,6 +17,8 @@ function wanted(form: FormData) {
   const all = good ? joined(list.map((x) => ({ variant_id: x.variant, quantity: x.quantity }))).map((x) => ({ variant: x.variant_id, quantity: x.quantity })) : []
   return good && all.every((x) => x.quantity <= 100_000) ? all : null
 }
+
+const pieces = (c: Cart | null, variant: string) => c?.items.reduce((n, i) => n + (i.variant_id === variant ? i.quantity : 0), 0) ?? 0
 
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
@@ -51,6 +53,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
         added++
       } catch (error) {
         if (error instanceof Refused) { refused ??= error; continue }
+        // The answer may have got lost after it went in. Asked to press again, the customer would have it twice.
+        const had = moved === "order" ? 0 : pieces(usable, x.variant), now = await cart(w.shop, id).catch(() => null)
+        if (pieces(now, x.variant) >= had + x.quantity) { added++; continue }
         if (!added) throw error
         return failed(errorCode(error), `${w.url}/basket`)
       }
