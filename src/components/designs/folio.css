@@ -222,6 +222,8 @@
   .covers > :is(li, span):nth-child(2) { rotate: -9deg; margin-right: -18%; }
   .covers > :is(li, span):nth-child(3) { order: 2; rotate: 9deg; margin-left: -18%; }
   @media (min-width: 640px) { .banner { flex-basis: 60%; aspect-ratio: 480 / 655; } }
+  /* Alone on a landing page it has the whole width, and would stand as tall as two screens. */
+  @media (min-width: 640px) { main > .banner, article > .banner { aspect-ratio: auto; height: 26rem; grid-template: 1fr / 1fr 1fr; } main > .banner > div:first-of-type, article > .banner > div:first-of-type { align-self: center; } }
   @media (min-width: 1100px) {
     .front { padding-top: 20px; margin-bottom: 100px; }
     .front:has(nav) { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 30px; }
