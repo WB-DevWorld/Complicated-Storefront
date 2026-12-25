@@ -138,7 +138,7 @@ Then start the workflow **"Alarm"**, first for staging. Within about two minutes
 
 ## Too many requests
 
-The shop itself limits what one visitor may send ([`src/lib/limit.ts`](../../src/lib/limit.ts)). A flood should end before it reaches the server, so Cloudflare gets one rule on top. It is looser than the shop's own limits on purpose: many phones on a mobile network share one internet address. **Not entered yet.** It changes the live website's Cloudflare settings, so the owner enters it, once `/intl` is on.
+The shop itself limits what one visitor may send ([`src/lib/limit.ts`](../../src/lib/limit.ts)). A flood should end before it reaches the server, so Cloudflare gets one rule on top. It is looser than the shop's own limits on purpose, the largest of which is 900 search suggestions a minute: many phones on a mobile network share one internet address. **Not entered yet.** It changes the live website's Cloudflare settings, so the owner enters it, once `/intl` is on.
 
 In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting rule**. The free plan allows one such rule and these choices. If a rule is there already, don't replace it: send its text first.
 
@@ -147,7 +147,7 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 | Name | `Shop: search and forms` |
 | Expression (Edit expression) | see below |
 | Counted by | IP address |
-| Requests, period | 100 in 10 seconds |
+| Requests, period | 200 in 10 seconds |
 | Action, how long | Block, 10 seconds |
 
 ```
@@ -155,8 +155,8 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 ```
 
 - `/gh` and the rest of the website are not in it. Pictures, scripts and styles aren't either.
-- The rule covers staging's `/intl` too, which is on the same zone. That is the place to look at it first: 100 quick requests to a search page must end in 429, and pass again after 10 seconds. Agree the time with the teams that share the server.
-- On a paid plan: count for 1 minute, 300 requests, and block for 1 minute.
+- The rule covers staging's `/intl` too, which is on the same zone. That is the place to look at it first: more than 200 quick requests to a search page must end in 429, and pass again after 10 seconds. Agree the time with the teams that share the server.
+- On a paid plan: count for 1 minute, 1,200 requests, and block for 1 minute.
 - **If customers are stopped by it** (Cloudflare, Security, Events shows them), raise the number or switch the rule off. The shop's own limits stay.
 
 ## The operator dashboard
