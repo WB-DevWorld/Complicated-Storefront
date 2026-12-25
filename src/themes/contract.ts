@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { z } from "zod"
 import type { HomeFacts } from "@/commerce/home"
+import type { ListFacts } from "@/commerce/list"
 import type { ProductFacts } from "@/commerce/product"
 import type { Settings } from "./settings"
 
@@ -14,6 +15,12 @@ export type Theme<S extends Settings = Settings> = {
   /** The default of the theme's settings.ts, which also has its line in themes/settings.ts. */
   settings: S
   Home?: (p: { facts: HomeFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
+  /**
+   * Categories, brands, collections, search and all products. Its filters, order and pages work without scripts, as
+   * plain links and forms. The products stand on the shared card or on the theme's own, always with the shared basket
+   * button, quick view, saved list and comparison.
+   */
+  List?: (p: { facts: ListFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
   Product?: (p: { facts: ProductFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 }
 /** So that a theme's pages know the types of its own settings. */

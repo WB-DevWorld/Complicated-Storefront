@@ -7,7 +7,8 @@
 - **Product page facts.** `src/commerce/product.ts` gives one object with everything a product page says and does: words, prices ready to print, stock, seller, choices with their links, price steps, files, rating, and the address and fields of the basket form. The usual page (`src/components/catalogue/product-view.tsx`) draws from it, for the two designs without a page of their own, Market and Studio.
 - **Key points.** `src/commerce/points.ts` reads the first list and the first sentences out of a product's description, for themes that show them while the PIM sends none of its own.
 - **Home page facts.** `src/commerce/home.ts` gives what a country's home page can show: the categories, the newest products, the collections and what prices need. The usual page is `src/components/home-view.tsx`.
-- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a home page and a product page. A page it leaves out is the usual one, so a theme takes over page by page.
+- **List page facts.** `src/commerce/list.ts` gives what a category, a brand, a collection, a search and the list of all products can show: the products, their number in words, the filters in groups, the filters in use with the link that takes each off, the order, the page links, narrower lists, staff's words and what is true of the whole list. Every link comes with its address and its `rel`, and every form with its fields, so a theme works out nothing itself. The usual page is `src/components/catalogue/list-view.tsx`. The route's `list.tsx` chooses between it and the theme's, and keeps the search engines' data and the "not found" past the last page.
+- **The contract.** `src/themes/contract.ts` says what a theme gives: its settings and, so far, a home page, a list page and a product page. A page it leaves out is the usual one, so a theme takes over page by page.
 - **Loading.** `src/themes/registry.ts` has one line for each theme and loads only the shop's. Five themes are in it: `atlas`, `volt`, `clay`, `bloom` and `folio`. `clay` draws its own product page and takes the rest from `src/components/designs/` until it moves over.
 - **Checks.** `tests/unit/themes.test.ts` refuses a new place that asks which design a shop has, looks in `src/commerce/`, and a theme that loads another theme, a design or `src/lib/medusa.ts`.
 - **Atlas.** `src/themes/atlas/` draws its own header, footer, home page, top of a category and product page, and has its own styles for lists, the basket, checkout, account and written pages. Its header, footer and top of a category still come in through `src/components/designs/index.ts`, until the contract takes them over. Its product page follows the owner's picture part by part, was measured beside it at the same width, and leaves out what has no data.
@@ -20,11 +21,15 @@ A setting is a choice, a number, yes or no, a colour or a short text. Pictures, 
 
 ### To make a theme
 
-1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Home, Product })`. A page it leaves out is the usual one.
+1. A folder in `src/themes/`, with an index whose default export is `theme({ settings, Home, List, Product })`. A page it leaves out is the usual one.
 2. `settings` stands in `settings.ts` in that folder, as its default export, with its line in `src/themes/settings.ts`. It is a flat Zod object. Every field has a default, limits where they make sense, and `.meta({ title, description, ui: { group, options } })` for the form; `colour()` makes a colour. The file loads nothing but zod, because the dashboard reads it without the theme's pages. A new setting needs no step in the dashboard's database.
 3. `Home` and `Product` get `facts` and `settings`, and staff's own arrangement of the home page is in `facts.w.shop.content.home`. On the product page, draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
-4. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
-5. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
+4. `List` gets `facts` with `found`, because a country without prices always gets the usual page. Three things to get right:
+   - `found.empty` tells three empty pages apart: `list` (nothing here at all), `words` (nothing for this search, with categories to go to in `instead`) and `filters` (nothing with these filters, with `clear` as the way out).
+   - A group of filters is `choices`, `switches` or a `range`. Draw all three kinds. `<FilterForm>`, `<ListFrame>`, `<Range>` and `<Columns>` in `src/components/catalogue/` are there to use, and their forms also work without scripts.
+   - Products stand on the shared card or on the theme's own, always with the shared basket button, quick view, saved list and comparison. A new address parameter belongs in `query.ts` and in `ENDLESS` in `src/seo/files.ts`, never in a theme.
+5. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
+6. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 
 ## Who owns what
 
@@ -79,6 +84,7 @@ Tests check the first two in every pull request. The third is a goal that most t
   | List | 95% | 93% | 21 of 21 |
 
   Only Atlas's product page stays below 70% with every other design (58% to 64%). The most alike of the new ones are Bloom and Volt, with 89%. The count sees the page's structure, not its colours, sizes and places, so two pages can look less alike than their figure. A product with few details makes them more alike, because the table of specifications is the same in most.
+- **List pages from facts look as before.** On 25 December 2026, 287 pages of the seven designs were saved before and after the change and compared: categories, brands, collections, search, all products, with filters, orders, later pages, nothing found, French, and a country without prices. No tag, class, attribute or word differed, apart from the order of attributes.
 - **Loading one theme only.** `import()` in server code was not enough: the scripts of all six designs stayed in one file. Putting a design's interactive parts behind `next/dynamic` in a client file gave Volt and Bloom, the two tried, a small file of their own, which only their shops download. The pages stayed the same.
 - **One schema for shop and form.** Zod's JSON Schema output kept defaults, limits, labels and our own notes for the form.
 

@@ -1,10 +1,6 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Pending } from "@/components"
-import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
-import { ListPage } from "@/components/catalogue/list-page"
-import { Listing } from "@/components/catalogue/listing"
+import { factsFor, listFacts, pricesFor } from "@/commerce/list"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { brands, categories, ENOUGH } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
@@ -13,6 +9,7 @@ import { listWords } from "@/seo/lists"
 import { listingMeta } from "@/seo/metadata"
 import { Breadcrumbs } from "@/seo/structured"
 import { seoText } from "@/text/seo"
+import { List } from "../../list"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
 
@@ -28,15 +25,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return listingMeta(w, { tail, title: brand.name, own, page: query.page, filtered: isFiltered(query), empty: brand.count < ENOUGH, facts: await factsFor(w, scope), as: (await pricesFor(w, `brands/${brand.handle}`)) && "shop" })
 }
 export default async function BrandPage(props: Props) {
-  const { w, made, brand, scope, tail, own, query } = await find(props)
+  const { w, made, brand, scope, tail, own, query } = await find(props), name = brand.name
   const first = query.page === 1 && !isFiltered(query)
   const kinds = first ? (await categories(w.shop)).filter((c) => made.inCategory.get(c.id)?.some((b) => b.handle === brand.handle)) : []
   return <>
-    <Breadcrumbs where={w} items={[{ name: seoText(w.lang).brands, tail: "/brands" }, { name: brand.name, tail }]} />
-    <ListPage w={w} name={brand.name} intro={first && own.intro && <div className="intro"><p>{own.intro}</p></div>}
-      about={first && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={`brands/${brand.handle}`} /></>}
-      below={kinds.length > 0 && <ul className="subs">{kinds.map((c) => <li key={c.id}><Link href={`${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}>
-      <Listing w={w} tail={tail} title={brand.name} heading={brand.name} query={query} scope={scope} />
-    </ListPage>
+    <Breadcrumbs where={w} items={[{ name: seoText(w.lang).brands, tail: "/brands" }, { name, tail }]} />
+    <List facts={await listFacts(w, { kind: "brand", name, tail, query, scope, intro: first ? own.intro : null, prices: `brands/${brand.handle}`,
+      below: kinds.map((c) => ({ id: c.id, name: c.name, href: `${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}` })) })} />
   </>
 }

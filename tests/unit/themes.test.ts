@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { z } from "zod"
+import { groupsOf } from "@/commerce/list"
 import { lower } from "@/commerce/product"
+import { readQuery, writeQuery } from "@/components/catalogue/query"
+import { text } from "@/lib/text"
 import { colour, formOf, themeSettings, valuesOf, wrongIn } from "@/themes/settings"
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const f = join(dir, n); return statSync(f).isDirectory() ? files(f) : /\.tsx?$/.test(n) ? [f] : [] })
@@ -17,8 +20,7 @@ const themes = readdirSync("src/themes").filter((n) => statSync(join("src/themes
  */
 const ASKING: Record<string, number> = {
   "src/components/catalogue/fold.tsx": 1,
-  "src/components/catalogue/list-page.tsx": 1,
-  "src/components/catalogue/listing.tsx": 1,
+  "src/components/catalogue/list-view.tsx": 2,
   "src/components/catalogue/near.tsx": 1,
   "src/components/catalogue/product-card.tsx": 2,
   "src/components/catalogue/product-view.tsx": 2,
@@ -50,6 +52,33 @@ it.each(themes)("keeps the theme %s to itself, with its facts from the foundatio
 })
 it("gives the home page its search-engine data once, from the route", () => {
   expect(files("src").filter((f) => /<ShopData\b/.test(read(f)))).toEqual(["src/app/s/[storefront]/[country]/[lang]/page.tsx"])
+})
+it("draws every list of products in one place, so a theme's own page gets all of them", () => {
+  const route = "src/app/s/[storefront]/[country]/[lang]"
+  expect(files("src").filter((f) => /<ListView\b/.test(read(f)))).toEqual([`${route}/list.tsx`])
+  expect(files("src").filter((f) => /<ListingData\b/.test(read(f))).sort()).toEqual([`${route}/list.tsx`, `${route}/prices/[...list]/page.tsx`])
+})
+describe("the filters of a list", () => {
+  const facets = { brands: [{ value: "Bosch", count: 3 }, { value: "Makita", count: 2 }], price: { min: 10.4, max: 89.2 }, inStock: 4, sale: 0,
+    specifications: [{ name: "Colour", values: [{ value: "Red", count: 3 }, { value: "Blue", count: 2 }] }, { name: "ISBN", values: Array.from({ length: 6 }, (_, i) => ({ value: String(i), count: 1 })) }] }
+  const of = (raw: Record<string, string | string[]>, scope = {}, more = {}) => groupsOf({ t: text("en"), lang: "en" }, "ghs", readQuery(raw), { ...facets, ...more }, scope)
+  it("come with everything a form needs, and send what readQuery understands", () => {
+    const groups = of({ brand: "Gone", "s.Colour": "Red", min: "20" }, { categoryIds: ["c"] })
+    expect(groups.map((g) => [g.kind, g.name, g.on])).toEqual([["range", "Price (GHS)", true], ["choices", "Brand", true], ["choices", "Colour", true], ["switches", "Availability", false]])
+    expect(groups[0]).toMatchObject({ fields: ["min", "max"], least: 10, most: 90, from: 20, to: undefined, step: 1, shown: ["10", "90"] })
+    // One in use that nothing has any more can still be taken off.
+    expect(groups[1]).toMatchObject({ field: "brand", values: [{ value: "Bosch", on: false }, { value: "Makita", on: false }, { value: "Gone", count: 0, on: true }] })
+    const sent: Record<string, string | string[]> = {}
+    for (const g of groups) {
+      if (g.kind === "choices") sent[g.field] = g.values.map((v) => v.value)
+      else if (g.kind === "range") { sent[g.fields[0]] = "1"; sent[g.fields[1]] = "2" } else for (const x of g.lines) sent[x.field] = x.value
+    }
+    expect(Object.fromEntries(new URLSearchParams(writeQuery(readQuery(sent))))).toMatchObject({ brand: "Makita", "s.Colour": "Red", min: "1", max: "2", stock: "1" })
+  })
+  it("offer specifications only among products of one kind, and a sale only when there is one", () => {
+    expect(of({}).map((g) => g.name)).toEqual(["Price (GHS)", "Brand", "Availability"])
+    expect(of({}, {}, { sale: 2 }).at(-1)).toMatchObject({ lines: [{ field: "stock" }, { field: "sale", count: 2 }] })
+  })
 })
 it("says how much lower a price for more pieces is, and nothing when it isn't", () => {
   expect([85, 83.73, 82.88, 82.45, 90].map((now) => lower(85, now, "en"))).toEqual([undefined, "1.5%", "2.5%", "3%", undefined])
