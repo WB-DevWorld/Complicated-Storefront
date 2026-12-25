@@ -9,7 +9,7 @@ import { type Role, idOf, isOwner, nobody, shopsAs } from "./access"
 export const History: CollectionConfig = {
   slug: "history",
   labels: { singular: "Line", plural: "Who did what" },
-  admin: { useAsTitle: "words", defaultColumns: ["createdAt", "who", "words", "shop"], listSearchableFields: ["words", "who"], group: "Shops", hideAPIURL: true, hidden: ({ user }) => !isOwner(user) && !shopsAs(user, ["owner"]).length, description: "Publishing, closing, staff and invitations. Nobody can change or delete a line." },
+  admin: { useAsTitle: "words", defaultColumns: ["createdAt", "who", "words", "shop"], listSearchableFields: ["words", "who"], group: false, hideAPIURL: true, hidden: ({ user }) => !isOwner(user) && !shopsAs(user, ["owner"]).length, description: "Publishing, closing, staff and invitations. Nobody can change or delete a line." },
   defaultSort: "-createdAt",
   disableDuplicate: true,
   lockDocuments: false,

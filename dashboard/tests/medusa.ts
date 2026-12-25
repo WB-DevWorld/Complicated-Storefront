@@ -23,7 +23,8 @@ export async function medusaAdmin() {
       // Medusa's search also looks through emails, phone numbers and addresses.
       && (!q.get("q") || JSON.stringify(o).includes(q.get("q")!)) && (!q.get("status") || o.status === q.get("status"))
       && (!q.get("created_at[$gte]") || o.created_at >= q.get("created_at[$gte]")!) && (!q.get("created_at[$lt]") || o.created_at < q.get("created_at[$lt]")!))))
-    if (about === "products") return page("products", state.products.filter(inChannel).filter((p) => !q.get("q") || p.title.includes(q.get("q"))))
+    if (about === "products" && id) { const product = state.products.find((p) => p.id === id); return product ? say(200, { product }) : say(404, { type: "not_found", message: `Product with id: ${id} was not found` }) }
+    if (about === "products") return page("products", state.products.filter(inChannel).filter((p) => (!q.get("q") || p.title.includes(q.get("q"))) && (careless || !q.has("status[]") || q.getAll("status[]").includes(p.status))))
     if (about === "stock-locations") return page("stock_locations", state.places.filter(inChannel))
     say(404, { message: "Not here" })
   })
