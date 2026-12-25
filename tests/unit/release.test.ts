@@ -4,8 +4,9 @@ import { tmpdir } from "node:os"
 import { expect, test } from "vitest"
 import { opened } from "../../deploy/opening.mjs"
 import { back, byAge, payments, publish } from "../../deploy/release.mjs"
-import { render } from "../../deploy/render.mjs"
+import { dashboards, render, renderDashboard } from "../../deploy/render.mjs"
 import { parseStorefronts } from "@/lib/config"
+import { designNames } from "@/settings/brand"
 
 const c = (n: number) => String(n).repeat(40), image = (n: number) => `ghcr.io/x/shop@sha256:${String(n).repeat(64)}`
 type Copies = Record<string, { commit: string; image: string; order: number }>
@@ -35,13 +36,23 @@ test("the compose file asks for every key a shop record names, and holds none", 
   expect(() => render("staging", { a: { image: "x\n  privileged: true", order: 1 } })).toThrow(/not a copy/)
 })
 
+test("production's compose file stays as it was until production joins the parts for many brands", async () => {
+  const copies = publish(publish({}, c(1), image(1)), c(2), image(2))
+  const shops = [{ hosts: ["shop.example"], edgeKeyEnv: "EDGE_KEY", medusa: { urlEnv: "MEDUSA_URL", publishableKeyEnv: "SHOP_KEY" }, orderEmails: { passwordEnv: "ORDER_MAIL" } }]
+  await expect(render("production", copies, shops)).toMatchFileSnapshot("production-compose.yml")
+  expect(render("production", copies)).not.toMatch(/SETTINGS_|VAULT_KEY|PLATFORM_EDGE_KEY|SHOP_COPIES/)
+  for (const part of ["VAULT_KEY: ${VAULT_KEY:-}", "settings:/home/node", "${PLATFORM_EDGE_KEY:+traefik", "scale: ${SHOP_COPIES:-1}"]) expect(render("staging", copies)).toContain(part)
+})
+
 test("staging is production's shop at another address, and search engines may list none of it", () => {
   const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
-  // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  // These may differ: the address, Medusa's channel number, the line that says it is a test, how it deals with customers of other shops, and what is tried on staging before it is opened to customers.
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, access, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
+  // The store's address and hours stand on staging's contact page first, so here too. What production has must be the same.
+  if (live.signals) expect(staging.signals).toEqual(live.signals)
   // The same look. Ways to reach the shop may stand on staging first; one that production has too must be the same.
   const { whatsapp, email, phone, tagline, ...look } = staging.brand
   expect({ ...look, ...Object.fromEntries(Object.entries({ whatsapp, email, phone, tagline }).filter(([k]) => k in live.brand)) }).toEqual(live.brand)
@@ -62,30 +73,42 @@ test("staging is production's shop at another address, and search engines may li
   if (live.visitors) expect(staging.visitors?.websiteId).not.toBe(live.visitors.websiteId)
 })
 
-test("staging's second shop only shows another design, and asks the server for nothing new", () => {
-  const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, second] = all
-  expect(parseStorefronts(all)).toHaveLength(2)
+test("staging's other shops only show another design each, and ask the server for nothing new", () => {
+  const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, ...others] = all
+  expect(parseStorefronts(all)).toHaveLength(all.length)
   // The first one is what opens for customers: the release and its checks look at it.
-  expect(first.brand.design ?? "market").toBe("market"); expect(second.brand.design).toBe("atlas")
-  expect([second.publicOrigin, second.hosts]).toEqual([first.publicOrigin, first.hosts]); expect(second.publicPath).not.toBe(first.publicPath)
-  expect([second.medusa.salesChannelId, second.media]).toEqual([first.medusa.salesChannelId, first.media])
-  expect(second.seo.indexedCountries).toEqual([]); expect(second.content.notice.text.en).toMatch(/test shop/)
-  // A name the server doesn't know would stop the whole release, the first shop's too.
+  expect([first.publicPath, first.brand.design ?? "market"]).toEqual(["/intl", "market"])
+  // Every design can be seen once.
+  expect(others.map((s: { brand: { design: string } }) => s.brand.design).sort()).toEqual(designNames.filter((d) => d !== "market").sort())
+  expect(new Set(all.map((s: { publicPath: string }) => s.publicPath)).size).toBe(all.length)
+  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy(); expect(first.tryCheckout).toBeUndefined(); expect(first.signals.place?.hours).toHaveLength(2)
   const names = (shop: unknown) => new Set(JSON.stringify(shop).match(/"\w+Env":"\w+"/g))
-  expect([...names(second)].filter((n) => !names(first).has(n))).toEqual([])
-  // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the second.
-  expect(second.payments).toEqual([]); expect(second.tryCheckout).toBe(true); expect(first.tryCheckout).toBeUndefined()
-  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy()
-  expect(second.signIn).toBeUndefined(); expect(second.visitors).toBeUndefined()
+  for (const shop of others) {
+    expect([shop.publicOrigin, shop.hosts], shop.id).toEqual([first.publicOrigin, first.hosts])
+    expect([shop.medusa.salesChannelId, shop.media], shop.id).toEqual([first.medusa.salesChannelId, first.media])
+    expect(shop.search, shop.id).toEqual(first.search)
+    expect(shop.seo.indexedCountries, shop.id).toEqual([]); expect(shop.content.notice.text.en, shop.id).toMatch(/test shop/)
+    // A name the server doesn't know would stop the whole release, the first shop's too.
+    expect([...names(shop)].filter((n) => !names(first).has(n)), shop.id).toEqual([])
+    // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the others.
+    expect([shop.payments, shop.tryCheckout], shop.id).toEqual([[], true])
+    expect([shop.signIn, shop.visitors], shop.id).toEqual([undefined, undefined])
+  }
 })
 
-test("the dashboard gets no public address, and going back runs the image before", () => {
-  const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2))
-  const text = render("dashboard-staging", two)
-  expect(text).toContain(image(2)); expect(text).not.toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@/)
-  expect(text).not.toMatch(/traefik|ports:|dokploy-network/)
+test("the dashboard has a public address only when it is opened, and going back runs the image before", () => {
+  const two: Copies = publish(publish({}, c(1), image(1)), c(2), image(2)), site = dashboards.staging
+  const shut = renderDashboard("staging", two, { ...site, open: false }), open = renderDashboard("staging", two, { ...site, open: true })
+  for (const text of [shut, open]) { expect(text).toContain(image(2)); expect(text).not.toContain(image(1)); expect(text).not.toMatch(/@[A-Z]+@|ports:/) }
+  expect(shut).not.toContain("traefik"); expect(open).toContain(`traefik.http.routers.storefront-dashboard.rule=Host(\`${site.host}\`)`)
+  // The drafts are served by the shops, under a router of their own.
+  const shops = (yes: boolean) => render("staging", two, undefined, true, { ...site, open: yes })
+  expect(shops(false)).not.toContain(site.preview + "`"); expect(shops(true).match(/-preview\.rule=/g)).toHaveLength(2)
+  expect(shops(true)).toContain(`SETTINGS_URL: \${SETTINGS_URL:-${site.inside}}`); expect(shops(true)).toContain(`PREVIEW_ORIGIN: \${PREVIEW_ORIGIN:-https://${site.preview}}`)
+  // The dashboard answers to a name no other team has, and finds only its own database.
+  expect(open).toContain(`${new URL(site.inside).hostname}:\n`); expect(open).toContain("@storefront-dashboard-database:")
   expect(render("dashboard-staging", back(two))).toContain(image(1))
-  expect(() => render("dashboard-other", two)).toThrow(/staging or production/)
+  expect(() => render("dashboard-other", two)).toThrow(/staging or production/); expect(() => render("dashboard-production", two)).toThrow(/no dashboard/)
 })
 
 test("after a crash of Docker the containers come back by themselves", () => {

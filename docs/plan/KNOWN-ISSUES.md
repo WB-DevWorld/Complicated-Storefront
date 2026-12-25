@@ -12,13 +12,15 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | No message goes to a customer about an order | They only have the order page, and its private link if they saved it | For a new order: switch on [the order email](../architecture/ORDER-EMAILS.md), which is built. For sent and cancelled: a sender in Medusa | Owner, then Medusa's team |
 | A paid basket whose page was closed becomes an order only through Paystack's message to Medusa, or "Check again" | An order can be late if that message is lost. Medusa's alarm reports it | A timer | Medusa's team or us |
 | Two lines of one basket can take the same stock, when packs and single pieces are both sold | More is sold than there is | M8 in [the requests](REQUESTS-TO-TEAMS.md). Packs stay off | Medusa's team |
-| The shop's compose file doesn't pass on `SETTINGS_URL` and the other names for the dashboard | A dashboard that is online would still not reach the shops | Add the names to `deploy/compose.yml` when it goes online | Hosting |
+| A brand's own domain has its road to the shop ready in `deploy/`, switched off. Tried with a pretend DNS and a pretend Cloudflare only | A new brand's domain leads nowhere until it is switched on, once for all brands | [Switching it on](../architecture/DOMAINS.md#switching-it-on) | Hosting, then owner |
+| A shop's staff can see orders and products in the dashboard, not change them | Packing, cancelling and refunds wait for whoever works in Medusa; products for the PIM and ERPNext | M17 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team, then the dashboard |
+| Paystack works only for the shops named in Medusa's code | A new shop can't take online payments | A setting for each channel | Medusa's team |
 | Lists sort and filter by the public price | A business with its own prices sees them out of order | Accepted for now | Catalogue |
 | A basket filled before sign-in shows public prices until the address is saved | Surprise, never a wrong charge | Accepted for now | Sign-in |
 | A guest who lost the private link can't find the order again | They must contact staff | M10 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
 | An order made as a guest can't be added to an account | The customer doesn't find it there | Not planned | Sign-in |
 | The page can't say that goods are used, what fits which vehicle, or a price for one kilo or litre | Such goods should not be sold here yet | [What our shop lacks](../architecture/PRODUCT-KINDS.md#what-our-shop-lacks) | PIM and Bridge first, then catalogue |
-| Search knows no synonyms | "Spanner" doesn't find "wrench" | A list from the PIM | Catalogue |
+| The search's list of words that mean the same holds general English only | A local trade word finds nothing | Store staff [confirm the list](../architecture/SHOP-SEARCH.md#words-that-mean-the-same) and add theirs | Owner, then catalogue |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
 
@@ -27,9 +29,11 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | What | Why it matters |
 |---|---|
 | `REQUESTS-TO-TEAMS.md` holds requests, answers and dates in long table cells | Hard to read and easy to collide on. When the shop is open, close it and keep open items as issues |
-| Limits and kept answers live in each copy's memory | Right for two copies, wrong for ten |
-| The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. The dashboard checks its record against the shop's rules before it publishes |
-| The whole list of products is read into memory | Tried with 3,800 products. **UNKNOWN** beyond that |
+| Limits and kept answers live in each copy's memory | Right for two copies, wrong for ten. A limit can let through as many times its number as there are copies, and a restart starts it again ([more](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) |
+| Marks of sent order emails are in a folder of one server | Right while both copies run on one server. More servers need Medusa's mark, M13 in [the requests](REQUESTS-TO-TEAMS.md). Order emails are off |
+| Cloudflare's networks are written in `src/lib/visitor-address.ts` | When Cloudflare adds one, visitors who come through it to a shop without an edge key share one count, until it is added |
+| The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. `dashboard/tests/settings.test.ts` fails when one side misses it, or has other choices or limits. Settings that only the server's file may set are listed there with the reason |
+| The whole list of products is read into memory | Measured with made-up products: quick to 10,000, about a quarter of a second for a whole list at 50,000, while everybody else waits ([the numbers](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)). What reading 50,000 costs Medusa is **UNKNOWN** |
 | Fixed ports in the browser suites | They can't run at the same time on one machine |
 | Two lock files with packages that must match | Easy to update only one |
 | No tool for style | Differences come up in review |

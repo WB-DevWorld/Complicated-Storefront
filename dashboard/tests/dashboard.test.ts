@@ -103,6 +103,15 @@ describe("roles", () => {
     expect(done.status).toBe(200); expect(done.body.doc.changedBy.name).toBe("Esi Publisher")
     expect((await live()).north.brand.tagline).toEqual({ en: "Now public" })
   })
+  it("lets a publisher teach the search words that mean the same, and refuses a group of one", async () => {
+    expect((await live()).north.search).toBeUndefined()
+    const { content } = (await owner.call("GET", `/shops/${north}?draft=true&depth=0`)).body, taught = (words: string[]) => ({ content: { ...content, synonyms: words.map((w) => ({ words: w })) } })
+    expect((await publish(publisher, north, taught(["spanner, wrench", "spanner"]))).status).toBe(400)
+    expect((await publish(publisher, north, taught(["spanner, wrench", "cutting disc,cut off wheel"]))).status).toBe(200)
+    const { search } = (await live()).north; expect(search).toEqual({ synonyms: [["spanner", "wrench"], ["cutting disc", "cut off wheel"]] })
+    Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
+    expect(merge(file, file, { storefronts: [(await live()).north], drafts: [] }).list.find((s) => s.id === "north")).toMatchObject({ search })
+  })
   it("lets a publisher set a design's own settings, kept for each design apart and just as typed", async () => {
     const themeSettings = { clay: { line: "", perRow: 3 }, volt: { bar: "#0F6B6B" } }
     expect((await publish(publisher, north, { look: { themeSettings } })).status).toBe(200)
@@ -153,6 +162,11 @@ describe("roles", () => {
       expect((await who.call("GET", "/staff")).body.totalDocs).toBe(1)
     }
   })
+})
+
+it("keeps no keys while this dashboard has no VAULT_KEY", async () => {
+  const tried = await owner.call("POST", "/keys", { shop: north, kind: "medusa", value: "pk_north" })
+  expect(tried.status).toBe(503); expect(JSON.stringify(tried.body)).toContain("Not switched on"); expect((await owner.call("GET", "/keys")).body.totalDocs).toBe(0)
 })
 
 describe("one brand and another", () => {

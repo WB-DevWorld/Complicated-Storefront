@@ -18,14 +18,23 @@ export function reader(shop, { get = fetch, asked = 30_000, key, tester } = {}) 
   }
 }
 
-/** `get` is fetch, or a stand-in with the same shape. Returns the failures, in words. */
-export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_000, website = true, key, tester, log = console.log } = {}) {
+/** `get` is fetch, or a stand-in with the same shape. `brief` reads only the home and one product, for a shop beside one that was checked in full on the same server. Returns the failures, in words. */
+export async function check(shop, { get = fetch, brief = false, commit, wait = 600, asked = 30_000, website = true, key, tester, log = console.log } = {}) {
   const failed = []
   const say = (ok, what, more = "") => { log(`${ok ? "pass" : "FAIL"}  ${what}${ok || !more ? "" : `: ${more}`}`); if (!ok) failed.push(what); return ok }
   const answer = (r) => `${r.status} ${r.why ?? ""}`.trim()
   const read = reader(shop, { get, asked, key, tester })
   const host = `https://${shop.hosts[0]}`, base = shop.publicOrigin + shop.publicPath, country = shop.checkoutCountries[0] ?? shop.seo?.indexedCountries?.[0] ?? "gh"
   const home = `${base}/${country}/${shop.defaultLanguage}`
+
+  const productOn = (body) => body.match(new RegExp(`href="(${shop.publicPath}/${country}/${shop.defaultLanguage}/products/[^"?#]+)"`))?.[1]
+  if (brief) {
+    const r = await read(home), product = productOn(r.body)
+    say(r.status === 200, `${shop.publicPath}: the home opens`, answer(r))
+    if (product) { const p = await read(shop.publicOrigin + product); say(p.status === 200, `${shop.publicPath}: a product page opens`, answer(p)) }
+    else log(`note  ${shop.publicPath}: the home shows no product`)
+    return failed
+  }
 
   // Several answers in a row, so a shop that keeps restarting does not pass.
   let last = "", row = 0
@@ -51,7 +60,7 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
     say(r.status === 200, `${what} opens`, answer(r))
     say(/no-store|private/.test(r.headers.get("cache-control") ?? "") && !["HIT", "REVALIDATED", "STALE"].includes(r.headers.get("cf-cache-status") ?? ""), `${what} is not cached`, r.headers.get("cache-control") ?? "no cache-control")
     if (path !== "/products") continue
-    const product = r.body.match(new RegExp(`href="(${shop.publicPath}/${country}/${shop.defaultLanguage}/products/[^"?#]+)"`))?.[1]
+    const product = productOn(r.body)
     if (product) say((await read(shop.publicOrigin + product)).status === 200, "a product page opens")
     else log("note  the product list is empty")
   }
@@ -78,6 +87,7 @@ export async function check(shop, { get = fetch, commit, wait = 600, asked = 30_
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const [environment, commit] = process.argv.slice(2)
   let failed = 0
-  for (const shop of shopsOf(environment)) failed += (await check(shop, { commit, wait: Number(process.env.WAIT_SECONDS ?? 600), key: process.env.EDGE_KEY || undefined, tester: process.env.TESTER_KEY || undefined })).length
+  // Staging's test shops share the first one's server, and many quick requests were once refused.
+  for (const [i, shop] of shopsOf(environment).entries()) failed += (await check(shop, { brief: i > 0, commit, wait: Number(process.env.WAIT_SECONDS ?? 600), key: process.env.EDGE_KEY || undefined, tester: process.env.TESTER_KEY || undefined })).length
   process.exitCode = failed ? 1 : 0
 }

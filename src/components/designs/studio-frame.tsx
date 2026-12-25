@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount, BasketTotal } from "../basket-count"
@@ -17,7 +17,7 @@ const SHELVES = 8, LISTED = 10
 
 function Places({ w: { shop, country, lang, t } }: { w: Where }) {
   return <>
-    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
 }
@@ -44,7 +44,7 @@ export function StudioHeader({ w, categories }: { w: Where; categories: Branch[]
         <Link className="desk ring" href={`${path}/compare`} prefetch={false} aria-label={t.compare}><Icon name="compare" /><Pending /></Link>
         <Link className="desk ring" href={`${path}/saved`} prefetch={false} aria-label={t.saved}><Icon name="heart" /><Pending /></Link>
         <Account w={w} className="desk ring wide" />
-        <Link className="ring wide bagged" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="ring wide bagged" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.categories}><div className="wrap">
         <button type="button" popoverTarget="menu"><Icon name="grid" />{t.allCategories}</button>
@@ -79,7 +79,7 @@ function Drawer({ w, categories }: { w: Where; categories: Branch[] }) {
 export function StudioFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     <div className="wrap crest"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}</div>
     <div className="wrap columns">
@@ -92,7 +92,7 @@ export function StudioFooter({ w, categories }: { w: Where; categories: Branch[]
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
         {email && <li><Email to={email} /></li>}
         <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
-        <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li>
+        <li><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li>
       </ul></div>
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>

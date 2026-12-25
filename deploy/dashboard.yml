@@ -1,10 +1,12 @@
 # The operator dashboard, for a Dokploy "Compose" service. This is the pattern: deploy/render.mjs
 # fills in the @NAMES@ and deploy/release.mjs puts the result on the branch deploy-dashboard-staging.
 #
-# It has no public address: no port, no domain and no router label. It gets one only after a real
-# staff sign-in has been tested. One copy runs, so a release takes the dashboard away for a moment;
-# the shops don't notice. Every release copies the database first, because the dashboard changes its
-# own tables when it starts. Set-up, going back and restoring: docs/runbooks/HOSTING.md.
+# It has no public address until `dashboards` in deploy/render.mjs says "open", after a real staff
+# sign-in has been tested. The shops on the same server reach it as storefront-dashboard, a name of
+# its own because other teams' containers share that network. The database is not on it. One copy
+# runs, so a release takes the dashboard away for a moment; the shops don't notice. Every release
+# copies the database first, because the dashboard changes its own tables when it starts.
+# Set-up, going back and restoring: docs/runbooks/HOSTING.md.
 x-safe: &safe
   # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
   restart: always
@@ -14,7 +16,7 @@ x-safe: &safe
     options: {max-size: "10m", max-file: "5"}
 
 services:
-  dashboard:
+  storefront-dashboard:
     <<: *safe
     image: @IMAGE@
     init: true
@@ -22,29 +24,44 @@ services:
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
     mem_limit: 1g
+    networks: [default, dokploy-network]@LABELS@
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
     environment:
-      DATABASE_URL: postgres://dashboard@database:5432/dashboard
+      DATABASE_URL: postgres://dashboard@storefront-dashboard-database:5432/dashboard
       PGPASSWORD: ${DATABASE_PASSWORD:?}
       DASHBOARD_SECRET: ${DASHBOARD_SECRET:?Set DASHBOARD_SECRET in the Environment tab}
       IMPORT_FILE: /app/@RECORDS@
-      # Nobody can sign in until these are set.
-      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
-      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-}
-      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-}
-      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-}
+      # Where staff sign in. None of these is a secret. OWNER_PERSON_ID is the first person who may enter.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-@ORIGIN@}
+      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-@ISSUER@}
+      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-@API@}
+      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-@CLIENT@}
       ACCESSLOBBY_PRIVATE_KEY: ${ACCESSLOBBY_PRIVATE_KEY:-}
       OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
-      # The shops don't read the dashboard until these are set here and there.
+      # The shops don't read the dashboard until this is set here and there.
       SETTINGS_KEY: ${SETTINGS_KEY:-}
-      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-@PREVIEW@}
+      # Addresses from the platform and brands' own domains. All optional: docs/architecture/DOMAINS.md.
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-}
+      PLATFORM_TARGET: ${PLATFORM_TARGET:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      DNS_SERVERS: ${DNS_SERVERS:-}
+      DOMAIN_SECONDS: ${DOMAIN_SECONDS:-}
+      # Brands don't see their orders until both are set. The address alone lets the dashboard check a shop before it opens: docs/architecture/BRAND-ORDERS.md.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
+      VAULT_KEY: ${VAULT_KEY:-}
 
   database:
     <<: *safe
     image: postgres:16-bookworm
     mem_limit: 512m
+    # The dashboard is on a shared network too, where another team may have a "database".
+    networks: {default: {aliases: [storefront-dashboard-database]}}
     environment:
       POSTGRES_USER: dashboard
       POSTGRES_DB: dashboard
@@ -93,3 +110,7 @@ services:
 volumes:
   database:
   backups:
+
+networks:
+  dokploy-network:
+    external: true

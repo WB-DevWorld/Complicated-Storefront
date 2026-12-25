@@ -1,4 +1,5 @@
 import { readFile, rename, writeFile } from "node:fs/promises"
+import { hostname } from "node:os"
 import type { Storefront } from "./config"
 import { originalId } from "./preview"
 import { type Ask, answerSchema, type Own, type Review, shownSchema } from "@/settings/reviews"
@@ -57,7 +58,7 @@ async function round(copy: string | undefined) {
     kept.shown = sorted(body)
     kept.tag = answer.headers.get("etag") ?? undefined
     say(undefined)
-    if (copy) { await writeFile(/*turbopackIgnore: true*/ `${copy}.new`, JSON.stringify(body)); await rename(/*turbopackIgnore: true*/ `${copy}.new`, copy) }
+    if (copy) { const mine = `${copy}.${hostname()}.new`; await writeFile(/*turbopackIgnore: true*/ mine, JSON.stringify(body)); await rename(/*turbopackIgnore: true*/ mine, copy) }
   } catch (error) { say((error as Error).message.slice(0, 300)) }
 }
 export async function followReviews() {

@@ -1,9 +1,9 @@
 import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
-import { find, type Words, wordsOf } from "./find"
+import { find, meant, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -21,9 +21,11 @@ export type Entry = { id: string; title: string; created: string; categories: st
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
 export const brandOf = (p: Pick<Product, "metadata">) => words(p.metadata?.cetech_brand)
+/** A warranty counts only when the PIM also says who gives it (`warranty_by`), as all teams agreed: nobody can hold a shop to one without a giver. */
 export function specificationsOf(p: Pick<Product, "metadata">): Specification[] {
   const list = p.metadata?.cetech_specifications
-  return Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
+  const all = Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
+  return all.some((x) => x.code === "warranty_by") ? all : all.filter((x) => x.code !== "warranty")
 }
 /** Who wrote a book, or made music or a film: the specification with the code `author`. `field` is the name it stands under, for a list of everything by the same hand. */
 export function authorsOf(p: Pick<Product, "metadata">): { field: string; names: string[] } | undefined {
@@ -46,29 +48,52 @@ export function specificationLines(p: Pick<Product, "metadata">, t: { yes: strin
 
 const PAGE = 200, AT_ONCE = 4
 
+/**
+ * What a customer may call a kind of a product: Medusa's code, and the shop's own number that ERPNext gave it.
+ * Where another product had that number first, ERPNext's ends in -WEB. The number without it then means both.
+ */
+export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
+  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v)].flatMap((x) => x || []))]
+}
+/** The number the PIM gives by itself to each thing it knows. It stands on no box and in no list a customer has. */
+const COUNTED = /^PIM-\d+/i
+/**
+ * The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none.
+ * None at all where both are only the PIM's count. Links and search engines keep Medusa's, and typing any of them still finds it.
+ */
+export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => [ownNumber(v), v.sku].find((x) => x && !COUNTED.test(x)) ?? undefined
+const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
+
+function entryOf(p: Product): Entry {
+  const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
+  const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
+  const facts = specificationsOf(p)
+  return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
+    words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.flatMap(numbersOf)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
+    price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
+    kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
+}
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
-  const found = [...start.products]
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products) }))
-  const list = [...new Map(found.map((p) => [p.id, p])).values()]
-  return list.map((p) => {
-    const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
-    const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
-    const facts = specificationsOf(p)
-    return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
-      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
-      kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
-  })
+  // Each page is read as it arrives: all of them at once would keep everybody else waiting, with many products.
+  const found = start.products.map(entryOf)
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(entryOf)) }))
+  return [...new Map(found.map((e) => [e.id, e])).values()]
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
 const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
 /** The whole index, to look several things up at once. */
 export const products = index
+
+/** Whether choosing among these values narrows a list. An ISBN or a serial number has nearly one value for each product, so it finds one thing, as the search does. */
+export function narrows(values: { count: number }[]) {
+  const carried = values.reduce((n, v) => n + v.count, 0)
+  return values.length > 1 && !(values.length > 5 && values.length > carried * 0.8)
+}
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
@@ -176,22 +201,23 @@ export function factsIn(list: Entry[]): ListFacts {
 export const listFacts = async (s: Storefront, region: Region, scope: Scope) => factsIn(within(await index(s, region), scope))
 
 const MOST_FOUND = 500
-export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean }> {
+export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; /** Whether to guess what was meant when nothing is found. */ guess?: boolean; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean; /** When a search found nothing: what may have been meant. */ meant: string[] }> {
   const [all, found] = await Promise.all([
     index(s, region),
     // Medusa also reads the descriptions, which the index leaves out.
     o.q ? call<{ products: { id: string }[] }>(s, `/store/products?${new URLSearchParams({ q: o.q, limit: String(MOST_FOUND), fields: "id" })}`) : null,
   ])
   const known = new Map(all.map((e) => [e.id, e]))
-  const ours = o.q ? find(all, o.q) : null, theirs = found?.products.flatMap((p) => known.get(p.id) ?? []) ?? []
+  const ours = o.q ? find(all, o.q, s.search.synonyms) : null, theirs = found?.products.flatMap((p) => known.get(p.id) ?? []) ?? []
   // Something Medusa found has every word, so it comes before a product that only has some.
   const partly = Boolean(ours?.partly && !theirs.length)
   let list = ours ? [...new Set(ours.partly && theirs.length ? theirs : [...ours.list, ...theirs])] : all
+  const guesses = o.q && o.guess && !list.length ? meant(all, o.q, s.search.synonyms) : []
   list = within(list, o)
   const filters = o.filters ?? {}
   const chosen = sorted(list.filter((e) => matches(e, filters)), o.sort ?? (o.q ? "relevance" : "name"))
   const ids = chosen.slice(o.offset, o.offset + o.limit).map((e) => e.id)
-  return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets: facetsOf(list, filters), partly }
+  return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets: facetsOf(list, filters), partly, meant: guesses }
 }
 
 /** Of these products, in this order, the ones people can buy now, at the shopper's own prices. */
@@ -228,7 +254,7 @@ export async function firstOfEach(s: Storefront, region: Region, groups: { id: s
   try {
     const list = sorted((await index(s, region)).filter((e) => e.inStock && (!again || e.pictured)), "newest"), taken = new Map<string, string>(), used = new Set<string>()
     for (const g of groups) {
-      const fit = list.filter((x) => x.categories.some((c) => g.categoryIds.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? (again ? fit[0] : undefined)
+      const own = new Set(g.categoryIds), fits = (x: Entry) => x.categories.some((c) => own.has(c)), e = list.find((x) => fits(x) && !used.has(x.id)) ?? (again ? list.find(fits) : undefined)
       if (e) { used.add(e.id); taken.set(g.id, e.id) }
     }
     const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))

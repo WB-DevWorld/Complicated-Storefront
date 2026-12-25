@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { homeFacts } from "@/commerce/home"
+import { Away } from "@/components/away"
 import { HomeView } from "@/components/home-view"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { homeMeta } from "@/seo/metadata"
@@ -24,6 +25,6 @@ export default async function Home({ params, searchParams }: Props) {
   const [facts, theme] = await Promise.all([homeFacts(w), themeOf(w.shop)])
   return <>
     <ShopData where={w} />
-    {theme?.Home ? <theme.Home facts={facts} settings={theme.values} /> : <HomeView facts={facts} />}
+    {!facts.region ? <Away w={w} heading /> : theme?.Home ? <theme.Home facts={facts} settings={theme.values} /> : <HomeView facts={facts} />}
   </>
 }

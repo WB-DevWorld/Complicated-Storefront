@@ -1,9 +1,11 @@
-import type { AuthStrategy, Payload } from "payload"
+import type { AuthStrategy, Payload, PayloadRequest } from "payload"
 import { type AccessLobby, createAccessLobby, type SignInError } from "@/auth/kit/index.mjs"
+import { withRights } from "./rights"
 
 /**
  * Staff sign in with AccessLobby. Signing in gives no access by itself: a person gets in only when
- * the owner has added their AccessLobby number to Staff. There is no password and no other way in.
+ * the platform owner has added their AccessLobby number to Staff, or they accepted an invitation
+ * (people.ts), which adds it. There is no password and no other way in.
  */
 const { env } = process
 const needed = ["DASHBOARD_ORIGIN", "DASHBOARD_SECRET", "ACCESSLOBBY_ISSUER", "ACCESSLOBBY_API", "ACCESSLOBBY_CLIENT_ID"] as const
@@ -29,6 +31,8 @@ export function kit(): AccessLobby | null {
 }
 export const sessionOf = async (headers: Headers) => (await kit()?.session(new Request("http://dashboard.invalid", { headers: { cookie: headers.get("cookie") ?? "" } }))) ?? { state: "signed-out" as const }
 
+/** For what a page of ours sends. The browser always names the page a POST comes from, so one without a name is refused too. */
+export const fromOurPage = (headers: Headers) => headers.get("origin") === env.DASHBOARD_ORIGIN && fromHere(headers)
 /** Another website, even one on the same domain, can't make a signed-in person's browser do things here. */
 export function fromHere(headers: Headers) {
   const origin = headers.get("origin"), site = headers.get("sec-fetch-site")
@@ -48,6 +52,6 @@ export const strategy: AuthStrategy = {
     const session = await sessionOf(headers)
     if (session.state !== "active") return { user: null }
     const staff = await staffOf(payload, session.person)
-    return { user: staff ? { ...staff, collection: "staff" } : null }
+    return { user: staff ? { ...await withRights(payload, staff), collection: "staff" } : null }
   },
 }

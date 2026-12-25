@@ -52,13 +52,19 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
 | [The product and commerce system we would build](docs/architecture/PRODUCT-AND-COMMERCE-SYSTEM.md) | The proposed target for the next 10 to 20 years: who owns which fact, the records, offers, stock, release, channels, countries, what waits for which number, and the way there from today |
 | [Product pages for every kind of product](docs/architecture/PRODUCT-KINDS.md) | What a shopper must see, choose and filter for 59 kinds of product, what our page lacks, and what we asked the other teams for |
+| [A brand's own orders](docs/architecture/BRAND-ORDERS.md) | How the dashboard shows each brand its orders, customers and products and nobody else's, what stays in Medusa, and switching it on |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
 | [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |
+| [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Permissions and roles in each shop, inviting people, switching them off, suspending a brand, closing a shop, history, and a brand that leaves |
+| [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
+| [The shop's own search](docs/architecture/SHOP-SEARCH.md) | What a customer's words find, teaching it words that mean the same, and the page when nothing is found |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
+| [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
+| [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |
@@ -123,6 +129,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | `variants.prices` also holds prices that aren't public | [Areas and owners, rule 7](docs/architecture/AREAS-AND-OWNERS.md#rules-between-areas) |
 | Next.js answers 404 to its own rewrites when `HOSTNAME` is 127.0.0.1 | [Lesson](LESSONS_LEARNED.md#the-address-the-server-listens-on-changed-every-page-to-not-found) |
 | `next dev` writes into `AGENTS.md` | [Lesson](LESSONS_LEARNED.md#a-tool-that-edits-files-you-didnt-touch) |
+| Next.js bundles pages and forms apart, so a list in memory exists twice | [Lesson](LESSONS_LEARNED.md#a-shared-list-that-was-two-lists) |
 | A cookie's path is not a wall between two sites on one host name | [Sign-in](docs/architecture/SIGN-IN.md#how-it-fits-together) |
 | The offline worker's copies look like visitors, and an intercepted browser test hides reloads | [Measuring](docs/architecture/MEASURING.md#what-we-found-out) |
 | A host header override in Cloudflare needs an Enterprise plan | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |

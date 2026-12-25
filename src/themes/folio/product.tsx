@@ -17,10 +17,11 @@ import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { PageLinks } from "@/components/page-links"
 import { Stars } from "@/components/reviews"
 import { authorsOf, byCode } from "@/lib/catalogue"
+import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { Feedback } from "./feedback"
-import { authorLink, Maker } from "./maker"
+import { authorLink, Maker, onePerson } from "./maker"
 import type { FolioSettings } from "./settings"
 import { folioText } from "./text"
 
@@ -44,7 +45,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
     x.videos.length > 0 && { id: "videos", title: t.videos, inside: links(x.videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <dl className="asked">{extra.questions.map((q) => <div key={q.question}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl> },
   ].filter((part) => !!part)
-  const by = author ? author.names.map((name, i) => <Fragment key={name}><Link href={authorLink(path, author.field, name)} rel="nofollow" prefetch={false}>{name}</Link>{i < author.names.length - 1 && ", "}</Fragment>)
+  const by = author ? author.names.map((name, i) => <Fragment key={name}>{onePerson(name) ? <Link href={authorLink(path, author.field, name)} rel="nofollow" prefetch={false}>{name}</Link> : name}{i < author.names.length - 1 && ", "}</Fragment>)
     : x.brand && (x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : x.brand.name)
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
@@ -66,7 +67,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
         </div>
         {extra.summary && <p className="brief">{extra.summary}</p>}
         {extra.features.length > 0 && <ul className="points" aria-label={words.points}>{extra.features.map((q) => <li key={q}>{q}</li>)}</ul>}
-        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {t.soldBy} {stock.seller}</span>}</p>}
+        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {soldLine(w, [stock.seller])}</span>}</p>}
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
@@ -85,7 +86,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {(x.ask || settings.share) && <div className="talk">

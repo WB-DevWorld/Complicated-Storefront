@@ -29,6 +29,20 @@ describe("a product's description", () => {
     expect(out).not.toMatch(/<script|<img|<a|onerror|javascript/)
     expect(out).toContain("&lt;script&gt;")
   })
+  it("keeps raised and lowered figures, so 10 to the sixth is not 106", () =>
+    expect(html("<p>10<sup>6</sup> m<sup>2</sup>, H<sub>2</sub>O, <u>new</u></p>")).toBe("<p>10<sup>6</sup> m<sup>2</sup>, H<sub>2</sub>O, <u>new</u></p>"))
+  it("keeps a table whole, in a box that moves sideways", () =>
+    expect(html('<table><caption>Sizes</caption><thead><tr><th colspan="2" style="text-align: center">Size</th></tr></thead><tbody><tr><td>S</td><td style="color:red;text-align:right">4</td></tr></tbody><tfoot><tr><td>All</td><td>4</td></tr></tfoot></table>'))
+      .toBe('<div class="table-box" tabindex="0"><table><caption>Sizes</caption><thead><tr><th class="to-center" colSpan="2">Size</th></tr></thead><tbody><tr><td>S</td><td class="to-right">4</td></tr></tbody><tfoot><tr><td>All</td><td>4</td></tr></tfoot></table></div>'))
+  it("keeps empty cells, so a figure stays under its own heading", () =>
+    expect(html("<table><tr><th></th><th>kg</th></tr><tr><td>All</td><td> </td><td>4</td></tr></table>")).toContain("<tr><th></th><th>kg</th></tr><tr><td>All</td><td></td><td>4</td></tr>"))
+  it("keeps links of four kinds and pictures with a safe address, and only the words of any other", () => {
+    expect(html('<p><a href="https://a.test/x?a=1&amp;b=2" onclick="x()">Guide</a> <a href="tel:+233200000000">Call</a></p>')).toBe('<p><a href="https://a.test/x?a=1&amp;b=2">Guide</a> <a href="tel:+233200000000">Call</a></p>')
+    for (const bad of ["javascript:alert(1)", "java&#115;cript:alert(1)", "&#9;javascript:alert(1)", "data:text/html,x", "/basket", "//a.test"]) expect(html(`<p><a href="${bad}">Guide</a></p>`)).toBe("<p>Guide</p>")
+    expect(html('<p><a href="mailto:help@a.test">Write to us</a></p>')).toMatch(/<!--email_off--><a class="email" href="mailto:help@a.test"><span>Write to us<\/span><\/a>/)
+    expect(html('<p><img src="http://a.test/a.jpg"><img src="https://a.test/a.jpg" alt="Drill" onerror="x()"></p>')).toBe('<p><img src="https://a.test/a.jpg" alt="Drill" loading="lazy" decoding="async" referrerPolicy="no-referrer"/></p>')
+  })
+  it("ends a paragraph, with what is open in it, at the next block", () => expect(html("<p><strong>Dry<ul><li>4L</ul><blockquote>Good</blockquote>")).toBe("<p><strong>Dry</strong></p><ul><li>4L</li></ul><blockquote>Good</blockquote>"))
   it("makes paragraphs of plain words", () => expect(html("One &amp; two\n\nThree </script> four")).toBe("<p>One &amp; two</p><p>Three   four</p>"))
 })
 

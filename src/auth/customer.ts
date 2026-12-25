@@ -1,8 +1,8 @@
 import { createPrivateKey, randomUUID, sign } from "node:crypto"
 import { secret, type Storefront } from "@/lib/config"
-import { cartToCustomer, customerOrders, customerSignIn, makeCustomer, NoAnswer, type PastOrder, Refused, setEmail } from "@/lib/medusa"
+import { cartToCustomer, customerOrders, type CustomerPlace, customerPlace, customerSignIn, makeCustomer, NoAnswer, noteCustomerPlace, type PastOrder, Refused, setEmail } from "@/lib/medusa"
 import type { Person } from "./kit/index.mjs"
-import { session } from "./session"
+import { session, signedInHere } from "./session"
 
 /**
  * The signed-in person as a customer of Medusa. The shop signs a short note with its own key
@@ -19,18 +19,53 @@ export function note(shop: Storefront, personId: string, keyText: string, now = 
 }
 const claims = (token: string) => JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as { actor_id?: string; exp?: number }
 
-/** Why a signed-in person has no customer record yet. */
+/** Why a signed-in person has no customer record here, or can't use it. The last three only in a shop with rules for customers of other shops (src/settings/access.ts). */
 export class NoCustomer extends Error {
-  constructor(readonly reason: "email" | "taken") { super(`No customer: ${reason}`) }
+  constructor(readonly reason: "email" | "taken" | Stranger) { super(`No customer: ${reason}`) }
 }
+/** `join`: may become a customer after agreeing. `closed`: not with a sign-in from another shop. `own`: this shop takes nobody's word from another shop. */
+export type Stranger = "join" | "closed" | "own"
 export const hasCustomers = (shop: Storefront) => Boolean(shop.signIn && shop.medusa.customerKeyEnv)
 
-const kept = new Map<string, { token: string; until: number }>()
-async function tokenFor(shop: Storefront, person: Person, known = false) {
-  const key = `${shop.id}|${person.id}`, had = kept.get(key)
-  if (had && had.until > Date.now()) return had.token
-  const ask = () => customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!)))
+type How = CustomerPlace["how"]
+type Held = { token: string; until: number; how?: How }
+/** On globalThis, because Next.js may bundle the pages and the forms' addresses apart, and leaving a shop must count for both. */
+const kept = ((globalThis as { __customers?: Map<string, Held> }).__customers ??= new Map())
+const keyOf = (shop: Storefront, person: Person) => `${shop.id}|${person.id}`
+
+/**
+ * This person's place in a shop that has rules. The identity is the same in every shop; being a
+ * customer is not. Nobody becomes one by looking around, or without agreeing: either they signed in
+ * at this shop itself, or they pressed the button on the shop's own page (`agreed`).
+ */
+async function placeHere(shop: Storefront, person: Person, token: string, agreed: boolean): Promise<{ how: How; note?: true } | Stranger> {
+  const rules = shop.access!, direct = await signedInHere(shop, person.id)
+  const noted = claims(token).actor_id ? await customerPlace(shop, token) : null
+  // Whoever ordered here before the shop had rules was its customer already.
+  const how = noted ? (noted.left ? undefined : noted.how) : claims(token).actor_id && (await orderedHere(shop, token)) ? "direct" as const : undefined
+  if (how === "direct") return { how, ...(noted ? {} : { note: true as const }) }
+  if (direct) return { how: "direct", note: true }
+  if (!rules.sharedSignIn) return "own"
+  if (how) return { how }
+  if (!rules.visitors.join) return "closed"
+  return agreed ? { how: "shared", note: true } : "join"
+}
+async function orderedHere(shop: Storefront, token: string) {
+  for (let offset = 0; ; offset += 100) {
+    const { orders, count } = await customerOrders(shop, token, { limit: 100, offset })
+    if (orders.some(ours(shop))) return true
+    if (!orders.length || offset + orders.length >= count) return false
+  }
+}
+
+async function hold(shop: Storefront, person: Person, known = false, agreed = false): Promise<Held | null> {
+  const key = keyOf(shop, person), had = kept.get(key), rules = shop.access
+  // A customer who came along from another shop is looked at again when the shop closed that way, or when they signed in here since.
+  if (had && had.until > Date.now() && (!rules || had.how === "direct" || (had.how === "shared" && rules.sharedSignIn && !(await signedInHere(shop, person.id))))) return had
+  const ask = () => customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!, shop)))
   let token = await ask()
+  const place = rules ? await placeHere(shop, person, token, agreed) : undefined
+  if (typeof place === "string") { if (known) return null; throw new NoCustomer(place) }
   if (!claims(token).actor_id) {
     if (known) return null
     // An address nobody proved could be somebody else's.
@@ -51,25 +86,57 @@ async function tokenFor(shop: Storefront, person: Person, known = false) {
       throw refused ?? new Error("Medusa made a customer, but its token doesn't name one")
     }
   }
+  if (place?.note) {
+    await noteCustomerPlace(shop, token, { how: place.how, joined: new Date().toISOString() })
+    console.log(JSON.stringify({ event: "customer_joined", storefront: shop.id, how: place.how }))
+  }
   const ends = (claims(token).exp ?? 0) * 1000
   if (kept.size >= 5000) kept.delete(kept.keys().next().value!)
-  kept.set(key, { token, until: Math.min(ends - 60_000, Date.now() + 10 * 60_000) })
-  return token
+  // With rules only for a minute, so that leaving the shop counts soon on every server.
+  const held = { token, until: Math.min(ends - 60_000, Date.now() + (rules ? 1 : 10) * 60_000), how: place?.how }
+  kept.set(key, held)
+  return held
 }
 
 /** Runs one request as this customer. A token that Medusa no longer takes is replaced once. */
 export const asCustomer = async <T>(shop: Storefront, person: Person, work: (token: string) => Promise<T>): Promise<T> =>
-  withToken(shop, person, () => tokenFor(shop, person), (token) => work(token!))
+  withToken(shop, person, async () => (await hold(shop, person))!.token, (token) => work(token!))
 /** The same for somebody who has a customer record already. Looking around never makes one: then the token is null. */
 export const asKnownCustomer = async <T>(shop: Storefront, person: Person, work: (token: string | null) => Promise<T>): Promise<T> =>
-  withToken(shop, person, () => tokenFor(shop, person, true), work)
+  withToken(shop, person, async () => (await hold(shop, person, true))?.token ?? null, work)
 async function withToken<T>(shop: Storefront, person: Person, token: () => Promise<string | null>, work: (token: string | null) => Promise<T>) {
   try {
     return await work(await token())
   } catch (error) {
-    if (!(error instanceof Refused) || error.status !== 401 || !kept.delete(`${shop.id}|${person.id}`)) throw error
+    if (!(error instanceof Refused) || error.status !== 401 || !kept.delete(keyOf(shop, person))) throw error
     return work(await token())
   }
+}
+
+/** Why this person is not a customer of the shop, or null when they are one or may become one without a question. */
+export async function strangerTo(shop: Storefront, person: Person): Promise<Stranger | null> {
+  if (!shop.access || !hasCustomers(shop)) return null
+  const had = kept.get(keyOf(shop, person))
+  if (had?.how && had.until > Date.now() && (had.how === "direct" || shop.access.sharedSignIn)) return null
+  const place = await placeHere(shop, person, await customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!, shop))), false)
+  return typeof place === "string" ? place : null
+}
+/** The person pressed "Use this account here". The shop's rules are asked again. */
+export const join = async (shop: Storefront, person: Person) => void (await hold(shop, person, false, true))
+/** The person stops being a customer here. Orders stay, because the seller must keep them. Coming back needs a new yes. */
+export async function leave(shop: Storefront, person: Person) {
+  await asKnownCustomer(shop, person, async (token) => {
+    const was = token && (await customerPlace(shop, token)), now = new Date().toISOString()
+    if (token) await noteCustomerPlace(shop, token, { how: was ? was.how : "direct", joined: was ? was.joined : now, left: now })
+  })
+  kept.delete(keyOf(shop, person))
+  console.log(JSON.stringify({ event: "customer_left", storefront: shop.id }))
+}
+/** Whether the shop lets this person do something. Only somebody who came along from another shop can be stopped, until they sign in here. */
+export async function mayDo(shop: Storefront, person: Person, what: "buy" | "review" | "trade") {
+  if (!shop.access || shop.access.visitors[what] || (await signedInHere(shop, person.id))) return true
+  if (!hasCustomers(shop)) return false
+  return (await hold(shop, person, true))?.how === "direct"
 }
 
 /** Medusa's own ID of this customer, for a system that has to find the same customer there. */
@@ -105,6 +172,8 @@ export async function attachCustomer(shop: Storefront, cartId: string, typed?: s
     if (typed) await setEmail(shop, cartId, typed)
   } catch (error) {
     if (!(error instanceof NoAnswer || error instanceof Refused || error instanceof NoCustomer)) throw error
+    // Somebody who never agreed to be a customer here orders as a guest. That is no fault.
+    if (error instanceof NoCustomer && ["join", "closed", "own"].includes(error.reason)) return
     console.error(JSON.stringify({ event: "customer_not_on_basket", storefront: shop.id, reason: error instanceof NoCustomer ? error.reason : error.name }))
   }
 }

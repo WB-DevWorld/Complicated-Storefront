@@ -14,7 +14,7 @@
       "salesChannelId": "sc_01MA70KH0WNCETX18B80CYKJ7K",
       "shipsFrom": "gh"
     },
-    "delivery": { "ways": ["order"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" },
+    "delivery": { "ways": ["order"], "riderRegions": ["Greater Accra"], "mixedBy": "cb", "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "closed": ["2027-01-01"] },
     "defaultLanguage": "en",
     "languages": [
       "en",
@@ -102,9 +102,6 @@
           "kind": "newest"
         },
         {
-          "kind": "shelves"
-        },
-        {
           "kind": "promises",
           "promises": [
             {
@@ -143,6 +140,9 @@
               "to": "/quick-order"
             }
           ]
+        },
+        {
+          "kind": "shelves"
         }
       ],
       "pages": [
@@ -405,6 +405,48 @@
             ]
           }
         }
+      ]
+    },
+    "search": {
+      "synonyms": [
+        ["spanner", "wrench"],
+        ["disc", "disk"],
+        ["cutting disc", "cutting wheel", "cut off disc", "cut off wheel"],
+        ["angle grinder", "disc grinder"],
+        ["torch", "flashlight"],
+        ["blowtorch", "blow torch", "blowlamp"],
+        ["tap", "faucet"],
+        ["allen key", "allen wrench", "hex key", "hex wrench"],
+        ["pipe wrench", "stillson wrench"],
+        ["screwdriver", "screw driver"],
+        ["sledgehammer", "sledge hammer"],
+        ["hacksaw", "hack saw"],
+        ["chainsaw", "chain saw"],
+        ["jigsaw", "jig saw"],
+        ["crowbar", "pry bar"],
+        ["tape measure", "measuring tape"],
+        ["spirit level", "bubble level"],
+        ["utility knife", "box cutter"],
+        ["side cutters", "diagonal cutters", "diagonal pliers"],
+        ["g clamp", "c clamp"],
+        ["vice", "vise"],
+        ["paintbrush", "paint brush"],
+        ["sandpaper", "sand paper", "abrasive paper"],
+        ["caulking gun", "caulk gun", "sealant gun"],
+        ["wheelbarrow", "wheel barrow"],
+        ["hard hat", "safety helmet"],
+        ["ear defenders", "ear muffs", "earmuffs"],
+        ["plasterboard", "drywall", "gypsum board"],
+        ["glue", "adhesive"],
+        ["extension lead", "extension cord", "extension cable"],
+        ["generator", "genset"],
+        ["petrol", "gasoline"],
+        ["multimeter", "multi meter"],
+        ["padlock", "pad lock"],
+        ["aluminium", "aluminum"],
+        ["galvanised", "galvanized"],
+        ["colour", "color"],
+        ["litre", "liter"]
       ]
     },
     "brand": {

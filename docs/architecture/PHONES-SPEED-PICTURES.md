@@ -21,6 +21,8 @@ This shop's own choice (`media.salesChannelId`) and a colour's own pictures come
 
 The worker lives at `<shop's path>/sw.js`, so a browser never gives it the rest of the website. Its caches begin with `sf:<shop id>:`, and it deletes no others. To take it off every phone, set `media.offline` to `false` in the shop's record.
 
+A search sent while the browser says it is offline waits on the page and says so. It opens as soon as the shop answers, unless the person has gone elsewhere or typed something else (`src/pwa/waiting-search.ts`). The shop is asked at once and every 5 seconds, because a browser may say it is offline when it isn't. No other form is ever sent later by itself.
+
 An iPhone never offers to install, so from the second page a visit shows how to do it by hand. "Not now" hides either message for 30 days, and neither appears while somebody orders.
 
 The installed app's identity is the shop's path, with `brand.appName` and `brand.icons` from the record. Without icons, they are drawn from the name and main colour. **Don't change a shop's path after people have installed it:** it would become a second app.
@@ -42,3 +44,43 @@ It runs against a pretend Medusa on the same machine, so it finds our own mistak
 `pnpm test:iphone` opens the same app in WebKit, the engine of every iPhone browser: pages, pictures, basket and checkout, with no script errors. It can't stand in for a real iPhone for installing or offline use.
 
 `pnpm load <shop address>` sends 50 people to read a shop for a minute. Ask whoever runs the shop first.
+
+## With many products
+
+The shop keeps a short record of every product of a shop and region in memory, and searches, sorts and counts in it (`src/lib/catalogue.ts`, `src/lib/find.ts`). `pnpm test:scale` measures that with made-up products. It is run by hand, never by the checks, because the times are one computer's.
+
+**VERIFIED** on 25 December 2026, on Node 22.24 with 4 cores of an Intel Xeon at 2.30 GHz and 16 GB, while other work ran on the same machine, so take a tenth more or less for nothing. Each product had two versions and eight details on average. The network, Medusa's own work and drawing the page are **not** in these times.
+
+| Milliseconds: the middle of 15 (the longest) | 3,800 products | 10,000 | 50,000 |
+|---|---|---|---|
+| Read the list again, without waiting for Medusa: ms | 171 | 373 | 1878 |
+| … of that, longest time nobody else is answered: ms | 39 | 35 | 39 |
+| Questions to Medusa for one reading | 19 | 50 | 250 |
+| Memory the list holds: MB | 10 | 26 | 132 |
+| Search: one common word | 6.3 (10.7) | 15.4 (17.3) | 80.8 (94.8) |
+| Search: three words | 16.7 (19.6) | 36.7 (41.2) | 183.7 (200.7) |
+| Search: a product's own code | 4.9 (5.8) | 20.1 (22.5) | 110.1 (124.3) |
+| Search: a word spelled wrongly | 4.4 (6.2) | 19.0 (20.6) | 87.6 (116.0) |
+| Search: words nobody sells | 8.0 (10.3) | 25.4 (27.8) | 118.8 (132.1) |
+| Search: a long question of ten words | 45.3 (52.2) | 111.0 (122.8) | 487.4 (518.7) |
+| Page of search results (one common word) | 8.7 (10.4) | 21.8 (24.0) | 107.5 (117.0) |
+| All products, by name | 14.1 (18.9) | 32.6 (36.8) | 239.0 (275.4) |
+| All products, by price | 12.0 (12.9) | 31.6 (39.9) | 213.2 (243.5) |
+| All products, newest in stock, as on a home page | 12.2 (17.3) | 32.7 (37.0) | 244.0 (286.9) |
+| All products, one brand and one detail chosen | 9.6 (19.4) | 22.2 (24.8) | 156.8 (176.7) |
+| One category, by name | 0.7 (1.0) | 2.1 (3.8) | 22.7 (31.0) |
+| Facts about one category | 0.3 (0.4) | 0.7 (2.7) | 5.2 (10.6) |
+| A picture for each of 20 categories | 2.6 (3.6) | 6.8 (8.4) | 97.8 (108.5) |
+| Numbers of 20 categories | 4.6 (5.8) | 9.3 (9.9) | 50.1 (99.4) |
+| Brands, once for each reading | 9.2 (13.8) | 23.8 (26.4) | 106.5 (134.2) |
+
+What it means:
+
+- **Up to 10,000 products it is quick enough.** A list or a search takes 10 to 40 ms, a long question about 110.
+- **At 50,000 it works, but one server process does one thing at a time.** A list of everything takes about a quarter of a second, and all other visitors of that copy wait meanwhile. So one copy can draw about four such lists a second. A single category stays quick, at any size.
+- **Every reading asks Medusa 250 times at 50,000,** for each shop, region and copy, at most every five minutes. What that costs Medusa is **UNKNOWN**: measure it on staging first.
+- **Memory:** about 2.6 MB for each 1,000 products, for each shop and region, and twice that while a list is renewed.
+
+Three repairs came out of this measurement. At 50,000 products: a search for one word went from 180 to 81 ms, because the words of a list are now collected once. The pictures for 20 categories went from 390 to 98 ms. And reading the list again kept everybody else waiting for 1.6 seconds at a stretch, now 39 ms.
+
+**RECOMMENDED** before a shop passes about 20,000 products: count the filters only for pages that show them (half of the time of a whole list), keep the usual orders ready beside the list, and test with the real Medusa. Far beyond 50,000, or with many large shops in one process, use a search engine of its own, such as Meilisearch or Postgres' own search.

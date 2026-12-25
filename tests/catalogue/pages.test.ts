@@ -15,11 +15,14 @@ const thing = (n: number, more: Record<string, unknown> = {}, price: number | nu
 const size = (id: string, value: string, amount: number, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: amount, currency_code: "ghs" } })
 
 beforeAll(async () => {
-  shop = await startShop()
+  shop = await startShop({ record: { search: { synonyms: [["pail", "bucket"]] } } })
   shop.back.state.categories = [{ id: "c_home", name: "Home", handle: "home", parent_category_id: null, rank: 0, description: "Everything for the house." }, { id: "c_paint", name: "Paint", handle: "paint", parent_category_id: "c_home", rank: 0 }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
   shop.back.state.more = [...Array.from({ length: 27 }, (_, i) => thing(i + 1)), thing(28, {}, null), thing(29, {}, 3000, 0),
     thing(30, { handle: "bucket", title: "Bucket", options: [{ id: "o1", title: "Size", values: [{ value: "4L" }, { value: "20L" }, { value: "50L" }] }], variants: [size("b4", "4L", 40, 0), size("b20", "20L", 100, 3), size("b50", "50L", 200, 9)] })]
+  // ERPNext's own numbers, as the Bridge sends them. Only text counts.
+  const numbers: Record<string, unknown> = { b20: "12093", b50: 7, v_3: "14707", v_4: "14707-WEB", v_5: "15001", v_28: "15001-WEB" }
+  for (const p of shop.back.state.more) for (const v of p.variants) if (v.id in numbers) v.metadata = { erpnext_item: numbers[v.id] }
 })
 afterAll(() => shop?.stop())
 
@@ -70,7 +73,37 @@ it("finds a product by its brand, its code and a slip of the pen, and says when 
   expect(titles(close)).toEqual(["Bucket"]); expect(close).toContain("These are the closest.")
   expect((await get("/search?q=zzzzzz")).body).toContain("Nothing matches")
 })
+it("finds a product by a word that means the same, in the list and while typing", async () => {
+  expect(titles((await get("/search?q=pails")).body)).toEqual(["Bucket"])
+  expect(JSON.parse((await get("/search/suggest?q=pail")).body).products.map((p: { name: string }) => p.name)).toEqual(["Bucket"])
+})
+it("asks what was meant when nothing is found, and shows the categories and who to ask", async () => {
+  const near = (await get("/search?q=bockat")).body, none = (await get("/search?q=zzzzzz")).body
+  expect(near).toContain("Did you mean:"); expect(near).toMatch(/href="\/shop\/gh\/en\/search\?q=bucket"/); expect(none).not.toContain("Did you mean:")
+  for (const body of [near, none]) { expect(body).toMatch(/class="nothing".*href="\/shop\/gh\/en\/categories\/home"/s); expect(body).toMatch(/href="https:\/\/wa\.me\/233000000000\?text=[^"]*(bockat|zzzzzz)"/) }
+  expect((await visitor()("/shop/tg/fr/search?q=bockat")).body).toContain("Vouliez-vous dire")
+})
 
+it("finds a kind by the shop's own number, and asks when two products have it", async () => {
+  expect(titles((await get("/search?q=12093")).body)).toEqual(["Bucket"]); expect(titles((await get("/search?q=b20")).body)).toEqual(["Bucket"])
+  expect(titles((await get("/search?q=14707")).body).sort()).toEqual(["Tin 3", "Tin 4"]); expect(titles((await get("/search?q=14707-web")).body)).toEqual(["Tin 4"])
+  const lines = async (list: string) => (await get(`/quick-order?list=${encodeURIComponent(list)}`)).body.replaceAll("<!-- -->", "")
+  const sure = await lines("12093, 2"); expect(sure).toContain('name="q.b20"'); expect(sure).not.toContain('name="q.b50"'); expect(sure).not.toContain("Which one"); expect(sure).toContain('<div class="soft">12093</div>')
+  const asked = await lines("14707, 1"); expect(asked).toContain("Which one"); expect(asked).toContain('name="q.v_3"'); expect(asked).toContain('name="q.v_4"')
+  // Also when only one of the two has a price. The whole number means one product.
+  expect(await lines("15001, 1")).toContain("Which one")
+  const whole = await lines("14707-WEB, 1"); expect(whole).toContain('name="q.v_4"'); expect(whole).not.toContain("Which one")
+})
+it("tells how many kinds there are to choose from, where a card has no number of its own", async () => {
+  const body = (await get("/search?q=bucket")).body.replaceAll("<!-- -->", ""); expect(body).toContain('<p class="sku soft">2 to choose from</p>') // The smallest is sold out.
+})
+it("prints the shop's own number, and keeps the other for search engines", async () => {
+  const page = async (path: string) => (await get(path)).body.replaceAll("<!-- -->", "")
+  const chosen = await page("/products/bucket?v=b20"); expect(chosen).toContain("Product code: 12093"); expect(chosen).toMatch(/wa\.me[^"]*12093/); expect(chosen).toContain('"sku":"b20"')
+  expect(await page("/products/bucket?v=b50")).toContain("Product code: b50") // It has none, and must not borrow its neighbour's.
+  const web = await page("/products/tin-4"); expect(web).toContain("Product code: 14707<"); expect(web).toContain('"sku":"T4"')
+  const kinds = JSON.parse((await get("/products/bucket/quick")).body).kinds; expect(kinds.map((k: { code: string }) => k.code)).toEqual(["b4", "12093", "b50"])
+})
 it("shows a collection, and sends old search addresses to the search page", async () => {
   expect(titles((await get("/collections/best")).body).sort()).toEqual(["Tin 1", "Tin 2"])
   expect((await get("?q=a%20b")).to).toBe("http://company.localhost:4000/shop/gh/en/search?q=a+b")
@@ -137,7 +170,7 @@ it("sells from a card what comes in one kind, and leads to the choice for the re
   // The first design's fuller card: the stock, how many, and the code when there is one kind.
   expect(tin).toMatch(/class="stock yes">In stock</); expect(tin).toMatch(/<input (?=[^>]*type="number")(?=[^>]*max="5")[^>]*name="quantity"/); expect(tin.replaceAll("<!-- -->", "")).toContain("<b>Product code:</b> T12<")
   expect(tin.replaceAll("<!-- -->", "")).toContain('<ul class="few"><li><span class="soft">Finish:</span> Matt</li></ul>')
-  expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain('class="sku')
+  expect(gone).toMatch(/class="stock no">Out of stock</); expect(gone).not.toContain('class="gone"'); expect(body.replaceAll("<!-- -->", "")).not.toContain("Product code:")
   // A country that can't pay yet: nothing to press.
   expect((await visitor()("/shop/tg/fr/search?q=T12")).body).not.toContain('class="act"')
 })
@@ -223,7 +256,7 @@ it("tells about the maker on a product's page in the studio design, by something
   try {
     const { body } = await visitor()("/gh/en/products/tin-3", undefined, { port: 3100, host: "south.localhost:3100" })
     const maker = body.split('class="about-maker"')[1]?.split("</section>")[0] ?? ""
-    expect(maker).toMatch(/<h2 id="maker">Odd<\/h2>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
+    expect(maker).toMatch(/<h3>Odd<\/h3>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
     expect(maker).toContain("tin-27.webp")
   } finally { Object.assign(other, before) }
 })

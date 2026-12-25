@@ -20,6 +20,7 @@ import { Promises } from "@/components/content"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
+import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain, productWords } from "@/seo/words"
@@ -98,11 +99,11 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
         {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
         {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
         <PageLinks w={w} of={["delivery", "returns"]} />
         <Nearby w={w} buy={!!x.buy} />
         <Customers w={w} />
-        {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && `${t.soldBy} ${stock.seller}`].filter(Boolean).join(" · ")}</p>}
+        {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && soldLine(w, [stock.seller])].filter(Boolean).join(" · ")}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <Reviews w={w} product={x.id} write={`${x.here}/review`} />
       </div>

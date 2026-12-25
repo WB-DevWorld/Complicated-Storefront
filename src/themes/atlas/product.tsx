@@ -8,24 +8,26 @@ import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
-import { Products, WaitingRail } from "@/components/catalogue/product-card"
+import { Products } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Counts } from "@/components/catalogue/signals"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
-import { pageOf } from "@/components/content"
-import { byCode, specificationsOf } from "@/lib/catalogue"
+import { Blocks, pageOf } from "@/components/content"
+import { byCode, listing, specificationsOf } from "@/lib/catalogue"
+import type { Product } from "@/lib/medusa"
 import { Reviews } from "@/components/reviews"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { clip, plain } from "@/seo/words"
 import { Spots } from "./live"
-import { Mark, markFor } from "./marks"
-import { openingOf, pointsOf } from "@/commerce/points"
+import { Mark, markFor, markIn, type MarkName } from "./marks"
+import { askedIn, openingOf, pointsOf, repeats } from "@/commerce/points"
 import type { AtlasSettings } from "./settings"
 import { Confidence, Pays, Seller, Sending, Wholesale } from "./sides"
 import { atlasText } from "./text"
+import { shortOf, toldBy } from "./told"
 
-const GLANCE = 4, /** More choices than this stand in a box that scrolls, so that the button stays near the price. */ MANY = 16, BRIEF = 18, NEED = 3, ROW = 12, /** So few more rows stand with the first ones, not behind "See all". */ SPARE = 2, SHORT = 190
+const GLANCE = 4, /** More choices than this stand in a box that scrolls, so that the button stays near the price. */ MANY = 16, BRIEF = 18, NEED = 3, ROW = 12, /** So few more rows stand with the first ones, not behind "See all". */ SPARE = 2, SHORT = 190, /** Fewer of the shop's other products don't make a row. */ OTHERS = 4, /** Questions of the shop's own help page that open right here. */ ASKED = 6, /** With fewer facts, the product's number joins them. */ BARE = 4
 /** The shop's own pages that belong under "Delivery and returns", when it has them. */
 const POLICIES = /^(delivery|shipping|returns?|refunds?|warranty|payment)(-|$)/, QUESTIONS = /^(faq|questions|help)(-|$)/
 
@@ -34,16 +36,18 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const { w, price, stock, specs, files, videos, pictures: shown, title } = x, { shop, country, lang, t, path } = w, words = atlasText(lang)
   const extra = extrasOf(x.product, country, lang), found = pointsOf(x.description)
   // The product's own points come first. The first list in its text stands in for them.
-  const points = extra.features.length ? extra.features : found.points, rest = extra.features.length && !twice(extra.features, found.points) ? (x.description ?? "") : found.rest
+  const points = extra.features.length ? extra.features : found.points, rest = extra.features.length && !repeats(extra.features, found.points) ? (x.description ?? "") : found.rest
   const codes = new Map(specificationsOf(x.product).map((s) => [s.name, s.code])), mark = (name: string) => markFor(name, codes.get(name))
   const kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
-  const all = keyFacts(x, extra, words), /** The brand alone stands under the name already. */ facts = all.length === 1 && all[0]!.value === x.brand?.name ? [] : all, most = facts.length > settings.specs + SPARE ? settings.specs : facts.length, short = extra.summary ?? openingOf(rest, SHORT)
-  const needed = Boolean(x.related) || extra.needs.length > 0
+  const all = keyFacts(x, extra, words, specs.length ? [] : toldBy(points, lang)), /** The brand alone stands under the name already. */ facts = all.length === 1 && all[0]!.value === x.brand?.name ? [] : all.length < BARE && x.code ? [...all, { name: words.sku, value: x.code }] : all, most = facts.length > settings.specs + SPARE ? settings.specs : facts.length, short = extra.summary ?? openingOf(rest, SHORT)
   // What stands above already is not said again.
   const more = plain(rest) !== short, glance = settings.glance ? glanceOf(specs.flatMap((g) => g.specs).filter((s) => s.value !== t.no), mark) : []
+  // Without specifications the product's own short lines stand under the drawings.
+  const brief = settings.glance && !specs.length ? shortOf(points) : []
+  const drawn = glance.length === GLANCE ? glance.map((s) => ({ words: glanceWords(s, lang, t.yes), mark: mark(s.name) })) : marked(brief)
   // With no drawings and no quantity prices there is room beside the shop's cards, and the description fills it.
   const beside = more && !points.length && glance.length < GLANCE && !x.steps.length
-  const over = points.length > 0 || facts.length > 0 || (more && !beside) || extra.needs.length > 0, need = settings.need && needed && over
+  const over = points.length > 0 || facts.length > 0 || (more && !beside) || extra.needs.length > 0, need = settings.need && over
   const policies = shop.content.pages.filter((q) => POLICIES.test(q.name)).flatMap((q) => { const page = pageOf(w, q.name); return page && !page.hidden ? [{ ...page, name: q.name }] : [] })
   const general = shop.content.pages.filter((q) => QUESTIONS.test(q.name)).flatMap((q) => { const page = pageOf(w, q.name); return page && !page.hidden ? [{ ...page, name: q.name }] : [] })
   const asked = extra.questions.length + general.length > 0
@@ -61,7 +65,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
           large={shown.map((s) => s.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? s.src)} />
         {price?.percent && <span className="off" aria-hidden>−{price.percent}%</span>}
         {shop.brand.logoUrl && <span className="signed" aria-hidden><Brand shop={shop} href={path} /></span>}
-        {glance.length === GLANCE && <ul className="glance">{glance.map((s) => <li key={s.name}><span className="dot"><Mark name={mark(s.name)} /></span>{glanceWords(s, lang, t.yes)}</li>)}</ul>}
+        {drawn.length > 0 && <ul className="glance">{drawn.map((s) => <li key={s.words}><span className="dot"><Mark name={s.mark} /></span>{s.words}</li>)}</ul>}
       </div>
 
       <div className="deal">
@@ -107,7 +111,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
 
       <div className="terms">
         <Seller w={w} seller={stock?.yes ? stock.seller : undefined} />
-        {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
+        {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} seller={stock?.seller} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
         <Confidence w={w} ask={x.ask} policies={policies} />
         <Pays w={w} />
       </div>
@@ -119,7 +123,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
       {points.length > 0 && <section className="atlas-card"><h2>{words.features}</h2><ul className="ticks full">{points.map((q, i) => <li key={i}><Mark name="check" />{q}</li>)}</ul></section>}
       {facts.length > 0 && <section className="atlas-card facts" id={facts.length > most ? undefined : "specs"}><h2>{words.keySpecs}</h2>{table(facts.slice(0, most))}{facts.length > most && <p><a className="more" href="#specs">{t.seeAll}<Icon name="next" /></a></p>}</section>}
       {!points.length && more && !beside && <section className="atlas-card wide" id="description"><h2>{t.description}</h2><Description source={rest} more={t.readAll} /></section>}
-      {need && <Suspense fallback={<section className="atlas-card need"><h2>{words.need}</h2><p className="wait">&nbsp;</p></section>}><Need facts={x} codes={extra.needs} title={words.need} /></Suspense>}
+      {need && <Suspense fallback={<section className="atlas-card need"><h2>{words.need}</h2><p className="wait">&nbsp;</p></section>}><Need facts={x} codes={extra.needs} /></Suspense>}
     </div>}
     {more && points.length > 0 && <section className="atlas-card" id="description"><h2>{t.description}</h2><Description source={rest} more={t.readAll} /></section>}
     {facts.length > most && <section className="atlas-card facts" id="specs"><h2>{t.specs}</h2><div className="groups">{(specs.length > 1 ? specs : halves(facts)).map((g) => <div key={g.specs[0]?.name}>{g.group && <h3>{g.group}</h3>}{table(g.specs)}</div>)}</div></section>}
@@ -127,45 +131,63 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
     <Reviews w={w} product={x.id} write={x.review ?? `${x.here}/review`} />
     {policies.length > 0 && <section className="atlas-card" id="policies"><h2>{words.delivery}</h2><ul className="policies">{policies.map((q) => <li key={q.name} lang={q.foreign}><h3><Link href={`${path}/pages/${q.name}`} prefetch={false}>{q.title}</Link></h3><p>{q.description ?? clip(q.opening, SHORT)}</p></li>)}</ul></section>}
     {asked && <section className="atlas-card asked" id="faq"><h2>{words.questions}</h2>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}
-      <ul className="policies">{general.map((q) => <li key={q.name} lang={q.foreign}><h3><Link href={`${path}/pages/${q.name}`} prefetch={false}>{q.title}</Link></h3><p>{q.description ?? clip(q.opening, SHORT)}</p></li>)}</ul></section>}
-    {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} codes={extra.needs} need={need} /></Suspense>}
+      {general.map((q) => { const list = askedIn(q.body).slice(0, ASKED); return <div key={q.name} lang={q.foreign}>{list.map((a) => <details key={a.question}><summary>{a.question}<Icon name="next" /></summary><Blocks w={w} blocks={a.answer} /></details>)}
+        <p><Link className="more" href={`${path}/pages/${q.name}`} prefetch={false}>{q.title}<Mark name="arrow" /></Link></p></div> })}</section>}
+    <Suspense><Alike facts={x} codes={extra.needs} need={need} /></Suspense>
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
 
-/** Most of a text's own list is said by the points already. */
-const twice = (said: string[], listed: string[]) => { const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), all = new Set(said.map(key)); return listed.length > 0 && listed.filter((s) => all.has(key(s))).length * 2 > listed.length }
 /** A long list without groups stands in two columns. */
 const halves = (all: { name: string; value: string }[]) => { const half = Math.ceil(all.length / 2); return [all.slice(0, half), all.slice(half)].map((specs, i) => ({ group: "", key: i, specs })) }
 /** Brand, model and kind first, then what the product's record lists. Nothing twice. */
-function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: ReturnType<typeof atlasText>) {
-  const listed = x.specs.flatMap((g) => g.specs), has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
+function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: ReturnType<typeof atlasText>, told: { name: string; value: string }[]) {
+  const listed = [...x.specs.flatMap((g) => g.specs), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
   const own = [{ name: x.w.t.brand, value: x.brand?.name }, { name: words.model, value: extra.model }].flatMap((s) => (s.value && !has(s.name) ? [{ name: s.name, value: s.value }] : []))
   const uses = extra.applications.length > 0 && !has(words.suits) ? [{ name: words.suits, value: extra.applications.join(", ") }] : []
   const first = [/^(brand|marque)$/i, /^(model|mod.le)$/i, /^type$/i], all = [...own, ...listed, ...uses]
   const rank = (name: string) => { const i = first.findIndex((r) => r.test(name)); return i < 0 ? first.length : i }
   return all.sort((a, b) => rank(a.name) - rank(b.name))
 }
-/** "Quick-On Connection" and "2 Years Warranty" read as people say them. A figure of anything else follows its name: "Battery 5000 mAh". */
-const glanceWords = ({ name, value }: { name: string; value: string }, lang: string, yes: string) => (value === yes ? name : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
-/** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. */
+/** "Quick-On Connection" and "2 Years Warranty" read as people say them, so "Connection Type" loses its last word. A figure of anything else follows its name: "Battery 5000 mAh". */
+const glanceWords = ({ name: full, value }: { name: string; value: string }, lang: string, yes: string, name = full.replace(/\s+type$/i, "")) => (value === yes ? full : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
+/** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. "Size: One" tells nobody anything. */
 function glanceOf(all: { name: string; value: string }[], markOf: (name: string) => string) {
-  const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name)), seen = new Set<string>()
+  const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name) && !(/^(size|taille)$/i.test(s.name) && /^(one|one size|taille unique)$/i.test(s.value))), seen = new Set<string>()
   const own = short.filter((s) => { const mark = markOf(s.name); return !seen.has(mark) && seen.add(mark) })
   return [...own, ...short.filter((s) => !own.includes(s))].slice(0, GLANCE)
 }
 
-/** What people who know the product say goes with it. Until they do, others of its kind stand there. */
-async function besides(x: ProductFacts, codes: string[]) {
+/** A drawing for each short line: one that suits its words, and never the same twice while there are others. */
+function marked(lines: string[]) {
+  const spare: MarkName[] = ["proof", "sturdy", "gears", "tag"], used = new Set<MarkName>()
+  return lines.map((words) => {
+    const own = markIn(words), mark = own && !used.has(own) ? own : (spare.find((m) => !used.has(m)) ?? "proof")
+    used.add(mark)
+    return { words, mark }
+  })
+}
+
+type Beside = { list: Product[]; /** Chosen for it, or of its kind. Without these the shop's other products stand there, under a title that claims no more. */ fits: boolean }
+/** What people who know the product say goes with it. Until they do, others of its kind, and else the shop's newest. */
+async function besides(x: ProductFacts, codes: string[]): Promise<Beside> {
   const chosen = codes.length ? await byCode(x.w.shop, x.region, codes, NEED) : []
-  return chosen.length ? chosen : ((await x.related?.(ROW)) ?? []).slice(0, NEED)
+  if (chosen.length) return { list: chosen, fits: true }
+  const alike = ((await x.related?.(ROW)) ?? []).slice(0, NEED)
+  return alike.length === NEED ? { list: alike, fits: true } : { list: [...alike, ...(await others(x)).filter((p) => !alike.some((a) => a.id === p.id))].slice(0, NEED), fits: false }
 }
-async function Need({ facts, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
-  const list = await besides(facts, codes)
-  return list.length ? <section className="atlas-card need"><h2>{title}</h2><Products list={list} {...facts.selling} /></section> : null
+/** The newest products that can be bought here. Never a reason to lose the page. */
+async function others(x: ProductFacts) {
+  const found = await listing(x.w.shop, x.region, { filters: { inStock: true }, sort: "newest", limit: ROW + 1, offset: 0 }).catch(() => null)
+  return found?.products.filter((p) => p.id !== x.id) ?? []
 }
-/** The rest of its kind, so that nothing stands on the page twice. */
+async function Need({ facts, codes }: { facts: ProductFacts; codes: string[] }) {
+  const { list, fits } = await besides(facts, codes), words = atlasText(facts.w.lang)
+  return list.length ? <section className="atlas-card need"><h2>{fits ? words.need : words.like}</h2><Products list={list} {...facts.selling} /></section> : null
+}
+/** The rest of its kind, so that nothing stands on the page twice. Without any, the rest of the shop, when that fills a row. */
 async function Alike({ facts, codes, need }: { facts: ProductFacts; codes: string[]; need: boolean }) {
-  const [all = [], above] = await Promise.all([facts.related?.(ROW), need ? besides(facts, codes) : []]), shown = new Set(above.map((p) => p.id)), list = all.filter((p) => !shown.has(p.id))
-  return list.length ? <section className="section"><header><h2>{facts.w.t.related}</h2></header><Products list={list} rail {...facts.selling} /></section> : null
+  const { w: { t }, selling } = facts, [all = [], above] = await Promise.all([facts.related?.(ROW), need ? besides(facts, codes) : null]), shown = new Set(above?.list.map((p) => p.id))
+  const alike = all.filter((p) => !shown.has(p.id)), rest = alike.length ? [] : (await others(facts)).filter((p) => !shown.has(p.id)), list = alike.length ? alike : rest.length >= OTHERS ? rest : []
+  return list.length ? <section className="section"><header><h2>{alike.length ? t.related : t.newest}</h2></header><Products list={list} rail {...selling} /></section> : null
 }

@@ -6,6 +6,7 @@ import { NewRow } from "@/components/catalogue/new-row"
 import { isNarrowed, readQuery } from "@/components/catalogue/query"
 import { tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
+import { nameOf, PageLinks } from "@/components/page-links"
 import { categories } from "@/lib/catalogue"
 import { type Params, type Search, where } from "@/lib/page"
 import { countSearch } from "@/measure/tally"
@@ -22,15 +23,26 @@ export default async function SearchPage({ params, searchParams }: Props) {
   const w = await where(params)
   const { shop, t, path } = w
   const query = readQuery(await searchParams), { Shelf } = partsOf(shop)
-  if (!query.q) return <><h1>{t.search}</h1><Kinds /><NewRow w={w} /></>
+  if (!query.q) return <><h1>{t.search}</h1>{Shelf ? <Shelf w={w} /> : <Kinds />}<NewRow w={w} /></>
   const heading = `${t.searchFor} “${query.q}”`
   return <ListPage w={w} name={heading} below={Shelf && <Shelf w={w} />}>
-    <Listing w={w} tail="/search" title={t.searchFor} heading={heading} query={query} counted={query.page === 1 && !isNarrowed(query) ? (n) => countSearch(w, `${path}/search`, query.q!, n) : undefined} nothing={<><div className="nothing"><h2>{t.noneFor} “{query.q}”</h2><p>{t.tryThis}</p><Kinds /></div><NewRow w={w} /></>} />
+    <Listing w={w} tail="/search" title={t.searchFor} heading={heading} query={query} counted={query.page === 1 && !isNarrowed(query) ? (n) => countSearch(w, `${path}/search`, query.q!, n) : undefined} nothing={(meant) => <><div className="nothing">
+      <h2>{t.noneFor} “{query.q}”</h2>
+      {meant.length > 0 && <p className="row meant"><span>{t.didYouMean}</span>{meant.map((q) => <Link key={q} className="button" rel="nofollow" href={`${path}/search?${new URLSearchParams({ q })}`} prefetch={false}>{q}</Link>)}</p>}
+      <p>{t.tryThis}</p><Kinds /><Ask q={query.q!} />
+    </div><NewRow w={w} /></>} />
   </ListPage>
 
   async function Kinds() {
     const top = tree(await categories(shop))
     return <p className="row">{top.slice(0, 8).map((c) => <Link key={c.id} className="button quiet" href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>)}
       <Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></p>
+  }
+  /** The ways to ask that the shop's record has. */
+  function Ask({ q }: { q: string }) {
+    const { whatsapp } = shop.brand, chat = whatsapp && `https://wa.me/${whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${q}` })}`, contact = nameOf(w, "contact")
+    return (chat || contact) && <><p>{t.stillNot}</p>
+      {chat && <p><a className="button quiet" href={chat} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
+      <PageLinks w={w} of={["contact"]} /></>
   }
 }

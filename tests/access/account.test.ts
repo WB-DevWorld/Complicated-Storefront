@@ -43,14 +43,14 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); lobby?.server.close(); buyers?.server.close(); front?.close(); front?.closeAllConnections() })
 
 /** The first shop, with accounts and everything that an account can show. */
-const withAccounts = (design?: string) => startShop({
+const withAccounts = (design?: string, more: object = {}) => startShop({
   design,
   record: {
     publicOrigin: site,
     medusa: { ...JSON.parse(readFileSync("config/test.json", "utf8"))[0].medusa, customerKeyEnv: "NORTH_CUSTOMER_KEY" },
     signIn: { issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}`, website: "http://127.0.0.1:4911", clientId: "north-shop", organizations: true },
     earlierShop: { account: "https://old.example.test/my-account/", track: "https://old.example.test/track/" },
-    tradeRequests: { urlEnv: "NORTH_ERP_URL", keyEnv: "NORTH_TRADE_KEY" },
+    tradeRequests: { urlEnv: "NORTH_ERP_URL", keyEnv: "NORTH_TRADE_KEY" }, ...more,
   },
   env: { MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, NORTH_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString(), NORTH_ERP_URL: "http://127.0.0.1:4920", NORTH_TRADE_KEY: "test-only:trade" },
 })
@@ -113,7 +113,7 @@ describe("in the first design", () => {
       await press('main a[href$="/account/orders"]', "**/account/orders"); await press('main a[href$="/account"]', "**/account")
       await press('main a[href$="/account/addresses"]', "**/account/addresses"); found.push(...await look("/account/addresses", "Your addresses", "no addresses"))
       await tabTo("summary"); await page.keyboard.press("Enter"); await page.waitForSelector("details[open]"); found.push(...await faults("the form for an address"))
-      for (const name of ["first_name", "last_name", "phone", "address_1", "city", "province"] as const) { await tabTo(`[name="${name}"]`); await page.keyboard.type(place[name]) }
+      for (const [name, value] of Object.entries({ name: "Ama Test", phone: place.phone, address_1: place.address_1, city: place.city, province: place.province })) { await tabTo(`[name="${name}"]`); await page.keyboard.type(value) }
       await press('form[action$="/save"] button', "**/account/addresses"); await page.waitForSelector('form[action$="/remove"]')
       found.push(...await look("/account/addresses", "Your addresses"), ...await look("/account/addresses?error=details", "Your addresses"))
       await press('form[action$="/remove"] button', "**/account/addresses"); expect(await page.locator('form[action$="/remove"]').count()).toBe(0)
@@ -152,6 +152,24 @@ describe("in the first design", () => {
     expect(found).toEqual([])
   }, 60_000)
 })
+
+it.each([["join", {}, "Use my account here"], ["own", { join: false }, "Sign in here"]] as const)("has no fault where somebody comes from another shop: %s", async (_, visitors, words) => {
+  const shop = await withAccounts(undefined, { access: { found: true, showsOthers: true, sharedSignIn: true, visitors } }), found: string[] = []
+  try {
+    for (const viewport of Object.values(SCREENS)) {
+      const context = await visitor(viewport)
+      try {
+        await signIn(); found.push(...await look("/account", "Your account"), ...await look("/account/orders", "Your orders")); expect(await page.textContent("main")).toContain(words)
+        found.push(...await look("/shops", "Other shops"))
+        if (words !== "Use my account here") continue
+        await page.goto(`${home}/account`); await press('form[action$="/join"] button', "**/account"); await page.waitForSelector('form[action$="/leave"]', { state: "attached" })
+        await tabTo("main summary"); await page.keyboard.press("Enter"); found.push(...await faults("leaving the shop"))
+        await press('form[action$="/leave"] button', "**/account?left=1"); found.push(...await faults("left"))
+      } finally { await context.close() }
+    }
+  } finally { await shop.stop() }
+  expect(found).toEqual([])
+}, 90_000)
 
 it.each(designNames.filter((d) => d !== "market"))("has no fault in the %s design either", async (design) => {
   const shop = await withAccounts(design), found: string[] = [], context = await visitor(SCREENS.phone)

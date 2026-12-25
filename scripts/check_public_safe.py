@@ -33,6 +33,13 @@ ALLOWED_NETS = [
 		"8.8.8.8/32",
 	)
 ]
+# Cloudflare's published networks (https://www.cloudflare.com/ips). Only a whole network passes, as
+# it is written there. One address inside it is still stopped: it could be ours.
+CLOUDFLARE = {
+	"173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+	"108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+	"162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+}
 IPV4 = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?![\w.])")
 # A four-part version number, such as "WOOCS 1.5.7.1", reads like an address.
 VERSION_BEFORE = re.compile(r"(?:\bv|version|==|@v|WOOCS)\s*$", re.I)
@@ -58,6 +65,9 @@ def problems_in(text):
 	for number, line in enumerate(text.splitlines(), 1):
 		for match in IPV4.finditer(line):
 			if VERSION_BEFORE.search(line[: match.start()]):
+				continue
+			network = re.match(r"/\d+", line[match.end() :])
+			if network and match.group(1) + network.group() in CLOUDFLARE:
 				continue
 			try:
 				address = ipaddress.ip_address(match.group(1))

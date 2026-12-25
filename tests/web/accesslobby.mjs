@@ -8,7 +8,8 @@ export async function accessLobby(port, clientId) {
   const base = `http://127.0.0.1:${port}`, issuer = `${base}/realms/one`, keys = generateKeyPairSync("rsa", { modulusLength: 2048 })
   const jwks = { keys: [{ ...(await exportJWK(keys.publicKey)), kid: "k", alg: "RS256", use: "sig" }] }
   const person = (name, more = {}) => ({ id: randomUUID(), name, email: `${name.split(" ")[0].toLowerCase()}@example.test`, verified: true, ...more })
-  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, grace: number, people?: Record<string, any> }} */
+  // `proves`: whether the person types a password. Left out, only when the app asks for it, as with a sign-in shared by several shops.
+  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, grace: number, people?: Record<string, any>, proves?: boolean }} */
   const state = { down: false, person: person("Ama Test"), refuse: null, organization: null, ended: new Set(), codes: new Map(), receipts: new Map(), life: 900, grace: 90 }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
@@ -21,8 +22,8 @@ export async function accessLobby(port, clientId) {
       const flow = state.codes.get(form.get("code")); state.codes.delete(form.get("code"))
       if (!flow || flow.redirect !== form.get("redirect_uri")) return send({ error: "invalid_grant" }, 400)
       const p = flow.person, at = Math.floor(Date.now() / 1000)
-      const token = (o) => new SignJWT({ sub: `s-${p.id}`, sid: "sid", azp: clientId, ...o }).setProtectedHeader({ alg: "RS256", kid: "k" }).setIssuer(issuer).setIssuedAt(at).setExpirationTime(at + state.life).sign(keys.privateKey)
-      return send({ id_token: await token({ aud: clientId, nonce: flow.nonce, email: p.email, email_verified: p.verified, name: p.name }), access_token: await token({ aud: "accesslobby-api", p: p.id }) })
+      const token = (o) => new SignJWT({ sub: `s-${p.id}`, sid: "sid", azp: flow.client, auth_time: flow.proved ? at : at - 3600, ...o }).setProtectedHeader({ alg: "RS256", kid: "k" }).setIssuer(issuer).setIssuedAt(at).setExpirationTime(at + state.life).sign(keys.privateKey)
+      return send({ id_token: await token({ aud: flow.client, nonce: flow.nonce, email: p.email, email_verified: p.verified, name: p.name }), access_token: await token({ aud: "accesslobby-api", p: p.id }) })
     }
     // Its own pages, for the live tests to be rehearsed on. `state.people` names who has which email.
     const html = (o) => { res.writeHead(200, { "content-type": "text/html" }); res.end(`<!doctype html><form method="post">${o}<button type="submit">Go on</button></form>`) }
@@ -36,7 +37,7 @@ export async function accessLobby(port, clientId) {
       return html("Sign out?")
     }
     const bearer = req.headers.authorization?.startsWith("Bearer ") ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null
-    if (url.pathname === "/v1/application-entry") return state.refuse ? send({ error: state.refuse, requestId: "r1" }, 403) : send({ contract: "accesslobby.app-entry.v0.1", clientId, admitted: true, applicationId: randomUUID() })
+    if (url.pathname === "/v1/application-entry") return state.refuse ? send({ error: state.refuse, requestId: "r1" }, 403) : send({ contract: "accesslobby.app-entry.v0.1", clientId: bearer.azp, admitted: true, applicationId: randomUUID() })
     if (url.pathname === "/v1/me") {
       const receipt = randomUUID().replaceAll("-", "").padEnd(43, "x"); state.receipts.set(receipt, bearer.p)
       return send({ contract: "accesslobby.identity.v0.1", person: { id: bearer.p, status: "active" }, peerSession: { contract: "accesslobby.peer-session.v0.1", receipt, expiresAt: bearer.exp, checkAfterSeconds: 1, offlineGraceSeconds: state.grace } })
@@ -50,7 +51,7 @@ export async function accessLobby(port, clientId) {
   /** What the person's browser does at the sign-in page: it comes back with a code. */
   const approve = (to) => {
     const asked = new URL(to).searchParams, code = randomUUID()
-    state.codes.set(code, { person: state.person, nonce: asked.get("nonce"), redirect: asked.get("redirect_uri") })
+    state.codes.set(code, { person: state.person, nonce: asked.get("nonce"), redirect: asked.get("redirect_uri"), client: asked.get("client_id") ?? clientId, proved: state.proves ?? ["login", "create"].includes(asked.get("prompt") ?? "") })
     return `${asked.get("redirect_uri")}?${new URLSearchParams({ code, state: asked.get("state") })}`
   }
   return { state, server, person, approve, asked: (to) => new URL(to).searchParams }

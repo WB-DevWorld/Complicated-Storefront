@@ -68,14 +68,21 @@ export interface Config {
   blocks: {};
   collections: {
     shops: Shop;
+    domains: Domain;
     pages: Page;
     articles: Article;
     pictures: Picture;
     reviews: Review;
     staff: Staff;
+    keys: Key;
     'picture-files': PictureFile;
     'total-rows': TotalRow;
     'total-batches': TotalBatch;
+    brands: Brand;
+    history: History;
+    closings: Closing;
+    invitations: Invitation;
+    roles: Role;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,14 +91,21 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     shops: ShopsSelect<false> | ShopsSelect<true>;
+    domains: DomainsSelect<false> | DomainsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     pictures: PicturesSelect<false> | PicturesSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
+    keys: KeysSelect<false> | KeysSelect<true>;
     'picture-files': PictureFilesSelect<false> | PictureFilesSelect<true>;
     'total-rows': TotalRowsSelect<false> | TotalRowsSelect<true>;
     'total-batches': TotalBatchesSelect<false> | TotalBatchesSelect<true>;
+    brands: BrandsSelect<false> | BrandsSelect<true>;
+    history: HistorySelect<false> | HistorySelect<true>;
+    closings: ClosingsSelect<false> | ClosingsSelect<true>;
+    invitations: InvitationsSelect<false> | InvitationsSelect<true>;
+    roles: RolesSelect<false> | RolesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -147,6 +161,10 @@ export interface Shop {
    * Small letters, such as cetech. It can't be changed once the shop has been public.
    */
   key: string;
+  /**
+   * The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops.
+   */
+  brand?: (number | null) | Brand;
   changedBy?: (number | null) | Staff;
   look: {
     /**
@@ -352,6 +370,15 @@ export interface Shop {
             }
         )[]
       | null;
+    /**
+     * Whoever types one word of a group also finds products that are named by another, after those named as typed. Add the names your customers use, and leave out words that are only alike: pincers are not pliers. No groups: the shop server's own file decides.
+     */
+    synonyms?:
+      | {
+          words: string;
+          id?: string | null;
+        }[]
+      | null;
   };
   signals: {
     sold?: {
@@ -383,6 +410,9 @@ export interface Shop {
       on?: boolean | null;
       areas?: string | null;
       before: string;
+      /**
+       * The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day.
+       */
       days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
       to?: string | null;
     };
@@ -415,6 +445,9 @@ export interface Shop {
       map?: string | null;
       hours?:
         | {
+            /**
+             * The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day.
+             */
             days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
             from: string;
             to: string;
@@ -482,7 +515,20 @@ export interface Shop {
       host: string;
       id?: string | null;
     }[];
+    /**
+     * Filled in by itself when the address changes.
+     */
+    former?:
+      | {
+          host: string;
+          id?: string | null;
+        }[]
+      | null;
     edgeKeyEnv?: string | null;
+    /**
+     * Needed once for an address that is new, not the platform's and not proven under Domains. It counts for one publish.
+     */
+    ours?: boolean | null;
   };
   selling: {
     defaultLanguage: 'en' | 'fr';
@@ -2036,7 +2082,7 @@ export interface Shop {
     payments?:
       | {
           provider: string;
-          label: string;
+          label?: string | null;
           hosts?:
             | {
                 host: string;
@@ -2094,6 +2140,22 @@ export interface Shop {
      * Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so.
      */
     measure?: boolean | null;
+    /**
+     * Staff make the codes in Medusa. Give each promotion the rule Sales channel with this shop's channel, or it counts in every shop on that Medusa. Until Medusa's team says that their repair is live, make none with an end date or a limit: somebody who pays while it ends has paid and has no order. Not ticked: the shop server's own file decides.
+     */
+    discountCodes?: boolean | null;
+    /**
+     * The basket gets a link that puts the same products in another person's own basket, at that day's prices. Not ticked: the shop server's own file decides.
+     */
+    shareBasket?: boolean | null;
+    /**
+     * The page of an order gets a button that puts its products in the basket, at today's prices. Not ticked: the shop server's own file decides.
+     */
+    buyAgain?: boolean | null;
+    /**
+     * The page of an order gets a form that staff receive as an email. It promises nothing. It needs order emails that work, the shop's email address under Look and contact, and somebody who reads that mailbox every working day. Without the first two the form doesn't show. Not ticked: the shop server's own file decides.
+     */
+    returnRequests?: boolean | null;
     /**
      * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
      */
@@ -2360,9 +2422,9 @@ export interface Shop {
       page?: string | null;
     };
   };
-  connection: {
-    urlEnv: string;
-    publishableKeyEnv: string;
+  connection?: {
+    urlEnv?: string | null;
+    publishableKeyEnv?: string | null;
     customerKeyEnv?: string | null;
     salesChannelId?: string | null;
     /**
@@ -2401,13 +2463,57 @@ export interface Shop {
       from?: string | null;
       dailyLimit?: number | null;
     };
+    /**
+     * Customers get real emails, so ask the owner first. Before you fill this in: the sender's address exists at the mail service with a password of its own, never the key of the whole mail account; its domain is ready for sending; and that password stands on the shop's server under the name below. Leave everything empty and the shop server's own file decides.
+     */
+    orderEmails?: {
+      host?: string | null;
+      port?: number | null;
+      from?: string | null;
+      passwordEnv?: string | null;
+      /**
+       * Without it, only customers who come back from paying get the email.
+       */
+      noticeKeyEnv?: string | null;
+    };
+    /**
+     * This records single visits, not only totals. So the shop's privacy page must say first what is recorded, why and for how long. Then add the shop as a website in Umami and copy its number here. Leave both empty and the shop server's own file decides.
+     */
+    visitors?: {
+      urlEnv?: string | null;
+      websiteId?: string | null;
+    };
   };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Who may work here, and in which shops. Ask the person to sign in once: the page shows their number.
+ * The companies whose shops run here. Choose a shop's brand in the shop's own form.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands".
+ */
+export interface Brand {
+  id: number;
+  name: string;
+  company?: string | null;
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  /**
+   * Suspended or closed: within about 15 seconds customers find its shops closed. Choose Active to undo it. Nothing is lost.
+   */
+  status: 'draft' | 'active' | 'suspended' | 'closed';
+  /**
+   * Only platform owners see this.
+   */
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Who may work here, and in which shops. The easy way is to invite them, under People and shops. Or ask the person to sign in once: the page shows their number.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "staff".
@@ -2430,13 +2536,61 @@ export interface Staff {
   shops?:
     | {
         shop: number | Shop;
-        role: 'editor' | 'publisher';
+        role:
+          | 'owner'
+          | 'administrator'
+          | 'manager'
+          | 'products'
+          | 'orders'
+          | 'content'
+          | 'marketing'
+          | 'support'
+          | 'fulfilment'
+          | 'publisher'
+          | 'editor'
+          | 'custom';
+        custom?: (number | null) | Role;
+        off?: boolean | null;
         id?: string | null;
       }[]
     | null;
   updatedAt: string;
   createdAt: string;
   collection: 'staff';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles".
+ */
+export interface Role {
+  id: number;
+  shop: number | Shop;
+  name: string;
+  base?:
+    | (
+        | 'administrator'
+        | 'manager'
+        | 'products'
+        | 'orders'
+        | 'content'
+        | 'marketing'
+        | 'support'
+        | 'fulfilment'
+        | 'publisher'
+        | 'editor'
+      )
+    | null;
+  permissions:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM.
@@ -2462,6 +2616,34 @@ export interface Picture {
   filesize?: number | null;
   width?: number | null;
   height?: number | null;
+}
+/**
+ * Your own web address for your shop, such as www.brand.com. Add it, copy two records to the place where you bought the domain, and choose it as the shop's address once it works.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "domains".
+ */
+export interface Domain {
+  id: number;
+  shop: number | Shop;
+  /**
+   * With www or another word in front is easiest. A bare domain such as brand.com works only where DNS allows it: the next page says how.
+   */
+  host: string;
+  status?: ('waiting' | 'proven' | 'certificate' | 'live' | 'failed' | 'removed') | null;
+  main?: boolean | null;
+  checkedAt?: string | null;
+  reason?: string | null;
+  token: string;
+  held?: string | null;
+  provenAt?: string | null;
+  missingSince?: string | null;
+  askedAt?: string | null;
+  wasLive?: boolean | null;
+  cloudflareId?: string | null;
+  addedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Delivery, returns, about us and so on. When a page is ready, link it in the shop: Words and links, then Links at the bottom of every page.
@@ -2589,6 +2771,40 @@ export interface Review {
   createdAt: string;
 }
 /**
+ * Not switched on: this dashboard and the shop's server need the same VAULT_KEY first, of 32 characters or more. Until then, keys are typed on the shop's server, and the shop's form names them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keys".
+ */
+export interface Key {
+  id: number;
+  shop: number | Shop;
+  kind: 'medusa' | 'customer' | 'signin';
+  /**
+   * The private half is made and locked here, and nobody ever sees it. The public half shows below after saving. It replaces the key this shop has.
+   */
+  make?: boolean | null;
+  /**
+   * Paste it to save or replace it. It never shows again. Medusa's starts with pk_ and is under Settings, Publishable API keys, one for each shop's sales channel.
+   */
+  value?: string | null;
+  /**
+   * Not a secret. For a customer key, Medusa's team adds it to SHOP_SIGN_IN_KEYS. For a sign-in key, register it with the shop's client in AccessLobby.
+   */
+  publicHalf?: string | null;
+  /**
+   * Until this is ticked the shop goes on without this key. Ticked too early, customers can't open their accounts.
+   */
+  ready?: boolean | null;
+  setting?: string | null;
+  last?: string | null;
+  sealed?: string | null;
+  sealedFor?: string | null;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "picture-files".
  */
@@ -2622,6 +2838,63 @@ export interface TotalBatch {
   day: string;
 }
 /**
+ * Publishing, closing, staff, roles and invitations. Nobody can change or delete a line.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "history".
+ */
+export interface History {
+  id: number;
+  words: string;
+  who: string;
+  shop?: (number | null) | Shop;
+  brand?: (number | null) | Brand;
+  what: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "closings".
+ */
+export interface Closing {
+  id: number;
+  shop: number | Shop;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invitations".
+ */
+export interface Invitation {
+  id: number;
+  tokenHash: string;
+  role:
+    | 'owner'
+    | 'administrator'
+    | 'manager'
+    | 'products'
+    | 'orders'
+    | 'content'
+    | 'marketing'
+    | 'support'
+    | 'fulfilment'
+    | 'publisher'
+    | 'editor'
+    | 'custom';
+  custom?: (number | null) | Role;
+  shops: (number | Shop)[];
+  note?: string | null;
+  by?: (number | null) | Staff;
+  expiresAt: string;
+  withdrawnAt?: string | null;
+  usedAt?: string | null;
+  usedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2650,6 +2923,10 @@ export interface PayloadLockedDocument {
         value: number | Shop;
       } | null)
     | ({
+        relationTo: 'domains';
+        value: number | Domain;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -2670,6 +2947,10 @@ export interface PayloadLockedDocument {
         value: number | Staff;
       } | null)
     | ({
+        relationTo: 'keys';
+        value: number | Key;
+      } | null)
+    | ({
         relationTo: 'picture-files';
         value: number | PictureFile;
       } | null)
@@ -2680,6 +2961,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'total-batches';
         value: number | TotalBatch;
+      } | null)
+    | ({
+        relationTo: 'brands';
+        value: number | Brand;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2730,6 +3015,7 @@ export interface PayloadMigration {
 export interface ShopsSelect<T extends boolean = true> {
   name?: T;
   key?: T;
+  brand?: T;
   changedBy?: T;
   look?:
     | T
@@ -2877,6 +3163,12 @@ export interface ShopsSelect<T extends boolean = true> {
                     blockName?: T;
                   };
             };
+        synonyms?:
+          | T
+          | {
+              words?: T;
+              id?: T;
+            };
       };
   signals?:
     | T
@@ -2973,7 +3265,14 @@ export interface ShopsSelect<T extends boolean = true> {
               host?: T;
               id?: T;
             };
+        former?:
+          | T
+          | {
+              host?: T;
+              id?: T;
+            };
         edgeKeyEnv?: T;
+        ours?: T;
       };
   selling?:
     | T
@@ -3016,6 +3315,10 @@ export interface ShopsSelect<T extends boolean = true> {
             };
         reviews?: T;
         measure?: T;
+        discountCodes?: T;
+        shareBasket?: T;
+        buyAgain?: T;
+        returnRequests?: T;
         returns?:
           | T
           | {
@@ -3066,10 +3369,47 @@ export interface ShopsSelect<T extends boolean = true> {
               from?: T;
               dailyLimit?: T;
             };
+        orderEmails?:
+          | T
+          | {
+              host?: T;
+              port?: T;
+              from?: T;
+              passwordEnv?: T;
+              noticeKeyEnv?: T;
+            };
+        visitors?:
+          | T
+          | {
+              urlEnv?: T;
+              websiteId?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "domains_select".
+ */
+export interface DomainsSelect<T extends boolean = true> {
+  shop?: T;
+  host?: T;
+  status?: T;
+  main?: T;
+  checkedAt?: T;
+  reason?: T;
+  token?: T;
+  held?: T;
+  provenAt?: T;
+  missingSince?: T;
+  askedAt?: T;
+  wasLive?: T;
+  cloudflareId?: T;
+  addedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3162,8 +3502,29 @@ export interface StaffSelect<T extends boolean = true> {
     | {
         shop?: T;
         role?: T;
+        custom?: T;
+        off?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keys_select".
+ */
+export interface KeysSelect<T extends boolean = true> {
+  shop?: T;
+  kind?: T;
+  make?: T;
+  value?: T;
+  publicHalf?: T;
+  ready?: T;
+  setting?: T;
+  last?: T;
+  sealed?: T;
+  sealedFor?: T;
+  changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3196,6 +3557,73 @@ export interface TotalRowsSelect<T extends boolean = true> {
 export interface TotalBatchesSelect<T extends boolean = true> {
   batch?: T;
   day?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands_select".
+ */
+export interface BrandsSelect<T extends boolean = true> {
+  name?: T;
+  company?: T;
+  contactName?: T;
+  contactEmail?: T;
+  contactPhone?: T;
+  status?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "history_select".
+ */
+export interface HistorySelect<T extends boolean = true> {
+  words?: T;
+  who?: T;
+  shop?: T;
+  brand?: T;
+  what?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "closings_select".
+ */
+export interface ClosingsSelect<T extends boolean = true> {
+  shop?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invitations_select".
+ */
+export interface InvitationsSelect<T extends boolean = true> {
+  tokenHash?: T;
+  role?: T;
+  custom?: T;
+  shops?: T;
+  note?: T;
+  by?: T;
+  expiresAt?: T;
+  withdrawnAt?: T;
+  usedAt?: T;
+  usedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles_select".
+ */
+export interface RolesSelect<T extends boolean = true> {
+  shop?: T;
+  name?: T;
+  base?: T;
+  permissions?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

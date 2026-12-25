@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { branch, type Entry, facetsOf, matches, sorted, specificationLines, specificationsOf, specificationValue } from "@/lib/catalogue"
+import { branch, type Entry, facetsOf, matches, narrows, sorted, specificationLines, specificationsOf, specificationValue } from "@/lib/catalogue"
 import { allow } from "@/lib/limit"
 import { inOrder } from "@/lib/medusa"
 
@@ -18,6 +18,11 @@ describe("lists", () => {
     expect(ids(list.filter((e) => matches(e, { minPrice: 20 })))).toBe("a")
     expect(ids([...list, entry("d", { sale: true })].filter((e) => matches(e, { sale: true })))).toBe("d")
     expect(ids(list.filter((e) => matches(e, { specifications: { Size: ["20 L"] } })))).toBe("c")
+  })
+  it("offers no filter where nearly every product has its own value", () => {
+    const each = (n: number, count: number) => Array.from({ length: n }, () => ({ count }))
+    expect(narrows(each(1, 9))).toBe(false); expect(narrows(each(4, 1))).toBe(true); expect(narrows(each(6, 1))).toBe(false)
+    expect(narrows([...each(20, 1), { count: 3 }])).toBe(false); expect(narrows(each(20, 2))).toBe(true)
   })
   it("puts products without a price last, both ways", () => { expect(ids(sorted(list, "price-asc"))).toBe("cab"); expect(ids(sorted(list, "price-desc"))).toBe("acb") })
   it("keeps the other brands countable after choosing one", () => {
@@ -74,4 +79,11 @@ it("puts what is out of stock last, and keeps the order of a search otherwise", 
   const found = [entry("x", { inStock: false, price: 1 }), entry("y", { price: 9 }), entry("z", { price: 5 })]
   expect(ids(sorted(found, "relevance"))).toBe("yzx")
   expect(ids(sorted(found, "price-asc"))).toBe("zyx")
+})
+
+it("leaves a warranty out until the PIM says who gives it", () => {
+  const told = (...list: { code: string; name: string; value: string }[]) => specificationsOf({ metadata: { cetech_specifications: list } }).map((s) => s.code)
+  const warranty = { code: "warranty", name: "Warranty", value: "2 years" }, power = { code: "power", name: "Power", value: "6 W" }
+  expect(told(power, warranty)).toEqual(["power"])
+  expect(told(power, warranty, { code: "warranty_by", name: "Warranty by", value: "The maker" })).toEqual(["power", "warranty", "warranty_by"])
 })

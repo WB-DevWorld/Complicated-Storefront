@@ -9,9 +9,9 @@ import { Products, type Selling, WaitingRail } from "@/components/catalogue/prod
 import { writeQuery } from "@/components/catalogue/query"
 import { Recent } from "@/components/catalogue/recent"
 import type { Branch } from "@/components/catalogue/tree"
-import { Banner, Banners, HomeWords, Promises, said } from "@/components/content"
+import { Banner, Banners, Go, HomeWords, Promises, said } from "@/components/content"
 import { branch, brandHandle, countOfEach, firstOfEach, forSale, listing } from "@/lib/catalogue"
-import { countryName } from "@/lib/countries"
+import { countryName, listOfCountries } from "@/lib/countries"
 import type { Product, Region } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -81,7 +81,7 @@ export async function AtlasHome({ facts }: { facts: HomeFacts }) {
     }
   }
   return <>
-    <Opening w={w} banners={banners} star={pool.find((p) => picturesOf(p, null, shop).length)} selling={selling} kinds={kinds} faces={faces} counts={counts} />
+    <Opening w={w} banners={banners} stars={pool.filter((p) => picturesOf(p, null, shop).length)} selling={selling} kinds={kinds} faces={faces} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {full && <Brands w={w} names={newest!.facets.brands.map((b) => b.value)} />}
     <Recent shop={shop.id} path={path} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
@@ -92,25 +92,35 @@ export async function AtlasHome({ facts }: { facts: HomeFacts }) {
 }
 
 type Shown = { w: Where; kinds: Branch[]; faces: Map<string, Product>; counts: Map<string, number> }
-/** Staff's banners, or the shop's name with its newest product as the product page shows it. Two departments stand beside it. */
-function Opening({ w, banners, star, selling, kinds, faces, counts }: Shown & { banners: Told[]; star?: Product; selling: Selling | null }) {
+/** Staff's banners, or the shop's name with its newest product as the product page shows it. Two departments stand beside it. A banner without a picture shows a product too. */
+function Opening({ w, banners, stars, selling, kinds, faces, counts }: Shown & { banners: Told[]; stars: Product[]; selling: Selling | null }) {
   const { shop, country, lang, t, path } = w, name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = banners.flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, title: title.words }] : [] })
   const beside = kinds.flatMap((c) => { const picture = pictureFor(shop, lang, "category", c.handle, faces.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, BESIDE)
-  const draw = (b: Told, i: number) => <Banner key={i} w={w} banner={b} first={i === 0} sizes="(min-width: 1000px) 60rem, 100vw" />
-  const price = star && selling && star.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []).sort((a, b) => a - b)[0]
+  const own = banners.filter((b) => !b.picture)
+  const draw = (b: Told, i: number) => {
+    const star = b.picture ? undefined : stars[own.indexOf(b)], text = said(shop, b.text, lang), button = b.button && said(shop, b.button.label, lang)
+    return star ? <section key={i} className="hero">
+      <div><h2>{said(shop, b.title, lang)!.words}</h2>{text && <p>{text.words}</p>}{button && <p className="row"><Go w={w} to={b.button!.to} className="button">{button.words}</Go></p>}</div>
+      <Star w={w} p={star} selling={selling} first={i === 0} /></section> : <Banner key={i} w={w} banner={b} first={i === 0} sizes="(min-width: 1000px) 60rem, 100vw" />
+  }
   return <div className={beside.length === BESIDE ? "opening with" : "opening"}>
     {told.length > 0 && <h1 className="unseen">{name}</h1>}
     {told.length > 1 ? <Slides label={name} names={told.map((x) => x.title)} turn={{ prev: t.prev, next: t.nextPage }}>{told.map((x, i) => draw(x.b, i))}</Slides> : told[0] ? draw(told[0].b, 0) : <div className="hero">
       <div><h1>{name}</h1>{tagline && <p>{tagline}</p>}
         <p className="row"><Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link>{kinds.length > 0 && <Link className="button quiet" href={`${path}/categories`} prefetch={false}>{t.allCategories}<Pending /></Link>}</p></div>
-      {star && <Link className="star" href={`${path}/products/${encodeURIComponent(star.handle)}`} prefetch={false}>
-        <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 24rem, 80vw" priority />
-        <span className="tagged"><span>{productWords(star, country, lang).title}</span>{typeof price === "number" && <span className="price">{money(price, selling!.currency, lang)}</span>}</span><Pending /></Link>}
+      {stars[0] && <Star w={w} p={stars[0]} selling={selling} first />}
     </div>}
     {beside.length === BESIDE && <div className="flank">{beside.map(({ c, picture }) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>
       <span><strong>{c.name}</strong><span className="soft">{atlasText(lang).products(counts.get(c.id) ?? 0)}</span><span className="go">{t.seeAll}<Icon name="next" /></span></span><Picture picture={picture} alt="" sizes="11rem" /><Pending /></Link>)}</div>}
   </div>
+}
+/** One product as a card of its own, with its name and price. */
+function Star({ w: { shop, country, lang, path }, p, selling, first }: { w: Where; p: Product; selling: Selling | null; first?: boolean }) {
+  const price = selling && p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []).sort((a, b) => a - b)[0]
+  return <Link className="star" href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
+    <Picture picture={picturesOf(p, null, shop)[0]} alt="" sizes="(min-width: 900px) 24rem, 80vw" priority={first} />
+    <span className="tagged"><span>{productWords(p, country, lang).title}</span>{typeof price === "number" && <span className="price">{money(price, selling!.currency, lang)}</span>}</span><Pending /></Link>
 }
 /** Each department as a card: its name, what is under it, and one of its products. */
 function Departments({ w, kinds, faces, counts }: Shown) {
@@ -184,6 +194,6 @@ function Doors({ w }: { w: Where }) {
   const { shop, country, lang, t, path } = w, words = atlasText(lang)
   return <div className="doors">
     {tradeForm(w) && <section><span className="dot"><Mark name="building" /></span><div><h2>{words.tradeTitle}</h2><p>{t.tradeWhy}</p></div><Link className="button quiet" href={`${path}/account/trade`} prefetch={false}>{t.tradeGo}</Link></section>}
-    <section><span className="dot"><Mark name="globe" /></span><div><h2>{words.world} {countryName(country, lang)}</h2><p>{words.worldMore}</p></div><a className="button quiet" href={shop.publicPath || "/"}>{t.changeCountry}</a></section>
+    <section><span className="dot"><Mark name="globe" /></span><div><h2>{words.world} {countryName(country, lang)}</h2><p>{words.worldMore}</p></div><a className="button quiet" href={listOfCountries(shop)}>{t.changeCountry}</a></section>
   </div>
 }

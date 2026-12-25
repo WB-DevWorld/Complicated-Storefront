@@ -4,6 +4,7 @@ import { attachCustomer } from "@/auth/customer"
 import { stationOf, withStation } from "@/lib/delivery"
 import { cart, setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
+import { nameIn, nameParts } from "@/lib/person"
 import { regionIn } from "@/lib/regions"
 import { ownCart, setAside } from "@/lib/settle"
 import { type Box, BOXES, type Fault, forgetTyped, keepTyped } from "@/lib/typed"
@@ -11,15 +12,16 @@ import { type Box, BOXES, type Fault, forgetTyped, keepTyped } from "@/lib/typed
 const line = z.string().trim().max(200)
 const need = line.min(1)
 const details = z.object({
-  email: z.email().max(200), first_name: need, last_name: need, phone: need.regex(/^[+\d][\d\s().-]{6,24}$/),
-  address_1: need, address_2: line, city: need, province: need, postal_code: line,
+  email: z.email().max(200), name: need, phone: need.regex(/^[+\d][\d\s().-]{6,24}$/),
+  address_1: need, address_2: line.default(""), city: need, province: need, postal_code: line.default(""),
 })
+const valueOf = (form: FormData, box: Box) => box === "name" ? nameIn(form) : String(form.get(box) ?? "").trim()
 /** Which boxes are wrong, and how. */
 function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean) {
   const wrong: Partial<Record<Box, Fault>> = {}
   for (const { path: [name], code } of issues) {
     const box = BOXES.find((b) => b === name)
-    if (box) wrong[box] ??= !String(form.get(box) ?? "").trim() ? "empty" : code === "too_big" ? "long" : box === "phone" || box === "email" ? box : "empty"
+    if (box) wrong[box] ??= !valueOf(form, box) ? "empty" : code === "too_big" ? "long" : box === "phone" || box === "email" ? box : "empty"
   }
   if (!region) wrong.province = "region"
   return wrong
@@ -27,14 +29,14 @@ function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean) {
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
   const form = await request.formData()
-  const found = details.safeParse(Object.fromEntries(form))
+  const found = details.safeParse({ ...Object.fromEntries(form), name: nameIn(form) })
   const province = regionIn(w.country, String(form.get("province") ?? ""))
   if (!found.success || !province) {
-    const values = Object.fromEntries(BOXES.map((b) => [b, String(form.get(b) ?? "").trim()]))
+    const values = Object.fromEntries(BOXES.map((b) => [b, valueOf(form, b)]))
     await keepTyped(w.shop, w.country, { values, wrong: faults(form, found.error?.issues ?? [], Boolean(province)), keep: form.get("keep") === "1" })
     return goTo(`${w.url}/checkout?error=details`)
   }
-  const { email, ...typed } = found.data, address = { ...typed, province }
+  const { email, name, ...typed } = found.data, address = { ...typed, ...nameParts(name), province }
   try {
     const c = await ownCart(w)
     if (!c) return goTo(`${w.url}/basket`)

@@ -9,13 +9,15 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | Signal | Where | Tells |
 |---|---|---|
 | `/healthz` on the hosting name | Browser, router, Dokploy | 200: the release number and whether settings came from the `file`, the `dashboard` or its `copy`. 503: it can't serve |
-| "Live check", every hour | GitHub, Actions | The online shops answer from outside. A red run is the alarm |
+| `/healthz/shops`, with the dashboard's key | The same, and the records in use | [How each shop is](../architecture/PUBLISHED-SETTINGS.md#how-each-shop-is) |
+| [The alarm](../runbooks/HOSTING.md#the-alarm), every minute, once the owner has set it up | A phone | The shop, a product page or Medusa doesn't answer |
+| "Live check", every hour | GitHub, Actions | The online shops answer from outside. A red run is an alarm too |
 | "Search engines", every night | GitHub, Actions | Broken links, wrong search data |
 | Log lines with an `event` | Dokploy, the service, Logs | See below. Kept: 5 files of 20 MB for each copy of the shop |
 | `vital` lines | The same log | How fast real visits are |
 | Medusa's own alarm | Medusa's team | Paid, but no order |
 
-**Gap:** a red run sends an email to whoever follows the repository on GitHub. Nobody's phone rings. **RECOMMENDED** before the first real customer: an outside service that opens `/healthz` and the front page every minute and sends a message, and one named person for each day.
+**Gap on 25 December 2026:** the alarm is built and rehearsed, and not switched on: it needs [15 minutes of the owner](../runbooks/HOSTING.md#the-alarm). Until then nobody's phone rings; a red run sends an email to whoever follows the repository on GitHub. **RECOMMENDED** before the first real customer, with one named person for each day.
 
 ## What the log says
 
@@ -28,6 +30,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
 | `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
+| `return_request_failed` | Yes, for that customer | They were told so and saw the phone and email. Look at the mail service. Staff may have got it all the same |
 | `customer_not_made` | At once | Medusa refused to make a customer, and not because the email is taken. The order pages show an error, and guests are not touched. 401: the customer's token did not reach Medusa, or Medusa no longer takes it |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
@@ -35,8 +38,11 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `renew_failed` | If there are many | Medusa is slow or away |
 | `delivery_ahead_failed` | If it goes on | Medusa is slow or away, or its delivery set-up for that country is broken |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | No | The page shows without it, or with the original picture. Look at the picture's site |
+| `visitor_unknown` | Repair it soon | The shop works, without limits. A shop with an edge key: the Worker sent no address, or somebody asked the server directly with the key. Without one: `ADDRESS_FROM` is missing, or the router doesn't see who called ([whom a limit counts](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) |
 | `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
+| `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | No, unless it lasts | Domains in use go on. New ones wait. Check the dashboard's Cloudflare token and its way to DNS |
+| `medusa_failed` (dashboard) | No, unless it lasts | Staff can't see their orders for now; the shop doesn't notice. Status 401 or 403: the key in `MEDUSA_ADMIN_KEY` is wrong or revoked |
 | `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
@@ -76,7 +82,8 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 
 | Harm | Do |
 |---|---|
-| Payment goes wrong | [Stop payment](../plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay): empty `checkoutCountries` and restart. Placed orders are safe in Medusa |
+| Payment goes wrong | [Close payment](../runbooks/HOSTING.md#close-payment). Placed orders are safe in Medusa |
+| A flood of requests | [Too many requests](../runbooks/HOSTING.md#too-many-requests) |
 | A bad release | Go back: [hosting](../runbooks/HOSTING.md#when-something-is-wrong) |
 | The shop harms the website beside it | Switch the path off |
 | A key may be known to others | Replace it where it was made, then on the server, then restart. Removing it from a file is not enough |

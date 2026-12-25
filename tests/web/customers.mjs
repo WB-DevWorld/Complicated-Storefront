@@ -43,10 +43,19 @@ export function customers(port, to, publicKey) {
       const found = all.filter((o) => !url.searchParams.get("id") || o.id === url.searchParams.get("id"))
       return send({ orders: found, count: found.length })
     }
+    if (path === "/store/customers/me") {
+      const [person, me] = [...state.customers].find(([, c]) => c.id === who?.actor_id) ?? []
+      if (!me) return send({ type: "unauthorized" }, 401)
+      // As the real one does: the named entries change, the others stay.
+      if (req.method === "POST") state.customers.set(person, { ...me, ...body, metadata: { ...me.metadata, ...body.metadata } })
+      return send({ customer: { id: me.id, metadata: state.customers.get(person).metadata ?? null } })
+    }
     const own = state.addresses.get(who?.actor_id) ?? []
     if (path === "/store/customers/me/addresses") {
-      if (req.method === "POST") state.addresses.set(who.actor_id, [...own, { id: `addr_${Date.now()}`, ...body }])
-      return send({ addresses: own })
+      if (req.method === "POST") { state.addresses.set(who.actor_id, [...own, { id: `addr_${Date.now()}_${own.length}`, ...body }]); return send({ customer: {} }) }
+      // Medusa gives 50 when nobody says how many.
+      const offset = Number(url.searchParams.get("offset") ?? 0), limit = Number(url.searchParams.get("limit") ?? 50)
+      return send({ addresses: own.slice(offset, offset + limit), count: own.length, offset, limit })
     }
     const drop = path.match(/^\/store\/customers\/me\/addresses\/(\w+)$/)
     if (drop) { if (!own.some((a) => a.id === drop[1])) return send({ type: "not_found" }, 404); state.addresses.set(who.actor_id, own.filter((a) => a.id !== drop[1])); return send({}) }

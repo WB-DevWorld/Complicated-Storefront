@@ -1,6 +1,6 @@
 # The operator dashboard
 
-Where staff change a shop's look, words, links, pictures, pages and front page, look at a preview, and publish. The platform owner also sets addresses, countries, payments and connections, and adds shops and staff.
+Where staff change a shop's look, words, links, pictures, pages and front page, look at a preview, and publish. A brand also sees its own orders, customers and products here. The platform owner also sets addresses, countries, payments and connections, and adds shops and staff.
 
 **Built and tested here, not deployed.** A real AccessLobby sign-in has not been tested. Until it has, give this no public address. The shop doesn't need it: see [how published settings reach the shop](../docs/architecture/PUBLISHED-SETTINGS.md).
 
@@ -20,13 +20,19 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | See the day totals, from visits to orders | Own shops | Own shops | All |
 | Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
+| Put in, replace or remove a shop's keys | No | No | Yes |
+| See whether a shop is ready to open | Own shops | Own shops | All |
 
-- Signing in with AccessLobby gives no access by itself. The page shows the person's number, and the owner adds it under Staff. There are no passwords.
+The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 21 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
+
+- Signing in with AccessLobby gives no access by itself. A person comes in by an invitation from somebody who runs the shop, or the platform owner adds the number that the page shows under Staff. There are no passwords.
 - If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. People find their number on their AccessLobby account page, under `/account`. Staging and production numbers differ.
 - To remove a person, delete their line under Staff. That works even if nobody can reach the AccessLobby registration.
 - Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
 - Every save and publish is kept as a version with the person's name, and can be brought back.
-- Products, prices, stock and orders are not here. ERPNext, the PIM and Medusa own them.
+- **What a product's page lacks** is under Products: each product shows how many of its page's parts are there, and "What their pages lack" counts it for the whole shop, with who fills each part in and where. The list of parts is `src/page-facts.ts`. Nothing is typed here: texts belong in the PIM, prices and stock in ERPNext.
+- **Orders, customers and products** can be read here and not changed, by the platform owner and by people whose role in that shop says so. Amounts, the list of customers and the download are permissions of their own. They come from Medusa each time, and nothing is kept. They need `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`: [how it works](../docs/architecture/BRAND-ORDERS.md).
+- ERPNext, the PIM and Medusa own products, prices, stock and orders. Change them there.
 
 ## Finding your way
 
@@ -57,6 +63,10 @@ Under "Look and contact", below the design: a box with the settings of that desi
 - The form says what is weak while they type, such as a title that is too long or used twice. The first screen says it for the latest draft, pages included. It is advice and never stops a publish.
 - The rule for returns and the IndexNow number are the platform owner's.
 
+## Words that mean the same
+
+Under Words and links: one line for each group, such as `spanner, wrench`. Whoever searches for one also finds the other. What belongs there and what doesn't: [the shop's own search](../docs/architecture/SHOP-SEARCH.md#words-that-mean-the-same).
+
 ## How customers pay for delivery
 
 Under Countries and payment, for the platform owner: with the order, to the rider, or both. One must stay on. The rider can be kept to some of Ghana's regions; a region chosen here must be switched on in Medusa too. A server follows this only for shops in `SETTINGS_MAY_SELL`. How the shop uses it: [DELIVERY-CHOICES.md](../docs/architecture/DELIVERY-CHOICES.md).
@@ -77,16 +87,49 @@ Each shop on the first screen links to its numbers: visits and what brought them
 - "Written by" is a person's name. Leave it empty and the shop is named as the author for search engines.
 - They show at `/articles`, in the menu and the footer, and at the end of the usual home page. In a home page that staff arranged, add the part "Newest articles".
 
+## A shop's own domain
+
+Under Domains: add it, copy the TXT record to where the domain was bought, and the dashboard sees it by itself. Then the CNAME record brings visitors, and "Use it as the shop's address" moves the shop. Earlier addresses lead there. How it works, and switching it on: [domains](../docs/architecture/DOMAINS.md).
+
+Under Address, the platform owner can still type any address. One that is new, not the platform's and not proven needs the tick "I checked that this address is ours", once for each publish.
+
 ## Why Payload
 
-[Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no publisher role, and only one kind of document here belongs to a brand. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.
+[Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no permissions inside one. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.
 
 ## Adding a shop
 
-1. The other teams first: a sales channel and key in Medusa, products from the PIM and the Bridge.
-2. Put the shop's keys on the shop's server, with names such as `NEWSHOP_MEDUSA_KEY`.
-3. Shops → New. Under Connections, write those names, never the keys.
-4. Publish. It can be looked at, but nobody can pay until its short name is in `SETTINGS_MAY_SELL` on the shop's server.
+Nobody has to touch a server for each shop. Two settings are needed once: the same `VAULT_KEY` on this dashboard and on the shop's server, and `SETTINGS_MAY_SELL` on the shop's server, which may be `*` for every shop. `MEDUSA_URL` here lets the dashboard check a shop against Medusa.
+
+1. **In Medusa:** a sales channel for the shop, a publishable key for that channel, products in it, and a region with a payment provider and delivery choices for each country that may pay.
+2. **Shops → New,** by the platform owner: name, look, address, languages, countries and ways to pay. Or make a copy of a shop you have. A way to pay needs its name only in the shop's own languages.
+3. **Keys → New:** the shop, "Medusa", and the key. Under Connections nothing about Medusa has to be filled in.
+4. **The brand's staff** add the logo, the contact details and the pages about delivery, returns, privacy and contact.
+5. **Open the shop's form.** "Ready to open?" at the top says for each thing whether it is there, missing, or was not checked, what to do and who does it.
+6. **Publish.** The first time is refused without an address, without a usable Medusa key, or with a country that may pay where Medusa surely offers no way to pay. The top of the form says "Open" only once the shop's server has taken the record. Otherwise it says what the server said.
+7. Afterwards, `deploy/ready-to-sell.mjs` reads the open shop itself, product by product.
+
+A shop that customers have seen before is never held back by step 6, except when you add another country that may pay.
+
+## Keys
+
+For the platform owner alone. Nobody else sees that there are any.
+
+| Kind | What to do |
+|---|---|
+| Medusa | Paste the shop's publishable key (`pk_…`). A secret key of Medusa's admin is refused |
+| Customers | Tick "Make a new key pair", and give the public half to Medusa's team for `SHOP_SIGN_IN_KEYS`. Once they say it is live, tick "use this key". Then accounts show orders and addresses |
+| Sign-in | The same, and the public half goes to the shop's client in AccessLobby. Only for a client that was registered with a key |
+
+- A key goes in and never comes out. It is kept encrypted for one shop and one name (`src/lib/vault.ts`). The list shows its kind, date, who changed it, and the last four characters of a publishable key.
+- A replaced key reaches the shop with its next question, and nobody has to publish. A new pair waits for its tick, and the shop goes on without that key until then.
+- A public shop's Medusa key can be replaced, not removed. A copy of a shop starts without keys.
+- **When `VAULT_KEY` changes, every key must be put in again.** Keep a copy of it where the other secrets are.
+- A name of a setting on the shop's server, typed under Connections, still works. A key kept here comes before it.
+
+## Order emails, visitor statistics, discount codes, baskets and orders again
+
+For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md), [baskets and orders again](../docs/architecture/BASKETS-AND-ORDERS-AGAIN.md).
 
 ## Running it
 

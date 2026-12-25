@@ -17,7 +17,7 @@ The details are in [Product pages for every kind of product](../architecture/PRO
 
 | Subject | What we do | Points |
 |---|---|---|
-| One list | The PIM's kinds (146 on 24 December) and its codes are the only list. Nobody else keeps one | D1, P1 |
+| One list | The PIM's kinds (157 on 25 December) and its codes are the only list. Nobody else keeps one | D1, P1 |
 | Which shop gets what | Seven marks: by the piece, by length or weight, service, download, lowest age, used, ask first. The family sets them. One product can differ in how it is sold and in *used*. On lowest age and *ask first* it may be stricter, never looser. A shop says which it can sell and gets no others | D16, P12, P4 |
 | Missing details | The PIM may refuse to approve a product without its few must-have details. A person can answer "the maker doesn't say", and the page then prints "Ask us about …". Or "doesn't apply", and the line stays away. Neither is an answer for condition, faults, ingredients, strength, lowest age, safety or law: there, no answer means no sale, and a product that is asked something senseless needs another kind | D2 |
 | Barcodes | A missing one is a warning, a wrong one is refused. "Has none" and "not known yet" are two answers | P2 |

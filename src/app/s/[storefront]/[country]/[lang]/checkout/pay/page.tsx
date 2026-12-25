@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
+import { signInPath } from "@/auth/session"
 import { Notice } from "@/components"
-import { addressLines, Code, Parts, Summary, Way } from "@/components/checkout"
+import { addressLines, Code, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { codesOf } from "@/lib/discount"
-import { riderPaid, wordsFor } from "@/lib/delivery"
+import { riderPaid, shortFor } from "@/lib/delivery"
 import { taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { soldLine } from "@/lib/seller"
 import { countBasket } from "@/measure/tally"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -26,18 +28,21 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   // A setting, the region or the basket changed after it was chosen.
   if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)
   countBasket(w, "pay", c.id)
-  const delivery = wordsFor(chosen, t, lang).name
+  const delivery = shortFor(chosen, t, lang, sellers).name
+  const error = one((await searchParams).error), price = c.original_shipping_total ?? c.shipping_total
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
-    <Way w={w} at={1} /><Notice t={t} code={one((await searchParams).error)} />
+    <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
+    {error === "own_sign_in" && <p className="panel"><a href={signInPath(w, `${path}/checkout/pay`, false, true)}>{t.ownSignInGo}</a></p>}
     {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
     <div className="till">
-      <Summary w={w} of={c} edit delivery={delivery}>
+      <Summary w={w} of={c} edit delivery={delivery} open={error?.startsWith("code")}>
         <Code w={w} codes={codesOf(c)} at="pay" />
-        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
-        {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
       </Summary>
-      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : m(c.original_shipping_total ?? c.shipping_total)}</span></p>]}>
+      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span></p>]}>
+        {/* Here and not in the order in short, which is folded on a phone: who sells is said where the customer pays. */}
+        {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
+        {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
         {!shop.payments.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
           <input type="hidden" name="total" value={c.total} />
           {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}

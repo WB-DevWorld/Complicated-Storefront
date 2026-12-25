@@ -1,4 +1,6 @@
 import { Email, WithEmail } from "@/components/email"
+import { Brand } from "@/components"
+import { Icon } from "@/components/icons"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { riderPaid } from "@/lib/delivery"
@@ -17,6 +19,17 @@ export function Way({ w, at }: { w: Where; at: 0 | 1 | 2 }) {
   const { t, path } = w
   return <ol className="way" aria-label={t.way}>{[t.basket, t.checkout, t.placed].map((name, i) =>
     <li key={name} aria-current={i === at ? "step" : undefined}>{i === 0 && at === 1 ? <Link href={`${path}/basket`} prefetch={false}>{name}</Link> : <span>{name}</span>}</li>)}</ol>
+}
+
+/** Above the checkout in place of the shop's menus, search and lower bar, which its stylesheet hides: back to the basket, whose shop this is, and help. */
+export function CheckoutTop({ w: { shop, t, path } }: { w: Where }) {
+  const { phone, whatsapp, email } = shop.brand
+  const help = whatsapp ? { to: `https://wa.me/${whatsapp}`, by: "WhatsApp" } : phone ? { to: `tel:${phone.replace(/\s/g, "")}`, by: phone } : null
+  return <div className="calm">
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="next" />{t.basket}</Link>
+    <Brand shop={shop} href={path} />
+    {help ? <a href={help.to} target="_blank" rel="noopener"><Icon name="help" />{t.helpMe}<span className="unseen"> ({help.by})</span></a> : email && <Email to={email} words={t.helpMe} />}
+  </div>
 }
 
 /**
@@ -41,15 +54,22 @@ export const LinePicture = ({ w, line, sizes = "5rem" }: { w: Where; line: Pick<
 export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null) =>
   <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
 
-/** The order in short, beside the forms. `children` come below the total. */
-export function Summary({ w, of: c, delivery, delivered, edit, children }: {
+/**
+ * The order in short, beside the forms. `children` come below the total. While the customer still fills
+ * in forms (`edit`), a narrow screen shows one line of it with the total, and the rest when they open
+ * that line. It works without scripts: the stylesheet hides the order while the line before it is closed.
+ */
+export function Summary({ w, of: c, delivery, delivered, edit, open, children }: {
   w: Where; of: Pick<Cart, "items" | "currency_code" | "total" | "shipping_total" | "original_shipping_total" | "discount_total" | "promotions"> & Partial<Pick<Cart, "shipping_methods">>
   /** The name of the delivery, once it is chosen. */
-  delivery?: ReactNode; delivered?: boolean; edit?: boolean; children?: ReactNode
+  delivery?: ReactNode; delivered?: boolean; edit?: boolean; /** Opened from the start on a narrow screen too. */ open?: boolean; children?: ReactNode
 }) {
   const { t, lang, path } = w
-  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c)
-  return <section className="panel sum">
+  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c), price = chosen ? s.delivery : undefined
+  return <>{edit && <details className="inshort" open={open}><summary>
+    <span>{t.yourOrder}<small className="soft">{t.delivery}: {price === undefined ? t.deliveryNext : rider ? t.toRider : price === 0 ? t.free : m(price)}</small></span>
+    <span className="price">{m(s.total)}</span><Icon name="next" />
+  </summary></details>}<section className="panel sum">
     <h2>{t.yourOrder}{edit && <Link href={`${path}/basket`} prefetch={false}>{t.change}<span className="unseen"> ({t.basket})</span></Link>}</h2>
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
     <ul>{c.items.map((i) => <li key={i.id}>
@@ -59,13 +79,18 @@ export function Summary({ w, of: c, delivery, delivered, edit, children }: {
     </li>)}</ul>
     <dl>
       <div><dt>{t.subtotal}</dt><dd className="price">{m(s.goods)}</dd></div>
-      <div><dt>{t.delivery}</dt><dd>{delivery && !rider && <>{delivery} </>}{chosen ? rider ? <>{t.toRider} <span className="soft">{t.riderApart}</span></> : <span className="price">{m(s.delivery)}</span> : <span className="soft">{t.deliveryNext}</span>}</dd></div>
+      <DeliveryLine t={t} name={delivery} rider={rider} price={price} m={m} />
       <Off t={t} s={s} m={m} />
       <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div>
     </dl>
     {children}
-  </section>
+  </section></>
 }
+
+/** Delivery among the amounts. Without a price it isn't chosen yet; what the rider is paid is never called free. */
+export const DeliveryLine = ({ t, name, rider, price, m }: { t: Where["t"]; name?: ReactNode; rider: boolean; price?: number; m: (n: number) => string }) =>
+  <div><dt>{t.delivery}</dt><dd>{price === undefined ? <span className="soft">{t.deliveryNext}</span>
+    : rider ? <>{t.toRider} <span className="soft">{t.riderApart}</span></> : <>{name && <>{name} </>}<span className="price">{price === 0 ? t.free : m(price)}</span></>}</dd></div>
 
 /** What comes off, with the code that did it. Nothing when nothing does. */
 export const Off = ({ t, s, m }: { t: Where["t"]; s: Pick<ReturnType<typeof sums>, "off" | "codes">; m: (n: number) => string }) =>

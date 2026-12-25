@@ -16,6 +16,9 @@
 .card .maker { margin-top: 0.5rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .pic { aspect-ratio: 1; width: 100%; height: auto; object-fit: contain; background: #fff; border-radius: 6px; display: block; }
 span.pic { background: #eceff3; }
+/* No photo yet: a drawn parcel, so that it doesn't look like a picture that failed to load. */
+span.pic:not(.wait) { display: grid; place-items: center; }
+span.pic:not(.wait)::before { content: ""; width: 38%; max-width: 9rem; aspect-ratio: 1; background: #a3acb9; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4v3'/%3E%3C/svg%3E") center / contain no-repeat; }
 .bulk { display: inline-block; background: var(--tint); border-radius: 5px; padding: 0.125rem 0.4rem; margin-top: 0.3rem; font-size: 0.8125rem; font-weight: 600; }
 .gone { position: absolute; top: 0.625rem; left: 0.625rem; background: var(--ink); color: #fff; border-radius: 5px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 700; }
 /* A design may show it. */
@@ -308,6 +311,12 @@ span.pic { background: #eceff3; }
 .pages [aria-current] { background: var(--primary); color: var(--on-primary); }
 .nothing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; }
 .nothing .row { justify-content: center; }
+/* An address that doesn't exist: in the page's language, with ways on under it. */
+.missing h1 span { display: block; }
+html[lang^="en"] .missing [lang="fr"], html[lang^="fr"] .missing [lang="en"] { display: none; }
+.ways-on { display: none; }
+.missing ~ .ways-on { display: flex; justify-content: center; margin-block: 1.5rem 3rem; }
+.nothing > h1 + .row { margin-top: 1.25rem; }
 
 /* Product */
 .product { display: grid; gap: 1.25rem; }
@@ -376,6 +385,13 @@ span.pic { background: #eceff3; }
 .facts { margin-top: 1.5rem; scroll-margin-top: 8rem; }
 .code { font-size: 0.875rem; margin-bottom: 0.5rem; }
 .under { margin-top: 2rem; }
+.highlights { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.highlights li { position: relative; padding-left: 1.75rem; }
+.highlights li::before { content: ""; position: absolute; left: 2px; top: 0.45em; width: 12px; height: 7px; border: solid var(--good, var(--link)); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.asks { margin: 0; }
+.asks > div + div { margin-top: 1rem; }
+.asks dt { font-weight: 600; }
+.asks dd { margin: 0.25rem 0 0; color: var(--soft); }
 .jump ul { display: flex; gap: 0.25rem; list-style: none; margin: 0 0 1rem; padding: 0; overflow-x: auto; scrollbar-width: none; }
 .jump a { display: flex; align-items: center; min-height: 44px; padding-inline: 1rem; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .jump a:hover { color: var(--link); }
@@ -399,11 +415,13 @@ span.pic { background: #eceff3; }
 .sending summary::-webkit-details-marker { display: none; }
 .sending summary .icon { width: 16px; height: 16px; color: var(--soft); transition: rotate 0.15s; }
 .sending [open] > summary .icon { rotate: 90deg; }
+.sending .note { grid-column: 1 / -1; font-size: 0.875rem; }
 .sending li p { margin: 0 0 0.625rem; font-size: 0.875rem; }
-.sending .price { font-size: inherit; }
+.sending .price { max-width: 7rem; font-size: inherit; text-align: right; }
 .sending > p { margin: 0.25rem 0 0; font-size: 0.875rem; }
 .sum .sending { margin-top: 1.25rem; }
 .sum .sending h3 { font-size: 1rem; margin: 0 0 0.5rem; }
+.sum .sending > h3 + p { margin: 0 0 0.75rem; }
 .sum .sending ul { max-height: none; overflow: visible; }
 .sum .sending li { display: block; padding: 0; border-bottom: 0; }
 .sum .sending li > :last-child { color: inherit; }
@@ -421,7 +439,19 @@ details.facts[open] { padding-bottom: 1rem; }
 .files a { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
 .description { overflow-wrap: anywhere; max-width: 65ch; }
 .description p { white-space: pre-line; }
-.description table { display: block; overflow-x: auto; }
+.table-box { overflow-x: auto; margin-block: 1rem; }
+.table-box table { min-width: 100%; overflow-wrap: break-word; }
+/* A design's table of facts has a name and one value in each row. These tables have many columns, so its rules for the last cell don't fit. */
+.description .table-box table :is(th, td):nth-child(n) { width: auto; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--line); color: inherit; font-size: 0.9375rem; font-weight: 400; overflow-wrap: break-word; }
+.description .table-box table :is(th, td):nth-child(n):not([class]) { text-align: left; }
+.description .table-box table :is(th, tfoot td):nth-child(n) { font-weight: 600; }
+.table-box caption { text-align: start; font-weight: 700; padding-block: 0.5rem; }
+.description img { display: block; max-width: 100%; height: auto; }
+.description blockquote { margin: 1rem 0; padding-inline-start: 1rem; border-inline-start: 3px solid var(--line); }
+.description .to-left { text-align: left !important; }
+.description .to-right { text-align: right !important; }
+.description .to-center { text-align: center !important; }
+.description .to-justify { text-align: justify !important; }
 .kinds { grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 640px) { .kinds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
 .kinds .panel { margin: 0; }

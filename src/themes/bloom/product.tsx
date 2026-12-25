@@ -19,6 +19,7 @@ import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
+import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import type { BloomSettings } from "./settings"
@@ -35,9 +36,12 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const specs = specsOf(x, extra, words)
   const points = !settings.points ? [] : extra.features.length ? extra.features : pointsOf(x.description).points
   const short = specs.flatMap((g) => g.specs).filter((s) => s.name.length + s.value.length <= BRIEF).slice(0, LINES), glance = settings.points && !points.length && short.length >= LEAST ? short : []
-  // Without either there is room under the picture, and the description fills it instead of waiting in a panel.
-  const beside = settings.points && !points.length && !glance.length && Boolean(x.description)
+  // The description stands under the picture where there are no key points, or where it would be the only text in a panel.
+  const alone = specs.length + files.length + videos.length + extra.questions.length === 0
+  const beside = settings.points && Boolean(x.description) && (alone || (!points.length && !glance.length))
   const summary = !settings.summary ? "" : extra.summary ?? (beside ? "" : openingOf(x.description ?? "", SHORT))
+  // It stands on the side that has less to say.
+  const nearby = <Nearby w={w} buy={!!x.buy} />
   const scenes = settings.scenes && shown.length > SCENES ? shown.slice(1, SCENES + 1) : []
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const panels = [
@@ -69,7 +73,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
-        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {t.soldBy} {stock.seller}</span>}</p>}
+        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {soldLine(w, [stock.seller])}</span>}</p>}
         <Counts w={w} product={x.id} />
         {summary && <p className="brief">{summary}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
@@ -90,18 +94,21 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <PageLinks w={w} of={["delivery", "returns"]} />
-        <Nearby w={w} buy={!!x.buy} />
+        {beside && nearby}
         <Customers w={w} />
         {settings.share && <Share title={title} url={`${w.url}/products/${encodeURIComponent(x.handle)}`} words={words} />}
       </div>
-      {points.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><ul>{points.map((p, i) => <li key={i}>{p}</li>)}</ul></section>}
-      {glance.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><dl>{glance.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl></section>}
-      {beside && <section className="points" id="description"><h2>{t.description}</h2><Description source={x.description!} more={t.readAll} /></section>}
+      <div className="beneath">
+        {points.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><ul>{points.map((p, i) => <li key={i}>{p}</li>)}</ul></section>}
+        {glance.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><dl>{glance.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl></section>}
+        {beside && <section className="points" id="description"><h2>{t.description}</h2><Description source={x.description!} more={t.readAll} /></section>}
+        {!beside && nearby}
+      </div>
     </article>
     {scenes.length > 0 && <ul className="scenes" aria-hidden>{scenes.map((one) => <li key={one.src}><Picture picture={one} alt="" sizes="(min-width: 900px) 25vw, 45vw" /></li>)}</ul>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
@@ -126,12 +133,12 @@ function specsOf(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: Ret
 function Share({ title, url, words }: { title: string; url: string; words: ReturnType<typeof bloomText> }) {
   const to = (base: string, ask: Record<string, string>) => `${base}?${new URLSearchParams(ask)}`
   const all = [
-    { name: "WhatsApp", href: to("https://wa.me/", { text: `${title} ${url}` }) },
-    { name: "Facebook", href: to("https://www.facebook.com/sharer/sharer.php", { u: url }) },
-    { name: "X", href: to("https://x.com/intent/post", { text: title, url }) },
+    { name: "WhatsApp", mark: <Icon name="whatsapp" />, href: to("https://wa.me/", { text: `${title} ${url}` }) },
+    { name: "Facebook", mark: "f", href: to("https://www.facebook.com/sharer/sharer.php", { u: url }) },
+    { name: "X", mark: "X", href: to("https://x.com/intent/post", { text: title, url }) },
   ]
-  return <div className="share"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank">{s.name}</a></li>)}
-    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}>{words.email}</a></li></ul></div>
+  return <div className="share"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank" title={s.name}><span className="unseen">{s.name}</span><span aria-hidden>{s.mark}</span></a></li>)}
+    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} title={words.email}><span className="unseen">{words.email}</span><Icon name="mail" /></a></li></ul></div>
 }
 async function Needs({ facts: { w, region, selling }, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
   const list = await byCode(w.shop, region, codes, NEEDS)

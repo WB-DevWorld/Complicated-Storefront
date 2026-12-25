@@ -41,7 +41,7 @@ it("escapes a shop's name in the email, in both languages", () => {
 })
 it("follows the dashboard only for a shop this server names, and only with a newsletter key", () => {
   const file = parseStorefronts([north, south]), said = (n: object) => merge(file, file, { storefronts: [{ ...north, newsletter: { ...newsletter, ...n } }], drafts: [] })
-  expect(said({}).list.find((s) => s.id === "north")!.newsletter).toBeUndefined(); expect(said({}).refused.north).toContain("newsletter")
+  expect(said({}).list.find((s) => s.id === "north")!.newsletter).toBeUndefined(); expect(said({}).refused.north).toContain("Newsletter:")
   process.env.SETTINGS_MAY_SELL = "north"
   expect(said({}).list.find((s) => s.id === "north")!.newsletter).toMatchObject({ list: 7 })
   for (const bad of [{ keyEnv: "SESSION_SECRET" }, { urlEnv: "SESSION_SECRET" }, { keyEnv: "NEWSLETTER_URL" }]) expect(said(bad).refused.north).toContain(Object.values(bad)[0])

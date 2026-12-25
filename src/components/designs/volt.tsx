@@ -2,7 +2,7 @@ import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import { kindOf } from "@/commerce/extras"
 import { brandHandle, listing } from "@/lib/catalogue"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import { market, sale } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -14,6 +14,7 @@ import { Brand, Icon, Pending } from ".."
 import { brief } from "../catalogue/brief"
 import { BasketCount } from "../basket-count"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
+import { KeptCount } from "../catalogue/keep"
 import { writeQuery } from "../catalogue/query"
 import type { Branch } from "../catalogue/tree"
 import { Banner, said, ShopLinks, ShopNotice } from "../content"
@@ -21,7 +22,7 @@ import { Account, SearchForm } from "../header"
 import { type CategoriesProps, type LeadProps, type Row, Shelf, type ShelvesProps, type TitleProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
-import { Fold, HoverMenu, KeptCount } from "./volt-parts"
+import { Fold, HoverMenu } from "./volt-parts"
 import { Email } from "../email"
 
 /** "Volt": a shop for machines and electronics. Grey header, rounded panels, and a start with everything at hand. */
@@ -43,7 +44,7 @@ export function VoltTitle({ children, id }: TitleProps) {
 /** Beside the name in the top line: the country and the other languages. */
 function Places({ w: { shop, country, lang, t } }: { w: Where }) {
   return <>
-    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
 }
@@ -74,13 +75,19 @@ export function VoltHeader({ w, categories }: { w: Where; categories: Branch[] }
         <SearchForm w={w} />
         <Link className="outline" href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link>
         <Account w={w} className="round" />
-        <Link className="round" href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span className="unseen">{t.compare}</span><KeptCount shop={shop.id} list="compare" /><Pending /></Link>
-        <Link className="round" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><KeptCount shop={shop.id} list="saved" /><Pending /></Link>
-        <Link className="round dark" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="round" href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span className="unseen">{t.compare}</span><KeptCount shop={shop.id} list="compare" words={[t.countOne, t.countMany]} /><Pending /></Link>
+        <Link className="round" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+        <Link className="round dark" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
     </header>
     <VoltMenu w={w} categories={categories} />
   </>
+}
+
+/** The pages every shop has, unless staff have a link to them in the same list. Comparing stands in the menu only. */
+function Always({ w: { shop, t, path }, from }: { w: Where; from: "menu" | "footer" }) {
+  return [["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/compare", t.compare]].filter(([to]) => (from === "menu" || to !== "/compare") && !shop.content[from].some((l) => l.to === to))
+    .map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)
 }
 
 /**
@@ -101,8 +108,7 @@ function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
       </div>
     </li> })}</ul>}
     <div className="second"><ul>
-      <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
-      <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+      <Always w={w} from="menu" />
       <ShopLinks w={w} from="menu" />
       {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
       {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
@@ -110,14 +116,14 @@ function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   </HoverMenu>
 }
 
-/** At the thumb: the menu, and the three lists somebody fills, each with how many are on it. */
+/** At the thumb: the menu, the two lists somebody fills, each with how many are on it, and WhatsApp in a shop that has it. Comparing is in the menu. */
 export function VoltDock({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <button type="button" popoverTarget="menu"><Icon name="menu" />{designText(w.lang).menu}</button>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" /><Pending /></Link>
-    <Link href={`${path}/compare`} prefetch={false}><Icon name="compare" />{t.compare}<KeptCount shop={shop.id} list="compare" /><Pending /></Link>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+    {shop.brand.whatsapp && <a href={`https://wa.me/${shop.brand.whatsapp}`}><Icon name="whatsapp" />WhatsApp</a>}
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
   </nav>
 }
 
@@ -125,13 +131,13 @@ export function VoltDock({ w }: { w: Where }) {
 export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const words = designText(lang), pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const words = designText(lang), pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     <div className="wrap">
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={shop.publicPath || "/"}>{t.changeCountry}</a></p>
+        <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={listOfCountries(shop)}>{t.changeCountry}</a></p>
         {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><Email to={email} /></>}</p>}</div>
-      <Fold name={contentText(lang).information}><ul><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="footer" /></ul></Fold>
+      <Fold name={contentText(lang).information}><ul><Always w={w} from="footer" /><ShopLinks w={w} from="footer" /></ul></Fold>
       {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}
       {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>
         {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <Email to={email!} className="button" />}</div>}

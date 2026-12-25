@@ -2,12 +2,17 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import { isolateObjectProperty, type Payload, type PayloadRequest } from "payload"
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
-import { countryOpen, languagesFor } from "@/lib/countries"
+import { countryName, countryOpen, languagesFor } from "@/lib/countries"
 import { previewCookie, previewId, previewPass } from "@/lib/preview"
 import { MOST_ARTICLES } from "@/settings/content"
-import { idOf, isOwner, refuse } from "./access"
+import { idOf, isOwner, may, refuse } from "./access"
+import { platformDomain, serverHosts, typedHosts, under } from "./hosts"
+import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
-import { complete, ownersPart, pictureBook, toRecord } from "./record"
+import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
+import { type Area, AREAS } from "./permissions"
+import { areasOf, butAddress, complete, ownersPart, pictureBook, spokenIn, toRecord, withDomains } from "./record"
+import { ownKeys } from "./sealed"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
 type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; shop?: unknown }
@@ -17,24 +22,44 @@ async function records({ payload, req, draft, shop }: Ask) {
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
   const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }
-  const [shops, pages, articles, pictures] = [
+  const [shops, pages, articles, pictures, domains, keys] = [
     await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
     await payload.find({ collection: "pages", ...texts, sort: "name" }),
     await payload.find({ collection: "articles", ...texts, sort: ["-date", "name"] }),
     await payload.find({ collection: "pictures", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
+    await payload.find({ collection: "domains", ...common, draft: false, sort: "id", where: { and: [{ status: { in: ["proven", "certificate", "live"] } }, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
+    // They are hidden from every answer to a person. Here they are still locked.
+    await payload.find({ collection: "keys", ...common, draft: false, sort: "id", showHiddenFields: true, where: shop ? { shop: { equals: shop } } : {} }),
   ]
   // The pages, articles and pictures of a shop are found by its number, so one shop's can't end up in another's record.
   return shops.docs.map((s) => {
     const book = pictureBook(pictures.docs.filter((p) => idOf(p.shop) === s.id))
     const mine = <T extends { shop: unknown }>(docs: T[]) => docs.filter((d) => idOf(d.shop) === s.id)
     // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
-    return { shop: s.id, record: complete(toRecord(s, mine(pages.docs), mine(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book)), book }
+    const typed = complete(toRecord(s, mine(pages.docs), mine(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book, ownKeys(s.key, mine(keys.docs))))
+    return { shop: s.id, typed, address: s.address, record: withDomains(typed, mine(domains.docs)), book }
   })
 }
-export async function published(payload: Payload) {
-  const [open, drafts] = [await records({ payload, draft: false }), await records({ payload, draft: true })]
-  return { storefronts: open.map((x) => x.record), drafts: drafts.map((x) => x.record) }
+/** What is public now, exactly as the shop's servers are told it. */
+async function told(payload: Payload) {
+  const open = await records({ payload, draft: false }), shut = await shutShops(payload)
+  // An address that another shop uses now no longer leads to the shop that had it.
+  const used = new Map<string, unknown>()
+  for (const { shop, record: r } of open) for (const h of r.hosts as string[]) used.set(`${h}${r.publicPath}`, shop)
+  return open.map(({ shop, record }) => {
+    const former = record.formerHosts as string[] | undefined
+    const r = former ? { ...record, formerHosts: former.filter((h) => (used.get(`${h}${record.publicPath}`) ?? shop) === shop) } : record
+    return { shop, record: shut.has(shop) ? { ...r, closed: true } : r }
+  })
 }
+export const openRecords = async (payload: Payload) => (await told(payload)).map((x) => x.record)
+export async function published(payload: Payload) {
+  // Drafts are never closed: staff can still look at a shop that is closed for customers.
+  return { storefronts: await openRecords(payload), drafts: (await records({ payload, draft: true })).map((x) => x.record) }
+}
+
+/** One shop's record, as its servers are told it, or as the latest draft. */
+export const recordOf = async (payload: Payload, shop: unknown, draft: boolean) => (draft ? await records({ payload, draft, shop }) : (await told(payload)).filter((x) => x.shop === shop))[0]?.record
 
 /** Each shop's latest draft in the shop's own form, by its number. */
 export const drafts = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, x.record]))
@@ -45,23 +70,76 @@ const plainly = (error: unknown) => {
 }
 /** Before a change: what is public now, for `check` to compare with. */
 export async function remember(req: PayloadRequest, shop: unknown) {
-  const now = shop ? (await records({ payload: req.payload, req, draft: false, shop }))[0]?.record : undefined
-  req.context.wasPublic = now
+  const now = shop ? (await records({ payload: req.payload, req, draft: false, shop }))[0] : undefined
+  req.context.wasPublic = now?.record
+  req.context.wasAt = typedHosts(now?.address)
 }
 /**
  * After a change and before it is final: reads what is about to be public the way the shop will.
  * An error here undoes the whole change, because it happens inside the database's transaction.
+ * `moves`: only for the buttons of a domain (domains.ts). The brand's owner may then change the address, and still nothing else.
  */
-export async function check(req: PayloadRequest, shop: unknown) {
+export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   const all = await records({ payload: req.payload, req, draft: false })
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
-  if (req.user && !isOwner(req.user) && (!before || ownersPart(before) !== ownersPart(mine)))
-    refuse(before ? "This draft also changes addresses, countries, payments, reviews, counting or connections. Only the platform owner can publish it." : "The platform owner publishes a shop the first time.")
+  if (req.user && !isOwner(req.user)) {
+    if (!before) refuse("The platform owner publishes a shop the first time.")
+    const part = (r: Record<string, any>) => ownersPart(moves ? butAddress(r) : r), was = areasOf(before), now = areasOf(mine)
+    if (part(before) !== part(mine)) refuse("This draft also changes addresses, countries, payments, reviews, counting or connections. Only the platform owner can publish it.")
+    // A draft holds what everybody saved. Nobody puts out a part that is not theirs to publish.
+    const others = (Object.keys(AREAS) as Area[]).filter((a) => was[a] !== now[a] && !may(req.user, shop, `${a}.publish`))
+    if (others.length) refuse(`This also changes ${others.map((a) => AREAS[a]).join(" and ")}, which you may not make public. Ask somebody who may.`)
+  }
   if (found.book.lost.size) refuse("Not published. A picture in it belongs to another shop, or is gone. Choose it again.", 400)
+  await essentials(req, mine)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
   const others: Storefront[] = all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.record]) } catch { return [] } })
   try { parseStorefronts([...others, mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
+  // The address behind a shop's own domain stays that shop's: it goes back there when the domain stops working.
+  if (all.some((x) => x.record !== x.typed)) try { parseStorefronts([...all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.typed]) } catch { return [] } }), found.typed]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
+  if (req.user) await ourAddress(req, shop, typedHosts(found.address))
+  // Only a country that is new here. One that customers can pay in already is never taken away by a fault in Medusa.
+  const added = ((mine.checkoutCountries ?? []) as string[]).filter((c) => !before?.checkoutCountries?.includes(c)), closed = await cantPayIn(mine, added)
+  if (closed.length) refuse(`Not published. Medusa offers no way to pay in ${closed.map((c) => countryName(c, "en")).join(", ")}. Add a region with a payment provider there first, or take it out of the countries that may pay.`, 400)
+}
+
+/** Before a publish: the shop may go back to an address that customers have seen it at. Asked before, because the new version is written before `check`. */
+export async function rememberAddress(req: PayloadRequest, shop: unknown, hosts: string[]) {
+  const was = (req.context.wasAt ?? []) as string[], again = []
+  for (const host of hosts.filter((h) => !was.includes(h))) {
+    const { totalDocs } = await req.payload.countVersions({ collection: "shops", overrideAccess: true, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]), where: { and: [{ parent: { equals: shop } }, { "version._status": { equals: "published" } }, { or: [{ "version.address.hosts.host": { equals: host } }, { "version.address.publicOrigin": { in: [`https://${host}`, `http://${host}`] } }] }] } })
+    if (totalDocs) again.push(host)
+  }
+  req.context.wasAt = [...was, ...again]
+}
+
+/**
+ * Whose address is it? A host name that this shop has not been public with must be the platform's, or
+ * proven by the shop under Domains. The platform owner can also say so by hand, once for each publish.
+ */
+async function ourAddress(req: PayloadRequest, shop: unknown, hosts: string[]) {
+  const common = { overrideAccess: true, depth: 0, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) } as const
+  for (const host of hosts) {
+    if (serverHosts().has(host) || (req.context.wasAt as string[] | undefined)?.includes(host)) continue
+    const [held] = (await req.payload.find({ ...common, collection: "domains", where: { held: { equals: host } }, limit: 1 })).docs
+    if (held && idOf(held.shop) !== shop) refuse(`Not published. Another shop has proven that ${host} is its domain.`, 400)
+    if (held || under(host, platformDomain()) || (req.context.addressOurs && isOwner(req.user))) continue
+    refuse(`Not published. Nobody has shown that ${host} is ours. Prove it under Domains, or tick "I checked that this address is ours" under Address.`, 400)
+  }
+}
+
+/** What no shop can do without. The key is tried only the first time, so that a fault in Medusa never holds up a public shop. */
+async function essentials(req: PayloadRequest, mine: Record<string, any>) {
+  if (!mine.publicOrigin || !mine.hosts?.length) refuse("Not published. The shop has no address yet. The platform owner gives it one.", 400)
+  const name = mine.medusa.publishableKeyEnv as string | undefined
+  if (!name) refuse("Not published. The shop has no Medusa key, so it could show no products. The platform owner puts it in under Keys.", 400)
+  const lacks = (mine.payments ?? []).flatMap((p: { label?: Record<string, string> }, i: number) => spokenIn(mine).filter((l) => !p.label?.[l]).map((l) => placeOf([i, l])))
+  if (lacks.length) refuse(`Not published. Write the name customers see for each way to pay in every language of the shop. Missing: ${lacks.join("; ")}`, 400)
+  if (!req.context.firstTime) return
+  if (!mine.keys?.[name!]) { if (serverLacks(mine.id, name!)) refuse(`Not published. The shop's server has no value for ${name}. Put the key in under Keys, or on that server.`, 400); return }
+  const store = storeOf(mine)
+  if (typeof store !== "string") try { await regionsIn(store) } catch (error) { if (error instanceof KeyRefused) refuse("Not published. Medusa doesn't take this shop's key. Copy it again from Medusa and replace it under Keys.", 400) }
 }
 
 /** Whether a page or shop shows this picture, in public or in the latest draft. */
@@ -79,8 +157,30 @@ export function fromShop(request: Request) {
 }
 
 /** What the shop's servers said the last time they asked. In memory: after a restart they say it again within seconds. */
-type Heard = { at?: number; refused: Record<string, string> }
-export const heard = ((globalThis as { __heard?: Heard }).__heard ??= { refused: {} })
+type Heard = { at?: number; refused: Record<string, string>; holds: Prints; told: Map<string, Prints> }
+/** Of each public record, by the shop's short name, a mark that changes with it. */
+type Prints = Record<string, string>
+export const heard: Heard = ((globalThis as { __heard?: Heard }).__heard ??= { refused: {}, holds: {}, told: new Map() })
+const printOf = (record: unknown) => createHash("sha256").update(JSON.stringify(record)).digest("base64url")
+/** The server names the last answer it used. So this dashboard knows which records it has, and `refused` is about those. */
+export function noteTold(tag: string, records: { id: string }[], has: string | null) {
+  heard.told.delete(tag); heard.told.set(tag, Object.fromEntries(records.map((r) => [r.id, printOf(r)])))
+  if (heard.told.size > 100) heard.told.delete(heard.told.keys().next().value!)
+  heard.holds = (has && heard.told.get(has)) || {}
+}
+/** The shop's server said that it has no value for this name, about the shop or its draft. */
+const serverLacks = (shop: string, name: string) => [shop, previewId(shop)].some((id) => new RegExp(`\\b${name}\\b`).test(heard.refused[id] ?? ""))
+
+/** How a shop stands with customers. "Open" only once the shop's server has taken the record that is public now. */
+export type Standing = { state: "draft" | "unheard" | "waiting" | "refused" | "closed" | "open"; name: string; say: string }
+export function standing(record: { id: string; closed?: boolean } | undefined): Standing {
+  if (!record) return { state: "draft", name: "Not published", say: "Customers can't see this shop." }
+  if (!heard.at) return { state: "unheard", name: "Published", say: "The shop's server has not asked for settings since this dashboard started, so nobody can say here whether customers see it." }
+  if (heard.holds[record.id] !== printOf(record)) return { state: "waiting", name: "Published", say: Date.now() - heard.at > 60_000 ? "The shop's server has not asked for settings for a while. Customers see what it had before." : "The shop's server has not taken this yet. It takes about 15 seconds." }
+  const refused = heard.refused[record.id]
+  if (refused) return { state: "refused", name: "Published, but the shop's server objects", say: refused }
+  return record.closed ? { state: "closed", name: "Closed for now", say: "The shop's server has taken the record. Every page says that the shop is closed." } : { state: "open", name: "Open", say: "The shop's server has taken what is public here." }
+}
 
 const HOUR = 3_600_000
 /** Good for seven to eight hours. The same within the hour, so a preview beside a form isn't opened again at every save. */

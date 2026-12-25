@@ -1,23 +1,23 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { ownPrices } from "@/auth/trade"
 import { Notice } from "@/components"
+import { Away } from "@/components/away"
 import { type Meant, MOST_LINES, understand } from "@/components/catalogue/lines"
-import { mostOf, offered } from "@/components/catalogue/offer"
+import { offered } from "@/components/catalogue/offer"
 import { Once } from "@/components/catalogue/once"
+import { OrderRows } from "@/components/catalogue/order-rows"
 import { market } from "@/lib/medusa"
-import { money, quantitySteps } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
-import { productWords } from "@/seo/words"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   return { title: (await where(params)).t.quickOrder, robots: { index: false } }
 }
 /** For somebody who knows what they need: many products and quantities at once, typed or pasted from a spreadsheet. */
 export default async function QuickOrder({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const w = await where(params), { shop, country, lang, t, path } = w, s = await searchParams
+  const w = await where(params), { shop, country, t, path } = w, s = await searchParams
   const typed = (one(s.list) ?? "").trim(), m = await market(shop, country)
-  if (!m?.canPay) return <><h1>{t.quickOrder}</h1><p className="panel">{t.noCheckout}</p></>
+  if (!m) return <><h1>{t.quickOrder}</h1><Away w={w} tail="/quick-order" /></>
+  if (!m.canPay) return <><h1>{t.quickOrder}</h1><p className="panel">{t.noCheckout}</p></>
   const currency = m.region.currency_code
   const lines = typed ? await understand(shop, m.region, typed, (list) => ownPrices(shop, m.region, list)) : []
   const able = new Set(lines.flatMap((l) => l.kinds.map((k) => k.p)).flatMap((p) => offered(shop, country, currency, p)).map((v) => v.id))
@@ -29,17 +29,6 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
   const choices = open.filter((l) => l.kinds.length > 0)
   const missing = [...lines.filter((l) => l.exact && !able.has(l.kinds[0]!.v.id)).map((l) => ({ text: l.text, why: t.cannotOrder })), ...open.filter((l) => !l.kinds.length).map((l) => ({ text: l.text, why: t.notFound }))]
 
-  const Rows = ({ list }: { list: (Meant["kinds"][number] & { quantity?: number })[] }) => <table>
-    <thead><tr><th scope="col">{t.product}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
-    <tbody>{list.map(({ p, v, quantity }) => {
-      const title = productWords(p, country, lang).title, name = p.variants.length > 1 ? `${title}, ${v.title}` : title, amount = v.calculated_price!.calculated_amount
-      const best = quantitySteps(v.prices, currency).filter((x) => x.amount < amount).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
-      return <tr key={v.id}><td><Link href={`${path}/products/${encodeURIComponent(p.handle)}?v=${encodeURIComponent(v.id)}`} prefetch={false}>{name}</Link>{v.sku && <div className="soft">{v.sku}</div>}</td>
-        <td>{money(amount, currency, lang)}{best && <div><span className="bulk">{money(best.amount, currency, lang)} {t.bulkFrom} {best.from}{best.to === null ? "+" : ` – ${best.to}`}</span></div>}</td>
-        <td><input type="number" name={`q.${v.id}`} aria-label={`${t.quantity}, ${name}`} min={0} max={mostOf(v)} inputMode="numeric" placeholder="0" defaultValue={quantity} />
-          {quantity !== undefined && quantity > mostOf(v) && <div className="short">{t.onlyLeft} {mostOf(v)}</div>}</td></tr>
-    })}</tbody></table>
-
   return <>
     <h1>{t.quickOrder}</h1><Notice t={t} code={one(s.error)} />
     <form className="panel lines" action={`${path}/quick-order`}>
@@ -50,8 +39,8 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
     </form>
     {missing.length > 0 && <div className="notice" role="status"><h2>{t.notInList}</h2><ul>{missing.map((x, i) => <li key={i}>{x.text}: {x.why}</li>)}</ul></div>}
     {sure.size + choices.length > 0 && <Once className="sizes" method="post" action={`${path}/basket/add`} key={typed}>
-      {sure.size > 0 && <section className="panel"><h2>{t.foundThese}</h2><Rows list={[...sure.values()]} /></section>}
-      {choices.map((l, i) => <section className="panel" key={i}><h2>{t.whichOne} “{l.text}”{l.quantity ? ` (${l.quantity})` : ""}</h2><Rows list={l.kinds} /></section>)}
+      {sure.size > 0 && <section className="panel"><h2>{t.foundThese}</h2><OrderRows w={w} currency={currency} list={[...sure.values()]} /></section>}
+      {choices.map((l, i) => <section className="panel" key={i}><h2>{t.whichOne} “{l.text}”{l.quantity ? ` (${l.quantity})` : ""}</h2><OrderRows w={w} currency={currency} list={l.kinds} /></section>)}
       <button>{t.addAll}</button>
     </Once>}
   </>

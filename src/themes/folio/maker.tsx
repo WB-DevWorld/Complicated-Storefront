@@ -13,6 +13,9 @@ type Props = Pick<ProductFacts, "w" | "region"> & { /** Who wrote it, and under 
 
 export const authorLink = (path: string, field: string, name: string) => `${path}/products${writeQuery({ page: 1, brands: [], inStock: false, sale: false, specs: { [field]: [name] } })}`
 
+/** A text with several names in it is shown, but it is nobody's, so it leads nowhere. */
+export const onePerson = (name: string) => !/[,;&/+]|\s(and|et|with|avec)\s/i.test(name)
+
 /** What else the shop has by the same author, or from the same brand: first what is of another kind. Then what staff say about the brand. */
 export async function Maker({ w, region, author, brand: handle, product }: Props) {
   const { shop, path, t } = w, words = folioText(w.lang)
@@ -21,11 +24,13 @@ export async function Maker({ w, region, author, brand: handle, product }: Props
   const base = { sort: "newest", limit: MOST, offset: 0 } as const
   const others = <T extends { id: string }>(all: T[]) => all.filter((p) => p.id !== product)
   const brand = handle ? (await brands(shop, region).catch(() => null))?.brands.find((b) => b.handle === handle) : undefined
-  let all = author ? await find({ ...base, filters: { inStock: true, specifications: { [author.field]: author.names } } }) : [], written = others(all).length > 0
+  // The heading names one author, so the list is theirs alone.
+  const first = author?.names.find(onePerson)
+  let all = author && first ? await find({ ...base, filters: { inStock: true, specifications: { [author.field]: [first] } } }) : [], written = others(all).length > 0
   if (!written) all = brand ? await find({ ...base, brands: brand.names, filters: { inStock: true } }) : []
   const intro = brand && listWords(shop, "brand", brand.handle, w.lang).intro
   const kinds = new Set(all.find((p) => p.id === product)?.categories?.map((c) => c.id)), same = (p: (typeof all)[number]) => Number(p.categories?.some((c) => kinds.has(c.id)) ?? false)
-  const list = others(all).sort((a, b) => same(a) - same(b)), name = written ? author!.names[0]! : brand?.name
+  const list = others(all).sort((a, b) => same(a) - same(b)), name = written ? first! : brand?.name
   if (!name || (!list.length && !intro)) return null
   const href = written ? authorLink(path, author!.field, name) : `${path}/brands/${handle}`
   return <section className="by" aria-label={list.length ? undefined : words.about(brand!.name)} aria-labelledby={list.length ? "by" : undefined}>

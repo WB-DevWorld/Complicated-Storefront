@@ -10,9 +10,11 @@
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
 5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
-7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again.
+7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again. That release still runs as the other copy, so nothing is downloaded. With the full commit of an older release that staging had, it goes back to that one instead, and then puts both later ones on again. Done after a nightly clean-up, that proves the server can fetch an old image from GitHub's registry.
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
+
+**Whom the shop's limits count** comes from the router, which `deploy/compose.yml` tells the shop with `ADDRESS_FROM: router`. Nobody types it. Never open a port of the shop beside the router, and leave the router's own set-up for forwarded headers as it is: [why](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts).
 
 The branches that start with `deploy-` are written by the workflows. Never edit them by hand.
 
@@ -37,14 +39,25 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 
 Don't run `pnpm load` against staging: other teams share the server, and Medusa staging answers for the shop. A gentle test ran there on 24 December ([pass marks](../plan/PASS-MARKS.md)). The full one belongs on production's own server, before it opens.
 
-**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+**One test shop on staging for each other design.** They show the same products as `/intl`, so the owner can judge a design at a real address while `/intl` stays as it will open:
+
+| Address | Design |
+|---|---|
+| `/atlas` | `atlas` |
+| `/furniture` | `studio` |
+| `/makeup` | `bloom` |
+| `/electronics` | `volt` |
+| `/books` | `folio` |
+| `/pottery` | `clay` |
+
+They are the other records in `config/cetech-staging.json`, under the same host and in the same container. At `/atlas` the logo is drawn after the one in the owner's picture and waits for the original file, and the pages about services, delivery, help and the company wait for the owner's yes: copy none of them to the real shop before that. Four rules keep them from getting in the way, and `tests/unit/release.test.ts` checks them:
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
-- It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
-- It has no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the cart and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
-- Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
+- They name no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
+- They have no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the basket and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
+- Search engines are asked to stay out, as on all of staging, and their visits aren't counted.
 
-The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.
+The check after a release reads `/intl` in full, and the home and one product of every test shop. A fault in one of them puts the release before back. To try the check on your own machine, start the built shop with this file. To take a test shop away, delete its record, and its design from the test's list.
 
 ### Production
 
@@ -65,6 +78,8 @@ Then in GitHub, Settings, Secrets and variables, Actions:
 | `SHOP_TESTER_KEY` | A new random value of 20 characters or more. The owner keeps it: it is in the address testers open |
 | `CLOUDFLARE_ACCOUNT_ID` | From the overview page of `cetechbpa.com` in Cloudflare |
 
+The alarm needs two more: [below](#the-alarm).
+
 ### A new setting, such as the customer sign-in key
 
 A shop record that names a new variable makes the next release ask for it, and refuse to start without it. So type the value into Dokploy's Environment tab first, and merge the change to the record after. For the customer sign-in key, Medusa must also have its public half before that: the command and the order are in [Sign-in and accounts](../architecture/SIGN-IN.md#switching-it-on-for-a-shop).
@@ -83,35 +98,146 @@ The website and the shop share one hostname. A small Cloudflare Worker (`edge/wo
 
 ## Close payment
 
-**The workflow "Close or open payment"**, action `close`. It needs nobody's yes. Without GitHub: in Dokploy, type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy.
+It needs nobody's yes. Use the first way you have access to:
+
+1. **In Dokploy:** type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy. This waits for nobody.
+2. **From a computer with the repository and the right to push:** `node deploy/release.mjs close production`, run from the commit that production runs (`node deploy/release.mjs now production` names it).
+3. **The workflow "Close or open payment"**, action `close`. It waits for a free GitHub machine: in the night of 24 December that took 15 minutes and more. Cancel other waiting runs first.
 
 - **What it does:** nobody can start a payment, in any shop on that server. Shops, baskets and accounts go on, and the basket says to come back later. Whoever has paid already still gets the order. A payment page that is already open at Paystack can still be paid, and becomes an order too.
-- **How fast:** the pass mark is two minutes, and the workflow prints the time. Both copies start again, so the shop may be away for some seconds. **Not tried on a server yet.**
+- **How fast:** the pass mark is two minutes from the decision. The workflow prints the time since it was started, the wait for a machine included. Both copies start again, so the shop may be away for some seconds. Tried on staging on 25 December with the workflow: 15 seconds of work to close and 16 to open, with the shop away for about 2 seconds each time. The wait for a machine came on top, 52 seconds and 111, so closing took 70 seconds in all and opening 130. The way through Dokploy has not been timed.
 - **It lasts:** a new release and going back leave payment closed. `/healthz` says `"payments":"closed"`.
 - **Open again:** the same workflow, action `open`, with the link to the owner's yes for production. If somebody typed the variable in Dokploy, delete its line and deploy: any value closes, `no` too. Opening gives back only what the shop's record allows.
 
 It works from the first release that holds it. Changing the shop's record instead takes a merge, its checks and a release: about an hour.
 
+## The alarm
+
+A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute from outside its server, as a customer would, and sends a message to a phone through [ntfy](https://ntfy.sh). It only reads. **Not switched on yet: it waits for the owner's set-up below.**
+
+| It reads | It rings when |
+|---|---|
+| `/healthz` on the hosting name | the shop's server doesn't answer |
+| The front page at the public address | customers can't open the shop, whatever the reason |
+| The product list, and the first product on it | a page is broken, or the shop shows no products |
+| Medusa's own health address, if one is given | Medusa doesn't answer |
+
+- **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
+- **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
+- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops every hour.
+
+**Set-up, by the owner, about 15 minutes (an estimate):**
+
+1. Decide who is called, and who when that person can't. Each installs the app ntfy on their phone.
+2. Make a free account on ntfy.sh and an access token in it. Without an account, ntfy counts messages by internet address, and Cloudflare's machines share theirs with strangers.
+3. Think of a topic name of 20 random letters and numbers or more. It is like a password: whoever knows it can read the messages. Each phone subscribes to it in the app.
+4. On Android, switch on instant delivery for the topic, and allow the highest priority to ring in "Do not disturb". On an iPhone, look what your Focus settings let through.
+5. In GitHub, Settings, Secrets and variables, Actions: `ALARM_TOPIC` and `ALARM_TOKEN`, and if they aren't there yet `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If Medusa's team names an address that answers 200 when it is well: `MEDUSA_HEALTH_STAGING` and `MEDUSA_HEALTH_PRODUCTION`.
+
+Then start the workflow **"Alarm"**, first for staging. Within about two minutes each phone gets "the alarm is on". Production follows once `/intl` is open to everybody; before that the workflow refuses, because the alarm would ring at once. `off` in the same workflow removes it, for example before planned work.
+
+**When it rings:** [the shop is down](../operations/OPERATIONS.md#the-shop-is-down).
+
+## Too many requests
+
+The shop itself limits what one visitor may send ([`src/lib/limit.ts`](../../src/lib/limit.ts)). A flood should end before it reaches the server, so Cloudflare gets one rule on top. It is looser than the shop's own limits on purpose, the largest of which is 900 search suggestions a minute: many phones on a mobile network share one internet address. **Not entered yet.** It changes the live website's Cloudflare settings, so the owner enters it, once `/intl` is on.
+
+In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting rule**. The free plan allows one such rule and these choices. If a rule is there already, don't replace it: send its text first.
+
+| Field | Value |
+|---|---|
+| Name | `Shop: search and forms` |
+| Expression (Edit expression) | see below |
+| Counted by | IP address |
+| Requests, period | 200 in 10 seconds |
+| Action, how long | Block, 10 seconds |
+
+```
+(starts_with(http.request.uri.path, "/intl/") and (http.request.uri.path contains "/search" or http.request.uri.path contains "/basket" or http.request.uri.path contains "/checkout" or http.request.uri.path contains "/quick-order" or http.request.uri.path contains "/account" or http.request.uri.path contains "/pages/"))
+```
+
+- `/gh` and the rest of the website are not in it. Pictures, scripts and styles aren't either.
+- The rule covers staging's `/intl` too, which is on the same zone. That is the place to look at it first: more than 200 quick requests to a search page must end in 429, and pass again after 10 seconds. Agree the time with the teams that share the server.
+- On a paid plan: count for 1 minute, 1,200 requests, and block for 1 minute.
+- **If customers are stopped by it** (Cloudflare, Security, Events shows them), raise the number or switch the rule off. The shop's own limits stay.
+
 ## The operator dashboard
 
-It has no public address, and gets one only after a real staff sign-in has been tested. The CETECH shop opens without it, so its set-up can wait. It runs next to its own Postgres 16 database, which holds everything it knows, pictures included.
+**State, 25 December 2026: prepared for staging, not running yet.** It runs next to its own Postgres 16 database, which holds everything it knows, pictures included. The shops ask it over the server's own network, at `storefront-dashboard`. Its public addresses, and everything about sign-in that is no secret, stand in `dashboards` in `deploy/render.mjs`:
 
-**Set-up on the staging server, by the owner:** a Dokploy Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains. Two values are needed in its Environment tab, both new random ones (`openssl rand -hex 32`): `DATABASE_PASSWORD`, which can't be changed there later, and `DASHBOARD_SECRET`. The names for sign-in and for the shops are in `deploy/dashboard.yml` and stay empty until then.
+| | Staging |
+|---|---|
+| The dashboard | `https://staging-shops.cetechbpa.com` |
+| Drafts, each behind a signed link | `https://staging-shops-preview.cetechbpa.com`, served by the shops |
+| AccessLobby's name for it | `storefront-dashboard-staging` |
 
-**Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Nothing outside the server can check it: look in Dokploy, where the service `dashboard` must be healthy.
+**Neither address answers until a real staff sign-in was tested.** That needs no server: `node tests/live/sign-in.mjs` in `dashboard/` runs the dashboard and a browser on one computer against the real AccessLobby. When it passes and the DNS records exist, change `open` to `true` in `deploy/render.mjs`, and release the dashboard and the shop. To close both addresses, change it back.
+
+**Set-up on the staging server, by the owner, in one sitting:**
+
+1. **Cloudflare, DNS of `cetechbpa.com`:** two A records, `staging-shops` and `staging-shops-preview`, with the same address and the same orange cloud as `staging-intl`, and the TXT record that AccessLobby names.
+2. **Dokploy:** a Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains.
+3. **Its Environment tab,** then Deploy:
+
+| Name | Value |
+|---|---|
+| `DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can't be changed there later |
+| `DASHBOARD_SECRET` | New and random |
+| `SETTINGS_KEY` | New and random, the same on the shop's service |
+| `VAULT_KEY` | New and random, the same on the shop's service. Keep it: when it changes, every key of a shop must be put in again |
+| `OWNER_PERSON_ID` | The owner's number from their AccessLobby **staging** account page |
+| `MEDUSA_URL` | The same as on the shop's service |
+| `MEDUSA_ADMIN_KEY` | Can come later: [orders and customers](../architecture/BRAND-ORDERS.md#switching-it-on) |
+
+4. **The shop's service:** the same `SETTINGS_KEY` and `VAULT_KEY`, then Deploy. From then on the shops follow what is published in the dashboard. A shop that nobody published there stays as its file says. `SETTINGS_MAY_SELL` stays empty, so nothing there can open payment or sign-in in a shop from the file.
+
+**Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Start "Release dashboard to staging" by hand with the commit. While its address is closed, look in Dokploy: `storefront-dashboard` must be healthy. Once it is open, the workflow reads it from outside (`deploy/check-dashboard.mjs`). It never goes back by itself, because the newer release may have changed the tables.
 
 **Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
 
 ```
-docker compose stop dashboard
+docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
 docker compose exec backup pg_restore --clean --if-exists --single-transaction -d dashboard /backups/<file>
-docker compose up -d dashboard
+docker compose up -d storefront-dashboard
 ```
 
 This loses what staff changed after that copy.
+
+### Many brands on one server
+
+Built into `deploy/compose.yml` and `deploy/render.mjs`, and **off** without `SETTINGS_KEY`, `VAULT_KEY`, `PLATFORM_EDGE_KEY` or `SHOP_COPIES` in the Environment tab. Rehearsed with the real image and router on 25 December 2026, not tried on a server.
+
+**Only staging's file has these parts.** Production's stays word for word as it was, and `tests/unit/release.test.ts` holds it to that. After the opening, and once staging has run with them and gone back, production joins with one word in the list `manyBrands` in `deploy/render.mjs`. The router's labels are then written as a list, some of them empty, and a volume `settings` is made. Dokploy rewrites the file with a Docker Compose of its own, so watch the first release: health, every route, and going back.
+
+Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUDFLARE_API_TOKEN` and `MEDUSA_ADMIN_KEY`.
+
+| Line in the Environment tab | What it does |
+|---|---|
+| `SETTINGS_KEY` | The key that the shops and the dashboard both know. It switches the link between them on |
+| `SETTINGS_URL`, `PREVIEW_ORIGIN` | The dashboard's address and the address for drafts. Filled in from `deploy/render.mjs`; type them only to use others |
+| `SETTINGS_MAY_SELL` | The shops whose payment and sign-in follow the dashboard. `*` for all |
+| `SETTINGS_COPY` | Filled in, `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
+| `VAULT_KEY` | Opens brands' keys that come locked from the dashboard. The same there, 32 characters or more |
+| `PLATFORM_EDGE_KEY` | Opens a road for brands' own domains, see below |
+| `SHOP_COPIES` | How many containers of the newest release share the visitors. Empty is one. Each may use 640 MB |
+
+**Brands' own domains.** Cloudflare adds the header `x-platform-key` with the value of `PLATFORM_EDGE_KEY` to requests for brands' domains ([switching it on](../architecture/DOMAINS.md#switching-it-on)). The router then has one more rule for the shop: that header with that value, whatever the host name. So a new brand needs no release. It is no catch-all: without the key nothing matches, and its priority is below zero, so the exact name of any other team on the router always wins. The shop itself answers "not found" for a domain that no brand has. Use a new random value (`openssl rand -hex 32`), and only letters and digits.
+
+**More containers.** While a release takes over, a request that reached no container is sent once more, so readers notice nothing. When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
+
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, pictures and their versions, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+
+```
+docker compose exec backup createdb earlier
+docker compose exec backup pg_restore -d earlier /backups/<file>
+docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql
+docker compose exec backup dropdb earlier
+```
+
+An error anywhere changes nothing. A shop's domains, keys, brand and staff are not part of it: they stay as they are now.
 
 ## The newsletter's list software
 
@@ -145,7 +271,7 @@ It takes about a minute and uses the same router as Dokploy, Cloudflare's own Wo
 
 **Not covered by it:** Dokploy itself, real certificates, Cloudflare's cache and security rules, and real speed. Those need staging.
 
-The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back and restoring.
+The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back, restoring all of it and restoring one shop.
 
 ```
 docker build -f dashboard/Dockerfile -t dashboard:rehearsal .

@@ -7,9 +7,11 @@ import { join } from "node:path"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { accessLobby } from "../web/accesslobby.mjs"
 import { edge } from "../web/edge.mjs"
+import { mailbox } from "../web/mail.mjs"
 import { admin, seed } from "./seed.mjs"
 
 const APP = 3130, FRONT = 4030, LOBBY = 4930, site = "https://company.localhost:4030", page = "/shop/gh/en"
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", mail = mailbox(9466, FROM, PASSWORD)
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
 const dir = mkdtempSync(join(tmpdir(), "real-account-")), records = join(dir, "shops.json")
 let app: ChildProcess, front: ReturnType<typeof edge>, lobby: Awaited<ReturnType<typeof accessLobby>>, call: Awaited<ReturnType<typeof admin>>
@@ -20,14 +22,17 @@ beforeAll(async () => {
   lobby = await accessLobby(LOBBY, "east-shop")
   front = edge({ port: FRONT, to: APP, host: `east-host.localhost:${APP}`, path: "/shop", key: "test-only-edge-key" })
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
-  writeFileSync(records, JSON.stringify([{ ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
-    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }]))
+  const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
+    buyAgain: true, returnRequests: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
+    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }
+  // Beside it a second shop, with rules for customers of other shops.
+  writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
   app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: records, MEDUSA_URL: url,
-    EAST_KEY: process.env.MEDUSA_KEY!, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_CUSTOMER_KEY: readFileSync(process.env.SHOP_KEY_FILE ?? "/tmp/shop-key.pem", "utf8") } })
+    EAST_KEY: process.env.MEDUSA_KEY!, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca, EAST_CUSTOMER_KEY: readFileSync(process.env.SHOP_KEY_FILE ?? "/tmp/shop-key.pem", "utf8") } })
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
   throw new Error("The app did not start")
 }, 60_000)
-afterAll(() => { app?.kill(); front?.close(); lobby?.server.close(); rmSync(dir, { recursive: true }) })
+afterAll(() => { app?.kill(); front?.close(); lobby?.server.close(); mail.server.close(); rmSync(dir, { recursive: true }) })
 
 function browser() {
   const jar = new Map<string, string>()
@@ -72,7 +77,29 @@ it("puts a signed-in customer's order in their account, and nobody else's", asyn
   expect(await orders(kofi)).toEqual([])
   expect((await kofi(`${page}/account/orders/${id}`)).status).toBe(404)
   expect((await kofi(`${page}/account/addresses`)).body).not.toContain("1 Test Street")
+  // Their own order goes in the basket again, or back to the shop when staff agree.
+  const here = `${page}/account/orders/${id}`, mine = (await ama(here)).body, item = (await ama(`${here}/return`)).body.match(/name="(r\.[^"]+)"/)![1]!, ask = { [item]: "1", reason: "mind", note: "" }
+  expect(mine).toMatch(/name="q\.variant_\w+"/)
+  expect((await kofi(`${here}/return/send`, ask)).to).not.toContain("sent=")
+  expect((await ama((await ama(`${here}/return/send`, ask)).to)).body).toContain("We have your request")
+  const told = mail.state.mails.filter((m) => m.to.includes("help@shop.test")); expect(told).toHaveLength(1); expect(told[0]!.raw).toContain(`Reply-To: ${typed}`)
 }, 60_000)
+
+it("keeps each brand's saved addresses to itself, and reads them all", async () => {
+  const go = browser(), person = someone("Adwoa Test"), at = `${page}/account/addresses`
+  await signIn(go, person); await go(`${at}/save`, address)
+  const [customer] = (await call(`/admin/customers?email=${encodeURIComponent(person.email)}`)).customers
+  const add = (address_1: string, metadata?: object) => call(`/admin/customers/${customer.id}/addresses`, "POST", { ...address, address_1, country_code: "gh", ...(metadata ? { metadata } : {}) })
+  for (let i = 0; i < 101; i++) await add(`${i} West Lane`, { storefront: "west" })
+  await add("5 Old Road")
+  const { addresses } = await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id,address_1,metadata`), named = (street: string) => addresses.find((a: { address_1: string }) => a.address_1 === street)
+  expect(named("1 Test Street").metadata).toEqual({ storefront: "east" })
+  const { body } = await go(at)
+  expect(body).toContain("1 Test Street"); expect(body).toContain("5 Old Road"); expect(body).not.toContain("West Lane")
+  expect((await go(`${at}/remove`, { id: named("3 West Lane").id })).to).toContain("error=")
+  expect((await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id`)).addresses).toHaveLength(103)
+  await go(`${at}/remove`, { id: named("5 Old Road").id }); expect((await go(at)).body).not.toContain("5 Old Road")
+}, 120_000)
 
 it("keeps the order of somebody who signs in only before paying", async () => {
   const go = browser()
@@ -124,4 +151,19 @@ it("gives an approved business customer their own prices, nobody else, and only 
   } finally {
     await call(`/admin/price-lists/${list.id}`, "DELETE"); await call(`/admin/customer-groups/${group.id}`, "DELETE")
   }
+}, 60_000)
+
+it("keeps a customer's place in each shop on Medusa's own record, and nothing else there changes", async () => {
+  const go = browser(), person = someone("Abena Test"), at = "/shop/open/gh/en/account"
+  await signIn(go, person); await go(`${page}/account/orders`) // A customer of the first shop, which has no rules.
+  const customer = async () => (await call(`/admin/customers?email=${encodeURIComponent(person.email)}&fields=id,metadata`)).customers[0]
+  await call(`/admin/customers/${(await customer()).id}`, "POST", { metadata: { of_another_system: "stays" } })
+  await go(lobby.approve((await go(`/shop/open/account/sign-in?returnTo=${encodeURIComponent(at)}`)).to))
+  expect((await go(`${at}/orders`)).body).toContain("Use my account here")
+  expect((await customer()).metadata).toEqual({ of_another_system: "stays" })
+  await go(`${at}/join`, {}); expect((await go(`${at}/orders`)).body).toContain("No orders yet")
+  expect((await customer()).metadata).toMatchObject({ of_another_system: "stays", shop_open: { how: "shared" } })
+  await go(`${at}/leave`, {}); expect((await go(`${at}/orders`)).body).toContain("Use my account here")
+  expect((await customer()).metadata.shop_open.left).toBeTruthy()
+  expect((await go(`${page}/account/orders`)).body).toContain("No orders yet")
 }, 60_000)

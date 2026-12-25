@@ -1,8 +1,9 @@
 import Link from "next/link"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
+import { KeptCount } from "./catalogue/keep"
 import type { Branch } from "./catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "./content"
 import { Finder } from "./finder"
@@ -27,7 +28,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
         <SearchForm w={w} />
         <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
-        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
         <button type="button" popoverTarget="menu"><Icon name="menu" />{t.allCategories}</button>
@@ -47,7 +48,7 @@ export function Places({ w: { shop, country, lang, t } }: { w: Where }) {
       {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
     </div>
     <div className="places">
-      <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+      <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
       {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
     </div>
   </>
@@ -76,12 +77,12 @@ export function SearchForm({ w: { t, path }, ready }: { w: Where; ready?: boolea
 
 /** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */
 export function Dock({ w }: { w: Where }) {
-  const { t, path } = w
+  const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
     <Account w={w} />
   </nav>
 }
@@ -91,7 +92,7 @@ export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
   const { phone, whatsapp, email, tagline } = shop.brand
   return <footer className="foot"><div className="wrap">
     <div><h2>{shop.name}</h2>{tagline[lang] && <p>{tagline[lang]}</p>}
-      <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+      <p><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
       <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
     {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}

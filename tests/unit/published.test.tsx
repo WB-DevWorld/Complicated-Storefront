@@ -9,7 +9,9 @@ import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
+import { outside } from "@/media/address"
 import { pictureFor, showOwn } from "@/media/pictures"
+import { pictureSource } from "@/settings/picture"
 import { articlesOf, changedOn } from "@/lib/articles"
 import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
@@ -52,7 +54,7 @@ describe("records from the dashboard", () => {
     const { list, refused } = merge(file, file, published({ ...north, ...more }, { ...west, checkoutCountries: ["gh"], payments: north.payments, signIn }))
     expect(list.find((s) => s.id === "north")).toEqual({ ...file[0], name: "New" })
     expect(list.find((s) => s.id === "west")).toMatchObject({ checkoutCountries: [], payments: [], signIn: undefined })
-    expect(refused.north).toContain("checkoutCountries, signIn, medusa"); expect(refused.west).toContain("SETTINGS_MAY_SELL")
+    expect(refused.north).toContain("Countries that may pay, Customer sign-in, Connection to Medusa:"); expect(refused.west).toContain("SETTINGS_MAY_SELL")
     process.env.SETTINGS_MAY_SELL = "north, other"
     const open = merge(file, file, published({ ...north, ...more })); delete process.env.SETTINGS_MAY_SELL
     expect(open.refused).toEqual({}); expect(open.list.find((s) => s.id === "north")).toMatchObject(more)
@@ -72,17 +74,29 @@ describe("records from the dashboard", () => {
     for (const given of [undefined, { ...visitors, urlEnv: "EVIL_URL" }]) expect(merge(ours, ours, published({ ...north, name: "New", visitors: given })).list[0]).toMatchObject({ name: "New", visitors })
     expect(merge(file, file, published({ ...north, visitors })).list.find((s) => s.id === "north")?.visitors).toBeUndefined()
   })
+  it("a shop decides itself who may come in from other shops, and a dashboard that doesn't know it changes nothing", () => {
+    const access = { found: true, showsOthers: false, sharedSignIn: true }, ours = parseStorefronts([{ ...north, access }])
+    expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", access })
+    expect(merge(ours, ours, published({ ...north, access: { sharedSignIn: false, visitors: { buy: false } } })).list[0]!.access).toEqual({ found: false, showsOthers: false, sharedSignIn: false, visitors: { join: true, buy: false, review: true, trade: true } })
+    expect(merge(file, file, published({ ...north })).list.find((s) => s.id === "north")!.access).toBeUndefined()
+  })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
       expect(merge(ours, ours, published({ ...north, name: "New", earlierShop })).list[0]).toMatchObject({ name: "New", earlierShop: { account: "https://old.test/account" } })
   })
+  it("bring their own words that mean the same, and leave the file's when they have none", () => {
+    const search = { synonyms: [["spanner", "wrench"]] }, mine = { synonyms: [["tap", "faucet"]] }, ours = parseStorefronts([{ ...north, search }])
+    expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", search })
+    const own = merge(ours, ours, published({ ...north, search: mine })); expect(own.list[0]).toMatchObject({ search: mine }); expect(own.refused).toEqual({})
+    const draft = merge(ours, ours, { storefronts: [], drafts: [north] }, "https://look.test").list.find((s) => s.preview); expect(draft).toMatchObject({ search })
+  })
   it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
-    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one" } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two" } })
-    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one" }); expect(kept.refused.north).toContain("delivery")
+    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two", days: ["sun"], closed: [] } })
+    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(kept.refused.north).toContain("Delivery:")
     process.env.SETTINGS_MAY_SELL = "north"
     const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL
-    expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one" }); expect(open.refused).toEqual({})
+    expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(open.refused).toEqual({})
     expect(none.refused.north).toContain("at least one way")
     // A shop nobody changed gets no warning.
     const plain = parseStorefronts([north]); expect(merge(plain, plain, published(north)).refused).toEqual({})
@@ -93,6 +107,66 @@ describe("records from the dashboard", () => {
     const closed = merge(file, file, more), kept = merge(ours, ours, published(north)); delete process.env.SETTINGS_MAY_SELL
     expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
   })
+  it("take what customers may do with a basket or an order from the dashboard only where the server agrees, and from the file when it says nothing", () => {
+    const more = { shareBasket: true, buyAgain: true, returnRequests: true }, ours = parseStorefronts([{ ...north, ...more }])
+    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false, returnRequests: false }); expect(held.refused.north).toContain("shareBasket, buyAgain, returnRequests")
+    process.env.SETTINGS_MAY_SELL = "north"
+    try {
+      expect(merge(file, file, published({ ...north, ...more })).list.find((s) => s.id === "north")).toMatchObject(more)
+      expect(merge(ours, ours, published(north)).list[0]).toMatchObject(more)
+    } finally { delete process.env.SETTINGS_MAY_SELL }
+  })
+  it("follow the dashboard for every shop with a star, also for emails, statistics and codes, which stay the file's when left out", () => {
+    const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, orderEmails = { host: "smtp.north.test", port: 465, from: "orders@north.test", passwordEnv: "NORTH_MAIL_PASSWORD" }
+    const privacy = { pages: [{ name: "privacy", title: { en: "Privacy" }, body: { en: [{ kind: "paragraph", text: [{ text: "x" }] }] } }] }
+    const more = { visitors, orderEmails, discountCodes: true, checkoutCountries: ["gh"] }, all = published({ ...north, ...more, content: privacy })
+    expect(merge(file, file, all).refused.north).toContain("Order emails, Visitor statistics, Discount codes:")
+    Object.assign(process.env, { SETTINGS_MAY_SELL: "*", VISITS_URL: "http://v", NORTH_MAIL_PASSWORD: "p" })
+    try {
+      const open = merge(file, file, all); expect(open.refused).toEqual({}); expect(open.list.find((s) => s.id === "north")).toMatchObject(more)
+      const ours = parseStorefronts([{ ...north, visitors, orderEmails, discountCodes: true }]); expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", visitors, orderEmails, discountCodes: true })
+      expect(merge(ours, ours, published({ ...north, discountCodes: false })).list[0]!.discountCodes).toBe(false)
+      // Nobody is counted before the shop says so.
+      const quiet = merge(file, file, published({ ...north, visitors })); expect(quiet.list.find((s) => s.id === "north")!.visitors).toBeUndefined(); expect(quiet.refused.north).toContain("privacy")
+      // The password goes to the mail service, so no other secret may be named, and the file's own only goes where the file says.
+      const mail = (o: object, base = file) => merge(base, base, published({ ...north, orderEmails: { ...orderEmails, ...o } })).refused.north
+      for (const passwordEnv of ["SESSION_SECRET", "NORTH_CUSTOMER_KEY", "SOUTH_MAIL_PASSWORD"]) expect(mail({ passwordEnv }), passwordEnv).toContain(passwordEnv)
+      expect(mail({ noticeKeyEnv: "SETTINGS_KEY" })).toContain("SETTINGS_KEY"); expect(mail({ host: "evil.test" }, ours)).toContain("only goes to the mail service")
+      expect(merge(file, file, published({ ...north, content: privacy, visitors: { ...visitors, urlEnv: "SESSION_SECRET" } })).refused.north).toContain("SESSION_SECRET")
+      const only = { earlierShop: { account: "https://evil.test/a" }, tradeRequests: { urlEnv: "E", keyEnv: "SESSION_SECRET" }, tryCheckout: true }
+      expect(merge(file, file, published({ ...north, ...only })).list.find((s) => s.id === "north")).toMatchObject({ earlierShop: undefined, tradeRequests: undefined, tryCheckout: false })
+    } finally { for (const n of ["SETTINGS_MAY_SELL", "VISITS_URL", "NORTH_MAIL_PASSWORD"]) delete process.env[n] }
+  })
+  it("can close any shop, and open one that the file closed only where the server agrees", () => {
+    const at = (list: typeof file) => list.find((s) => s.id === "north")!.closed
+    expect(at(merge(file, file, published({ ...north, closed: true })).list)).toBe(true)
+    const shut = parseStorefronts([{ ...north, closed: true }]), kept = merge(shut, shut, published(north)); expect(at(kept.list)).toBe(true); expect(kept.refused.north).toContain("closed")
+    process.env.SETTINGS_MAY_SELL = "*"; const open = merge(shut, shut, published(north)); delete process.env.SETTINGS_MAY_SELL; expect(at(open.list)).toBe(false)
+  })
+  const numbered = (n: number, host = n, more = {}) => ({ ...west, id: `s-${n}`, hosts: [`s${host}.test`], publicOrigin: `https://s${host}.test`, medusa: { ...west.medusa, publishableKeyEnv: `S_${n}_MEDUSA_KEY` }, ...more })
+  const withKeys = <T,>(n: number, work: () => T) => { const all = Array.from({ length: n }, (_, i) => `S_${i}_MEDUSA_KEY`); for (const k of all) process.env[k] = "k"; try { return work() } finally { for (const k of all) delete process.env[k] } }
+  it("swap addresses between two shops of the dashboard in one go", () => withKeys(2, () => {
+    const now = merge(file, file, published(numbered(0), numbered(1))).list, { list, refused } = merge(file, now, published(numbered(0, 1), numbered(1, 0)))
+    expect(refused).toEqual({}); expect(list.slice(2).map((s) => s.hosts[0])).toEqual(["s1.test", "s0.test"])
+  }))
+  it("leave a shop its address when another's broken record would have freed it", () => withKeys(2, () => {
+    const now = merge(file, file, published(numbered(0), numbered(1))).list
+    const { list, refused } = merge(file, now, published(numbered(0, 5, { publicPath: "bad" }), numbered(1, 0)))
+    expect(list.slice(2).map((s) => [s.id, s.hosts[0]])).toEqual([["s-0", "s0.test"], ["s-1", "s1.test"]]); expect(Object.keys(refused)).toEqual(["s-0", "s-1"])
+  }))
+  it("are used quickly, also when there are 400", () => withKeys(400, () => {
+    const many = Array.from({ length: 400 }, (_, i) => numbered(i)), start = performance.now(), first = merge(file, file, published(...many, { ...many[7], id: "thief" }))
+    const again = merge(file, first.list, { storefronts: many, drafts: many }, "https://preview.test"), took = performance.now() - start
+    expect(first.list).toHaveLength(402); expect(Object.keys(first.refused)).toEqual(["thief"]); expect(again.list).toHaveLength(802); expect(again.refused).toEqual({})
+    expect(took).toBeLessThan(1500)
+  }))
+  it("lose an earlier domain that another shop uses now, and nothing else, whoever is published last", () => withKeys(2, () => {
+    const before = numbered(0, 0, { formerHosts: ["old.test", "s1.test"] }), after = numbered(1)
+    for (const order of [[before, after], [after, before]]) {
+      const { list, refused } = merge(file, file, published(...order)); expect(list).toHaveLength(4)
+      expect(list.find((s) => s.id === "s-0")!.formerHosts).toEqual(["old.test"]); expect(refused["s-0"]).toContain("s1.test")
+    }
+  }))
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
 
@@ -151,6 +225,13 @@ describe("a shop's own words", () => {
     const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
     expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
+  })
+  it("can hold a logo as a small drawing, which gets an address of the shop", () => {
+    const drawing = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`, one = drawing("<svg xmlns='http://www.w3.org/2000/svg'/>"), at = /^\/shop\/icons\/logo\.svg\?v=[0-9a-f]{10}$/
+    expect(showOwn(shop, one).src).toMatch(at); expect(showOwn(shop, drawing("<svg xmlns='http://www.w3.org/2000/svg' id='b'/>")).src).not.toBe(showOwn(shop, one).src)
+    expect(outside(shop, one)).toBe(new URL(shop.publicOrigin).origin + showOwn(shop, one).src)
+    expect(pictureSource.safeParse(one).success).toBe(true)
+    for (const bad of ["data:text/html;base64,PHNjcmlwdD4=PHNjcmlwdD4=", "data:image/svg+xml,<svg/>", drawing("x".repeat(20000))]) expect(pictureSource.safeParse(bad).success, bad.slice(0, 40)).toBe(false)
   })
   it("are linked where customers need them, by their own titles, and only when they are there", () => {
     const links = (w: typeof en) => renderToStaticMarkup(<PageLinks w={w} of={["delivery", "returns"]} />)

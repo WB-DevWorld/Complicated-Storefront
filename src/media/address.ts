@@ -1,6 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 import { publicBase, secret, type Storefront } from "@/lib/config"
-import { OWN } from "@/settings/picture"
+import { DRAWN, OWN } from "@/settings/picture"
 
 /**
  * Addresses of resized pictures. Each is signed for one shop, so nobody can use this server to
@@ -34,8 +34,16 @@ export function resizedPath(shop: Storefront, width: number, source: string) {
 export const resizedUrl = (shop: Storefront, width: (typeof WIDTHS)[number], source: string) =>
   mayResize(shop, source) ? publicBase(shop) + resizedPath(shop, width, source).slice(shop.publicPath.length) : source
 
-/** A picture's address for others, such as search engines. One from the dashboard has only the shop's own. */
-export const outside = (shop: Storefront, source: string | undefined) => (source && OWN.test(source) ? resizedUrl(shop, 960, source) : source)
+/** Where the logo is when the record holds it as a drawing (src/app/s/[storefront]/icons). A changed drawing gets another address. */
+export const drawnPath = (shop: Storefront, source: string) => (DRAWN.test(source) ? `${shop.publicPath}/icons/logo.svg?v=${createHash("sha256").update(source).digest("hex").slice(0, 10)}` : undefined)
+
+/** A picture's address for others, such as search engines. One from the dashboard, or a drawing, has only the shop's own. */
+export function outside(shop: Storefront, source: string | undefined) {
+  if (!source) return source
+  if (OWN.test(source)) return resizedUrl(shop, 960, source)
+  const drawn = drawnPath(shop, source)
+  return drawn ? publicBase(shop) + drawn.slice(shop.publicPath.length) : source
+}
 
 export type Asked = { width: string; sig: string; source: string; name: string }
 /** The picture an address asks for, or null when we did not write the address. */

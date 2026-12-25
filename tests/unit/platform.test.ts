@@ -7,7 +7,7 @@ import { resolve } from "@/lib/resolve"
 
 const read = (name: string) => JSON.parse(readFileSync(name, "utf8"))
 const shops = parseStorefronts(read("config/test.json"))
-const north = shops[0]!
+const north = shops[0]!, south = shops[1]!
 const at = (path: string, host = "north-host.localhost:3100") => resolve(shops, host, path)
 const page = (path: string, host?: string) => { const r = at(path, host); return r.kind === "page" ? `${r.storefront.id} ${r.path}` : r.kind }
 
@@ -47,6 +47,33 @@ describe("addresses", () => {
   it("prefers the longer path on a shared host", () => {
     const deep = parseStorefronts([{ ...north, publicPath: "" }, { ...north, id: "deep", publicPath: "/shop" }])
     expect(resolve(deep, "north-host.localhost:3100", "/shop/gh/en")).toMatchObject({ storefront: { id: "deep" } })
+  })
+})
+
+describe("earlier domains", () => {
+  const moved = { ...north, publicPath: "", publicOrigin: "https://new.test", hosts: ["new.test"], formerHosts: ["old.test"] }, to = (list: unknown[], path: string, host = "old.test") => resolve(parseStorefronts(list), host, path)
+  it("lead to the same page at the shop's address, for good", () => {
+    expect(to([moved], "/gh/en/products/x")).toEqual({ kind: "redirect", to: "https://new.test/gh/en/products/x", permanent: true, former: true })
+    expect(to([{ ...moved, publicPath: "/shop" }], "/shop/gh/en")).toMatchObject({ to: "https://new.test/shop/gh/en" }); expect(to([{ ...moved, publicPath: "/shop" }], "/gh/en").kind).toBe("none")
+  })
+  it("never win over a shop that uses the domain now, at any path", () => {
+    const list = [{ ...parseStorefronts([moved])[0]! }, parseStorefronts([{ ...south, hosts: ["old.test"], publicPath: "/b" }])[0]!]
+    expect(resolve(list, "old.test", "/b/gh/en")).toMatchObject({ kind: "page", storefront: { id: "south" } }); expect(resolve(list, "old.test", "/gh/en").kind).toBe("none")
+  })
+  it("can't go round in a circle, or be another shop's", () => {
+    expect(to([{ ...moved, formerHosts: ["new.test"], hosts: ["hosting.test"] }], "/gh/en", "new.test").kind).toBe("none")
+    expect(() => parseStorefronts([moved, { ...south, hosts: ["old.test"], publicPath: "/b" }])).toThrow(/earlier address old.test/)
+    expect(() => parseStorefronts([moved, { ...south, publicOrigin: "https://old.test", formerHosts: ["new.test"] }])).toThrow(/earlier address/)
+    expect(() => parseStorefronts([moved, { ...south, formerHosts: ["old.test"] }])).toThrow(/earlier address/)
+  })
+})
+
+describe("words for a way to pay", () => {
+  const pay = (languages: string[], label: object, more = {}) => () => parseStorefronts([{ ...north, languages, payments: [{ provider: "p", label }], ...more }])
+  it("are needed in the shop's own languages only", () => {
+    expect(pay(["en"], { en: "Card" }, { countryLanguages: {} })).not.toThrow()
+    expect(pay(["en"], { fr: "Carte" }, { countryLanguages: {} })).toThrow(/label/); expect(pay(["en", "fr"], { en: "Card" })).toThrow(/label/)
+    expect(pay(["en"], { en: "Card" }, { countryLanguages: { tg: ["fr"] } })).toThrow(/label/)
   })
 })
 

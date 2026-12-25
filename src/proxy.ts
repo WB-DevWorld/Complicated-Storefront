@@ -1,9 +1,13 @@
 import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
+import { busy } from "./lib/busy"
+import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
-import { allow } from "./lib/limit"
+import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
+import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
+import { visitorOf } from "./lib/visitor-address"
 import { countVisit, measures } from "./measure/tally"
 import { isPerson, opensPage, sourceOf } from "./measure/visitor"
 
@@ -47,15 +51,36 @@ function visited(shop: Storefront, path: string, request: NextRequest) {
   if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
 }
 
+const listSeen = (shop: Storefront) => `sf_${shop.id}_countries`
+/**
+ * A shop with one country to buy in opens there. Only for a person who opens the shop's own address. A program
+ * reads the list of countries. So does somebody who opened that list before (`sf_<shop>_countries`), and somebody
+ * the website in front says is in another country: the list tells them that the shop doesn't deliver there.
+ */
+function opensIn(shop: Storefront, { headers, cookies }: NextRequest) {
+  const country = onlyCountry(shop), from = (headers.get("cf-ipcountry") ?? "").toLowerCase()
+  if (!country || (isCountry(from) && from !== country) || cookies.has(listSeen(shop)) || !opensPage(headers) || !isPerson(headers)) return undefined
+  return `${shop.publicOrigin}${shop.publicPath}/${country}/${languagesFor(shop, country)[0]}`
+}
+
+/** Whom to count. Once an hour the log says that a shop's limits can't work. */
+const mayComplain = atMost(3_600_000)
+function counted(shop: Storefront, request: NextRequest) {
+  const visitor = visitorOf(shop, request.headers)
+  if (!visitor && mayComplain(shop.id, 1)) console.error(JSON.stringify({ event: "visitor_unknown", storefront: shop.id }))
+  return visitor
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (pathname === "/healthz") return NextResponse.next()
+  if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
 
   const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
   let found = look()
   // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.
   if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
-  if (found.kind === "redirect") return NextResponse.redirect(found.to + search, found.permanent ? 308 : 307)
+  // No browser may remember the way from an earlier domain: if the shop goes back to it, the two redirects would send people round and round.
+  if (found.kind === "redirect") return NextResponse.redirect(found.to + search, { status: found.permanent ? 308 : 307, headers: found.former ? { "cache-control": "no-store" } : {} })
 
   if (found.storefront.preview) {
     const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
@@ -68,19 +93,30 @@ export async function proxy(request: NextRequest) {
   }
   // The hosting address is not a second public copy of the shop: people there go to the public one.
   const { edgeKeyEnv, publicOrigin } = found.storefront
-  const fromFront = Boolean(edgeKeyEnv) && same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv!))
+  const fromFront = Boolean(edgeKeyEnv) && same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv!, found.storefront))
   if (edgeKeyEnv && !fromFront) {
     // Permanent for search engines, but no browser may remember it, in case the set-up was wrong.
     return NextResponse.redirect(publicOrigin + pathname + search, { status: 308, headers: { "cache-control": "no-store" } })
   }
+  if (found.storefront.closed && !stillOpen(found.storefront, found.path)) return closedPage(found.storefront, found.path)
   if (request.method !== "GET" && request.method !== "HEAD") {
     // A form may only be sent from the shop's own pages. Medusa's notice is no form: it is signed instead.
     if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
-    // The visitor's address counts only when the website in front vouches for it.
-    const visitor = fromFront ? request.headers.get("x-client-ip") : null
-    // Speed reports, page views and open pages have their own counts, so they never use up somebody's forms.
-    const kind = /\/(vitals|visits|viewing)$/.exec(found.path)?.[1] ?? ""
+    const visitor = counted(found.storefront, request)
+    // Speed reports, page views, open pages and Medusa's notices have their own counts, so they never use up somebody's forms.
+    const kind = /\/(vitals|visits|viewing|order-placed)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+  }
+  const read = costly(found.path, request.nextUrl.searchParams)
+  if (read) {
+    const visitor = counted(found.storefront, request)
+    if (visitor && !mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
+  }
+  const at = pathname.replace(/\/+$/, "")
+  if (request.method === "GET" && at === found.storefront.publicPath) {
+    const to = opensIn(found.storefront, request)
+    // Before the visit is counted: the browser asks again there, and says once more where it came from.
+    if (to) return NextResponse.redirect(to + search, { status: 307, headers: { "cache-control": "no-store" } })
   }
   if (request.method === "GET") visited(found.storefront, found.path, request)
   const url = request.nextUrl.clone()
@@ -88,8 +124,11 @@ export async function proxy(request: NextRequest) {
   const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)
   const headers = new Headers(request.headers)
   headers.set("content-security-policy", csp)
+  // The router's own mark on requests for the brands' domains is nothing a page needs.
+  headers.delete("x-platform-key")
   const answer = NextResponse.rewrite(url, { request: { headers } })
   answer.headers.set("content-security-policy", csp)
+  if (onlyCountry(found.storefront) && at === listOfCountries(found.storefront)) answer.cookies.set(listSeen(found.storefront), "1", { httpOnly: true, sameSite: "lax", secure: publicOrigin.startsWith("https:"), path: found.storefront.publicPath || "/", maxAge: 30 * 86_400 })
   if (SECRET_ADDRESS.test(found.path)) for (const [name, value] of Object.entries(KEEP_ADDRESS)) answer.headers.set(name, value)
   return answer
 }

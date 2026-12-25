@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A discount one percent too small · A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon · A preview that made the tests fail |
-| [Building the app](#building-the-app) | A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | Cleaning a text changed its figures · A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
@@ -141,6 +141,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Building the app
 
+### Cleaning a text changed its figures
+
+1. **Context.** Product descriptions are HTML from another system. The shop keeps a short list of tags and drops the others with their attributes.
+2. **Challenge.** The PIM team published the tags it sends. The list here lacked some, and 10<sup>6</sup> would have been printed as 106. In a table, empty cells were dropped, so a total weight stood under "Width".
+3. **Root cause.** Dropping a tag was seen as losing some style. A raised figure and an empty cell carry meaning.
+4. **Action.** The shop follows the PIM's list, keeps empty cells and merged ones, and writes 10⁶ where only plain text fits (`src/components/catalogue/description.tsx`, `src/seo/words.ts`).
+5. **Outcome.** Covered by unit tests, and looked at in five designs. **NOT TESTED** with the PIM's real texts.
+6. **What we learned.** The other team's reader found the first fault. The second was in none of the tests: it was seen in a picture of a page with a full table.
+7. **Do.** Before dropping anything from a text, ask if a figure means something else without it. Try a table with gaps in it.
+
 ### A front page tried only with a full catalogue
 
 1. **Context.** The Volt design was compared with its example for two rounds, always with test products that had categories.
@@ -211,6 +221,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** A picture is a specification. Its density is part of the design.
 7. **Do.** Take the first screenshot at the reference's width, and measure before writing styles.
 
+### A design that was only judged with rich samples
+
+1. **Context.** The theme `atlas` matched the owner's picture closely in a preview where every product had five pictures, eight specifications, a category and quantity prices.
+2. **Challenge.** On staging, with the six real products of that day, half of the page was empty: no specifications, no drawings, no related products, no menu button, one card on a line of three.
+3. **Root cause.** Each part hid itself without data, as it should. Nobody had looked at the page with all of them hidden at once.
+4. **Action.** The page was gone through again with the real products. Parts now fall back to what is true and at hand, and cards share the width whatever is missing ([THEMES.md](docs/architecture/THEMES.md)).
+5. **Outcome.** The same six products fill the page in the picture's order, without one invented fact.
+6. **What we learned.** Hiding what is missing keeps a page honest. It doesn't keep it whole.
+7. **Do.** Judge a design first with the poorest real product, then with the richest.
+
 ### New styles on the usual parts did not make another design
 
 1. **Context.** Each shop design started as a stylesheet over the same page parts.
@@ -250,6 +270,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** Found by reading, before anything was online. The names for the dashboard are still not passed to the shop: see [known issues](docs/plan/KNOWN-ISSUES.md).
 6. **What we learned.** A setting has a chain: code, example file, compose file, runbook. Each link can be the missing one.
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
+
+### A shared list that was two lists
+
+1. **Context.** On 25 December 2026 a customer could stop using their account in one shop. The server keeps each customer's Medusa key in memory for a minute, so leaving also has to clear that list.
+2. **Challenge.** In the built app the account page went on showing the orders after the person had left.
+3. **Root cause.** Next.js bundles pages and route handlers apart. A `const` at the top of a file then exists twice in one process: the form cleared one list and the page read the other.
+4. **Action.** The list hangs on `globalThis`, by one name.
+5. **Outcome.** Leaving counts on the next page. A test against the built app holds it.
+6. **What we learned.** "One module, one variable" is true in unit tests and not in the built app.
+7. **Do.** Put state that a form changes and a page reads on `globalThis` or outside the process, and test it with the built app.
 
 ## Releasing
 
@@ -396,3 +426,53 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The trials changed more than the arguments did. Nearly every team took back something it had held an hour before, and several faults in running systems came to light ([what changed minds](docs/decisions/product-and-commerce-architecture.md#what-changed-minds)).
 6. **What we learned.** Ten yeses from one model are one yes. A small test on made-up data is worth more, if its limits are written beside it.
 7. **Do.** Write first positions without seeing the others. Ask each side to break its own proposal. Record who was *not* heard, and never count silence.
+
+### A shop that was published and still not open
+
+1. **Context.** On 25 December 2026 two test brands were made in the dashboard, each on its own domain, with the built shop, the built dashboard and a real Medusa.
+2. **Challenge.** Each part had passed its own tests. Whether a new brand could open without a release had never been tried from end to end.
+3. **Root cause.** The app finds a shop by its record. The route, the certificate, the shop's key and its Paystack set-up come from other places: a file, the server and Medusa's code.
+4. **Action.** The whole path was walked for two brands, and every step that needed a hand was written down in [the known issues](docs/plan/KNOWN-ISSUES.md).
+5. **Outcome.** Both shops opened within 15 seconds in the app. On a real server their domains would have led nowhere, and Paystack refused the new brand.
+6. **What we learned.** "Published" in the dashboard says that the record is good, not that a customer can buy.
+7. **Do.** Call something ready for a new brand only after a brand that nobody prepared has been taken from nothing to a paid order.
+
+### Seven pieces built side by side, joined by one person
+
+1. **Context.** On 25 December 2026 seven agents built the missing parts for many brands at once, each in its own folder, after one short page had fixed the names and rules they shared.
+2. **Challenge.** A usage limit stopped all of them in the same minute, without a report. Four of the parts changed the same files of the dashboard.
+3. **Root cause.** Work that is only in a folder, with no commit and no note, tells nobody how far it is.
+4. **Action.** Every folder was saved as a commit and copied away first. Then one person joined the parts one by one, made one database step in place of five, and ran all tests after each join.
+5. **Outcome.** The joined tests found what no part could see alone: the new rule about proven addresses refused the shops that another part's tests made.
+6. **What we learned.** The shared page of names was worth more than the speed: nothing had to be renamed. Joining took as long as building.
+7. **Do.** Fix the names first, commit early, and keep the number of parts that touch one file to two or three.
+
+### A message that was there, behind the menu
+
+1. **Context.** On a phone some designs keep the search box in the menu. A search without a connection waits, and a bar at the foot of the page says so.
+2. **Challenge.** With the bookshop design nobody could have read that bar, and the check for it ran only with designs whose box stands in the header.
+3. **Root cause.** An open menu lies over everything else on the page, whatever the stylesheet says. The browser's "visible" doesn't ask whether something else covers it.
+4. **Action.** The menu now closes when a search has to wait, for every design whose box is in it (`src/components/finder.tsx`).
+5. **Outcome.** The check opens the menu where it must, and asks what is really on top at the place of the message.
+6. **What we learned.** A test can pass while the customer sees nothing. A picture of the screen at that moment showed it at once.
+7. **Do.** For a message that matters, test with `elementFromPoint` that nothing lies over it. Run the shared checks once with each design that moves a shared part (`DESIGN=<name>`).
+
+### A shop that looked finished with a full catalogue and empty with seven products
+
+1. **Context.** On 25 December 2026 the first design was compared with its references again, this time with what the shop really has on its first days: seven products, no categories, one of them without a photo.
+2. **Challenge.** Every page had passed its tests and looked complete with hundreds of products. With seven, the front page was one row, the product page had a large empty space under the picture, a product without a photo was a grey box, and a wrong address led nowhere.
+3. **Root cause.** The designs had been looked at with a full test catalogue only. Parts that depend on categories, photos or long texts simply stay away when those are missing.
+4. **Action.** Each gap got a part that uses what is there: points from a product's own description, the brands, a drawn parcel, links on the missing page. `tests/web/first-weeks.test.ts` keeps such a shop.
+5. **Outcome.** While building it, a new class name, `closer`, turned out to belong to the enlarged picture already, and covered the product page with a grey box.
+6. **What we learned.** An empty shop is a state of its own, and the first one that customers see.
+7. **Do.** Look at each design with few products as well as many, and search `src` for a class name before using it.
+
+### A rule for each field, and still a draft that carried more
+
+1. **Context.** On 25 December 2026 the dashboard went from four fixed roles to 21 permissions, given for each shop.
+2. **Challenge.** One form holds the look, the menus and the search words of a shop. A marketing manager may publish search words and not the look.
+3. **Root cause.** A rule for each field stops what a person **sends**. It doesn't stop what a draft already **holds** from somebody else, and publishing puts out the whole draft.
+4. **Action.** After each publish, and before it is final, the server compares what was public with what is about to be, part by part, and asks for the permission of every part that differs.
+5. **Outcome.** A test that saves an unfinished look as one person and publishes as another is refused, and says which part is in the way.
+6. **What we learned.** Check the result and not only the request. The same comparison also covers pages, menus and pictures, without a rule for each.
+7. **Do.** Try each permission by whether the thing happened. Some forbidden changes answered 200, because the field was quietly left as it was.

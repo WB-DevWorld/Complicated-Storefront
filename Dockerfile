@@ -14,12 +14,16 @@ WORKDIR /app
 ARG RELEASE=unknown
 # Each copy may use 640 MB (deploy/compose.yml). With this limit on its own objects, 50 people loading
 # pages without a pause stayed under 490 MB, which leaves room for resizing large photographs.
+# MALLOC_ARENA_MAX: resizing runs in many threads, and the system's memory library gives each its own store
+# and seldom hands it back. With 200 products and 12 readers, one copy grew to 585 MB without it, 402 MB with it.
 # HOSTNAME must be 0.0.0.0. With 127.0.0.1, Next.js 16.5.3 sends its own rewrites out as new
 # requests with another host name, and every page answers 404.
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE NODE_OPTIONS=--max-old-space-size=256
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE NODE_OPTIONS=--max-old-space-size=256 MALLOC_ARENA_MAX=2
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/config ./config
+# Marks of orders that had their email, on a volume when a shop sends them (deploy/render.mjs).
+RUN install -d -o node -g node /marks
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"

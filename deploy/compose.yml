@@ -17,7 +17,7 @@ x-shop: &shop
   security_opt: ["no-new-privileges:true"]
   mem_limit: 640m
   stop_grace_period: 15s
-  networks: [dokploy-network]
+  networks: [dokploy-network]@MARKS@
   logging:
     driver: json-file
     options: {max-size: "20m", max-file: "5"}
@@ -27,8 +27,23 @@ x-shop: &shop
     SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the Environment tab}
     # Seconds a product answer from Medusa is kept.
     CATALOGUE_SECONDS: ${CATALOGUE_SECONDS:-30}
+    # The router above adds the caller to x-forwarded-for, so the limits know whom they count
+    # (src/lib/visitor-address.ts). No port is open beside it: keep it so, or take this line out.
+    ADDRESS_FROM: router
     # Any value here closes payment at once in every shop, and nothing else. Leave it out to follow the records.
     PAYMENTS_CLOSED: @PAYMENTS_CLOSED@
+#many-brands: only for the environments that deploy/render.mjs names
+    # Everything below is off while SETTINGS_KEY, VAULT_KEY and SETTINGS_MAY_SELL are missing in the Environment tab.
+    # The operator dashboard: where it is, the key both know, and the shops whose payment and sign-in follow it ("*" for all).
+    SETTINGS_URL: ${SETTINGS_URL:-@INSIDE@}
+    SETTINGS_KEY: ${SETTINGS_KEY:-}
+    SETTINGS_MAY_SELL: ${SETTINGS_MAY_SELL:-}
+    # Where the last settings are kept for a restart while the dashboard is away.
+    SETTINGS_COPY: ${SETTINGS_COPY:-/home/node/settings.json}
+    PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-@PREVIEW@}
+    # Opens the brands' keys that the dashboard sends sealed. The same value as on the dashboard.
+    VAULT_KEY: ${VAULT_KEY:-}
+#end of many-brands
 @SECRETS@
   healthcheck:
     test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
@@ -43,4 +58,4 @@ services:
 
 networks:
   dokploy-network:
-    external: true
+    external: true@VOLUME@

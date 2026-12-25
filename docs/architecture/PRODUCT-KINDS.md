@@ -8,13 +8,13 @@ What a shopper must be able to see, choose and filter for each kind of product, 
 |---|---|
 | Fields that every product page needs, and who supplies them | [Issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121). Its rows count for every kind and are not repeated here |
 | What each kind of product adds to that, seen by the shopper | This page |
-| Families, names of facts, units and the rules for approval | The PIM's team: [146 ready-made kinds and 303 details](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/contracts/PRODUCT_KINDS.md), covering all of Google's categories. **That is the only list.** Our kinds and labels only describe what shoppers ask, and carry its codes |
+| Families, names of facts, units and the rules for approval | The PIM's team: [157 ready-made kinds and 308 details](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/contracts/PRODUCT_KINDS.md) on 25 December, covering all of Google's categories. **That is the only list.** Our kinds and labels only describe what shoppers ask, and carry its codes |
 | What all teams agree on | [Issue 124](https://github.com/WB-DevWorld/Complicated-Storefront/issues/124) for the shop, [CETECH-ERPNext issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) for the data |
 | How Medusa sells it | Medusa's team, [their findings](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121#issuecomment-8040504703) |
 
 The full tables are files that open in any spreadsheet:
 
-- [kinds.csv](product-kinds/kinds.csv): 59 groups of kinds, with the PIM kinds each one describes, the shopper's questions, pictures and files, words beside the button, and how it is sold.
+- [kinds.csv](product-kinds/kinds.csv): 59 groups of kinds, with the PIM kinds each one describes (all but `services` and `bundles`, which are ways of selling), the shopper's questions, pictures and files, words beside the button, and how it is sold.
 - [matrix.csv](product-kinds/matrix.csv): 905 lines, one for each fact of each kind: the PIM's code for it, whether it is needed and when, whether customers choose or filter by it, whether it can differ by version, and its name for search engines and in Google's product data.
 
 A fact without a PIM code is one that the PIM's list doesn't have. That is a question to its team, not a new name.
@@ -149,6 +149,9 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 20 | The customer can't give measures, a name to print or a file | Goods made to order can't be sold | A field on the product page that goes with the basket's line to the order | Shop, Medusa, Bridge | Medium |
 | 21 | No bundle of several products | Kits show their parts only as text | A list of parts with links. Needs R9 | Shop, after R9 | Medium |
 | 22 | One-of-a-kind goods look like any other | Nobody knows that there is only one, and the page ends when it is sold | "One only", and a page that says "Sold" for a while | Shop | Small |
+| 23 | A warranty would be printed without saying who gives it | A promise nobody made | Show `warranty` only together with `warranty_by` (maker, seller or both). **Done on 25 December** in `specificationsOf` (`src/lib/catalogue.ts`), so no page, list, filter or search of any theme shows one without the other | Shop | Small |
+| 24 | A picture that was taken down leaves the browser's broken-picture sign in the basket, at checkout and on orders | Baskets and orders keep the old address. Tried on staging on 25 December with pictures that fail: the basket still works | Our empty picture box when an address fails, decided once in `src/media/picture.tsx` | Shop | Small |
+| 25 | Our own copies of a picture that was taken down stay | `/media/...` answers may be kept for a year by browsers and by the network in front of the shop, so a picture taken down for a legal reason could still be seen | Empty those copies when a picture is taken down, and say in the runbook who does it. Needs a word from the PIM about what was taken down | Shop, PIM | Medium |
 
 ## What we ask the other teams for
 

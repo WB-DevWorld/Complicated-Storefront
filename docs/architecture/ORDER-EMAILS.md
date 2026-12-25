@@ -17,14 +17,20 @@ The notice still matters, because a customer may pay and close the browser. Pays
 | | |
 |---|---|
 | An order is never lost or delayed | Medusa has made the order before the shop hears of it. No page waits for an email |
-| Never two emails for one order | An order's id is marked before sending. Medusa is asked to try again only when the mail service said no or was never reached. When the line drops after the message was handed over, nobody can know, so it is not sent again |
-| Little is kept | Order ids, in memory, for a day. No address, no email text, and no address in the log |
+| Never two emails for one order | An order is marked before sending, where both copies of the shop see it. Medusa is asked to try again only when the mail service said no or was never reached. When the line drops after the message was handed over, nobody can know, so it is not sent again |
+| Little is kept | A fingerprint of the order's id, on the shop's server, for a day. No address, no email text, and no address in the log |
 | The email says little | No postal address, no phone number, and never "paid": a Mobile Money order is placed before it is paid |
 
 Two limits to know:
 
 - **An email can be missing.** Medusa tries three times within seconds and then stops, and without its notice somebody who closes the browser gets none. The order page therefore still asks people to write down their number.
-- **A restart forgets the marks.** A second email needs a restart between two askings: within seconds for a notice, within ten minutes for a customer who opens the return page again. Both would carry the same Message-ID.
+- **An email is lost when a copy of the shop stops in the middle of sending it.** Nobody can know whether it went out, so it is not sent again.
+
+## Where the marks are
+
+In a folder on the server, a volume that both copies share. It outlives a restart and a release, and only one copy can make a mark. `deploy/render.mjs` adds the volume and `ORDER_EMAIL_MARKS` as soon as a shop's record has `orderEmails`; until then nothing about it is on the server. When the folder can't be written, no email goes out and the log says why. Without the setting, as in development, the marks are in memory and a restart forgets them.
+
+**Why not in Medusa.** Read in Medusa 2.24.0's code, not tried: the shop's key can change a basket's `metadata`, but can't say "only if nobody did yet", so two copies could both find no mark. The same call also works out the basket's prices again, and we never change a basket that has been paid. Several servers would need [request M13](../plan/REQUESTS-TO-TEAMS.md).
 
 ## The private link
 
@@ -53,16 +59,19 @@ It needs the owner's yes, because customers get real emails.
 1. **Medusa's notice, when it is there.** Their team has built it for this shop's sales channel and will release it after the opening, with the owner's approval. It needs `CETECH_ORDER_WEBHOOK_URL` (`<the shop's public address>/order-placed`) and `CETECH_ORDER_WEBHOOK_SECRET` on their server. Until then leave `noticeKeyEnv` out: customers who come back from paying get the email, and the others don't.
 2. **The mail service:** an address for the sender, for example `orders@`, with its own password. Not the account's API key, which opens every address. The domain must be ready for sending (DKIM, Return-Path, DMARC).
 3. **The shop server's settings,** typed by the owner: the password, and the same secret as in step 1. Add them before the record changes.
-4. **The shop's record,** in the server's file. The dashboard can't set this part:
+4. **Both copies must already run a release with the marks' folder in its image,** so put this step in a later release than the one that brings this page. After it, look for a volume that ends in `order-email-marks` in Dokploy.
+5. **The shop's record,** in the server's file, or in the dashboard under Connections, Order emails, for a shop in `SETTINGS_MAY_SELL` and with that shop's own password name ([the rules](PUBLISHED-SETTINGS.md#what-cant-go-wrong-for-customers)):
 
 ```json
 "orderEmails": { "host": "smtp.example.com", "port": 465, "from": "orders@example.com", "passwordEnv": "ORDER_MAIL_PASSWORD", "noticeKeyEnv": "ORDER_NOTICE_KEY" }
 ```
 
-5. Try it on staging with your own address: one order in each language, and one where the browser is closed right after paying.
+6. Try it on staging with your own address: one order in each language, one where the browser is closed right after paying, and one whose return page is opened again right after a restart. No second email may come.
 
 To switch it off, remove the part.
 
 ## Taking it out
 
-Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.
+The [request to return something](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something) uses `post.ts`, `once.ts` and the settings here. Keep those, or take it out too.
+
+Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, the lines about the marks in `deploy/render.mjs`, `deploy/compose.yml` and the `Dockerfile`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.

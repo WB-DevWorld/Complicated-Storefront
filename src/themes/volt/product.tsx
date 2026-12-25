@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
+import { pointsOf, repeats } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
@@ -16,16 +17,24 @@ import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
+import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
+import { plain } from "@/seo/words"
 import { glanceOf } from "./glance"
+import { Mark, markOf } from "./marks"
 import type { VoltSettings } from "./settings"
 import { voltText } from "./text"
 
 type Product = ProductFacts["product"]
 /** As many as one sliding row takes, and as many as the box in the product's own panel. */
-const ROW = 12, NEEDS = 3
+const ROW = 12, NEEDS = 3, /** Fewer of the shop's other products don't make a row. */ OTHERS = 4
 
+/** A supplier's list of short lines, and a text long enough for two columns, are each set in their own way. */
+function shapeOf(text: string, told: string) {
+  const lines = text.split(/<\/p>|<br[^>]*>|\n/i).map(plain).filter(Boolean)
+  return lines.length >= 8 && lines.filter((l) => l.length <= 60).length >= lines.length * 0.8 ? "lines" : told.length > 600 ? "long" : undefined
+}
 /** The product page: everything needed to buy in one box, and what there is to read in wide boxes under it. */
 export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; settings: VoltSettings }) {
   const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = voltText(lang)
@@ -33,24 +42,30 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
   // What people who know the product say goes with it. Never the product itself, and not again among the others like it.
   const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
   // A tile that says "no" tells nobody why to buy it. The full table still says so.
-  const glance = glanceOf(specs.map((g) => ({ ...g, specs: g.specs.filter((s) => s.value !== t.no) })), settings.glance), second = settings.beside ? shown[1] : undefined
-  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />
+  const glance = glanceOf(specs.map((g) => ({ ...g, specs: g.specs.filter((s) => s.value !== t.no) })), settings.glance), spare = settings.beside ? shown.slice(1) : []
+  // The product's own points come first. The first list in its text stands in for them, and then isn't said again there.
+  const listed = pointsOf(x.description), points = extra.features.length ? extra.features : listed.points, text = !extra.features.length || repeats(points, listed.points) ? listed.rest : x.description ?? ""
+  // Without tiles the points fill the room under the pictures. With them they get a panel of their own, with a picture.
+  const ticks = points.length > 0 && <ul className="ticks">{points.map((f, i) => <li key={i}>{f}</li>)}</ul>, panel = glance.length > 0 && ticks, seen = panel ? spare[0] : undefined, second = panel ? spare[1] : spare[0]
+  const uses = extra.applications.length > 0 && <div className="uses"><h3>{words.uses}</h3><ul>{extra.applications.map((use, i) => <li key={i}>{use}</li>)}</ul></div>, told = plain(text), read = told !== "", form = shapeOf(text, told)
+  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
-    extra.features.length > 0 && { id: "features", title: words.features, inside: <ul className="ticks">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },
-    x.description && { id: "description", title: t.description, inside: <div className={second ? "read pictured" : "read"}>
-      <Description source={x.description} more={t.readAll} />{second && <Picture picture={second} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}</div> },
-    specs.length > 0 && { id: "specs", title: t.specs, inside: <div className="groups">{specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
+    panel && { id: "features", title: words.features, inside: <div className={seen ? "points pictured" : "points"}>{seen && <Picture picture={seen} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}<div>{panel}{uses}</div></div> },
+    (read || (uses && !panel)) && { id: "description", title: read ? t.description : words.uses, inside: <div className={second ? "read pictured" : "read"}>
+      <div className={form}>{read && <Description source={text} more={t.readAll} />}{!panel && uses}</div>{second && <Picture picture={second} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}</div> },
+    specs.length > 0 && { id: "specs", title: t.specs, inside: <div className="groups">{specs.map((g) => <table key={g.group}>{g.group && <caption><Mark name={markOf(g.group)} />{g.group}</caption>}
       <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</div> },
+    extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <div className="asked">{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</div> },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
   ].filter((part) => !!part)
-  const jumps = [...parts, ...(x.rating || x.review ? [{ id: "reviews", title: t.reviews }] : [])]
+  const jumps = [{ id: "product", title: words.overview }, ...parts, ...(x.rating || x.review ? [{ id: "reviews", title: t.reviews }] : [])]
 
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
-    {jumps.length > 1 && <nav className="jump" aria-label={t.onThisPage}><ul>{jumps.map((part) => <li key={part.id}><a href={`#${part.id}`}>{part.title}</a></li>)}</ul></nav>}
-    <article className="product">
+    {jumps.length > 2 && <nav className="jump" aria-label={t.onThisPage}><ul>{jumps.map((part) => <li key={part.id}><a href={`#${part.id}`}>{part.title}</a></li>)}</ul></nav>}
+    <article className="product" id="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
         slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes="(min-width: 900px) 50rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="7.5rem" />)}
@@ -71,7 +86,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
-        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {t.soldBy} {stock.seller}</span>}</p>}
+        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {soldLine(w, [stock.seller])}</span>}</p>}
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
@@ -101,12 +116,13 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
       </div>
       {glance.length > 0 && <section className="glance" aria-labelledby="glance">
         <header><h2 id="glance">{words.glance}</h2><a href="#specs">{words.allSpecs}<Icon name="next" /></a></header>
-        <dl>{glance.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl>
+        <dl>{glance.map((s, i) => <div key={i}><dt><Mark name={markOf(s.name)} />{s.name}</dt><dd>{s.value}</dd></div>)}</dl>
       </section>}
+      {!panel && ticks && <section className="glance" aria-labelledby="features"><header><h2 id="features">{words.features}</h2></header>{ticks}</section>}
     </article>
     {parts.length > 0 && <div className="under">{parts.map((part) => <section className="facts" id={part.id} key={part.id}><h2>{part.title}</h2>{part.inside}</section>)}</div>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
-    {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} needs={needs} /></Suspense>}
+    <Suspense fallback={<section className="section"><h2>{x.related ? t.related : t.newest}</h2><WaitingRail /></section>}><Alike facts={x} needs={needs} /></Suspense>
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
@@ -115,7 +131,9 @@ async function Needs({ list, title, selling }: { list: Promise<Product[]>; title
   const all = await list
   return all.length ? <section className="needs"><h2>{title}</h2><Products list={all} {...selling} /></section> : null
 }
-async function Alike({ facts: { related, selling }, needs }: { facts: ProductFacts; needs: Promise<Product[]> }) {
-  const [all = [], above] = await Promise.all([related?.(ROW), needs]), shown = new Set(above.map((p) => p.id)), list = all.filter((p) => !shown.has(p.id))
-  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : null
+/** Others of its kind. Without any, the rest of the shop, under a title that claims no more, when that fills a row. */
+async function Alike({ facts: { related, newest, selling }, needs }: { facts: ProductFacts; needs: Promise<Product[]> }) {
+  const [all = [], above] = await Promise.all([related?.(ROW), needs]), shown = new Set(above.map((p) => p.id)), left = (list: Product[]) => list.filter((p) => !shown.has(p.id))
+  const alike = left(all), rest = alike.length ? [] : left(await newest(ROW)), list = rest.length >= OTHERS ? rest : alike, { t } = selling.w
+  return list.length ? <section className="section"><h2>{alike.length ? t.related : t.newest}</h2><Products list={list} rail {...selling} /></section> : null
 }

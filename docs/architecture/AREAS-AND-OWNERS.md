@@ -14,6 +14,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
 | Delivery choices | `src/lib/delivery.ts`, `regions.ts`, `sold-by.ts`, `src/components/region.tsx` | Which of Medusa's choices a basket gets, how delivery may be paid, the list of regions |
 | Discounts | `src/lib/discount.ts`, `basket/code/`, `Off` and `Code` in `src/components/checkout.tsx` | The discount line and the code box. Medusa owns the promotions and every amount |
+| Baskets and orders again | `src/lib/shared-basket.ts`, `src/components/basket/share.tsx`, `basket/shared`, `src/components/again.tsx`, `src/components/catalogue/today.ts`, `src/lib/returns.ts`, `src/components/returns.tsx`, `src/text/again.ts` ([how it works](BASKETS-AND-ORDERS-AGAIN.md)) | `today()`: a list of goods from another day or person, as it can be ordered now |
 | Order emails | `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/` | The one email about a new order, until Medusa sends its own |
 | Following an order | `src/lib/order-link.ts`, the page `order/[link]` | `orderLink()`: the private address of one order |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
@@ -22,11 +23,13 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Visitor statistics | `src/visitors/`, `src/settings/visitors.ts`, the `visits` address ([how it works](VISITORS.md)) | `<CountViews>`, already in every country's pages. Umami itself is in the repository Monitoring-Stack |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
 | Articles | `src/lib/articles.ts`, `src/components/articles.tsx`, `styles/articles.css`, the `articles` pages, `dashboard/src/articles.ts` | `articlesOf()`, the only way to ask which articles customers may see now |
+| Brands' own domains | `dashboard/src/domains.ts`, `domain-steps.ts`, `hosts.ts`, `proof.ts`, `cloudflare.ts` beside it, `dashboard/src/components/domain.tsx` ([how it works](DOMAINS.md)) | `withDomains()` in `dashboard/src/record.ts`, the only place where a domain reaches a shop's record |
+| A brand's own orders | `dashboard/src/orders.ts`, `dashboard/src/components/orders.tsx` ([how it works](BRAND-ORDERS.md)) | Orders, customers and products of one shop for its own staff, only to read |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 
 ## Rules between areas
 
-1. Only `src/lib/medusa.ts` talks to Medusa. Need another call? Ask for it, or add it there in a small pull request of its own.
+1. In the shop, only `src/lib/medusa.ts` talks to Medusa. In the dashboard, only `dashboard/src/orders.ts` does, and it only reads. Need another call? Ask for it, or add it there in a small pull request of its own.
 2. A new setting goes in your own file in `src/settings/`. A new word goes in your own file in `src/text/`, in English and French.
 3. A new shop-wide address is one line in `src/lib/resolve.ts`. A new page under a country needs nothing there.
 4. Basket, checkout, order, account and payment pages are never cached: not by a service worker, a CDN or Next.js.
@@ -44,12 +47,12 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Names, descriptions, pictures, specifications, categories, search text | PIM | Medusa, through the Bridge | Shows them. The wording around them is ours |
 | Whether a product may be sold here | PIM (sales surface), then a person who publishes in Medusa | Medusa | May hide a product. Can never make one sellable |
 | Prices, quantity prices, tax rates | ERPNext | Medusa, through the Bridge | Shows Medusa's. Never works one out |
-| Stock on hand | ERPNext | Medusa, within about a minute | Shows Medusa's. Medusa decides again at checkout |
-| Basket, delivery choice, checkout, payment, the placed order | Medusa | ERPNext, as a draft Sales Order | Holds only the number of the basket, in a signed cookie |
+| Stock on hand | ERPNext | Medusa, within about a minute | Shows Medusa's, also in the dashboard. Medusa decides again at checkout |
+| Basket, delivery choice, checkout, payment, the placed order | Medusa | ERPNext, as a draft Sales Order | Holds only the number of the basket, in a signed cookie. The dashboard shows a brand its own orders and keeps no copy |
 | Delivery prices | Medusa today, Delivery HQ later | | Shows what Medusa offers |
 | Accounts, invoices, refunds in the books | ERPNext | | Nothing |
 | Who a person is | AccessLobby | | Keeps a session |
-| A customer's orders and addresses | Medusa | | Shows them to the signed-in person only |
+| A customer's orders and addresses | Medusa | | Shows them to the signed-in person, and in the dashboard to the staff of the shop where the order was made. No copy |
 | A shop's address, look, countries and page wording | This app | | Owns it |
 | Customers' reviews | The operator dashboard | The shop's memory | Shows the approved ones |
 | Who gets the newsletter | Our list software (listmonk) | | Asks people to confirm. Keeps no address |
