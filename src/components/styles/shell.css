@@ -80,3 +80,5 @@
 .countries { columns: 4 200px; padding: 0; list-style: none; }
 .countries a { display: block; padding: 0.55rem 0; }
 .chooser { max-width: 26rem; margin-block: 1rem; }
+/* A country where nothing is sold (components/away.tsx): no design's menu or footer offers quick order. */
+body:has(> main[data-away]) :is(li:has(> a[href$="/quick-order"]), p:has(> a[href$="/quick-order"]), a[href$="/quick-order"]) { display: none !important; }

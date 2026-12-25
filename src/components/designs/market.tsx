@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
+import { placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
 import { designText } from "@/text/designs"
@@ -9,6 +10,7 @@ import { Brand, Icon, Pending } from ".."
 import { BasketCount } from "../basket-count"
 import { Products, WaitingRail } from "../catalogue/product-card"
 import { KeptCount } from "../catalogue/keep"
+import { Hours } from "../catalogue/signals"
 import type { Branch } from "../catalogue/tree"
 import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
 import { Account, SearchForm } from "../header"
@@ -24,7 +26,7 @@ const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8, ROWS = 12, BESIDE = 3
 
 export function MarketHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
-  const { phone, whatsapp } = shop.brand
+  const { phone, whatsapp } = shop.brand, spot = placeOf(w)
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -35,6 +37,7 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
           <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
           {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
         </div>
+        {spot && <details className="visit"><summary>{t.visitUs}<Icon name="next" /></summary><div className="panel"><Hours spot={spot} t={t} /></div></details>}
         <div className="places calls">
           {phone && <a href={`tel:${phone}`}>{phone}</a>}
           {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
@@ -88,7 +91,7 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
 /** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of comparing. */
 export function MarketDock({ w }: { w: Where }) {
   return <nav className="dock" aria-label={w.t.mainMenu}>
-    <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.categories}</button>
+    <button type="button" className="plain" popoverTarget="menu"><Icon name="menu" />{w.t.menu}</button>
     <button type="button" className="plain narrowing" popoverTarget="filters"><Icon name="filter" />{w.t.filters}</button>
     <Mine w={w} />
     <Account w={w} />
@@ -190,7 +193,7 @@ async function Filled({ rows, words, selling }: ShelvesProps & { words: string }
 export function MarketFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const words = designText(lang), reach = Boolean(phone || whatsapp)
+  const words = designText(lang), reach = Boolean(phone || whatsapp), spot = placeOf(w, "short")
   const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
   return <footer className="foot">
     {reach && <div className="askus"><div className="wrap">
@@ -205,11 +208,11 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
       </ul></div>}
       <FooterLinks w={w} />
-      {(reach || email) && <div className="reach"><h2>{t.contact}</h2><ul>
+      {(reach || email || spot) && <div className="reach"><h2>{t.contact}</h2><ul>
         {phone && <li><Icon name="help" /><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><Icon name="help" /><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
         {email && <li><Icon name="mail" /><Email to={email} /></li>}
-      </ul></div>}
+      </ul>{spot && <Hours spot={spot} t={t} />}</div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
   </footer>

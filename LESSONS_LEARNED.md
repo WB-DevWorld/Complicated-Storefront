@@ -10,7 +10,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 |---|---|
 | [Money and orders](#money-and-orders) | A discount one percent too small · A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
 | [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon · A preview that made the tests fail |
-| [Building the app](#building-the-app) | A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
+| [Building the app](#building-the-app) | Cleaning a text changed its figures · A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
 | [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
 | [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
 | [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
@@ -140,6 +140,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
 
 ## Building the app
+
+### Cleaning a text changed its figures
+
+1. **Context.** Product descriptions are HTML from another system. The shop keeps a short list of tags and drops the others with their attributes.
+2. **Challenge.** The PIM team published the tags it sends. The list here lacked some, and 10<sup>6</sup> would have been printed as 106. In a table, empty cells were dropped, so a total weight stood under "Width".
+3. **Root cause.** Dropping a tag was seen as losing some style. A raised figure and an empty cell carry meaning.
+4. **Action.** The shop follows the PIM's list, keeps empty cells and merged ones, and writes 10⁶ where only plain text fits (`src/components/catalogue/description.tsx`, `src/seo/words.ts`).
+5. **Outcome.** Covered by unit tests, and looked at in five designs. **NOT TESTED** with the PIM's real texts.
+6. **What we learned.** The other team's reader found the first fault. The second was in none of the tests: it was seen in a picture of a page with a full table.
+7. **Do.** Before dropping anything from a text, ask if a figure means something else without it. Try a table with gaps in it.
 
 ### A front page tried only with a full catalogue
 

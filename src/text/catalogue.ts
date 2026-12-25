@@ -7,8 +7,11 @@ const en = {
   go: "Search",
   products: "Products",
   results: "results",
+  result: "result",
   none: "No products found.",
   empty: "Products are being added. Please come back soon.",
+  sellsOnlyIn: "For now, this shop sells only in {countries}.",
+  shopFor: "Go to the shop for {country}",
   from: "From",
   rateAt: "Estimate only, from the exchange rate of",
   yourBank: "Your bank sets the final rate.",
@@ -152,6 +155,7 @@ const en = {
   cannotOrder: "can't be ordered now",
   product: "Product",
   colours: "colours",
+  toChoose: "to choose from",
   suggestions: "Suggestions",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
@@ -163,8 +167,11 @@ const fr: Record<keyof typeof en, string> = {
   go: "Rechercher",
   products: "Produits",
   results: "résultats",
+  result: "résultat",
   none: "Aucun produit trouvé.",
   empty: "Les produits arrivent. Revenez bientôt.",
+  sellsOnlyIn: "Pour le moment, cette boutique vend seulement ici : {countries}.",
+  shopFor: "Voir la boutique : {country}",
   from: "À partir de",
   rateAt: "Estimation seulement, au taux de change du",
   yourBank: "Votre banque fixe le taux final.",
@@ -308,6 +315,7 @@ const fr: Record<keyof typeof en, string> = {
   cannotOrder: "ne peut pas être commandé pour le moment",
   product: "Produit",
   colours: "couleurs",
+  toChoose: "au choix",
   suggestions: "Suggestions",
 }
 export default { en, fr }

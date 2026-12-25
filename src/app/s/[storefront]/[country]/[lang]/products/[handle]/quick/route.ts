@@ -1,7 +1,7 @@
 import { ownPrices } from "@/auth/trade"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { pick } from "@/components/catalogue/choices"
-import { brandOf } from "@/lib/catalogue"
+import { brandOf, shownCode } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import { market, product } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
@@ -31,7 +31,7 @@ async function quick({ params }: Props) {
     kinds: p.variants.map((v) => {
       const amount = v.calculated_price?.calculated_amount, off = sale(v)
       return {
-        id: v.id, name: v.title, code: v.sku, able: able.has(v.id), max: mostOf(v), picture: picturesOf(p, v, shop)[0],
+        id: v.id, name: v.title, code: shownCode(v) ?? null, able: able.has(v.id), max: mostOf(v), picture: picturesOf(p, v, shop)[0],
         price: amount === undefined ? null : money(amount, currency, lang), was: off && money(off.was, currency, lang), local: amount === undefined ? null : about(rates, amount, currency, country, lang),
         steps: quantitySteps(v.prices, currency).filter((s) => amount !== undefined && s.amount < amount).map((s) => `${money(s.amount, currency, lang)} ${t.bulkFrom} ${s.from}${s.to === null ? "+" : ` – ${s.to}`}`),
       }

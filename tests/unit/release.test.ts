@@ -41,8 +41,10 @@ test("staging is production's shop at another address, and search engines may li
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
   // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
+  // The store's address and hours stand on staging's contact page first, so here too. What production has must be the same.
+  if (live.signals) expect(staging.signals).toEqual(live.signals)
   // The same look. Ways to reach the shop may stand on staging first; one that production has too must be the same.
   const { whatsapp, email, phone, tagline, ...look } = staging.brand
   expect({ ...look, ...Object.fromEntries(Object.entries({ whatsapp, email, phone, tagline }).filter(([k]) => k in live.brand)) }).toEqual(live.brand)
@@ -71,7 +73,7 @@ test("staging's other shops only show another design each, and ask the server fo
   // Every design can be seen once.
   expect(others.map((s: { brand: { design: string } }) => s.brand.design).sort()).toEqual(designNames.filter((d) => d !== "market").sort())
   expect(new Set(all.map((s: { publicPath: string }) => s.publicPath)).size).toBe(all.length)
-  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy(); expect(first.tryCheckout).toBeUndefined()
+  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy(); expect(first.tryCheckout).toBeUndefined(); expect(first.signals.place?.hours).toHaveLength(2)
   const names = (shop: unknown) => new Set(JSON.stringify(shop).match(/"\w+Env":"\w+"/g))
   for (const shop of others) {
     expect([shop.publicOrigin, shop.hosts], shop.id).toEqual([first.publicOrigin, first.hosts])
