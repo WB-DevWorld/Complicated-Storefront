@@ -21,6 +21,7 @@ export const PERMISSIONS = {
   "money.see": ["Money", "See the amounts of orders: ordered for, received and paid back"],
   "reports.see": ["Reports", "See the numbers from visits to orders"],
   "domains.manage": ["Settings", "Add, choose and remove the shop's domains"],
+  "access.manage": ["Settings", "Decide about customers of other shops: whether they find this shop, sign in and order"],
   "staff.manage": ["People", "Invite people, choose their roles, switch them off and remove them"],
   "roles.manage": ["People", "Make and change roles"],
   "history.see": ["People", "Read who did what"],
@@ -37,7 +38,7 @@ export const AREAS: Record<Area, string> = { shop: "the shop's look and words", 
 export const EDITS = ["shop.edit", "content.edit", "menus.edit", "search.edit"] as const satisfies Permission[]
 export const PUBLISHES = ["shop.publish", "content.publish", "menus.publish", "search.publish"] as const satisfies Permission[]
 /** Whoever has one of these can look at the shop's settings, which they need for their part. */
-export const READS = [...EDITS, "domains.manage"] as const satisfies Permission[]
+export const READS = [...EDITS, "domains.manage", "access.manage"] as const satisfies Permission[]
 // Add a permission only together with what asks for it: a box that does nothing misleads whoever ticks it.
 export const ALL = Object.keys(PERMISSIONS) as Permission[]
 export const isPermission = (x: unknown): x is Permission => typeof x === "string" && Object.hasOwn(PERMISSIONS, x)

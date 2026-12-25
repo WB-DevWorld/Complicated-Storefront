@@ -6,7 +6,7 @@ How several companies share one dashboard without seeing or changing each other'
 
 A person has permissions **in a shop**, and none anywhere else. Being an administrator of one shop gives nothing in the next one. Only a platform owner may work in every shop.
 
-There are 21 permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
+There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
 
 - `<area>.publish` brings `<area>.edit` along. Amounts and the download bring the orders along. Making roles brings looking after staff along.
 - Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, "Search engines" is `search`. Pages and articles are `content`. What somebody sends for a part that isn't theirs is left as it was.
@@ -22,7 +22,7 @@ There are 21 permissions, such as `content.publish` or `orders.see`. The list, i
 |---|---|
 | Store owner | Everything in the shop. Only an owner makes, changes or removes an owner. The role can't be changed |
 | Store administrator | Everything, except over the owners |
-| Store manager | Look, content, menus, search, reviews, closing, orders with download, numbers, history. Not people, roles, domains or the shop's data |
+| Store manager | Look, content, menus, search, reviews, closing, orders with download, numbers, history. Not people, roles, domains, the rules for customers of other shops or the shop's data |
 | Product manager | Products, drafts of content, reviews, numbers |
 | Order manager, Customer support | Orders with amounts, customers, products |
 | Content editor | Drafts of pages and articles |

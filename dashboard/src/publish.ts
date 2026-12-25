@@ -11,7 +11,7 @@ import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
 import { type Area, AREAS } from "./permissions"
-import { areasOf, butAddress, complete, ownersPart, pictureBook, spokenIn, toRecord, withDomains } from "./record"
+import { accessRecord, areasOf, butAddress, complete, ownersPart, pictureBook, spokenIn, toRecord, withDomains } from "./record"
 import { ownKeys } from "./sealed"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
@@ -22,7 +22,7 @@ async function records({ payload, req, draft, shop }: Ask) {
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
   const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }
-  const [shops, pages, articles, pictures, domains, keys] = [
+  const [shops, pages, articles, pictures, domains, keys, access] = [
     await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
     await payload.find({ collection: "pages", ...texts, sort: "name" }),
     await payload.find({ collection: "articles", ...texts, sort: ["-date", "name"] }),
@@ -30,6 +30,7 @@ async function records({ payload, req, draft, shop }: Ask) {
     await payload.find({ collection: "domains", ...common, draft: false, sort: "id", where: { and: [{ status: { in: ["proven", "certificate", "live"] } }, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
     // They are hidden from every answer to a person. Here they are still locked.
     await payload.find({ collection: "keys", ...common, draft: false, sort: "id", showHiddenFields: true, where: shop ? { shop: { equals: shop } } : {} }),
+    await payload.find({ collection: "shop-access", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
   ]
   // The pages, articles and pictures of a shop are found by its number, so one shop's can't end up in another's record.
   return shops.docs.map((s) => {
@@ -37,6 +38,8 @@ async function records({ payload, req, draft, shop }: Ask) {
     const mine = <T extends { shop: unknown }>(docs: T[]) => docs.filter((d) => idOf(d.shop) === s.id)
     // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
     const typed = complete(toRecord(s, mine(pages.docs), mine(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book, ownKeys(s.key, mine(keys.docs))))
+    // Without a line the record says nothing about it, and the shop's own file decides.
+    const [rules] = mine(access.docs); if (rules) (typed as Record<string, unknown>).access = accessRecord(rules)
     return { shop: s.id, typed, address: s.address, record: withDomains(typed, mine(domains.docs)), book }
   })
 }

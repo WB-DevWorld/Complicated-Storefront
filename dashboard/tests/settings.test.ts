@@ -25,7 +25,7 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   earlierShop: "Written once, when a brand moves from another shop. No field was made for it",
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",
   closed: "The shop follows it. A switch of its own (src/brands.ts), so that it takes effect without a publish",
-  access: "Rules for customers of other shops. The dashboard gets a list of its own for them; until then the server's file sets them",
+  access: "A list of its own, under Customers of other shops, that counts without a publish (src/visiting.ts)",
   keys: "Documents of their own, under Keys, which never show in a form (src/keys.ts)",
   preview: "Not a setting: the app marks a draft with it",
 }

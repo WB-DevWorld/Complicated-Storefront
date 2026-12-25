@@ -89,6 +89,10 @@ Under Domains: add it, copy the TXT record to where the domain was bought, and t
 
 Under Address, the platform owner can still type any address. One that is new, not the platform's and not proven needs the tick "I checked that this address is ours", once for each publish.
 
+## Customers of other shops
+
+Under "Customers of other shops", each shop's owner says whether other shops may name it, whether it names others, whether a sign-in from another shop is enough, and what such a customer may do. What is saved counts within about 15 seconds. How it works: [one account, many shops](../docs/architecture/CUSTOMERS-ACROSS-SHOPS.md).
+
 ## Why Payload
 
 [Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no permissions inside one. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.
