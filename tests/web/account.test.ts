@@ -202,6 +202,9 @@ it("fills in a saved address at checkout, and keeps a new one once when asked", 
   await b.go("/shop/gh/en/checkout/save-address", { ...address, keep: "1" }); await b.go("/shop/gh/en/checkout/save-address", { ...address, keep: "1" })
   expect((await b.go("/shop/gh/en/account/addresses")).body).toContain("1 Test Street")
   expect([...buyers.state.addresses.values()].at(-1)).toHaveLength(1)
+  // The same name, kept in two other parts by an earlier form.
+  Object.assign([...buyers.state.addresses.values()].at(-1)[0], { first_name: "", last_name: "Ama  Test" })
+  await b.go("/shop/gh/en/checkout/save-address", { ...address, keep: "1" }); expect([...buyers.state.addresses.values()].at(-1)).toHaveLength(1)
   await b.go("/shop/gh/en/account/addresses/save", { ...addressOnly, address_1: "9 Other Road" })
   const list = (await b.go("/shop/gh/en/checkout")).body
   // The order's own address stays until another one is picked.
