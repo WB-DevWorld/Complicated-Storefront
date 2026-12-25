@@ -1,6 +1,7 @@
 # Written by deploy/render.mjs. Change deploy/compose.yml on main instead.
 x-shop: &shop
-  restart: unless-stopped
+  # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
+  restart: always
   init: true
   read_only: true
   tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
@@ -32,12 +33,12 @@ x-shop: &shop
 services:
   storefront-staging-a:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:b00a1870a6f1a1ecd979f1821fdd356a2e43405c8bf06d333696e9f9056accd4
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:b65fb3027321081f5ff32123b7eacee5a90143512613531383534b9c444a9bef
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
       traefik.http.routers.storefront-staging-a.rule: "Host(`staging-intl.cetechbpa.com`)"
-      traefik.http.routers.storefront-staging-a.priority: "1030"
+      traefik.http.routers.storefront-staging-a.priority: "1032"
       traefik.http.routers.storefront-staging-a.entrypoints: websecure
       traefik.http.routers.storefront-staging-a.tls.certresolver: letsencrypt
       traefik.http.routers.storefront-staging-a.service: storefront-staging-a
