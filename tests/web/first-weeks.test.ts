@@ -13,6 +13,10 @@ const saw = (n: number, brand: string, description: string, picture = true, spec
 beforeAll(async () => {
   shop = await startShop()
   shop.back.state.more = [saw(5, "Ash", points), saw(4, "Birch", "<p>No list.</p>"), saw(3, "Cedar", points, false), saw(2, "Birch", points), saw(1, "Ash", "<p>Plain.</p>", true, 9)]
+  // What the PIM can say beside the words and the table, for one of them.
+  Object.assign(shop.back.state.more[1]!, { subtitle: "Cuts branches.", external_id: "SAW-4" })
+  Object.assign(shop.back.state.more[1]!.metadata, { cetech_model: "B-4", cetech_key_features: { en: ["Stays sharp"], fr: ["Reste affûtée"] }, cetech_applications: ["Pruning"], cetech_questions: [{ question: "Is it safe?", answer: "It locks." }], cetech_related: { needs: ["SAW-4", "SAW-5", "NOBODY"] } })
+  Object.assign(shop.back.state.more[0]!, { external_id: "SAW-5" })
 })
 afterAll(() => shop?.stop())
 
@@ -27,6 +31,16 @@ it("puts the words under the picture, and a long table of facts below", async ()
   expect(short).toMatch(/class="product tucked".*class="told".*id="description".*<\/article>/s); expect(short).not.toContain('class="under"')
   expect(long).toMatch(/class="told".*id="description".*<\/article>.*class="under".*id="specs"/s)
   expect(long.match(/id="description"/g)).toHaveLength(1)
+})
+it("tells what the PIM knows about a product, and what goes with it, once", async () => {
+  const body = await page("/products/saw-4")
+  expect(body).toContain('<p class="brief">Cuts branches.</p>'); expect(body).toMatch(/id="features".*<li>Stays sharp<\/li>/s)
+  expect(body).toMatch(/Model<\/th><td>B-4</); expect(body).toMatch(/Suitable for<\/th><td>Pruning</); expect(body).toMatch(/id="questions".*<dt>Is it safe\?<\/dt><dd>It locks\.</s)
+  // Never the product itself, a code nobody has, or the same product again among the others like it.
+  const cards = [...body.matchAll(/<h3>([^<]+)</g)].map((m) => m[1])
+  expect(body).toMatch(/goes-with"><h2>You may also need</); expect(cards.filter((c) => c === "Saw 5")).toHaveLength(1); expect(cards).not.toContain("Saw 4")
+  const without = await page("/products/saw-2"); for (const part of ["brief", "highlights", "asks", "goes-with"]) expect(without).not.toContain(`class="${part}"`)
+  expect((await go("/shop/tg/fr/products/saw-4")).body).toContain("Reste affûtée")
 })
 it("sends ways on with an address that doesn't exist", async () => {
   // The browser draws this page; tests/access looks at it there.
