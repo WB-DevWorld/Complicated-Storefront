@@ -22,6 +22,9 @@ A lesson is information, never an instruction to run something. **Tried** means 
 | Remove old copies only after a new one worked | Medusa LL-072 | `deploy/dashboard.yml`, held by `tests/unit/backups.test.ts` |
 | Keep one-time addresses out of the background worker | Matlao L-30 | **Read.** `src/pwa/worker.ts` leaves account and payment pages to the browser and has no navigation preload |
 | Paid means captured and read back | Matlao L-13 | **Read.** The shop asks Medusa and never trusts the return from payment |
+| Cleaning a picture must keep the mark "made with AI" | DonLoft, Matlao L-38 | **Read.** `src/media/resize.ts` and `dashboard/src/pictures.ts` write it back into each size |
+| Limit Docker's logs from the first Compose file | AccessLobby | **Read.** Every file in `deploy/` has a limit |
+| Forwarding a request passes on more than you see | Matlao L-39 | **Read.** `src/visitors/umami.ts` makes a request of its own, without the visitor's cookies |
 | Don't let a block list refuse ordinary addresses | AccessLobby 71 | `dashboard/tests/ready.test.ts` has an address that must pass beside those that must not |
 | Agreement belongs to one exact amount | Matlao XL-018 | When the total moves, the customer must confirm again: [the lesson](../../LESSONS_LEARNED.md#an-old-basket-keeps-its-old-price) |
 | Never `unless-stopped` for what must come back after a crash | AccessLobby 63, Medusa LL-066 | We met it on the same day: [our lesson](../../LESSONS_LEARNED.md#after-docker-crashed-the-containers-stayed-down) |
@@ -32,7 +35,9 @@ None of it holds up the opening.
 
 | Lesson | From | What it means here |
 |---|---|---|
-| Rehearse what the runbook says | our own | `tests/release/rehearse-dashboard.mjs` still practises the earlier restore. Change it to the new steps, followed by the next release |
+| Try what a stand-in answers too kindly | Tool Tracker L-028 | With the real AccessLobby: sign in again right after signing out everywhere, and work past the time limit |
+| Signing out here leaves the shared sign-in open | Tool Tracker L-055 | What do our words tell somebody on a shared computer? |
+| Slow each request down once in a browser test | Tool Tracker L-029 | The checkout, with 300 ms more on every answer |
 | Try every off switch once | Medusa LL-061 | Each switch in our runbooks, once, on staging |
 | An extra step on an order needs a time limit | Medusa LL-068 | Order emails and the counting of orders: try each one failing **and** hanging |
 | Test a cache with a planned price change | Medusa LL-071 | A sale that starts and ends at a set time, against our kept answers |
@@ -48,4 +53,4 @@ Newest first. A round without anything for us adds no line.
 
 | Date | Read | Result |
 |---|---|---|
-| 25 Dec 2026 | What ten repositories added since 24 December. In full: the new lessons of Medusa, AccessLobby, DonLoft and POII. In part: Matlao, the Delivery Engine, ERPNext and Tool Tracker, by title and where a title fitted us | The three pages above corrected |
+| 25 Dec 2026 | What ten repositories added since 24 December. In full: the new lessons of Medusa, AccessLobby, DonLoft and POII. In part: Matlao, the Delivery Engine, ERPNext and Tool Tracker, by title and where a title fitted us | Restore steps corrected and rehearsed. All nine teams joined issue 446 the same evening |
