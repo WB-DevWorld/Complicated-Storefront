@@ -48,7 +48,7 @@ export const Visiting: CollectionConfig = {
   fields: [
     { name: "title", label: "Shop", type: "text", virtual: "shop.name", admin: { hidden: true } },
     { name: "shop", type: "relationship", relationTo: "shops", required: true, unique: true, index: true, access: { update: () => false }, defaultValue: onlyShopWith("access.manage"),
-      filterOptions: ({ user }) => isOwner(user) || { id: { in: shopsWith(user, "access.manage", true) } }, admin: { allowCreate: false, allowEdit: false, appearance: "select" } },
+      filterOptions: ({ user }) => /* Nobody: the first start copies a server's file (src/seed.ts). */ !user || isOwner(user) || { id: { in: shopsWith(user, "access.manage", true) } }, admin: { allowCreate: false, allowEdit: false, appearance: "select" } },
     tick("found", "Customers of other shops can find this one", false, "Other shops may then name it on their page of shops."),
     tick("showsOthers", "Show other shops to our customers", false, "Adds a page with the shops that want to be found, and a link to it at the bottom of every page."),
     tick("sharedSignIn", "Take a sign-in from another shop", false, "Somebody who signed in at another shop here comes in without typing a password again. Unticked, everybody who is new signs in at your shop once. Your own customers keep their account either way."),

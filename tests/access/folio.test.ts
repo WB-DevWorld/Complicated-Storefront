@@ -11,6 +11,7 @@ let shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: "folio", content: await someArticles() })
+  shop.back.state.categories = [["novels", null], ["crime", "novels"], ["travel", null], ["maps", "travel"]].map(([id, parent], rank) => ({ id, name: `All ${id}`, handle: id, parent_category_id: parent, rank })) as unknown as typeof shop.back.state.categories
   const paint = shop.back.state.more
   paint.push(...["one", "two", "three"].map((n) => ({
     id: `book_${n}`, title: `Book ${n}`, handle: `book-${n}`, description: "Every spring the road disappears.", subtitle: "A novel about a road.", thumbnail: null, images: [], categories: [], created_at: "2026-12-01T00:00:00Z",
@@ -45,5 +46,47 @@ it("leaves the articles out where a page has its own", async () => {
   await page.goto(`${site}/shop/gh/en/articles`)
   expect(await page.locator("main .story").first().isVisible()).toBe(true)
   expect(await page.locator(".closing").isVisible()).toBe(false)
+  await page.close()
+})
+it("opens the menu as a wide panel with a computer: what is in one category at a time, and the newest books", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
+  await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
+  await page.locator("header button.all").click()
+  const inside = (name: string) => page.locator(".menu details a", { hasText: name })
+  await expect.poll(() => inside("All crime").isVisible()).toBe(true)
+  expect(await inside("All maps").isVisible()).toBe(false)
+  await page.locator(".kindred > li > a", { hasText: "All travel" }).focus()
+  await expect.poll(() => inside("All maps").isVisible()).toBe(true)
+  await expect.poll(() => inside("All crime").isVisible()).toBe(false)
+  expect(await page.locator(".menu .arrivals li").count()).toBeGreaterThan(0)
+  expect(await page.locator(".menu .ways a").first().isVisible()).toBe(true)
+  // Right under the header, so that nothing of the page shows between them.
+  const [bar, menu] = await Promise.all([page.locator("header .finder").boundingBox(), page.locator(".menu").boundingBox()])
+  expect(Math.abs(bar!.y + bar!.height - menu!.y)).toBeLessThanOrEqual(3)
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(".menu", { runOnly: { type: "tag", values } }), RULES)
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual([])
+  await page.close()
+})
+it("keeps the categories and the shop's other pages apart in a phone's menu, and the way to pay at the thumb", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })
+  await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
+  await page.locator("header button.all").click()
+  expect(await page.locator(".menu .ways").isVisible()).toBe(false)
+  await page.locator(".menu [role=tab]").nth(1).click()
+  expect(await page.locator(".menu .ways").isVisible()).toBe(true)
+  expect(await page.locator(".menu .kindred").isVisible()).toBe(false)
+  expect(await page.locator(".menu .arrivals").isVisible()).toBe(false)
+  await page.goto(`${site}/shop/gh/en/products/paint`, { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: /add to basket/i }).first().click()
+  await page.waitForTimeout(1000)
+  await page.goto(`${site}/shop/gh/en/basket`, { waitUntil: "networkidle" })
+  const pay = await page.locator(".sum > p > a.button").boundingBox(), dock = await page.locator(".dock").boundingBox()
+  expect(pay!.y + pay!.height).toBeLessThanOrEqual(dock!.y)
+  expect(pay!.y).toBeGreaterThan(700)
+  // The page ends above it, not behind it.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  const [last, held] = await Promise.all([page.locator(".foot .last").boundingBox(), page.locator(".sum > p:has(> a.button)").boundingBox()])
+  expect(last!.y + last!.height).toBeLessThanOrEqual(held!.y + 1)
   await page.close()
 })

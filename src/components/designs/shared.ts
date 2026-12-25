@@ -54,7 +54,7 @@ export type PageLook = {
   jump?: boolean
 }
 const pages: Record<Design, PageLook> = {
-  market: { below: true, tucked: true, promises: true }, studio: { below: true }, bloom: { folded: "panels" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {}, atlas: { below: true, jump: true },
+  market: { below: true, tucked: true, promises: true }, studio: {}, bloom: { folded: "panels" }, volt: { below: true, jump: true }, folio: { folded: "all" }, clay: {}, atlas: { below: true, jump: true },
 }
 export const pageOf = (design: Design): PageLook => pages[design]
 

@@ -48,7 +48,7 @@ try {
 
   must(release(one) === commit(1), "the first release makes its own tables and answers")
   const shops = sql("select count(*) from shops")
-  must(Number(shops) > 0, `it copied the shop file as drafts (${shops})`)
+  must(Number(shops) === JSON.parse(readFileSync(new URL("../../config/cetech-staging.json", import.meta.url))).length, `it copied every shop of the file as a draft (${shops})`)
   must(!run("docker", ["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.Ports}}"]).includes("->"), "nothing of it can be reached from outside the server")
   must(ask("fetch('http://storefront-dashboard:3000/published',{headers:{authorization:'Bearer '+process.env.KEY}}).then(r=>console.log(r.status))") === "200", "the shops reach it by its own name")
   must(ask("fetch('http://storefront-dashboard:3000/published').then(r=>console.log(r.status))") !== "200", "nobody reads the settings without the key")
@@ -70,17 +70,21 @@ try {
   must(sql("select word from rehearsal") === "before" && sql("select count(*) from shops") === shops, "a copy can be put back")
 
   // One shop from a copy, as in docs/runbooks/HOSTING.md, while the dashboard runs and another shop goes on changing.
-  const [[shop, mine], [next, other]] = sql("select key, id from shops order by id limit 2").split("\n").map((l) => l.split("|"))
+  // The second one of the file has menus of its own.
+  const [[next, other], [shop, mine]] = sql("select key, id from shops order by id limit 2").split("\n").map((l) => l.split("|"))
   const person = sql("insert into staff (name, person) values ('Rehearsal', 'rehearsal') returning id").split("\n")[0]
   sql(`insert into staff_shops (_order, _parent_id, id, shop_id) values (1, ${person}, 'rehearsal', ${mine})`)
   sql(`insert into picture_files (hash, data) values ('${"a".repeat(64)}', 'eA==')`)
   sql(`insert into pictures (shop_id, hash, width, height) values (${mine}, '${"a".repeat(64)}', 1, 1)`)
   sql(`update shops set look_logo_id = (select max(id) from pictures) where id = ${mine}`)
   sql(`update shops set changed_by_id = ${person} where id = ${mine}`)
-  const count = () => sql(`select (select count(*) from _shops_v where parent_id = ${mine}), (select count(*) from _pages_v v join pages p on p.id = v.parent_id where p.shop_id = ${mine}), (select count(*) from pages where shop_id = ${mine}), (select count(*) from pictures where shop_id = ${mine})`)
+  const topic = sql(`insert into topics (name, shop_id) values ('rehearsal', ${mine}) returning id`).split("\n")[0]
+  sql(`insert into topics_locales (title, _locale, _parent_id) values ('Rehearsal', 'en', ${topic})`)
+  sql(`insert into shop_access (shop_id, found) values (${mine}, true) on conflict (shop_id) do update set found = true`)
+  const count = () => sql(`select (select count(*) from menus where shop_id = ${mine}), (select count(*) from _menus_v v join menus m on m.id = v.parent_id where m.shop_id = ${mine}), (select count(*) from topics where shop_id = ${mine}), (select count(*) from shop_access where shop_id = ${mine}), (select count(*) from _shops_v where parent_id = ${mine}), (select count(*) from _pages_v v join pages p on p.id = v.parent_id where p.shop_id = ${mine}), (select count(*) from pages where shop_id = ${mine}), (select count(*) from pictures where shop_id = ${mine})`)
   const was = drafts(), rows = count()
   compose(["exec", "-T", "backup", "pg_dump", "-Fc", "-f", "/backups/good.dump"])
-  sql(`update shops set name = 'Spoiled' where id = ${mine}; update _shops_v set version_name = 'Spoiled' where parent_id = ${mine}; delete from shops_selling_languages where parent_id = ${mine}; delete from _pages_v where version_shop_id = ${mine}; delete from pages where shop_id = ${mine}; delete from pictures where shop_id = ${mine}; delete from picture_files`)
+  sql(`update shops set name = 'Spoiled' where id = ${mine}; update _shops_v set version_name = 'Spoiled' where parent_id = ${mine}; delete from shops_selling_languages where parent_id = ${mine}; delete from _pages_v where version_shop_id = ${mine}; delete from pages where shop_id = ${mine}; delete from _menus_v where version_shop_id = ${mine}; delete from menus where shop_id = ${mine}; delete from topics where shop_id = ${mine}; delete from shop_access where shop_id = ${mine}; insert into shop_access (shop_id, found) values (${mine}, false); delete from pictures where shop_id = ${mine}; delete from picture_files`)
   sql(`update shops set name = 'Changed since' where id = ${other}; update _shops_v set version_name = 'Changed since' where parent_id = ${other}`)
   const now = drafts()
   must(now[shop] !== was[shop] && now[next] !== was[next], "one shop is spoiled, and another has changed since the copy")
@@ -91,7 +95,7 @@ try {
   restore(shop)
   const after = drafts()
   must(after[shop] === was[shop], "the spoiled shop is back as it was, by what the dashboard tells the shop")
-  must(count() === rows, `with its pages, pictures and histories (${rows})`)
+  must(count() === rows, `with its pages, menus, topics, pictures, rules and histories (${rows})`)
   must(Object.keys(now).every((k) => k === shop || after[k] === now[k]), "every other shop stayed as it is now")
   must(sql(`select count(*) from staff_shops where shop_id = ${mine}`) === "1", "its staff still have it")
   sql(`update shops set name = 'Again' where id = ${mine}`); sql("delete from staff"); restore(shop)
