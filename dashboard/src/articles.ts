@@ -13,9 +13,9 @@ const sameShop: FilterOptions = ({ data }) => { const shop = idOf(data?.shop); r
 export const Articles: CollectionConfig = {
   slug: "articles",
   labels: { singular: "Article", plural: "Articles" },
-  ...ofShop("articles"),
+  ...ofShop("articles", "content"),
   defaultSort: "-date",
-  admin: { ...seen("articles"), useAsTitle: "title", group: "Words and pictures", hideAPIURL: true, defaultColumns: ["title", "shop", "date", "_status", "updatedAt"], description: "Guides, advice and news for readers. The shop lists them at /articles, newest first, and shows the newest on the usual home page. Write only what is true: customers and search engines rely on it." },
+  admin: { ...seen("articles"), useAsTitle: "title", group: false, hideAPIURL: true, defaultColumns: ["title", "shop", "date", "_status", "updatedAt"], description: "Guides, advice and news for readers. The shop lists them at /articles, newest first, and shows the newest on the usual home page. Write only what is true: customers and search engines rely on it." },
   fields: [
     { name: "title", type: "text", required: true, localized: true, maxLength: 120 },
     { name: "name", label: "Name in the address", type: "text", maxLength: 60, admin: { placeholder: "how-to-choose-a-pump", description: "Leave it empty to make it from the title. When you change it later, the old address leads to the new one." }, validate: NAME,

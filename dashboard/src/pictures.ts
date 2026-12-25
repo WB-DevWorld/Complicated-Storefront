@@ -2,7 +2,8 @@ import { createHash, randomUUID } from "node:crypto"
 import { APIError, type CollectionConfig, type Payload } from "payload"
 import sharp from "sharp"
 import { madeHow } from "@/media/made-how"
-import { editsIn, guardPublic, idOf, inMyShops, isOwner, isStopped, mayEdit, nobody, noteDraft, refuse, restoring, shopsOf, STOPPED } from "./access"
+import { guardPublic, idOf, inShopsWith, isStopped, may, nobody, noteDraft, onlyShopWith, refuse, restoring, somewhere, STOPPED } from "./access"
+import { EDITS, READS } from "./permissions"
 import { check, remember, stillShown } from "./publish"
 
 /**
@@ -40,7 +41,7 @@ export const PictureFiles: CollectionConfig = {
 export const Pictures: CollectionConfig = {
   slug: "pictures",
   labels: { singular: "Picture", plural: "Pictures" },
-  admin: { useAsTitle: "title", defaultColumns: ["title", "shop", "updatedAt"], group: "Words and pictures", hideAPIURL: true, description: "Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM." },
+  admin: { useAsTitle: "title", defaultColumns: ["title", "shop", "updatedAt"], group: false, hideAPIURL: true, description: "Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM." },
   disableDuplicate: true,
   upload: {
     disableLocalStorage: true, pasteURL: false, crop: false, focalPoint: false, bulkUpload: false,
@@ -53,7 +54,7 @@ export const Pictures: CollectionConfig = {
     }],
   },
   // Its words show wherever the picture does, at once. So changing them is publishing.
-  access: { create: ({ req }) => isOwner(req.user) || editsIn(req.user).length > 0, read: inMyShops("shop"), update: inMyShops("shop", true), delete: inMyShops("shop", true) },
+  access: { create: ({ req }) => somewhere(req.user, EDITS), read: inShopsWith("shop", READS), update: inShopsWith("shop", ["shop.publish", "content.publish"], true), delete: inShopsWith("shop", ["shop.publish", "content.publish"], true) },
   hooks: {
     beforeOperation: [noteDraft, async ({ operation, req }) => {
       if (!req.file || !req.user) return
@@ -66,9 +67,9 @@ export const Pictures: CollectionConfig = {
     beforeChange: [async ({ req, data, originalDoc, operation }) => {
       const shop = idOf(originalDoc?.shop) ?? idOf(data.shop)
       if (!shop) refuse("Choose a shop first", 400)
-      if (req.user && !mayEdit(req.user, shop)) refuse(isStopped(req.user, shop) ? STOPPED : "This shop is not one of yours")
+      if (req.user && !may(req.user, shop, EDITS)) refuse(isStopped(req.user, shop) ? STOPPED : "This shop is not one of yours")
       if (operation === "update") {
-        guardPublic(req, shop, "published")
+        guardPublic(req, shop, "published", "shop", "content")
         await remember(req, shop)
         return { ...data, shop, hash: originalDoc.hash, slug: originalDoc.slug }
       }
@@ -82,7 +83,7 @@ export const Pictures: CollectionConfig = {
   },
   fields: [
     { name: "title", label: "What the picture shows", type: "text", localized: true, required: true, maxLength: 200, admin: { components: { Cell: "/components/cells#PictureCell" }, description: "In a few words, for people who can't see it, and for search engines." } },
-    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring }, defaultValue: ({ user }: { user: unknown }) => { const mine = shopsOf(user); return mine.length === 1 ? mine[0] : undefined }, admin: { allowCreate: false, allowEdit: false } },
+    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: restoring }, defaultValue: onlyShopWith(EDITS), admin: { allowCreate: false, allowEdit: false } },
     { name: "hash", type: "text", index: true, access: { create: () => false, update: () => false }, admin: { hidden: true } },
     { name: "slug", type: "text", access: { create: () => false, update: () => false }, admin: { hidden: true } },
   ],

@@ -1,25 +1,22 @@
-"use client"
-import { useAuth, useNav, usePreferences } from "@payloadcms/ui"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useEffect } from "react"
+import type { CollectionSlug, ServerProps } from "payload"
+import { somewhere } from "../access"
+import { EDITS, type Permission, READS } from "../permissions"
+import type { IconName } from "./icons"
+import { type Item, Menu } from "./menu-links"
+import { ON_PEOPLE } from "./people"
 
-/** Only which links to show: the pages themselves ask access.ts, which can't come into the browser. */
-const has = (user: unknown, not: string[]) => { const u = user as { platform?: boolean | null; shops?: { role: string }[] | null } | null; return Boolean(u?.platform || u?.shops?.some((s) => !not.includes(s.role))) }
-
-/** The pages that are no list of things. On a computer the menu stays open, unless the person closed it. */
-export function MenuTop() {
-  const at = usePathname(), { user } = useAuth(), { setNavOpen } = useNav(), { getPreference } = usePreferences()
-  useEffect(() => {
-    let stop = false
-    // Payload closes the menu below 1440 pixels when it starts, so this comes after that.
-    const timer = setTimeout(async () => {
-      if (innerWidth <= 1024) return
-      const kept = await getPreference<{ open?: boolean }>("nav").catch(() => null)
-      if (!stop && kept?.open !== false) setNavOpen(true)
-    }, 0)
-    return () => { stop = true; clearTimeout(timer) }
-  }, [getPreference, setNavOpen])
-  const all = { "/admin": "Home", ...(has(user, ["editor", "publisher"]) ? { "/admin/orders": "Orders", "/admin/customers": "Customers", "/admin/shop-products": "Products" } : {}), ...(has(user, ["orders"]) ? { "/admin/totals": "From visits to orders" } : {}), ...(has(user, ["orders", "editor", "publisher"]) ? { "/admin/people": "People and shops" } : {}) }
-  return <>{Object.entries(all).map(([to, name]) => <Link key={to} className={`nav__link menu-home${at === to ? " active" : ""}`} aria-current={at === to ? "page" : undefined} href={to}>{name}</Link>)}</>
+/** The pages of the dashboard's own, or the slug of a list that Payload keeps. `for`: one of these is needed somewhere. Without it, the list says for itself who may see it (`hidden`). */
+type Entry = { name: string; icon: IconName; for?: Permission | readonly Permission[] } & ({ to: string } | { list: CollectionSlug })
+const GROUPS: { name?: string; items: Entry[] }[] = [
+  { items: [{ name: "Home", icon: "home", to: "/admin" }] },
+  { name: "Selling", items: [{ name: "Orders", icon: "orders", to: "/admin/orders", for: "orders.see" }, { name: "Customers", icon: "customers", to: "/admin/customers", for: "customers.see" }, { name: "Products", icon: "products", to: "/admin/shop-products", for: "products.see" },
+    { name: "Reviews", icon: "reviews", list: "reviews", for: ["reviews.decide", "shop.edit"] }, { name: "From visits to orders", icon: "totals", to: "/admin/totals", for: "reports.see" }] },
+  { name: "Words and pictures", items: [{ name: "Pages", icon: "pages", list: "pages", for: EDITS }, { name: "Articles", icon: "articles", list: "articles", for: EDITS }, { name: "Topics", icon: "topics", list: "topics", for: EDITS }, { name: "Pictures", icon: "pictures", list: "pictures", for: EDITS }] },
+  { name: "Shops", items: [{ name: "Shops", icon: "shops", list: "shops", for: READS }, { name: "Domains", icon: "domains", list: "domains", for: READS }, { name: "Brands", icon: "brands", list: "brands" }, { name: "People and shops", icon: "people", to: "/admin/people", for: ON_PEOPLE }, { name: "Who did what", icon: "history", list: "history" }] },
+  { name: "Platform", items: [{ name: "Staff", icon: "staff", list: "staff" }, { name: "Keys", icon: "keys", list: "keys" }] },
+]
+/** Chosen on the server, where the person's permissions are. It is only which links to show: every page and list asks access.ts again. */
+export function MenuTop({ user }: ServerProps) {
+  const item = (x: Entry): Item => ("list" in x ? { name: x.name, icon: x.icon, to: `/admin/collections/${x.list}`, list: x.list } : { name: x.name, icon: x.icon, to: x.to })
+  return <Menu groups={GROUPS.map((g) => ({ name: g.name, items: g.items.filter((x) => !x.for || somewhere(user, x.for)).map(item) }))} />
 }

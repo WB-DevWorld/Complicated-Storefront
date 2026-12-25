@@ -1,5 +1,6 @@
 import type { Access, SanitizedConfig, Where } from "payload"
-import { editsIn, isOwner, nobody } from "./access"
+import { isOwner, nobody, shopsWith } from "./access"
+import { EDITS } from "./permissions"
 
 /**
  * Payload notes who has a form open, so that two people don't write over each other, and lets every
@@ -8,7 +9,7 @@ import { editsIn, isOwner, nobody } from "./access"
  */
 const mine: Access = async ({ req }) => {
   if (isOwner(req.user)) return true
-  const shops = editsIn(req.user)
+  const shops = shopsWith(req.user, EDITS, true)
   if (!req.user) return false
   const ways: Where[] = [{ and: [{ "user.relationTo": { equals: "staff" } }, { "user.value": { equals: req.user.id } }] }]
   const about = (collection: string, ids: unknown[]) => { if (ids.length) ways.push({ and: [{ "document.relationTo": { equals: collection } }, { "document.value": { in: ids } }] }) }

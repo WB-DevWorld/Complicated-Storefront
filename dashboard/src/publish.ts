@@ -5,12 +5,13 @@ import { parseStorefronts, type Storefront } from "@/lib/config"
 import { countryName, countryOpen, languagesFor } from "@/lib/countries"
 import { previewCookie, previewId, previewPass } from "@/lib/preview"
 import { MOST_ARTICLES } from "@/settings/content"
-import { idOf, isOwner, refuse } from "./access"
+import { idOf, isOwner, may, refuse } from "./access"
 import { platformDomain, serverHosts, typedHosts, under } from "./hosts"
 import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
-import { butAddress, complete, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
+import { type Area, AREAS } from "./permissions"
+import { areasOf, butAddress, complete, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
 import { ownKeys } from "./sealed"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
@@ -84,9 +85,14 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   const all = await records({ payload: req.payload, req, draft: false })
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
-  const part = (r: Record<string, any>) => ownersPart(moves ? butAddress(r) : r)
-  if (req.user && !isOwner(req.user) && (!before || part(before) !== part(mine)))
-    refuse(before ? "This draft also changes addresses, countries, payments, reviews, counting or connections. Only the platform owner can publish it." : "The platform owner publishes a shop the first time.")
+  if (req.user && !isOwner(req.user)) {
+    if (!before) refuse("The platform owner publishes a shop the first time.")
+    const part = (r: Record<string, any>) => ownersPart(moves ? butAddress(r) : r), was = areasOf(before), now = areasOf(mine)
+    if (part(before) !== part(mine)) refuse("This draft also changes addresses, countries, payments, reviews, counting or connections. Only the platform owner can publish it.")
+    // A draft holds what everybody saved. Nobody puts out a part that is not theirs to publish.
+    const others = (Object.keys(AREAS) as Area[]).filter((a) => was[a] !== now[a] && !may(req.user, shop, `${a}.publish`))
+    if (others.length) refuse(`This also changes ${others.map((a) => AREAS[a]).join(" and ")}, which you may not make public. Ask somebody who may.`)
+  }
   if (found.book.lost.size) refuse("Not published. A picture in it belongs to another shop, or is gone. Choose it again.", 400)
   await essentials(req, mine)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }

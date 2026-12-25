@@ -83,6 +83,7 @@ export interface Config {
     history: History;
     closings: Closing;
     invitations: Invitation;
+    roles: Role;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +107,7 @@ export interface Config {
     history: HistorySelect<false> | HistorySelect<true>;
     closings: ClosingsSelect<false> | ClosingsSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
+    roles: RolesSelect<false> | RolesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2509,13 +2511,61 @@ export interface Staff {
   shops?:
     | {
         shop: number | Shop;
-        role: 'editor' | 'publisher' | 'orders' | 'owner';
+        role:
+          | 'owner'
+          | 'administrator'
+          | 'manager'
+          | 'products'
+          | 'orders'
+          | 'content'
+          | 'marketing'
+          | 'support'
+          | 'fulfilment'
+          | 'publisher'
+          | 'editor'
+          | 'custom';
+        custom?: (number | null) | Role;
+        off?: boolean | null;
         id?: string | null;
       }[]
     | null;
   updatedAt: string;
   createdAt: string;
   collection: 'staff';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles".
+ */
+export interface Role {
+  id: number;
+  shop: number | Shop;
+  name: string;
+  base?:
+    | (
+        | 'administrator'
+        | 'manager'
+        | 'products'
+        | 'orders'
+        | 'content'
+        | 'marketing'
+        | 'support'
+        | 'fulfilment'
+        | 'publisher'
+        | 'editor'
+      )
+    | null;
+  permissions:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM.
@@ -2994,7 +3044,7 @@ export interface TotalBatch {
   day: string;
 }
 /**
- * Publishing, closing, staff and invitations. Nobody can change or delete a line.
+ * Publishing, closing, staff, roles and invitations. Nobody can change or delete a line.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "history".
@@ -3026,7 +3076,20 @@ export interface Closing {
 export interface Invitation {
   id: number;
   tokenHash: string;
-  role: 'owner' | 'publisher' | 'editor' | 'orders';
+  role:
+    | 'owner'
+    | 'administrator'
+    | 'manager'
+    | 'products'
+    | 'orders'
+    | 'content'
+    | 'marketing'
+    | 'support'
+    | 'fulfilment'
+    | 'publisher'
+    | 'editor'
+    | 'custom';
+  custom?: (number | null) | Role;
   shops: (number | Shop)[];
   note?: string | null;
   by?: (number | null) | Staff;
@@ -3788,6 +3851,8 @@ export interface StaffSelect<T extends boolean = true> {
     | {
         shop?: T;
         role?: T;
+        custom?: T;
+        off?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -3886,6 +3951,7 @@ export interface ClosingsSelect<T extends boolean = true> {
 export interface InvitationsSelect<T extends boolean = true> {
   tokenHash?: T;
   role?: T;
+  custom?: T;
   shops?: T;
   note?: T;
   by?: T;
@@ -3893,6 +3959,18 @@ export interface InvitationsSelect<T extends boolean = true> {
   withdrawnAt?: T;
   usedAt?: T;
   usedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles_select".
+ */
+export interface RolesSelect<T extends boolean = true> {
+  shop?: T;
+  name?: T;
+  base?: T;
+  permissions?: T;
   updatedAt?: T;
   createdAt?: T;
 }
