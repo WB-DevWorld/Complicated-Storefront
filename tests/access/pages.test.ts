@@ -6,21 +6,27 @@ import http from "node:http"
 import axe from "axe-core"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { sealOrder } from "@/lib/order-link"
+import { mailbox } from "../web/mail.mjs"
 import { site, someArticles, startShop } from "../web/start"
+
+process.env.SESSION_SECRET = "test-only" // The same as the shop's in start.ts.
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }
 const home = `${site}/shop/gh/en`
 /** The same goods in the bloom design. */
 const bloom = "http://spring.localhost:3100/gh/en"
-let shop: Awaited<ReturnType<typeof startShop>>, payPage: http.Server, browser: Browser, context: BrowserContext, page: Page
+let shop: Awaited<ReturnType<typeof startShop>>, payPage: http.Server, browser: Browser, context: BrowserContext, page: Page, mail: ReturnType<typeof mailbox>
 
 const size = (id: string, value: string, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } })
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
-  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true, shareBasket: true } })
+  mail = mailbox(9465, FROM, PASSWORD)
+  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -40,7 +46,7 @@ beforeAll(async () => {
   }
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
-afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop() })
+afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop(); mail?.server.close() })
 
 /** The faults on the page as it is now, in words that say where to look. */
 async function faults(where: string) {
@@ -95,6 +101,24 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
     await open("/products/none", 404); found.push(...await faults("not found"))
+    expect(found).toEqual([])
+  })
+
+  it("has no fault while somebody sends a basket, buys an order again or asks to return something, by keyboard", async () => {
+    const found: string[] = [], line = (id: string, product_id: string, product_title: string, variant_title: string, quantity: number) => ({ id: `l_${id}`, variant_id: id, product_id, product_title, variant_title, product_handle: "x", thumbnail: null, quantity, unit_price: 40, total: 40 * quantity })
+    const id = `order_access_${screen}`, link = `${home}/order/${sealOrder({ id: "north" }, id)}`
+    shop.back.state.orders.set(id, { id, display_id: 90, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [line("variant_1", "prod_1", "Paint", "4L", 2), line("b20", "prod_b", "Bucket", "20L", 5), line("b4", "prod_b", "Bucket", "4L", 1)] })
+    await open(link); expect(await page.locator(".again li").allInnerTexts()).toEqual(["Bucket, 4L: can't be ordered now", "Bucket, 20L: only 3 (you ordered 5)"]); found.push(...await faults("an order"))
+    await press('a[href$="/return"]', "**/return"); found.push(...await faults("the form for a return"))
+    await tabTo('[name="r.l_b20"]'); await page.keyboard.type("2"); await tabTo('[name="reason"]'); await page.keyboard.type("It does")
+    await tabTo('[name="note"]'); await page.keyboard.type("No handle.")
+    await press(".returning button", "**/return?sent=*"); expect(await page.locator('main [role="status"] h1').innerText()).toBe("We have your request"); found.push(...await faults("a sent request"))
+    await open(`${link.slice(home.length)}/return?error=return_failed`); found.push(...await faults("a request that was not sent"))
+    await open(link); await press(".again form button", "**/basket")
+    // A basket with goods named as Medusa names them.
+    await context.clearCookies(); await openWithHelper("/products/paint"); await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter"); await page.waitForSelector("dialog.tray li")
+    await open("/basket"); await tabTo(".send-on summary"); await page.keyboard.press("Enter")
+    expect(await page.locator(".send-on input").inputValue()).toMatch(/\/basket\/shared\?p=/); found.push(...await faults("the link to a basket"))
     expect(found).toEqual([])
   })
 
@@ -305,7 +329,8 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   context = await browser.newContext({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" }); page = await context.newPage()
   const wide: string[] = []
   await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
-  for (const path of [`${site}/shop`, "", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  const order = `/order/${sealOrder({ id: "north" }, "order_access_phone")}`
+  for (const path of [`${site}/shop`, "", order, `${order}/return`, `${site}/shop/tg/fr${order}/return`, "/basket/shared?p=1.2", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

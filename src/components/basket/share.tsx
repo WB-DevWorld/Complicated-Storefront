@@ -10,7 +10,7 @@ export function ShareBasket({ w: { shop, url, t }, c }: { w: ReturnType<typeof p
   const goods = shop.shareBasket && writeShared(c.items)
   if (!goods) return null
   const link = `${url}/basket/shared?p=${goods}`
-  return <details className="share"><summary>{t.shareBasket}<Icon name="next" /></summary>
+  return <details className="send-on"><summary>{t.shareBasket}<Icon name="next" /></summary>
     <p className="soft">{t.shareBasketWhy}</p>
     <p><a className="button" href={`https://wa.me/?text=${encodeURIComponent(`${fill(t.shareWords, { shop: shop.name })} ${link}`)}`} rel="noopener">{t.shareWhatsapp}</a></p>
     <CopyLink link={link} words={{ label: t.shareBasketLink, copy: t.shareCopy, copied: t.shareCopied }} />
