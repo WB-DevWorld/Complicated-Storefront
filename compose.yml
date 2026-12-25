@@ -8,32 +8,33 @@ x-safe: &safe
     options: {max-size: "10m", max-file: "5"}
 
 services:
-  dashboard:
+  storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:026ff0b4fef93131537e8f801fb1e3b26a2974ce7710b5f176f5a7444def9831
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:eb0ca175dfc90c617ce137600e3b937a745b125175fb0587c718d80d7ec8f092
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
     mem_limit: 1g
+    networks: [default, dokploy-network]
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
     environment:
-      DATABASE_URL: postgres://dashboard@database:5432/dashboard
+      DATABASE_URL: postgres://dashboard@storefront-dashboard-database:5432/dashboard
       PGPASSWORD: ${DATABASE_PASSWORD:?}
       DASHBOARD_SECRET: ${DASHBOARD_SECRET:?Set DASHBOARD_SECRET in the Environment tab}
       IMPORT_FILE: /app/config/cetech-staging.json
-      # Nobody can sign in until these are set.
-      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
-      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-}
-      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-}
-      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-}
+      # Where staff sign in. None of these is a secret. OWNER_PERSON_ID is the first person who may enter.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-https://staging-shops.cetechbpa.com}
+      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-https://stagingiam.accesslobby.com/realms/accesslobby-first-party}
+      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-https://stagingapi.accesslobby.com}
+      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-storefront-dashboard-staging}
       ACCESSLOBBY_PRIVATE_KEY: ${ACCESSLOBBY_PRIVATE_KEY:-}
       OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
-      # The shops don't read the dashboard until these are set here and there.
+      # The shops don't read the dashboard until this is set here and there.
       SETTINGS_KEY: ${SETTINGS_KEY:-}
-      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-https://staging-shops-preview.cetechbpa.com}
       # Addresses from the platform and brands' own domains. All optional: docs/architecture/DOMAINS.md.
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-}
       PLATFORM_TARGET: ${PLATFORM_TARGET:-}
@@ -51,6 +52,8 @@ services:
     <<: *safe
     image: postgres:16-bookworm
     mem_limit: 512m
+    # The dashboard is on a shared network too, where another team may have a "database".
+    networks: {default: {aliases: [storefront-dashboard-database]}}
     environment:
       POSTGRES_USER: dashboard
       POSTGRES_DB: dashboard
@@ -73,7 +76,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "35960c1a5fa2b741167c2a831d23be9b3b718ccb"
+      RELEASE: "60ad81f0e27829fc06fafb5f6da183e0d726b3c2"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -99,3 +102,7 @@ services:
 volumes:
   database:
   backups:
+
+networks:
+  dokploy-network:
+    external: true
