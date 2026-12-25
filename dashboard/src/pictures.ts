@@ -40,7 +40,7 @@ export const PictureFiles: CollectionConfig = {
 export const Pictures: CollectionConfig = {
   slug: "pictures",
   labels: { singular: "Picture", plural: "Pictures" },
-  admin: { useAsTitle: "title", defaultColumns: ["title", "shop", "updatedAt"], group: "Words and pictures", hideAPIURL: true, description: "Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM." },
+  admin: { useAsTitle: "title", defaultColumns: ["title", "shop", "updatedAt"], group: false, hideAPIURL: true, description: "Logos, banners and pictures in pages. Product pictures are not here: they come from the PIM." },
   disableDuplicate: true,
   upload: {
     disableLocalStorage: true, pasteURL: false, crop: false, focalPoint: false, bulkUpload: false,

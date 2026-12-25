@@ -94,7 +94,7 @@ const endpoints: Endpoint[] = [
 export const Domains: CollectionConfig = {
   slug: "domains",
   labels: { singular: "Domain", plural: "Domains" },
-  admin: { useAsTitle: "host", defaultColumns: ["host", "shop", "status", "main", "checkedAt"], group: "Shops", hideAPIURL: true, baseFilter: () => ({ status: { not_equals: "removed" } }),
+  admin: { useAsTitle: "host", defaultColumns: ["host", "shop", "status", "main", "checkedAt"], group: false, hideAPIURL: true, baseFilter: () => ({ status: { not_equals: "removed" } }),
     description: "Your own web address for your shop, such as www.brand.com. Add it, copy two records to the place where you bought the domain, and choose it as the shop's address once it works." },
   defaultSort: "host",
   disableDuplicate: true,
