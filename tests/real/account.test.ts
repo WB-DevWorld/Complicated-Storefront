@@ -98,6 +98,13 @@ it("keeps each brand's saved addresses to itself, and reads them all", async () 
   expect(body).toContain("1 Test Street"); expect(body).toContain("5 Old Road"); expect(body).not.toContain("West Lane")
   expect((await go(`${at}/remove`, { id: named("3 West Lane").id })).to).toContain("error=")
   expect((await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id`)).addresses).toHaveLength(103)
+  // Changed in its place, and still this shop's own.
+  const mine = named("1 Test Street").id
+  expect((await go(`${at}/save`, { ...address, id: mine, address_1: "2 New Street" })).to).not.toContain("error=")
+  expect((await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id,address_1,metadata`)).addresses.find((a: { id: string }) => a.id === mine)).toMatchObject({ address_1: "2 New Street", metadata: { storefront: "east" } })
+  // A name changed at AccessLobby, at the next sign-in.
+  await signIn(go, { ...person, name: "Adwoa Serwaa Mensah" }); await go(at)
+  expect((await call(`/admin/customers/${customer.id}`)).customer).toMatchObject({ first_name: "Adwoa Serwaa", last_name: "Mensah", email: person.email })
   await go(`${at}/remove`, { id: named("5 Old Road").id }); expect((await go(at)).body).not.toContain("5 Old Road")
 }, 120_000)
 

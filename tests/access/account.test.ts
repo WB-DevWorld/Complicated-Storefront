@@ -43,8 +43,8 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); lobby?.server.close(); buyers?.server.close(); front?.close(); front?.closeAllConnections() })
 
 /** The first shop, with accounts and everything that an account can show. */
-const withAccounts = (design?: string, more: object = {}) => startShop({
-  design,
+const withAccounts = (design?: string, more: object = {}, second?: object) => startShop({
+  design, second,
   record: {
     publicOrigin: site,
     medusa: { ...JSON.parse(readFileSync("config/test.json", "utf8"))[0].medusa, customerKeyEnv: "NORTH_CUSTOMER_KEY" },
@@ -115,6 +115,8 @@ describe("in the first design", () => {
       await tabTo("summary"); await page.keyboard.press("Enter"); await page.waitForSelector("details[open]"); found.push(...await faults("the form for an address"))
       for (const [name, value] of Object.entries({ name: "Ama Test", phone: place.phone, address_1: place.address_1, city: place.city, province: place.province })) { await tabTo(`[name="${name}"]`); await page.keyboard.type(value) }
       await press('form[action$="/save"] button', "**/account/addresses"); await page.waitForSelector('form[action$="/remove"]')
+      await page.goto(`${home}/account/addresses`); await press('main a[href*="?change="]', "**/addresses?change=**"); await page.waitForSelector('form [name="id"]', { state: "attached" }); found.push(...await faults("changing an address"))
+      await press('form[action$="/save"] button', "**/account/addresses"); await page.waitForSelector('form[action$="/remove"]')
       found.push(...await look("/account/addresses", "Your addresses"), ...await look("/account/addresses?error=details", "Your addresses"))
       await press('form[action$="/remove"] button', "**/account/addresses"); expect(await page.locator('form[action$="/remove"]').count()).toBe(0)
       found.push(...await look("/account/trade", "Ask for trade prices"), ...await look("/account/trade?error=not_sent", "Ask for trade prices"))
@@ -154,7 +156,7 @@ describe("in the first design", () => {
 })
 
 it.each([["join", {}, "Use my account here"], ["own", { join: false }, "Sign in here"]] as const)("has no fault where somebody comes from another shop: %s", async (_, visitors, words) => {
-  const shop = await withAccounts(undefined, { access: { found: true, showsOthers: true, sharedSignIn: true, visitors } }), found: string[] = []
+  const shop = await withAccounts(undefined, { access: { found: true, showsOthers: true, sharedSignIn: true, visitors } }, { access: { found: true } }), found: string[] = []
   try {
     for (const viewport of Object.values(SCREENS)) {
       const context = await visitor(viewport)
@@ -172,13 +174,16 @@ it.each([["join", {}, "Use my account here"], ["own", { join: false }, "Sign in 
 }, 90_000)
 
 it.each(designNames.filter((d) => d !== "market"))("has no fault in the %s design either", async (design) => {
-  const shop = await withAccounts(design), found: string[] = [], context = await visitor(SCREENS.phone)
+  const shop = await withAccounts(design, { buyAgain: true, access: { found: true, showsOthers: true, sharedSignIn: true, visitors: {} } }, { access: { found: true } }), found: string[] = [], context = await visitor(SCREENS.phone)
   try {
-    found.push(...await look("/account/sign-in", "Sign in")); await signIn(); buyers.state.foreign = past
+    found.push(...await look("/account/sign-in", "Sign in")); await signIn(); found.push(...await look("/account", "Your account", `${design}, the question`))
+    await press('form[action$="/join"] button', "**/account"); await page.waitForSelector('form[action$="/leave"]', { state: "attached" }); found.push(...await look("/account", "Your account", `${design}, no orders`))
+    buyers.state.foreign = past
     expect(await page.getAttribute("html", "data-design")).toBe(design)
     for (const viewport of Object.values(SCREENS)) {
       await page.setViewportSize(viewport)
       for (const [path, title] of [["", "Your account"], ["/orders", "Your orders"], ["/orders/order_past", "Order number 27"], ["/addresses?error=details", "Your addresses"]]) found.push(...await look(`/account${path}`, title!, `${design}, ${viewport.width}px, account${path}`))
+      found.push(...await look("/shops", "Other shops", `${design}, ${viewport.width}px, shops`), ...await look("/account/sign-in", "Sign in", `${design}, ${viewport.width}px, sign-in`))
     }
   } finally { await context.close(); await shop.stop() }
   expect(found).toEqual([])

@@ -642,10 +642,6 @@
     & .buy .go button:first-child { margin-right: 104px; }
     & .buy .go button + button { grid-column: 1 / -1; }
     & .buy ~ .keep { position: relative; min-height: 42px; margin-block: -96px 74px; }
-    /* The account in two columns: who somebody is beside what they can do. */
-    & main:has(> form[action$="/account/sign-out"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: var(--gap); }
-    & main:has(> form[action$="/account/sign-out"]) > * { margin: 0; }
-    & main:has(> form[action$="/account/sign-out"]) > :is(h1, form, p) { grid-column: 1 / -1; }
     & main > .panel { padding: 30px; }
     & .news { padding-bottom: 80px; }
     & .news .wrap { padding: 40px; }

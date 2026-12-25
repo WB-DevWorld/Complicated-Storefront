@@ -203,6 +203,8 @@ it("lists only the shops that chose to be found, are open and serve the country"
   expect(list).toContain("careful shop"); expect(list).toContain("shut shop"); expect(list).toContain("noindex")
   for (const no of ["alone shop", "plain shop", "resting shop"]) expect(list).not.toContain(no)
   expect(list).toContain(`${site}/careful/gh/en`); expect(list).toContain("/careful/account/sign-in?returnTo=")
+  // Some of what they sell, on their own pages.
+  expect(list).toContain(`${site}/careful/gh/en/products/paint`); expect(list).not.toContain("/alone/gh/en/products")
   expect(await page(b, "open", "products/paint")).toContain('href="/open/gh/en/shops"'); expect((await b.go("/alone/gh/en/shops")).status).toBe(404)
 })
 

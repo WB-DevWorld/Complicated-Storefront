@@ -587,3 +587,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The joined branch went through the checks once, instead of four pull requests one after another.
 6. **What we learned.** A join without conflicts says nothing about whether the parts agree.
 7. **Do.** After joining, ask of each new thing what the other new thing may do to it, and write that as a test.
+
+### A short class name that seven designs already used
+
+1. **Context.** On 25 December 2026 the account pages got a menu, order cards and progress, styled once for all seven designs.
+2. **Challenge.** In five designs a picture vanished, words flew to the bottom of the page or a paragraph ran out of its box. Every automatic check was green.
+3. **Root cause.** The new parts were called `names`, `pics` and `part`. Designs style those names without saying where they stand.
+4. **Action.** All of the new names begin with `me`. Screenshots of nine pages in every design, phone and desktop, were compared again.
+5. **Outcome.** One set of styles fits all seven designs.
+6. **What we learned.** Accessibility checks don't see a layout that is merely wrong.
+7. **Do.** Give shared parts names of their own, and look at every design before merging.

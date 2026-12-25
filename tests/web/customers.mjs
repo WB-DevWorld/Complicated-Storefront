@@ -48,7 +48,8 @@ export function customers(port, to, publicKey) {
       if (!me) return send({ type: "unauthorized" }, 401)
       // As the real one does: the named entries change, the others stay.
       if (req.method === "POST") state.customers.set(person, { ...me, ...body, metadata: { ...me.metadata, ...body.metadata } })
-      return send({ customer: { id: me.id, metadata: state.customers.get(person).metadata ?? null } })
+      const now = state.customers.get(person)
+      return send({ customer: { id: me.id, first_name: now.first_name ?? null, last_name: now.last_name ?? null, metadata: now.metadata ?? null } })
     }
     const own = state.addresses.get(who?.actor_id) ?? []
     if (path === "/store/customers/me/addresses") {
@@ -58,6 +59,7 @@ export function customers(port, to, publicKey) {
       return send({ addresses: own.slice(offset, offset + limit), count: own.length, offset, limit })
     }
     const drop = path.match(/^\/store\/customers\/me\/addresses\/(\w+)$/)
+    if (drop && req.method === "POST") { if (!own.some((a) => a.id === drop[1])) return send({ type: "not_found" }, 404); state.addresses.set(who.actor_id, own.map((a) => (a.id === drop[1] ? { ...a, ...body } : a))); return send({ customer: {} }) }
     if (drop) { if (!own.some((a) => a.id === drop[1])) return send({ type: "not_found" }, 404); state.addresses.set(who.actor_id, own.filter((a) => a.id !== drop[1])); return send({}) }
     const answer = await pass(); send(answer.body, answer.status)
   }).listen(port)
