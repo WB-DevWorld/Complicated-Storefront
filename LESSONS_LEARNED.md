@@ -361,7 +361,7 @@ Some lessons stand in the file under another subject than here.
 2. **Challenge.** On 25 December 2026 we read the Medusa team's lesson about restores and tried ours again, with a table added after the copy. The restore said nothing was wrong. The new table was still there, while the list of finished changes said that it had never been made. A member of staff who had been switched off could work again.
 3. **Root cause.** `pg_restore --clean` removes only what the copy contains. The same release, started again later, would make the table a second time and stop: "already exists". Our rehearsal ended at the restore.
 4. **Action.** [The steps](docs/runbooks/HOSTING.md#the-operator-dashboard) now restore into an empty database that takes the old one's place, and say what to do again before staff come back.
-5. **Outcome.** Tried in containers on a small database: the newer table is gone, and making it again works. A cut-off file changes nothing. Not yet tried with the whole dashboard.
+5. **Outcome.** Tried in containers on a small database: the newer table is gone, and making it again works. A cut-off file changes nothing. The dashboard's rehearsal now does the same with the real image, and starts the newer release again afterwards.
 6. **What we learned.** Another team's lesson, tried here, found in minutes what our own passing rehearsal had not.
 7. **Do.** After a restore, rehearse the next release too. Ask of each restore which later decisions it undoes.
 
