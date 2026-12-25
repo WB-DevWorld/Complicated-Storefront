@@ -1,9 +1,10 @@
 import type { Delivery, Region } from "@/lib/medusa"
-import { byRider, dearDelivery, offeredFor, priceOf, shortFor } from "@/lib/delivery"
+import { byRider, clockOf, dearDelivery, offeredFor, priceOf, shortFor } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import { daysLine } from "@/lib/signals"
 import type { place } from "@/lib/page"
+import { Arrives } from "../arrives"
 import { Icon } from "../icons"
 
 type Where = Pick<ReturnType<typeof place>, "shop" | "country" | "lang" | "t">
@@ -30,10 +31,10 @@ export function SendingBasket({ w, list, currency, goods, sellers }: { w: Where;
 }
 
 function Choices({ w, list, currency, sellers }: { w: Where; list: Delivery[]; currency: string; sellers: string[] }) {
-  const { lang, t } = w, days = daysLine(w, list)
+  const { shop, lang, t } = w, days = daysLine(w, list)
   return <><ul>{list.map((o) => {
-    const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers)
-    const line = <><strong>{name}</strong><span className="price">{byRider(o) ? t.toRider : amount === 0 ? t.free : money(amount, currency, lang)}</span></>, small = note && <span className="soft note">{note}</span>
+    const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang)
+    const line = <><strong>{name}</strong><span className="price">{byRider(o) ? t.toRider : amount === 0 ? t.free : money(amount, currency, lang)}</span></>, small = note && <span className="soft note">{clock ? <Arrives terms={clock} now={Date.now()} /> : note}</span>
     // Medusa's words are long. What counts now is in sight, and the rest opens one by one.
     return <li key={o.id}>{more ? <details><summary>{line}<Icon name="next" />{small}</summary><p className="soft">{more}</p></details> : <div>{line}{small}</div>}</li>
   })}</ul>{days && <p>{days}</p>}</>

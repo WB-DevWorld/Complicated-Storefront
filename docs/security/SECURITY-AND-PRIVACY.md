@@ -12,6 +12,7 @@ This page is public, so it describes protections and not the state of any runnin
 | A faked return from payment | The return proves nothing; Medusa is asked | `src/app/s/[storefront]/payment/return/route.ts` |
 | A customer sent to a false payment page | Only hosts in the shop's record are allowed, by the code and by the browser's policy | `src/proxy.ts` |
 | Seeing another person's basket or order | Signed cookies for one shop, purpose and country. No page takes a basket's or an order's number from the address. A guest's private link is encrypted for one order in one shop, ends after half a year, and opens a page without name, address, phone or email | `src/lib/session.ts`, `src/lib/order-link.ts` |
+| A link somebody made that acts for the person who opens it | A shared basket's link names products and quantities only, and is refused unless each part is well formed. Opening it changes nothing; the button is a form of the shop's own page | `src/lib/shared-basket.ts` |
 | Scripts put into a page | A content security policy with a new nonce for each page. Staff's text is stored as parts, never as HTML | `src/proxy.ts`, `src/settings/content.ts` |
 | Forms sent from another site | Refused unless they come from the shop's own address. SameSite cookies | `src/proxy.ts` |
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
@@ -63,6 +64,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | What was ordered | same | Medusa, ERPNext | Passes through |
 | The same, shown in the dashboard to the shop's own order staff and owner (off) | To look after an order | Medusa. The brand's owner can download a file, and is then responsible for it | Passes through, never cached |
 | Fingerprint of an order's id, once an order email went out (off) | So that nobody gets two | A folder on the shop's server | A day |
+| Which goods somebody wants to return, why, and their note (off) | So that staff can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day |
 | Card and Mobile Money details | To pay | Paystack only. The shop never sees them | Never |
 | Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
 | In which way and when a customer started or stopped using their account in a shop | To respect their choice and the shop's rules | Their customer record in Medusa, one entry for each shop | Passes through; up to a minute in memory |

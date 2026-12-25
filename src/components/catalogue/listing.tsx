@@ -26,14 +26,14 @@ const SPECS = 6
 const MANY = 10
 
 /** A list of products with its filters, sorting and pages. Categories, collections, search and all products use it. */
-export async function Listing({ w, tail, title, query, heading, scope = {}, near = [], nothing, counted }: { w: Where; tail: string; title: string; /** The page's name, for a design that shows it in the bar above the products. The page draws it otherwise (list-page.tsx). */ heading?: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; nothing?: ReactNode; /** Hears how many products there are. */ counted?: (count: number) => Promise<void> }) {
+export async function Listing({ w, tail, title, query, heading, scope = {}, near = [], nothing, counted }: { w: Where; tail: string; title: string; /** The page's name, for a design that shows it in the bar above the products. The page draws it otherwise (list-page.tsx). */ heading?: string; query: Query; scope?: Scope; /** Categories to go to from here. */ near?: Kind[]; /** Shown when a list is empty. Hears what a search may have meant. */ nothing?: (meant: string[]) => ReactNode; /** Hears how many products there are. */ counted?: (count: number) => Promise<void> }) {
   const { shop, country, lang, t } = w, here = w.path + tail, look = listOf(shop.brand.design), each = query.show ?? PER_PAGE
   const name = look.titled && heading ? <h1>{heading}</h1> : null
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
   if (!m) return <>{name}<Away w={w} tail={tail} /></>
   const currency = m.region.currency_code
   const found = await listing(shop, m.region, {
-    q: query.q, ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: each, offset: (query.page - 1) * each,
+    q: query.q, guess: Boolean(nothing), ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: each, offset: (query.page - 1) * each,
     filters: asFilters(query),
   })
   const { products, count, facets, partly } = found
@@ -48,7 +48,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   const filterable = narrowed || facets.sale > 0 || facets.brands.length > 1 || specs.length > 0 || (facets.price !== null && facets.price.min < facets.price.max)
   const link = (q: Query) => here + writeQuery(q)
   const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "sale" ? t.onSale : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${inWords(f.value, t)}` : f.value
-  if (!count && !narrowed) return <>{name}{nothing ?? <div className="nothing"><p>{t.empty}</p></div>}</>
+  if (!count && !narrowed) return <>{name}{nothing?.(found.meant) ?? <div className="nothing"><p>{t.empty}</p></div>}</>
 
   return <>
     {partly && count > 0 && <p>{t.closest}</p>}

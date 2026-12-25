@@ -1,5 +1,7 @@
 import type { Storefront } from "./config"
 import type { Cart, Line, Product, Variant } from "./medusa"
+import type { text } from "./text"
+import { fill } from "@/text/seo"
 
 /**
  * Which company sells a product here. ERPNext decides it, and the Bridge sends it as
@@ -25,6 +27,10 @@ export function sellerFor(s: Storefront, currency: string, p: Pick<Product, "met
 }
 /** The seller Medusa wrote on a line of a basket or an order. */
 export const sellerOn = (l: Pick<Line, "metadata">) => named(l.metadata?.cetech_seller)
+
+/** Who sells it, in one sentence: also through whose shop, where the company has another name than the shop. */
+export const soldLine = ({ shop, t }: { shop: Pick<Storefront, "name">; t: Pick<ReturnType<typeof text>, "soldBy" | "soldThrough"> }, sellers: string[]) =>
+  sellers.every((x) => x.toLowerCase() === shop.name.toLowerCase()) ? `${t.soldBy} ${sellers.join(", ")}` : fill(t.soldThrough, { seller: sellers.join(", "), shop: shop.name })
 
 /** Whether a product may go to a country: goods that leave the shop's own country need the PIM's "yes". */
 export function sendTo(s: Storefront, country: string, p: Pick<Product, "metadata">): "yes" | "ask" | "no" {

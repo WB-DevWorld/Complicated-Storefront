@@ -37,6 +37,7 @@ const ONLY_IN_THE_FORM: Record<string, string> = {
 const OTHER_LIMITS: Record<string, string> = {
   "content.pages": "Pages are documents of their own, so no field can count them. Publishing refuses one too many",
   "content.articles": "The same for articles",
+  "search.synonyms": "One line of the form is a whole group. It asks the shop's own rule (searchSettings)",
 }
 
 type Any = Record<string, any>
@@ -46,7 +47,7 @@ type Path = (string | number)[]
 type Entry = { path: string; field: Any; put: (value: unknown) => void; values: [unknown, unknown] }
 const text = (words: string) => ({ root: { children: [{ type: "paragraph", children: [{ type: "text", text: words }] }] } })
 /** What people may type. The two answers to a question are the first two that its field takes. */
-const TYPED = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "a", "b", "A_B", "1A", "a b", "é", "123", "12345678", "123456789", "https://example.com", "https://example.org", "https://example.com/a", "https://example.com/a?b=c#d", "http://example.com", "/a", "/b", "/a/", "/A?b", "a@example.com", "07:30", "08:30", "#aabbcc", "#AABBCC", "a.example", "a.example:3000", "+233 20 000 0000", "a".repeat(100), "a".repeat(300), `/${"a".repeat(600)}`]
+const TYPED = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "a", "b", "A_B", "1A", "a b", "a, b", "a, c", "é", "123", "12345678", "123456789", "https://example.com", "https://example.org", "https://example.com/a", "https://example.com/a?b=c#d", "http://example.com", "/a", "/b", "/a/", "/A?b", "a@example.com", "07:30", "08:30", "#aabbcc", "#AABBCC", "a.example", "a.example:3000", "+233 20 000 0000", "a".repeat(100), "a".repeat(300), `/${"a".repeat(600)}`]
 /** As Payload does: a field's own rule stands in place of Payload's, which only looks at the length. */
 const takes = (f: Any, v: string) => (f.validate ? f.validate(v, { ...f, siblingData: {} }) === true : !(f.maxLength && v.length > f.maxLength))
 /** Two different answers to one question of the form. */
