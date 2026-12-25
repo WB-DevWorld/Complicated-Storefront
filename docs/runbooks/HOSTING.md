@@ -48,7 +48,7 @@ Don't run `pnpm load` against staging: other teams share the server, and Medusa 
 | `/books` | `folio` |
 | `/pottery` | `clay` |
 
-They are the other records in `config/cetech-staging.json`, under the same host and in the same container. Four rules keep them from getting in the way, and `tests/unit/release.test.ts` checks them:
+They are the other records in `config/cetech-staging.json`, under the same host and in the same container. At `/atlas` the logo is drawn after the one in the owner's picture and waits for the original file, and the pages about services, delivery, help and the company wait for the owner's yes: copy none of them to the real shop before that. Four rules keep them from getting in the way, and `tests/unit/release.test.ts` checks them:
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
 - They name no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.

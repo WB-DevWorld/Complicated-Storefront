@@ -54,7 +54,7 @@ export function AtlasHeader({ w, categories }: Props) {
           <Mine w={w} className="desk mine counted" />
         </div>
         <div className="bar"><div className="wrap">
-          {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Mark name="dots" />{words.allCategories}<Icon name="next" /></button>}
+          <button type="button" className="all" popoverTarget="menu"><Mark name="dots" />{categories.length ? words.allCategories : words.every}<Icon name="next" /></button>
           <nav aria-label={t.mainMenu}><ul>
             <li><Link href={`${path}/products`} prefetch={false}><Mark name="box" />{t.products}<Pending /></Link></li>
             <ShopLinks w={w} from="menu" mark={(to) => <Mark name={markOfLink(to)} />} />
@@ -75,7 +75,7 @@ export function AtlasHeader({ w, categories }: Props) {
 function AtlasMenu({ w, categories }: Props) {
   const { t, path } = w, to = (c: Branch) => `${path}/categories/${c.handle}`
   return <Menu label={t.mainMenu} hover>
-    <div className="sheethead"><strong>{t.allCategories}</strong><button type="button" className="plain" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
+    <div className="sheethead"><strong>{categories.length ? t.allCategories : t.mainMenu}</strong><button type="button" className="plain" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
     {categories.length > 0 && <ul className="depts">{categories.map((c) => <li key={c.id}>
       <Link href={to(c)} prefetch={false}>{c.name}</Link>
       {c.children.length > 0 && <><Fold label={`${t.seeAll}: ${c.name}`} /><ul>
@@ -85,6 +85,7 @@ function AtlasMenu({ w, categories }: Props) {
     </li>)}</ul>}
     <ul className="rest">
       <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
+      <li><Link href={`${path}/brands`} prefetch={false}>{t.brands}</Link></li>
       <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
       <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>
       <ShopLinks w={w} from="menu" />
