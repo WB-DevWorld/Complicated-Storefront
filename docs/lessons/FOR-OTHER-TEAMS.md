@@ -1,6 +1,6 @@
 # For other teams: what to take from this project
 
-For a team that starts something similar: a shop, a platform for several brands, or a product built by several people and AI agents at once. Taken from what happened here up to 24 December 2026. The cases behind it are in [lessons learned](../../LESSONS_LEARNED.md).
+For a team that starts something similar: a shop, a platform for several brands, or a product built by several people and AI agents at once. Taken from what happened here up to 25 December 2026. The cases behind it are in [lessons learned](../../LESSONS_LEARNED.md). What is new we tell on [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446); questions and corrections are welcome there.
 
 **Read it as advice.** The patterns below are **VERIFIED** as built and tested here. None has served a real customer yet, because the shop is only on staging.
 
@@ -17,6 +17,25 @@ For a team that starts something similar: a shop, a platform for several brands,
 | Release by moving a pointer to a built image, and keep the last one running | Going back is then a switch, not a new build |
 | Build a new feature switched off, and merge it | Sign-in, payment and the dashboard could be merged and tested without risk to customers |
 | Run your own instructions on an empty machine | Ours didn't work as written |
+| After a restore, rehearse the next release too | Ours restored well, and the next release would have stopped at a table that was still there |
+| Look at every page with an almost empty catalogue | That is how a new shop looks on its first day. Ours had been designed with hundreds of products |
+| Say `no-store` on every "not found" of a shop that is about to open | The network in front of the server kept ours after the shop was there |
+| Check what will be public, not only what was sent | A draft can carry somebody else's unapproved change along |
+
+## Working with people, and with many agents
+
+| Do | Because |
+|---|---|
+| Ask for one decision in each question, with a recommendation, and what happens if nobody answers | A question with two decisions in it was once read as a standing permission |
+| Quote the owner's words, and write your own reading beside them, marked as yours | One short text can be read in several ways. We were wrong about what was to open, and when |
+| Build what can be undone; ask before what can't | Work goes on while the owner is away, and money, customers and production stay theirs |
+| Look whether another team already has the owner's answer | The same question from nine teams costs the owner nine times |
+| Write a fact you heard from somebody else as "reported by", with the time | Dates and prices travel between teams, and lose their source on the way |
+| Fix the shared names and rules on one page before work splits | Seven parts were then joined without renaming anything |
+| Save work as a commit early, with a note of how far it is | One usage limit stopped seven agents in the same minute, without a report |
+| Give the joining of parts to one person, and plan as long for it as for building | Two parts, each right alone, sent customers to a page that was gone |
+| Count agreement between agents on the same model as one voice. Ask for a trial | Small tests changed more minds than arguments did |
+| Give reading other teams' lessons an owner and a day | Everybody wrote; almost nobody read |
 
 ## Avoid
 
