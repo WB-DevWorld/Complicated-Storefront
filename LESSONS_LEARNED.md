@@ -436,3 +436,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The joined tests found what no part could see alone: the new rule about proven addresses refused the shops that another part's tests made.
 6. **What we learned.** The shared page of names was worth more than the speed: nothing had to be renamed. Joining took as long as building.
 7. **Do.** Fix the names first, commit early, and keep the number of parts that touch one file to two or three.
+
+### A message that was there, behind the menu
+
+1. **Context.** On a phone some designs keep the search box in the menu. A search without a connection waits, and a bar at the foot of the page says so.
+2. **Challenge.** With the bookshop design nobody could have read that bar, and the check for it ran only with designs whose box stands in the header.
+3. **Root cause.** An open menu lies over everything else on the page, whatever the stylesheet says. The browser's "visible" doesn't ask whether something else covers it.
+4. **Action.** The menu now closes when a search has to wait, for every design whose box is in it (`src/components/finder.tsx`).
+5. **Outcome.** The check opens the menu where it must, and asks what is really on top at the place of the message.
+6. **What we learned.** A test can pass while the customer sees nothing. A picture of the screen at that moment showed it at once.
+7. **Do.** For a message that matters, test with `elementFromPoint` that nothing lies over it. Run the shared checks once with each design that moves a shared part (`DESIGN=<name>`).

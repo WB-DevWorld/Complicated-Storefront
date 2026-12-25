@@ -120,3 +120,11 @@ it("links an author, but not several names in one text", async () => {
   const el = await Maker({ w, region: { id: "r", currency_code: "ghs" } as never, author: { field: "Author", names: ["Ama Ata, Kofi Mensah"] }, product: "p1" })
   expect(el).toBeNull()
 })
+it("lists a page of the shop once in the menu, also when staff put it there themselves", () => {
+  const link = { label: { en: "Everything we sell" }, to: "/products" }
+  const own = { ...w, shop: { ...w.shop, content: { ...w.shop.content, menu: [link] } } }
+  const html = renderToStaticMarkup(<FolioHeader w={own} categories={[]} />)
+  expect(count(html, /href="[^"]*\/products"/g)).toBe(1)
+  expect(html).toContain("Everything we sell")
+  expect(count(renderToStaticMarkup(<FolioHeader w={w} categories={[]} />), /href="[^"]*\/products"/g)).toBe(1)
+})
