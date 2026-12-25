@@ -52,13 +52,13 @@ The dashboard shows it, once the shop is measured (`measure`, off for every shop
 
 ## Speed
 
-Measured on 25 December 2026 with 4,000 made-up products and about 6,000 different words, one search on one test machine, middle of 60 runs, beside the search of `main` that day:
+Measured on 25 December 2026 with 4,000 made-up products and about 6,000 different words, one search on one busy test machine, middle of 60 runs, three times, beside the search of `main` that day:
 
 | Search | Before | Now, with the 38 groups |
 |---|---|---|
-| "hammer" | BH | NH |
-| "hamer" | BM | NM |
-| "spanner" | BS (found nothing) | NS (finds the wrenches) |
-| Six words | B6 | N6 |
+| "hammer" | 4.4 ms | 3.8 ms |
+| "hamer" | 7.0 ms | 5.5 ms |
+| "spanner" | 6.4 ms (found nothing) | 6.4 ms (finds the wrenches) |
+| Six words | 31 ms | 21 ms |
 
-500 groups of 12 phrases cost under 2 ms more. "Did you mean" adds about 10 ms for one word, only when nothing was found.
+500 groups of 12 phrases cost at most 3 ms more. "Did you mean" adds about 10 ms for one word, only when nothing was found, and up to 30 ms for several.

@@ -81,7 +81,7 @@ it("asks what was meant when nothing is found, and shows the categories and who 
   const near = (await get("/search?q=bockat")).body, none = (await get("/search?q=zzzzzz")).body
   expect(near).toContain("Did you mean:"); expect(near).toMatch(/href="\/shop\/gh\/en\/search\?q=bucket"/); expect(none).not.toContain("Did you mean:")
   for (const body of [near, none]) { expect(body).toMatch(/class="nothing".*href="\/shop\/gh\/en\/categories\/home"/s); expect(body).toMatch(/href="https:\/\/wa\.me\/233000000000\?text=[^"]*(bockat|zzzzzz)"/) }
-  expect((await visitor()("/shop/gh/fr/search?q=bockat")).body).toContain("Vouliez-vous dire")
+  expect((await visitor()("/shop/tg/fr/search?q=bockat")).body).toContain("Vouliez-vous dire")
 })
 
 it("finds a kind by the shop's own number, and asks when two products have it", async () => {

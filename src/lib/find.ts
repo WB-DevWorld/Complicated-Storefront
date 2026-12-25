@@ -58,11 +58,12 @@ function telling(typed: string) {
 type Has = { words: Words }
 /** For each product, how well it answers all of these. What stands in the name or the brand counts most. */
 function answering(items: Has[], parts: Map<string, number>[]) {
+  if (parts.some((w) => !w.size)) return items.map(() => 0)
   const best = (from: string[], w: Map<string, number>) => { let most = 0; for (const x of from) most = Math.max(most, w.get(x) ?? 0); return most }
   return items.map(({ words: { name, brand, more } }) => {
     let sum = 0
     for (const w of parts) {
-      const s = w.size ? Math.max(best(name, w) * 3, best(brand, w) * 3, best(more, w)) : 0
+      const s = Math.max(best(name, w) * 3, best(brand, w) * 3, best(more, w))
       if (!s) return 0
       sum += s
     }
