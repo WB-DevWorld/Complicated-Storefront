@@ -81,6 +81,16 @@
   & .menu details ul { padding: 0 0 10px; }
   & .menu details a { min-height: 40px; padding-left: 35px; color: var(--soft); }
   & .menu .places { flex-wrap: wrap; padding: 10px 12px; }
+  /* Looks like the field it leads to. */
+  & .menu .seek { width: 100%; min-height: 60px; justify-content: space-between; padding: 0 20px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--soft); font-weight: 400; }
+  & .menu .seek .icon { color: var(--ink); }
+  &:has(.find:popover-open) .menu { visibility: hidden; }
+  & .menu .named { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  & .menu .named .pic { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+
+  /* The basket from the side: both ways on are solid. */
+  & .tray header button { font-weight: 500; }
+  & .tray footer .button.quiet { border-color: var(--ink); background: var(--ink); color: #fff; }
 
   & .dock a { color: var(--ink); font-size: 0.75rem; font-weight: 500; }
   & .dock .icon { width: 21px; height: 21px; stroke-width: 1.6; }
@@ -229,6 +239,7 @@
   & .section > .stories .about { display: none; }
   & .section > .stories h3 { order: -2; margin: 0 0 5px; font-size: 1rem; line-height: 1.4; }
   & .story:hover a { text-decoration: none; }
+  & .reading { max-width: 56rem; padding: 20px; border-radius: var(--radius); background: var(--card); }
 
   /* Words of the shop's own */
   & .written { max-width: 80rem; }
@@ -325,6 +336,7 @@
   & .filters .tick:hover span:not(.soft) { color: var(--ink); }
   & .filters :is(.tick, .near a) .soft { min-width: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 35px; font-size: 0.75rem; line-height: 18px; text-align: center; }
   & .filters .go button { background: var(--ink); color: #fff; }
+  & .filters .sheethead button::before { content: ""; width: 16px; height: 16px; background: linear-gradient(currentcolor 0 0) center / 100% 1.5px no-repeat, linear-gradient(currentcolor 0 0) center / 1.5px 100% no-repeat; rotate: 45deg; }
   @media (max-width: 899px) {
     & .filters[popover] { width: min(330px, 88vw); border: 0; border-radius: 0; padding: 0; }
     & .filters :is(form, .near) { padding-inline: 20px; }
@@ -341,6 +353,7 @@
   & .kinds h2 .pic { width: 4.5rem; height: 4.5rem; padding: 0; object-fit: contain; }
   & .kinds h2 small { font-weight: 500; }
   & .kinds li a:hover { text-decoration: none; }
+  & .further .button.quiet { border-color: transparent; background: var(--card); }
   & .brandlist { gap: var(--gap); }
   & .brandlist a { padding: 12px 20px; border-color: transparent; font-weight: 500; }
   & .letters a { border-color: transparent; border-radius: 35px; font-weight: 500; }
@@ -589,7 +602,7 @@
     & .find input { height: 110px; padding-inline: 90px; font: 500 2.625rem var(--heading); text-align: center; }
     & .find .shut { top: 33px; right: 25px; }
     & .find .shut .icon { width: 34px; height: 34px; }
-    & .find .hints:not([hidden]) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; max-height: calc(100dvh - 110px); padding: 20px var(--side) 30px; }
+    & .find .hints:not([hidden]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; max-height: calc(100dvh - 110px); padding: 20px var(--side) 30px; }
     & .find .hints li { grid-column: span 2; min-height: 42px; border-radius: 35px; padding: 5px 20px; background: var(--page); }
     & .find .hints .product { grid-column: auto; flex-direction: column; align-items: stretch; gap: 6px; padding: 15px; background: none; border-radius: var(--radius); }
     & .find .hints .category + .product { grid-column: 1; }
@@ -647,6 +660,7 @@
     & main:has(> form[action$="/account/sign-out"]) > * { margin: 0; }
     & main:has(> form[action$="/account/sign-out"]) > :is(h1, form, p) { grid-column: 1 / -1; }
     & main > .panel { padding: 30px; }
+    & .reading { padding: 40px 50px; margin-top: 20px; }
     & .news { padding-bottom: 80px; }
     & .news .wrap { padding: 40px; }
     & main:has(+ .news) { padding-bottom: 60px; }
