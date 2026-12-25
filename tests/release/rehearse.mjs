@@ -13,6 +13,7 @@ import { check } from "../../deploy/check-live.mjs"
 import { opened } from "../../deploy/opening.mjs"
 import { back as goBack, byAge, payments, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
+import { watched } from "../../deploy/watched.mjs"
 import { medusa } from "../web/medusa.mjs"
 
 const { convertV4MiniflareOptions, Miniflare, Response: WorkerResponse } = createRequire(new URL("../../edge/package.json", import.meta.url))("miniflare")
@@ -170,8 +171,20 @@ try {
     assert.match(page, /Paint/); assert.equal(/can’t pay here for a short while/.test(page), closed)
   }
 
-  step("The whole shop is down")
-  compose("stop"); await new Promise((d) => setTimeout(d, 3000))
+  step("The whole shop is down, and the alarm says so")
+  const [SHOP_NAME, HOME, HEALTH] = watched("production"), said = []
+  const watch = new Miniflare(convertV4MiniflareOptions({ modules: true, scriptPath: `${root}edge/watch.mjs`, compatibilityDate: "2026-12-01", durableObjects: { WATCH: { className: "Watch", useSQLite: true } }, bindings: { SHOP_NAME, HOME, HEALTH, ALARM_TOPIC: "test-only", ALARM_TOKEN: "test-only" },
+    outboundService: async (r) => {
+      if (new URL(r.url).host === "ntfy.sh") { said.push(await r.json()); return new WorkerResponse("{}") }
+      const a = await get(r.url, { headers: Object.fromEntries(r.headers) }); return new WorkerResponse(await a.text(), { status: a.status })
+    } }))
+  try {
+    const clock = await watch.getWorker()
+    await clock.scheduled({ cron: "* * * * *" }); assert.deepEqual(said.map((m) => m.title), [`${SHOP_NAME}: the alarm is on`])
+    compose("stop"); await new Promise((d) => setTimeout(d, 3000))
+    await clock.scheduled({ cron: "* * * * *" }); await clock.scheduled({ cron: "* * * * *" })
+    assert.equal(said.length, 2); assert.match(said[1].message, /server: .*\nThe shop's front page: status 503\nThe product list: status 503/)
+  } finally { await watch.dispose() }
   const away = await get(`${base}/gh/en`); assert.equal(away.status, 503); assert.match(await away.text(), /Back in a moment/)
   for (const path of ["/gh/", "/robots.txt"]) assert.equal(await (await get(`${shop.publicOrigin}${path}`)).text(), `the website: ${path}`)
   console.log("\nThe rehearsal passed.")

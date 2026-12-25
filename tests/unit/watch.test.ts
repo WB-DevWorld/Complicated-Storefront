@@ -1,0 +1,56 @@
+import { expect, test } from "vitest"
+import { decide, faults } from "../../edge/watch.mjs"
+import { watched } from "../../deploy/watched.mjs"
+
+const env = { HOME: "https://shop.example/s/gh/en", HEALTH: "https://host.example/healthz", MEDUSA_HEALTH: "https://medusa.example/health" }
+const good: Record<string, string> = { "https://shop.example/s/gh/en": "home", "https://host.example/healthz": "{}", "https://medusa.example/health": "OK", "https://shop.example/s/gh/en/products": '<a href="/s/gh/en/products/drill">', "https://shop.example/s/gh/en/products/drill": "a drill" }
+/** Answers as told, and counts the pauses between looks. */
+function world(broken: (url: string, look: number) => Response | undefined | "away") {
+  let pauses = 0
+  const get = async (url: string) => { const b = broken(url, pauses); if (b === "away") throw new Error("connect"); return b ?? new Response(good[url] ?? "", { status: url in good ? 200 : 404 }) }
+  return { get: get as typeof fetch, pause: async () => { pauses++ }, looks: () => pauses + 1 }
+}
+const names = (found: { what: string }[]) => found.map((f) => f.what)
+
+test("a shop that answers is read once and gives no alarm", async () => {
+  const w = world(() => undefined)
+  expect(await faults(env, w)).toEqual([]); expect(w.looks()).toBe(1)
+})
+test("a restart between two looks is no alarm", async () => {
+  expect(await faults(env, world((_, n) => (n < 2 ? "away" : undefined)))).toEqual([])
+  // Two different things that each failed once are no alarm either.
+  expect(await faults(env, world((u, n) => (u === (n === 0 ? env.HOME : env.HEALTH) ? "away" : undefined)))).toEqual([])
+})
+test("each thing that stays away is named", async () => {
+  expect(names(await faults(env, world(() => "away")))).toEqual(["The shop's server", "The shop's front page", "The product list", "Medusa, the shop system"])
+  expect(await faults(env, world((u) => (u.endsWith("/drill") ? new Response("", { status: 503 }) : undefined)))).toEqual([{ what: "A product page", why: "status 503" }])
+  expect(await faults(env, world((u) => (u.endsWith("/products") ? new Response("nothing here") : undefined)))).toEqual([{ what: "The product list", why: "it shows no product" }])
+  expect(names(await faults(env, world((u) => (u === env.MEDUSA_HEALTH ? "away" : undefined))))).toEqual(["Medusa, the shop system"])
+  expect(await faults({ ...env, MEDUSA_HEALTH: undefined }, world((u) => (u === env.MEDUSA_HEALTH ? "away" : undefined)))).toEqual([])
+})
+
+test("one message when it stops, reminders after 15 minutes and then each hour, one when it is back", () => {
+  const start = Date.UTC(2026, 11, 28, 9, 0), min = 60_000, away = [{ what: "The shop's front page", why: "status 503" }]
+  let was: object = {}
+  const at = (m: number, found: { what: string; why: string }[]) => { const r = decide(was, found, start + m * min, "Shop"); was = r.next; return r.messages.map((x) => `${x.priority} ${x.title}`) }
+  expect(at(0, [])).toEqual(["3 Shop: the alarm is on"])
+  const said: number[] = []
+  for (let m = 1; m <= 200; m++) if (at(m, away).length) said.push(m)
+  expect(said).toEqual([1, 16, 76, 136, 196])
+  expect(at(201, [...away, { what: "Medusa, the shop system", why: "no answer" }])).toEqual(["5 Shop: not answering"])
+  expect(at(202, away)).toEqual([])
+  const back = decide(was, [], start + 211 * min, "Shop")
+  expect(back.messages).toEqual([{ title: "Shop: answers again", message: "It was away for about 210 minutes, since 09:01 UTC.", priority: 4 }])
+  was = back.next; expect(at(212, [])).toEqual([])
+})
+test("a quiet daily sign says that the alarm itself works", () => {
+  let was = decide({}, [], Date.UTC(2026, 11, 28, 9), "Shop").next
+  expect(decide(was, [], Date.UTC(2026, 11, 28, 23), "Shop").messages).toEqual([])
+  expect(decide(was, [], Date.UTC(2026, 11, 29, 6, 59), "Shop").messages).toEqual([])
+  const r = decide(was, [], Date.UTC(2026, 11, 29, 7), "Shop"); was = r.next
+  expect(r.messages.map((m) => m.title)).toEqual(["Shop: all is well"]); expect(decide(was, [], Date.UTC(2026, 11, 29, 7, 1), "Shop").messages).toEqual([])
+})
+test("the alarm reads each shop at its public address", () => {
+  expect(watched("staging")).toEqual(["CETECH staging", "https://staging-intl.cetechbpa.com/intl/gh/en", "https://staging-intl.cetechbpa.com/healthz"])
+  expect(watched("production")).toEqual(["CETECH", "https://cetechbpa.com/intl/gh/en", "https://intl.cetechbpa.com/healthz"])
+})
