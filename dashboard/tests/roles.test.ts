@@ -72,6 +72,7 @@ const DOES: Record<Permission, (c: Caller, shop: number) => Promise<boolean>> = 
   "money.see": async (c, s) => (await c.call("GET", `/shops/${s}/orders`)).body?.orders?.[0]?.total === 77.25,
   "reports.see": async (c, s) => (await html(c, `/totals?shop=${s === north ? "north" : "south"}`)).includes(`From visits to orders for ${s === north ? "North Tools" : "South Garden"}`),
   "domains.manage": async (c, s) => say(await c.call("POST", "/domains", { shop: s, host: "https://not a domain" })).startsWith("Only the domain itself"),
+  "access.manage": async (c, s) => { const made = await c.call("POST", "/shop-access?depth=0", { shop: s, found: true }); if (ok(made)) await platform.call("DELETE", `/shop-access/${made.body.doc.id}`); return ok(made) },
   "staff.manage": async (c, s) => (await post(c, "/people/remove", { staff: 999_999, shop: s })).status === 404, // past the check, and nobody has that number
   "roles.manage": async (c, s) => ok(await post(c, "/roles/save", { shop: s, name: `Made ${++n}`, permissions: ["staff.manage"] })),
   "history.see": async (c, s) => { const { body } = await c.call("GET", `/history?where[shop][equals]=${s}`); return (body?.docs ?? []).length > 0 },

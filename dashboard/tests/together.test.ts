@@ -6,7 +6,7 @@ import sharp from "sharp"
 import { type Browser, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { medusa } from "../../tests/web/medusa.mjs"
-import { KEY, LOBBY, ORIGIN, PORT, startDashboard } from "./start"
+import { KEY, LOBBY, ORIGIN, PORT, published, startDashboard } from "./start"
 
 const SHOP = 3390, BACK = 4990
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, browser: Browser, page: Page
@@ -195,6 +195,61 @@ it("shows the draft beside its form, new at every save, and offers the shop's ow
   await page.getByText("This shop has no page with this address yet.").waitFor()
   await page.locator("#live-preview-toggler").click()
   await page.locator("iframe").waitFor({ state: "hidden" })
+  expect(errors).toEqual([])
+}, 90_000)
+
+it("makes a menu by mouse and keyboard, shows it before it is public, and gives it to one shop's customers", async () => {
+  back.state.categories = [{ id: "c1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
+  await page.goto(`${ORIGIN}/admin`)
+  await page.getByRole("link", { name: "Menus", exact: true }).click()
+  await page.waitForURL("**/collections/menus**"); await page.goto(`${ORIGIN}/admin/collections/menus/create`)
+  await page.fill("#field-name", "Main menu")
+  await page.locator("#field-shop input").first().click(); await page.getByRole("option", { name: "South Garden" }).click()
+  const add = page.getByRole("button", { name: "Add a link", exact: true }), rows = page.locator(".tree-rows > li"), names = () => page.locator(".tree-name b").allTextContents(), levels = () => rows.evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--level"))))
+  const write = async (words: string, to?: string) => { await add.click(); await page.getByLabel(/^Words( in English)?$/).fill(words); if (to) await page.getByLabel("Goes to").fill(to) }
+  await write("Garden", "/products"); await write("Seeds", "/search?q=seeds"); await write("Help")
+  // A link with no words takes them from the place that was chosen.
+  await add.click(); await page.getByRole("combobox", { name: "Choose where it goes" }).selectOption({ label: "Returns and refunds" })
+  await add.click(); await page.getByLabel("Or find a product").fill("paint"); await page.locator(".tree-find li button").first().click()
+  expect(await page.getByLabel("Goes to").inputValue()).toMatch(/^\/products\/./)
+  const [, , , returns, product] = await names(); expect([returns, product!.length > 0]).toEqual(["Returns and refunds", true])
+  await page.getByRole("button", { name: "Add all categories" }).click()
+  await look("20-menu-form")
+
+  const grip = (words: string) => page.getByRole("button", { name: `Move ${words}`, exact: true })
+  /** Drags one row onto the height of another, so far to the side. */
+  const drag = async (words: string, onto: string, side: number, below = true) => {
+    await grip(words).scrollIntoViewIfNeeded()
+    const a = (await grip(words).boundingBox())!, b = (await rows.filter({ has: grip(onto) }).boundingBox())!, x = a.x + a.width / 2
+    await page.mouse.move(x, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(x + 6, a.y + a.height / 2 + 6)
+    await page.mouse.move(x + side, below ? b.y + b.height - 4 : b.y + 4, { steps: 6 }); if (words === "Returns and refunds") await look("21-menu-drag"); await page.mouse.up()
+  }
+  // The open one closes when something is dragged.
+  await page.locator(".tree-name[aria-expanded=true]").click()
+  await drag("Seeds", "Garden", 30); expect(await levels()).toEqual([0, 1, 0, 0, 0, 0])
+  await drag("Returns and refunds", "Help", 30); expect(await levels()).toEqual([0, 1, 0, 1, 0, 0])
+  await drag("Shop", "Garden", 0, false); expect((await names()).slice(0, 3)).toEqual(["Shop", "Garden", "Seeds"])
+  // The product goes under Seeds with the arrow keys alone: up over Help and what is under it, then to the right twice.
+  await grip(product!).focus(); for (const key of ["ArrowUp", "ArrowRight", "ArrowRight"]) await page.keyboard.press(key)
+  expect(await names()).toEqual(["Shop", "Garden", "Seeds", product, "Help", "Returns and refunds"]); expect(await levels()).toEqual([0, 0, 1, 2, 0, 1])
+  expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe(`Move ${product}`)
+  await page.getByText(`${product}: number 1 of 1 under Seeds`).waitFor({ state: "attached" })
+
+  await page.getByRole("button", { name: "Save draft" }).click()
+  await page.getByText(/successfully/i).first().waitFor()
+  expect(await levels()).toEqual([0, 0, 1, 2, 0, 1])
+  await page.locator("#live-preview-toggler").click()
+  const beside = page.frameLocator("iframe")
+  await beside.getByText("Garden", { exact: true }).first().waitFor({ state: "attached" }); await look("22-menu-beside")
+  expect((await customer("/gh/en")).body).not.toContain(">Garden<")
+  await page.locator("#live-preview-toggler").click(); await page.locator("iframe").waitFor({ state: "hidden" })
+  await page.setViewportSize({ width: 390, height: 844 }); await look("23-menu-phone"); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByText(/successfully/i).nth(0).waitFor()
+  let body = ""
+  for (let i = 0; i < 150 && !body.includes(">Garden<"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  expect(body).toContain(">Garden<"); expect(body).toContain('/gh/en/categories"'); expect(body).toMatch(/href="[^"]*\/gh\/en\/search\?q=seeds"/)
+  const { storefronts } = (await published()).body; expect(storefronts.filter((s: { content?: { menus?: unknown } }) => s.content?.menus).map((s: { id: string }) => s.id)).toEqual(["south"])
   expect(errors).toEqual([])
 }, 90_000)
 

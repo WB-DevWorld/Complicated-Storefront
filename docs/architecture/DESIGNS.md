@@ -25,6 +25,8 @@ The colours, fonts, logo, words and links of a shop work with every design.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
 4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, `Title` (the heading of a row), and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `Newest` (the newest products, with the categories and collections staff put right behind them, which it may show in the same place), `Scene` (two banners further down, when the first leads to a category), `order` (what follows when staff arranged nothing), `many` (products in a row), `kinds` (categories shown), `rails` (categories `Shelves` gets, none in a shop without categories) and `stories` (articles); `CategoryTop`, the top of a category's page; and `Closing`, what stands between every page and the footer, outside the checkout (Folio: the newest articles). `Shelf` is a row of the main categories above all products and above a search's results, also before anything is searched for. `Stories` is a list of articles, on the home page, on the page of all articles and after an article (Clay: ruled rows with a button). `Slides`, `Tabs` and `Drops` (menu rows that open) are there for every design. A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom and studio do, and atlas through its theme ([themes](THEMES.md)). Short promises (`.promises`) are the same list in every design; give them another look in the stylesheet.
 
+The header, the menu that opens and the footer take their links from `navOf` (`src/components/ways.tsx`), so that [a shop's own menus](PUBLISHED-SETTINGS.md#menus) work in every design.
+
 A tile or circle of a category, collection or brand takes its picture from `pictureFor(shop, lang, kind, handle, example)` in `src/media/pictures.ts`: the one staff chose, or else one of the example product.
 
 ## Rules for a design
@@ -71,6 +73,9 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Articles | `.story` for a card, `.stories` for the grid, `.reading` for the page | `<HomeArticles>` stands at the end of the usual home page, or where staff put it. A design that draws its whole home page adds it. It draws nothing while a shop has no articles |
+| Words staff write | `.written`; in it `.table`, `.asked`, `.quote`, `.chosen` | Products in a text are the design's own cards, three beside each other at most |
+| Topics | `.topics` | Links above the articles, and under one article |
+| Landing pages | the parts of the home page, in their usual form | `<PageParts>` draws them. A lone `.banner` then has the whole width: look at it in your design |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 | Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a newsletter list |
 

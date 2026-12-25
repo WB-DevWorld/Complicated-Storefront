@@ -6,10 +6,10 @@ How several companies share one dashboard without seeing or changing each other'
 
 A person has permissions **in a shop**, and none anywhere else. Being an administrator of one shop gives nothing in the next one. Only a platform owner may work in every shop.
 
-There are 21 permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
+There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
 
 - `<area>.publish` brings `<area>.edit` along. Amounts and the download bring the orders along. Making roles brings looking after staff along.
-- Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, "Search engines" is `search`. Pages and articles are `content`. What somebody sends for a part that isn't theirs is left as it was.
+- Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, and so are the documents under Menus, "Search engines" is `search`. Pages, articles and topics are `content`. A topic has no draft, so it takes `content.publish`. What somebody sends for a part that isn't theirs is left as it was.
 - A draft of the shop holds everybody's changes. Whoever publishes it needs the permission for **every** part that changes (`check` in `publish.ts`), so nobody makes a colleague's unfinished work public.
 - Without `money.see`, no amount leaves the server: not in the list, an order, the counts or the first page.
 - Permissions are read from the database at each request. A change counts for the very next click.
@@ -22,7 +22,7 @@ There are 21 permissions, such as `content.publish` or `orders.see`. The list, i
 |---|---|
 | Store owner | Everything in the shop. Only an owner makes, changes or removes an owner. The role can't be changed |
 | Store administrator | Everything, except over the owners |
-| Store manager | Look, content, menus, search, reviews, closing, orders with download, numbers, history. Not people, roles, domains or the shop's data |
+| Store manager | Look, content, menus, search, reviews, closing, orders with download, numbers, history. Not people, roles, domains, the rules for customers of other shops or the shop's data |
 | Product manager | Products, drafts of content, reviews, numbers |
 | Order manager, Customer support | Orders with amounts, customers, products |
 | Content editor | Drafts of pages and articles |
@@ -37,6 +37,8 @@ Under People and shops, whoever has "Make and change roles" can make a new role,
 **Switched off:** the person keeps their roles and can do nothing in that shop until somebody switches them on again. An invitation can't bring them back. A shop's last owner can't be switched off or removed by a colleague.
 
 Adding a permission: one line in `PERMISSIONS`, in the same change as the code that asks for it, and one line in `dashboard/tests/roles.test.ts`, which tries it for every role in two shops. No database step.
+
+A new collection that belongs to a shop gets one line in `dashboard/tests/isolation.test.ts`, which fails until it has one. That test makes three shops with something of every kind, and lets each owner try to read, change, copy, plant and delete everything of the other two, over the API.
 
 **Not here yet.** Changing products, and packing, cancelling or paying back an order, are done in the PIM, ERPNext and Medusa. Medusa's admin knows no shops, so nobody of a brand gets a login there. There is no permission for these, because nothing here would do it: [M17](../plan/REQUESTS-TO-TEAMS.md).
 

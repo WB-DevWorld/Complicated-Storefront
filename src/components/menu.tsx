@@ -1,5 +1,5 @@
 "use client"
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Icon } from "./icons"
 
 const LEAVE = 250
@@ -33,10 +33,35 @@ export function Menu({ label, hover, children }: { label: string; hover?: boolea
       button.removeEventListener("click", press); removeEventListener("scroll", scrolled)
     }
   }, [hover])
-  return <nav ref={menu} id="menu" className="menu" popover="auto" aria-label={label} onClick={(e) => { if ((e.target as Element).closest("a:not([role=tab])")) e.currentTarget.hidePopover() }}>{children}</nav>
+  return <nav ref={menu} id="menu" className="menu" popover="auto" aria-label={label} onClick={(e) => { if ((e.target as Element).closest("a[href]:not([role=tab])")) e.currentTarget.hidePopover() }}>{children}</nav>
 }
 /** Folds what follows it in or out. The stylesheet looks at aria-expanded. */
 export function Fold({ label }: { label: string }) {
   const [open, setOpen] = useState(false)
   return <button type="button" className="plain fold" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}><Icon name="next" /></button>
+}
+
+/** So long the mouse may be on its way to what opened, and so long after opening a press doesn't close it again. */
+const JUST = 600
+/** One row of a menu in the header, with what is under it. It opens under a mouse, and by its button for a finger or the keyboard. Escape closes it. */
+export function Opens({ name, lang, label, link, children }: { name: string; lang?: string; label: string; /** None: the name itself is the button. */ link?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false), row = useRef<HTMLLIElement>(null), button = useRef<HTMLButtonElement>(null), leaving = useRef<ReturnType<typeof setTimeout>>(undefined), since = useRef(0)
+  useEffect(() => () => clearTimeout(leaving.current), [])
+  useLayoutEffect(() => {
+    const box = row.current, under = box?.querySelector<HTMLElement>(":scope > .under")
+    if (!open || !box || !under) return
+    // It never leaves the screen on the right, where the last rows stand.
+    under.style.setProperty("--shift", "0px")
+    under.style.setProperty("--shift", `${Math.min(0, document.documentElement.clientWidth - 12 - under.getBoundingClientRect().right)}px`)
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); if (box.contains(document.activeElement)) button.current?.focus() } }
+    const outside = (e: Event) => { if (!box.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener("keydown", key); document.addEventListener("pointerdown", outside); document.addEventListener("focusin", outside)
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", outside); document.removeEventListener("focusin", outside) }
+  }, [open])
+  const press = () => { if (!open) setOpen(true); else if (Date.now() - since.current > JUST) setOpen(false) }
+  return <li ref={row} className="opens" data-open={open || undefined}
+    onPointerEnter={(e) => { if (e.pointerType !== "mouse") return; clearTimeout(leaving.current); if (!open) { since.current = Date.now(); setOpen(true) } }}
+    onPointerLeave={(e) => { if (e.pointerType === "mouse") leaving.current = setTimeout(() => setOpen(false), LEAVE) }}
+    onClick={(e) => { if ((e.target as Element).closest("a[href]")) setOpen(false) }}>
+    {link}<button ref={button} type="button" className="plain" lang={link ? undefined : lang} aria-expanded={open} aria-label={link ? label : undefined} onClick={press}>{!link && name}<Icon name="next" /></button>{children}</li>
 }

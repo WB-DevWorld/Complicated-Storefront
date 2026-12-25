@@ -57,6 +57,8 @@ They are the other records in `config/cetech-staging.json`, under the same host 
 - They have no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the basket and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
 - Search engines are asked to stay out, as on all of staging, and their visits aren't counted.
 
+Each also has example articles, two topics and a landing page (`/pages/weekend-jobs`), so that everything a shop can write can be seen. They say that they are examples. `/intl` and the real shop have none.
+
 The check after a release reads `/intl` in full, and the home and one product of every test shop. A fault in one of them puts the release before back. To try the check on your own machine, start the built shop with this file. To take a test shop away, delete its record, and its design from the test's list.
 
 ### Production
@@ -234,7 +236,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 **More containers.** While a release takes over, a request that reached no container is sent once more, so readers notice nothing. When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
 
-**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, pictures and their versions, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, and its rules for customers of other shops, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
 
 ```
 docker compose exec backup createdb earlier

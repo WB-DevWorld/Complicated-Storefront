@@ -1,11 +1,12 @@
 import { publicBase } from "@/lib/config"
-import { type Article, articleTail, changedOn } from "@/lib/articles"
+import { type Article, articleTail, changedOn, type Topic, topicTail } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
 import { brandOf, inWords, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
 import { outside } from "@/media/address"
+import { pagesOf } from "@/lib/pages"
 import { contentText } from "@/text/content"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
@@ -22,7 +23,7 @@ const shopId = (w: Where) => `${publicBase(w.shop)}#shop`
 export function ShopData({ where: w }: { where: Where }) {
   const { brand, seo, name } = w.shop
   const rule = seo.returns?.countries.includes(w.country) ? seo.returns : null
-  const saidOn = rule?.page && w.shop.content.pages.some((p) => p.name === rule.page) ? `${w.url}/pages/${rule.page}` : undefined
+  const saidOn = rule?.page && pagesOf(w.shop).some((p) => p.name === rule.page) ? `${w.url}/pages/${rule.page}` : undefined
   const contact = { telephone: brand.phone, email: brand.email }
   return <Data value={{ "@graph": [
     {
@@ -111,15 +112,25 @@ export function ListingData({ where: w, tail, title, products, start = 1 }: { wh
 }
 
 /** An article as search engines read it. The shop publishes it; a person is its author only when staff gave a name. */
-export function ArticleData({ where: w, article: a, words }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string } }) {
+export function ArticleData({ where: w, article: a, words, topics = [], products = [] }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string }; /** Its topics, and the products named with it that are sold here. */ topics?: Topic[]; products?: Product[] }) {
   const url = w.url + articleTail(a), image = outside(w.shop, a.picture?.src)
   const publisher = { "@type": "Organization", "@id": shopId(w), name: w.shop.name, url: publicBase(w.shop), logo: outside(w.shop, w.shop.brand.logoUrl) }
   return <Data value={{
     "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, headline: words.title, description: clip(plain(words.description), 300) || undefined, image: image ? [image] : undefined,
     datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
+    ...(topics.length ? { about: topics.map((x) => ({ "@type": "Thing", name: x.title[w.lang] ?? Object.values(x.title)[0], url: w.url + topicTail(x) })) } : {}),
+    // "Thing", because a "Product" here would have no price and count as a faulty one.
+    ...(products.length ? { mentions: products.map((p) => ({ "@type": "Thing", name: productWords(p, w.country, w.lang).title, url: w.url + productTail(p) })) } : {}),
   }} />
 }
-export function ArticlesData({ where: w, list }: { where: Where; list: Article[] }) {
+/** A landing page. It has no date: only staff know when it last changed. */
+export function PageData({ where: w, tail, title, lang }: { where: Where; tail: string; title: string; lang: string }) {
+  return <Data value={{ "@type": "WebPage", name: title, url: w.url + tail, inLanguage: lang, isPartOf: { "@id": `${w.url}#website` } }} />
+}
+/** The articles on one page of /articles, or about one topic. */
+export function ArticlesData({ where: w, list, topic }: { where: Where; list: Article[]; topic?: { tail: string; title: string } }) {
+  if (topic) return <Data value={{ "@type": "CollectionPage", name: topic.title, url: w.url + topic.tail, isPartOf: { "@id": `${w.url}#website` },
+    mainEntity: { "@type": "ItemList", itemListElement: list.map((a, i) => ({ "@type": "ListItem", position: i + 1, url: w.url + articleTail(a), name: a.title[w.lang] ?? Object.values(a.title)[0] })) } }} />
   return <Data value={{ "@type": "Blog", "@id": `${w.url}/articles#blog`, url: `${w.url}/articles`, name: `${contentText(w.lang).articles}, ${w.shop.name}`, publisher: { "@id": shopId(w) },
     blogPost: list.map((a) => ({ "@type": "BlogPosting", "@id": `${w.url}${articleTail(a)}#article`, url: w.url + articleTail(a), headline: a.title[w.lang] ?? Object.values(a.title)[0], datePublished: a.date })) }} />
 }
