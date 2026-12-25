@@ -145,25 +145,29 @@ describe("the installed app without a connection", () => {
     expect(await page.isVisible("text=Add to basket")).toBe(true)
     expect(await page.isVisible("text=This is a saved copy")).toBe(false)
   })
+  /** Some designs keep the search box in the menu on a phone. */
+  const openBox = async (on: Page) => { if (!(await on.locator('[role="combobox"]:visible').count())) await on.locator("header button.all").click() }
   const box = () => page.locator('[role="combobox"]:visible').first(), waits = () => page.locator("text=Your search starts when it is back")
   it("runs the last search sent without a connection once it is back", async () => {
-    await page.goto(home); await context.setOffline(true)
+    await page.goto(home); await openBox(page); await context.setOffline(true)
     await box().fill("bucket"); await box().press("Enter"); await waits().waitFor()
-    await box().fill("paint"); expect(await waits().isVisible()).toBe(false)
+    // Nothing lies over it: some designs search from a menu that covers the page.
+    expect(await waits().evaluate((e) => { const at = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)) })).toBe(true)
+    await openBox(page); await box().fill("paint"); expect(await waits().isVisible()).toBe(false)
     await box().press("Enter"); await waits().waitFor(); expect(page.url()).toBe(home)
     await context.setOffline(false); await page.waitForURL(`${home}/search?q=paint`)
     expect(await page.locator('main a[href*="/products/"]').count()).toBeGreaterThan(0)
   })
   it("leaves a search alone when somebody has typed something else since", async () => {
-    await page.goto(home); await context.setOffline(true)
-    await box().fill("paint"); await box().press("Enter"); await waits().waitFor(); await box().fill("paint br")
+    await page.goto(home); await openBox(page); await context.setOffline(true)
+    await box().fill("paint"); await box().press("Enter"); await waits().waitFor(); await openBox(page); await box().fill("paint br")
     await context.setOffline(false); await page.waitForTimeout(6000) // Longer than it takes to ask again.
     expect(page.url()).toBe(home); expect(await box().inputValue()).toBe("paint br")
   })
   it("searches in a browser that says it is offline when it isn't", async () => {
     const wrong = await browser.newContext({ ...PHONE, serviceWorkers: "block" }), at = await wrong.newPage()
     await at.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }))
-    await at.goto(home); await at.locator(".app-bar-offline").waitFor()
+    await at.goto(home); await at.locator(".app-bar-offline").waitFor(); await openBox(at)
     const field = at.locator('[role="combobox"]:visible').first(); await field.fill("paint"); await field.press("Enter")
     await at.waitForURL(`${home}/search?q=paint`); await wrong.close()
   })
