@@ -72,9 +72,11 @@ jobs:
           git checkout -q "${{ steps.before.outputs.newest }}"
           if [ -n "${{ steps.before.outputs.older }}" ]; then
             # The older release must not stay as the one to go back to, so the release before returns first.
-            node deploy/release.mjs publish staging "${{ steps.before.outputs.before }}" "${{ steps.before.outputs.before_image }}"
-            node deploy/check-live.mjs staging "${{ steps.before.outputs.before }}"
+            # If it fails, the newest still returns, and the run ends as failed.
+            { node deploy/release.mjs publish staging "${{ steps.before.outputs.before }}" "${{ steps.before.outputs.before_image }}" &&
+              node deploy/check-live.mjs staging "${{ steps.before.outputs.before }}"; } || failed=yes
             sleep 90
           fi
           node deploy/release.mjs publish staging "${{ steps.before.outputs.newest }}" "${{ steps.before.outputs.image }}"
           node deploy/check-live.mjs staging "${{ steps.before.outputs.newest }}"
+          [ -z "${failed:-}" ] || { echo "The release before did not come back healthy. The newest runs."; exit 1; }
