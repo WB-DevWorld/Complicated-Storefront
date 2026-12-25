@@ -202,7 +202,7 @@
   & .banner .still .pic { width: 100%; height: 15rem; min-height: 0; aspect-ratio: auto; object-fit: contain; background: none; mix-blend-mode: multiply; filter: contrast(1.04) brightness(1.03); }
   & .opening .banner:has(.still) { align-content: center; }
   & .opening .banner:has(.still) > div { padding-bottom: 0; }
-  & .opening .banner .still { padding: 0 20px 40px; }
+  & .opening .banner .still { padding: 20px 20px 40px; }
   & .opening .frames > :nth-child(3n + 2) { background: var(--wash-2); }
   & .opening .frames > :nth-child(3n) { background: var(--wash-3); }
 
@@ -389,7 +389,11 @@
   & .count :focus-visible { outline-offset: -3px; }
   /* Under the picture, what is worth knowing first. On a phone it comes after the buying panel. */
   & .product .brief { color: var(--soft); margin-block: 0 20px; }
-  & .points { background: var(--card); border-radius: var(--radius); padding: 20px; align-self: start; min-width: 0; }
+  & .beneath { display: grid; align-content: start; gap: var(--gap); min-width: 0; }
+  & .beneath:empty { display: none; }
+  & .beneath > * { margin: 0; padding: 20px; border-radius: var(--radius); background: var(--card); }
+  & .product .beneath .nearby { background: var(--card); }
+  & .beneath .nearby h2 { font-size: 1.125rem; }
   & .points h2 { font-size: 1.125rem; margin-bottom: 12px; }
   & .points > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px 30px; }
   & .points > ul li { position: relative; padding-left: 28px; }
@@ -533,10 +537,10 @@
   @media (min-width: 700px) {
     & .product { grid-template-rows: auto 1fr; }
     & .product > .deal { grid-column: 2; grid-row: 1 / span 2; }
-    & .product > .points { grid-column: 1; }
-    /* Without the points under it the picture stays in sight beside a long panel. With them it would slide over them. */
-    & .product:not(:has(> .points)) .gallery { grid-row: 1 / span 2; }
-    & .product:has(> .points) .gallery { position: relative; top: 0; }
+    & .product > .beneath { grid-column: 1; }
+    /* With nothing under it the picture stays in sight beside a long panel. Otherwise it would slide over what follows. */
+    & .product:not(:has(> .beneath > *)) .gallery { grid-row: 1 / span 2; }
+    & .product:has(> .beneath > *) .gallery { position: relative; top: 0; }
   }
   @media (min-width: 900px) {
     --between: 80px;
@@ -618,7 +622,7 @@
     & #reviews { padding: 40px; }
     & .reviews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .product > .deal { padding: 40px; }
-    & .product > .points { padding: 30px 40px; }
+    & .beneath > * { padding: 30px 40px; }
     & .points > :is(ul, dl) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .points > dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .scenes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
