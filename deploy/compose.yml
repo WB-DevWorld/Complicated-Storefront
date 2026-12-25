@@ -17,7 +17,7 @@ x-shop: &shop
   security_opt: ["no-new-privileges:true"]
   mem_limit: 640m
   stop_grace_period: 15s
-  networks: [dokploy-network]
+  networks: [dokploy-network]@MARKS@
   logging:
     driver: json-file
     options: {max-size: "20m", max-file: "5"}
@@ -27,6 +27,9 @@ x-shop: &shop
     SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the Environment tab}
     # Seconds a product answer from Medusa is kept.
     CATALOGUE_SECONDS: ${CATALOGUE_SECONDS:-30}
+    # The router above adds the caller to x-forwarded-for, so the limits know whom they count
+    # (src/lib/visitor-address.ts). No port is open beside it: keep it so, or take this line out.
+    ADDRESS_FROM: router
     # Any value here closes payment at once in every shop, and nothing else. Leave it out to follow the records.
     PAYMENTS_CLOSED: @PAYMENTS_CLOSED@
 @SECRETS@
@@ -43,4 +46,4 @@ services:
 
 networks:
   dokploy-network:
-    external: true
+    external: true@VOLUME@

@@ -14,6 +14,8 @@
 
 Two copies run on each server: the newest release and the one before it. The router sends everybody to the newest that answers its health check, so a release takes over only once it works, and if it stops working the one before it takes over by itself. Changing a setting in Dokploy and pressing Deploy restarts both, which is a gap of a few seconds.
 
+**Whom the shop's limits count** comes from the router, which `deploy/compose.yml` tells the shop with `ADDRESS_FROM: router`. Nobody types it. Never open a port of the shop beside the router, and leave the router's own set-up for forwarded headers as it is: [why](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts).
+
 The branches that start with `deploy-` are written by the workflows. Never edit them by hand.
 
 ## Set-up, once, by the owner
