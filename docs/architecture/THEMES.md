@@ -26,8 +26,8 @@ A setting is a choice, a number, yes or no, a colour or a short text. Pictures, 
 3. `Home` and `Product` get `facts` and `settings`, and staff's own arrangement of the home page is in `facts.w.shop.content.home`. On the product page, draw the way back with `<Breadcrumbs>` from `src/seo/structured.tsx`, because search engines read it too.
 4. `List` gets `facts` with `found`, because a country without prices always gets the usual page. Three things to get right:
    - `found.empty` tells three empty pages apart: `list` (nothing here at all), `words` (nothing for this search, with categories to go to in `instead`) and `filters` (nothing with these filters, with `clear` as the way out).
-   - A group of filters is `choices`, `switches` or a `range`. Draw all three kinds. `<FilterForm>`, `<ListFrame>`, `<Range>` and `<Columns>` in `src/components/catalogue/` are there to use, and their forms also work without scripts.
-   - Products stand on the shared card or on the theme's own, always with the shared basket button, quick view, saved list and comparison. A new address parameter belongs in `query.ts` and in `ENDLESS` in `src/seo/files.ts`, never in a theme.
+   - A group of filters is `choices`, `switches` or a `range`. Draw all three kinds, tell groups apart by `key`, and put colour dots where `colours` says so. `<FilterForm>`, `<ListFrame>`, `<Range>` and `<Columns>` in `src/components/catalogue/` are there to use, and their forms also work without scripts.
+   - Products stand on the shared card or on the theme's own, always with the shared basket button, quick view, saved list and comparison. `found.products` are whole products with trade prices, so never hand them to a "use client" component. A new address parameter belongs in `query.ts` and in `ENDLESS` in `src/seo/files.ts`, never in a theme.
 5. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
 6. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 

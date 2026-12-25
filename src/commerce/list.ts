@@ -1,4 +1,5 @@
 import { asFilters, cleared, inUse, isFiltered, isNarrowed, pageNumbers, PER_PAGE, type Query, SHOW, SORTS, specField, writeQuery } from "@/components/catalogue/query"
+import { isColour } from "@/components/catalogue/swatch"
 import { type Branch, trail, tree } from "@/components/catalogue/tree"
 import { branch, brands, categories, countOfEach, type Facets, firstOfEach, inWords, listFacts as factsOf, listing, narrows, type Scope } from "@/lib/catalogue"
 import { market, type Product, type Region } from "@/lib/medusa"
@@ -22,11 +23,12 @@ export type Value = { value: string; name: string; count: number; on: boolean }
 /**
  * A group of filters. The kind says how a shopper answers it: by choosing values, by one yes or no
  * for each line, or with a lowest and a highest number. `on` is whether anything in it is in use.
+ * `key` tells the groups apart: names don't, because a specification may be called "Brand" too.
  */
-export type Group = { name: string; on: boolean } & (
-  | { kind: "choices"; field: string; values: Value[] }
+export type Group = { key: string; name: string; on: boolean } & (
+  | { kind: "choices"; field: string; /** Its values are colours, so a dot can stand beside each. */ colours: boolean; values: Value[] }
   | { kind: "switches"; lines: { field: string; value: string; name: string; on: boolean; count?: number }[] }
-  | { kind: "range"; fields: [least: string, most: string]; least: number; most: number; from?: number; to?: number; step: number | "any"; shown: [least: string, most: string] })
+  | { kind: "range"; /** What the numbers are. Only prices so far. */ of: "price" | "number"; unit?: string; fields: [least: string, most: string]; least: number; most: number; from?: number; to?: number; step: number | "any"; shown: [least: string, most: string] })
 /** What a form doesn't ask about but must send along, as hidden fields. */
 export type Kept = [name: string, value: string][]
 
@@ -151,6 +153,7 @@ async function foundFor(w: Where, region: Region, { tail, query }: Ask, scope: S
   // Nothing here at all, nothing for these words, or nothing with these filters: each needs other help.
   const empty = count ? null : narrowed ? "filters" as const : query.q ? "words" as const : "list" as const
   return {
+    /** Whole products as Medusa gives them, with trade prices: for the server only, never for a browser component. */
     products, count,
     /** How many, in words. */
     counted: `${count} ${new Intl.PluralRules(lang).select(count) === "one" ? t.result : t.results}`,
@@ -191,11 +194,11 @@ export function groupsOf({ t, lang }: Pick<Where, "t" | "lang">, currency: strin
     .map((v) => ({ ...v, name: inWords(v.value, t), on: on.includes(v.value) }))
   const { price } = facets, least = price && Math.floor(price.min), most = price && Math.ceil(price.max)
   return [
-    ...(price && least !== null && most !== null ? [{ kind: "range" as const, name: `${t.price} (${currency.toUpperCase()})`, on: query.min !== undefined || query.max !== undefined, fields: ["min", "max"] as [string, string],
+    ...(price && least !== null && most !== null ? [{ kind: "range" as const, key: "price", of: "price" as const, name: `${t.price} (${currency.toUpperCase()})`, on: query.min !== undefined || query.max !== undefined, fields: ["min", "max"] as [string, string],
       least, most, from: query.min, to: query.max, step: price.max > 20 ? 1 : "any" as const, shown: [whole(least), whole(most)] as [string, string] }] : []),
-    ...(facets.brands.length > 1 || query.brands.length > 0 ? [{ kind: "choices" as const, name: t.brand, on: query.brands.length > 0, field: "brand", values: values(facets.brands, query.brands) }] : []),
-    ...specs.map((s) => ({ kind: "choices" as const, name: s.name, on: Boolean(query.specs[s.name]), field: specField(s.name), values: values(s.values, query.specs[s.name] ?? []) })),
-    { kind: "switches", name: t.availability, on: query.inStock || Boolean(query.sale), lines: [
+    ...(facets.brands.length > 1 || query.brands.length > 0 ? [{ kind: "choices" as const, key: "brand", name: t.brand, on: query.brands.length > 0, field: "brand", colours: false, values: values(facets.brands, query.brands) }] : []),
+    ...specs.map((s) => ({ kind: "choices" as const, key: specField(s.name), name: s.name, on: Boolean(query.specs[s.name]), field: specField(s.name), colours: isColour(s.name), values: values(s.values, query.specs[s.name] ?? []) })),
+    { kind: "switches", key: "availability", name: t.availability, on: query.inStock || Boolean(query.sale), lines: [
       { field: "stock", value: "1", name: t.onlyInStock, on: query.inStock },
       ...(facets.sale > 0 || query.sale ? [{ field: "sale", value: "1", name: t.onSale, on: Boolean(query.sale), count: facets.sale }] : []),
     ] },

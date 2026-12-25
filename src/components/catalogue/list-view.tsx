@@ -14,7 +14,7 @@ import { KindsBelow } from "./near"
 import { NewRow } from "./new-row"
 import { Products } from "./product-card"
 import { Range } from "./range"
-import { isColour, Swatch } from "./swatch"
+import { Swatch } from "./swatch"
 
 type Where = ReturnType<typeof place>
 /** A longer group gets a box to find a value in it. */
@@ -117,18 +117,18 @@ function Filters({ w: { t }, filters, near, folded }: { w: Where; filters: NonNu
     {/* The key draws the boxes afresh when the address changes, so they always show what is applied. */}
     <FilterForm key={filters.key} action={filters.action}>
       <Hidden keep={filters.keep} />
-      {filters.groups.map((g) => <details key={g.name} className="part" open={!folded || g.on}><summary>{g.name}<Icon name="next" /></summary><div role="group" aria-label={g.name}><Answers t={t} group={g} /></div></details>)}
+      {filters.groups.map((g) => <details key={g.key} className="part" open={!folded || g.on}><summary>{g.name}<Icon name="next" /></summary><div role="group" aria-label={g.name}><Answers t={t} group={g} /></div></details>)}
       <div className="go"><button>{t.apply}</button></div>
     </FilterForm>
   </div>
 }
 function Answers({ t, group: g }: { t: Where["t"]; group: Group }) {
   switch (g.kind) {
-    case "range": return <Range min={g.least} max={g.most} from={g.from} to={g.to} step={g.step} shown={g.shown} words={{ least: t.least, most: t.most, price: t.price, apply: t.filter }} />
+    case "range": return <Range min={g.least} max={g.most} from={g.from} to={g.to} step={g.step} shown={g.shown} words={{ least: t.least, most: t.most, price: g.of === "price" ? t.price : g.name, apply: t.filter }} />
     case "switches": return g.lines.map((x) => <label className="tick" key={x.field}><input type="checkbox" name={x.field} value={x.value} defaultChecked={x.on} /><span>{x.name}</span>{x.count !== undefined && <span className="soft">{x.count}</span>}</label>)
     case "choices": return <>{g.values.length > MANY && <input type="search" className="narrow" data-narrow="" aria-label={`${t.findIn} ${g.name}`} placeholder={`${t.findIn} ${g.name}`} />}
       <div className="many">{g.values.map((v) => <label className="tick" key={v.value}>
-        <input type="checkbox" name={g.field} value={v.value} defaultChecked={v.on} />{isColour(g.name) && <Swatch value={v.value} />}<span>{v.name}</span><span className="soft">{v.count}</span>
+        <input type="checkbox" name={g.field} value={v.value} defaultChecked={v.on} />{g.colours && <Swatch value={v.value} />}<span>{v.name}</span><span className="soft">{v.count}</span>
       </label>)}</div></>
   }
 }

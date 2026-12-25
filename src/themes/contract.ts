@@ -18,7 +18,8 @@ export type Theme<S extends Settings = Settings> = {
   /**
    * Categories, brands, collections, search and all products. Its filters, order and pages work without scripts, as
    * plain links and forms. The products stand on the shared card or on the theme's own, always with the shared basket
-   * button, quick view, saved list and comparison.
+   * button, quick view, saved list and comparison. `facts.found.products` are whole products with trade prices, so they
+   * stay on the server: hand a browser component only the few values it shows.
    */
   List?: (p: { facts: ListFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
   Product?: (p: { facts: ProductFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>

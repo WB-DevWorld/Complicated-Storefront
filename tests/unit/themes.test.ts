@@ -75,6 +75,12 @@ describe("the filters of a list", () => {
     }
     expect(Object.fromEntries(new URLSearchParams(writeQuery(readQuery(sent))))).toMatchObject({ brand: "Makita", "s.Colour": "Red", min: "1", max: "2", stock: "1" })
   })
+  it("stay apart when a specification has the name of another group", () => {
+    const groups = of({ "s.Brand": "Own" }, { categoryIds: ["c"] }, { specifications: [...facets.specifications, ...["Brand", "Availability"].map((name) => ({ name, values: [{ value: "Own", count: 2 }, { value: "Other", count: 2 }] }))] })
+    expect(groups.map((g) => g.key)).toEqual(["price", "brand", "s.Colour", "s.Brand", "s.Availability", "availability"])
+    expect(groups.map((g) => g.on)).toEqual([false, false, false, true, false, false])
+    expect(groups.filter((g) => g.kind === "choices" && g.colours).map((g) => g.name)).toEqual(["Colour"])
+  })
   it("offer specifications only among products of one kind, and a sale only when there is one", () => {
     expect(of({}).map((g) => g.name)).toEqual(["Price (GHS)", "Brand", "Availability"])
     expect(of({}, {}, { sale: 2 }).at(-1)).toMatchObject({ lines: [{ field: "stock" }, { field: "sale", count: 2 }] })
