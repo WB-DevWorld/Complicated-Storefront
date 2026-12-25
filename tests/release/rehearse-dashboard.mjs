@@ -25,12 +25,16 @@ const must = (ok, text) => { if (!ok) throw new Error(`FAILED: ${text}`); say(`o
 function release(copies) {
   writeFileSync(file, render("dashboard-staging", copies))
   compose(["up", "-d", "--wait", "--wait-timeout", "180"])
-  return JSON.parse(compose(["exec", "-T", "dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>r.text()).then(t=>console.log(t))"])).release
+  return JSON.parse(compose(["exec", "-T", "storefront-dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>r.text()).then(t=>console.log(t))"])).release
 }
 /** What the dashboard tells the shop about every draft, by the shop's short name. */
-const drafts = () => Object.fromEntries(JSON.parse(compose(["exec", "-T", "dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/published',{headers:{authorization:'Bearer '+process.env.SETTINGS_KEY}}).then(r=>r.text()).then(t=>console.log(t))"])).drafts.map((d) => [d.id, JSON.stringify(d)]))
+const drafts = () => Object.fromEntries(JSON.parse(compose(["exec", "-T", "storefront-dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/published',{headers:{authorization:'Bearer '+process.env.SETTINGS_KEY}}).then(r=>r.text()).then(t=>console.log(t))"])).drafts.map((d) => [d.id, JSON.stringify(d)]))
+/** Asks from another container on the network that the server's teams share, as the shops do. */
+const shared = "dokploy-network", ask = (script) => run("docker", ["run", "--rm", "--network", shared, "-e", `KEY=${settings.SETTINGS_KEY}`, "--entrypoint", "node", real, "-e", script])
+let made = false
 const commit = (n) => String(n).repeat(40)
 try {
+  try { run("docker", ["network", "inspect", shared]) } catch { run("docker", ["network", "create", shared]); made = true }
   for (const n of [1, 2]) {
     writeFileSync(join(folder, "Dockerfile"), `FROM ${real}\nENV RELEASE=${commit(n)}\n`)
     run("docker", ["build", "-q", "-t", `${project}:${n}`, folder])
@@ -46,6 +50,9 @@ try {
   const shops = sql("select count(*) from shops")
   must(Number(shops) > 0, `it copied the shop file as drafts (${shops})`)
   must(!run("docker", ["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.Ports}}"]).includes("->"), "nothing of it can be reached from outside the server")
+  must(ask("fetch('http://storefront-dashboard:3000/published',{headers:{authorization:'Bearer '+process.env.KEY}}).then(r=>console.log(r.status))") === "200", "the shops reach it by its own name")
+  must(ask("fetch('http://storefront-dashboard:3000/published').then(r=>console.log(r.status))") !== "200", "nobody reads the settings without the key")
+  must(ask("require('dns').lookup('storefront-dashboard-database',(e)=>console.log(e?'unknown':'found'))") === "unknown", "the other teams' containers don't see its database")
 
   sql("create table rehearsal (word text); insert into rehearsal values ('before')")
   const earlier = dumps().length
@@ -57,9 +64,9 @@ try {
   must(release(back(two)) === commit(1), "going back runs the release before")
 
   // As in docs/runbooks/HOSTING.md. The copy to restore is the one made just before the second release.
-  compose(["stop", "dashboard"])
+  compose(["stop", "storefront-dashboard"])
   compose(["exec", "-T", "backup", "pg_restore", "--clean", "--if-exists", "--single-transaction", "-d", "dashboard", `/backups/${dumps()[earlier]}`])
-  compose(["up", "-d", "--wait", "dashboard"])
+  compose(["up", "-d", "--wait", "storefront-dashboard"])
   must(sql("select word from rehearsal") === "before" && sql("select count(*) from shops") === shops, "a copy can be put back")
 
   // One shop from a copy, as in docs/runbooks/HOSTING.md, while the dashboard runs and another shop goes on changing.
@@ -98,4 +105,5 @@ try {
   process.exitCode = 1
 } finally {
   try { compose(["down", "-v", "--timeout", "5"]) } catch {}
+  if (made) try { run("docker", ["network", "rm", shared]) } catch {}
 }

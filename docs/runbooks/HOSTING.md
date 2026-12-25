@@ -163,28 +163,52 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 
 ## The operator dashboard
 
-It has no public address, and gets one only after a real staff sign-in has been tested. The CETECH shop opens without it, so its set-up can wait. It runs next to its own Postgres 16 database, which holds everything it knows, pictures included.
+**State, 25 December 2026: prepared for staging, not running yet.** It runs next to its own Postgres 16 database, which holds everything it knows, pictures included. The shops ask it over the server's own network, at `storefront-dashboard`. Its public addresses, and everything about sign-in that is no secret, stand in `dashboards` in `deploy/render.mjs`:
 
-**Set-up on the staging server, by the owner:** a Dokploy Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains. Two values are needed in its Environment tab, both new random ones (`openssl rand -hex 32`): `DATABASE_PASSWORD`, which can't be changed there later, and `DASHBOARD_SECRET`. The names for sign-in and for the shops are in `deploy/dashboard.yml` and stay empty until then.
+| | Staging |
+|---|---|
+| The dashboard | `https://staging-shops.cetechbpa.com` |
+| Drafts, each behind a signed link | `https://staging-shops-preview.cetechbpa.com`, served by the shops |
+| AccessLobby's name for it | `storefront-dashboard-staging` |
 
-**Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Nothing outside the server can check it: look in Dokploy, where the service `dashboard` must be healthy.
+**Neither address answers until a real staff sign-in was tested.** That needs no server: `node tests/live/sign-in.mjs` in `dashboard/` runs the dashboard and a browser on one computer against the real AccessLobby. When it passes and the DNS records exist, change `open` to `true` in `deploy/render.mjs`, and release the dashboard and the shop. To close both addresses, change it back.
+
+**Set-up on the staging server, by the owner, in one sitting:**
+
+1. **Cloudflare, DNS of `cetechbpa.com`:** two A records, `staging-shops` and `staging-shops-preview`, with the same address and the same orange cloud as `staging-intl`, and the TXT record that AccessLobby names.
+2. **Dokploy:** a Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains.
+3. **Its Environment tab,** then Deploy:
+
+| Name | Value |
+|---|---|
+| `DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can't be changed there later |
+| `DASHBOARD_SECRET` | New and random |
+| `SETTINGS_KEY` | New and random, the same on the shop's service |
+| `VAULT_KEY` | New and random, the same on the shop's service. Keep it: when it changes, every key of a shop must be put in again |
+| `OWNER_PERSON_ID` | The owner's number from their AccessLobby **staging** account page |
+| `MEDUSA_URL` | The same as on the shop's service |
+| `MEDUSA_ADMIN_KEY` | Can come later: [orders and customers](../architecture/BRAND-ORDERS.md#switching-it-on) |
+
+4. **The shop's service:** the same `SETTINGS_KEY` and `VAULT_KEY`, then Deploy. From then on the shops follow what is published in the dashboard. A shop that nobody published there stays as its file says. `SETTINGS_MAY_SELL` stays empty, so nothing there can open payment or sign-in in a shop from the file.
+
+**Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Start "Release dashboard to staging" by hand with the commit. While its address is closed, look in Dokploy: `storefront-dashboard` must be healthy. Once it is open, the workflow reads it from outside (`deploy/check-dashboard.mjs`). It never goes back by itself, because the newer release may have changed the tables.
 
 **Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
 
 ```
-docker compose stop dashboard
+docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
 docker compose exec backup pg_restore --clean --if-exists --single-transaction -d dashboard /backups/<file>
-docker compose up -d dashboard
+docker compose up -d storefront-dashboard
 ```
 
 This loses what staff changed after that copy.
 
 ### Many brands on one server
 
-Built into `deploy/compose.yml` and `deploy/render.mjs`, and **off**: without its line in the Environment tab each part is empty, and the server runs as before. Rehearsed with the real image and router on 25 December 2026, not tried on a server.
+Built into `deploy/compose.yml` and `deploy/render.mjs`, and **off** without `SETTINGS_KEY`, `VAULT_KEY`, `PLATFORM_EDGE_KEY` or `SHOP_COPIES` in the Environment tab. Rehearsed with the real image and router on 25 December 2026, not tried on a server.
 
 **Only staging's file has these parts.** Production's stays word for word as it was, and `tests/unit/release.test.ts` holds it to that. After the opening, and once staging has run with them and gone back, production joins with one word in the list `manyBrands` in `deploy/render.mjs`. The router's labels are then written as a list, some of them empty, and a volume `settings` is made. Dokploy rewrites the file with a Docker Compose of its own, so watch the first release: health, every route, and going back.
 
@@ -192,9 +216,10 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 | Line in the Environment tab | What it does |
 |---|---|
-| `SETTINGS_URL`, `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The dashboard's address, the key both know, and the address for drafts |
+| `SETTINGS_KEY` | The key that the shops and the dashboard both know. It switches the link between them on |
+| `SETTINGS_URL`, `PREVIEW_ORIGIN` | The dashboard's address and the address for drafts. Filled in from `deploy/render.mjs`; type them only to use others |
 | `SETTINGS_MAY_SELL` | The shops whose payment and sign-in follow the dashboard. `*` for all |
-| `SETTINGS_COPY` | `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
+| `SETTINGS_COPY` | Filled in, `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
 | `VAULT_KEY` | Opens brands' keys that come locked from the dashboard. The same there, 32 characters or more |
 | `PLATFORM_EDGE_KEY` | Opens a road for brands' own domains, see below |
 | `SHOP_COPIES` | How many containers of the newest release share the visitors. Empty is one. Each may use 640 MB |
