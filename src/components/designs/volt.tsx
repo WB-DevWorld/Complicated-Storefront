@@ -83,6 +83,12 @@ export function VoltHeader({ w, categories }: { w: Where; categories: Branch[] }
   </>
 }
 
+/** The two pages every shop has, unless staff have a link to them in the same list. */
+function Always({ w: { shop, t, path }, from }: { w: Where; from: "menu" | "footer" }) {
+  return [["/products", t.allProducts], ["/quick-order", t.quickOrder]].filter(([to]) => !shop.content[from].some((l) => l.to === to))
+    .map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)
+}
+
 /**
  * One menu, two shapes. On a computer the first level stands on the shop's colour, and what is under the
  * chosen one beside it. On a phone it is a drawer: the search, then the categories or the other links.
@@ -101,8 +107,7 @@ function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
       </div>
     </li> })}</ul>}
     <div className="second"><ul>
-      <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
-      <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+      <Always w={w} from="menu" />
       <ShopLinks w={w} from="menu" />
       {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
       {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
@@ -131,7 +136,7 @@ export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
         <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={shop.publicPath || "/"}>{t.changeCountry}</a></p>
         {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><Email to={email} /></>}</p>}</div>
-      <Fold name={contentText(lang).information}><ul><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="footer" /></ul></Fold>
+      <Fold name={contentText(lang).information}><ul><Always w={w} from="footer" /><ShopLinks w={w} from="footer" /></ul></Fold>
       {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}
       {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>
         {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <Email to={email!} className="button" />}</div>}

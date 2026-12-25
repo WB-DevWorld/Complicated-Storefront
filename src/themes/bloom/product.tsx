@@ -35,9 +35,12 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const specs = specsOf(x, extra, words)
   const points = !settings.points ? [] : extra.features.length ? extra.features : pointsOf(x.description).points
   const short = specs.flatMap((g) => g.specs).filter((s) => s.name.length + s.value.length <= BRIEF).slice(0, LINES), glance = settings.points && !points.length && short.length >= LEAST ? short : []
-  // Without either there is room under the picture, and the description fills it instead of waiting in a panel.
-  const beside = settings.points && !points.length && !glance.length && Boolean(x.description)
+  // The description stands under the picture where there are no key points, or where it would be the only text in a panel.
+  const alone = specs.length + files.length + videos.length + extra.questions.length === 0
+  const beside = settings.points && Boolean(x.description) && (alone || (!points.length && !glance.length))
   const summary = !settings.summary ? "" : extra.summary ?? (beside ? "" : openingOf(x.description ?? "", SHORT))
+  // It stands on the side that has less to say.
+  const nearby = <Nearby w={w} buy={!!x.buy} />
   const scenes = settings.scenes && shown.length > SCENES ? shown.slice(1, SCENES + 1) : []
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const panels = [
@@ -95,13 +98,16 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <PageLinks w={w} of={["delivery", "returns"]} />
-        <Nearby w={w} buy={!!x.buy} />
+        {beside && nearby}
         <Customers w={w} />
         {settings.share && <Share title={title} url={`${w.url}/products/${encodeURIComponent(x.handle)}`} words={words} />}
       </div>
-      {points.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><ul>{points.map((p, i) => <li key={i}>{p}</li>)}</ul></section>}
-      {glance.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><dl>{glance.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl></section>}
-      {beside && <section className="points" id="description"><h2>{t.description}</h2><Description source={x.description!} more={t.readAll} /></section>}
+      <div className="beneath">
+        {points.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><ul>{points.map((p, i) => <li key={i}>{p}</li>)}</ul></section>}
+        {glance.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><dl>{glance.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl></section>}
+        {beside && <section className="points" id="description"><h2>{t.description}</h2><Description source={x.description!} more={t.readAll} /></section>}
+        {!beside && nearby}
+      </div>
     </article>
     {scenes.length > 0 && <ul className="scenes" aria-hidden>{scenes.map((one) => <li key={one.src}><Picture picture={one} alt="" sizes="(min-width: 900px) 25vw, 45vw" /></li>)}</ul>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />

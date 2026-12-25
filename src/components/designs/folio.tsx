@@ -100,7 +100,12 @@ export function FolioLead({ w, top, banner, newest, examples }: LeadProps) {
   const { shop, country, lang, t, path } = w
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = banner?.kind === "banners" ? banner.banners : banner ? [banner] : []
-  const covers = newest.flatMap((p) => { const picture = coverOf(w, p); return picture ? [{ p, picture }] : [] }).slice(0, COVERS)
+  const covers = newest.flatMap((p) => { const picture = coverOf(w, p); return picture ? [{ p, picture }] : [] })
+  // A banner without a picture of its own: the first shows the newest covers, each other one the next cover.
+  const still = (i: number) => {
+    const own = i ? covers.slice(COVERS + i - 1, COVERS + i) : covers.slice(0, COVERS)
+    return <span className={i ? "covers lone" : "covers"}>{own.map(({ p, picture }) => i ? <Picture key={p.id} picture={picture} alt="" sizes="15rem" /> : <span key={p.id}><Picture picture={picture} alt="" sizes="11rem" /></span>)}</span>
+  }
   const shown = top.flatMap((c) => { const picture = pictureFor(w.shop, w.lang, "category", c.handle, examples.get(c.id)); return picture ? [{ c, picture }] : [] }).slice(0, PANELS)
   const wide = "(min-width: 1100px) 24rem, (min-width: 760px) 60vw, 100vw"
   return <>
@@ -108,12 +113,12 @@ export function FolioLead({ w, top, banner, newest, examples }: LeadProps) {
     <div className="front">
       {top.length > 0 && <nav aria-label={t.categories}><ul>{top.slice(0, WORDS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul></nav>}
       <div className="slider"><div className="banners" role="group" aria-label={name} tabIndex={0}>
-        {told.length > 0 ? told.map((b, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} />) : <>
+        {told.length > 0 ? told.map((b, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes={wide} still={still(i)} />) : <>
           <section className="banner"><div><h1>{name}</h1>{tagline && <p>{tagline}</p>}<Link className="button" href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></div>
-            <ul className="covers">{covers.map(({ p, picture }, i) => <li key={p.id}><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
+            <ul className="covers">{covers.slice(0, COVERS).map(({ p, picture }, i) => <li key={p.id}><Link href={`${path}/products/${encodeURIComponent(p.handle)}`} prefetch={false}>
               <Picture picture={picture} alt={productWords(p, country, lang).title} sizes="11rem" priority={i === 0} /></Link></li>)}</ul></section>
           {shown.map(({ c, picture }) => <section className="banner" key={c.id}><div><h2>{c.name}</h2><Link className="button" href={`${path}/categories/${c.handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {c.name}</span><Pending /></Link></div>
-            <div className="covers"><Picture picture={picture} alt="" sizes="15rem" /></div></section>)}
+            <div className="covers lone"><Picture picture={picture} alt="" sizes="15rem" /></div></section>)}
         </>}
       </div><Arrows words={{ prev: t.prev, next: t.nextPage }} /></div>
     </div>

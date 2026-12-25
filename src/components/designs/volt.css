@@ -178,9 +178,14 @@
   .makers a:hover { color: var(--link); }
   @media (min-width: 640px) { .makers li { flex-basis: calc((100% - 3 * 1.25rem) / 4); } }
   @media (max-width: 899px) { .kinds-side { display: none; } }
-  @media (min-width: 640px) and (max-width: 899px) { .star .grid { grid-template-columns: 1fr 1fr; } .star-too ~ [aria-labelledby="newest"] .rail > li:nth-child(2):not(:last-child) { display: none; } }
+  @media (min-width: 640px) and (max-width: 899px) { .star .grid { grid-template-columns: 1fr 1fr; } .star-too ~ [aria-labelledby="newest"] .grid > li:nth-child(2):not(:last-child) { display: none; } }
   /* The panel above shows the newest one already. */
-  .star-too ~ [aria-labelledby="newest"] .rail > li:first-child:not(:last-child) { display: none; }
+  @media (max-width: 899px), (min-width: 1200px) { .star-too ~ [aria-labelledby="newest"] .grid > li:first-child:not(:last-child) { display: none; } }
+  .star-too:not(.kinds-too) ~ [aria-labelledby="newest"] .grid > li:first-child:not(:last-child) { display: none; }
+  /* A shop without categories shows its newest in rows. One product alone in the last row stays out, because the way to all of them stands above. */
+  @media (min-width: 640px) and (max-width: 899px) { [aria-labelledby="newest"] .grid:not(.rail) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .star-too ~ [aria-labelledby="newest"] .grid:not(.rail) > li:nth-child(3n + 6):last-child { display: none; } }
+  @media (min-width: 900px) and (max-width: 1199px) { [aria-labelledby="newest"] .grid:not(.rail) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .star-too ~ [aria-labelledby="newest"] .grid:not(.rail) > li:nth-child(4n + 6):last-child { display: none; } }
+  @media (min-width: 1200px) { [aria-labelledby="newest"] .grid:not(.rail) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .star-too ~ [aria-labelledby="newest"] .grid:not(.rail) > li:nth-child(6n + 8):last-child { display: none; } }
   @media (min-width: 900px) {
     main.wrap:has(.lead) { padding-top: 2.5rem; }
     .kinds-too { grid-template-columns: minmax(0, 24fr) minmax(0, 76fr); }
@@ -196,8 +201,7 @@
   @media (min-width: 900px) and (max-width: 1199px) {
     .kinds-too.star-too { grid-template-columns: 14rem minmax(0, 1fr); }
     .kinds-side { padding-inline: 1.25rem; }
-    .lead .star { display: none; }
-    .star-too ~ [aria-labelledby="newest"] .rail > li:first-child { display: flex; }
+    .kinds-too .star { display: none; }
   }
 
   /* Banners: the words stand on the upper part of the picture, which is made light enough for them. */
@@ -446,7 +450,7 @@
     .section > .stories > li { scroll-snap-align: start; }
     .section > .stories > :only-child { grid-column: 1 / -1; width: calc(100vw - 2 * 0.9375rem); }
     /* Half of the newest are enough on a small screen, with the way to all of them above. */
-    main > .section[aria-labelledby="newest"] .grid > :nth-child(n + 7) { display: none; }
+    main > .section[aria-labelledby="newest"] .grid > :nth-child(n + 8) { display: none; }
   }
   main > .section:has(> .stories) { position: relative; isolation: isolate; padding-block: 3.75rem; }
   main > .section:has(> .stories)::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--surface); }
@@ -494,8 +498,8 @@
   .needs .grid { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
   .needs .card { background: #fff; }
   .deal { min-width: 0; }
-  /* On a phone the price comes first, so that it is seen without scrolling far. */
-  @media (max-width: 639px) {
+  /* On a phone and a tablet the price comes first, so that it is seen without scrolling far. */
+  @media (max-width: 1099px) {
     .deal { display: flex; flex-direction: column; }
     .deal > .sending:has(~ .big) { order: 1; margin-block: 0 1.25rem; }
     .deal > .big ~ :not(.stock) { order: 2; }
