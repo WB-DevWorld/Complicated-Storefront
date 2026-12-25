@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import type { CollectionConfig, Field, Payload } from "payload"
 import { type Ask, type Own, type Reason, REASONS, type Review } from "@/settings/reviews"
 import { idOf, inShopsWith, isOwner, nobody, ownerOnly, refuse, somewhere } from "./access"
+import { note } from "./history"
 
 /**
  * What customers say about products they bought. The shop's server checks the purchase and sends the
@@ -35,6 +36,12 @@ export const Reviews: CollectionConfig = {
       const state = data.state ?? originalDoc.state, reason = "reason" in data ? data.reason : originalDoc.reason
       if (state === "refused" && !reason) refuse("Choose why you refuse this review. The customer sees the reason.", 400)
       return { ...data, reason: state === "refused" ? reason : null, decidedBy: req.user.id }
+    }],
+    afterChange: [async ({ req, doc, previousDoc, operation }) => {
+      if (operation !== "update" || !req.user) return
+      const did = [doc.state !== previousDoc.state && (doc.state === "shown" ? "Showed" : doc.state === "refused" ? "Refused" : "Put back to waiting"), (doc.answer ?? "") !== (previousDoc.answer ?? "") && (doc.answer ? "Answered" : "Took back the answer to")].filter((x) => typeof x === "string")
+      // Without the customer's name or words: these lines are kept for good.
+      if (did.length) await note(req, { shop: doc.shop, what: "review", words: `${did.join(". ")} a review of ${doc.title} with ${doc.stars} of 5 stars` })
     }],
   },
   fields: [

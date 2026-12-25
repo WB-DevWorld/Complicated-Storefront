@@ -1,6 +1,6 @@
 # Brands, their staff, and what each person may do
 
-How several companies share one dashboard without seeing or changing each other's shops. Code: `dashboard/src/permissions.ts` (the words), `rights.ts` (who has what), `access.ts` (the rules), `roles.ts`, `brands.ts` (the company), `people.ts` (invitations), `history.ts`, `leaving.ts`. **VERIFIED** on 25 December 2026 by `dashboard/tests/roles.test.ts` and `brands.test.ts`, through the API and not only on screen. The dashboard is not online yet.
+How several companies share one dashboard without seeing or changing each other's shops. Code: `dashboard/src/permissions.ts` (the words), `rights.ts` (who has what), `access.ts` (the rules), `roles.ts`, `brands.ts` (the company), `people.ts` (invitations), `history.ts`, `activity.ts` (searching it), `leaving.ts`. **VERIFIED** on 25 December 2026 by `dashboard/tests/roles.test.ts` and `brands.test.ts`, through the API and not only on screen. The dashboard is not online yet.
 
 ## Permissions
 
@@ -32,7 +32,11 @@ There are many permissions, such as `content.publish` or `orders.see`. The list,
 
 Under People and shops, whoever has "Make and change roles" can make a new role, change a ready-made one **for their shop**, and go back to the ready-made one. A role belongs to one shop and means nothing in another, even if the database itself were to name it there. Somebody can have several roles in a shop; what they may do adds up.
 
+**A role can build on another.** A shop's own role can name one below it, ready-made or its own. It may do whatever that one may, plus what is ticked on top. It is worked out at each request, so a change to the role below counts in every role above it at once, and the history names those roles. Circles are refused, and a role that others build on can't be deleted. Nobody inherits anything from another shop, on purpose: being an administrator of one shop must give nothing in the next, also when both belong to one brand.
+
 **Nobody gives more than they have.** Making or changing a role, inviting, changing somebody's role, switching them off and removing them all need every permission involved. Nobody changes their own access.
+
+**A last day.** Access can end by itself: choose a last day in the invitation or on the person's page. The whole of that day still counts, in UTC. Afterwards the person is shown as "Ended" and has nothing in that shop, until somebody gives a later day or none. An owner has no last day. Somebody whose own work ends can't give anybody theirs for longer.
 
 **Switched off:** the person keeps their roles and can do nothing in that shop until somebody switches them on again. An invitation can't bring them back. A shop's last owner can't be switched off or removed by a colleague.
 
@@ -41,6 +45,10 @@ Adding a permission: one line in `PERMISSIONS`, in the same change as the code t
 A new collection that belongs to a shop gets one line in `dashboard/tests/isolation.test.ts`, which fails until it has one. That test makes three shops with something of every kind, and lets each owner try to read, change, copy, plant and delete everything of the other two, over the API.
 
 **Not here yet.** Changing products, and packing, cancelling or paying back an order, are done in the PIM, ERPNext and Medusa. Medusa's admin knows no shops, so nobody of a brand gets a login there. There is no permission for these, because nothing here would do it: [M17](../plan/REQUESTS-TO-TEAMS.md).
+
+## The pages
+
+"People and shops" has four parts: who works here, roles, who did what, and closing and data. Each person and each role has a page of its own. A person's page shows everything they may do and which role gives it, and says what a change of role would add and take away before it is saved. "Compare them" shows all roles side by side. "What you may do" is for everybody: their own access in each of their shops.
 
 ## A brand
 
@@ -73,7 +81,7 @@ A closed shop answers with status 503. **Before the shop that [the alarm](../run
 
 ## History
 
-Publishing, closing, domains, staff, roles, switching off, invitations, downloads, and each look at customers' details write a line. No rule lets anybody change or delete one. Whoever has "Read who did what" reads the lines of that shop. A line never holds a customer's name, a key or a link that opens something.
+Publishing, closing, domains, staff, roles, switching off, invitations, decisions about reviews, downloads, and each look at customers' details write a line. No rule lets anybody change or delete one. Whoever has "Read who did what" reads the lines of that shop under "Who did what", by kind, person, time and words, and can download them. The platform owner also has the list of every shop. Each line keeps the number of the person, so two people with one name stay apart; nobody but the platform owner can read it. Lines from before 25 December 2026 have no number and are found by the name. A line never holds a customer's name, a key or a link that opens something.
 
 ## A brand that leaves
 
