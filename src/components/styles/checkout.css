@@ -154,7 +154,8 @@ html:has(.phases) { --bottom-bar: 0px; }
 
 /* A basket sent to somebody else */
 .send-on { border-top: 1px solid var(--line); }
-p.send-on { padding-block: 0.75rem; margin: 0; }
+p.send-on { margin: 0; }
+p.send-on a { min-height: 44px; display: flex; align-items: center; }
 .send-on summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
 .send-on summary::-webkit-details-marker { display: none; }
 .send-on summary .icon { width: 18px; height: 18px; transition: rotate 0.15s; }

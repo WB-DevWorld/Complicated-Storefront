@@ -47,6 +47,6 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
       {choices.map((l, i) => <section className="panel" key={i}><h2>{t.whichOne} “{l.text}”{l.quantity ? ` (${l.quantity})` : ""}</h2><OrderRows w={w} currency={currency} list={l.kinds} /></section>)}
       <button>{t.addAll}</button>
     </Once>}
-    {quote && <p><Link href={quote} prefetch={false}>{t.quoteOrder}</Link></p>}
+    {quote && <p className="send-on"><Link href={quote} prefetch={false}>{t.quoteOrder}</Link></p>}
   </>
 }
