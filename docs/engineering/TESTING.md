@@ -20,13 +20,13 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `pnpm test:access` | B | WCAG 2.2 AA with axe, an order by keyboard alone, 320 pixels wide. The main pages and the account pages of every design. `DESIGN=volt` runs the whole set in another design | same |
 | `pnpm test:iphone` | B | The engine of the iPhone's browser | same |
 | `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts | **CETECH Medusa's real code** with a pretend Paystack |
-| `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it | A real Postgres |
+| `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it. The form and the shop's rules agree on every setting (`dashboard/tests/settings.test.ts`, which needs no database) | A real Postgres |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
 | `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies | The real image and database |
 | `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
 | `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
 
-**By hand, never in the checks:** `pnpm load <address>` (50 people for a minute; ask first), `pnpm seo <address>` (reads a running shop), and `tests/live/sign-in.mjs` (a real AccessLobby; needs a test account).
+**By hand, never in the checks:** `pnpm test:scale` (lists and search with up to 50,000 made-up products), `pnpm load <address>` (50 people for a minute; ask first), `pnpm seo <address>` (reads a running shop), and `tests/live/sign-in.mjs` (a real AccessLobby; needs a test account).
 
 The settings for `test:real` are in the job `real-medusa` of `.github/workflows/checks.yml`.
 

@@ -3,7 +3,7 @@
  * Colours only through the names below, so that light and dark stay in step.
  */
 :root {
-  --font-body: var(--letters), system-ui, sans-serif;
+  --font-body: var(--letters-more), var(--letters), system-ui, sans-serif;
   --brand: #2347c5; --brand-strong: #1a3699; --brand-soft: #e9edfb; --on-brand: #fff;
   --on: #1b6e45; --on-soft: #e0f2e8; --part: #8a5300; --part-soft: #fdf0d8; --off: #4b5963; --off-soft: #e8ecee; --bad: #a32a28; --bad-soft: #fce9e8;
   --menu: #10161b; --menu-line: #26313a; --menu-ink: #b9c4cb; --menu-strong: #fff; --menu-soft: #1d262d;
