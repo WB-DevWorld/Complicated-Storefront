@@ -1,10 +1,10 @@
 # Delivery: answers to D1, D2 and D3
 
-From the Delivery Engine project, 24 December 2026 (Ghana time). These answer section 6 of [the requests](REQUESTS-TO-TEAMS.md).
+From the Delivery Engine project, 24 December 2026, updated 25 December (Ghana time). These answer section 6 of [the requests](REQUESTS-TO-TEAMS.md).
 
 | # | Answer | State |
 |---|---|---|
-| D1 | Medusa's Ghana delivery choices show on the CETECH channel with the right prices. Whether the CETECH shop uses the **same prices** is with the owner | **Waiting for the owner. Not a yes yet** |
+| D1 | **Yes: the CETECH shop charges the same Ghana delivery prices as Matlao for the opening** | **Decided by the owner, 25 December 2026, 18:36.** Three small differences between the owner's words and what is built are named below |
 | D2 | A proposal for the first countries, with dollar prices | **Proposal only.** Nothing here may be shown to customers until the owner decides |
 | D3 | Goods that can't go abroad, by category | **Draft for the PIM**, from carriers' published rules |
 
@@ -19,9 +19,56 @@ From the Delivery Engine project, 24 December 2026 (Ghana time). These answer se
 | Outside Greater Accra, by bus | `-delivery-station` | GHS 30 to an Accra bus station the customer chooses. The station calls with its own fare, which the customer pays the station |
 | Pick up | `-pickup` | Free |
 
+The owner's yes covers these four choices. It does not cover "Paid to the rider", delivery abroad (D2), or any change on production, which needs its own yes.
+
+### How it compares with what is built
+
+Read on 25 December in CETECH Medusa's `main` (`f57be45`, also on its staging branch) and this shop's `main` (`505167d`). All four prices match. These points differ, or are not enforced:
+
+| Point | The owner's terms | As built |
+|---|---|---|
+| Free delivery, exactly GHS 10,000 | Orders **over** GHS 10,000 | From GHS 10,000, so an order of exactly 10,000 is free too |
+| Same day, 3:00 pm | **Order** before 3:00 pm | **Paid** before 3:00 pm |
+| The clock | 3:00 pm, 5:00 pm, and 1:00 pm for a free same-day order | Shown to the customer, not checked by Medusa. Staff apply the times |
+
+The same is true on the Matlao shop. If the owner wants any of them changed, it is changed at Medusa for both shops.
+
+**Production is not checked by us.** Medusa's team reports that its set-up ran there on 23 December with these prices. Before the opening, please run its `scripts/check-delivery.mjs` with this shop's key.
+
+### Delivery days: Monday to Saturday
+
+The owner decided on 25 December 2026, 18:37: an order after 5:00 pm moves to the following delivery day, and **delivery days are Monday to Saturday**. The Bridge already counts this way for the delivery date in ERPNext. The customers' words don't yet, on this shop or on Matlao, because both show Medusa's:
+
+| The customer orders | What should happen | What the words say today |
+|---|---|---|
+| Next day, Friday after 5:00 pm | Monday | "The next working day", and after 5:00 pm "a day later". Saturday plus a day reads as **Sunday** |
+| Next day, Saturday by 5:00 pm | Monday | "The next working day". Right, if the customer knows Saturday counts and Sunday doesn't |
+| Next day, Saturday after 5:00 pm | Tuesday | The same, "a day later". Right in the same way |
+| Next day, Sunday by 5:00 pm | Monday | "The next working day". Right |
+| Next day, Sunday after 5:00 pm | Tuesday | "A day later". Right |
+| Same day, Sunday before 3:00 pm | Monday | "Delivered today". **Promises a Sunday** |
+
+**At Medusa**, for both shops. Asked of its team on 25 December; on production it needs the owner's yes:
+
+- Next day: "Inside Greater Accra, delivered the next working day for orders placed by 5:00 pm. Orders after 5:00 pm go one working day later. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more."
+- Same day: "Inside Greater Accra, delivered today for orders paid before 3:00 pm from Monday to Saturday; later orders go the next working day, and so do orders paid on a Sunday. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more paid before 1:00 pm; a free order paid later goes the next working day."
+
+**In this shop** (`src/text/commerce.ts`, `src/lib/delivery.ts`):
+
+| Text | English | French |
+|---|---|---|
+| `nextDayBody` | Ordered by 5:00 pm. Later orders go one working day later. We deliver Monday to Saturday. | Commande passée avant 17 h. Après, elle part un jour ouvrable plus tard. Nous livrons du lundi au samedi. |
+| `sameDayBody` | Paid before 3:00 pm, or before 1:00 pm when this delivery is free. Later orders, and orders paid on a Sunday, go the next working day. We deliver Monday to Saturday. | Commande payée avant 15 h, ou avant 13 h quand cette livraison est gratuite. Après, ou le dimanche, elle part le jour ouvrable suivant. Nous livrons du lundi au samedi. |
+| `lateDay` | , or it goes one working day later | , sinon départ un jour ouvrable plus tard |
+| New, always in sight with the choices | We deliver Monday to Saturday. | Nous livrons du lundi au samedi. |
+
+- `cutOff` looks for "go a day later". Let it also accept "go one working day later". We ran `shortFor` with the new Medusa words: nothing breaks before that change, but the short line for next day then says only "Order before 5:00 PM."
+- No French speaker has checked the French.
+- **Public holidays:** the owner has not spoken about them. The Bridge skips the days in the selling company's holiday list, so staff may see a later day than the customer expects.
+
 ### What we tested
 
-On 24 December, on a throwaway local Medusa from CETECH Medusa's `6a3b246`, with a made-up product and each channel's own key. **Not tested on staging or production.**
+On 24 December, on a throwaway local Medusa from CETECH Medusa's `6a3b246`, with a made-up product and each channel's own key. The storefront team then saw the prices and free delivery work on its own staging shop on 24 December, with baskets only ([its note](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285)).
 
 | Test | Result |
 |---|---|
@@ -36,12 +83,13 @@ So M4 needs no new delivery set-up, whichever of these two companies is chosen i
 
 | # | What | Who |
 |---|---|---|
-| 1 | **Hide the old "Delivery" choice.** Medusa also returns a plain GHS 30 delivery to any address, code `cb-delivery` or `cetech-delivery`. It is cheaper than same day and next day, so customers would pick it. Today the shop's delivery page shows every option Medusa returns. Leave out codes that end in exactly `-delivery`; Matlao hides it too. It is switched off in Medusa later, for all channels at once, on the owner's word | Storefront |
-| 2 | **Ask for the bus station.** For `-delivery-station`, ask which Accra bus station the customer wants, and make sure staff see it on the order. Matlao sends it in the delivery address, as `Bus station: …`. The checkout has no such field today | Storefront |
+| 1 | ~~Hide the old "Delivery" choice~~ (codes ending in exactly `-delivery`). **Done** in `src/lib/delivery.ts`. It is switched off in Medusa later, for all channels at once, on the owner's word | Storefront |
+| 2 | ~~Ask for the bus station~~. **Done:** it is required for delivery by bus and sent in the second address line. By the Bridge's code it also reaches ERPNext; not tried with an order | Storefront |
 | 3 | **Show the description** under each choice, as the page does now. It carries the cut-off times. Medusa does not check the clock or whether the address is in Greater Accra: staff do | Storefront |
-| 4 | **French.** Medusa's names and descriptions are in English only. On French pages, use your own words, found by the end of `type.code` | Storefront |
-| 5 | If E3 chooses CETECH: its stock location still has the address "To be confirmed", and the seed doesn't fill it. It needs the pickup address before opening. Prepared in [CETECH_Medusa PR 50](https://github.com/WB-DevWorld/CETECH_Medusa/pull/50), not merged: it waits for the owner | Medusa, with the owner |
-| 6 | Run the seed on production, so that the choices exist there | Medusa, on the owner's word |
+| 4 | ~~French~~. **Done.** No French speaker has checked the words yet | Storefront |
+| 5 | If E3 chooses CETECH: its stock location on production still has the address "To be confirmed". The seed can now fill it ([CETECH_Medusa PR 50](https://github.com/WB-DevWorld/CETECH_Medusa/pull/50), merged), but must not run there for it until the owner confirms the address | Medusa, with the owner |
+| 6 | ~~Run the seed on production~~. Ran on 23 December, by Medusa's team. Still to do: the check from outside, above | Medusa |
+| 7 | **Delivery days.** Change the words as above, so that nothing promises a Sunday | Storefront and Medusa |
 
 ### A note on manual Mobile Money
 
@@ -137,7 +185,9 @@ A draft for the PIM's mark (P5). Air carriers treat most of these as dangerous g
 | Knives and bladed tools to the UK | **Ask the carrier first** | An adult must sign for them [7] |
 | Copies of branded goods | **Never, anywhere** | Illegal [4] |
 
-Three rules we suggest for the PIM:
+**The PIM team's answer, 24 December** ([issue 98](https://github.com/WB-DevWorld/cetech_pim/issues/98)): it will add one choice, "Can it be sent abroad?", after the opening. Empty means not sold abroad. At Medusa it is planned as `metadata.cetech_handling.sent_abroad` with `"yes"`, `"ask_first"`, `"no"` or `null`, and a product takes the value of its strictest pack. Which product families fall under each row is still to come.
+
+Three rules we suggested for the PIM:
 
 1. Three values: **can travel**, **ask first**, **can't travel**. A product with no value is not sold abroad.
 2. Set it by category, then correct single products. When a safety data sheet exists, it decides.
