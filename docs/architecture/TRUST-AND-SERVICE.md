@@ -13,7 +13,7 @@ The rule behind it: a number that the shop can count is counted, and nobody can 
 | "10,000+ customers" | The number in the business's own records, rounded **down** | The number |
 | Rating on Google | The figures of the business's own page there, copied by staff, always beside a link to that page | The link, the rating and the number of reviews together |
 | Rating of the shop | The average of all approved [reviews](PUBLISHED-SETTINGS.md) here. The theme `atlas` shows it when no Google page is set | Whether reviews are on |
-| Same-day delivery | A promise staff write | Where, before what time, on which days, a page about it |
+| Same-day delivery | A promise staff write | Where, before what time, on which days, a page about it. **The shop knows no public holidays:** say them in the notice ([why](DELIVERY-CHOICES.md#the-days-of-delivery)) |
 | "Where do you want this item?" | Medusa's delivery choices and prices, sorted into near, farther away and collecting | The name of the near area, until Medusa sends it (`cetech_delivery.area`) |
 | The store's address, directions, opening times | Staff | All of it, on the product page and in the footer. Market also has it in the header, under "Visit us". A day left out shows as closed |
 | Marks of cards and wallets | Staff | Which ones. **Tick only what the payment page really takes.** With none, the names of the ways to pay show |

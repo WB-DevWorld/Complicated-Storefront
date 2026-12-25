@@ -126,9 +126,9 @@ For the platform owner alone. Nobody else sees that there are any.
 - **When `VAULT_KEY` changes, every key must be put in again.** Keep a copy of it where the other secrets are.
 - A name of a setting on the shop's server, typed under Connections, still works. A key kept here comes before it.
 
-## Order emails, visitor statistics and discount codes
+## Order emails, visitor statistics, discount codes, baskets and orders again
 
-For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md).
+For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md), [baskets and orders again](../docs/architecture/BASKETS-AND-ORDERS-AGAIN.md).
 
 ## Running it
 

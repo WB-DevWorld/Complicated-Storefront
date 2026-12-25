@@ -4723,6 +4723,27 @@
           "notNull": false,
           "default": false
         },
+        "selling_share_basket": {
+          "name": "selling_share_basket",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_buy_again": {
+          "name": "selling_buy_again",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_return_requests": {
+          "name": "selling_return_requests",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "selling_returns_days": {
           "name": "selling_returns_days",
           "type": "numeric",
@@ -10096,6 +10117,27 @@
         },
         "version_selling_discount_codes": {
           "name": "version_selling_discount_codes",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_share_basket": {
+          "name": "version_selling_share_basket",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_buy_again": {
+          "name": "version_selling_buy_again",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_return_requests": {
+          "name": "version_selling_return_requests",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -19600,6 +19642,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "78de21ff-8139-4e45-826f-039b4dee4673",
+  "id": "0fbdff6b-d78b-400f-97d1-52c9cc189af9",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -408,6 +408,9 @@ export interface Shop {
       on?: boolean | null;
       areas?: string | null;
       before: string;
+      /**
+       * The shop knows no public holidays. Before one, say in the notice above every page that nothing is delivered that day.
+       */
       days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
       to?: string | null;
     };
@@ -440,6 +443,9 @@ export interface Shop {
       map?: string | null;
       hours?:
         | {
+            /**
+             * The shop knows no public holidays. Before one, say in the notice above every page that nothing is delivered that day.
+             */
             days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
             from: string;
             to: string;
@@ -2137,6 +2143,18 @@ export interface Shop {
      */
     discountCodes?: boolean | null;
     /**
+     * The basket gets a link that puts the same products in another person's own basket, at that day's prices. Not ticked: the shop server's own file decides.
+     */
+    shareBasket?: boolean | null;
+    /**
+     * The page of an order gets a button that puts its products in the basket, at today's prices. Not ticked: the shop server's own file decides.
+     */
+    buyAgain?: boolean | null;
+    /**
+     * The page of an order gets a form that staff receive as an email. It promises nothing. It needs order emails that work, the shop's email address under Look and contact, and somebody who reads that mailbox every working day. Without the first two the form doesn't show. Not ticked: the shop server's own file decides.
+     */
+    returnRequests?: boolean | null;
+    /**
      * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
      */
     returns?: {
@@ -3235,6 +3253,9 @@ export interface ShopsSelect<T extends boolean = true> {
         reviews?: T;
         measure?: T;
         discountCodes?: T;
+        shareBasket?: T;
+        buyAgain?: T;
+        returnRequests?: T;
         returns?:
           | T
           | {
