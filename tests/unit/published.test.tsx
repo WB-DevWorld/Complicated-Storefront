@@ -74,6 +74,12 @@ describe("records from the dashboard", () => {
     for (const given of [undefined, { ...visitors, urlEnv: "EVIL_URL" }]) expect(merge(ours, ours, published({ ...north, name: "New", visitors: given })).list[0]).toMatchObject({ name: "New", visitors })
     expect(merge(file, file, published({ ...north, visitors })).list.find((s) => s.id === "north")?.visitors).toBeUndefined()
   })
+  it("a shop decides itself who may come in from other shops, and a dashboard that doesn't know it changes nothing", () => {
+    const access = { found: true, showsOthers: false, sharedSignIn: true }, ours = parseStorefronts([{ ...north, access }])
+    expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", access })
+    expect(merge(ours, ours, published({ ...north, access: { sharedSignIn: false, visitors: { buy: false } } })).list[0]!.access).toEqual({ found: false, showsOthers: false, sharedSignIn: false, visitors: { join: true, buy: false, review: true, trade: true } })
+    expect(merge(file, file, published({ ...north })).list.find((s) => s.id === "north")!.access).toBeUndefined()
+  })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])

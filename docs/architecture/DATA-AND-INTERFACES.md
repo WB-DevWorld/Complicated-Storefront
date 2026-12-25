@@ -54,6 +54,7 @@ The shop has no database.
 | `search` | `synonyms`: groups of words that mean the same in the shop's own search ([how](SHOP-SEARCH.md)) | `src/settings/search.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
 | `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
+| `access` | [Customers of other shops](CUSTOMERS-ACROSS-SHOPS.md): being found, shared sign-in, what they may do. No rules when left out | `src/settings/access.ts` |
 
 A record that breaks a rule stops the start (from a file) or is refused alone (from the dashboard).
 
@@ -70,6 +71,8 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_typed_<country>`, `sf_<shop>_return` | What somebody typed in an address with a wrong box, for 10 minutes, or in a request to return goods that didn't go out, for 15. A note with no room is left out | Encrypted, HttpOnly, SameSite=Lax, Secure on https | `src/lib/typed.ts`, `src/lib/returns.ts` |
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
+| `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 10 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
+| `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
 The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.
@@ -122,6 +125,8 @@ erDiagram
 | `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
+| `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
+| `…/shops` | Other shops that chose to be found. 404 where the shop shows none |
 | `…/pages/<name>` | Pages written by staff |
 | `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come answers 404 |
 | `…/newsletter`, `…/newsletter/join`, `…/newsletter/confirm` | Signing up for the newsletter |
@@ -245,6 +250,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
 | `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
+| `customer_joined`, `customer_left` | Somebody started or stopped using their account in this shop. With `how`, never with who |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |

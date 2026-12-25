@@ -4,6 +4,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/intl",
+    "access": {"found": true, "showsOthers": true, "sharedSignIn": true},
     "hosts": [
       "staging-intl.cetechbpa.com"
     ],
@@ -840,6 +841,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/atlas",
+    "access": {"found": true, "showsOthers": true, "sharedSignIn": true},
     "hosts": [
       "staging-intl.cetechbpa.com"
     ],
@@ -2210,6 +2212,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/furniture",
+    "access": {"found": true, "showsOthers": true, "sharedSignIn": false},
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
     "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
@@ -2295,6 +2298,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/makeup",
+    "access": {"found": false, "showsOthers": false, "sharedSignIn": false},
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
     "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
@@ -2380,6 +2384,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/electronics",
+    "access": {"found": true, "showsOthers": true, "sharedSignIn": true, "visitors": {"buy": false, "trade": false}},
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
     "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
@@ -2463,6 +2468,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/books",
+    "access": {"found": true, "showsOthers": true, "sharedSignIn": true, "visitors": {"join": false}},
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
     "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
@@ -2548,6 +2554,7 @@
     "name": "CETECH",
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/pottery",
+    "access": {"found": true, "showsOthers": false, "sharedSignIn": true},
     "hosts": ["staging-intl.cetechbpa.com"],
     "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
     "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},

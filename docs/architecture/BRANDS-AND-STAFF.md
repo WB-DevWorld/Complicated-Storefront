@@ -61,6 +61,6 @@ Publishing, closing, domains, staff, invitations, downloads, and each look at cu
 
 ## Limits
 
-- Customer accounts are AccessLobby's, and Medusa keeps one customer record for a person across shops. A shop shows only its own orders and [its own saved addresses](SIGN-IN.md#saved-addresses-belong-to-one-brand).
+- Customer accounts are AccessLobby's, and Medusa keeps one customer record for a person across shops. A shop shows only its own orders and [its own saved addresses](SIGN-IN.md#saved-addresses-belong-to-one-brand). Each shop has [its own rules](CUSTOMERS-ACROSS-SHOPS.md) for customers of other shops.
 - Medusa's admin has no roles for brands, so no brand gets a login there.
 - Brands of outside companies wait for Medusa's team: [known issues](../plan/KNOWN-ISSUES.md).
