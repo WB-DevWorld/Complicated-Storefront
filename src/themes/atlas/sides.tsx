@@ -27,7 +27,7 @@ export function Seller({ w, seller }: { w: Where; /** The company that sells thi
   const number = (n: number) => n.toLocaleString(lang, { minimumFractionDigits: GOOGLE, maximumFractionDigits: GOOGLE })
   return <section className="atlas-side seller" aria-labelledby="who">
     <div className="who">{shop.brand.logoUrl && <span aria-hidden><Brand shop={shop} href={w.path} /></span>}
-      <div><h2 id="who">{seller ? soldLine(w, [seller]) : shop.name}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
+      <div><h2 id="who">{!seller ? shop.name : /* The company carries the shop's own name: that says both. */ seller.toLowerCase().startsWith(`${shop.name.toLowerCase()} `) ? `${t.soldBy} ${seller}` : soldLine(w, [seller])}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
       {(phone || email) && <Info label={words.about(seller ?? shop.name)}>{seller && seller !== shop.name && <p>{shop.name}</p>}{phone && <p>{words.call}: <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a></p>}{email && <p>{words.write}: <Email to={email} /></p>}</Info>}</div>
     <ul className="knows">
       {spot && <li><Icon name="place" /><span>{spot.address}</span><a href={spot.map} rel="noopener" target="_blank">{words.getThere}</a></li>}
