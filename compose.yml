@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:678ace0afb2f4077ee4df25e65b7fcc19ac7e0545b5bf25841edf259c10d8ffc
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:dd4df41f21854edce88123525e114585e08433653cc1fa9a9e6072d6690086c8
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -34,6 +34,18 @@ services:
       # The shops don't read the dashboard until these are set here and there.
       SETTINGS_KEY: ${SETTINGS_KEY:-}
       PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      # Addresses from the platform and brands' own domains. All optional: docs/architecture/DOMAINS.md.
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-}
+      PLATFORM_TARGET: ${PLATFORM_TARGET:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      DNS_SERVERS: ${DNS_SERVERS:-}
+      DOMAIN_SECONDS: ${DOMAIN_SECONDS:-}
+      # Brands don't see their orders until both are set. The address alone lets the dashboard check a shop before it opens: docs/architecture/BRAND-ORDERS.md.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
+      VAULT_KEY: ${VAULT_KEY:-}
 
   database:
     <<: *safe
@@ -61,7 +73,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "324816c7e868a2660eb8d86e5e4e209be3eec9f0"
+      RELEASE: "876b60f0a29f6d49fb9cbf2a114f7ffcead5d969"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
