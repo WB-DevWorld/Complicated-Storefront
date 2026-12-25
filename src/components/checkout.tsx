@@ -48,7 +48,7 @@ export function Summary({ w, of: c, delivery, delivered, edit, children }: {
   delivery?: ReactNode; delivered?: boolean; edit?: boolean; children?: ReactNode
 }) {
   const { t, lang, path } = w
-  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c)
+  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen)
   return <section className="panel sum">
     <h2>{t.yourOrder}{edit && <Link href={`${path}/basket`} prefetch={false}>{t.change}<span className="unseen"> ({t.basket})</span></Link>}</h2>
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
@@ -59,13 +59,18 @@ export function Summary({ w, of: c, delivery, delivered, edit, children }: {
     </li>)}</ul>
     <dl>
       <div><dt>{t.subtotal}</dt><dd className="price">{m(s.goods)}</dd></div>
-      <div><dt>{t.delivery}</dt><dd>{delivery && !rider && <>{delivery} </>}{chosen ? rider ? <>{t.toRider} <span className="soft">{t.riderApart}</span></> : <span className="price">{m(s.delivery)}</span> : <span className="soft">{t.deliveryNext}</span>}</dd></div>
+      <DeliveryLine t={t} name={delivery} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
       <Off t={t} s={s} m={m} />
       <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div>
     </dl>
     {children}
   </section>
 }
+
+/** Delivery among the amounts. Without a price it isn't chosen yet; what the rider is paid is never called free. */
+export const DeliveryLine = ({ t, name, rider, price, m }: { t: Where["t"]; name?: ReactNode; rider: boolean; price?: number; m: (n: number) => string }) =>
+  <div><dt>{t.delivery}</dt><dd>{price === undefined ? <span className="soft">{t.deliveryNext}</span>
+    : rider ? <>{t.toRider} <span className="soft">{t.riderApart}</span></> : <>{name && <>{name} </>}<span className="price">{price === 0 ? t.free : m(price)}</span></>}</dd></div>
 
 /** What comes off, with the code that did it. Nothing when nothing does. */
 export const Off = ({ t, s, m }: { t: Where["t"]; s: Pick<ReturnType<typeof sums>, "off" | "codes">; m: (n: number) => string }) =>

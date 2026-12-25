@@ -290,6 +290,10 @@ it("offers the real delivery choices only, and takes the bus station to the orde
   expect(page).toContain("so_bus"); expect(page).not.toContain("so_old")
   expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_old" })).to).toContain("error=details")
   expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: " " })).to).toContain("error=station")
+  // Only the station is missing, so "by bus" stays chosen and the cursor is in the station's box.
+  const again = (await go("/shop/gh/en/checkout/delivery?error=station")).body, input = (at: string) => again.match(new RegExp(`<input[^>]*${at}[^>]*>`))![0]
+  expect(input('value="so_bus"')).toContain("checked"); expect(input('value="so_1"')).not.toContain("checked")
+  expect(input('name="station"')).toMatch(/aria-invalid="true"/); expect(input('name="station"')).toMatch(/autofocus/i)
   await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: "VIP, Circle" })
   const sent = () => [...shop.back.state.carts.values()].at(-1).shipping_address
   expect(sent()).toMatchObject({ first_name: "Ama", address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" })
@@ -299,6 +303,24 @@ it("offers the real delivery choices only, and takes the bus station to the orde
   expect((await go("/shop/gh/en/checkout")).body).toContain('value="Near the market"')
   await go("/shop/gh/en/checkout/save-delivery", { option: "so_1", station: "VIP, Circle" })
   expect(sent().address_2).toBe("Near the market")
+})
+
+it("shows the chosen delivery in the basket too, and calls a price of nothing free everywhere", async () => {
+  shop.back.state.pickup = true
+  const go = visitor(), at = "/shop/gh/en", amounts = (html: string) => html.replaceAll("<!-- -->", "").match(/<dl>.*?<\/dl>/s)![0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+  await go(`${at}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "10" })
+  expect(amounts((await go(`${at}/basket`)).body)).toBe("Subtotal GH₵1,100.00 Delivery Not chosen yet Total GH₵1,100.00")
+  await go(`${at}/checkout/save-address`, address)
+  await go(`${at}/checkout/save-delivery`, { option: "so_1" })
+  expect(amounts((await go(`${at}/basket`)).body)).toBe("Subtotal GH₵1,100.00 Delivery Next day GH₵50.00 Total GH₵1,150.00")
+  await go(`${at}/checkout/save-delivery`, { option: "so_pickup" })
+  for (const path of ["/basket", "/checkout/pay"]) {
+    const { body } = await go(at + path)
+    expect(amounts(body), path).toMatch(/^Subtotal GH₵1,100\.00 Delivery .+ Free Total GH₵1,100\.00$/); expect(body, path).not.toContain("GH₵0.00")
+  }
+  shop.back.state.pickup = false
+  // No longer on offer: it has to be chosen again, and the basket says so.
+  expect(amounts((await go(`${at}/basket`)).body)).toContain("Not chosen yet")
 })
 
 it("says when there is not enough stock, and keeps the basket", async () => {
