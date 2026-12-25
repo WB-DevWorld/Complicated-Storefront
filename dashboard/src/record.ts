@@ -1,5 +1,6 @@
 import type { Block, Run } from "@/settings/content"
 import { FOOTER_MENUS, type ShopMenu } from "@/settings/menus"
+import { partsDraft } from "./from-file"
 import { finished } from "./menu-items"
 import type { Area } from "./permissions"
 import type { Own } from "./sealed"
@@ -224,7 +225,7 @@ export function areasOf({ name, brand, themeSettings, content = {}, redirects, s
   return { shop: JSON.stringify([name, brand, themeSettings, signals, look]), content: JSON.stringify([pages, articles, topics]), menus: JSON.stringify([menu, footer, menus]), search: JSON.stringify([redirects, search, pictures]) }
 }
 
-/** An existing record as a draft, in one language. Menus come beside it (seed.ts). Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
+/** An existing record as a draft, in one language. Its menus, pages, articles and topics are drafts of their own beside it (seed.ts). Pictures aren't copied: the dashboard shows only those uploaded to it. */
 export function fromRecord(r: Doc, lang: "en" | "fr") {
   const hosts = (xs: string[] | undefined) => (xs ?? []).map((host) => ({ host }))
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })
@@ -232,7 +233,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     key: r.id, name: r.name,
     look: { themeSettings: r.themeSettings, primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, words: r.brand.words, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
-    content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
+    content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link), home: partsDraft(r.content?.home, lang) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), former: hosts(r.formerHosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,

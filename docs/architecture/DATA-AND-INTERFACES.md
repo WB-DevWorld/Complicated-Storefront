@@ -228,11 +228,11 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `ACCESSLOBBY_ISSUER`, `ACCESSLOBBY_API`, `ACCESSLOBBY_CLIENT_ID`, `ACCESSLOBBY_PRIVATE_KEY` | Staff sign-in |
 | `OWNER_PERSON_ID` | The first platform owner |
 | `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
-| `IMPORT_FILE` | Records to copy as drafts on the first start. Their addresses count as the platform's own |
+| `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
 | `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
-| `IMPORT_FILE` | Records to copy as drafts on the first start |
+| `IMPORT_FILE` | Records to copy as drafts on the first start, with their texts and menus, and without pictures |
 
 GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
