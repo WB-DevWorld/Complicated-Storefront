@@ -271,6 +271,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** A setting has a chain: code, example file, compose file, runbook. Each link can be the missing one.
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
 
+### A shared list that was two lists
+
+1. **Context.** On 25 December 2026 a customer could stop using their account in one shop. The server keeps each customer's Medusa key in memory for a minute, so leaving also has to clear that list.
+2. **Challenge.** In the built app the account page went on showing the orders after the person had left.
+3. **Root cause.** Next.js bundles pages and route handlers apart. A `const` at the top of a file then exists twice in one process: the form cleared one list and the page read the other.
+4. **Action.** The list hangs on `globalThis`, by one name.
+5. **Outcome.** Leaving counts on the next page. A test against the built app holds it.
+6. **What we learned.** "One module, one variable" is true in unit tests and not in the built app.
+7. **Do.** Put state that a form changes and a page reads on `globalThis` or outside the process, and test it with the built app.
+
 ## Releasing
 
 ### A tool for removing that forgot the way back

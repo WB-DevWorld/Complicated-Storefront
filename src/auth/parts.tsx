@@ -2,8 +2,10 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import type { place } from "@/lib/page"
 import type { OrganizationState } from "./kit/index.mjs"
-import { NoCustomer } from "./customer"
-import { Email } from "@/components/email"
+import { NoCustomer, type Stranger } from "./customer"
+import type { Person } from "./kit/index.mjs"
+import { signInPath } from "./session"
+import { Email, WithEmail } from "@/components/email"
 
 type Where = ReturnType<typeof place>
 type Words = Where["t"]
@@ -22,12 +24,28 @@ export async function customerPart<T>(w: Where, work: () => Promise<T>, show: (f
   let found: T
   try { found = await work() } catch (error) {
     if (!(error instanceof NoCustomer)) throw error
+    if (error.reason !== "email" && error.reason !== "taken") return <Stranger w={w} why={error.reason} />
     const { phone, email } = w.shop.brand
     return error.reason === "email"
       ? <div className="panel"><h2>{w.t.verifyEmail}</h2><p>{w.t.verifyEmailBody}</p><p><a className="button" href={`${w.shop.signIn!.website}/verify-email`}>{w.t.verifyEmailGo}</a></p></div>
       : <div className="panel"><h2>{w.t.emailTaken}</h2><p>{w.t.emailTakenBody}</p>{(phone || email) && <p>{phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>}</div>
   }
   return show(found)
+}
+
+/**
+ * For somebody who is signed in, and not a customer of this shop. Being signed in at AccessLobby
+ * gives no place here: the shop decides whether they may have one, and they decide whether they want it.
+ */
+export function Stranger({ w, why, person, to = `${w.path}/account` }: { w: Where; why: Stranger; person?: Person; to?: string }) {
+  const { t, shop, path } = w
+  if (why !== "join") return <div className="panel"><h2>{t.ownSignIn}</h2><p>{t.ownSignInBody}</p><p><a className="button" href={signInPath(w, to, false, true)}>{t.ownSignInGo}</a></p></div>
+  return <form className="panel" method="post" action={`${path}/account/join`}>
+    <h2>{t.joinTitle} {shop.name}?</h2>
+    {person && <p>{t.joinAs}{person.name && <> <strong>{person.name}</strong></>}{person.email && <> <span className="soft"><WithEmail>{person.email}</WithEmail></span></>}</p>}
+    <p>{t.joinBody}</p><input type="hidden" name="returnTo" value={to} />
+    <p className="row"><button>{t.joinYes}</button><Link href={path} prefetch={false}>{t.joinNo}</Link></p>
+  </form>
 }
 
 /** The business the person chose to share. It gives no price and no right by itself. */

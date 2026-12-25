@@ -3,7 +3,7 @@ import { z } from "zod"
 import { secret, type Storefront } from "@/lib/config"
 import { NoAnswer } from "@/lib/medusa"
 import type { place } from "@/lib/page"
-import { customerId, hasCustomers, NoCustomer } from "./customer"
+import { customerId, hasCustomers, mayDo, NoCustomer } from "./customer"
 import type { Person } from "./kit/index.mjs"
 
 /**
@@ -54,6 +54,7 @@ export function provenEmail(person: Person) {
 
 /** Sends the request and returns its reference. Anything but a clear yes counts as not sent. */
 export async function sendTrade(shop: Storefront, to: NonNullable<Storefront["tradeRequests"]>, person: Person, details: TradeDetails) {
+  if (!(await mayDo(shop, person, "trade"))) throw new NoCustomer("closed")
   // Who is asking comes from the sign-in, never from the form: staff may know this address in ERPNext already.
   const body = { ...details, email: provenEmail(person), medusa_customer_id: await customerId(shop, person) }
   let answer: Response, found: { success: boolean; data?: { message: { reference: string } } }

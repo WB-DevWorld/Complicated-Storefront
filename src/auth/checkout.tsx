@@ -1,6 +1,6 @@
 import type { place } from "@/lib/page"
 import { type Address, NoAnswer, Refused, type SavedAddress, saveAddress, savedAddresses } from "@/lib/medusa"
-import { asCustomer, hasCustomers, NoCustomer } from "./customer"
+import { asCustomer, hasCustomers, NoCustomer, strangerTo } from "./customer"
 import { session, signInPath } from "./session"
 
 type Where = ReturnType<typeof place>
@@ -22,6 +22,9 @@ export async function checkoutPerson(w: Where) {
   const { shop, country } = w
   const s = await session(shop)
   if (s.state !== "active") return { canSignIn: await canSignIn(w), canSave: false, email: undefined, saved: [] }
+  // Signed in elsewhere and not a customer here: they order as a guest, and nothing of theirs is filled in.
+  const stranger = shop.access ? await optional(shop, "the customer's place", () => strangerTo(shop, s.person)) : null
+  if (stranger !== null) return { canSignIn: false, canSave: false, email: undefined, saved: [], stranger: stranger === "join" }
   const all = hasCustomers(shop) ? await optional(shop, "saved addresses", () => asCustomer(shop, s.person, (token) => savedAddresses(shop, token))) : undefined
   return { canSignIn: false, canSave: Boolean(all), email: s.person.email ?? undefined, saved: (all ?? []).filter((a) => a.country_code === country) }
 }
@@ -35,6 +38,8 @@ export async function keepAddress(w: Where, address: Address) {
   }))
 }
 
+/** For somebody who is signed in and could become a customer here. They can go on without it too. */
+export const JoinAtCheckout = ({ w }: { w: Where }) => <p className="panel">{w.t.checkoutJoin} <a href={`${w.path}/account`}>{w.t.yourAccount}</a></p>
 /** For a guest, who can always go on without an account. After an earlier shop, the sign-in page comes first: it says that the old password won't work. */
 export const SignInAtCheckout = ({ w, path }: { w: Where; path: string }) =>
   <p className="panel">{w.t.checkoutSignIn} <a href={w.shop.earlierShop ? `${w.path}/account/sign-in?${new URLSearchParams({ returnTo: path })}` : signInPath(w, path)}>{w.t.signIn}</a></p>

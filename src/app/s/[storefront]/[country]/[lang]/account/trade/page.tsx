@@ -1,7 +1,7 @@
 import { WithEmail } from "@/components/email"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { customerId } from "@/auth/customer"
+import { customerId, mayDo, NoCustomer } from "@/auth/customer"
 import { Back, CantCheck, customerPart } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
 import { draftOf, provenEmail, tradeForm } from "@/auth/trade-request"
@@ -28,7 +28,7 @@ export default async function Trade({ params, searchParams }: { params: Params; 
   return <>
     {back}<h1>{t.tradeTitle}</h1>
     {one(error) === "not_sent" ? <p className="notice" role="alert">{t.tradeNotSent}</p> : <Notice t={t} code={one(error)} />}
-    {await customerPart(w, async () => (await customerId(shop, s.person), provenEmail(s.person)), (email) => <form className="panel form" method="post" action={`${here}/send`}>
+    {await customerPart(w, async () => { if (!(await mayDo(shop, s.person, "trade"))) throw new NoCustomer("closed"); await customerId(shop, s.person); return provenEmail(s.person) }, (email) => <form className="panel form" method="post" action={`${here}/send`}>
       <p className="soft">{t.tradeNote}</p><p>{t.email}: <strong><WithEmail>{email}</WithEmail></strong></p><input type="hidden" name="request_id" value={typed.request_id} />
       {box("business_name", t.tradeBusiness, "organization")}{box("contact_name", t.tradeContact, "name")}{box("phone", t.phone, "tel", "tel")}
       {box("town", t.city, "address-level2")}{box("region", t.province, "address-level1")}{box("tin", t.tradeTin)}{box("registration_number", t.tradeRegistration, "off", "text", false)}

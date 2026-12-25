@@ -48,8 +48,8 @@ test("staging is production's shop at another address, and search engines may li
   const [live] = JSON.parse(readFileSync("config/cetech.json", "utf8")), [staging] = JSON.parse(readFileSync("config/cetech-staging.json", "utf8"))
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
-  // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  // These may differ: the address, Medusa's channel number, the line that says it is a test, how it deals with customers of other shops, and what is tried on staging before it is opened to customers.
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, access, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
   // The store's address and hours stand on staging's contact page first, so here too. What production has must be the same.
   if (live.signals) expect(staging.signals).toEqual(live.signals)
