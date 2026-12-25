@@ -436,3 +436,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The joined tests found what no part could see alone: the new rule about proven addresses refused the shops that another part's tests made.
 6. **What we learned.** The shared page of names was worth more than the speed: nothing had to be renamed. Joining took as long as building.
 7. **Do.** Fix the names first, commit early, and keep the number of parts that touch one file to two or three.
+
+### A shop that looked finished with a full catalogue and empty with seven products
+
+1. **Context.** On 25 December 2026 the first design was compared with its references again, this time with what the shop really has on its first days: seven products, no categories, one of them without a photo.
+2. **Challenge.** Every page had passed its tests and looked complete with hundreds of products. With seven, the front page was one row, the product page had a large empty space under the picture, a product without a photo was a grey box, and a wrong address led nowhere.
+3. **Root cause.** The designs had been looked at with a full test catalogue only. Parts that depend on categories, photos or long texts simply stay away when those are missing.
+4. **Action.** Each gap got a part that uses what is there: points from a product's own description, the brands, a drawn parcel, links on the missing page. `tests/web/first-weeks.test.ts` keeps such a shop.
+5. **Outcome.** While building it, a new class name, `closer`, turned out to belong to the enlarged picture already, and covered the product page with a grey box.
+6. **What we learned.** An empty shop is a state of its own, and the first one that customers see.
+7. **Do.** Look at each design with few products as well as many, and search `src` for a class name before using it.

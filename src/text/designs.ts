@@ -18,6 +18,8 @@ const en = {
   readMore: "Read more",
   best: "Best sellers",
   saving: "You save",
+  closer: "A closer look",
+  seeProduct: "See this product",
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
@@ -36,6 +38,8 @@ const fr: typeof en = {
   readMore: "Lire la suite",
   best: "Meilleures ventes",
   saving: "Vous économisez",
+  closer: "Regardons de plus près",
+  seeProduct: "Voir ce produit",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const designText = (language: Language) => all[language]

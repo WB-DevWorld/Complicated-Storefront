@@ -1,5 +1,7 @@
 import { expect, it } from "vitest"
+import { repeats } from "@/commerce/points"
 import { glanceOf } from "@/themes/volt/glance"
+import { markOf } from "@/themes/volt/marks"
 import settings from "@/themes/volt/settings"
 
 const row = (name: string, value = "1") => ({ name, value })
@@ -13,3 +15,11 @@ it("shows no tiles when there are too few, or when the shop wants none", () => {
   expect(glanceOf([{ group: "", specs: [row("a"), row("b"), row("c")] }], 0)).toEqual([])
 })
 it("has a value for every setting", () => { expect(settings.parse({})).toEqual({ delivery: "top", glance: 6, beside: true }) })
+
+it("draws what the name of a specification is about, and a plain list where it can't tell", () => {
+  expect(["Battery pack", "In the box", "Warranty", "Input power", "Weight", "Support", "Matière", "Bluetooth"].map(markOf)).toEqual(["power", "box", "shield", "power", "size", "list", "look", "link"])
+})
+it("knows when a text's own list says the same as the points", () => {
+  expect(repeats(["Runs all night.", "Charges by day"], ["runs all night", "Charges by day", "White"])).toBe(true)
+  expect(repeats(["Runs all night"], ["White", "Pin base"])).toBe(false); expect(repeats(["Runs all night"], [])).toBe(false)
+})

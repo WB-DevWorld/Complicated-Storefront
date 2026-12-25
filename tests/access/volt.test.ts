@@ -98,6 +98,31 @@ it("shows what goes with a product beside it, once, with a button that says what
   }
 })
 
+it("gives every kind of product text its place, and a product with little to say no empty one", async () => {
+  const kind = (id: string) => ({ id: `v_${id}`, title: "One", sku: id, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } })
+  const plain = (id: string) => ({ id, title: `Thing ${id}`, handle: id, description: "", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [], metadata: {}, options: [], variants: [kind(id)] })
+  const spec = (name: string, group: string) => ({ code: name.toLowerCase(), name, value: "12", group })
+  const list = "<p>A lamp for a room.</p><ul><li>White light</li><li>Pin base</li></ul>"
+  const full = { ...plain("full"), description: list, metadata: { cetech_brand: "Bright", cetech_key_features: { en: ["Runs all night", "Charges by day"] }, cetech_applications: ["Camping", "Reading"], cetech_questions: [{ question: "Is it loud?", answer: "It makes no sound." }], cetech_specifications: [spec("Voltage", "Power"), spec("Weight", "Size"), spec("Charger", "In the box")] } }
+  await shopWith([full, { ...plain("bulb"), description: list }, ...["a", "b", "c"].map(plain)])
+  for (const [width, height] of [[1440, 900], [320, 640]] as const) {
+    const page = await open(width, height), fine = async () => { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); expect(await wrong(page)).toEqual([]) }
+    await page.goto(`${site}/shop/gh/en/products/full`, { waitUntil: "networkidle" })
+    expect(await page.locator(".jump a").allTextContents()).toEqual(["Overview", "Key features", "Description", "Specifications", "Questions and answers"])
+    for (const [box, words] of [["#features", "Runs all night"], ["#features", "Camping"], ["#description", "White light"], ["#specs", "In the box"]] as const) expect(await page.locator(box).getByText(words).first().isVisible(), words).toBe(true)
+    await page.getByText("Is it loud?").click(); expect(await page.getByText("It makes no sound.").isVisible()).toBe(true)
+    // The heading of a group stands on one line, not in the column of the names.
+    expect((await page.locator("#specs caption", { hasText: "In the box" }).boundingBox())!.height).toBeLessThan(50)
+    await fine()
+    // The list in its text stands under the pictures, and not again in the description. Others of the shop close the page.
+    await page.goto(`${site}/shop/gh/en/products/bulb`, { waitUntil: "networkidle" })
+    expect(await page.getByText("White light").count()).toBe(1); expect(await page.locator(".product .ticks li").count()).toBe(2)
+    expect(await page.locator("#description").textContent()).toContain("A lamp for a room.")
+    expect(await page.getByRole("heading", { name: "New in the shop" }).isVisible()).toBe(true)
+    await fine(); await page.context().close()
+  }
+}, 60_000)
+
 /** Four products that cost less now, one more each time. */
 const lowered = (ends: string[]) => ends.map((day, i) => ({ id: `prod_l${i}`, title: `Lamp ${i}`, handle: `lamp-${i}`, description: "", thumbnail: null, images: [], created_at: `2026-01-0${i + 1}`, collection_id: null, categories: [{ id: `c_${i % 2 ? 1 : 4}`, name: "Lamps" }], metadata: {}, options: [],
   variants: [{ id: `v_l${i}`, title: "One", sku: `L${i}`, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], metadata: day ? { cetech_sale_ends: day } : {}, calculated_price: { calculated_amount: 90 - 10 * i, original_amount: 100, currency_code: "ghs", calculated_price: { price_list_type: "sale" } } }] }))
