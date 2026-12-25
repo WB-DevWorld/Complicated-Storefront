@@ -14,6 +14,7 @@ import { Pages } from "../src/pages"
 import { Pictures } from "../src/pictures"
 import { complete, pictureBook, toRecord } from "../src/record"
 import { Shops } from "../src/shops"
+import { Topics } from "../src/topics"
 
 // ---- The differences we want, each with its reason. A line that is no longer needed fails too. ----
 /** The shop knows it, and the form doesn't. A name stands for everything under it. */
@@ -31,11 +32,16 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
 /** The form asks for it, and nothing in the shop changes. */
 const ONLY_IN_THE_FORM: Record<string, string> = {
   "address.ours": "The platform owner's word for one publish, that the address is ours (src/publish.ts)",
+  "page: ready": "Between those who write and those who publish (src/components/checks.tsx)",
+  "page: remark": "For staff only, so it must never reach the shop",
+  "article: ready": "The same for articles",
+  "article: remark": "The same for articles",
 }
 /** Both have it, with another limit. */
 const OTHER_LIMITS: Record<string, string> = {
   "content.pages": "Pages are documents of their own, so no field can count them. Publishing refuses one too many",
   "content.articles": "The same for articles",
+  "content.topics": "The same for topics",
 }
 
 type Any = Record<string, any>
@@ -47,7 +53,7 @@ const text = (words: string) => ({ root: { children: [{ type: "paragraph", child
 /** What people may type. The two answers to a question are the first two that its field takes. */
 const TYPED = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "a", "b", "A_B", "1A", "a b", "é", "123", "12345678", "123456789", "https://example.com", "https://example.org", "https://example.com/a", "https://example.com/a?b=c#d", "http://example.com", "/a", "/b", "/a/", "/A?b", "a@example.com", "07:30", "08:30", "#aabbcc", "#AABBCC", "a.example", "a.example:3000", "+233 20 000 0000", "a".repeat(100), "a".repeat(300), `/${"a".repeat(600)}`]
 /** As Payload does: a field's own rule stands in place of Payload's, which only looks at the length. */
-const takes = (f: Any, v: string) => (f.validate ? f.validate(v, { ...f, siblingData: {} }) === true : !(f.maxLength && v.length > f.maxLength))
+const takes = (f: Any, v: string) => (f.validate ? f.validate(f.hasMany ? [v] : v, { ...f, siblingData: {} }) === true : !(f.maxLength && v.length > f.maxLength))
 /** Two different answers to one question of the form. */
 function answers(f: Any): [unknown, unknown] {
   const one = (letter: "a" | "b") => {
@@ -57,9 +63,10 @@ function answers(f: Any): [unknown, unknown] {
     if (f.type === "number") return (f.min ?? 1) + Number(second)
     if (f.type === "date") return `2026-01-0${second ? 2 : 1}T00:00:00.000Z`
     if (f.type === "upload") return second ? 2 : 1
+    if (f.type === "relationship") return [second ? 2 : 1]
     if (f.type === "json") return { market: { setting: letter } }
     if (f.type === "richText") return text(letter)
-    if (["text", "textarea", "email"].includes(f.type)) return TYPED.filter((v) => takes(f, v))[Number(second)]
+    if (["text", "textarea", "email"].includes(f.type)) { const v = TYPED.filter((v) => takes(f, v))[Number(second)]; return f.hasMany ? [v] : v }
     throw new Error(`This test doesn't know a field of the type ${f.type} yet`)
   }
   const said = [one("a"), one("b")] as const
@@ -68,8 +75,8 @@ function answers(f: Any): [unknown, unknown] {
 /** Fills in every field, and gives a way to change each. */
 function fill(fields: Field[], doc: Any, at: string, out: Entry[]) {
   for (const f of fields as Any[]) {
-    // A picture, a person or a shop's number is no setting by itself. Nor is what only shows something.
-    if (f.type === "ui" || f.type === "relationship") continue
+    // A person or a shop's number is no setting by itself. Nor is what only shows something. Two texts of the shop are.
+    if (f.type === "ui" || (f.type === "relationship" && !["topics", "articles"].includes(f.relationTo))) continue
     if (f.type === "tabs") { for (const tab of f.tabs) fill(tab.fields, tab.name ? (doc[tab.name] = {}) : doc, tab.name ? `${at}${tab.name}.` : at, out); continue }
     if (f.type === "row" || f.type === "collapsible") { fill(f.fields, doc, at, out); continue }
     const path = at + f.name
@@ -87,15 +94,17 @@ function fill(fields: Field[], doc: Any, at: string, out: Entry[]) {
     out.push({ path, field: f, put: (v) => { doc[f.name] = v }, values })
   }
 }
-const form = { shop: {} as Any, page: {} as Any, article: {} as Any }, entries: Entry[] = []
-for (const [part, collection] of [["shop", Shops], ["page", Pages], ["article", Articles]] as [keyof typeof form, CollectionConfig][]) fill(collection.fields, form[part], part === "shop" ? "" : `${part}: `, entries)
+const form = { shop: {} as Any, page: {} as Any, article: { id: 1 } as Any, topic: { id: 1 } as Any }, entries: Entry[] = []
+for (const [part, collection] of [["shop", Shops], ["page", Pages], ["article", Articles], ["topic", Topics]] as [keyof typeof form, CollectionConfig][]) fill(collection.fields, form[part], part === "shop" ? "" : `${part}: `, entries)
 const pictures = [1, 2].map((id) => ({ id, hash: String(id).repeat(64), width: id, height: id, slug: `p${id}`, title: { en: `picture ${id}`, fr: `picture ${id}` } }))
 {
   // Of a picture itself, only its words reach a shop.
   const words = (Pictures.fields as Any[]).find((f) => f.name === "title")!
   entries.push({ path: "picture: title", field: words, put: (v) => { pictures[0]!.title = v as { en: string; fr: string } }, values: [pictures[0]!.title, { en: "other", fr: "other" }] })
 }
-const made = () => JSON.parse(JSON.stringify(complete(toRecord(form.shop, [form.page], [form.article], pictureBook(pictures))))) as Any
+/** What an article can point to besides the first. */
+const second = { id: 2, name: "second", title: { en: "second", fr: "second" }, date: "2026-01-01T00:00:00.000Z", body: { en: text("second"), fr: text("second") } }
+const made = () => JSON.parse(JSON.stringify(complete(toRecord(form.shop, [form.page], [form.article, second], pictureBook(pictures), {}, [form.topic, second])))) as Any
 /** The form has a second place for a few settings, which counts only while the first is empty. */
 const uploads = entries.filter((e) => e.field.type === "upload")
 
@@ -169,9 +178,9 @@ for (const e of entries) {
   if (!note(e).length) unused.push(e.path)
   for (const u of uploads) u.put(u.values[0])
 }
-// A part of the home page that fills itself has no field. It is there when its kind is.
+// A part of the home page, or of a landing page, that fills itself has no field. It is there when its kind is.
 const whole = made()
-whole.content.home.forEach((_: unknown, i: number) => { const path = settingAt(whole, ["content", "home", i]); if (path) reached.set(path, { fields: new Set(), values: new Set() }); else unknown.add(`content.home, part ${i + 1}`) })
+for (const place of [["content", "home"], ["content", "pages", 0, "parts"]] as Path[]) at(whole, place).forEach((_: unknown, i: number) => { const path = settingAt(whole, [...place, i]); if (!path) unknown.add(`${place.join(".")}, part ${i + 1}`); else if (!reached.has(path)) reached.set(path, { fields: new Set(), values: new Set() }) })
 
 /** Zod writes the largest whole number a computer counts exactly. That is no limit of ours. */
 const real = (n: unknown) => (typeof n === "number" && Math.abs(n) < Number.MAX_SAFE_INTEGER ? n : undefined)
@@ -182,8 +191,9 @@ function differences({ path, node: n }: Setting): string[] {
   const compare = (what: string, mine: unknown, theirs: unknown) => { if (mine !== theirs) say.push(`${path}: ${what} ${mine ?? "none"} in the form, ${theirs ?? "none"} in the shop`) }
   if (path.endsWith(LIST)) {
     if (!fields.length && n.maxItems) {
-      const choices = [...(reached.get(path.replace(LIST, "[]"))?.fields ?? [])].find((e) => e.field.hasMany)?.field.options.length
-      if (!choices || choices > n.maxItems) compare("at most", choices, n.maxItems)
+      const choices = [...(reached.get(path.replace(LIST, "[]"))?.fields ?? [])].find((e) => e.field.hasMany)?.field
+      const most = choices?.options?.length ?? choices?.maxRows
+      if (!most || most > n.maxItems) compare("at most", most, n.maxItems)
     }
     for (const f of fields) { compare("at most", f.maxRows, n.maxItems); compare("at least", f.minRows, n.minItems) }
     return say
@@ -221,10 +231,10 @@ describe("a shop's settings, in the form and in the shop", () => {
       const covered = e.path === "look.logoUrl"
       if (covered) for (const u of uploads) u.put(null)
       for (const v of TYPED.filter((v) => takes(e.field, v))) {
-        e.put(null); const without = made(); e.put(e.field.localized ? { en: v, fr: v } : v)
+        e.put(null); const without = made(); e.put(e.field.localized ? { en: v, fr: v } : e.field.hasMany ? [v] : v)
         const record = made(), places = changes(without, record).map((p) => p.join("."))
         const said = storefrontSchema.safeParse(record).error?.issues.filter((i) => places.some((p) => `${i.path.join(".")}.`.startsWith(`${p}.`))) ?? []
-        if (said.length) refused.push(`${e.path}: ${v.slice(0, 40)}`)
+        if (said.length) refused.push(`${e.path}: ${v.slice(0, 40)}: ${said[0]!.path.join(".")} ${said[0]!.message}`)
       }
       e.put(e.values[0]); if (covered) for (const u of uploads) u.put(u.values[0])
     }

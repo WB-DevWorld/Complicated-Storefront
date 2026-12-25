@@ -31,7 +31,7 @@ const handles: TextFieldManyValidation = (v, { required }) => {
   if (!all.length) return required ? "Choose at least one product" : true
   return all.length > MOST_PRODUCTS ? `At most ${MOST_PRODUCTS} products` : all.every((x) => /^[^\s/?#]{1,200}$/.test(handleOf(x))) || "Only products of this shop, by the last part of their address, such as claw-hammer"
 }
-export const productsField = (label: string, required = false): Field => ({ name: "products", label, type: "text", hasMany: true, required, validate: handles, admin: { description: "Search for them below, or paste a product's address. Prices and stock are always today's. One that a country doesn't sell is left out there.", components: { afterInput: ["/components/product-choice#ProductChoice"] } } })
+export const productsField = (label: string, required = false): Field => ({ name: "products", label, type: "text", hasMany: true, maxRows: MOST_PRODUCTS, required, validate: handles, admin: { description: "Search for them below, or paste a product's address. Prices and stock are always today's. One that a country doesn't sell is left out there.", components: { afterInput: ["/components/product-choice#ProductChoice"] } } })
 const title = (label = "Title"): Field => ({ name: "title", label, type: "text", maxLength: 80 })
 
 /** What a text can have besides words and pictures. Each slug is a `kind` of block in src/settings/content.ts. A function, because the forms' files name each other. */

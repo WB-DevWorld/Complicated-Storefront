@@ -409,7 +409,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"_parent_id" integer NOT NULL
   );
   
-  DROP INDEX "shop_name_2_idx";
   ALTER TABLE "pages" ADD COLUMN "share_picture_id" integer;
   ALTER TABLE "pages" ADD COLUMN "from" timestamp(3) with time zone;
   ALTER TABLE "pages" ADD COLUMN "until" timestamp(3) with time zone;
@@ -622,7 +621,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "topics_changed_by_idx" ON "topics" USING btree ("changed_by_id");
   CREATE INDEX "topics_updated_at_idx" ON "topics" USING btree ("updated_at");
   CREATE INDEX "topics_created_at_idx" ON "topics" USING btree ("created_at");
-  CREATE UNIQUE INDEX "shop_name_2_idx" ON "topics" USING btree ("shop_id","name");
+  CREATE UNIQUE INDEX "shop_name_3_idx" ON "topics" USING btree ("shop_id","name");
   CREATE UNIQUE INDEX "topics_locales_locale_parent_id_unique" ON "topics_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "topics_locales_parent_id_idx" ON "topics_locales" USING btree ("_parent_id");
   ALTER TABLE "pages" ADD CONSTRAINT "pages_share_picture_id_pictures_id_fk" FOREIGN KEY ("share_picture_id") REFERENCES "public"."pictures"("id") ON DELETE set null ON UPDATE no action;
@@ -638,7 +637,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "articles_ready_idx" ON "articles" USING btree ("ready");
   CREATE INDEX "_articles_v_version_share_version_share_picture_idx" ON "_articles_v" USING btree ("version_share_picture_id");
   CREATE INDEX "_articles_v_version_version_ready_idx" ON "_articles_v" USING btree ("version_ready");
-  CREATE UNIQUE INDEX "shop_name_3_idx" ON "roles" USING btree ("shop_id","name");
   CREATE INDEX "payload_locked_documents_rels_topics_id_idx" ON "payload_locked_documents_rels" USING btree ("topics_id");`)
 }
 
@@ -758,9 +756,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "articles_ready_idx";
   DROP INDEX "_articles_v_version_share_version_share_picture_idx";
   DROP INDEX "_articles_v_version_version_ready_idx";
-  DROP INDEX "shop_name_3_idx";
   DROP INDEX "payload_locked_documents_rels_topics_id_idx";
-  CREATE UNIQUE INDEX "shop_name_2_idx" ON "roles" USING btree ("shop_id","name");
   ALTER TABLE "pages" DROP COLUMN "share_picture_id";
   ALTER TABLE "pages" DROP COLUMN "from";
   ALTER TABLE "pages" DROP COLUMN "until";

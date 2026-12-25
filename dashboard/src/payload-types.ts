@@ -71,7 +71,6 @@ export interface Config {
     domains: Domain;
     pages: Page;
     articles: Article;
-    topics: Topic;
     pictures: Picture;
     reviews: Review;
     staff: Staff;
@@ -84,6 +83,7 @@ export interface Config {
     closings: Closing;
     invitations: Invitation;
     roles: Role;
+    topics: Topic;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -95,7 +95,6 @@ export interface Config {
     domains: DomainsSelect<false> | DomainsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
-    topics: TopicsSelect<false> | TopicsSelect<true>;
     pictures: PicturesSelect<false> | PicturesSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
@@ -108,6 +107,7 @@ export interface Config {
     closings: ClosingsSelect<false> | ClosingsSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     roles: RolesSelect<false> | RolesSelect<true>;
+    topics: TopicsSelect<false> | TopicsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -3141,10 +3141,6 @@ export interface PayloadLockedDocument {
         value: number | Article;
       } | null)
     | ({
-        relationTo: 'topics';
-        value: number | Topic;
-      } | null)
-    | ({
         relationTo: 'pictures';
         value: number | Picture;
       } | null)
@@ -3175,6 +3171,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'brands';
         value: number | Brand;
+      } | null)
+    | ({
+        relationTo: 'topics';
+        value: number | Topic;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3783,21 +3783,6 @@ export interface ArticlesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "topics_select".
- */
-export interface TopicsSelect<T extends boolean = true> {
-  title?: T;
-  name?: T;
-  description?: T;
-  searchTitle?: T;
-  shop?: T;
-  hidden?: T;
-  changedBy?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pictures_select".
  */
 export interface PicturesSelect<T extends boolean = true> {
@@ -3971,6 +3956,21 @@ export interface RolesSelect<T extends boolean = true> {
   name?: T;
   base?: T;
   permissions?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "topics_select".
+ */
+export interface TopicsSelect<T extends boolean = true> {
+  title?: T;
+  name?: T;
+  description?: T;
+  searchTitle?: T;
+  shop?: T;
+  hidden?: T;
+  changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
