@@ -38,11 +38,11 @@ export function ArticleCards({ w, list, first, level: Title = "h2" }: { w: Where
   })}</ul>
 }
 /** The newest articles. Nothing at all while the shop has none. */
-export function HomeArticles({ w, part, most = 3, Heading }: { w: Where; part?: Extract<Section, { kind: "articles" }>; most?: number; /** The design's own heading. */ Heading?: (p: { id?: string; children: string }) => ReactNode }) {
+export function HomeArticles({ w, part, most = 3, Heading, Cards = ArticleCards }: { w: Where; part?: Extract<Section, { kind: "articles" }>; most?: number; /** The design's own heading. */ Heading?: (p: { id?: string; children: string }) => ReactNode; /** The design's own list. */ Cards?: typeof ArticleCards }) {
   const list = articlesOf(w.shop).slice(0, most), t = contentText(w.lang), title = part && said(w.shop, part.title, w.lang)
   return list.length > 0 && <section className="section" aria-labelledby="articles">
     <header>{Heading ? <div lang={title ? foreign(w, title.lang) : undefined}><Heading id="articles">{title?.words ?? t.articles}</Heading></div>
       : <h2 id="articles" lang={title ? foreign(w, title.lang) : undefined}>{title?.words ?? t.articles}</h2>}<Link href={`${w.path}/articles`} prefetch={false}>{w.t.seeAll}<span className="unseen">: {t.articles}</span><Pending /></Link></header>
-    <ArticleCards w={w} list={list} level="h3" />
+    <Cards w={w} list={list} level="h3" />
   </section>
 }

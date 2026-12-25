@@ -1,6 +1,7 @@
 import type { Endpoint, Payload, PayloadRequest } from "payload"
 import { idOf, isOwner, runs, seesOrders, shopsAs } from "./access"
 import { note } from "./history"
+import { FACT_FIELDS, type Found, factsOf } from "./page-facts"
 
 /**
  * A shop's own orders, customers and products, asked from Medusa each time and never kept here.
@@ -19,11 +20,14 @@ export const STATES: Record<string, string> = { pending: "Open", completed: "Don
 
 /**
  * Called before somebody sees customers' personal details: who (req.user), which shop, and which
- * order. The brand's owner reads it in the shop's history. Give it no customer data.
+ * order, by the number people say. The brand's owner reads it in the shop's history. Give it no customer data.
  */
 export async function noted(req: PayloadRequest, { shop, what, order }: { shop: number; what: "order" | "customers" | "download"; order?: string }) {
   await note(req, { shop, what: `saw ${what}`, words: { order: `Looked at order ${order}`, customers: "Looked at the list of customers", download: "Downloaded the orders" }[what] })
 }
+
+/** The number people say, and Medusa's own where there is none. */
+export const orderName = (o: { id: string; number: number | null }) => (o.number === null ? o.id : `#${o.number}`)
 
 // ---- Medusa ----
 export const connected = () => Boolean(process.env.MEDUSA_URL && process.env.MEDUSA_ADMIN_KEY)
@@ -185,28 +189,67 @@ export const SENT: Record<string, string> = { not_fulfilled: "Not packed", parti
 
 // ---- Products ----
 const PRODUCTS = 50
-/** The channel's products. Only the places this channel sells from count as stock: another brand's store is not its business. */
-export async function productsOf(shop: Shop, { page = 1, q = "" } = {}) {
-  const channel = { "sales_channel_id[]": shop.channel }, here = (x: Doc) => ((x.sales_channels ?? []) as Doc[]).some((c) => c.id === shop.channel)
-  const [found, places] = await Promise.all([
-    ask("products", { ...channel, order: "title", limit: String(PRODUCTS), offset: String((page - 1) * PRODUCTS), ...(q ? { q } : {}),
-      fields: "id,title,status,sales_channels.id,variants.id,variants.manage_inventory,variants.prices.amount,variants.prices.currency_code,variants.prices.min_quantity,variants.prices.price_rules.attribute,variants.prices.price_rules.value,variants.inventory_items.required_quantity,variants.inventory_items.inventory.location_levels.location_id,variants.inventory_items.inventory.location_levels.stocked_quantity,variants.inventory_items.inventory.location_levels.reserved_quantity" }),
-    ask("stock-locations", { ...channel, limit: "100", fields: "id,sales_channels.id" }).then((a) => new Set(listOf(a, "stock_locations").filter(here).map((l) => l.id)), () => null),
-  ])
+const GOODS = `id,title,handle,status,created_at,sales_channels.id,${FACT_FIELDS},variants.id,variants.manage_inventory,variants.prices.amount,variants.prices.currency_code,variants.prices.min_quantity,variants.prices.price_rules.attribute,variants.prices.price_rules.value,variants.inventory_items.required_quantity,variants.inventory_items.inventory.location_levels.location_id,variants.inventory_items.inventory.location_levels.stocked_quantity,variants.inventory_items.inventory.location_levels.reserved_quantity`
+const inShop = (shop: Shop) => (x: Doc) => ((x.sales_channels ?? []) as Doc[]).some((c) => c.id === shop.channel)
+/** The places this channel sells from. Another brand's store is not its business, so only these count as stock. Null: nobody knows. */
+const placesOf = (shop: Shop) => ask("stock-locations", { "sales_channel_id[]": shop.channel, limit: "100", fields: "id,sales_channels.id" }).then((a) => new Set<string>(listOf(a, "stock_locations").filter(inShop(shop)).map((l) => l.id)), () => null)
+const web = (x: unknown) => { const u = text(x); return u && /^https?:\/\//.test(u) && URL.canParse(u) ? u : null }
+/** What people may see of a product. The rest of its notes stays here: they can hold what the brand paid for it. */
+function goodsOf(p: Doc, places: Set<string> | null) {
   const stock = (v: Doc) => (!places || !v.manage_inventory || !v.inventory_items?.length ? null : Math.max(0, Math.min(...(v.inventory_items as Doc[]).map((i) =>
     Math.floor(((i.inventory?.location_levels ?? []) as Doc[]).filter((l) => places.has(l.location_id)).reduce((n, l) => n + (number(l.stocked_quantity) ?? 0) - (number(l.reserved_quantity) ?? 0), 0) / (number(i.required_quantity) || 1))))))
-  const products = listOf(found, "products").filter(here).map((p) => {
-    const variants = (p.variants ?? []) as Doc[], prices: Record<string, { from: number; to: number }> = {}, counted = variants.map(stock).filter((n) => n !== null)
-    // What anybody pays for one. Prices for a region, a group of customers or a quantity are left out.
-    for (const x of variants.flatMap((v) => (v.prices ?? []) as Doc[])) {
-      const amount = number(x.amount), was = prices[x.currency_code]
-      if (amount === null || Object.keys(x.rules ?? {}).length || (number(x.min_quantity) ?? 1) > 1) continue
-      prices[x.currency_code] = { from: Math.min(amount, was?.from ?? amount), to: Math.max(amount, was?.to ?? amount) }
-    }
-    return { id: String(p.id), title: String(p.title), status: String(p.status), kinds: variants.length, prices, stock: counted.length ? counted.reduce((a, b) => a + b, 0) : null }
-  })
-  return { products, page, more: page * PRODUCTS < (number(found?.count) ?? 0) }
+  const variants = (p.variants ?? []) as Doc[], prices: Record<string, { from: number; to: number }> = {}, counted = variants.map(stock).filter((n) => n !== null)
+  // What anybody pays for one. Prices for a region, a group of customers or a quantity are left out.
+  for (const x of variants.flatMap((v) => (v.prices ?? []) as Doc[])) {
+    const amount = number(x.amount), was = prices[x.currency_code]
+    if (amount === null || Object.keys(x.rules ?? {}).length || (number(x.min_quantity) ?? 1) > 1) continue
+    prices[x.currency_code] = { from: Math.min(amount, was?.from ?? amount), to: Math.max(amount, was?.to ?? amount) }
+  }
+  const left = counted.length ? counted.reduce((a, b) => a + b, 0) : null, pictures = [...new Set([p.thumbnail, ...((p.images ?? []) as Doc[]).map((i) => i.url)].flatMap((u) => web(u) ?? []))]
+  return { id: String(p.id), title: String(p.title), handle: text(p.handle), status: String(p.status), kinds: variants.length, prices, stock: left, pictures, brand: text(p.metadata?.cetech_brand), code: variants.map((v) => text(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") ?? text(v.sku)).find(Boolean) ?? null, facts: factsOf(p, left) }
 }
+export type Goods = ReturnType<typeof goodsOf>
+/** The channel's products, by name. */
+export async function productsOf(shop: Shop, { page = 1, q = "" } = {}) {
+  const [found, places] = await Promise.all([ask("products", { "sales_channel_id[]": shop.channel, order: "title", limit: String(PRODUCTS), offset: String((page - 1) * PRODUCTS), ...(q ? { q } : {}), fields: GOODS }), placesOf(shop)])
+  return { products: listOf(found, "products").filter(inShop(shop)).map((p) => goodsOf(p, places)), page, more: page * PRODUCTS < (number(found?.count) ?? 0) }
+}
+/** Null when there is no such product, and just the same when it is another brand's. */
+export async function productOf(shop: Shop, id: string) {
+  if (!/^\w[\w-]{0,99}$/.test(id)) return null
+  const [found, places] = await Promise.all([ask("products", { fields: GOODS }, id), placesOf(shop)]), p = found?.product as Doc | undefined
+  return p && p.id === id && inShop(shop)(p) ? goodsOf(p, places) : null
+}
+/** The products looked at to say what their pages lack: the newest, because those are being worked on. */
+const LOOKED_AT = 300, KEPT = 5 * 60_000
+const kept = new Map<number, { at: number; channel: string; found: { all: Record<string, Found>[]; count: number } }>()
+export async function pageFactsOf(shop: Shop) {
+  const had = kept.get(shop.id)
+  if (had && had.channel === shop.channel && Date.now() - had.at < KEPT) return had.found
+  const places = await placesOf(shop), all: Record<string, Found>[] = [], end = Date.now() + LONGEST
+  let count = 0
+  for (let offset = 0; offset < LOOKED_AT && Date.now() < end; offset += PRODUCTS) {
+    const answer = await ask("products", { "sales_channel_id[]": shop.channel, "status[]": "published", order: "-created_at", limit: String(PRODUCTS), offset: String(offset), fields: GOODS }), rows = listOf(answer, "products")
+    count = number(answer?.count) ?? rows.length
+    all.push(...rows.filter(inShop(shop)).filter((p) => p.status === "published").map((p) => goodsOf(p, places).facts))
+    if (rows.length < PRODUCTS) break
+  }
+  const found = { all, count }
+  kept.set(shop.id, { at: Date.now(), channel: shop.channel, found })
+  return found
+}
+
+// ---- At a glance ----
+const DAYS_BACK = 30, WEEK = 7
+/** What somebody wants to know first thing in the morning: what has to be packed, and how this week went beside the last one. */
+export async function glanceOf(shop: Shop) {
+  const { orders, on } = await walk(shop, { fields: SHORT, from: since(DAYS_BACK) }), week = since(WEEK), before = since(2 * WEEK)
+  const all = orders.map(short).filter((o) => o.status !== "canceled"), now = all.filter((o) => o.at >= week), last = all.filter((o) => o.at < week && o.at >= before), money: Record<string, number> = {}
+  for (const o of now) money[o.currency] = Math.round(((money[o.currency] ?? 0) + (o.total ?? 0)) * 1000) / 1000
+  return { toPack: all.filter((o) => PAID_FOR.includes(o.payment) && ["not_fulfilled", "partially_fulfilled"].includes(o.delivery) && o.status !== "archived").length, orders: now.length, before: last.length, money, all: !on }
+}
+/** The money is there, or promised by the bank. */
+const PAID_FOR = ["captured", "partially_captured", "authorized"]
 
 // ---- Over the web: /api/shops/<number>/… ----
 const asked = (req: PayloadRequest, name: string) => req.searchParams.get(name)?.trim() || undefined
@@ -243,7 +286,7 @@ export const orderEndpoints: Endpoint[] = [
   get("/orders/:order", async (req, shop) => {
     const order = await orderOf(shop, String(req.routeParams?.order))
     if (!order) throw new Say(404, "There is no such order in this shop.")
-    await noted(req, { shop: shop.id, what: "order", order: order.id })
+    await noted(req, { shop: shop.id, what: "order", order: orderName(order) })
     return { order }
   }),
   get("/customers", async (req, shop) => { await noted(req, { shop: shop.id, what: "customers" }); return customersOf(shop) }),

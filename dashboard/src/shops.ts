@@ -112,7 +112,7 @@ export const Shops: CollectionConfig = {
   slug: "shops",
   labels: { singular: "Shop", plural: "Shops" },
   admin: {
-    useAsTitle: "name", defaultColumns: ["name", "_status", "updatedAt", "key"], group: "Shops", hideAPIURL: true,
+    useAsTitle: "name", defaultColumns: ["name", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
     description: "Save a draft, look at it, then publish. Customers see what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.",
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
@@ -155,11 +155,11 @@ export const Shops: CollectionConfig = {
   },
   fields: [
     { type: "row", fields: [
-      { name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { description: "The name customers see." } },
-      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
+      { name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "30%", description: "The name customers see." } },
+      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { width: "30%", description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
         validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes") },
+      { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "30%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
     ] },
-    { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { hidden: true } },
     { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
     unstick,

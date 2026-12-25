@@ -1,14 +1,18 @@
 import Link from "next/link"
+import { articleTail } from "@/lib/articles"
 import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
+import { contentText } from "@/text/content"
+import { clayText } from "@/themes/clay/text"
 import { Brand, Icon, Pending } from ".."
+import { type ArticleCards, Day, wordsOf } from "../articles"
 import { BasketCount, BasketTotal } from "../basket-count"
 import { KeptCount } from "../catalogue/keep"
 import { Subs } from "../catalogue/near"
 import { type Branch, menuCategories, trail, tree } from "../catalogue/tree"
-import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
+import { Banner, FooterLinks, OwnPicture, said, ShopLinks, ShopNotice } from "../content"
 import { SearchForm } from "../header"
 import { Menu } from "../menu"
 import type { CategoriesProps, CategoryTopProps, LeadProps } from "./home"
@@ -98,20 +102,21 @@ export function ClayFooter({ w, categories }: { w: Where; categories: Branch[] }
 
 /**
  * What staff put first fills the width of the page, several banners as slides. The name above it is then for screen readers and search engines (clay.css).
- * With no banner, the name stands beside the newest product that has a picture.
+ * With no banner, the name stands beside the newest product that has a picture. A banner without a picture borrows one the same way.
  */
 export function ClayLead({ w, banner, newest }: LeadProps) {
   const { shop, country, lang } = w, tagline = shop.brand.tagline[lang]
   const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
-  const star = told.length ? undefined : newest.find((p) => picturesOf(p, null, shop).length)
+  const seen = newest.flatMap((p) => picturesOf(p, null, shop)[0] ?? []), star = told.length ? undefined : seen[0]
+  const drawn = (i: number) => seen.length > 0 && <Picture picture={seen[i % seen.length]} alt="" sizes="(min-width: 700px) 45vw, 90vw" priority={i === 0} />
   return <>
     <div className="welcome">
       <div><h1>{shop.name} {countryName(country, lang)}</h1>{tagline && <p>{tagline}</p>}</div>
-      {star && <Picture picture={picturesOf(star, null, shop)[0]} alt="" sizes="(min-width: 900px) 30rem, 90vw" priority />}
+      {star && <Picture picture={star} alt="" sizes="(min-width: 900px) 30rem, 90vw" priority />}
     </div>
     {told.length > 0 && <div className="opening">{told.length > 1
-      ? <Slides label={shop.name} names={told.map((x) => x.name)}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes="100vw" />)}</Slides>
-      : <Banner w={w} banner={told[0]!.b} first sizes="100vw" />}</div>}
+      ? <Slides label={shop.name} names={told.map((x) => x.name)}>{told.map(({ b }, i) => <Banner key={i} w={w} banner={b} first={i === 0} sizes="100vw" still={drawn(i)} />)}</Slides>
+      : <Banner w={w} banner={told[0]!.b} first sizes="100vw" still={drawn(0)} />}</div>}
   </>
 }
 
@@ -125,6 +130,22 @@ export function ClayCategories({ w, top, examples }: CategoriesProps) {
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{picture && <Picture picture={picture} alt="" sizes="4rem" />}{c.name}<Pending /></Link></li>
     })}</ul>
   </section>
+}
+
+/** Articles as ruled rows: the picture, who wrote it and what it is about, and a button. */
+export function ClayStories({ w, list, first, level: Title = "h2" }: Parameters<typeof ArticleCards>[0]) {
+  return <ul className="stories">{list.map((a, i) => {
+    const words = wordsOf(w, a), here = words?.foreign && w.lang
+    return words && <li key={a.name}><article className="story" lang={words.foreign}>
+      {a.picture && <OwnPicture w={w} picture={a.picture} sizes="(min-width: 900px) 320px, (min-width: 640px) 40vw, 100vw" main={first && i === 0} beside />}
+      <div><Title><Link href={w.path + articleTail(a)} prefetch={false}>{words.title}<Pending /></Link></Title>
+        <p className="when" lang={here}><Day date={a.date} lang={w.lang} /></p>
+        {a.author && <p className="writer" lang={here}>{contentText(w.lang).by} {a.author}</p>}
+        {words.description && <p className="about">{words.description}</p>}</div>
+      {/* The name above is the link, and covers all of it. */}
+      <span className="button" lang={here} aria-hidden>{clayText(w.lang).read}</span>
+    </article></li>
+  })}</ul>
 }
 
 /** The main categories above a list, in the same ruled row as on the home page. */

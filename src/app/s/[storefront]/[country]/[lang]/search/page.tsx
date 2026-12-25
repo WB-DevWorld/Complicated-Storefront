@@ -23,7 +23,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
   const w = await where(params)
   const { shop, t, path } = w
   const query = readQuery(await searchParams), { Shelf } = partsOf(shop)
-  if (!query.q) return <><h1>{t.search}</h1><Kinds /><NewRow w={w} /></>
+  if (!query.q) return <><h1>{t.search}</h1>{Shelf ? <Shelf w={w} /> : <Kinds />}<NewRow w={w} /></>
   const heading = `${t.searchFor} “${query.q}”`
   return <ListPage w={w} name={heading} below={Shelf && <Shelf w={w} />}>
     <Listing w={w} tail="/search" title={t.searchFor} heading={heading} query={query} counted={query.page === 1 && !isNarrowed(query) ? (n) => countSearch(w, `${path}/search`, query.q!, n) : undefined} nothing={(meant) => <><div className="nothing">

@@ -16,7 +16,7 @@ const hidden = (name: string): Field => ({ name, type: "text", required: true, a
 export const Reviews: CollectionConfig = {
   slug: "reviews",
   labels: { singular: "Review", plural: "Reviews" },
-  admin: { useAsTitle: "title", defaultColumns: ["title", "stars", "words", "state", "createdAt", "shop"], group: "Customers", hideAPIURL: true, listSearchableFields: ["title", "words", "name"],
+  admin: { useAsTitle: "title", defaultColumns: ["title", "stars", "words", "state", "createdAt", "shop"], group: false, hideAPIURL: true, listSearchableFields: ["title", "words", "name"],
     description: "Only people who bought the product can send one. Show every honest review, also one with few stars: hiding bad ones misleads customers, and in many countries it is against the law. Refuse one only for a reason in the list. The customer sees that reason." },
   defaultSort: "-createdAt",
   disableDuplicate: true,

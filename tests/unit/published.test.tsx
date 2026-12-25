@@ -54,7 +54,7 @@ describe("records from the dashboard", () => {
     const { list, refused } = merge(file, file, published({ ...north, ...more }, { ...west, checkoutCountries: ["gh"], payments: north.payments, signIn }))
     expect(list.find((s) => s.id === "north")).toEqual({ ...file[0], name: "New" })
     expect(list.find((s) => s.id === "west")).toMatchObject({ checkoutCountries: [], payments: [], signIn: undefined })
-    expect(refused.north).toContain("checkoutCountries, signIn, medusa"); expect(refused.west).toContain("SETTINGS_MAY_SELL")
+    expect(refused.north).toContain("Countries that may pay, Customer sign-in, Connection to Medusa:"); expect(refused.west).toContain("SETTINGS_MAY_SELL")
     process.env.SETTINGS_MAY_SELL = "north, other"
     const open = merge(file, file, published({ ...north, ...more })); delete process.env.SETTINGS_MAY_SELL
     expect(open.refused).toEqual({}); expect(open.list.find((s) => s.id === "north")).toMatchObject(more)
@@ -87,7 +87,7 @@ describe("records from the dashboard", () => {
   })
   it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
     const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two", days: ["sun"], closed: [] } })
-    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(kept.refused.north).toContain("delivery")
+    const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(kept.refused.north).toContain("Delivery:")
     process.env.SETTINGS_MAY_SELL = "north"
     const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL
     expect(open.list[0]!.delivery).toEqual({ ways: ["rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(open.refused).toEqual({})
@@ -114,7 +114,7 @@ describe("records from the dashboard", () => {
     const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, orderEmails = { host: "smtp.north.test", port: 465, from: "orders@north.test", passwordEnv: "NORTH_MAIL_PASSWORD" }
     const privacy = { pages: [{ name: "privacy", title: { en: "Privacy" }, body: { en: [{ kind: "paragraph", text: [{ text: "x" }] }] } }] }
     const more = { visitors, orderEmails, discountCodes: true, checkoutCountries: ["gh"] }, all = published({ ...north, ...more, content: privacy })
-    expect(merge(file, file, all).refused.north).toContain("orderEmails, visitors, discountCodes")
+    expect(merge(file, file, all).refused.north).toContain("Order emails, Visitor statistics, Discount codes:")
     Object.assign(process.env, { SETTINGS_MAY_SELL: "*", VISITS_URL: "http://v", NORTH_MAIL_PASSWORD: "p" })
     try {
       const open = merge(file, file, all); expect(open.refused).toEqual({}); expect(open.list.find((s) => s.id === "north")).toMatchObject(more)
