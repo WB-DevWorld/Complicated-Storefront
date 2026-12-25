@@ -28,7 +28,7 @@ Read on 25 December in CETECH Medusa's `main` (`f57be45`, also on its staging br
 | Point | The owner's terms | As built |
 |---|---|---|
 | Free delivery, exactly GHS 10,000 | Orders **over** GHS 10,000 | From GHS 10,000, so an order of exactly 10,000 is free too |
-| Same day, 3:00 pm | **Order** before 3:00 pm | **Paid** before 3:00 pm |
+| Same day, 3:00 pm | **Order** before 3:00 pm | **Paid** before 3:00 pm. For next day the owner has since chosen "paid" |
 | The clock | 3:00 pm, 5:00 pm, and 1:00 pm for a free same-day order | Shown to the customer, not checked by Medusa. Staff apply the times |
 
 The same is true on the Matlao shop. If the owner wants any of them changed, it is changed at Medusa for both shops.
@@ -37,32 +37,32 @@ The same is true on the Matlao shop. If the owner wants any of them changed, it 
 
 ### Delivery days: Monday to Saturday
 
-The owner decided on 25 December 2026, 18:37: an order after 5:00 pm moves to the following delivery day, and **delivery days are Monday to Saturday**. The Bridge already counts this way for the delivery date in ERPNext. The customers' words don't yet, on this shop or on Matlao, because both show Medusa's:
+The owner decided on 25 December 2026: **delivery days are Monday to Saturday** (18:37), next day ordered on a Sunday before 5:00 pm arrives on Monday (19:09), and next day must be **paid** by 5:00 pm (19:11). For manual Mobile Money, that is when staff confirm the payment. Saturday after 5:00 pm gives Monday too: that is the Delivery Engine team's reading, and the owner can still object. The Bridge counts this way for the delivery date in ERPNext, except Saturday after 5:00 pm, where it still gives Tuesday; its team is asked to change that before 2 January. The customers' words don't yet, on this shop or on Matlao, because both show Medusa's:
 
-| The customer orders | What should happen | What the words say today |
+| The customer pays | What should happen | What the words say today |
 |---|---|---|
 | Next day, Friday after 5:00 pm | Monday | "The next working day", and after 5:00 pm "a day later". Saturday plus a day reads as **Sunday** |
 | Next day, Saturday by 5:00 pm | Monday | "The next working day". Right, if the customer knows Saturday counts and Sunday doesn't |
-| Next day, Saturday after 5:00 pm | Tuesday | The same, "a day later". Right in the same way |
+| Next day, Saturday after 5:00 pm | Monday | "A day later" than Monday reads as **Tuesday** |
 | Next day, Sunday by 5:00 pm | Monday | "The next working day". Right |
 | Next day, Sunday after 5:00 pm | Tuesday | "A day later". Right |
 | Same day, Sunday before 3:00 pm | Monday | "Delivered today". **Promises a Sunday** |
 
-**At Medusa**, for both shops. Asked of its team on 25 December; on production it needs the owner's yes:
+**At Medusa**, for both shops. Asked of its team on 25 December. It goes to staging first, and its team asks the owner before production:
 
-- Next day: "Inside Greater Accra, delivered the next working day for orders placed by 5:00 pm. Orders after 5:00 pm go one working day later. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more."
+- Next day: "Inside Greater Accra, delivered the next working day for orders paid by 5:00 pm. Orders paid after 5:00 pm go one working day later; on a Saturday they still arrive on Monday. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more."
 - Same day: "Inside Greater Accra, delivered today for orders paid before 3:00 pm from Monday to Saturday; later orders go the next working day, and so do orders paid on a Sunday. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more paid before 1:00 pm; a free order paid later goes the next working day."
 
 **In this shop** (`src/text/commerce.ts`, `src/lib/delivery.ts`):
 
 | Text | English | French |
 |---|---|---|
-| `nextDayBody` | Ordered by 5:00 pm. Later orders go one working day later. We deliver Monday to Saturday. | Commande passée avant 17 h. Après, elle part un jour ouvrable plus tard. Nous livrons du lundi au samedi. |
+| `nextDayBody` | Paid by 5:00 pm. Later orders go one working day later; on a Saturday they still arrive on Monday. We deliver Monday to Saturday. | Commande payée avant 17 h. Après, elle part un jour ouvrable plus tard ; le samedi, elle arrive quand même lundi. Nous livrons du lundi au samedi. |
 | `sameDayBody` | Paid before 3:00 pm, or before 1:00 pm when this delivery is free. Later orders, and orders paid on a Sunday, go the next working day. We deliver Monday to Saturday. | Commande payée avant 15 h, ou avant 13 h quand cette livraison est gratuite. Après, ou le dimanche, elle part le jour ouvrable suivant. Nous livrons du lundi au samedi. |
 | `lateDay` | , or it goes one working day later | , sinon départ un jour ouvrable plus tard |
 | New, always in sight with the choices | We deliver Monday to Saturday. | Nous livrons du lundi au samedi. |
 
-- `cutOff` looks for "go a day later". Let it also accept "go one working day later". We ran `shortFor` with the new Medusa words: nothing breaks before that change, but the short line for next day then says only "Order before 5:00 PM."
+- `cutOff` looks for "orders after … go a day later". Let it also accept "orders paid after …" and "go one working day later": `(?:later orders|orders (?:paid )?after [\d: apm.]+) go (?:a day|one working day) later`. We ran `shortFor` with the new Medusa words: with this pattern it says what happens after 5:00 pm. Without it nothing breaks, but the short line for next day says only "Pay before 5:00 PM."
 - No French speaker has checked the French.
 - **Public holidays:** the owner has not spoken about them. The Bridge skips the days in the selling company's holiday list, so staff may see a later day than the customer expects.
 
