@@ -194,7 +194,7 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
   const words = designText(lang), reach = Boolean(phone || whatsapp), spot = placeOf(w, "short")
-  const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     {reach && <div className="askus"><div className="wrap">
       <div><h2>{words.help}</h2><p>{words.helpMore}</p></div>

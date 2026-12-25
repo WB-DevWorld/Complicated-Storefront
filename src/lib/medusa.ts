@@ -1,5 +1,5 @@
 import { cache } from "react"
-import { secret, type Storefront } from "./config"
+import { inFile, live, secret, type Storefront } from "./config"
 import { PRICES, remember } from "./keep"
 import type { RawPrice } from "./money"
 import { readAnswer } from "./signs"
@@ -52,7 +52,7 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
   try {
     answer = await fetch(secret(s.medusa.urlEnv) + path, {
       method: init.method ?? "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
-      headers: { "x-publishable-api-key": secret(s.medusa.publishableKeyEnv), ...(init.body ? { "content-type": "application/json" } : {}), ...(init.customer ? { authorization: `Bearer ${init.customer}` } : {}) },
+      headers: { "x-publishable-api-key": secret(s.medusa.publishableKeyEnv, s), ...(init.body ? { "content-type": "application/json" } : {}), ...(init.customer ? { authorization: `Bearer ${init.customer}` } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
     })
     text = await answer.text()
@@ -62,6 +62,8 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
   if (answer.status >= 500) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
   const body = text ? readAnswer(text) : {}
   if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "")
+  // For /healthz/shops: a shop whose Medusa stopped answering shows there.
+  ;(live.medusaOk ??= new Map()).set(s.id, Date.now())
   return body as T
 }
 const post = <T,>(s: Storefront, path: string, body: unknown = {}) => call<T>(s, path, { method: "POST", body })
@@ -216,7 +218,7 @@ export const followedOrder = async (s: Storefront, id: string) => (await orNull(
 export type Followed = Omit<PastOrder, "email" | "metadata" | "shipping_address" | "promotions">
 
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
-export type SavedAddress = Address & { id: string }
+export type SavedAddress = Address & { id: string; metadata?: Record<string, unknown> | null }
 export type PastOrder = Order & { created_at: string; fulfillment_status?: string; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
 /** One order, with the shop and language it was made in. Medusa keeps an order's own tags to itself here, so they come from its basket. */
 export async function placedOrder(s: Storefront, id: string): Promise<(Order & { created_at?: string; shipping_address?: Partial<Address> | null; metadata: PastOrder["metadata"] }) | null> {
@@ -232,6 +234,20 @@ export const customerOrders = (s: Storefront, customer: string, o: { id?: string
 /** One order with what a review needs to know: what was bought, when, and whether it was paid and delivered. */
 export const boughtIn = async (s: Storefront, id: string) => (await orNull(call<{ order: Bought }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,created_at,payment_status,fulfillment_status,*items`)))?.order ?? null
 export type Bought = Pick<PastOrder, "id" | "created_at" | "payment_status" | "fulfillment_status" | "items">
-export const savedAddresses = async (s: Storefront, customer: string) => (await call<{ addresses: SavedAddress[] }>(s, "/store/customers/me/addresses?limit=50", { customer })).addresses
-export const saveAddress = (s: Storefront, customer: string, body: Address) => call(s, "/store/customers/me/addresses", { method: "POST", body, customer })
+const ADDRESSES = 100
+/**
+ * One customer can have addresses in several shops of the platform, and each shop shows its own only.
+ * Those from before the shops marked them have no shop. They show in the shops of the server's own
+ * file, where they were saved, and never in a brand that only the dashboard has.
+ */
+export async function savedAddresses(s: Storefront, customer: string) {
+  const all: SavedAddress[] = [], unmarked = inFile(s.id)
+  for (let offset = 0; ; offset += ADDRESSES) {
+    const { addresses, count } = await call<{ addresses: SavedAddress[]; count?: number }>(s, `/store/customers/me/addresses?limit=${ADDRESSES}&offset=${offset}&order=id&fields=%2Bmetadata`, { customer })
+    all.push(...addresses)
+    if (addresses.length < ADDRESSES || offset + addresses.length >= (count ?? Infinity)) break
+  }
+  return all.filter((a) => (a.metadata?.storefront ? a.metadata.storefront === s.id : unmarked))
+}
+export const saveAddress = (s: Storefront, customer: string, body: Address) => call(s, "/store/customers/me/addresses", { method: "POST", body: { ...body, metadata: { storefront: s.id } }, customer })
 export const dropAddress = (s: Storefront, customer: string, id: string) => call(s, `/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE", customer })

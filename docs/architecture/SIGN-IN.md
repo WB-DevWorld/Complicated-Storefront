@@ -13,6 +13,12 @@
 - Orders and addresses come from Medusa, as that customer: see [what Medusa needs](../plan/MEDUSA-CUSTOMER-SIGN-IN.md). `attachCustomer()` puts the customer on the basket, when the address is saved and again just before paying, and never stops an order.
 - At checkout a guest is offered sign-in and can carry on without it. A signed-in customer gets their saved address filled in, can pick another, and can keep a new one. If any of that fails, checkout goes on without it.
 
+## Saved addresses belong to one brand
+
+One person can be a customer of several shops on the same Medusa, with one customer record there. Medusa then holds all their addresses together. So the shop marks each address it saves with `metadata.storefront`, as it does orders, and `savedAddresses` in `src/lib/medusa.ts` reads all of them and gives back only this shop's. The account, the checkout and the form that removes one all go through it, so another brand's address can't be seen, picked or removed.
+
+Addresses from before this mark show in every shop of the server's own file, where they were saved, and never in a shop that only the dashboard has. `tests/web/account.test.ts` shows it with a pretend Medusa. `tests/real/account.test.ts` has the same for the real code.
+
 ## Addresses
 
 `/account/sign-in`, `/account/callback`, `/account/sign-out` and `/account/signed-out` belong to the whole shop, because AccessLobby registers one of each. The pages are under a country, such as `/gh/en/account/orders`.

@@ -83,7 +83,7 @@ export function BloomDock({ w }: { w: Where }) {
 export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   const List = ({ name, children }: { name: string; children: ReactNode }) => <div className="folds"><h2><label>{name}<input type="checkbox" className="unseen" /><Icon name="next" /></label></h2><ul>{children}</ul></div>
   return <footer className="foot"><div className="wrap">
     <div className="inner">

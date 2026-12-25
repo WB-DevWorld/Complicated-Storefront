@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
 import { busy } from "./lib/busy"
+import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { previewGate } from "./lib/preview"
@@ -59,13 +60,14 @@ function counted(shop: Storefront, request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (pathname === "/healthz") return NextResponse.next()
+  if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
 
   const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
   let found = look()
   // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.
   if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
-  if (found.kind === "redirect") return NextResponse.redirect(found.to + search, found.permanent ? 308 : 307)
+  // No browser may remember the way from an earlier domain: if the shop goes back to it, the two redirects would send people round and round.
+  if (found.kind === "redirect") return NextResponse.redirect(found.to + search, { status: found.permanent ? 308 : 307, headers: found.former ? { "cache-control": "no-store" } : {} })
 
   if (found.storefront.preview) {
     const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
@@ -78,11 +80,12 @@ export async function proxy(request: NextRequest) {
   }
   // The hosting address is not a second public copy of the shop: people there go to the public one.
   const { edgeKeyEnv, publicOrigin } = found.storefront
-  const fromFront = Boolean(edgeKeyEnv) && same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv!))
+  const fromFront = Boolean(edgeKeyEnv) && same(request.headers.get("x-edge-key") ?? "", secret(edgeKeyEnv!, found.storefront))
   if (edgeKeyEnv && !fromFront) {
     // Permanent for search engines, but no browser may remember it, in case the set-up was wrong.
     return NextResponse.redirect(publicOrigin + pathname + search, { status: 308, headers: { "cache-control": "no-store" } })
   }
+  if (found.storefront.closed && !stillOpen(found.storefront, found.path)) return closedPage(found.storefront, found.path)
   if (request.method !== "GET" && request.method !== "HEAD") {
     // A form may only be sent from the shop's own pages. Medusa's notice is no form: it is signed instead.
     if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
@@ -102,6 +105,8 @@ export async function proxy(request: NextRequest) {
   const csp = policy(found.storefront, crypto.randomUUID(), found.path === `/s/${found.storefront.id}/worker`)
   const headers = new Headers(request.headers)
   headers.set("content-security-policy", csp)
+  // The router's own mark on requests for the brands' domains is nothing a page needs.
+  headers.delete("x-platform-key")
   const answer = NextResponse.rewrite(url, { request: { headers } })
   answer.headers.set("content-security-policy", csp)
   if (SECRET_ADDRESS.test(found.path)) for (const [name, value] of Object.entries(KEEP_ADDRESS)) answer.headers.set(name, value)

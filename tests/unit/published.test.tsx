@@ -95,6 +95,57 @@ describe("records from the dashboard", () => {
     const closed = merge(file, file, more), kept = merge(ours, ours, published(north)); delete process.env.SETTINGS_MAY_SELL
     expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
   })
+  it("follow the dashboard for every shop with a star, also for emails, statistics and codes, which stay the file's when left out", () => {
+    const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, orderEmails = { host: "smtp.north.test", port: 465, from: "orders@north.test", passwordEnv: "NORTH_MAIL_PASSWORD" }
+    const privacy = { pages: [{ name: "privacy", title: { en: "Privacy" }, body: { en: [{ kind: "paragraph", text: [{ text: "x" }] }] } }] }
+    const more = { visitors, orderEmails, discountCodes: true, checkoutCountries: ["gh"] }, all = published({ ...north, ...more, content: privacy })
+    expect(merge(file, file, all).refused.north).toContain("orderEmails, visitors, discountCodes")
+    Object.assign(process.env, { SETTINGS_MAY_SELL: "*", VISITS_URL: "http://v", NORTH_MAIL_PASSWORD: "p" })
+    try {
+      const open = merge(file, file, all); expect(open.refused).toEqual({}); expect(open.list.find((s) => s.id === "north")).toMatchObject(more)
+      const ours = parseStorefronts([{ ...north, visitors, orderEmails, discountCodes: true }]); expect(merge(ours, ours, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", visitors, orderEmails, discountCodes: true })
+      expect(merge(ours, ours, published({ ...north, discountCodes: false })).list[0]!.discountCodes).toBe(false)
+      // Nobody is counted before the shop says so.
+      const quiet = merge(file, file, published({ ...north, visitors })); expect(quiet.list.find((s) => s.id === "north")!.visitors).toBeUndefined(); expect(quiet.refused.north).toContain("privacy")
+      // The password goes to the mail service, so no other secret may be named, and the file's own only goes where the file says.
+      const mail = (o: object, base = file) => merge(base, base, published({ ...north, orderEmails: { ...orderEmails, ...o } })).refused.north
+      for (const passwordEnv of ["SESSION_SECRET", "NORTH_CUSTOMER_KEY", "SOUTH_MAIL_PASSWORD"]) expect(mail({ passwordEnv }), passwordEnv).toContain(passwordEnv)
+      expect(mail({ noticeKeyEnv: "SETTINGS_KEY" })).toContain("SETTINGS_KEY"); expect(mail({ host: "evil.test" }, ours)).toContain("only goes to the mail service")
+      expect(merge(file, file, published({ ...north, content: privacy, visitors: { ...visitors, urlEnv: "SESSION_SECRET" } })).refused.north).toContain("SESSION_SECRET")
+      const only = { earlierShop: { account: "https://evil.test/a" }, tradeRequests: { urlEnv: "E", keyEnv: "SESSION_SECRET" }, tryCheckout: true }
+      expect(merge(file, file, published({ ...north, ...only })).list.find((s) => s.id === "north")).toMatchObject({ earlierShop: undefined, tradeRequests: undefined, tryCheckout: false })
+    } finally { for (const n of ["SETTINGS_MAY_SELL", "VISITS_URL", "NORTH_MAIL_PASSWORD"]) delete process.env[n] }
+  })
+  it("can close any shop, and open one that the file closed only where the server agrees", () => {
+    const at = (list: typeof file) => list.find((s) => s.id === "north")!.closed
+    expect(at(merge(file, file, published({ ...north, closed: true })).list)).toBe(true)
+    const shut = parseStorefronts([{ ...north, closed: true }]), kept = merge(shut, shut, published(north)); expect(at(kept.list)).toBe(true); expect(kept.refused.north).toContain("closed")
+    process.env.SETTINGS_MAY_SELL = "*"; const open = merge(shut, shut, published(north)); delete process.env.SETTINGS_MAY_SELL; expect(at(open.list)).toBe(false)
+  })
+  const numbered = (n: number, host = n, more = {}) => ({ ...west, id: `s-${n}`, hosts: [`s${host}.test`], publicOrigin: `https://s${host}.test`, medusa: { ...west.medusa, publishableKeyEnv: `S_${n}_MEDUSA_KEY` }, ...more })
+  const withKeys = <T,>(n: number, work: () => T) => { const all = Array.from({ length: n }, (_, i) => `S_${i}_MEDUSA_KEY`); for (const k of all) process.env[k] = "k"; try { return work() } finally { for (const k of all) delete process.env[k] } }
+  it("swap addresses between two shops of the dashboard in one go", () => withKeys(2, () => {
+    const now = merge(file, file, published(numbered(0), numbered(1))).list, { list, refused } = merge(file, now, published(numbered(0, 1), numbered(1, 0)))
+    expect(refused).toEqual({}); expect(list.slice(2).map((s) => s.hosts[0])).toEqual(["s1.test", "s0.test"])
+  }))
+  it("leave a shop its address when another's broken record would have freed it", () => withKeys(2, () => {
+    const now = merge(file, file, published(numbered(0), numbered(1))).list
+    const { list, refused } = merge(file, now, published(numbered(0, 5, { publicPath: "bad" }), numbered(1, 0)))
+    expect(list.slice(2).map((s) => [s.id, s.hosts[0]])).toEqual([["s-0", "s0.test"], ["s-1", "s1.test"]]); expect(Object.keys(refused)).toEqual(["s-0", "s-1"])
+  }))
+  it("are used quickly, also when there are 400", () => withKeys(400, () => {
+    const many = Array.from({ length: 400 }, (_, i) => numbered(i)), start = performance.now(), first = merge(file, file, published(...many, { ...many[7], id: "thief" }))
+    const again = merge(file, first.list, { storefronts: many, drafts: many }, "https://preview.test"), took = performance.now() - start
+    expect(first.list).toHaveLength(402); expect(Object.keys(first.refused)).toEqual(["thief"]); expect(again.list).toHaveLength(802); expect(again.refused).toEqual({})
+    expect(took).toBeLessThan(1500)
+  }))
+  it("lose an earlier domain that another shop uses now, and nothing else, whoever is published last", () => withKeys(2, () => {
+    const before = numbered(0, 0, { formerHosts: ["old.test", "s1.test"] }), after = numbered(1)
+    for (const order of [[before, after], [after, before]]) {
+      const { list, refused } = merge(file, file, published(...order)); expect(list).toHaveLength(4)
+      expect(list.find((s) => s.id === "s-0")!.formerHosts).toEqual(["old.test"]); expect(refused["s-0"]).toContain("s1.test")
+    }
+  }))
   it("can't pass for a preview", () => expect(merge(file, file, published({ ...north, preview: true })).list.some((s) => s.preview)).toBe(false))
 })
 

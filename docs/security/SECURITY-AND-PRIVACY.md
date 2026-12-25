@@ -18,6 +18,8 @@ This page is public, so it describes protections and not the state of any runnin
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
 | Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
 | Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. Everything else can be read without a limit, also by search engines | `src/lib/limit.ts` |
+| A brand's key read from the dashboard's database or a copy of the settings | Kept locked, for one shop and one name. The shop opens it in memory only | `src/lib/vault.ts` |
+| One brand's record that names another brand's key | Refused | `src/lib/published.ts` |
 | The picture resizer used by others, or to reach inside | Signed addresses, only for sites named in the record | `src/media/address.ts` |
 | A stolen or careless staff account | Roles for each shop. Payment, sign-in and connections need the server's yes. Every change is a version with a name | `dashboard/src/access.ts`, [published settings](../architecture/PUBLISHED-SETTINGS.md) |
 | Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |

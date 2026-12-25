@@ -324,6 +324,20 @@ it("saves and removes an address, only the person's own", async () => {
   expect((await b.go(page)).body).not.toContain("1 Test Street")
 })
 
+it("shows and removes only addresses of this shop, however many the person has", async () => {
+  const b = browser(), page = "/shop/gh/en/account/addresses", { email: _, ...a } = address
+  await signIn(b); await b.go(`${page}/save`, a)
+  const id = buyers.state.customers.get(lobby.state.person.id)!.id, [mine] = buyers.state.addresses.get(id)
+  expect(mine.metadata).toEqual({ storefront: "east" })
+  // The same person at another brand, more than one answer of Medusa holds, and one from before addresses were marked.
+  const others = Array.from({ length: 230 }, (_, i) => ({ ...a, id: `addr_w${i}`, address_1: `${i} West Lane`, country_code: "gh", metadata: { storefront: "west" } }))
+  buyers.state.addresses.set(id, [...others, mine, { ...a, id: "addr_old", address_1: "5 Old Road", country_code: "gh", metadata: null }])
+  const { body } = await b.go(page)
+  expect(body).toContain("1 Test Street"); expect(body).toContain("5 Old Road"); expect(body).not.toContain("West Lane")
+  expect((await b.go(`${page}/remove`, { id: "addr_w3" })).to).toContain("error=refused"); expect(buyers.state.addresses.get(id)).toHaveLength(232)
+  expect((await b.go(`${page}/remove`, { id: "addr_old" })).to).toBe(`${site}${page}`); expect(buyers.state.addresses.get(id)).toHaveLength(231)
+})
+
 it("shows the one business a person chose to share", async () => {
   const b = browser()
   await signIn(b)

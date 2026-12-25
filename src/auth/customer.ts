@@ -29,7 +29,7 @@ const kept = new Map<string, { token: string; until: number }>()
 async function tokenFor(shop: Storefront, person: Person, known = false) {
   const key = `${shop.id}|${person.id}`, had = kept.get(key)
   if (had && had.until > Date.now()) return had.token
-  const ask = () => customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!)))
+  const ask = () => customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!, shop)))
   let token = await ask()
   if (!claims(token).actor_id) {
     if (known) return null

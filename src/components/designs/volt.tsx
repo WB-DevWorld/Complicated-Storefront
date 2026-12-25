@@ -130,7 +130,7 @@ export function VoltDock({ w }: { w: Where }) {
 export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const words = designText(lang), pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
+  const words = designText(lang), pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     <div className="wrap">
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}

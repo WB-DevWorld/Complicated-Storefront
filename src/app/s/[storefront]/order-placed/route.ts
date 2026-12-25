@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ sto
   if (!shop || !key) return say(404, "This shop takes no notices of orders")
   if (Number(request.headers.get("content-length") ?? 0) > LONGEST) return say(413, "Too long")
   const body = await request.text()
-  if (!genuine(secret(key), request.headers, body)) return say(401, "Not signed by the shop's Medusa, or too old")
+  if (!genuine(secret(key, shop), request.headers, body)) return say(401, "Not signed by the shop's Medusa, or too old")
   const found = noticeOf(body)
   if (!found) return say(400, "Not a notice about an order")
   const { topic, order: { id, sales_channel_id: channel } } = found

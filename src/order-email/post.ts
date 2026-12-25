@@ -14,7 +14,7 @@ export function notSent(error: unknown) {
 }
 export async function post(shop: Storefront, to: OrderEmail, orderId: string, address: string, letter: Letter) {
   const carrier = createTransport({
-    host: to.host, port: to.port, secure: true, auth: { user: to.from, pass: secret(to.passwordEnv) },
+    host: to.host, port: to.port, secure: true, auth: { user: to.from, pass: secret(to.passwordEnv, shop) },
     connectionTimeout: CONNECT, greetingTimeout: CONNECT, socketTimeout: QUIET, disableFileAccess: true, disableUrlAccess: true,
     // Never the address: logs are kept longer, and read by more people.
     logger: false,

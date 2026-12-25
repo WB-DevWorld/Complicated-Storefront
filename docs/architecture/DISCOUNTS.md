@@ -5,7 +5,7 @@ Staff make a discount in Medusa, under Promotions. Medusa decides who gets it an
 | Part | State |
 |---|---|
 | A discount line in the basket, the panel at the side, checkout, the order page, the account's orders and the order email | Built, always on. It shows nothing when nothing comes off |
-| A box for a code, in the basket and on the payment step | Built, **switched off** in every shop (`discountCodes` in the server's file) |
+| A box for a code, in the basket and on the payment step | Built, **switched off** in every shop (`discountCodes` in the server's file, or in the dashboard's record for a shop in `SETTINGS_MAY_SELL`) |
 
 Tested with CETECH Medusa's real code and pretend payments. Never used on staging.
 
