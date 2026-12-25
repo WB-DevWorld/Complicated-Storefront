@@ -15,6 +15,7 @@ import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, M
 import { StudioCategoryTop } from "./studio"
 import { StudioFooter, StudioHeader } from "./studio-frame"
 import { StudioHome } from "./studio-home"
+import { StudioStories } from "./studio-stories"
 import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
@@ -55,7 +56,7 @@ const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, Stories: Arti
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
-  studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, many: 10 },
+  studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Stories: StudioStories, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Closing: FolioClosing, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },

@@ -31,6 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArticlePage({ params, searchParams }: Props) {
   const { w, article, words, more } = await read(params), t = contentText(w.lang), topics = topicsIn(w, article), { Stories } = partsOf(w.shop)
   const m = article.products.length ? await market(w.shop, w.country) : null, products = m ? await byHandle(w.shop, m.region, article.products) : []
+  // Products that stand in the text itself aren't shown a second time under it.
+  const told = new Set(words.body.flatMap((b) => (b.kind === "products" ? b.products : []))), others = article.products.filter((h) => !told.has(h))
   await countRead(w, articleTail(article), await searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail: "/articles" }, { name: words.title, tail: articleTail(article) }]} />
@@ -42,7 +44,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
       <div className="written" lang={words.foreign}><Blocks w={w} blocks={words.body} /></div>
       <Topics w={w} list={topics} />
     </article></WithBeside>
-    {products.length > 0 && <ChosenProducts w={w} handles={article.products} title={t.products} />}
+    {products.some((p) => others.includes(p.handle)) && <ChosenProducts w={w} handles={others} title={t.products} />}
     {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{article.related.length || topics.length ? t.next : t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}
   </>
 }
