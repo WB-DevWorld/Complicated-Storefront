@@ -10,7 +10,7 @@ A shop's record names its design in `brand.design`. Changing it changes the whol
 | `studio` | Soft and rounded, with large pictures. Its product page and settings are a [theme's](THEMES.md#what-works-now) |
 | `bloom` | Light and elegant, for beauty and care |
 | `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search. A banner without a picture shows products instead. Products with a lower price get a place of their own on the front page, once there are four of them, with a last day only when it is the same for all. Its product page is [a theme's own](THEMES.md#what-works-now) |
-| `folio` | Bold colour and square corners, for books. A banner without a picture shows covers of new products instead. Its product page and settings are a [theme's](THEMES.md#what-works-now) |
+| `folio` | Bold colour and square corners, for books. A banner without a picture shows covers of new products instead. On a computer the menu is as wide as the page: the categories, what is in the one under the mouse or the keyboard, and the newest products. On a phone it has two tabs, and the way to the checkout stays above the bottom bar. Its product page and settings are a [theme's](THEMES.md#what-works-now) |
 | `clay` | Earthy and handmade, for pottery and crafts |
 | `atlas` | Clear and international: thin white cards, one strong bar in the shop's header colour, pale circles behind small drawings, and every fact beside the product. From the owner's own picture of a product page. Goes best with the fonts `plex-sans`. The first [theme](THEMES.md) with a folder of its own |
 
