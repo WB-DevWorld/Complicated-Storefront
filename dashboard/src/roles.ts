@@ -5,22 +5,7 @@ import { isPermission, isRole, type Permission, PERMISSIONS, READY, ROLES, whole
 import { type Known, madeRoles, roleIn, rolesFor } from "./rights"
 import { sent, together } from "./together"
 
-/**
- * The roles a shop made itself, and its own versions of the ready-made ones (`base`). Each belongs to
- * one shop and means nothing in another. They change only through the two buttons below, which let
- * nobody hand out, or take away, a permission they don't have themselves.
- */
 const MOST = 50
-export const Roles: CollectionConfig = {
-  slug: "roles", admin: { hidden: true, useAsTitle: "name" }, lockDocuments: false, access: { create: nobody, read: ownerOnly, update: nobody, delete: nobody },
-  indexes: [{ fields: ["shop", "name"], unique: true }],
-  fields: [
-    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true }, { name: "name", type: "text", required: true, maxLength: 40 },
-    { name: "base", type: "select", options: ROLES.filter((r) => r !== "owner") },
-    // Not a list of choices for the database, so that a new permission needs no step there. What isn't in permissions.ts gives nothing.
-    { name: "permissions", type: "json", required: true, validate: (v: unknown) => (Array.isArray(v) && v.every(isPermission)) || "Permissions from the list" },
-  ],
-}
 
 /** Whether this person may give this role in this shop, or touch somebody who has it. Only an owner makes, changes or removes an owner. */
 export const mayGive = (user: unknown, shop: unknown, role: Known) => may(user, shop, "staff.manage") && (role.role === "owner" ? owns(user, shop) : covers(user, shop, role.may))
@@ -36,7 +21,7 @@ async function inUse(req: PayloadRequest, role: number) {
 }
 
 /** Makes a role, or changes one: `id` for a role of the shop's own, `base` for its version of a ready-made one. */
-const save: Endpoint = { path: "/roles/save", method: "post", handler: async (req) => {
+const save: Endpoint = { path: "/save", method: "post", handler: async (req) => {
   const { shop, id, base, name: typed, permissions } = await sent(req)
   const name = typeof typed === "string" ? typed.replace(/\s+/g, " ").trim() : ""
   if (!name || name.length > 40) refuse("Give the role a name of at most 40 letters", 400)
@@ -63,7 +48,7 @@ const save: Endpoint = { path: "/roles/save", method: "post", handler: async (re
 } }
 
 /** Deletes a role of the shop's own, or goes back to the ready-made version of one. */
-const drop: Endpoint = { path: "/roles/delete", method: "post", handler: async (req) => {
+const drop: Endpoint = { path: "/delete", method: "post", handler: async (req) => {
   const { shop, id } = await sent(req)
   await together(req, async (user) => {
     mustRun(user, shop)
@@ -78,4 +63,22 @@ const drop: Endpoint = { path: "/roles/delete", method: "post", handler: async (
   })
   return Response.json({ done: true }, { headers: { "cache-control": "no-store" } })
 } }
-export const roleEndpoints = [save, drop]
+
+/**
+ * The roles a shop made itself, and its own versions of the ready-made ones (`base`). Each belongs to
+ * one shop and means nothing in another. They change only through the two buttons below, which let
+ * nobody hand out, or take away, a permission they don't have themselves.
+ */
+export const Roles: CollectionConfig = {
+  slug: "roles", admin: { hidden: true, useAsTitle: "name" }, lockDocuments: false,
+  // Here and not with those of the whole dashboard: Payload gives every address under /roles to this list.
+  endpoints: [save, drop],
+  access: { create: nobody, read: ownerOnly, update: nobody, delete: nobody },
+  indexes: [{ fields: ["shop", "name"], unique: true }],
+  fields: [
+    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true }, { name: "name", type: "text", required: true, maxLength: 40 },
+    { name: "base", type: "select", options: ROLES.filter((r) => r !== "owner") },
+    // Not a list of choices for the database, so that a new permission needs no step there. What isn't in permissions.ts gives nothing.
+    { name: "permissions", type: "json", required: true, validate: (v: unknown) => (Array.isArray(v) && v.every(isPermission)) || "Permissions from the list" },
+  ],
+}

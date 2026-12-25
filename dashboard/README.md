@@ -23,7 +23,7 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Put in, replace or remove a shop's keys | No | No | Yes |
 | See whether a shop is ready to open | Own shops | Own shops | All |
 
-A **brand owner** does what a publisher does and also runs the shop: people, domains, closing it for now, orders and the shop's own data. **Orders** sees only orders, customers and products. The whole table, inviting people, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
+The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 21 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
 
 - Signing in with AccessLobby gives no access by itself. A person comes in by an invitation from somebody who runs the shop, or the platform owner adds the number that the page shows under Staff. There are no passwords.
 - If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. People find their number on their AccessLobby account page, under `/account`. Staging and production numbers differ.
@@ -31,7 +31,7 @@ A **brand owner** does what a publisher does and also runs the shop: people, dom
 - Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
 - Every save and publish is kept as a version with the person's name, and can be brought back.
 - **What a product's page lacks** is under Products: each product shows how many of its page's parts are there, and "What their pages lack" counts it for the whole shop, with who fills each part in and where. The list of parts is `src/page-facts.ts`. Nothing is typed here: texts belong in the PIM, prices and stock in ERPNext.
-- **Orders, customers and products** can be read here and not changed, by the platform owner, a brand's owner and people with the role "Orders". The brand's owner can download the orders. Editors and publishers don't see them. They come from Medusa each time, and nothing is kept. They need `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`: [how it works](../docs/architecture/BRAND-ORDERS.md).
+- **Orders, customers and products** can be read here and not changed, by the platform owner and by people whose role in that shop says so. Amounts, the list of customers and the download are permissions of their own. They come from Medusa each time, and nothing is kept. They need `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`: [how it works](../docs/architecture/BRAND-ORDERS.md).
 - ERPNext, the PIM and Medusa own products, prices, stock and orders. Change them there.
 
 ## Finding your way
@@ -91,7 +91,7 @@ Under Address, the platform owner can still type any address. One that is new, n
 
 ## Why Payload
 
-[Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no publisher role, and only one kind of document here belongs to a brand. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.
+[Payload](https://payloadcms.com) 3 (MIT) already has drafts, versions, translations, an editor and access rules, so we wrote only what is ours. Its add-on for several brands was left out: it scopes documents to a brand but has no permissions inside one. The rule is a few lines in `src/access.ts`, with tests. Medusa's admin holds commerce, and Matlao's admin is part of its own API, so neither could be reused for this.
 
 ## Adding a shop
 

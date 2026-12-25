@@ -45,6 +45,8 @@ export const isPermission = (x: unknown): x is Permission => typeof x === "strin
 /** What each permission brings along. Who may publish may also save a draft; who may download orders may see them. */
 const BRINGS: Partial<Record<Permission, Permission[]>> = {
   "shop.publish": ["shop.edit"], "content.publish": ["content.edit"], "menus.publish": ["menus.edit"], "search.publish": ["search.edit"],
+  // Amounts stand beside orders.
+  "money.see": ["orders.see"],
   // The file has every name and every amount.
   "orders.download": ["orders.see", "customers.see", "money.see"],
   "roles.manage": ["staff.manage"],

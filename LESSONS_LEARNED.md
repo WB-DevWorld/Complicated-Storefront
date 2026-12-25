@@ -446,3 +446,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** While building it, a new class name, `closer`, turned out to belong to the enlarged picture already, and covered the product page with a grey box.
 6. **What we learned.** An empty shop is a state of its own, and the first one that customers see.
 7. **Do.** Look at each design with few products as well as many, and search `src` for a class name before using it.
+
+### A rule for each field, and still a draft that carried more
+
+1. **Context.** On 25 December 2026 the dashboard went from four fixed roles to 21 permissions, given for each shop.
+2. **Challenge.** One form holds the look, the menus and the search words of a shop. A marketing manager may publish search words and not the look.
+3. **Root cause.** A rule for each field stops what a person **sends**. It doesn't stop what a draft already **holds** from somebody else, and publishing puts out the whole draft.
+4. **Action.** After each publish, and before it is final, the server compares what was public with what is about to be, part by part, and asks for the permission of every part that differs.
+5. **Outcome.** A test that saves an unfinished look as one person and publishes as another is refused, and says which part is in the way.
+6. **What we learned.** Check the result and not only the request. The same comparison also covers pages, menus and pictures, without a rule for each.
+7. **Do.** Try each permission by whether the thing happened. Some forbidden changes answered 200, because the field was quietly left as it was.

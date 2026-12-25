@@ -175,6 +175,7 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .people-form { display: grid; gap: 14px; width: 100%; max-width: 34rem; justify-items: start; } .people-form > label { display: grid; gap: 4px; width: 100%; } .people-form fieldset { border: 1px solid var(--theme-elevation-200); border-radius: 8px; display: grid; gap: 6px; padding: 8px 14px 12px; }
 .people-form select, .people-form input:not([type="checkbox"]) { width: 100%; padding: 8px 10px; border: 1px solid var(--theme-elevation-250); border-radius: 6px; background: var(--sheet); color: var(--theme-text); font: inherit; }
 .roles { list-style: none; padding: 0; display: grid; } .roles > li { display: grid; gap: 10px; padding: 11px 0; border-top: 1px solid var(--theme-elevation-100); } .roles > li:first-child { border-top: 0; } .roles summary { cursor: pointer; } .roles details ul { margin-top: 8px; padding-left: 20px; } .role-form { max-width: none; } .role-form fieldset { width: 100%; } .role-form fieldset label, .people-form fieldset label { display: flex; gap: 8px; align-items: baseline; }
+@media (min-width: 1025px) { .people-acts { flex-wrap: nowrap; white-space: nowrap; } }
 .people-link { display: grid; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 10px; background: var(--on-soft); }
 
 /* ---- The pages of work: orders, customers, products, numbers, people ---- */
@@ -227,6 +228,7 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
   .work .folds, .work .folds tbody { display: block; } .work .folds thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .work .folds tr { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 13px 16px; border-top: 1px solid var(--theme-elevation-100); } .work .folds tr:first-child { border-top: 0; } .work .folds tr::after { content: ""; flex: 0 0 100%; order: -1; } .panel .folds tr { padding-inline: 0; }
   .work .folds :is(th, td) { display: block; border: 0; padding: 0; text-align: left; overflow-wrap: anywhere; } .work .folds th { flex: 1 1 0; min-width: 50%; } .work .folds td:last-child { order: -1; margin-left: auto; text-align: right; font-weight: 600; } .work .folds th { order: -2; } .work .folds tr:has(.goods) td:last-child { order: 0; } .work .folds tr:has(.goods) td:nth-child(2) { order: -1; }
+  .work .folds tr:has(.people-acts) td:last-child { order: 0; flex: 1 0 100%; margin-left: 0; text-align: left; }
   .work .folds [data-is] { font-size: 13.5px; } .work .folds [data-is]::before { content: attr(data-is); margin-right: 6px; color: var(--mid); } .work .folds [data-is] > span { display: inline-flex; } .goods { min-width: 0; }
   .shots { grid-template-columns: repeat(4, 1fr) !important; } .way li { font-size: 12.5px; } .bars tr > td:nth-child(4) { display: none; } .work .bars :is(th, td) { padding-inline: 0 8px; white-space: normal; } .work .bars th:first-child { width: 52%; } .needs li { padding: 9px 10px; gap: 10px; }
   .desk-shop__do .desk-act { padding: 10px 13px; }
