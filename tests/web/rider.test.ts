@@ -93,7 +93,7 @@ it("names each delivery in a few words from the product page to the payment, wit
     await expect.poll(async () => (ahead = list((await one(`${page}/products/paint`)).body))).toContain("Next working day")
     await start(one); const basket = list((await one(`${page}/basket`)).body), { body } = await one(`${page}/checkout/delivery`), form = body.replaceAll("<!-- -->", "").match(/<form class="form".*?<\/form>/s)![0]
     for (const html of [ahead, basket, form]) {
-      expect(seen(html)).toMatch(/Next working day in Greater Accra .*Order before 5:00 PM, or it goes one working day later\./); expect(seen(html)).toContain("Pay before 3:00 PM, or it goes the next working day.")
+      expect(seen(html)).toMatch(/Next working day in Greater Accra .*Pay before 5:00 PM, or it goes one working day later\./); expect(seen(html)).toContain("Pay before 3:00 PM, or it goes the next working day.")
       expect(html).not.toContain("from Seller Ltd"); expect(seen(html)).not.toContain("10,000"); expect(seen(html).match(/We deliver Monday to Saturday\./g)).toHaveLength(1); expect(html).toContain("Free on orders of GHS 10,000 or more.")
     }
     expect(plain(form).match(/Seller Ltd/g)).toHaveLength(1)

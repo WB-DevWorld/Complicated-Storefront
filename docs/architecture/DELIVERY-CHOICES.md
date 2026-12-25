@@ -37,7 +37,7 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | The seller | Left out when the page says who sells and there is one: "from Seller Ltd", "at the Seller Ltd store" | Medusa's full name. With several sellers it says who sends |
 | Next day | "Next working day in Greater Accra", because Medusa's description says "the next working day" | "Next-day delivery in Greater Accra" |
 | Same day, rider | "Same day in …", "By rider in …", when the name says exactly a day, a region and nothing more | Medusa's name |
-| The hour | In sight, with what happens after it: "Order before 5:00 PM, or it goes one working day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
+| The hour | In sight, with what happens after it: "Pay before 5:00 PM, or it goes one working day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
 | By bus, rider, picking up | In sight: the station's own fare, that the price comes later, that we confirm first | Nothing beside the name |
 
 - We never say "tomorrow". Medusa counts working days.
