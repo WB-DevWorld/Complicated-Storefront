@@ -4,13 +4,14 @@ import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
 import { Brand, Icon, Pending } from ".."
-import { BasketCount } from "../basket-count"
+import { BasketCount, BasketTotal } from "../basket-count"
 import { KeptCount } from "../catalogue/keep"
-import type { Branch } from "../catalogue/tree"
+import { Subs } from "../catalogue/near"
+import { type Branch, menuCategories, trail, tree } from "../catalogue/tree"
 import { Banner, FooterLinks, said, ShopLinks, ShopNotice } from "../content"
 import { SearchForm } from "../header"
 import { Menu } from "../menu"
-import type { CategoriesProps, LeadProps } from "./home"
+import type { CategoriesProps, CategoryTopProps, LeadProps } from "./home"
 import { Slides } from "./slides"
 import { Email } from "../email"
 
@@ -39,7 +40,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
         {shop.signIn && <a className="wide" href={`${path}/account`}><Icon name="person" /><span>{t.account}</span></a>}
         <button type="button" popoverTarget="find"><Icon name="search" /><span>{t.go}</span></button>
         <Link className="wide kept" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
-        <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+        <Link className="wide tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
       </div>
     </div></header>
     <div id="find" className="find" popover="auto"><div className="wrap">
@@ -123,4 +124,15 @@ export function ClayCategories({ w, top, examples }: CategoriesProps) {
       return <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{picture && <Picture picture={picture} alt="" sizes="4rem" />}{c.name}<Pending /></Link></li>
     })}</ul>
   </section>
+}
+
+/** The main categories above a list, in the same ruled row as on the home page. */
+export async function ClayShelf({ w }: { w: Where }) {
+  return <Subs w={w} below={tree(await menuCategories(w.shop))} />
+}
+/** The name of the category, and those beside it when none are below it: the page shows the ones below. */
+export async function ClayCategoryTop({ w, handle, title }: CategoryTopProps) {
+  const top = tree(await menuCategories(w.shop)), way = trail(top, handle)
+  const beside = way.at(-1)?.children.length ? [] : way.at(-2)?.children ?? top
+  return <><h1>{title}</h1>{beside.length > 1 && <Subs w={w} below={beside} />}</>
 }

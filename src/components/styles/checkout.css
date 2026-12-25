@@ -106,6 +106,8 @@
 .sum .pic { width: 4rem; height: 4.5rem; }
 .sum li .soft { display: block; }
 .sum li > :last-child { color: var(--soft); font-variant-numeric: tabular-nums; }
+.sum .pagelinks { max-height: none; overflow: visible; }
+.sum .pagelinks li { display: block; padding: 0; border: 0; }
 .sum dl { margin: 0 0 1.25rem; }
 .sum dl > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 0.875rem; border-bottom: 1px solid var(--line); }
 .sum dt { font: 700 1rem var(--heading); }

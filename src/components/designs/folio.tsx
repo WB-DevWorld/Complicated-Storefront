@@ -1,34 +1,37 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
-import { brands, listing } from "@/lib/catalogue"
+import { articlesOf } from "@/lib/articles"
 import { countryName, languagesFor } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
-import { ratesFor } from "@/lib/rates"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
-import { listWords } from "@/seo/lists"
 import { productWords } from "@/seo/words"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
+import settings from "@/themes/folio/settings"
+import { valuesOf } from "@/themes/settings"
 import { Brand, Icon } from ".."
+import { ArticleCards } from "../articles"
 import { Arrows } from "../arrows"
 import { BasketCount } from "../basket-count"
 import { KeptCount } from "../catalogue/keep"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import type { Branch } from "../catalogue/tree"
-import { Banner, ShopLinks, ShopNotice } from "../content"
+import { Banner, said, ShopLinks, ShopNotice } from "../content"
 import { Account, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Pending } from "../pending"
-import type { CategoriesProps, LeadProps, MakerProps, Row, ShelvesProps } from "./home"
+import type { CategoriesProps, LeadProps, Row, ShelvesProps } from "./home"
 import { Tabs } from "./tabs"
 import { Email } from "../email"
 
 /** "Folio": a bookshop. Black on white, everything square, covers in ruled rows, a few panels in the shop's own colours. */
 type Where = ReturnType<typeof place>
-const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3, MADE = 12
+/** What staff chose for this theme. */
+const ownSettings = (w: Where) => valuesOf(settings, w.shop.themeSettings.folio)
+const COVERS = 3, WORDS = 7, PANELS = 4, PICKED = 3, ARTICLES = 4
 /** So many letters fill a wide screen. Half of what passes by must, or a gap shows. */
 const WIDE = 80
 
@@ -42,7 +45,7 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
-    <header className="top">
+    <header className="top" data-names={ownSettings(w).names}>
       <div className="masthead"><div className="wrap">
         <div className="places calls">
           {phone && <a href={`tel:${phone}`}>{phone}</a>}
@@ -180,22 +183,14 @@ function Pick({ p, selling: { w, currency } }: { p: Product; selling: Selling })
     <Pending />
   </Link></li>
 }
-/** What else the shop has from the product's maker, first what is of another kind, and what staff say about them. */
-export async function FolioMaker({ w, region, handle, product }: MakerProps) {
-  const { shop, path, t } = w
-  // Never a reason to lose the page.
-  const brand = (await brands(shop, region).catch(() => null))?.brands.find((b) => b.handle === handle)
-  if (!brand) return null
-  const [found, rates] = await Promise.all([listing(shop, region, { brands: brand.names, filters: { inStock: true }, sort: "newest", limit: MADE, offset: 0 }).catch(() => null), ratesFor(shop)])
-  const all = found?.products ?? [], kinds = new Set(all.find((p) => p.id === product)?.categories?.map((c) => c.id))
-  const same = (p: Product) => Number(p.categories?.some((c) => kinds.has(c.id)) ?? false)
-  const list = all.filter((p) => p.id !== product).sort((a, b) => same(a) - same(b)), intro = listWords(shop, "brand", handle, w.lang).intro
-  if (!list.length && !intro) return null
-  return <section className="by" aria-labelledby="by">
-    <header><h2 id="by">{list.length ? designText(w.lang).moreFrom(brand.name) : brand.name}</h2><Link href={`${path}/brands/${handle}`} prefetch={false}>{t.seeAll}<span className="unseen">: {brand.name}</span><Pending /></Link></header>
-    {list.length > 0 && <Products list={list} rail w={w} currency={region.currency_code} rates={rates} />}
-    {intro && <p>{intro}</p>}
-  </section>
+/** The newest articles, on black and right above the footer, on every page. Where a page shows articles of its own, the stylesheet leaves these out. */
+export function FolioClosing({ w }: { w: Where }) {
+  const list = ownSettings(w).articles ? articlesOf(w.shop).slice(0, ARTICLES) : [], t = contentText(w.lang)
+  const part = w.shop.content.home.find((x) => x.kind === "articles"), title = part && said(w.shop, part.title, w.lang)
+  return list.length > 0 && <section className="closing" aria-labelledby="closing"><div className="wrap">
+    <header><h2 id="closing" lang={title && title.lang !== w.lang ? title.lang : undefined}>{title?.words ?? t.articles}</h2><Link href={`${w.path}/articles`} prefetch={false}>{w.t.seeAll}<span className="unseen">: {t.articles}</span><Pending /></Link></header>
+    <ArticleCards w={w} list={list} level="h3" />
+  </div></section>
 }
 /** Large words that pass by. They say nothing that the page doesn't say elsewhere, and anybody can stop them. */
 function Band({ lines, pause }: { lines: string[]; pause: string }) {
@@ -203,9 +198,12 @@ function Band({ lines, pause }: { lines: string[]; pause: string }) {
     {lines.map((line, i) => <div key={i} aria-hidden>{Array.from({ length: 2 * Math.ceil(WIDE / line.length) }, (_, n) => <span key={n}>{line} / </span>)}</div>)}</div>
 }
 
+/** The shop's own pages elsewhere, by the name people know. Others in the shop's record are for search engines only. */
+const NETWORKS: Record<string, string> = { "facebook\\.com": "Facebook", "instagram\\.com": "Instagram", "threads\\.(net|com)": "Threads", "youtube\\.com": "YouTube", "tiktok\\.com": "TikTok", "(x|twitter)\\.com": "X", "linkedin\\.com": "LinkedIn", "pinterest\\.com": "Pinterest" }
 export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
+  const follow = (shop.brand.sameAs ?? []).flatMap((href) => { const name = Object.entries(NETWORKS).find(([host]) => new RegExp(`(^|\\.)${host}$`).test(new URL(href).hostname))?.[1]; return name ? [{ name, href }] : [] })
   const pays = [...new Set(shop.payments.map((p) => p.label[lang]))]
   const Part = ({ name, children }: { name: string; children: ReactNode }) => <details><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
   return <footer className="foot">
@@ -219,6 +217,7 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
         {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
         {email && <li><Email to={email} /></li>}
       </Part>}
+      {follow.length > 0 && <Part name={designText(lang).follow}>{follow.map(({ name, href }) => <li key={href}><a href={href} rel="noopener">{name}</a></li>)}</Part>}
     </div>
     <div className="wrap last"><p>© {new Date().getFullYear()} {shop.name}</p><Brand shop={shop} href={path} />{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>
   </footer>

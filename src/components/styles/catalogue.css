@@ -13,7 +13,7 @@
 .card .soft { font-size: 0.8125rem; }
 .card h3 { font: 500 0.9375rem/1.35 var(--body); margin: 0.125rem 0 0.375rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; text-wrap: wrap; }
 .card .cost { margin-top: auto; }
-.card .maker { margin-top: 0.5rem; }
+.card .maker { margin-top: 0.5rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .pic { aspect-ratio: 1; width: 100%; height: auto; object-fit: contain; background: #fff; border-radius: 6px; display: block; }
 span.pic { background: #eceff3; }
 .bulk { display: inline-block; background: var(--tint); border-radius: 5px; padding: 0.125rem 0.4rem; margin-top: 0.3rem; font-size: 0.8125rem; font-weight: 600; }
