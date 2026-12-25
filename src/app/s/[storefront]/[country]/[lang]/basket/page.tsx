@@ -5,10 +5,11 @@ import { Icon, Notice } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { Products, type Selling } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
-import { Code, LinePicture, Off, Way } from "@/components/checkout"
+import { Code, DeliveryLine, LinePicture, Off, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { listing, productsById } from "@/lib/catalogue"
 import { paymentsClosed } from "@/lib/config"
+import { riderPaid, wordsFor } from "@/lib/delivery"
 import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
 import { type Cart, cart, kindOf, market } from "@/lib/medusa"
@@ -33,7 +34,9 @@ export default async function Basket({ params, searchParams }: { params: Params;
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
   const [sellers, sending] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c)])
-  const local = about(rates, c.item_total, c.currency_code, country, lang), m = (n: number) => money(n, c.currency_code, lang), s = sums(c, false)
+  // Chosen in the checkout before, and still on offer. Without an answer about what is on offer, the basket's own word counts.
+  const method = c.shipping_methods[0], way = sending.find((o) => o.id === method?.shipping_option_id), chosen = Boolean(method && (way || !sending.length))
+  const m = (n: number) => money(n, c.currency_code, lang), s = sums(c, chosen), local = about(rates, s.total, c.currency_code, country, lang)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
     <Way w={w} at={0} />
@@ -53,7 +56,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
       </section>
       <section className="panel sum"><h2>{t.basketTotal}</h2>
         <dl><div><dt>{t.subtotal}</dt><dd>{m(s.goods)}</dd></div>
-          <div><dt>{t.delivery}</dt><dd className="soft">{t.deliveryNext}</dd></div>
+          <DeliveryLine t={t} name={way && wordsFor(way, t, lang).name} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
           <Off t={t} s={s} m={m} />
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}

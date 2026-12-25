@@ -18,7 +18,7 @@ const add = (go: Go, quantity = "1") => go(`${page}/basket/add`, { variant: "var
 it("says why the total is lower, from the basket to the order, whoever made the discount", async () => {
   shop.back.state.auto = true
   const go = visitor(); await add(go); await toPay(go)
-  expect(plain((await go(`${page}/basket`)).body)).toMatch(/Subtotal GH₵120\.00 .*Discount −GH₵12\.00 Total GH₵108\.00/)
+  expect(plain((await go(`${page}/basket`)).body)).toMatch(/Subtotal GH₵120\.00 Delivery Next day GH₵50\.00 Discount −GH₵12\.00 Total GH₵158\.00/)
   expect(plain((await go(`${page}/checkout`)).body)).toMatch(/Subtotal GH₵120\.00 .*Discount −GH₵12\.00 Total GH₵108\.00/)
   const pay = (await go(`${page}/checkout/pay`)).body
   expect(plain(pay)).toMatch(/Subtotal GH₵120\.00 Delivery Next day GH₵50\.00 Discount −GH₵12\.00 Total GH₵158\.00/)
@@ -60,11 +60,11 @@ it("keeps the code when somebody comes back from paying and changes the basket, 
   await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "158" })
   const sent = [...shop.back.state.carts.values()].at(-1)!
   await go(`${page}/basket/update`, { line: "line_1", quantity: "2" })
-  expect(plain((await go(`${page}/basket`)).body)).toMatch(/Discount \(TEN\) −GH₵24\.00 Total GH₵216\.00/)
+  expect(plain((await go(`${page}/basket`)).body)).toMatch(/Discount \(TEN\) −GH₵24\.00 Total GH₵266\.00/)
   // Taking the code off is a change too.
   await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "266" })
   await go(`${page}/basket/code`, { remove: "1", at: "basket" })
-  expect(plain((await go(`${page}/basket`)).body)).toContain("Total GH₵240.00")
+  expect(plain((await go(`${page}/basket`)).body)).toContain("Total GH₵290.00")
   expect(sent.codes).toEqual(["TEN"]); expect(sent.lines[0].quantity).toBe(1)
   // A long list makes a copy as well.
   await code(go, "TEN"); await go(`${page}/basket/add`, { "q.variant_1": "1", "q.variant_2": "1" })
