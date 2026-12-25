@@ -6,8 +6,10 @@ let shop: Awaited<ReturnType<typeof startShop>>
 const get = async (path: string) => visitor()(`/shop/gh/en${path}`)
 const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])
 
+// Two have a photo: the front page opens with the newer one, and looks closer at the other.
+const photo = "http://127.0.0.1:4100/tin.jpg"
 const thing = (n: number, more: Record<string, unknown> = {}, price: number | null = n, stock = 5) => ({
-  id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: null, images: [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
+  id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: n === 25 ? "<p>A tin with points.</p><ul><li>Dries fast</li><li>No smell</li><li>Covers 40 m²</li></ul>" : "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: n === 25 || n === 26 ? photo : null, images: n === 25 || n === 26 ? [{ id: `i${n}`, url: photo }] : [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
   metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
   categories: [{ id: "c_paint", name: "Paint", handle: "paint" }], options: [], collection_id: n < 3 ? "col_1" : null,
   variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], ...(price === null ? {} : { calculated_price: { calculated_amount: price, currency_code: "ghs" } }) }], ...more,
@@ -31,6 +33,14 @@ it("shows a category with everything under it, and the way to it", async () => {
   expect(status).toBe(200)
   expect(body).toContain("Everything for the house."); expect(titles(body)).toHaveLength(24); expect(body).toContain('href="/shop/gh/en/categories/paint"')
   expect((await get("/categories/paint")).body).toMatch(/aria-current="page">Paint</)
+})
+it("looks closer at one product on the front page, beside others of its kind, and never one of them twice there", async () => {
+  const body = (await get("")).body.replaceAll("<!-- -->", "")
+  // What comes late stands at the end of the page. Its cards are read where they belong.
+  const place = body.slice(body.indexOf('id="same-kind"')).match(/<template id="P:(\w+)">|<ul class="grid/), late = place?.[1] ? body.slice(body.indexOf(`id="S:${place[1]}"`)) : body.slice(body.indexOf('id="same-kind"'))
+  const row = titles(late.slice(0, late.search(/<\/li><\/ul>/)))
+  expect(body).toContain('<h2 id="closer">Tin 25</h2>'); expect(body).toContain("<li>Covers 40 m²</li>"); expect(body).toMatch(/id="same-kind">Paint</)
+  expect(row).toHaveLength(3); expect(row).not.toContain("Tin 25")
 })
 it("sorts and filters on the server, by address alone", async () => {
   expect(titles((await get("/categories/paint?sort=price-asc")).body).slice(0, 3)).toEqual(["Tin 1", "Tin 2", "Tin 3"])
