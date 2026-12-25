@@ -50,7 +50,7 @@ const everyScreen = <T,>(of: (on: "computer" | "phone") => { key: unknown; value
 export function navOf(w: Where, categories: Branch[]) {
   const menus = w.shop.content.menus, usual = ofCategories(w, categories)
   const waysOf = (m: ShopMenu) => ofItems(w, m.items, categories, `${m.place}${menus.indexOf(m)}`)
-  const header = chosen(w, "header", "computer")
+  const header = chosen(w, "header", "computer"), bar = header ? waysOf(header) : []
   /** The header's links stand in the menu that opens too: a phone has no other place for them. */
   const withHeader = (m: ShopMenu) => {
     const all = waysOf(m).filter((x) => !(usual.length && x.href === `${w.path}/categories` && x.children.length)), known = new Set(usual.map((x) => x.href))
@@ -61,12 +61,13 @@ export function navOf(w: Where, categories: Branch[]) {
     return { key: own ?? above, value: own ? { ways: waysOf(own), own: true, links: false } : above ? { ways: withHeader(above), own: false, links: false } : { ways: usual, own: false, links: true } }
   }).map(({ on, value }): Side => ({ on, ...value }))
   const foot = menus.flatMap((m, i): Foot[] => {
-    const title = words(w, m.title)
-    return m.place === "footer" ? [{ id: `f${i}`, on: m.on === "all" ? undefined : m.on, title: title?.name, lang: title?.lang, ways: waysOf(m) }] : []
+    const title = words(w, m.title), ways = m.place === "footer" ? waysOf(m) : []
+    // One whose links all lead nowhere now would be a title over nothing.
+    return ways.length ? [{ id: `f${i}`, on: m.on === "all" ? undefined : m.on, title: title?.name, lang: title?.lang, ways }] : []
   })
   return {
-    /** In the header of a computer. Null: the design's own links. */
-    bar: header ? waysOf(header) : null,
+    /** In the header of a computer. Null: the design's own links, also when all of its own lead nowhere now. */
+    bar: bar.length ? bar : null,
     /** In the menu that opens: one list, or one for computers and one for phones. */
     side,
     /** Whether there is anything to open. */
@@ -101,7 +102,7 @@ async function standing(w: Where, at: MenuPlace) {
   const found = everyScreen((on) => { const m = chosen(w, at, on); return { key: m, value: m ?? null } })
   if (!found.length) return null
   const categories = found.some(({ value }) => flat(value.items).some((i) => i.fill)) ? tree(await menuCategories(w.shop)) : []
-  return found.map(({ on, value }) => ({ on, title: words(w, value.title), ways: ofItems(w, value.items, categories, `${at}${on ?? ""}`) }))
+  return found.map(({ on, value }) => ({ on, title: words(w, value.title), ways: ofItems(w, value.items, categories, `${at}${on ?? ""}`) })).filter((m) => m.ways.length)
 }
 /** Above the header of every design. */
 export async function TopLine({ w }: { w: Where }) {
@@ -110,7 +111,7 @@ export async function TopLine({ w }: { w: Where }) {
 /** A page of the shop's own or an article, with the menu that stands beside it. Without one, only the page. */
 export async function WithBeside({ w, children }: { w: Where; children: ReactNode }) {
   const menus = await standing(w, "beside")
-  if (!menus) return children
+  if (!menus?.length) return children
   return <div className="withside"><div>{children}</div>{menus.map(({ on, title, ways }) => <nav key={on ?? "all"} className="beside-page" data-on={on} aria-label={title?.name ?? contentText(w.lang).information}>
     {title && <h2 lang={title.lang}>{title.name}</h2>}<ul><FootWays ways={ways} /></ul></nav>)}</div>
 }
