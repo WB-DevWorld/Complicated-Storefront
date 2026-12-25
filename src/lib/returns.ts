@@ -5,7 +5,9 @@ import { type OrderEmail, post } from "@/order-email/post"
 import { secret, type Storefront } from "./config"
 import { kindOf, type Line, type PastOrder } from "./medusa"
 import { stillOpen } from "./order-link"
+import { tellStaff } from "./help"
 import { goTo, type place } from "./page"
+import { begin, samePrint, talkLink } from "./requests"
 import { seal, unseal } from "./session"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
@@ -62,19 +64,25 @@ export function staffLetter(shop: Storefront, o: Returnable, { lines, reason, no
 
 type Outcome = "sent" | "busy" | "failed" | "enough"
 /** Sends it once, however often the same form comes. Only a clear yes of the mail service is "sent". */
-async function tell(w: Where, o: Returnable & { email?: string | null }, asked: Asked, signedIn: boolean): Promise<Outcome> {
+async function tell(w: Where, o: Returnable & { email?: string | null }, asked: Asked, signedIn: boolean): Promise<{ how: Outcome; ref?: string | null }> {
   const { shop } = w, to = returnsTo(shop)
-  if (!to) return "failed"
+  if (!to) return { how: "failed" }
+  // Staff read it in the shop's own language, as in the email. The customer sees it again on the page of the conversation.
+  const t = text(shop.defaultLanguage), number = String(o.display_id)
+  const words = [...asked.lines.map(({ item, quantity }) => `${quantity} / ${item.quantity} × ${[item.product_title, kindOf(item)].filter(Boolean).join(", ")}`), `${t.returnReason} ${t[`return_${asked.reason}`]}`, ...(asked.note ? ["", asked.note] : [])].join("\n").slice(0, 4000)
+  const list = async () => (o.email ? begin(shop, { same: samePrint("return", o.id, words), kind: "return", topic: "return", name: `${t.orderNo} ${number}`, email: o.email, words, lang: w.lang, country: w.country, order: { number, own: true } }) : null)
   const log = (event: string, reason?: string) => console[reason ? "error" : "log"](JSON.stringify({ event, storefront: shop.id, order: o.id, reason }))
   const key = `return|${shop.id}|${o.id}`, same = createHash("sha256").update(JSON.stringify([asked.lines.map((l) => [l.item.id, l.quantity]).sort(), asked.reason, asked.note])).digest("hex")
-  let full = false
+  let full = false, ref: string | null = null
   try {
     const answer = await once(`${key}|${same}`, async () => {
       for (let i = 1; i <= MOST; i++) {
         let mine = false
         const place = await once(`${key}|${i}`, async () => {
           mine = true
-          await post(shop, to.by, `${key}|${same}`, to.address, staffLetter(shop, o, asked, w, signedIn), { answerTo: o.email, person: true })
+          ref = await list()
+          if (ref) await tellStaff(shop, ref, `${t.returnMail}, ${t.orderNo} ${number}`)
+          else await post(shop, to.by, `${key}|${same}`, to.address, staffLetter(shop, o, asked, w, signedIn), { answerTo: o.email, person: true })
           return true
         })
         if (mine) return place === "sent"
@@ -82,12 +90,12 @@ async function tell(w: Where, o: Returnable & { email?: string | null }, asked: 
       full = true
       return false
     })
-    if (answer === "sent") log("return_request_sent")
-    return full ? "enough" : answer
+    if (answer === "sent") { log("return_request_sent"); ref ??= await list() }
+    return { how: full ? "enough" : answer, ref }
   } catch (error) {
     // Also when nobody knows: staff can see two of one request, and a customer must never wait for an answer to a lost one.
     log("return_request_failed", (error as { code?: string }).code ?? (error as Error).name)
-    return "failed"
+    return { how: "failed" }
   }
 }
 
@@ -127,8 +135,8 @@ export const wasSent = (shop: Storefront, o: Returnable, sent: string | undefine
 export async function takeReturn(w: Where, o: Returnable & { email?: string | null }, form: FormData, here: string, signedIn: boolean) {
   const { shop } = w, asked = readReturn(form, o.items)
   if (asked) {
-    const how = await tell(w, o, asked, signedIn)
-    if (how === "sent") { await forgetDraft(shop); return goTo(`${here}?sent=${encodeURIComponent(seal(scope(shop, o), "yes"))}`) }
+    const { how, ref } = await tell(w, o, asked, signedIn)
+    if (how === "sent") { await forgetDraft(shop); return goTo(ref ? `${w.url}/help/talk/${talkLink(shop, ref)}?new=1` : `${here}?sent=${encodeURIComponent(seal(scope(shop, o), "yes"))}`) }
     await keepDraft(shop, o, form)
     return goTo(`${here}?error=return_${how}`)
   }

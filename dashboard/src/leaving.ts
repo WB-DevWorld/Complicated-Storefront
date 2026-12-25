@@ -5,6 +5,7 @@ import { shutShops } from "./brands"
 import { note } from "./history"
 import { rowsIn, worksIn } from "./people"
 import { published } from "./publish"
+import { conversations } from "./requests"
 import { madeRoles, roleIn } from "./rights"
 import { SEEN } from "./totals"
 
@@ -40,7 +41,7 @@ export const leaving: Endpoint = {
     const text = (d: Record<string, unknown>) => Object.fromEntries(["name", "title", "description", "searchTitle", "share", "body", "parts", "products", "former", "from", "until", "date", "updated", "author", "hidden", "remark", "createdAt", "updatedAt"].filter((k) => d[k] !== undefined).map((k) => [k, d[k]]))
     const of = (list: { id: string }[]) => { const r = list.find((x) => x.id === shop.key); return r ? withoutKeys(r) : null }
     const file = {
-      about: "One shop's own data. Pictures are addresses: open them while you can still sign in. Orders, customers, products and prices are not here.",
+      about: "One shop's own data. Pictures are addresses: open them while you can still sign in. Orders, the list of customers, products and prices are not here.",
       made: new Date().toISOString(), shop: { name: shop.name, id: shop.key, closed: shut.has(id) },
       record: of(records.storefronts), draft: of(records.drafts),
       pages: pages.docs.map((d) => ({ ...text(d as never), public: d._status === "published" })), articles: articles.docs.map((d) => ({ ...text(d as never), public: d._status === "published" })),
@@ -48,6 +49,8 @@ export const leaving: Endpoint = {
       menus: menus.docs.map(({ name, place, screens, order, title, items, _status }) => ({ name, place, screens, order, title, items, public: _status === "published" })),
       pictures: pictures.docs.map((p) => ({ title: p.title, width: p.width, height: p.height, address: `${process.env.DASHBOARD_ORIGIN}/api/pictures/file/${p.filename}` })),
       reviews: reviews.docs.map((r) => ({ product: r.product, title: r.title, stars: r.stars, words: r.words, name: r.name, language: r.lang, sent: r.said, state: r.state, reason: r.reason ?? null, answer: r.answer ?? null })),
+      // Only for somebody who may read them on the page too.
+      ...(sees(user, id, "support.answer") ? { requests: await conversations(payload, id), readyAnswers: (await payload.find({ ...mine, collection: "ready-answers", sort: "name" })).docs.map((a) => ({ name: a.name, words: a.words })) } : {}),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),
       staff: staff.map((p) => ({ name: p.name, roles: rowsIn(p, id).map((r) => (r.role === "custom" ? roleIn(made, id, r.role, r.custom)?.name ?? r.role : r.role)) })),
     }

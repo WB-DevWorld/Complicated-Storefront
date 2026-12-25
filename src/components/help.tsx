@@ -4,7 +4,7 @@ import { hasCustomers } from "@/auth/customer"
 import type { place } from "@/lib/page"
 import { type Asked, type Draft, helpTo, sealHelpOrder } from "@/lib/help"
 import { placeOf } from "@/lib/signals"
-import { MESSAGE, SHORT, TOPICS } from "@/settings/support"
+import { MESSAGE, SHORT, type Talk, TOPICS } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { Once } from "./catalogue/once"
 import { Blocks, Go } from "./content"
@@ -68,4 +68,23 @@ export function WriteToUs({ w, about, order, draft, error }: { w: Where; about?:
       <button>{t.helpSend}</button><PageLinks w={w} of={["privacy"]} />
     </Once>
   </section>
+}
+
+/** A conversation, oldest first. What staff note for each other, and their names, never come here. */
+export function TalkPage({ w, talk, here, fresh, error }: { w: Where; talk: Talk; here: string; /** The customer has just sent it. */ fresh: boolean; error?: string }) {
+  const { t, lang } = w, title = { question: t.talkTitle, return: t.talkReturn, quote: t.talkQuote }[talk.kind], time = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
+  return <>
+    <h1>{fresh ? t.helpSent : title}</h1>
+    <div className="panel" role={fresh ? "status" : undefined}>
+      <p>{t.talkNumber} <strong>{talk.ref}</strong>{talk.order && <>. {t.orderNo} {talk.order}</>}{talk.product && <>. {talk.product}</>}</p>
+      <p>{{ waiting: t.talkWaiting, answered: t.talkAnswered, closed: t.talkClosed }[talk.state]}</p>
+      {talk.stage && <p>{t.talkStage} <strong>{t[`stage_${talk.stage}`]}</strong></p>}<p className="soft">{t.talkKeep}</p>
+    </div>
+    <ol className="talks">{talk.list.map((m, i) => <li key={i} className="panel" data-from={m.from}><p className="soft">{m.from === "shop" ? t.talkUs : t.talkYou}, <time dateTime={m.at}>{time.format(new Date(m.at))} UTC</time></p><p className="talks__words">{m.words}</p></li>)}</ol>
+    {talk.state !== "waiting" && (talk.helped === null
+      ? <form className="row helped" method="post" action={`${here}/rate`}><span>{t.talkHelped}</span><button className="quiet" name="helped" value="yes">{t.talkYes}</button><button className="quiet" name="helped" value="no">{t.talkNo}</button></form>
+      : <p role="status">{talk.helped ? t.talkThanks : t.talkSorry}</p>)}
+    {talk.full ? <p>{t.talkFull}</p> : <section className="section" aria-labelledby="write"><h2 id="write">{t.talkMore}</h2><Notice t={t} code={error} />
+      <Once className="panel form returning" method="post" action={`${here}/write`}><label>{t.helpMessage}<textarea name="message" rows={5} maxLength={MESSAGE} required /></label><p className="soft">{t.helpNever}</p><button>{t.talkSend}</button></Once></section>}
+  </>
 }

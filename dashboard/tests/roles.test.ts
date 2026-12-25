@@ -10,7 +10,7 @@ type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["sig
 type Answer = { status: number; body?: any }
 let board: Awaited<ReturnType<typeof startDashboard>>, medusa: Awaited<ReturnType<typeof medusaAdmin>>, platform: Caller, n = 0
 let north: number, south: number, east: number
-const who = {} as Record<Role, Caller>, id = {} as Record<string, number>, page = {} as Record<number, number>, review = {} as Record<number, number>
+const who = {} as Record<Role, Caller>, id = {} as Record<string, number>, page = {} as Record<number, number>, review = {} as Record<number, number>, ask = {} as Record<number, string>
 let southOwner: Caller
 const ok = (a: Answer) => a.status < 300, say = (a: Answer) => (a.body?.errors?.[0]?.message ?? "") as string
 const text = (t: string) => ({ root: { type: "root", format: "", indent: 0, version: 1, direction: "ltr", children: [{ type: "paragraph", format: "", indent: 0, version: 1, direction: "ltr", textFormat: 0, children: [{ type: "text", text: t, format: 0, detail: 0, mode: "normal", style: "", version: 1 }] }] } })
@@ -46,6 +46,8 @@ beforeAll(async () => {
     page[shop] = (await platform.call("POST", "/pages?draft=true", { shop, name: "about", title: "About", body: text("Words") })).body.doc.id
     const hash = (x: string) => createHash("sha256").update(x + key).digest("base64url")
     await fetch(`${ORIGIN}/reviews`, { method: "POST", headers: { authorization: `Bearer ${KEY}` }, body: JSON.stringify({ do: "save", shop: key, product: "prod_1", by: hash("by"), proof: hash("proof"), title: "Hammer", stars: 4, words: "It works well for me.", name: "Ama", lang: "en" }) })
+    await platform.call("PATCH", `/shops/${shop}`, { support: { on: true, list: true }, _status: "published" })
+    ask[shop] = (await (await fetch(`${ORIGIN}/requests`, { method: "POST", headers: { authorization: `Bearer ${KEY}` }, body: JSON.stringify({ do: "new", shop: key, same: hash("ask"), kind: "question", topic: "other", name: "Ama", email: "ama@example.test", words: "Are you open?", lang: "en", country: "gh" }) })).json()).talk.ref
     review[shop] = (await platform.call("GET", `/reviews?where[shop][equals]=${shop}`)).body.docs[0].id
   }
   for (const r of ROLES) who[r] = (await add(`North ${r}`, [{ shop: north, role: r }])).caller
@@ -65,6 +67,7 @@ const DOES: Record<Permission, (c: Caller, shop: number) => Promise<boolean>> = 
   "search.edit": async (c, s) => { const words = `About ${++n}`; await c.call("PATCH", `/shops/${s}?draft=true`, { search: { about: words }, _status: "draft" }); return (await draftOf(s)).search.about === words },
   "search.publish": async (c, s) => { await settled(s); const words = `About ${++n}`; await c.call("PATCH", `/shops/${s}`, { search: { about: words }, _status: "published" }); return (await live(s === north ? "north" : "south")).seo.about === words },
   "reviews.decide": async (c, s) => ok(await c.call("PATCH", `/reviews/${review[s]}`, { state: "shown" })),
+  "support.answer": async (c, s) => ok(await post(c, `/shops/${s}/requests/${ask[s]}`, { do: "note", words: `Note ${++n}` })),
   "products.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/products`)),
   "orders.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/orders`)),
   "orders.download": async (c, s) => (await c.go(`/api/shops/${s}/orders.csv?days=7`)).status === 200,

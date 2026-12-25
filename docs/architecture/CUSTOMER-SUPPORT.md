@@ -1,6 +1,6 @@
 # Customer support
 
-How a customer gets an answer from a shop, before buying, while waiting and afterwards. **The help page is built, and switched off in every shop.** The list of requests in the dashboard is not built yet ([what comes next](#what-comes-next)).
+How a customer gets an answer from a shop, before buying, while waiting and afterwards. **Built, and switched off in every shop.** Two parts, each with its own switch: the [help page](#the-help-page), and the [list of questions in the dashboard](#the-list-in-the-dashboard), where staff answer. Tested with both apps, two shops and a pretend mail service; no real customer or staff has used it.
 
 ## The help page
 
@@ -36,34 +36,60 @@ The customer chooses what it is about, and gives a name, a message, and an email
 
 The customer's words are marked line by line in the email, so they can't pass for the shop's own. The page asks people never to send a card number, a PIN or a code.
 
+## The list in the dashboard
+
+With `support.list`, what customers write goes to the dashboard, under "Customers' questions". Requests to return goods stand in the same list, and a request for a price can (`kind: "quote"`; the shop doesn't send any yet).
+
+| | |
+|---|---|
+| Who may | Whoever has the permission `support.answer` in that shop: owner, administrator, store manager, order manager and customer support |
+| The list | Who waits, urgent ones first and then the longest. How many wait longer than the shop promises, the usual time to a first answer, and how many said that it helped. No names |
+| One question | The whole conversation, name and contacts, earlier questions of the same person, the order and whether its number was checked. The shop's history says who opened it, and never names the customer |
+| Staff can | Answer, start from a [ready-made answer](#automatic-and-ready-made-answers), write a note that only staff see, give it to a colleague, mark it as urgent, close it and open it again. The owner can delete it |
+| Two people at once | When the customer wrote something new while somebody was answering, the answer is refused until they have read it |
+| Staff's mailbox | Gets a notice with the number and what it is about. Not who wrote, or what |
+| When the dashboard is away | The whole message goes to the mailbox, as without the list. The customer is told "we have it" only when one of the two said yes |
+
+**The customer** gets a private page for the conversation, `…/help/talk/<link>`, sees each answer there, writes again, and says whether it helped. Whoever has the link can read it; the number that staff and emails name opens nothing. It never shows notes or the names of staff. With an email address the answer comes by email too.
+
+**The shop's server sends those emails,** because the password of its mail stays there. It asks the dashboard every 15 seconds. The dashboard lets one server take each answer, so there is never a second email. When the mail service says no, staff see "did not go out" with a button to send it again. When nobody knows, they see that too, after ten minutes.
+
+### Automatic and ready-made answers
+
+- **Automatic:** the common questions on the help page come from the shop's own pages, and are there before the form. Nothing answers a customer's message by itself.
+- **Ready-made:** each shop's own list, under "Ready-made answers". A person chooses one, changes it and sends it.
+
+### A return, step by step
+
+Staff set how far it is by hand: asked, agreed, refused, arrived, paid back. The customer sees it on their page. **It moves no goods and no money.** Beside an agreed return the page lists the steps, as Medusa's team gave them: check the goods; refund in Medusa's admin, with the request's number in the note, and record no return there; put the goods back in stock and make the credit note in ERPNext. An order of which nothing was sent is cancelled instead, which pays everything back.
+
 ## Switching it on
 
-In the shop's record, in the server's file:
+In the dashboard: Shops, the part "Help". Whoever may change the shop's look can do it, and it follows a publish. Or in the shop's record, in the server's file:
 
 ```json
-"support": { "answerHours": 24 }
+"support": { "answerHours": 24, "list": true }
 ```
 
-`"support": {}` promises no time. The form also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) with its password, and `brand.email`. Without them the page shows the rest, and products and orders don't link to it. The dashboard has no box for this yet; a shop's record from there leaves the file's `support` as it is.
+| | |
+|---|---|
+| `"support": {}` | The help page. It promises no time |
+| `answerHours` | The promise, and what counts as late |
+| `list` | Keeps messages in the dashboard. Needs the dashboard online, with `SETTINGS_URL` and `SETTINGS_KEY` on the shop's server |
 
-Before switching it on: somebody reads that mailbox every working day, and the shop's privacy page says that messages arrive there.
+The form also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) with its password, and `brand.email`. Without them the page shows the rest, and products and orders don't link to it.
+
+Before switching it on: somebody reads what comes in every working day, and the shop's privacy page says what is kept and where. **Not decided yet, for the owner:** how long conversations are kept. Until then nothing is deleted by itself.
 
 ## Who owns what
 
-Proposed to the other teams on 25 December 2026, and **not answered yet**: [ERPNext, issue 189](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/189) and [Medusa, issue 92](https://github.com/WB-DevWorld/CETECH_Medusa/issues/92).
+Proposed to the other teams on 25 December 2026, and agreed by [Medusa's team](https://github.com/WB-DevWorld/CETECH_Medusa/issues/92). [ERPNext's team](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/189) is still checking it.
 
 | | |
 |---|---|
 | Customers' messages and their answers; a request to return, and staff's yes or no | This repository, for each shop |
 | Goods that came back, the shelf, the credit note | ERPNext, which has a draft of it |
-| Money back | Medusa, by a person |
+| Money back | Medusa, by a person. Only a refund: a return recorded there would put the goods on sale before ERPNext has them |
 | Helpdesk, an app in ERPNext's image that nobody has set up | ERPNext's, for work inside the company |
 
-## What comes next
-
-1. One list of requests for each shop in the dashboard: messages, returns, answers, notes, who has it, how long customers wait, ready-made answers.
-2. A private page where the customer follows the conversation, and says whether it helped.
-
-Until then the mailbox is the list. It counts no answer times and shows nobody who has taken what.
-
-In the code: `src/lib/help.ts`, `src/components/help.tsx`, `src/settings/support.ts`, `src/text/help.ts`, `help/` below `src/app/s/`. Tests: `tests/web/help.test.ts`, and the page in every design in `tests/access/designs.test.ts`.
+In the code, the shop: `src/lib/help.ts` (the form), `src/lib/requests.ts` (the dashboard, the private link, the emails), `src/components/help.tsx`, `src/settings/support.ts` (what the two say to each other), `src/text/help.ts`. The dashboard: `dashboard/src/requests.ts`, `dashboard/src/components/requests.tsx`, `dashboard/src/app/requests/`. Tests: `tests/web/help.test.ts`, `tests/access/designs.test.ts`, `dashboard/tests/requests.test.ts`, and both apps together in `dashboard/tests/support.test.ts`.

@@ -12,6 +12,7 @@ import { closing } from "./brands"
 import { freeName, untilPublic, wasPublic } from "./copies"
 import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
+import { requestEndpoints } from "./requests"
 import { notePublic } from "./history"
 import { leaving } from "./leaving"
 import { findProducts, linkProducts, places } from "./places"
@@ -118,7 +119,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, readiness, ...orderEndpoints],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, readiness, ...orderEndpoints, ...requestEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },
@@ -202,6 +203,11 @@ export const Shops: CollectionConfig = {
           { name: "words", label: "Words, with a comma between them", type: "text", required: true, maxLength: 750, admin: { placeholder: "spanner, wrench" }, validate: (v: unknown, { required }: { required?: boolean }) => (!v ? (required ? "Please fill this in" : true) : (typeof v === "string" && v.length <= 750 && searchSettings.safeParse({ synonyms: [wordsIn(v)] }).success) || "Two to twelve words or short phrases, with commas between them, such as spanner, wrench") }] },
       ] }] },
       { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...by("shop"), ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },
+      { label: "Help", description: "The shop's help page: how to reach you, the questions your own pages answer, and a form. Customers find it at the bottom of every page, below each product and on the page of an order.", fields: [{ ...by("shop"), ...ownOnly, name: "support", label: false, type: "group", fields: [
+        { name: "on", label: "The shop has a help page", type: "checkbox", defaultValue: false, admin: { description: "The form shows only when the shop has an email address under Look and contact, and the platform owner has connected its order emails. Somebody has to read what comes in every working day." } },
+        { name: "answerHours", label: "We answer within, in hours", type: "number", min: 1, max: 168, admin: { condition: (_, x) => Boolean(x?.on), description: "Customers read this as a promise. Count nights and days off too: 24 is one day, 72 a long weekend. Empty: nothing is promised." }, validate: (v: unknown) => v === null || v === undefined || (Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 168) || "A whole number from 1 to 168" },
+        { name: "list", label: "Keep what customers write in this dashboard", type: "checkbox", defaultValue: false, admin: { condition: (_, x) => Boolean(x?.on), description: "Messages and requests to return then stand under Customers' questions, where you answer them. The shop's mailbox still gets a notice. They hold names and contacts, so say so on the shop's privacy page first. Unticked, they are only an email." } },
+      ] }] },
       { label: "Search engines", fields: [{ ...by("search"), ...ownOnly, name: "search", label: false, type: "group", fields: [
         { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#ShopAdvice" } } },
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },

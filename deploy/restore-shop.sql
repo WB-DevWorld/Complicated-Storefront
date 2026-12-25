@@ -6,7 +6,8 @@
 --
 -- Everything happens in one step: an error anywhere changes nothing. It names no field, so new fields need no
 -- change here. It follows the database's own links instead: the shop, its pages, articles, topics, menus and
--- pictures, its rules for customers of other shops, their histories, and the rows inside each.
+-- pictures, its rules for customers of other shops, its ready-made answers, their histories, and the rows
+-- inside each. What customers wrote stays as it is today: an old copy must not take a question away.
 \set QUIET on
 begin;
 select set_config('restore.shop', :'shop', true) \g /dev/null
@@ -30,7 +31,7 @@ begin
   -- What belongs to the shop, as "table, number of the row". Parents first.
   create temp table mine (tab text, id text, step int, primary key (tab, id)) on commit drop;
   insert into mine values ('shops', shop::text, 0);
-  for t in select * from (values ('pages', 'shop_id'), ('articles', 'shop_id'), ('topics', 'shop_id'), ('menus', 'shop_id'), ('shop_access', 'shop_id'), ('pictures', 'shop_id')) x(tab, col) loop
+  for t in select * from (values ('pages', 'shop_id'), ('articles', 'shop_id'), ('topics', 'shop_id'), ('menus', 'shop_id'), ('shop_access', 'shop_id'), ('ready_answers', 'shop_id'), ('pictures', 'shop_id')) x(tab, col) loop
     if to_regclass('earlier.' || t.tab) is not null then
       execute format('insert into mine select %L, id::text, 0 from earlier.%I where %I = $1', t.tab, t.tab, t.col) using shop;
       -- A row of the copy that belongs to another shop today is never taken over.
@@ -64,7 +65,7 @@ begin
   for t in select x.tab from unnest(array['shops', 'pages', 'articles', 'menus']) x(tab) where to_regclass('public._' || x.tab || '_v') is not null loop
     execute format('delete from public.%I v using mine m where (m.tab = %L and m.id = v.parent_id::text) or (m.tab = %L and m.id = v.id::text)', '_' || t.tab || '_v', t.tab, '_' || t.tab || '_v');
   end loop;
-  for t in select i.* from inside i where i.parent in ('shops', 'pages', 'articles', 'topics', 'menus', 'shop_access', 'pictures') loop
+  for t in select i.* from inside i where i.parent in ('shops', 'pages', 'articles', 'topics', 'menus', 'shop_access', 'ready_answers', 'pictures') loop
     execute format('delete from public.%I c using mine m where m.tab = %L and m.id = c.%I::text', t.child, t.parent, t.col);
   end loop;
 
@@ -97,7 +98,7 @@ begin
     if n <> t.rows then raise exception '% rows of % came back, not %', n, t.tab, t.rows; end if;
     if t.step = 0 then raise notice '%: % back', t.tab, n; end if;
   end loop;
-  for t in select x.tab from unnest(array['pages', 'articles', 'topics', 'menus']) x(tab) where to_regclass('public.' || x.tab) is not null loop
+  for t in select x.tab from unnest(array['pages', 'articles', 'topics', 'menus', 'ready_answers']) x(tab) where to_regclass('public.' || x.tab) is not null loop
     execute format('select count(*) from public.%I p where p.shop_id = $1 and p.id::text not in (select id from mine where tab = %L)', t.tab, t.tab) into n using shop;
     if n > 0 then raise notice '% of its % are newer than the copy and were left as they are', n, t.tab; end if;
   end loop;

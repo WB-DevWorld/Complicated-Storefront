@@ -46,7 +46,7 @@ The shop has no database.
 | `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out | same |
 | `buyAgain` | Whether an order's page has a button that puts its goods in the basket ([how](BASKETS-AND-ORDERS-AGAIN.md#buying-an-order-again)). Off when left out | same |
 | `returnRequests` | Whether an order's page has a form that asks staff, by email, to take goods back ([how](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something)). Off when left out, and without `orderEmails` or `brand.email` | same |
-| `support` | The shop's [help page](CUSTOMER-SUPPORT.md): `answerHours`, within how many hours staff answer. No page when left out. The form also needs `orderEmails` and `brand.email` | `src/settings/support.ts` |
+| `support` | The shop's [help page](CUSTOMER-SUPPORT.md): `answerHours`, within how many hours staff answer; `list`, whether messages are kept in the dashboard. No page when left out. The form also needs `orderEmails` and `brand.email` | `src/settings/support.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -104,6 +104,8 @@ erDiagram
 | `topics` | What a shop's articles are about. No draft: a change shows at once | `dashboard/src/topics.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
+| `requests`, `request-messages` | [What customers ask](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard), with their name and contacts, and the answers and notes. Closed to the ordinary API: only the page and its own addresses give them | `dashboard/src/requests.ts` |
+| `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
@@ -130,6 +132,7 @@ erDiagram
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
 | `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |
 | `…/help`, `…/help/send` | The [help page](CUSTOMER-SUPPORT.md), and where its form goes. `?product=<handle>` and `?o=<locked order number>` say what it is about. 404 while `support` is left out |
+| `…/help/talk/<link>`, with `/write` and `/rate` | One customer's conversation, for whoever has its locked link. 404 without `support.list` |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
@@ -204,6 +207,8 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
+| `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
+| `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -265,6 +270,8 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
 | `help_message_sent`, `help_message_failed` | A customer's message went to staff, or did not. The topic or the mail service's code, never who wrote or what |
+| `request_not_kept`, `requests_unavailable`, `answer_not_sent` | The dashboard did not take a customer's message, can't be asked for answers, or an answer's email didn't go out. Never who or what |
+| `request_failed` | In the dashboard: a request of a shop's server could not be saved |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |

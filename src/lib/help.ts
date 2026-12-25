@@ -11,6 +11,7 @@ import { secret, type Storefront } from "./config"
 import { atMost } from "./limit"
 import { goTo, type place } from "./page"
 import { pagesOf } from "./pages"
+import { begin, notice, openTalk, rate, samePrint, talkLink, writeOn } from "./requests"
 import { seal, unseal } from "./session"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
@@ -81,25 +82,36 @@ export function helpLetter(w: Pick<Where, "shop" | "lang" | "url">, m: Message, 
 const DAY = 86_400_000, PERSON = 8, SHOP = 400
 const byPerson = atMost(DAY), byShop = atMost(DAY)
 type Outcome = "sent" | "busy" | "failed" | "enough"
-/** Sends it once, however often the same form comes. Only a clear yes of the mail service is "sent". */
-async function tell(w: Where, m: Message, title?: string): Promise<Outcome> {
+/** Sends it once, however often the same form comes. "sent" is a clear yes of the dashboard, which then gives a number, or else of the mail service. */
+async function tell(w: Where, m: Message, title?: string): Promise<{ how: Outcome; ref?: string | null }> {
   const { shop } = w, to = helpTo(shop)
-  if (!to) return "failed"
+  if (!to) return { how: "failed" }
+  const product = m.product ? { handle: m.product, title: (title ?? m.product).slice(0, 300) } : undefined
+  const list = () => begin(shop, { same: samePrint(m.topic, m.product, m.order, m.email, m.phone, m.words), kind: "question", topic: m.topic, name: m.name, email: m.email, phone: m.phone, words: m.words, lang: w.lang, country: w.country, product, order: m.order })
   const same = createHash("sha256").update(JSON.stringify([m.topic, m.product, m.order, m.email, m.phone, m.words])).digest("hex"), key = `help|${shop.id}|${same}`
-  let full = false
+  let full = false, ref: string | null = null
   try {
     const answer = await once(key, async () => {
       if (!byPerson(`${shop.id}|${(m.email ?? m.phone!).toLowerCase()}`, PERSON) || !byShop(shop.id, SHOP)) { full = true; return false }
-      await post(shop, to.by, key, to.address, helpLetter(w, m, title), { answerTo: m.email, person: true })
+      ref = await list()
+      if (ref) await tellStaff(shop, ref, title ?? text(shop.defaultLanguage)[`topic_${m.topic}`])
+      else await post(shop, to.by, key, to.address, helpLetter(w, m, title), { answerTo: m.email, person: true })
       return true
     })
+    // The same form again: the list knows it and gives the same number.
+    if (answer === "sent") ref ??= await list()
     if (answer === "sent") console.log(JSON.stringify({ event: "help_message_sent", storefront: shop.id, topic: m.topic }))
-    return full ? "enough" : answer
+    return { how: full ? "enough" : answer, ref }
   } catch (error) {
     // Never who wrote, or what.
     console.error(JSON.stringify({ event: "help_message_failed", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
-    return "failed"
+    return { how: "failed" }
   }
+}
+/** An email that something waits in the dashboard. It is there already, so an email that fails loses nothing. */
+export async function tellStaff(shop: Storefront, ref: string, about: string) {
+  const to = helpTo(shop) ?? (shop.orderEmails && shop.brand.email ? { by: shop.orderEmails, address: shop.brand.email } : null)
+  if (to) try { await post(shop, to.by, `notice|${shop.id}|${ref}|${Date.now()}`, to.address, notice(shop, ref, about)) } catch (error) { console.error(JSON.stringify({ event: "help_message_failed", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name })) }
 }
 
 // ---- What somebody typed in a message that didn't go out: back to their own browser only, encrypted, for a short while ----
@@ -127,9 +139,33 @@ export async function takeMessage(w: Where, form: FormData, titleOf: (handle: st
   const { shop } = w, here = `${w.url}/help`, done = () => goTo(`${here}?sent=${encodeURIComponent(seal(sentScope(shop), "yes"))}`)
   // A box that no person sees. A program that fills it in learns nothing.
   if (line(form, "website")) return done()
-  const m = readMessage(shop, form), how = m ? await tell(w, m, m.product && await titleOf(m.product)) : "details"
-  if (how === "sent") { await keep(shop, undefined); return done() }
+  const m = readMessage(shop, form), { how, ref } = m ? await tell(w, m, m.product && await titleOf(m.product)) : { how: "details", ref: null }
+  if (how === "sent") { await keep(shop, undefined); return ref ? goTo(`${here}/talk/${talkLink(shop, ref)}?new=1`) : done() }
   await keep(shop, sealHelp(shop, form))
   const about = new URLSearchParams({ ...(m?.product ?? line(form, "product") ? { product: m?.product ?? line(form, "product") } : {}), ...(line(form, "o") ? { o: line(form, "o") } : {}), error: `help_${how}` })
   return goTo(`${here}?${about}#write`)
+}
+
+// ---- Going on with a conversation ----
+const byTalk = atMost(DAY), TALK = 20
+/** Answers the form on a conversation's own page. `link` opened it, so whoever sends this may write there. */
+export async function takeMore(w: Where, link: string, form: FormData) {
+  const { shop } = w, here = `${w.url}/help/talk/${link}`, ref = openTalk(shop, link), words = String(form.get("message") ?? "").replace(/\r\n?/g, "\n").trim()
+  if (!ref) return goTo(`${w.url}/help`)
+  if (!words || words.length > MESSAGE) return goTo(`${here}?error=talk_empty#write`)
+  if (!byTalk(`${shop.id}|${ref}`, TALK)) return goTo(`${here}?error=talk_enough#write`)
+  try {
+    if (!await writeOn(shop, ref, words)) return goTo(`${w.url}/help`)
+  } catch (error) {
+    console.error(JSON.stringify({ event: "request_not_kept", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
+    return goTo(`${here}?error=talk_failed#write`)
+  }
+  await tellStaff(shop, ref, text(shop.defaultLanguage).talkMore)
+  return goTo(here)
+}
+export async function takeRating(w: Where, link: string, form: FormData) {
+  const ref = openTalk(w.shop, link), said = form.get("helped")
+  // A lost yes or no is no reason to trouble the customer.
+  if (ref && (said === "yes" || said === "no")) await rate(w.shop, ref, said === "yes").catch(() => null)
+  return goTo(`${w.url}/help/talk/${link}`)
 }

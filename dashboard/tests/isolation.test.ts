@@ -17,11 +17,12 @@ const OWN: Record<string, { make: (shop: Shop) => object; change: object }> = {
   topics: { make: (s) => ({ name: "tips", title: `Topic of ${s}` }), change: { title: "Taken" } },
   menus: { make: (s) => ({ name: `Menu of ${s}`, place: "header", items: [{ label: { en: `Link of ${s}` }, to: "/products" }] }), change: { name: "Taken" } },
   "shop-access": { make: () => ({ found: true }), change: { found: false } },
+  "ready-answers": { make: (s) => ({ name: `Answer of ${s}`, words: "We are open" }), change: { name: "Taken" } },
   domains: { make: (s) => ({ host: `www.${s}-example.com` }), change: { path: "/taken" } },
   roles: { make: (s) => ({ name: `Role of ${s}`, permissions: ["content.edit"] }), change: { name: "Taken" } },
 }
 /** They belong to a shop too. Each is tried in the test it names. */
-const ELSEWHERE: Record<string, string> = { pictures: "dashboard.test.ts and texts.test.ts", reviews: "roles.test.ts", keys: "brands.test.ts", history: "below", closings: "brands.test.ts", invitations: "brands.test.ts", "total-rows": "texts.test.ts", "total-batches": "texts.test.ts" }
+const ELSEWHERE: Record<string, string> = { pictures: "dashboard.test.ts and texts.test.ts", reviews: "roles.test.ts", requests: "requests.test.ts", "request-messages": "requests.test.ts", keys: "brands.test.ts", history: "below", closings: "brands.test.ts", invitations: "brands.test.ts", "total-rows": "texts.test.ts", "total-batches": "texts.test.ts" }
 
 beforeAll(async () => {
   board = await startDashboard(); platform = await board.signIn(board.owner)

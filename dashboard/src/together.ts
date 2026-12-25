@@ -1,5 +1,5 @@
 import { sql } from "@payloadcms/db-postgres"
-import type { PayloadRequest } from "payload"
+import type { Payload, PayloadRequest } from "payload"
 import { refuse } from "./access"
 import { fromOurPage } from "./auth"
 import { withRights } from "./rights"
@@ -29,4 +29,20 @@ export async function together<T>(req: PayloadRequest, work: (user: unknown) => 
     await db.commitTransaction(id)
     return done
   } catch (error) { await db.rollbackTransaction(id); throw error } finally { delete req.transactionID }
+}
+
+/**
+ * All of it or nothing. With `req`, the same request's other work (such as its line in the history) is
+ * part of it. `alone`: whoever names the same words waits until this is done.
+ */
+export async function atOnce<T>(payload: Payload, work: (req: Partial<PayloadRequest>) => Promise<T>, req: Partial<PayloadRequest> = { payload, context: {} } as Partial<PayloadRequest>, alone?: string): Promise<T> {
+  const id = await payload.db.beginTransaction()
+  if (!id) throw new Error("The database gave no transaction")
+  req.transactionID = id
+  try {
+    if (alone) await (payload.db as unknown as { sessions: Record<string, { db: Db }> }).sessions[String(id)]!.db.execute(sql`select pg_advisory_xact_lock(hashtext(${alone}))`)
+    const done = await work(req)
+    await payload.db.commitTransaction(id)
+    return done
+  } catch (error) { await payload.db.rollbackTransaction(id); throw error } finally { delete req.transactionID }
 }
