@@ -109,6 +109,7 @@ describe("roles", () => {
     expect((await publish(publisher, north, taught(["spanner, wrench", "spanner"]))).status).toBe(400)
     expect((await publish(publisher, north, taught(["spanner, wrench", "cutting disc,cut off wheel"]))).status).toBe(200)
     const { search } = (await live()).north; expect(search).toEqual({ synonyms: [["spanner", "wrench"], ["cutting disc", "cut off wheel"]] })
+    Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
     expect(merge(file, file, { storefronts: [(await live()).north], drafts: [] }).list.find((s) => s.id === "north")).toMatchObject({ search })
   })
   it("lets a publisher set a design's own settings, kept for each design apart and just as typed", async () => {
