@@ -21,6 +21,8 @@ This shop's own choice (`media.salesChannelId`) and a colour's own pictures come
 
 The worker lives at `<shop's path>/sw.js`, so a browser never gives it the rest of the website. Its caches begin with `sf:<shop id>:`, and it deletes no others. To take it off every phone, set `media.offline` to `false` in the shop's record.
 
+A search sent while the browser says it is offline waits on the page and says so. It opens as soon as the shop answers, unless the person has gone elsewhere or typed something else (`src/pwa/waiting-search.ts`). The shop is asked at once and every 5 seconds, because a browser may say it is offline when it isn't. No other form is ever sent later by itself.
+
 An iPhone never offers to install, so from the second page a visit shows how to do it by hand. "Not now" hides either message for 30 days, and neither appears while somebody orders.
 
 The installed app's identity is the shop's path, with `brand.appName` and `brand.icons` from the record. Without icons, they are drawn from the name and main colour. **Don't change a shop's path after people have installed it:** it would become a second app.

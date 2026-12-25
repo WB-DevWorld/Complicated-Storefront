@@ -28,6 +28,23 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 - **At the choice:** Medusa's `type.code` ends in `-delivery-rider`.
 - **On a basket or an order:** only the name of the choice is left. Medusa's guide promises the words "paid to the rider" in it, with an amount of 0. **If somebody changes that name in Medusa, orders would say "GHS 0.00".**
 
+## What each choice says
+
+`shortFor` in `src/lib/delivery.ts` gives every page the same words: a short name, the one thing to know now, and the rest behind a tap. The words come from Medusa, and only what is certain is made shorter.
+
+| Part | Rule | Otherwise |
+|---|---|---|
+| The seller | Left out when the page says who sells and there is one: "from Seller Ltd", "at the Seller Ltd store" | Medusa's full name. With several sellers it says who sends |
+| Next day | "Next working day in Greater Accra", because Medusa's description says "the next working day" | "Next-day delivery in Greater Accra" |
+| Same day, rider | "Same day in …", "By rider in …", when the name says exactly a day, a region and nothing more | Medusa's name |
+| The hour | In sight, with what happens after it: "Order before 5:00 PM, or it goes a day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
+| By bus, rider, picking up | In sight: the station's own fare, that the price comes later, that we confirm first | Nothing beside the name |
+
+- We never say "tomorrow". Medusa counts working days and doesn't say which days those are.
+- French finds the same hour in Medusa's English description. The French conditions are our own words and name hours too, so **a new hour in Medusa needs a change in `src/text/commerce.ts`**.
+- Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.
+- In the basket, one line says that there is one delivery price for everything, when the cheapest delivery with a price costs more than the goods.
+
 ## The region is picked from a list
 
 Medusa compares the region letter by letter. So an address in Ghana has a list of the 16 regions (`src/lib/regions.ts`), at checkout and among saved addresses. A saved address with another word has to be picked again; the shop doesn't guess. Other countries keep a box to type in.
@@ -55,4 +72,4 @@ Each code starts with the selling company's short word, such as `cb-pickup`. Whe
 
 A mixed basket is one order and one payment. In ERPNext each company's part waits for a person (CETECH-ERPNext issue 116).
 
-Tests: `tests/unit/delivery.test.ts`, `tests/web/rider.test.ts`, `tests/real/order.test.ts`. The rider's test in the last one is skipped until the Medusa code in our checks has the choice.
+Tests: `tests/unit/delivery.test.ts` (with Medusa's own words of 25 December 2026), `tests/web/rider.test.ts`, `tests/real/order.test.ts`. The rider's test in the last one is skipped until the Medusa code in our checks has the choice.

@@ -34,7 +34,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
   const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
   // A tile that says "no" tells nobody why to buy it. The full table still says so.
   const glance = glanceOf(specs.map((g) => ({ ...g, specs: g.specs.filter((s) => s.value !== t.no) })), settings.glance), second = settings.beside ? shown[1] : undefined
-  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} />
+  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     extra.features.length > 0 && { id: "features", title: words.features, inside: <ul className="ticks">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },

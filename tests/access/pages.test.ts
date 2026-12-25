@@ -356,6 +356,28 @@ it.runIf(process.env.DESIGN === "market")("opens the categories under a resting 
   await context.close()
 })
 
+it("gives the phone's bottom bar to what people need there, and says no number for nothing", async () => {
+  const design = process.env.DESIGN ?? "market", found: string[] = []
+  context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
+  const bar = page.locator(".dock > :visible")
+  for (const path of ["", "/categories/paint"]) {
+    await open(path); await page.waitForLoadState("networkidle")
+    expect(await page.locator(":is(.top, .dock) .badge").count(), "numbers for nothing").toBe(0)
+    expect(await page.locator('.dock a[href$="/compare"]').count()).toBe(0)
+    expect(await bar.count()).toBeGreaterThanOrEqual(3); expect(await bar.count()).toBeLessThanOrEqual(5)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    found.push(...await faults(`the bar on ${path || "home"}`))
+    if (!path && ["market", "volt"].includes(design)) expect(await page.locator(".dock").getByRole("link", { name: "WhatsApp", exact: true }).getAttribute("href")).toBe("https://wa.me/233000000000")
+  }
+  await page.locator('.dock [popovertarget="menu"], .top [popovertarget="menu"]').filter({ visible: true }).first().tap()
+  expect(await page.locator('#menu a[href$="/compare"]').count()).toBe(1)
+  await page.evaluate(() => localStorage.setItem("sf_north_saved", '["prod_1"]'))
+  await open(""); await page.locator('.dock a[href$="/saved"] .badge').waitFor()
+  expect(await page.locator(".dock").getByRole("link", { name: /^Saved\s*1 item$/ }).count()).toBe(1)
+  expect(found).toEqual([])
+  await context.close()
+})
+
 it("keeps the title of a page that isn't there once the scripts run", async () => {
   context = await browser.newContext({ viewport: SCREENS.desktop, serviceWorkers: "block", reducedMotion: "reduce" }); page = await context.newPage()
   for (const gone of ["/nowhere", "/products/nowhere", "/categories/nowhere", "/collections/nowhere", "/brands/nowhere", "/pages/nowhere", "/articles/nowhere"]) {

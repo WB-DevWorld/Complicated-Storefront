@@ -6,12 +6,12 @@ import { Email } from "@/components/email"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
 import type { ProductFacts } from "@/commerce/product"
-import { offeredFor, byBus, byRider, priceOf, termsOf, wordsFor } from "@/lib/delivery"
+import { offeredFor, byBus, byRider, priceOf, shortFor, termsOf } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { ratedShop } from "@/lib/reviews"
-import { clock, customersOf, placeOf, sameDayOf } from "@/lib/signals"
+import { customersOf, placeOf, sameDayOf } from "@/lib/signals"
 import { Mark } from "./marks"
 import { atlasText } from "./text"
 
@@ -46,11 +46,10 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 export async function Sending({ w, region, company, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
   const { shop, country, lang, t } = w, words = atlasText(lang)
   const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w)
-  const named = (o: ReturnType<typeof wordsFor>) => (seller ? { ...o, name: o.name.replace(` from ${seller}`, "") } : o)
   const pickup = (o: (typeof list)[number]) => Boolean(o.type?.code.endsWith("-pickup"))
   // Medusa names the region once it sends it. Until then staff do.
   const area = list.map((o) => termsOf(o).province).find(Boolean) ?? (shop.signals.area && said(shop, shop.signals.area, lang)?.words)
-  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...named(wordsFor(o, t, lang)), before: termsOf(o).before, price: byRider(o) ? (o.name.toLowerCase().includes(t.toRider.toLowerCase()) ? undefined : t.toRider) : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
+  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
   const ways = [["near", area], ["far", area && words.outside(area)], ["collect", words.collect]].filter(([to, name]) => name && rows.some((r) => r.to === to))
   const choose = area && ways.length > 1
   if (!rows.length && !areas) return null
@@ -59,8 +58,8 @@ export async function Sending({ w, region, company, seller, more }: { w: Where; 
     {choose && <label>{words.whereTo}<select defaultValue={ways[0]![0]}>{ways.map(([to, name]) => <option key={to} value={to}>{name}</option>)}</select></label>}
     <ul className="ticks">
       {day && areas && <li data-to={choose ? "near" : undefined}><Mark name="check" /><div><span lang={foreign(w, areas.lang)}>{words.sameDayIn} {areas.words}</span><p>{words.before} {day.before}, {day.days}</p></div></li>}
-      {rows.map((r) => { const line = <>{r.name}{r.price && <>: <strong>{r.price}</strong></>}{r.before && `. ${words.before} ${clock(r.before, lang)}`}</>
-        return <li key={r.id} data-to={choose ? r.to : undefined}><Mark name="check" />{r.description ? <details><summary>{line}<Icon name="next" /></summary><p>{r.description}</p></details> : <span>{line}</span>}</li> })}
+      {rows.map((r) => { const line = <>{r.name}: <strong>{r.price}</strong></>, note = r.note && <small>{r.note}</small>
+        return <li key={r.id} data-to={choose ? r.to : undefined}><Mark name="check" />{r.more ? <details><summary>{line}<Icon name="next" />{note}</summary><p>{r.more}</p></details> : <span>{line}{note}</span>}</li> })}
     </ul>
     {day?.to ? <p><Go w={w} to={day.to} className="more">{words.moreDelivery}<Mark name="arrow" /></Go></p> : more && <p><Link className="more" href={more} prefetch={false}>{words.moreDelivery}<Mark name="arrow" /></Link></p>}
   </section>

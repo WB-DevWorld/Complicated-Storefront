@@ -21,8 +21,8 @@ const UNDER = 6, LISTED = 7
 
 function Mine({ w: { shop, t, path }, className }: { w: Where; className?: string }) {
   return <>
-    <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={t.items} /><Pending /></Link>
-    <Link className={className} href={`${path}/basket`} prefetch={false}><Mark name="cart" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={t.items} zero /><Pending /></Link>
+    <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+    <Link className={className} href={`${path}/basket`} prefetch={false}><Mark name="cart" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
   </>
 }
 /** A plain link: the account page may go on to another site to sign in. The same for everybody, so a page can be kept for all. */
