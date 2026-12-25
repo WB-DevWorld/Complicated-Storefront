@@ -21,7 +21,7 @@ import { Breadcrumbs } from "@/seo/structured"
 import { clip, plain } from "@/seo/words"
 import { Spots } from "./live"
 import { Mark, markFor, markIn, type MarkName } from "./marks"
-import { askedIn, openingOf, pointsOf } from "@/commerce/points"
+import { askedIn, openingOf, pointsOf, repeats } from "@/commerce/points"
 import type { AtlasSettings } from "./settings"
 import { Confidence, Pays, Seller, Sending, Wholesale } from "./sides"
 import { atlasText } from "./text"
@@ -36,7 +36,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const { w, price, stock, specs, files, videos, pictures: shown, title } = x, { shop, country, lang, t, path } = w, words = atlasText(lang)
   const extra = extrasOf(x.product, country, lang), found = pointsOf(x.description)
   // The product's own points come first. The first list in its text stands in for them.
-  const points = extra.features.length ? extra.features : found.points, rest = extra.features.length && !twice(extra.features, found.points) ? (x.description ?? "") : found.rest
+  const points = extra.features.length ? extra.features : found.points, rest = extra.features.length && !repeats(extra.features, found.points) ? (x.description ?? "") : found.rest
   const codes = new Map(specificationsOf(x.product).map((s) => [s.name, s.code])), mark = (name: string) => markFor(name, codes.get(name))
   const kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
   const all = keyFacts(x, extra, words, specs.length ? [] : toldBy(points, lang)), /** The brand alone stands under the name already. */ facts = all.length === 1 && all[0]!.value === x.brand?.name ? [] : all.length < BARE && x.code ? [...all, { name: words.sku, value: x.code }] : all, most = facts.length > settings.specs + SPARE ? settings.specs : facts.length, short = extra.summary ?? openingOf(rest, SHORT)
@@ -138,8 +138,6 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   </>
 }
 
-/** Most of a text's own list is said by the points already. */
-const twice = (said: string[], listed: string[]) => { const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), all = new Set(said.map(key)); return listed.length > 0 && listed.filter((s) => all.has(key(s))).length * 2 > listed.length }
 /** A long list without groups stands in two columns. */
 const halves = (all: { name: string; value: string }[]) => { const half = Math.ceil(all.length / 2); return [all.slice(0, half), all.slice(half)].map((specs, i) => ({ group: "", key: i, specs })) }
 /** Brand, model and kind first, then what the product's record lists. Nothing twice. */
