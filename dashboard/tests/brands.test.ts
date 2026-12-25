@@ -188,7 +188,7 @@ describe("closing", () => {
     expect((await live()).north.closed).toBeUndefined()
   })
   it("comes with suspending a brand: its people only look, and choosing active undoes it", async () => {
-    // Whatever fails here, the tests after this one need the brand open.
+    // Every role tries every action, so this takes long. Whatever fails here, the tests after this one need the brand open.
     onTestFinished(async () => { await who.platform.call("PATCH", `/brands/${brand[north]}`, { status: "active" }) })
     for (const status of ["suspended", "closed"]) {
       const { tag } = await published()
@@ -206,7 +206,7 @@ describe("closing", () => {
     expect(ok(await who.editor.call("PATCH", `/shops/${north}?draft=true`, { look: { tagline: "Back" }, _status: "draft" }))).toBe(true)
     const said = (await lines(who.owner, north)).map((l) => l.words)
     for (const s of ["suspended", "closed", "active"]) expect(said).toContain(`The brand north company is now ${s}`)
-  })
+  }, 90_000)
   it("doesn't come back with an old version of the shop", async () => {
     const [old] = (await who.platform.call("GET", `/shops/versions?where[parent][equals]=${north}&where[version.brand][equals]=${brand[north]}&where[version._status][equals]=published&limit=1&depth=0`)).body.docs
     await who.platform.call("PATCH", `/shops/${north}`, { brand: null, _status: "published" })
