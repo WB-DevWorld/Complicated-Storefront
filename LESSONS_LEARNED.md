@@ -74,6 +74,7 @@ Some lessons stand in the file under another subject than here.
 - [Instructions nobody had run](#instructions-nobody-had-run)
 - [Eight teams that agreed too easily](#eight-teams-that-agreed-too-easily)
 - [Seven pieces built side by side, joined by one person](#seven-pieces-built-side-by-side-joined-by-one-person)
+- [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
 
