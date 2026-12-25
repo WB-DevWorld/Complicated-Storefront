@@ -50,12 +50,12 @@ services:
       traefik.http.services.storefront-staging-a.loadbalancer.server.port: "3000"
   storefront-staging-b:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:55e99b595fff40d811ccab8b0058d7778873274a2c3a7e2999d3e8b955b1ba44
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:bc94bb54e5aa5aab107a3b534b1918e1d14e8b29aa96d3c79559522ee014e309
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
       traefik.http.routers.storefront-staging-b.rule: "Host(`staging-intl.cetechbpa.com`)"
-      traefik.http.routers.storefront-staging-b.priority: "1035"
+      traefik.http.routers.storefront-staging-b.priority: "1037"
       traefik.http.routers.storefront-staging-b.entrypoints: websecure
       traefik.http.routers.storefront-staging-b.tls.certresolver: letsencrypt
       traefik.http.routers.storefront-staging-b.service: storefront-staging-b
