@@ -24,6 +24,12 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | The return rule is told to search engines only when the shop's record holds one (`seo.returns`) | `src/seo/structured.tsx` |
 | Delivery prices stay out of the structured data, though the page shows them. Ours differ inside Ghana, and Google takes regions only for the United States, Australia and Japan ([its rules](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), read 24 December 2026). Where several prices apply it shows the lowest, so everybody in Ghana would be promised a price that holds for some | `src/seo/structured.tsx` |
 | The return rule is one for the whole shop. Goods that can't come back, such as paint that can catch fire, are named only on the page it links to, because no product says it of itself yet | `src/seo/structured.tsx` |
+| An article or a page may have a search title of its own. It never changes the heading or the canonical address | `src/seo/metadata.ts` |
+| A topic's page is offered to search from two articles on. One that holds every article of the shop repeats the list of articles, so it is `noindex, follow`. Another language is named only where the topic has two articles in it too | `src/seo/pages.ts` |
+| An earlier name sends visitors straight to the newest one, and only while that text can be seen. A new text can't take an earlier name that is still in use | `renamed` in `src/lib/articles.ts`, `dashboard/src/texts.ts` |
+| The feed, the sitemap and the lists show the same articles: nothing hidden, and nothing outside its time. "Last changed" is the day staff set, never the time of publishing | `src/lib/articles.ts`, `src/seo/files.ts` |
+| Products in an article are `mentions` of the type `Thing`, not `Product`: a product without its price there would be reported as faulty. Only products sold in that country | `src/seo/structured.tsx` |
+| Questions with answers stand open in the text. No `FAQPage` data: answers belong on the page | `src/components/content.tsx` |
 | Every shop on the test server lists no country, so all its pages are `noindex` and it has no sitemap. A test reads `config/cetech-staging.json` for that | `tests/unit/seo.test.tsx` |
 | Structured data says only what the page shows. No invented return rules or delivery times. The rating is the average of the approved reviews on that page | `src/seo/structured.tsx` |
 

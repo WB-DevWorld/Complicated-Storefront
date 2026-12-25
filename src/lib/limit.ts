@@ -35,7 +35,9 @@ export const mayRead = (read: Read, key: string, now = Date.now()) => reads(`${r
 /** Which of them an address inside the app is, when it asks for work: the empty search page and form cost nothing. */
 export function costly(path: string, asked: URLSearchParams): Read | null {
   try { path = decodeURIComponent(path) } catch { return null }
-  const page = /^\/s\/[^/]+\/[a-z]{2}\/[a-z]{2}\/(search|search\/suggest|quick-order)$/.exec(path)?.[1]
+  const page = /^\/s\/[^/]+\/[a-z]{2}\/[a-z]{2}\/(search|search\/suggest|quick-order|basket\/shared)$/.exec(path)?.[1]
+  // A list that somebody sent is looked up like a quick order, and counts with it.
+  if (page === "basket/shared") return asked.get("p") ? "quick-order" : null
   if (page === "quick-order") return asked.get("list")?.trim() ? page : null
   return page && asked.get("q")?.trim() ? (page === "search" ? "search" : "suggest") : null
 }

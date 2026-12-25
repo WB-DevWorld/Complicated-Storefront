@@ -42,7 +42,7 @@ export const menuSettings = z.array(menu).max(20).default([]).superRefine((all, 
     if (place !== "footer" && seen.has(place + on)) ctx.addIssue({ code: "custom", message: `Two menus are for the same place: ${MENU_PLACES[place]}, ${MENU_SCREENS[on].toLowerCase()}. Unpublish one of them first` })
     seen.add(place + on)
   }
-  for (const on of ["computer", "phone"]) if (all.filter((m) => m.place === "footer" && (m.on === "all" || m.on === on)).length > FOOTER_MENUS) ctx.addIssue({ code: "custom", message: `The bottom of a page has room for ${FOOTER_MENUS} menus. Unpublish one of them first` })
+  if (["computer", "phone"].some((on) => all.filter((m) => m.place === "footer" && (m.on === "all" || m.on === on)).length > FOOTER_MENUS)) ctx.addIssue({ code: "custom", message: `The bottom of a page has room for ${FOOTER_MENUS} menus. Unpublish one of them first` })
 })
 /** Where all the links of all the menus go. */
 export const menuTargets = (all: ShopMenu[]) => all.flatMap((m) => flat(m.items)).map((i) => i.to)

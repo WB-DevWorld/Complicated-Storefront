@@ -11,9 +11,9 @@ The free Medusa has no roles: whoever may come into its admin sees every brand's
 | | Orders, customers, products, days | The file (CSV) |
 |---|---|---|
 | Platform owner | Every shop | Yes |
-| Brand owner | Own shops | Own shops |
-| Order staff ("Orders" under Staff) | Own shops, and nothing else of them | No |
-| Editor, publisher | No (403) | No |
+| `orders.see`, `customers.see`, `products.see` in a shop | That list of that shop, and nothing else of it. Amounts only with `money.see` | No |
+| `orders.download` in a shop | Orders, customers and amounts of that shop | That shop |
+| Everybody else | No (403) | No |
 
 The rule is `seesOrders` in `dashboard/src/access.ts`. Closing a shop to customers changes nothing here: its orders stay readable.
 
@@ -62,7 +62,7 @@ This part only reads. Sending, cancelling, paying back and changing an order are
 1. In Medusa's admin, make a user only for the dashboard, and with it a **secret API key** under Settings. Not the Bridge's user or key: Medusa here holds those to the Bridge's own calls.
 2. On the dashboard's server, type `MEDUSA_URL` (an address that this server can reach) and `MEDUSA_ADMIN_KEY`. Only the owner types that key. Start the dashboard again.
 3. Check that each public shop has its sales channel under Connections.
-4. Give people the role "Orders" or "Brand owner" under Staff.
+4. Give people a role that sees orders, such as Order manager or Fulfilment staff: [the roles](BRANDS-AND-STAFF.md#roles).
 
 **The key can do everything in Medusa,** because Medusa has no smaller one. The dashboard uses it only to read, but whoever steals it could change orders. It stays on the server, and a new one replaces it at once: make the new key, type it, then revoke the old one. To switch the screens off, empty either setting.
 

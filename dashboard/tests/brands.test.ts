@@ -57,6 +57,7 @@ const texts = (kind: "pages" | "articles") => {
   const make = async (c: Caller, shop: number) => c.call("POST", `/${kind}?draft=true`, { shop, name: `x${++n}`, title: `Text ${n}`, body: text("Words"), date: "2026-01-01T00:00:00.000Z" })
   return { make, own: async (shop: number) => (await make(who.platform, shop)).body.doc.id as number }
 }
+const topicOf = async (shop: number) => (await who.platform.call("POST", "/topics", { shop, title: `Topic ${++n}` })).body.doc.id as number
 const pages = texts("pages"), articles = texts("articles")
 type Try = (caller: Caller, shop: number) => Promise<boolean>
 const ALL: Role[] = ["platform", "owner", "publisher", "editor"], PUBLISH: Role[] = ["platform", "owner", "publisher"], RUN: Role[] = ["platform", "owner"], PLATFORM: Role[] = ["platform"]
@@ -64,7 +65,7 @@ const READS: [string, Role[], Try][] = [
   ["read the shop", ALL, async (c, s) => ok(await c.call("GET", `/shops/${s}?draft=true`))],
   ["find the shop in the list", ALL, async (c, s) => { const { body } = await c.call("GET", `/shops?where[id][equals]=${s}`); return (body.docs ?? []).length > 0 }],
   ["read its versions", ALL, async (c, s) => { const { body } = await c.call("GET", `/shops/versions?where[parent][equals]=${s}`); return (body.docs ?? []).length > 0 }],
-  ["read its pages", ALL, some("pages?draft=true")], ["read its articles", ALL, some("articles?draft=true")],
+  ["read its pages", ALL, some("pages?draft=true")], ["read its articles", ALL, some("articles?draft=true")], ["read its topics", ALL, async (c, s) => { await topicOf(s); return some("topics")(c, s) }],
   ["read the pages' versions", ALL, async (c, s) => { const { body } = await c.call("GET", `/pages/versions?where[version.shop][equals]=${s}`); return (body.docs ?? []).length > 0 }],
   ["read its pictures", ALL, some("pictures")], ["open a picture's file", ALL, async (c, s) => (await c.go(`/api/pictures/file/${shown[s]!.filename}`)).status === 200],
   ["read its reviews", ALL, some("reviews")], ["read the places a link can go", ALL, async (c, s) => ok(await c.call("GET", `/shops/${s}/places`))],
@@ -86,6 +87,8 @@ const CHANGES: [string, Role[], Try][] = [
   ["publish a page", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/pages/${page[s]}`, { _status: "published" }))],
   ["publish an article", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/articles/${await articles.own(s)}`, { _status: "published" }))],
   ["delete a page", PUBLISH, async (c, s) => ok(await c.call("DELETE", `/pages/${await pages.own(s)}`))], ["delete an article", PUBLISH, async (c, s) => ok(await c.call("DELETE", `/articles/${await articles.own(s)}`))],
+  ["make a topic", PUBLISH, async (c, s) => ok(await c.call("POST", "/topics", { shop: s, title: `Topic ${++n}` }))],
+  ["change a topic", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/topics/${await topicOf(s)}`, { title: `Topic ${++n}` }))], ["delete a topic", PUBLISH, async (c, s) => ok(await c.call("DELETE", `/topics/${await topicOf(s)}`))],
   ["copy a page", ALL, async (c, s) => ok(await c.call("POST", `/pages/${page[s]}/duplicate?draft=true`, {}))],
   ["upload a picture", ALL, async (c, s) => ok(await c.upload(s, "Brown", picture))],
   ["change a picture's words", PUBLISH, async (c, s) => ok(await c.call("PATCH", `/pictures/${shown[s]!.id}`, { title: `Brown ${++n}` }))],
@@ -133,7 +136,7 @@ describe("each role, over the API", () => {
   it("order staff are told the shop's name and nothing more of it", async () => {
     const home = await (await who.orders.go("/admin")).text()
     expect(home).toContain("You look after the orders of"); expect(home).not.toContain("?preview="); expect(home).not.toContain("South Garden")
-    expect(await (await who.orders.go("/admin/totals?shop=north")).text()).toContain("No shop has been given to you yet")
+    expect(await (await who.orders.go("/admin/totals?shop=north")).text()).toContain("You don&#x27;t see the numbers of any shop")
     const owner = await (await who.owner.go("/admin")).text()
     expect(owner).toContain("/north?preview="); expect(owner).not.toMatch(/\/south[/?]/)
   })
@@ -226,7 +229,7 @@ describe("invitations", () => {
   it("let in a person who isn't staff, once, and only for what was offered", async () => {
     const person = board.lobby.person("Adwoa New"), caller = await board.signIn(person), token = await invite(who.owner, "publisher", [north])
     expect((await caller.call("GET", "/shops")).status).toBe(403)
-    expect((await people(caller, "/invitation/look", { token })).body).toEqual({ role: "publisher", by: "North owner", shops: ["North Tools"], session: "active", person: "Adwoa New" })
+    expect((await people(caller, "/invitation/look", { token })).body).toEqual({ role: "Publisher", may: ["Changes and publishes everything customers read."], by: "North owner", shops: ["North Tools"], session: "active", person: "Adwoa New" })
     expect((await caller.call("GET", "/shops")).status).toBe(403) // looking gives nothing
     expect((await accept(caller, token)).status).toBe(200)
     expect(await rolesOf(person)).toEqual([[north, "publisher"]])
@@ -318,7 +321,7 @@ describe("removing people", () => {
   })
   it("keeps a last brand owner, also when two remove each other at the same moment", async () => {
     const tried = await people(southOwner, "/people/remove", { staff: number["South owner"], shop: south })
-    expect(tried.status).toBe(409); expect(say(tried)).toContain("last brand owner")
+    expect(tried.status).toBe(409); expect(say(tried)).toContain("last owner")
     const second = await add("South second", [{ shop: south, role: "owner" }])
     const both = await Promise.all([people(southOwner, "/people/remove", { staff: second.id, shop: south }), people(second.caller, "/people/remove", { staff: number["South owner"], shop: south })])
     expect(both.filter(ok)).toHaveLength(1)
@@ -331,7 +334,7 @@ describe("history", () => {
   it("says who published, took back, closed and changed staff, each brand its own", async () => {
     await who.publisher.call("PATCH", `/pages/${page[north]}`, { title: "About us", _status: "published" }); await who.publisher.call("PATCH", `/pages/${page[north]}`, { _status: "draft" })
     const mine = await lines(who.owner, north), said = mine.map((l) => `${l.who}: ${l.words}`)
-    for (const line of ["North publisher: Published the shop", "North publisher: Published the page “about”", "North publisher: Took back the page “about”", "North owner: Closed the shop for now", "North owner: Opened the shop again", "North owner: Invited somebody as publisher", "North owner: Withdrew an invitation as editor", "North owner: Two Shops no longer works here (was editor and order staff)"]) expect(said).toContain(line)
+    for (const line of ["North publisher: Published the shop", "North publisher: Published the page “about”", "North publisher: Took back the page “about”", "North owner: Closed the shop for now", "North owner: Opened the shop again", "North owner: Invited somebody as publisher", "North owner: Withdrew an invitation as draft editor", "North owner: Two Shops no longer works here (was draft editor and order manager)"]) expect(said).toContain(line)
     expect(mine.every((l) => l.brand === brand[north] || l.brand === null)).toBe(true)
     expect(await lines(who.owner, south)).toEqual([]); expect(await lines(who.publisher, north) ?? []).toEqual([])
   })

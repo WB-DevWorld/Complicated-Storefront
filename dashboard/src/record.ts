@@ -1,5 +1,11 @@
 import type { Block, Run } from "@/settings/content"
+import { FOOTER_MENUS, type ShopMenu } from "@/settings/menus"
+import { partsDraft } from "./from-file"
+import { finished } from "./menu-items"
+import { wordsIn } from "@/settings/search"
+import type { Area } from "./permissions"
 import type { Own } from "./sealed"
+import { cellsOf, handleOf } from "./writing"
 
 /**
  * Turns what staff typed into the record the shop reads (storefrontSchema in ../src/lib/config.ts),
@@ -33,7 +39,7 @@ export function pictureBook(docs: Doc[]) {
 type Book = ReturnType<typeof pictureBook>
 
 // ---- Written pages ----
-type Node = { type: string; children?: Node[]; text?: string; format?: number | string; tag?: string; listType?: string; fields?: { url?: string }; value?: unknown }
+type Node = { type: string; children?: Node[]; text?: string; format?: number | string; tag?: string; listType?: string; fields?: { url?: string; blockType?: string } & Doc; value?: unknown }
 function runs(nodes: Node[] = [], to?: string): Run[] {
   return nodes.flatMap((n): Run[] => {
     if (n.type === "text") { const f = Number(n.format ?? 0); return n.text ? [tidy({ text: n.text, bold: f & 1 ? true : undefined, italic: f & 2 ? true : undefined, to })] : [] }
@@ -48,16 +54,51 @@ export function blocks(state: { root?: Node } | null | undefined, book: Book): B
   return (state?.root?.children ?? []).flatMap((n): Block[] => {
     if (n.type === "list") { const all = items(n); return all.length ? [{ kind: "list", numbered: n.listType === "number", items: all }] : [] }
     if (n.type === "upload") { const p = book.find(n.value); return p ? [tidy({ kind: "picture" as const, ...p })] : [] }
+    if (n.type === "block") return madeBlock(n.fields ?? {}, book)
     const text = runs(n.children)
     if (!text.some((r) => r.text.trim())) return []
     return [n.type === "heading" ? { kind: "heading", level: n.tag === "h3" ? 3 : 2, text } : { kind: "paragraph", text }]
   })
 }
+const typed = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : undefined)
+const productsIn = (all: unknown) => [...new Set((Array.isArray(all) ? all : []).map((x) => handleOf(String(x))).filter(Boolean))]
+/** Questions, tables, buttons and so on. One that isn't finished is left out, so that a draft can still be looked at; publishing says what it lacks. */
+function madeBlock({ blockType: kind, ...b }: Doc, book: Book): Block[] {
+  const title = typed(b.title)
+  if (kind === "questions") {
+    const questions = list(b.questions, (q) => ({ ask: typed(q.ask) ?? "", answer: blocks(q.answer, book).filter((x) => x.kind === "paragraph" || x.kind === "list") })).filter((q) => q.ask && q.answer.length)
+    return questions.length ? [tidy({ kind, title, questions })] : []
+  }
+  if (kind === "table") {
+    const [head, ...rows] = cellsOf(b.rows)
+    // Not tidied: an empty cell is a cell.
+    return head && head.length > 1 && rows.length ? [{ kind, ...(title ? { title } : {}), head, rows }] : []
+  }
+  if (kind === "products") { const products = productsIn(b.products); return products.length ? [tidy({ kind, title, products })] : [] }
+  if (kind === "button") { const label = typed(b.label), to = typed(b.to); return label && to ? [{ kind, label, to }] : [] }
+  if (kind === "quote") { const text = typed(b.text); return text ? [tidy({ kind, text, by: typed(b.by) })] : [] }
+  return []
+}
 const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: (v: any) => T) => Object.fromEntries(Object.entries(value ?? {}).map(([l, v]) => [l, of(v)]).filter(([, v]) => !Array.isArray(v) || v.length))
 
-const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) })
+/** What pages and articles share. */
+const textRecord = (p: Doc, book: Book) => {
+  const picture = book.find(p.share?.picture), former = list(p.former, (x) => x.name).filter(Boolean)
+  return { name: p.name, title: p.title, description: p.description, searchTitle: p.searchTitle, share: filled(p.share?.title) || filled(p.share?.description) || picture ? { title: p.share.title, description: p.share.description, picture } : undefined,
+    former: former.length ? former : undefined, until: p.until, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) }
+}
+const pageRecord = (p: Doc, book: Book) => ({ ...textRecord(p, book), from: p.from, parts: p.parts?.length ? list(p.parts, (b) => homeRecord(b, book)) : undefined })
+const topicRecord = (t: Doc) => ({ name: t.name, title: t.title, description: t.description, searchTitle: t.searchTitle, hidden: t.hidden || undefined })
+/** Whether a draft is far enough to be shown: one without a title or a word would keep the shop's whole draft from being looked at. */
+export const showable = (p: Doc) => Boolean(p.name) && filled(p.title) && (Boolean(p.parts?.length) || Object.values(p.body ?? {}).some((x: any) => x?.root?.children?.length))
 /** Only one with a name and a date: a draft may still miss them, and would keep the shop's whole draft from being shown. */
-const articleRecord = (a: Doc, book: Book) => (a.name && a.date ? [{ ...pageRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, hidden: a.hidden || undefined }] : [])
+function articleRecord(a: Doc, book: Book, topics: Doc[], articles: Doc[]) {
+  if (!a.name || !a.date) return []
+  // A topic or an article that is gone, not public or another shop's is left out.
+  const named = (of: Doc[], chosen: unknown) => { const names = list(chosen as Doc[], (x) => of.find((d) => d.id === (typeof x === "object" ? x?.id : x))?.name).filter(Boolean); return names.length ? names : undefined }
+  const products = productsIn(a.products)
+  return [{ ...textRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, topics: named(topics, a.topics), related: named(articles, a.related), products: products.length ? products : undefined }]
+}
 /** Every language a page of this shop can be in, by its record or by its form, where the countries are rows. */
 export const spokenIn = (r: Doc): string[] => [...new Set([...(r.languages ?? []), ...Object.values(r.countryLanguages ?? {}).flatMap((x: any) => (Array.isArray(x) ? x : x?.languages ?? []))] as string[])]
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
@@ -94,8 +135,31 @@ function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
   return order && rider && !regions ? undefined : { ways: [...(order ? ["order"] : []), ...(rider ? ["rider"] : [])], riderRegions: regions }
 }
 
+/** The rules for customers of other shops, as the shop reads them. They have a list of their own (visiting.ts). */
+export const accessRecord = ({ found, showsOthers, sharedSignIn, visitors }: Record<string, any>) => ({
+  found: found === true, showsOthers: showsOthers === true, sharedSignIn: sharedSignIn === true,
+  visitors: { join: visitors?.join !== false, buy: visitors?.buy !== false, review: visitors?.review !== false, trade: visitors?.trade !== false },
+})
+
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}) {
+/** A menu of the shop's own, in the shop's words. */
+export const menuRecord = (m: Doc): ShopMenu => ({ place: m.place, on: m.screens, title: tidy(m.title ?? {}), items: m.items ?? [] })
+/**
+ * All menus of a shop's draft, as if they were public. Two for one place: the one somebody worked on last
+ * counts, so that a new menu can be looked at beside the old one. `there`: whether a link leads to something.
+ */
+export function draftMenus(menus: Doc[], there: (to: string) => boolean): Doc[] {
+  const kept: Doc[] = []
+  for (const m of [...menus].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))) {
+    const items = finished(m.items ?? [], there), meets = (x: Doc) => x.place === m.place && (x.place === "footer" ? x.screens === "all" || m.screens === "all" || x.screens === m.screens : x.screens === m.screens)
+    if (items.length && kept.filter(meets).length < (m.place === "footer" ? FOOTER_MENUS : 1)) kept.push({ ...m, items })
+  }
+  return kept
+}
+/** The columns at the bottom stand in the order staff gave them. */
+const inOrder = (menus: Doc[]) => [...menus].sort((a, b) => (a.order ?? 1) - (b.order ?? 1) || a.id - b.id)
+
+export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}, topics: Doc[] = [], menus: Doc[] = []) {
   const { look, content, search, address, selling, connection } = s
   // A sign-in key without a sign-in has nothing to do in the record.
   const own = connection.signIn?.clientId ? keys : { ...keys, signin: undefined }
@@ -119,12 +183,15 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signals: signalsRecord(s.signals ?? {}),
+    // Left out while there are none, so that the server's file stays in charge.
+    search: content.synonyms?.length ? { synonyms: list(content.synonyms, (g) => wordsIn(g.words ?? "")) } : undefined,
     signIn: connection.signIn?.clientId ? { ...connection.signIn, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     // Left out while nothing is set, so that the server's file stays in charge.
     orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
-    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
-      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
+    shareBasket: selling.shareBasket ? true : undefined, buyAgain: selling.buyAgain ? true : undefined, returnRequests: selling.returnRequests ? true : undefined,
+    content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), menus: menus.length ? inOrder(menus).map(menuRecord) : undefined, home: list(content.home, (b) => homeRecord(b, book)),
+      pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), topics: topics.length ? topics.map(topicRecord) : undefined, articles: articles.flatMap((a) => articleRecord(a, book, topics, articles)) },
   }), ...themes } as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.
@@ -151,11 +218,18 @@ export const butAddress = ({ publicOrigin, hosts, formerHosts, edgeKeyEnv, ...re
 /** What only the platform owner may change, to compare what is public with what is about to be. `closed` is no setting of the form: brands.ts says who may. */
 export function ownersPart(r: Doc) {
   // Only the owner can change `keys`, and that needs nobody to publish: a new one must not stand in the way of a publisher.
-  const { name, brand, themeSettings, content, redirects, seo, signals, closed, keys, ...rest } = r
+  // `access` has a list and a permission of its own (visiting.ts), and counts without a publish.
+  const { name, brand, themeSettings, content, redirects, seo, search, signals, closed, keys, access, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
-/** An existing record as a draft, in one language. Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
+/** The rest of the record, by the permission it takes to publish it. Something new in it belongs to the shop's look until it is named here. */
+export function areasOf({ name, brand, themeSettings, content = {}, redirects, seo, search: own, signals }: Doc): Record<Area, string> {
+  const { pages, articles, topics, menu, footer, menus, pictures, ...look } = content, { indexedCountries, catalogueLanguage, returns, indexNowKey, ...search } = seo ?? {}
+  return { shop: JSON.stringify([name, brand, themeSettings, signals, look, own]), content: JSON.stringify([pages, articles, topics]), menus: JSON.stringify([menu, footer, menus]), search: JSON.stringify([redirects, search, pictures]) }
+}
+
+/** An existing record as a draft, in one language. Its menus, pages, articles and topics are drafts of their own beside it (seed.ts). Pictures aren't copied: the dashboard shows only those uploaded to it. */
 export function fromRecord(r: Doc, lang: "en" | "fr") {
   const hosts = (xs: string[] | undefined) => (xs ?? []).map((host) => ({ host }))
   const link = (l: Doc) => ({ label: l.label[lang], to: l.to })
@@ -163,11 +237,11 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     key: r.id, name: r.name,
     look: { themeSettings: r.themeSettings, primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, words: r.brand.words, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
-    content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
+    content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link), home: partsDraft(r.content?.home, lang), synonyms: (r.search?.synonyms ?? []).map((g: string[]) => ({ words: g.join(", ") })) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), former: hosts(r.formerHosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
-      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews, measure: r.measure, discountCodes: r.discountCodes },
+      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews, measure: r.measure, discountCodes: r.discountCodes, shareBasket: r.shareBasket, buyAgain: r.buyAgain, returnRequests: r.returnRequests },
     signals: signalsDraft(r.signals, lang),
     connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter, orderEmails: r.orderEmails, visitors: r.visitors },
   }

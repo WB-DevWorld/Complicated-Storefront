@@ -56,13 +56,15 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
 | [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |
-| [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Roles, inviting people, suspending a brand, closing a shop, history, and a brand that leaves |
+| [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Permissions and roles in each shop, inviting people, switching them off, suspending a brand, closing a shop, history, and a brand that leaves |
 | [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
+| [The shop's own search](docs/architecture/SHOP-SEARCH.md) | What a customer's words find, teaching it words that mean the same, and the page when nothing is found |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
 | [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
+| [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |

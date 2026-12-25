@@ -8,6 +8,7 @@ import { RegionField } from "@/components/region"
 import { countryName } from "@/lib/countries"
 import { savedAddresses } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { hasPostcodes } from "@/lib/regions"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   return { title: (await where(params)).t.yourAddresses, robots: { index: false } }
@@ -19,7 +20,7 @@ export default async function Addresses({ params, searchParams }: { params: Para
   const here = `${path}/account/addresses`
   const s = await signedIn(w, here)
   if (s.state !== "active") return <CantCheck w={w} path={here} />
-  const error = one((await searchParams).error)
+  const postal = hasPostcodes(country), error = one((await searchParams).error)
   const box = (name: string, label: string, autoComplete: string, required = true, type = "text") =>
     <label>{label}<input name={name} type={type} autoComplete={autoComplete} required={required} maxLength={200} /></label>
   return <>
@@ -33,9 +34,9 @@ export default async function Addresses({ params, searchParams }: { params: Para
       </form>)}
       <details className="panel" open={Boolean(error)}><summary>{t.addAddress}</summary>
         <form className="form" method="post" action={`${here}/save`}>
-          {box("first_name", t.first, "given-name")}{box("last_name", t.last, "family-name")}{box("phone", t.phone, "tel", true, "tel")}
-          {box("address_1", t.street, "address-line1")}{box("address_2", t.street2, "address-line2", false)}{box("city", t.city, "address-level2")}
-          <RegionField country={country} t={t} />{box("postal_code", t.postal, "postal-code", false)}
+          {box("name", t.fullName, "name")}{box("phone", t.phone, "tel", true, "tel")}
+          {box("address_1", postal ? t.street : t.streetOnly, "address-line1")}{postal && box("address_2", t.street2, "address-line2", false)}{box("city", t.city, "address-level2")}
+          <RegionField country={country} t={t} />{postal && box("postal_code", t.postal, "postal-code", false)}
           <p>{t.country}: {countryName(country, lang)}</p><button>{t.saveAddress}</button>
         </form>
       </details>

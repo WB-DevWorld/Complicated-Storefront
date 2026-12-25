@@ -4,8 +4,10 @@ import { asCustomer, hasCustomers, NoCustomer, strangerTo } from "./customer"
 import { session, signInPath } from "./session"
 
 type Where = ReturnType<typeof place>
-const FIELDS = ["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const
-const same = (a: Partial<SavedAddress>, b: Address) => a.country_code === b.country_code && FIELDS.every((f) => (a[f] ?? "").trim() === b[f].trim())
+const FIELDS = ["phone", "address_1", "address_2", "city", "province", "postal_code"] as const
+/** The name as a whole: earlier forms put the middle of it in the other box (src/lib/person.ts). */
+const nameOf = (a: Partial<SavedAddress>) => `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim().replace(/\s+/g, " ")
+const same = (a: Partial<SavedAddress>, b: Address) => a.country_code === b.country_code && nameOf(a) === nameOf(b) && FIELDS.every((f) => (a[f] ?? "").trim() === b[f].trim())
 /** What an account adds to checkout must never stop an order, so a failure only leaves it out. */
 const optional = async <T,>(shop: Where["shop"], what: string, work: () => Promise<T>): Promise<T | undefined> => {
   try { return await work() } catch (error) {

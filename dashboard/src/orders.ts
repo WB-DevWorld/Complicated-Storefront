@@ -1,7 +1,8 @@
 import type { Endpoint, Payload, PayloadRequest } from "payload"
-import { idOf, isOwner, runs, seesOrders, shopsAs } from "./access"
+import { idOf, isOwner, may, sees, shopsWith } from "./access"
 import { note } from "./history"
 import { FACT_FIELDS, type Found, factsOf } from "./page-facts"
+import type { Permission } from "./permissions"
 
 /**
  * A shop's own orders, customers and products, asked from Medusa each time and never kept here.
@@ -49,19 +50,19 @@ async function ask(about: "orders" | "products" | "stock-locations", query: Reco
 const listOf = (answer: Doc | null, name: string): Doc[] => { const all = answer?.[name]; if (!Array.isArray(all)) throw new Say(503, AWAY); return all }
 
 // ---- Which shop, and which orders are its own ----
-export type Shop = { id: number; key: string; name: string; channel: string; /** Another shop has the same channel. */ shared: boolean; /** The platform owner also sees orders that say no shop. */ unmarked: boolean; pays: Record<string, string> }
-/** The shops where this person may see orders. Order staff can't read a shop's settings, so this asks for the names only. */
-export async function shopsWithOrders(payload: Payload, user: unknown) {
-  const ids = shopsAs(user, ["owner", "orders"])
+export type Shop = { id: number; key: string; name: string; channel: string; /** Another shop has the same channel. */ shared: boolean; /** The platform owner also sees orders that say no shop. */ unmarked: boolean; /** Whether this person may see amounts. Without it none leaves this file. */ money: boolean; pays: Record<string, string> }
+/** The shops where this person may see orders, or something else that comes from Medusa. Order staff can't read a shop's settings, so this asks for the names only. */
+export async function shopsWithOrders(payload: Payload, user: unknown, asked: Permission = "orders.see") {
+  const ids = shopsWith(user, asked)
   if (!isOwner(user) && !ids.length) return []
   return (await payload.find({ collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, sort: "name", draft: true, depth: 0, pagination: false, overrideAccess: true, select: { key: true, name: true } })).docs
 }
 const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }) => s.connection?.salesChannelId?.trim() || null
-/** Throws unless this person may see this shop's orders. The channel is the public one, which only the platform owner can set. */
-export async function shopOf(payload: Payload, user: unknown, id: number): Promise<Shop> {
+/** Throws unless this person may see this of the shop. The channel is the public one, which only the platform owner can set. */
+export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission = "orders.see"): Promise<Shop> {
   if (!user) throw new Say(401, "Sign in first.")
   // The same words for a shop that doesn't exist: nobody learns which numbers are taken.
-  if (!seesOrders(user, id)) throw new Say(403, "You may not see the orders of this shop.")
+  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : "orders"} of this shop.`)
   const all = { collection: "shops", depth: 0, pagination: false, overrideAccess: true } as const
   const open = (await payload.find({ ...all, draft: false })).docs, shop = open.find((s) => s.id === id)
   if (!shop) throw new Say(404, "There is no such shop.")
@@ -70,7 +71,7 @@ export async function shopOf(payload: Payload, user: unknown, id: number): Promi
   if (!channel) throw new Say(409, "This shop has no sales channel of its own in Medusa yet, so its orders can't be told apart from others. The platform owner sets it under Connections.")
   // A draft counts too: an order must not show to one brand because the other isn't public yet.
   const others = [...open, ...(await payload.find({ ...all, draft: true })).docs].filter((s) => s.id !== id)
-  return { id, key: shop.key, name: shop.name, channel, shared: others.some((s) => channelOf(s) === channel), unmarked: isOwner(user),
+  return { id, key: shop.key, name: shop.name, channel, shared: others.some((s) => channelOf(s) === channel), unmarked: isOwner(user), money: sees(user, id, "money.see"),
     pays: Object.fromEntries((shop.selling?.payments ?? []).flatMap((p) => (p.provider && p.label ? [[p.provider, p.label]] : []))) }
 }
 /** Whatever Medusa sends, only this shop's orders get past here. */
@@ -86,8 +87,8 @@ const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : nul
 const nameOf = (a: Doc | null | undefined) => [a?.first_name, a?.last_name].map(text).filter(Boolean).join(" ") || null
 const OWN = "id,sales_channel_id,metadata,created_at,status,is_draft_order"
 const SHORT = `${OWN},display_id,email,currency_code,total,shipping_address.first_name,shipping_address.last_name`
-const short = (o: Doc) => ({ id: String(o.id), number: number(o.display_id), at: String(o.created_at), status: String(o.status), payment: String(o.payment_status), delivery: String(o.fulfillment_status), name: nameOf(o.shipping_address), email: text(o.email), currency: String(o.currency_code ?? ""), total: number(o.total) })
-export type Short = ReturnType<typeof short>
+const short = (shop: Pick<Shop, "money">) => (o: Doc) => ({ id: String(o.id), number: number(o.display_id), at: String(o.created_at), status: String(o.status), payment: String(o.payment_status), delivery: String(o.fulfillment_status), name: nameOf(o.shipping_address), email: text(o.email), currency: String(o.currency_code ?? ""), total: shop.money ? number(o.total) : null })
+export type Short = ReturnType<ReturnType<typeof short>>
 
 type Look = { fields: string; status?: string; number?: number; from?: string; before?: string; enough?: number }
 /**
@@ -119,7 +120,7 @@ const since = (days: number) => `${new Date(Date.now() - (days - 1) * DAY).toISO
 export const PAGE = 25
 export async function ordersOf(shop: Shop, o: { status?: string; number?: number; before?: string } = {}) {
   const { orders, on } = await walk(shop, { fields: SHORT, ...o, enough: o.number ? 1 : PAGE })
-  return { orders: orders.map(short), older: on && !(o.number && orders.length) ? on : null }
+  return { orders: orders.map(short(shop)), older: on && !(o.number && orders.length) ? on : null }
 }
 
 const ITEMS = "items.product_title,items.title,items.variant_title,items.variant_sku,items.quantity,items.unit_price,items.total,items.detail.fulfilled_quantity"
@@ -133,16 +134,16 @@ export async function orderOf(shop: Shop, id: string) {
   if (!o || o.id !== id || !isMine(shop, o)) return null
   const a: Doc = o.shipping_address ?? {}, sums = (of: string) => (o.payment_collections ?? []).reduce((sum: number, c: Doc) => sum + (number(c[of]) ?? 0), 0) as number
   const providers = [...new Set((o.payment_collections ?? []).flatMap((c: Doc) => (c.payments ?? []).map((p: Doc) => String(p.provider_id))))] as string[]
-  return { ...short(o), marked: Boolean(o.metadata?.storefront), items: ((o.items ?? []) as Doc[]).map(itemOf),
-    amounts: { items: number(o.item_total), delivery: number(o.shipping_total), discount: number(o.discount_total), tax: number(o.tax_total), total: number(o.total), paid: sums("captured_amount"), refunded: sums("refunded_amount") },
-    choices: ((o.shipping_methods ?? []) as Doc[]).map((m) => ({ name: text(m.name) ?? "Delivery", amount: number(m.total) })), ways: providers.map((p) => shop.pays[p] ?? p), codes: ((o.promotions ?? []) as Doc[]).flatMap((p) => text(p.code) ?? []),
+  return { ...short(shop)(o), marked: Boolean(o.metadata?.storefront), items: ((o.items ?? []) as Doc[]).map(itemOf).map((i) => (shop.money ? i : { ...i, each: null, total: null })),
+    amounts: !shop.money ? null : { items: number(o.item_total), delivery: number(o.shipping_total), discount: number(o.discount_total), tax: number(o.tax_total), total: number(o.total), paid: sums("captured_amount"), refunded: sums("refunded_amount") },
+    choices: ((o.shipping_methods ?? []) as Doc[]).map((m) => ({ name: text(m.name) ?? "Delivery", amount: shop.money ? number(m.total) : null })), ways: providers.map((p) => shop.pays[p] ?? p), codes: !shop.money ? [] : ((o.promotions ?? []) as Doc[]).flatMap((p) => text(p.code) ?? []),
     phone: text(a.phone), address: [a.company, a.address_1, a.address_2, a.city, a.province, a.postal_code].flatMap((x) => text(x) ?? []), country: text(a.country_code)?.toLowerCase() ?? null }
 }
 
 /** People who ordered in this shop, from its orders alone. Medusa's own customer record isn't asked: it can hold what a person did with another brand. */
 export async function customersOf(shop: Shop) {
   const { orders, on } = await walk(shop, { fields: SHORT }), people = new Map<string, { name: string | null; email: string; orders: number; last: string }>()
-  for (const o of orders.map(short)) {
+  for (const o of orders.map(short(shop))) {
     const email = o.email?.toLowerCase(), known = email && people.get(email)
     if (known) { known.orders++; known.name ??= o.name } else if (email) people.set(email, { name: o.name, email, orders: 1, last: o.at })
   }
@@ -151,11 +152,11 @@ export async function customersOf(shop: Shop) {
 
 /** What was ordered each day, in each currency. Cancelled orders are counted apart and bring no money. */
 export async function countsOf(shop: Shop, days: number) {
-  const { orders, on } = await walk(shop, { fields: SHORT, from: since(days) }), rows = new Map<string, { day: string; currency: string; orders: number; amount: number; cancelled: number }>()
-  for (const o of orders.map(short)) {
-    const day = o.at.slice(0, 10), key = `${day}|${o.currency}`, row = rows.get(key) ?? { day, currency: o.currency, orders: 0, amount: 0, cancelled: 0 }
+  const { orders, on } = await walk(shop, { fields: SHORT, from: since(days) }), rows = new Map<string, { day: string; currency: string; orders: number; amount: number | null; cancelled: number }>()
+  for (const o of orders.map(short(shop))) {
+    const day = o.at.slice(0, 10), key = `${day}|${o.currency}`, row = rows.get(key) ?? { day, currency: o.currency, orders: 0, amount: shop.money ? 0 : null, cancelled: 0 }
     if (o.status === "canceled") row.cancelled++
-    else { row.orders++; row.amount = Math.round((row.amount + (o.total ?? 0)) * 1000) / 1000 }
+    else { row.orders++; row.amount = shop.money ? Math.round(((row.amount ?? 0) + (o.total ?? 0)) * 1000) / 1000 : null }
     rows.set(key, row)
   }
   return { days: [...rows.values()], all: !on }
@@ -177,7 +178,7 @@ export async function sheetOf(shop: Shop, days: number) {
   // Never half a list that looks whole: somebody may do the books with it.
   if (on) throw new Say(413, "There are too many orders in this time for one file. Choose fewer days.")
   const lines = orders.map((o) => {
-    const s = short(o), a: Doc = o.shipping_address ?? {}
+    const s = short(shop)(o), a: Doc = o.shipping_address ?? {}
     return [s.number, s.at.slice(0, 16).replace("T", " "), STATES[s.status] ?? s.status, PAID[s.payment] ?? s.payment, SENT[s.delivery] ?? s.delivery, s.name, s.email, text(a.phone), text(a.city), text(a.province), text(a.country_code)?.toUpperCase() ?? null,
       ((o.items ?? []) as Doc[]).map(itemOf).map((i) => `${i.quantity} x ${i.name}${i.kind ? ` (${i.kind})` : ""}`).join(" | "), ((o.shipping_methods ?? []) as Doc[]).map((m) => m.name).join(" | "), s.currency.toUpperCase(), number(o.item_total), number(o.shipping_total), number(o.discount_total), s.total]
   })
@@ -244,9 +245,9 @@ const DAYS_BACK = 30, WEEK = 7
 /** What somebody wants to know first thing in the morning: what has to be packed, and how this week went beside the last one. */
 export async function glanceOf(shop: Shop) {
   const { orders, on } = await walk(shop, { fields: SHORT, from: since(DAYS_BACK) }), week = since(WEEK), before = since(2 * WEEK)
-  const all = orders.map(short).filter((o) => o.status !== "canceled"), now = all.filter((o) => o.at >= week), last = all.filter((o) => o.at < week && o.at >= before), money: Record<string, number> = {}
-  for (const o of now) money[o.currency] = Math.round(((money[o.currency] ?? 0) + (o.total ?? 0)) * 1000) / 1000
-  return { toPack: all.filter((o) => PAID_FOR.includes(o.payment) && ["not_fulfilled", "partially_fulfilled"].includes(o.delivery) && o.status !== "archived").length, orders: now.length, before: last.length, money, all: !on }
+  const all = orders.map(short(shop)).filter((o) => o.status !== "canceled"), now = all.filter((o) => o.at >= week), last = all.filter((o) => o.at < week && o.at >= before), money: Record<string, number> = {}
+  if (shop.money) for (const o of now) money[o.currency] = Math.round(((money[o.currency] ?? 0) + (o.total ?? 0)) * 1000) / 1000
+  return { toPack: all.filter((o) => PAID_FOR.includes(o.payment) && ["not_fulfilled", "partially_fulfilled"].includes(o.delivery) && o.status !== "archived").length, orders: now.length, before: last.length, money: shop.money ? money : null, all: !on }
 }
 /** The money is there, or promised by the bank. */
 const PAID_FOR = ["captured", "partially_captured", "authorized"]
@@ -262,9 +263,9 @@ export const wish = {
   page: (x?: string) => (/^[1-9]\d{0,3}$/.test(x ?? "") ? Number(x) : 1),
 }
 const PRIVATE = { "cache-control": "private, no-store" }
-const get = (path: string, work: (req: PayloadRequest, shop: Shop) => Promise<object>): Endpoint => ({ path: `/:id${path}`, method: "get", handler: async (req) => {
+const get = (path: string, work: (req: PayloadRequest, shop: Shop) => Promise<object>, asked?: Permission): Endpoint => ({ path: `/:id${path}`, method: "get", handler: async (req) => {
   try {
-    const body = await work(req, await shopOf(req.payload, req.user, Number(req.routeParams?.id)))
+    const body = await work(req, await shopOf(req.payload, req.user, Number(req.routeParams?.id), asked))
     return body instanceof Response ? body : Response.json(body, { headers: PRIVATE })
   } catch (error) {
     if (!(error instanceof Say)) throw error
@@ -278,7 +279,7 @@ export const orderEndpoints: Endpoint[] = [
     return ordersOf(shop, { number, status: wish.status(asked(req, "status")), before: wish.before(asked(req, "before")) })
   }),
   get("/orders.csv", async (req, shop) => {
-    if (!runs(req.user, shop.id)) throw new Say(403, "Only the brand owner may download the orders.")
+    if (!may(req.user, shop.id, "orders.download")) throw new Say(403, "You may not download the orders of this shop.")
     const days = wish.days(asked(req, "days"))
     await noted(req, { shop: shop.id, what: "download" })
     return new Response(await sheetOf(shop, days), { headers: { ...PRIVATE, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${shop.key}-orders-${since(days).slice(0, 10)}-to-${new Date().toISOString().slice(0, 10)}.csv"` } })
@@ -289,7 +290,7 @@ export const orderEndpoints: Endpoint[] = [
     await noted(req, { shop: shop.id, what: "order", order: orderName(order) })
     return { order }
   }),
-  get("/customers", async (req, shop) => { await noted(req, { shop: shop.id, what: "customers" }); return customersOf(shop) }),
-  get("/products", (req, shop) => productsOf(shop, { page: wish.page(asked(req, "page")), q: asked(req, "q")?.slice(0, 100) })),
+  get("/customers", async (req, shop) => { await noted(req, { shop: shop.id, what: "customers" }); return customersOf(shop) }, "customers.see"),
+  get("/products", (req, shop) => productsOf(shop, { page: wish.page(asked(req, "page")), q: asked(req, "q")?.slice(0, 100) }), "products.see"),
   get("/order-counts", (req, shop) => countsOf(shop, wish.days(asked(req, "days")))),
 ]

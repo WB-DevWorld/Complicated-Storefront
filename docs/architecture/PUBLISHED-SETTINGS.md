@@ -22,7 +22,7 @@
 
 **Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `delivery`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. `SETTINGS_MAY_SELL=*` names every shop, also those that don't exist yet. Then only the dashboard's own rules decide who may open payment.
 
-For such a shop `orderEmails`, `visitors` and `discountCodes` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
+For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain` and `returnRequests` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
 
 What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 
@@ -52,7 +52,7 @@ A domain that any shop uses now is never an earlier one. A file with such a clas
 
 With `closed: true`, every page and form answers with a short page in the visitor's language: status 503, `Retry-After` one hour, `noindex`, `no-store`. The dashboard can close any shop. A shop that the file closed opens only when `SETTINGS_MAY_SELL` names it.
 
-**Whoever has paid still gets their order.** These keep working: `/payment/return`, the waiting and order pages, private order links, Medusa's notice at `/order-placed`, and pictures. So does `robots.txt`: without it search engines would leave the whole host name. Drafts open, so staff can get the shop ready. `src/lib/closed.ts` has the list.
+**Whoever has paid still gets their order.** These keep working: `/payment/return`, the waiting and order pages, private order links with their form for a return, Medusa's notice at `/order-placed`, and pictures. So does `robots.txt`: without it search engines would leave the whole host name. Drafts open, so staff can get the shop ready. `src/lib/closed.ts` has the list.
 
 The Worker in front of a shop shows its own "back in a moment" page for a 503, except when the answer has `x-shop-closed`. That line is in `edge/worker.mjs`, so **release the Worker before closing a shop behind it**. Without it the shop is closed too, only with the wrong words.
 
@@ -88,7 +88,7 @@ A draft becomes one more shop at `PREVIEW_ORIGIN/<shop id>`. It has no checkout,
 
 1. A product's page links to `products/<name>/review`. The shop's server asks Medusa whether this visitor bought the product: the signed-in customer's orders, or the order this browser made without an account, for 30 days. The order counts once Medusa says it was delivered, or five days after it was paid, because Medusa isn't told about every delivery yet. Nothing typed in the form decides it.
 2. The shop sends the stars, the words, the name the customer chose and two fingerprints to `SETTINGS_URL/reviews`. The fingerprints are made with `SESSION_SECRET`. They stop a second review and tell nobody who it was. No email, phone, address, person or order number is sent. After `SESSION_SECRET` is changed, people can't change their old reviews any more and could write a second one.
-3. Every review waits until a publisher or the owner shows or refuses it. A refusal needs a reason from the list, and the customer sees it. A changed review waits again. A customer can delete their own.
+3. Every review waits until somebody with the permission `reviews.decide` shows or refuses it. A refusal needs a reason from the list, and the customer sees it. A changed review waits again. A customer can delete their own.
 4. The shop asks for the approved reviews every 15 seconds and keeps them in memory, with a copy beside `SETTINGS_COPY`. Stars, averages and search data count only these. Without any, no stars show.
 
 So **`SETTINGS_KEY` also writes now**: whoever has it can send reviews, which still wait for staff. If the dashboard is down, the shop keeps the reviews it has, and the form says that nothing was saved. At most 500 reviews wait in one shop.
@@ -101,11 +101,11 @@ Release the shop before the dashboard when a record gets something new: an older
 
 ## The shop's own words
 
-`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as blocks, never as HTML: headings, paragraphs, lists, pictures, questions with answers, tables, quotes, buttons and rows of products (by the last part of their addresses, with today's prices). Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
 
 ### Menus
 
-`content.menus` (`src/settings/menus.ts`) holds the menus a shop arranges itself. They are part of that shop's own record, so no shop can change another's.
+`content.menus` (`src/settings/menus.ts`) holds the menus a shop arranges itself. They are part of that shop's own record, so no shop can change another's. Staff make them in [the dashboard](../../dashboard/README.md#menus).
 
 | Place | Where |
 |---|---|
@@ -124,6 +124,20 @@ Release the shop before the dashboard when a record gets something new: an older
 The six test shops on staging have example menus (`config/cetech-staging.json`). CETECH's own shop has none.
 
 Four page names have a meaning of their own (`src/components/page-links.tsx`). Without the page, nothing is shown.
+
+What pages and articles can also have:
+
+| Setting | What it does |
+|---|---|
+| `former` | Names the text had before. Their addresses send visitors on (308) to the newest name, but only while customers can see the text |
+| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. A link to it goes too: a menu leaves it out, a text keeps its words. Read on every request, so nobody has to publish or take back anything at that hour |
+| `searchTitle`, `share` | Words for search results, and for a shared link. The page's own heading stays its title |
+| `parts`, for a page | Makes a landing page: the same parts as the home page, below its text |
+| `topics`, `related`, `products`, for an article | Its topics, up to three to read next, and the products it is about, which then link back to it |
+
+`content.topics` holds the shop's topics, each at `/articles/topics/<name>` once an article has it. All of this belongs to one shop's record: two shops can use the same names.
+
+**Release order for all of the above (25 December 2026):** the shop first, then the dashboard soon after. An older shop refuses a record with a kind of block it doesn't know, and keeps the last good one. An older dashboard refuses day totals that count reading, and those are lost.
 
 | Name | What the shop does with it |
 |---|---|

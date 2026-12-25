@@ -7,6 +7,7 @@ import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
+import { searchSettings } from "@/settings/search"
 import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
 import { visitorSettings } from "@/settings/visitors"
@@ -79,6 +80,8 @@ export const storefrontSchema = z.object({
   /** What staff changed in each theme, by the theme's name. Each theme keeps its own, so going back to one loses nothing. The theme checks them (src/themes/settings.ts). */
   themeSettings: z.record(z.string(), z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean()]))).default({}),
   seo: seoSettings,
+  /** Words that mean the same in the shop's own search. */
+  search: searchSettings,
   media: mediaSettings,
   signIn: authSettings,
   /** Being found from other shops, and what customers who signed in elsewhere may do here. */
@@ -109,6 +112,12 @@ export const storefrontSchema = z.object({
   measure: z.boolean().default(false),
   /** Customers may type a discount code. Staff make the codes in Medusa. Before it is switched on, read docs/architecture/DISCOUNTS.md. */
   discountCodes: z.boolean().default(false),
+  /** The basket has a link that puts the same goods in somebody else's own basket. */
+  shareBasket: z.boolean().default(false),
+  /** An order's page has a button that puts the same goods in the basket. */
+  buyAgain: z.boolean().default(false),
+  /** An order's page has a form that asks staff, by email, to take goods back. It needs `orderEmails` and the shop's own email address (src/lib/returns.ts). */
+  returnRequests: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

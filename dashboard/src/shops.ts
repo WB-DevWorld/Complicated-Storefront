@@ -1,48 +1,44 @@
 import { countries as world } from "countries-list"
-import type { Block, CollectionConfig, Field, GroupField, TextFieldSingleValidation } from "payload"
+import type { Block, CollectionConfig, Field, FieldAccess, GroupField } from "payload"
 import { type Design, DESIGNS, FONTS, WORDS } from "@/settings/brand"
 import { regionsOf } from "@/lib/regions"
-import { PROMISE_ICONS, TARGET } from "@/settings/content"
+import { PROMISE_ICONS } from "@/settings/content"
+import { searchSettings, wordsIn } from "@/settings/search"
 import { DAYS, MARKS, SPANS, TIME } from "@/settings/signals"
 import { themeSettings, wrongIn } from "@/themes/settings"
-import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly } from "./access"
+import { changeIn, covers, goesPublic, guardPublic, idOf, inShopsWith, isOwner, may, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, refuse, restoring } from "./access"
+import { type Area, READS } from "./permissions"
 import { closing } from "./brands"
 import { freeName, untilPublic, wasPublic } from "./copies"
 import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
 import { notePublic } from "./history"
 import { leaving } from "./leaving"
-import { places } from "./places"
+import { findProducts, linkProducts, places } from "./places"
 import { check, draftLink, remember, rememberAddress } from "./publish"
 import { spokenIn } from "./record"
 import { readiness } from "./ready"
+import { fits, goes, named, target } from "./rules"
 import { reseal } from "./sealed"
 import { written } from "./writing"
 
-/** A field with a rule of its own loses Payload's, so this looks at the length too. */
-export const fits = (rule: RegExp, say: string): TextFieldSingleValidation => (v, { required, maxLength }) => (!v ? (required ? "Please fill this in" : true) : maxLength && v.length > maxLength ? `At most ${maxLength} letters` : rule.test(v) || say)
 const colour = (name: string, label: string): Field => ({ name, label, type: "text", required: true, admin: { width: "33%", placeholder: "#1246AB", className: "colour", components: { afterInput: ["/components/swatch#Swatch"] } }, validate: fits(/^#[0-9a-fA-F]{6}$/, "A colour such as #1246AB") })
 const HTTPS = /^https:\/\/[^\s/]+\.[^\s]+$/, KEY_NAME = /^[A-Z][A-Z0-9_]*$/
 const https = fits(HTTPS, "An address that starts with https://")
-export const target = fits(TARGET, "A page of the shop, such as /pages/returns, or an address that starts with https://")
 const site = fits(/^https:\/\/[a-z0-9.-]+(:\d+)?$/, "Such as https://example.com, with nothing after it")
 const keyName = (name: string, label: string, required = false): Field => ({ name, label, type: "text", required, validate: fits(KEY_NAME, "The NAME of a setting on the server, in capitals. Never the key itself.") })
 const choices = (names: Record<string, string>) => Object.entries(names).map(([value, label]) => ({ label, value }))
-/** Beside the address of a link: the shop's own places to choose from. */
-const goes = { components: { afterInput: ["/components/places#LinkPlaces"] } }
 const LISTS = { category: "Category", collection: "Collection", brand: "Brand" }
 const languages = [{ label: "English", value: "en" }, { label: "French", value: "fr" }]
 const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
-/** A closed row says what is in it. */
-const named = (what: string) => ({ RowLabel: { path: "/components/row#RowName", clientProps: { what } } })
 const hosts = (label: string, rule = /^[a-z0-9.-]+(:\d+)?$/): Field => ({ name: "hosts", label, type: "array", labels: { singular: "Host name", plural: "Host names" }, admin: { components: named("Host name") }, fields: [{ name: "host", type: "text", required: true, validate: fits(rule, "Only the host name, such as shop.example.com") }] })
-const links = (name: string, label: string): Field => ({ name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, admin: { components: named("Link") }, fields: [{ type: "row", fields: [
+const links = (name: string, label: string, description: string): Field => ({ ...by("menus"), name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, admin: { components: named("Link"), description }, fields: [{ type: "row", fields: [
   { name: "label", label: "Words", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, maxLength: 500, validate: target, admin: goes }] }] })
 
 /** What is one brand's own. A new shop made as a copy of another starts without it: no pictures, contact details, addresses, ways to pay or keys. */
 const ownOnly = { disableDuplicate: true } as const
-/** Only this shop's own pictures are offered. */
-const picture = (name: string, label: string, description?: string): Field => ({ ...ownOnly, name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id }) => (id ? { shop: { equals: id } } : false), admin: { description } })
+/** Only this shop's own pictures are offered: of the shop whose form this is, or whose page. */
+const picture = (name: string, label: string, description?: string): Field => ({ ...ownOnly, name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id, data }) => { const shop = idOf(data?.shop) ?? id; return shop ? { shop: { equals: shop } } : false }, admin: { description } })
 const handle = (what: "Category" | "Collection"): Field => ({ name: "handle", label: `${what} in Medusa`, type: "text", required: true, maxLength: 200, admin: { placeholder: "hand-tools", components: { afterInput: [{ path: "/components/places#ListPlaces", clientProps: { of: what.toLowerCase() } }] }, description: "The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show." }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") })
 const title: Field = { name: "title", type: "text", localized: true, maxLength: 80, admin: { description: "Empty: its own name." } }
 /** For a part that fills itself. */
@@ -51,7 +47,7 @@ const bannerFields: Field[] = [
   { name: "title", type: "text", localized: true, required: true, maxLength: 80 }, { name: "text", type: "textarea", localized: true, maxLength: 240 },
   picture("picture", "Picture", "Wide pictures fit best. Keep words out of the picture: phones make them too small to read."),
   { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", maxLength: 500, validate: target, admin: goes }] }]
-/** The parts a home page can have. Each slug is a `kind` in the shop's settings/content.ts. */
+/** The parts a home page or a landing page can have. Each slug is a `kind` in the shop's settings/content.ts. */
 const homeParts: Block[] = ([
   { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields },
   { slug: "banners", labels: { singular: "Several banners side by side", plural: "Several banners side by side" }, fields: [{ name: "banners", label: false, type: "array", required: true, minRows: 1, maxRows: 4, labels: { singular: "Banner", plural: "Banners" }, admin: { components: named("Banner") }, fields: bannerFields }] },
@@ -67,6 +63,10 @@ const homeParts: Block[] = ([
   { slug: "collection", labels: { singular: "Row of one collection", plural: "Rows of one collection" }, fields: [{ type: "row", fields: [handle("Collection"), title] }] },
 ] as Block[]).map((b) => ({ ...b, admin: { disableBlockName: true, components: { Label: { path: "/components/row#PartName", clientProps: { what: b.labels!.singular as string } } } } }))
 
+/** For a page: a copy of one stays in its shop, so it keeps its pictures. */
+const kept = (f: Field): Field => { const { disableDuplicate: _, ...rest } = f as Field & { disableDuplicate?: boolean }; return ("fields" in rest && Array.isArray(rest.fields) ? { ...rest, fields: rest.fields.map(kept) } : rest) as Field }
+export const pageParts: Block[] = homeParts.map((b) => ({ ...b, fields: b.fields.map(kept) }))
+
 /** One matter of a long list, closed until somebody needs it. */
 const part = (label: string, fields: Field[], open = false): Field => ({ type: "collapsible", label, admin: { initCollapsed: !open }, fields })
 /** Nobody else can change these, so nobody else sees them in the form. */
@@ -76,7 +76,7 @@ export const unstick: Field = { name: "unstick", type: "ui", admin: { disableLis
 /** The sizes to look at a draft in, beside its form. */
 export const sizes = [{ label: "Phone", name: "phone", width: 390, height: 780 }, { label: "Tablet", name: "tablet", width: 820, height: 1100 }, { label: "Computer", name: "computer", width: 1440, height: 900 }]
 const WEEK: Record<(typeof DAYS)[number], string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }
-const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK) }
+const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK), admin: { description: "The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day." } }
 const time = (name: string, label: string, placeholder: string): Field => ({ name, label, type: "text", required: true, admin: { placeholder }, validate: fits(TIME, "A time such as 07:30") })
 /** One thing the shop may show: a switch, and what goes with it only while it is on. */
 const offer = (name: string, label: string, on: string, description: string, fields: Field[]): Field => ({ name, label, type: "group", fields: [
@@ -105,6 +105,8 @@ const signals: Field[] = [
   { name: "business", label: "Businesses may ask for trade prices", type: "checkbox", defaultValue: true, admin: { description: "Shows the invitation and its form once the shop's server knows where to send the requests and customers can sign in. Until then nothing shows." } },
 ]
 
+/** A part of the form that takes a permission of its own. For everybody else it stays as it is, whatever they send. */
+const by = (...areas: Area[]): { access: { update: FieldAccess } } => ({ access: { update: (args) => restoring(args) || may(args.req.user, args.id, areas.map((a) => `${a}.edit` as const)) } })
 const owners = (group: { disableDuplicate?: true; name: string; label: false; fields: Field[] }): GroupField => ({ ...group, type: "group", access: { create: ownerField, update: ownerEdits } })
 
 export const Shops: CollectionConfig = {
@@ -116,14 +118,17 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, closing, leaving, readiness, ...orderEndpoints],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, readiness, ...orderEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
-  access: { create: ownerOnly, read: inMyShops("id"), readVersions: inMyShops("parent"), update: changeIn("id"), delete: nobody },
+  access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },
   hooks: {
     beforeOperation: [noteDraft],
     beforeChange: [async ({ req, data, originalDoc, operation }) => {
-      guardPublic(req, originalDoc?.id, data._status)
+      guardPublic(req, originalDoc?.id, data._status, "shop", "menus", "search")
+      if (req.user && goesPublic(req, data._status) && data._status !== "published" && !may(req.user, originalDoc?.id, "shop.publish")) refuse("You may not take the whole shop back. Ask somebody who runs it.")
+      // An old version brings back every part at once.
+      if (req.user && req.context.isRestoringVersion && !covers(req.user, originalDoc?.id, ["shop.edit", "menus.edit", "search.edit"])) refuse("An old version changes the look, the menus and the search words at once, and you may not change them all.")
       await remember(req, originalDoc?.id)
       // Somebody who isn't the owner brings back an old look, never an old address or an old way to pay.
       const kept = originalDoc && req.context.isRestoringVersion && !isOwner(req.user) ? { address: originalDoc.address, selling: originalDoc.selling, connection: originalDoc.connection } : {}
@@ -154,7 +159,7 @@ export const Shops: CollectionConfig = {
   },
   fields: [
     { type: "row", fields: [
-      { name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "30%", description: "The name customers see." } },
+      { ...by("shop"), name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "30%", description: "The name customers see." } },
       { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { width: "30%", description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
         validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes") },
       { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "30%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
@@ -165,7 +170,7 @@ export const Shops: CollectionConfig = {
     { name: "ready", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "update", components: { Field: "/components/ready#Ready" } } },
     { name: "jump", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/jump#Jump" } } },
     { type: "tabs", tabs: [
-      { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [
+      { label: "Look and contact", fields: [{ ...by("shop"), name: "look", label: false, type: "group", fields: [
         { name: "design", type: "select", defaultValue: "market", required: true, options: choices(DESIGNS), admin: { components: { Field: "/components/designs#Designs" }, description: "The layout and shapes of the whole shop. Your colours, fonts, logo and words work with every design, so you can change it at any time. Look at the draft before you publish." } },
         // One place for the settings of every design: which ones there are is the theme's business (src/themes/settings.ts), so a new setting needs no step in the database.
         { name: "themeSettings", label: "Settings of the design", type: "json", admin: { components: { Field: "/components/theme-settings#ThemeSettings" } },
@@ -188,14 +193,16 @@ export const Shops: CollectionConfig = {
             { name: "small", label: "192 × 192", type: "text", validate: https }, { name: "large", label: "512 × 512", type: "text", validate: https }, { name: "maskable", label: "512 × 512 with space around it", type: "text", validate: https }] },
         ] },
       ] }] },
-      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, and articles under Articles, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
-        { ...ownOnly, name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
-        { ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", maxLength: 500, validate: target, admin: goes },
-        links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
-        { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
+      { label: "Words and links", description: "Pages such as delivery or returns are under Pages, and articles under Articles, on the left.", fields: [{ ...by("shop", "menus"), name: "content", label: false, type: "group", fields: [
+        { ...by("shop"), ...ownOnly, name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
+        { ...by("shop"), ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", maxLength: 500, validate: target, admin: goes },
+        links("menu", "Links in the menu, after the categories", "Not used once the shop has a menu of its own for the header or the menu that opens. Those are under Menus, on the left."), links("footer", "Links at the bottom of every page", "Not used once the shop has a menu of its own for the bottom of every page, under Menus."),
+        { ...by("shop"), name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
+        { ...by("shop"), name: "synonyms", label: "Words that mean the same, for the shop's search", type: "array", maxRows: 500, labels: { singular: "Group of words", plural: "Groups of words" }, admin: { components: named("Group"), description: "Whoever types one word of a group also finds products that are named by another, after those named as typed. Add the names your customers use, and leave out words that are only alike: pincers are not pliers. No groups: the shop server's own file decides." }, fields: [
+          { name: "words", label: "Words, with a comma between them", type: "text", required: true, maxLength: 750, admin: { placeholder: "spanner, wrench" }, validate: (v: unknown, { required }: { required?: boolean }) => (!v ? (required ? "Please fill this in" : true) : (typeof v === "string" && v.length <= 750 && searchSettings.safeParse({ synonyms: [wordsIn(v)] }).success) || "Two to twelve words or short phrases, with commas between them, such as spanner, wrench") }] },
       ] }] },
-      { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },
-      { label: "Search engines", fields: [{ ...ownOnly, name: "search", label: false, type: "group", fields: [
+      { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...by("shop"), ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },
+      { label: "Search engines", fields: [{ ...by("search"), ...ownOnly, name: "search", label: false, type: "group", fields: [
         { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#ShopAdvice" } } },
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },
         { name: "homeDescription", label: "Description of the home page", type: "textarea", localized: true },
@@ -249,6 +256,11 @@ export const Shops: CollectionConfig = {
         part("Reviews", [{ ...ownOnly, name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } }], true),
         part("Counting visits", [{ ...ownOnly, name: "measure", label: "Count visits, baskets and orders", type: "checkbox", defaultValue: false, admin: { description: "Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so." } }], true),
         part("Discount codes", [{ ...ownOnly, name: "discountCodes", label: "Customers may type a discount code", type: "checkbox", defaultValue: false, admin: { description: "Staff make the codes in Medusa. Give each promotion the rule Sales channel with this shop's channel, or it counts in every shop on that Medusa. Until Medusa's team says that their repair is live, make none with an end date or a limit: somebody who pays while it ends has paid and has no order. Not ticked: the shop server's own file decides." } }]),
+        part("Baskets and orders again", [
+          { ...ownOnly, name: "shareBasket", label: "Customers may send their basket to somebody", type: "checkbox", defaultValue: false, admin: { description: "The basket gets a link that puts the same products in another person's own basket, at that day's prices. Not ticked: the shop server's own file decides." } },
+          { ...ownOnly, name: "buyAgain", label: "Customers may buy an order again", type: "checkbox", defaultValue: false, admin: { description: "The page of an order gets a button that puts its products in the basket, at today's prices. Not ticked: the shop server's own file decides." } },
+          { ...ownOnly, name: "returnRequests", label: "Customers may ask to return something", type: "checkbox", defaultValue: false, admin: { description: "The page of an order gets a form that staff receive as an email. It promises nothing. It needs order emails that work, the shop's email address under Look and contact, and somebody who reads that mailbox every working day. Without the first two the form doesn't show. Not ticked: the shop server's own file decides." } },
+        ]),
         part("Returns, for search engines", [{ ...ownOnly, name: "returns", label: false, type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
           { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },
           { type: "row", fields: [{ name: "days", label: "Days after delivery (0: nothing can be sent back)", type: "number", min: 0, max: 365 }, { name: "paidBy", label: "Who pays to send it back", type: "select", options: [{ label: "The shop", value: "shop" }, { label: "The customer", value: "customer" }] }] },

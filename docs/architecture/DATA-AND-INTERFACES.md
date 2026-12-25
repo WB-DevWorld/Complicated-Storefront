@@ -10,6 +10,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Words, pictures, pages, staff, versions | The dashboard's Postgres | Until deleted; every version is kept |
 | Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
 | An address with a wrong box, to give it back to the person who typed it | An encrypted cookie in their own browser (`src/lib/typed.ts`), gone once the address is right | 10 minutes |
+| A request to return goods that didn't go out | An encrypted cookie in the browser of whoever typed it (`src/lib/returns.ts`), gone once it is sent | 15 minutes |
 | Sign-in | An encrypted cookie | About 15 minutes |
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
@@ -41,13 +42,17 @@ The shop has no database.
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
 | `measure` | Whether the way from a visit to an order is counted. Off when left out | same, and `src/settings/measure.ts` for what is sent |
+| `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out | same |
+| `buyAgain` | Whether an order's page has a button that puts its goods in the basket ([how](BASKETS-AND-ORDERS-AGAIN.md#buying-an-order-again)). Off when left out | same |
+| `returnRequests` | Whether an order's page has a form that asks staff, by email, to take goods back ([how](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something)). Off when left out, and without `orderEmails` or `brand.email` | same |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart. A logo is a picture from the dashboard, a web address, or a small SVG in the record itself (`data:image/svg+xml;base64,…`), which the shop serves at `/icons/logo.svg` | `src/settings/brand.ts` |
-| `content` | Notice, menu, footer, front page, pages, articles (200 at most) | `src/settings/content.ts` |
+| `content` | Notice, menu, footer, front page, pages, articles (200 at most), topics | `src/settings/content.ts` |
 | `content.menus` | [The menus staff arrange](PUBLISHED-SETTINGS.md#menus). None: each design shows the categories and the links of `menu` and `footer` | `src/settings/menus.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
+| `search` | `synonyms`: groups of words that mean the same in the shop's own search ([how](SHOP-SEARCH.md)) | `src/settings/search.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
 | `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
 | `access` | [Customers of other shops](CUSTOMERS-ACROSS-SHOPS.md): being found, shared sign-in, what they may do. No rules when left out | `src/settings/access.ts` |
@@ -65,6 +70,8 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_pay` | Country, language and basket that went to payment | same | same |
 | `__Secure-sf_<shop>_signin`, `…_signin-flow` | The session, and a sign-in that is under way | Encrypted by AccessLobby's kit, HttpOnly | `src/auth/service.ts` |
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
+| `sf_<shop>_typed_<country>`, `sf_<shop>_return` | What somebody typed in an address with a wrong box, for 10 minutes, or in a request to return goods that didn't go out, for 15. A note with no room is left out | Encrypted, HttpOnly, SameSite=Lax, Secure on https | `src/lib/typed.ts`, `src/lib/returns.ts` |
+| `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
 | `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 10 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
@@ -77,7 +84,7 @@ Payload makes the tables from the definitions in `dashboard/src/`. Changes are m
 
 ```mermaid
 erDiagram
-  STAFF }o--o{ SHOPS : "editor or publisher of"
+  STAFF }o--o{ SHOPS : "has roles in"
   SHOPS ||--o{ PAGES : has
   SHOPS ||--o{ PICTURES : has
   PICTURES }o--|| PICTURE_FILES : "drawn from, by fingerprint"
@@ -90,10 +97,13 @@ erDiagram
 |---|---|---|
 | `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
 | `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
+| `menus` | A shop's own menus: place, kind of screen, and the links as one list of up to three levels | `dashboard/src/menus.ts` |
 | `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
+| `topics` | What a shop's articles are about. No draft: a change shows at once | `dashboard/src/topics.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
+| `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop
@@ -102,7 +112,8 @@ erDiagram
 
 | Address | What |
 |---|---|
-| `/` | Choose a country |
+| `/` | Choose a country. With exactly one country in `checkoutCountries`, a person who opens this address is sent straight there, at every visit until they have opened the list themselves. Programs such as search engines get the list, and so does somebody whom the website in front puts in another country |
+| `/countries` | The same list, in a shop that opens in one country. Search engines are told that its address is `/` |
 | `/<country>/<language>` | Front page |
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
 | `…/products/<handle>/review`, `…/review/save` | A buyer writes, changes or deletes a review |
@@ -111,15 +122,19 @@ erDiagram
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
+| `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
+| `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
 | `…/shops` | Other shops that chose to be found. 404 where the shop shows none |
 | `…/pages/<name>` | Pages written by staff |
-| `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come answers 404 |
+| `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come, or is over, answers 404. An earlier name leads to the new one |
+| `…/articles/topics/<name>` | The articles about one topic |
+| `…/articles/feed.xml` | The newest articles for feed readers (RSS), in this language |
 | `…/newsletter`, `…/newsletter/join`, `…/newsletter/confirm` | Signing up for the newsletter |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/<name>`, `/llms.txt`, `/indexnow.txt` | For search engines |
 | `/manifest.webmanifest`, `/sw.js`, `/offline`, `/icons/<file>` | The installed app |
@@ -139,6 +154,7 @@ In the shop, only `src/lib/medusa.ts` makes them, to Medusa's store API, with th
 | For | Calls |
 |---|---|
 | Browsing | regions, products, categories, collections |
+| Goods by their variants | which product each belongs to (`/store/product-variants`), then those products |
 | Basket | make, read, add and change lines, address, email, look prices up again |
 | Checkout | delivery choices, delivery, taxes, payment session, complete |
 | Following an order by its link | the order by its id, without email, address or phone |
@@ -156,9 +172,9 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 |---|---|
 | `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
-| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`. Search and quick order find both (`numbersOf`). Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
+| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`, and no number at all when that is only the PIM's own count, such as `PIM-000016`. Search and quick order find both (`numbersOf`). Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
-| `cetech_delivery`, on a delivery choice | The region it is for and the hour to order by. Read already, **not sent yet** |
+| `cetech_delivery`, on a delivery choice | The region it is for, the hour to order by, the dates without delivery, and the time zone. Read already, **not sent yet** |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
@@ -179,7 +195,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | Call | Answer |
 |---|---|
 | `GET SETTINGS_URL/published` with the key | Published records, drafts and the dashboard's own address. Unchanged: 304 |
-| `GET PREVIEW_ORIGIN/<shop id>/lists` with a preview pass, from the dashboard to the shop | Names of the shop's categories, collections and brands |
+| `GET PREVIEW_ORIGIN/<shop id>/lists` with a preview pass, from the dashboard to the shop | Names of the shop's categories, collections and brands. With `?products=<words>`: products found by those words |
 | `GET SETTINGS_URL/pictures/<fingerprint>` with the key | One picture, checked against its fingerprint |
 | `GET SETTINGS_URL/reviews` with the key | The approved reviews. Unchanged: 304 |
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
@@ -223,11 +239,11 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `ACCESSLOBBY_ISSUER`, `ACCESSLOBBY_API`, `ACCESSLOBBY_CLIENT_ID`, `ACCESSLOBBY_PRIVATE_KEY` | Staff sign-in |
 | `OWNER_PERSON_ID` | The first platform owner |
 | `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
-| `IMPORT_FILE` | Records to copy as drafts on the first start. Their addresses count as the platform's own |
+| `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
 | `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
-| `IMPORT_FILE` | Records to copy as drafts on the first start |
+| `IMPORT_FILE` | Records to copy as drafts on the first start, with their texts and menus, and without pictures |
 
 GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
@@ -244,6 +260,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
+| `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |

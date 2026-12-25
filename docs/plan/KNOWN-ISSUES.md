@@ -13,13 +13,14 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | A paid basket whose page was closed becomes an order only through Paystack's message to Medusa, or "Check again" | An order can be late if that message is lost. Medusa's alarm reports it | A timer | Medusa's team or us |
 | Two lines of one basket can take the same stock, when packs and single pieces are both sold | More is sold than there is | M8 in [the requests](REQUESTS-TO-TEAMS.md). Packs stay off | Medusa's team |
 | A brand's own domain has its road to the shop ready in `deploy/`, switched off. Tried with a pretend DNS and a pretend Cloudflare only | A new brand's domain leads nowhere until it is switched on, once for all brands | [Switching it on](../architecture/DOMAINS.md#switching-it-on) | Hosting, then owner |
+| A shop's staff can see orders and products in the dashboard, not change them | Packing, cancelling and refunds wait for whoever works in Medusa; products for the PIM and ERPNext | M17 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team, then the dashboard |
 | Paystack works only for the shops named in Medusa's code | A new shop can't take online payments | A setting for each channel | Medusa's team |
 | Lists sort and filter by the public price | A business with its own prices sees them out of order | Accepted for now | Catalogue |
 | A basket filled before sign-in shows public prices until the address is saved | Surprise, never a wrong charge | Accepted for now | Sign-in |
 | A guest who lost the private link can't find the order again | They must contact staff | M10 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
 | An order made as a guest can't be added to an account | The customer doesn't find it there | Not planned | Sign-in |
 | The page can't say that goods are used, what fits which vehicle, or a price for one kilo or litre | Such goods should not be sold here yet | [What our shop lacks](../architecture/PRODUCT-KINDS.md#what-our-shop-lacks) | PIM and Bridge first, then catalogue |
-| Search knows no synonyms | "Spanner" doesn't find "wrench" | A list from the PIM | Catalogue |
+| The search's list of words that mean the same holds general English only | A local trade word finds nothing | Store staff [confirm the list](../architecture/SHOP-SEARCH.md#words-that-mean-the-same) and add theirs | Owner, then catalogue |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
 

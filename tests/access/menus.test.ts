@@ -18,7 +18,9 @@ const menus = [
   ...["First", "Second", "Third"].map((en) => ({ place: "footer", title: { en }, items: under })),
   { place: "footer", on: "phone", title: { en: "Phone column" }, items: under },
 ]
-const pages = [{ name: "returns", title: { en: "Returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "Bring it back." }] }] } }]
+/** Too wide for a phone, so it scrolls by itself. */
+const sizes = ["Measurements", "Performance", "Electricity", "Recommended", "Accessories", "Certificates"]
+const pages = [{ name: "returns", title: { en: "Returns" }, body: { en: [{ kind: "paragraph", text: [{ text: "Bring it back." }] }, { kind: "table", head: sizes, rows: [sizes] }] } }]
 let browser: Browser
 
 beforeAll(async () => {

@@ -1,9 +1,9 @@
 import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
-import { find, type Words, wordsOf } from "./find"
+import { find, meant, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -53,10 +53,16 @@ const PAGE = 200, AT_ONCE = 4
  * Where another product had that number first, ERPNext's ends in -WEB. The number without it then means both.
  */
 export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
-  return [...new Set([v.sku, words(v.metadata?.erpnext_item), shownCode(v)].flatMap((x) => x || []))]
+  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v)].flatMap((x) => x || []))]
 }
-/** The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none. Links and search engines keep Medusa's. */
-export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
+/** The number the PIM gives by itself to each thing it knows. It stands on no box and in no list a customer has. */
+const COUNTED = /^PIM-\d+/i
+/**
+ * The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none.
+ * None at all where both are only the PIM's count. Links and search engines keep Medusa's, and typing any of them still finds it.
+ */
+export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => [ownNumber(v), v.sku].find((x) => x && !COUNTED.test(x)) ?? undefined
+const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
 
 function entryOf(p: Product): Entry {
   const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
@@ -195,22 +201,23 @@ export function factsIn(list: Entry[]): ListFacts {
 export const listFacts = async (s: Storefront, region: Region, scope: Scope) => factsIn(within(await index(s, region), scope))
 
 const MOST_FOUND = 500
-export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean }> {
+export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; /** Whether to guess what was meant when nothing is found. */ guess?: boolean; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean; /** When a search found nothing: what may have been meant. */ meant: string[] }> {
   const [all, found] = await Promise.all([
     index(s, region),
     // Medusa also reads the descriptions, which the index leaves out.
     o.q ? call<{ products: { id: string }[] }>(s, `/store/products?${new URLSearchParams({ q: o.q, limit: String(MOST_FOUND), fields: "id" })}`) : null,
   ])
   const known = new Map(all.map((e) => [e.id, e]))
-  const ours = o.q ? find(all, o.q) : null, theirs = found?.products.flatMap((p) => known.get(p.id) ?? []) ?? []
+  const ours = o.q ? find(all, o.q, s.search.synonyms) : null, theirs = found?.products.flatMap((p) => known.get(p.id) ?? []) ?? []
   // Something Medusa found has every word, so it comes before a product that only has some.
   const partly = Boolean(ours?.partly && !theirs.length)
   let list = ours ? [...new Set(ours.partly && theirs.length ? theirs : [...ours.list, ...theirs])] : all
+  const guesses = o.q && o.guess && !list.length ? meant(all, o.q, s.search.synonyms) : []
   list = within(list, o)
   const filters = o.filters ?? {}
   const chosen = sorted(list.filter((e) => matches(e, filters)), o.sort ?? (o.q ? "relevance" : "name"))
   const ids = chosen.slice(o.offset, o.offset + o.limit).map((e) => e.id)
-  return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets: facetsOf(list, filters), partly }
+  return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets: facetsOf(list, filters), partly, meant: guesses }
 }
 
 /** Of these products, in this order, the ones people can buy now, at the shopper's own prices. */
@@ -228,6 +235,14 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
   return products.map(inOrder)
+}
+
+/** The products at these addresses that are sold here, in this order. For a row inside a text, so never a reason to lose a page. */
+export async function byHandle(s: Storefront, region: Region, wanted: string[]): Promise<Product[]> {
+  try {
+    const all = await Promise.all([...new Set(wanted)].map((h) => product(s, region.id, h)))
+    return await ownPrices(s, region, all.filter((p): p is Product => Boolean(p?.variants.some((v) => realPrice(v.calculated_price)))))
+  } catch { return [] }
 }
 
 /** The products with these codes of the PIM that can be bought here, in the order of the codes. Never a reason to lose a page. */

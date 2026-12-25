@@ -26,7 +26,8 @@
 :is(#own, .menu, .foot) .deeper a { font-weight: 400; }
 .topline { background: var(--page); color: var(--ink); border-bottom: 1px solid var(--line); font-size: 0.875rem; }
 .topline .waybar { justify-content: center; }
-.withside { display: grid; gap: 2rem; }
+/* Without the 0, a wide table in the text would make the whole page wider than a phone. */
+.withside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .beside-page { align-self: start; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .beside-page h2 { font-size: 1.125rem; margin: 0 0 0.5rem; }
 .beside-page ul { list-style: none; margin: 0; padding: 0; }

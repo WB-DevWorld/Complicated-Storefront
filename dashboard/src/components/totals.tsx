@@ -1,7 +1,8 @@
 import type { AdminViewServerProps } from "payload"
 import { countries } from "countries-list"
 import type { Source, Step } from "@/settings/measure"
-import { isOwner, shopsOf } from "../access"
+import { isOwner, shopsWith } from "../access"
+import { Reads } from "./reads"
 import { report, SEEN, WORDS_DAYS } from "../totals"
 import { Card, Columns, dayName, inTime, n, Pick, PickShop, Table, Tiles, Work } from "./work"
 
@@ -22,12 +23,12 @@ function Bars({ title, list, share }: { title: string; list: [string, number][];
 export async function TotalsPage(props: AdminViewServerProps) {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req
   const frame = (inside: React.ReactNode, of = "") => <Work props={props} title={`From visits to orders${of}`}>{inside}</Work>
-  // The person's own shops and no other: the rules of the shops decide.
-  // Payload answers a person without any shop, such as order staff, with an error and not with an empty list.
-  const { docs: shops } = isOwner(user) || shopsOf(user).length ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", overrideAccess: false, user }) : { docs: [] }
+  // The shops where this person may see the numbers and no other. Somebody can have that without reading the shop's settings.
+  const mine = shopsWith(user, "reports.see")
+  const { docs: shops } = isOwner(user) || mine.length ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", overrideAccess: true, select: { name: true, key: true, selling: { measure: true } }, where: isOwner(user) ? {} : { id: { in: mine } } }) : { docs: [] }
   const asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "")
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
-  if (!shop) return frame(<p>No shop has been given to you yet. Ask the platform owner.</p>)
+  if (!shop) return frame(<p>You don't see the numbers of any shop. Ask the person who runs yours.</p>)
   const days = PERIODS.find((d) => String(d) === asked("days")) ?? 30, country = /^[a-z]{2}$/.test(asked("country")) ? asked("country") : undefined
   const r = await report(payload, shop.id, days, country), had = (s: Step) => r.steps[s] ?? 0
   const link = (more: { shop?: string; days?: number; country?: string }) => `/admin/totals?${new URLSearchParams(Object.entries({ shop: shop.key, days, ...(country && !("shop" in more) ? { country } : {}), ...more }).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])))}`
@@ -45,6 +46,7 @@ export async function TotalsPage(props: AdminViewServerProps) {
         <details><summary>The same as a table</summary><Table columns={[{ name: "Day" }, { name: "Visits", num: true, label: true }, { name: "Baskets begun", num: true, label: true }, { name: "Orders made", num: true, label: true }]} rows={r.days.map((d) => ({ key: d.day, cells: [dayName(d.day, true), n(d.visit), n(d.basket), n(d.order)] }))} /></details></section>
       <Bars title="Where baskets stop" list={WAY.map(([s, name]) => [name, had(s)])} share={{ of: had("basket"), word: "Of baskets begun" }} />
       {r.sources.length > 0 && <Bars title="What brought the visits" list={r.sources.map(([s, x]) => [SOURCE[s], x])} share={{ of: had("visit"), word: "Of visits" }} />}
+      <Reads payload={payload} shop={shop.id} days={days} country={country} names={SOURCE} />
       <Card title="Searches that found nothing">
         <p>{n(had("empty"))} of {n(had("search"))} searches.</p>
         {r.words.length > 0 && <div className="sheet"><table className="bars"><thead><tr><th scope="col">Words</th><th scope="col">Times</th></tr></thead><tbody>{r.words.map(([w, x]) => <tr key={w}><th scope="row">{w}</th><td>{n(x)}</td></tr>)}</tbody></table></div>}

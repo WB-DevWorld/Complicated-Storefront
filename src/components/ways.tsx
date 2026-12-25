@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { leads, today } from "@/lib/leads"
 import type { place } from "@/lib/page"
 import { flat, type MenuItem, type MenuPlace, type ShopMenu } from "@/settings/menus"
 import { contentText } from "@/text/content"
@@ -30,9 +31,11 @@ function ofItems(w: Where, items: MenuItem[], categories: Branch[], at: string, 
     if (!said) return []
     const filled = !item.fill ? [] : handle ? trail(categories, decodeURIComponent(handle)).at(-1)?.children ?? [] : categories
     const children = [...ofItems(w, item.items ?? [], categories, id, levels - 1), ...cut(ofCategories(w, filled, true), levels - 1)]
-    // A heading with nothing under it, because nothing there is written in a language of the shop.
-    if (!item.to && !children.length) return []
-    return [{ id, ...said, href: item.to && (item.to.startsWith("/") ? w.path + item.to : item.to), handle, own: true, children }]
+    // A page outside its time, or a topic without articles, isn't there now: only its words stay, above what is under it.
+    const to = item.to && leads(w.shop, item.to) ? today(w.shop, item.to) : undefined
+    // A heading with nothing under it: nothing there is written in a language of the shop, or it all leads nowhere now.
+    if (!to && !children.length) return []
+    return [{ id, ...said, href: to && (to.startsWith("/") ? w.path + to : to), handle, own: true, children }]
   })
 }
 

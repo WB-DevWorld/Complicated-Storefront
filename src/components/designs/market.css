@@ -481,11 +481,11 @@
     .gallery:has(.thumbs) .look { left: 147px; }
     .slides .pic { aspect-ratio: 520 / 590; }
     .gallery .arrows { grid-area: 1 / 2; align-self: end; }
-    /* Picture and text on the left, buying and the store on the right. Only the middle row stretches, so neither side waits for the other. */
-    .product.tucked { grid-template-rows: auto 1fr auto; gap: 0 60px; }
+    /* Picture and text on the left, buying and the store on the right. Only the last row stretches, so neither side waits for the other. */
+    .product.tucked { grid-template-rows: auto auto auto 1fr; gap: 0 60px; }
     .tucked > .gallery { position: relative; top: auto; grid-area: 1 / 1; }
     .tucked > .gallery + div { grid-area: 1 / 2 / span 2; }
-    .tucked > .told { grid-area: 2 / 1 / span 2; margin-top: 2.5rem; }
+    .tucked > .told { grid-area: 2 / 1 / span 3; margin-top: 2.5rem; }
     .tucked > .told + div { grid-area: 3 / 2; margin-top: 1.25rem; }
 
     .foot .twice { width: 26rem; }
@@ -501,6 +501,8 @@
     .under:has(> #description + .facts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 60px; align-items: start; }
     /* Words alone run in two columns, so that half of the page isn't empty and no line is too long. */
     .under:has(> #description:only-child) .description { columns: 2; column-gap: 60px; max-width: none; }
+    .under > #questions:only-child .asks { columns: 2; column-gap: 60px; }
+    .asks > div { break-inside: avoid; }
     .under .description :is(h3, h4) { break-after: avoid; }
     .under > #description { grid-row: 1 / span 9; }
     .along .rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }

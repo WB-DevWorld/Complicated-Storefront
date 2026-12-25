@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Fragment, Suspense } from "react"
 import { openingOf, pointsOf } from "@/commerce/points"
 import { brands, listing } from "@/lib/catalogue"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { Product, Region } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -40,7 +40,7 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
       <div className="masthead"><div className="wrap">
         <Brand shop={shop} href={path} />
         <div className="places">
-          <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+          <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
           {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
         </div>
         {spot && <details className="visit"><summary>{t.visitUs}<Icon name="next" /></summary><div className="panel"><Hours spot={spot} t={t} /></div></details>}
@@ -93,7 +93,7 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
     </ul>
     <ul className="rest" data-on={s.on}>{s.links && <ShopLinks w={w} from="menu" />}{!s.own && !theirs("/quick-order") && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}
       {!s.own && !theirs("/compare") && <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>}
-      <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul></Fragment>)}
+      <li><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul></Fragment>)}
   </Menu>
 }
 /** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of WhatsApp. */
@@ -242,7 +242,7 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
     </div></div>}
     <div className="wrap parts">
       <div><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+        <p><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
         <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
       {foot ? <FootColumns foot={foot} /> : categories.length > 0 && <div className="twice"><h2>{t.categories}</h2><ul>
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}

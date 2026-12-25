@@ -447,6 +447,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** The shared page of names was worth more than the speed: nothing had to be renamed. Joining took as long as building.
 7. **Do.** Fix the names first, commit early, and keep the number of parts that touch one file to two or three.
 
+### A message that was there, behind the menu
+
+1. **Context.** On a phone some designs keep the search box in the menu. A search without a connection waits, and a bar at the foot of the page says so.
+2. **Challenge.** With the bookshop design nobody could have read that bar, and the check for it ran only with designs whose box stands in the header.
+3. **Root cause.** An open menu lies over everything else on the page, whatever the stylesheet says. The browser's "visible" doesn't ask whether something else covers it.
+4. **Action.** The menu now closes when a search has to wait, for every design whose box is in it (`src/components/finder.tsx`).
+5. **Outcome.** The check opens the menu where it must, and asks what is really on top at the place of the message.
+6. **What we learned.** A test can pass while the customer sees nothing. A picture of the screen at that moment showed it at once.
+7. **Do.** For a message that matters, test with `elementFromPoint` that nothing lies over it. Run the shared checks once with each design that moves a shared part (`DESIGN=<name>`).
+
 ### A shop that looked finished with a full catalogue and empty with seven products
 
 1. **Context.** On 25 December 2026 the first design was compared with its references again, this time with what the shop really has on its first days: seven products, no categories, one of them without a photo.
@@ -456,3 +466,23 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** While building it, a new class name, `closer`, turned out to belong to the enlarged picture already, and covered the product page with a grey box.
 6. **What we learned.** An empty shop is a state of its own, and the first one that customers see.
 7. **Do.** Look at each design with few products as well as many, and search `src` for a class name before using it.
+
+### A rule for each field, and still a draft that carried more
+
+1. **Context.** On 25 December 2026 the dashboard went from four fixed roles to 21 permissions, given for each shop.
+2. **Challenge.** One form holds the look, the menus and the search words of a shop. A marketing manager may publish search words and not the look.
+3. **Root cause.** A rule for each field stops what a person **sends**. It doesn't stop what a draft already **holds** from somebody else, and publishing puts out the whole draft.
+4. **Action.** After each publish, and before it is final, the server compares what was public with what is about to be, part by part, and asks for the permission of every part that differs.
+5. **Outcome.** A test that saves an unfinished look as one person and publishes as another is refused, and says which part is in the way.
+6. **What we learned.** Check the result and not only the request. The same comparison also covers pages, menus and pictures, without a rule for each.
+7. **Do.** Try each permission by whether the thing happened. Some forbidden changes answered 200, because the field was quietly left as it was.
+
+### Two finished parts that were each right, and together were not
+
+1. **Context.** On 25 December 2026 menus and pages of a shop were built side by side, each with its own tests, all green.
+2. **Challenge.** Pages learned to appear, disappear and change their name. Menus learned to link to pages. Neither part knew of the other.
+3. **Root cause.** Joined without a conflict in that file, a menu would still have led customers to a page that is not there now, or round by its old address.
+4. **Action.** One rule in `src/lib/leads.ts` says whether a link leads somewhere and under which name, and texts and menus both ask it. A test holds the two together.
+5. **Outcome.** The joined branch went through the checks once, instead of four pull requests one after another.
+6. **What we learned.** A join without conflicts says nothing about whether the parts agree.
+7. **Do.** After joining, ask of each new thing what the other new thing may do to it, and write that as a test.

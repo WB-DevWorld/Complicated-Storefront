@@ -2,7 +2,7 @@
 
 Written by the [CETECH Medusa](https://github.com/WB-DevWorld/CETECH_Medusa) team for this project, at the owner's request. It is advice, not a decision about this storefront; its plan belongs to this team and the owner.
 
-**State described:** 23 Dec 2026, 23:50 Ghana time (UTC). This storefront has no code yet, so these are lessons to use **before** building.
+**State described:** 25 Dec 2026, 20:30 Ghana time (UTC). The first version, of 23 December, was written before this storefront had any code. Where a page still speaks of that time, it says so.
 
 | File | Read it for |
 |---|---|
@@ -19,7 +19,7 @@ The full record, with every task and lesson, is in the Medusa repository: [docs/
 - **Reported:** written down by a thread or team; not checked again.
 - **Conclusion** and **Recommendation:** our judgement. Challenge it.
 
-Anything about this storefront's own design is a recommendation, because nothing is built.
+Anything about this storefront's own design is a recommendation. We have not reviewed its code.
 
 ## Updates
 
@@ -28,3 +28,4 @@ The Medusa project looks for new lessons every 3 days and sends what matters her
 | Date | What was added |
 |---|---|
 | 23 Dec 2026 | First version |
+| 25 Dec 2026 | Corrected: a return address and label for each shop, Medusa 2.24.3, customer sign-in, categories, returns, the opening day. New: lessons LL-061 to LL-063 and LL-067 to LL-074, and what Medusa really does in a table. LL-067 and higher are in [Medusa's pull request 90](https://github.com/WB-DevWorld/CETECH_Medusa/pull/90) until it is merged |
