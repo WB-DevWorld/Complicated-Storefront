@@ -93,6 +93,9 @@ it("keeps the whole name and shows every condition when it can't be sure", () =>
   expect(short(said("van", "By van from One Ltd to you", "Vans leave at 9:30"))).toEqual({ name: "By van from One Ltd to you", note: "Vans leave at 9:30" })
   const two = "For orders placed by 5:00 pm. On Saturdays for orders placed by 1:00 pm."
   expect(short(said("delivery-next-day", "Next day", two))).toEqual({ name: "Next day", note: two })
+  // Whether the hour is for paying or for ordering is a fact of Medusa's too, while its sentence still says the other.
+  const placed = "Inside Greater Accra, delivered the next working day for orders placed by 5:00 pm. Orders after 5:00 pm go a day later.", facts = (counted_from: string | null) => ({ ...next, type: { ...next.type!, description: placed }, metadata: { cetech_delivery: { order_by: "17:00", counted_from } } })
+  expect(short(facts("payment")).note).toBe("Pay before 5:00 PM, or it goes one working day later."); expect(short(facts("payment"), "fr").note).toContain("Payez avant 17:00"); expect(short(facts(null)).note).toContain("Order before")
   // Medusa's figure goes before its words, and "tomorrow" is never said for a working day.
   expect(short({ ...next, metadata: { cetech_delivery: { order_by: "16:00" } } }).note).toContain("before 4:00 PM")
   for (const o of [next, same]) for (const lang of ["en", "fr"] as const) expect(JSON.stringify(short(o, lang))).not.toMatch(/tomorrow|demain/i)

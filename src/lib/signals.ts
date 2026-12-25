@@ -2,7 +2,7 @@ import { DAYS, type Day } from "@/settings/signals"
 import { soldOf } from "@/measure/sold"
 import { viewing } from "@/measure/viewing"
 import { fill } from "@/text/seo"
-import { closedSoon, dateName } from "./days-off"
+import { closedSoon, dateName, daysOf } from "./days-off"
 import type { Language, Storefront } from "./config"
 import type { Delivery } from "./medusa"
 import type { place } from "./page"
@@ -45,10 +45,9 @@ export function daysLine(w: Where & { t: ReturnType<typeof text> }, choices: Del
   const sent = choices.filter((o) => !o.type?.code.endsWith("-pickup"))
   if (!near(w) || !sent.length) return null
   const shut = closedSoon(w.shop, sent, now).map((d) => (w.lang === "fr" ? `le ${dateName(d, "fr")}` : dateName(d, w.lang)))
-  return [usualDays(w), shut.length > 0 && fill(w.t.notOn, { days: new Intl.ListFormat(w.lang === "en" ? "en-GB" : w.lang).format(shut) })].filter(Boolean).join(" ") || null
+  return [usualDays(w, daysOf(w.shop, sent)), shut.length > 0 && fill(w.t.notOn, { days: new Intl.ListFormat(w.lang === "en" ? "en-GB" : w.lang).format(shut) })].filter(Boolean).join(" ") || null
 }
-function usualDays(w: Where & { t: ReturnType<typeof text> }) {
-  const { days } = w.shop.delivery
+function usualDays(w: Where & { t: ReturnType<typeof text> }, days: Day[] | undefined) {
   if (!days) return null
   const names = days.map((d) => dayName(d, w.lang)), oneRun = names.length > 2 && DAYS.indexOf(days.at(-1)!) - DAYS.indexOf(days[0]!) === names.length - 1
   return oneRun ? fill(w.t.deliverFromTo, { from: names[0]!, to: names.at(-1)! }) : fill(w.t.deliverOn, { days: new Intl.ListFormat(w.lang).format(names) })
