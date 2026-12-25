@@ -1,6 +1,6 @@
 # Sending an order: steps for staff and riders
 
-For the people who pack, send and hand over orders of the CETECH shop. Written by the Delivery Engine team on 25 December 2026 from the owner's delivery terms and Medusa's staff guides ([orders](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STAFF-GUIDE-ORDERS.md), [Mobile Money and delivery](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STAFF-GUIDE-MOMO-AND-DELIVERY.md)). The button order was tried on a test copy of Medusa. **No member of staff has tried it yet.**
+For the people who pack, send and hand over orders of the CETECH shop. Written by the Delivery Engine team on 25 December 2026 from the owner's delivery terms and Medusa's staff guides ([orders](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STAFF-GUIDE-ORDERS.md), [Mobile Money and delivery](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STAFF-GUIDE-MOMO-AND-DELIVERY.md)). The button order was tried on a test copy of Medusa. Way A follows [the ERPNext team's answer of 25 December](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285#issuecomment-8078977034); we haven't tried it. **No member of staff has tried either way yet.**
 
 **The customer gets no automatic message.** Wherever a step says "tell", call or write on WhatsApp.
 
@@ -19,14 +19,37 @@ For the people who pack, send and hand over orders of the CETECH shop. Written b
    | Next day | After 5:00 pm | One delivery day later; on a Saturday, still Monday |
 
    Delivery days are Monday to Saturday. There are no deliveries on Friday 1 January 2027.
-4. **In ERPNext, submit the Sales Order before you pack.** The order arrives there as a draft, within about an hour. While it is a draft, only the shop's order keeps the pieces aside, and that ends as soon as you pack. The same pieces could then be sold again. If there is no draft yet, wait for it or ask the ERPNext team.
-5. **In Medusa Admin, pack:** open the order, **Fulfill items**, choose the store, **Create Fulfillment**. The customer's page says "Packed".
-6. **Hand over,** by the choice below, and mark it in Medusa.
-7. **In ERPNext, submit the Delivery Note** when the goods leave, on the same day.
+4. **Way A or way B?** Look below, before you pack. Finish an order the way you started it.
 
-Packed, sent, delivered and picked up are marked in **Medusa Admin only**. Medusa's team agrees. It holds while the Bridge's switch "Tell the Store When an Order Is Delivered" is off on production, which the Bridge's team still has to confirm. If that switch is on, don't pack in Medusa.
+## Way A or way B
+
+Search the Sales Orders in ERPNext for the shop's order number (the field **Store order number**).
+
+| What you see | Way |
+|---|---|
+| Medusa already shows a fulfilment on the order | Somebody has packed it. Don't pack it again, and don't submit a Delivery Note. Only mark it, as below |
+| The order is in ERPNext | **A.** This is the normal way |
+| Not there, and the ERPNext team has said that reading orders is **on** | Wait: it can take an hour. Still not there after two hours: ask the ERPNext team. Don't pack yet |
+| Not there, and the ERPNext team has said that reading orders is **off** | **B** |
+
+The ERPNext team says before the opening, in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285), whether reading is on. On 25 December it was **off** on production. If nobody can tell you, ask before you pack.
+
+**Way A: start in ERPNext**
+
+1. **ERPNext:** submit the **Sales Order**. This keeps the pieces aside for the customer.
+2. **Pack the goods.** Do **not** press **Fulfill items** in Medusa Admin.
+3. **ERPNext:** submit the **Delivery Note** when the goods leave. For a pickup: when they are packed and set aside.
+4. **Medusa Admin:** within minutes the order shows a fulfilment that the system made. On that one, press **Mark as shipped**, **Mark as delivered** or **Mark as picked up**, as below. If it hasn't come after an hour, ask the ERPNext team. Don't make one yourself.
+
+**Way B: only Medusa Admin**
+
+1. **Medusa Admin:** open the order, **Fulfill items**, choose the store, **Create Fulfillment**.
+2. Hand over and mark it, as below.
+3. **Write down the order number and give the list to the ERPNext team the same day.** ERPNext doesn't know yet that these pieces are gone, so the shop could sell them again. The order must not get a second fulfilment later either. Don't make a Delivery Note for it unless that team asks for one.
 
 ## By the customer's choice
+
+The buttons are in Medusa Admin and are the same for both ways.
 
 | Choice | Steps |
 |---|---|
@@ -57,12 +80,14 @@ Packed, sent, delivered and picked up are marked in **Medusa Admin only**. Medus
 
 | What happened | What to do |
 |---|---|
-| The customer refuses the station's fare | Bring the goods back. **Not marked as shipped:** cancel the fulfilment, then cancel the order. That refunds everything, the GHS 30 included. **Already marked as shipped:** use the next row |
-| Goods come back after being marked as shipped | The packing can't be undone. Open a **return** in Medusa and receive it, which puts the stock back. Then refund under **Payments** |
-| Packed by mistake, or the wrong items | Cancel the fulfilment and pack again at once. Until you do, the customer's page may say "Cancelled" |
+| The customer refuses the station's fare | Bring the goods back. **Not marked as shipped:** undo the packing (below), then cancel the order in Medusa. That refunds everything, the GHS 30 included. **Already marked as shipped:** use the next row |
+| Goods come back after being marked as shipped | The packing can't be undone. Open a **return** in Medusa and receive it, then refund under **Payments**. Way A: ERPNext needs a return against the Delivery Note too |
+| Packed by mistake, or the wrong items | Undo the packing and pack again at once. Until you do, the customer's page may say "Cancelled" |
 | Nobody at the address | The rider calls, then the shop calls. Agree a new day. Don't press **Mark as delivered**. Whether a second trip costs anything is not decided: ask the owner |
-| Pickup not collected after 14 days | Cancel the fulfilment, then the order. That refunds it in full |
+| Pickup not collected after 14 days | Undo the packing (below), then cancel the order in Medusa. That refunds it in full |
 | The customer changed their mind | Within 14 days, unused and in the original packaging. The cost of sending it back is taken off the refund |
 | Wrong, damaged or faulty goods | Not decided for this shop yet. Take photos, don't refuse, and ask the owner |
+
+**To undo a packing.** Way A: cancel the Delivery Note in ERPNext, **and** cancel the fulfilment in Medusa, because the system never cancels anything there. Way B: cancel the fulfilment in Medusa.
 
 **Cancelling a paid order refunds it.** Don't refund it a second time. For Mobile Money that staff confirmed by hand, Medusa only writes the refund down: send the money yourself. Correct ERPNext too, because the Bridge doesn't do that: a submitted Sales Order goes on keeping the pieces aside until somebody cancels it.
