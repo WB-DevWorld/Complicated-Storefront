@@ -1,7 +1,6 @@
 import type { AuthStrategy, Payload, PayloadRequest } from "payload"
 import { type AccessLobby, createAccessLobby, type SignInError } from "@/auth/kit/index.mjs"
-import { isOwner } from "./access"
-import { stoppedShops } from "./brands"
+import { withRights } from "./rights"
 
 /**
  * Staff sign in with AccessLobby. Signing in gives no access by itself: a person gets in only when
@@ -46,8 +45,6 @@ async function staffOf(payload: Payload, person: { id: string; name: string | nu
   // The first person in: named on the server, so nobody can become the owner from a web page.
   return payload.create({ collection: "staff", data: { person: person.id, name: person.name ?? "Owner", email: person.email ?? undefined, platform: true }, overrideAccess: true })
 }
-/** Looked up at every request, so suspending a brand holds for the very next click. */
-export const withStops = async <T extends { platform?: boolean | null }>(payload: Payload, staff: T, req?: PayloadRequest) => ({ ...staff, stopped: isOwner(staff) ? [] : await stoppedShops(payload, req) })
 export const strategy: AuthStrategy = {
   name: "accesslobby",
   authenticate: async ({ headers, payload }) => {
@@ -55,6 +52,6 @@ export const strategy: AuthStrategy = {
     const session = await sessionOf(headers)
     if (session.state !== "active") return { user: null }
     const staff = await staffOf(payload, session.person)
-    return { user: staff ? { ...await withStops(payload, staff), collection: "staff" } : null }
+    return { user: staff ? { ...await withRights(payload, staff), collection: "staff" } : null }
   },
 }
