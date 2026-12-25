@@ -222,7 +222,8 @@
   .need .card .act :is(form > button, .button) { padding-inline: 0.25rem; font-size: 0.75rem; min-height: 30px; background: var(--card); color: var(--sea); border: 1px solid var(--sea); }
   .need .card .act form > button:hover { background: var(--wash); }
   .need .card { border-radius: 6px; box-shadow: none; }
-  @media (min-width: 900px) { .asked > div:has(> details), .asked:not(:has(> div)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; align-items: start; } .asked > h2, .asked > div > p { grid-column: 1 / -1; } }
+  /* The product's own questions and the shop's run on in the same two columns. */
+  @media (min-width: 900px) { .asked { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; align-items: start; } .asked > div { display: contents; } .asked > h2, .asked > div > p { grid-column: 1 / -1; } }
   .asked > div > p { margin: 0.5rem 0 0; }
   .asked details { border-top: 1px solid var(--line); }
   .asked summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; }
