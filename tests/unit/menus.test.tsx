@@ -70,6 +70,14 @@ describe("what a design draws", () => {
     expect(html).toContain(`href="${shop.path}/x"`); expect(html).toContain('href="https://a.test/y" rel="noopener"')
     expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Head/)
   })
+  it("follows a page to its new name, and leaves out what customers can't read now", () => {
+    const body = { en: [{ kind: "paragraph", text: [{ text: "Words" }] }] }, page = (name: string, has: object = {}) => ({ name, title: { en: name }, body, ...has })
+    const content = { ...base.content, ...contentSettings.parse({
+      pages: [page("returns", { former: ["old-returns"] }), page("sale", { until: "2020-01-01T00:00:00Z" })], topics: [{ name: "empty", title: { en: "Empty" } }],
+      menus: [{ place: "header", items: [link("Returns", "/pages/old-returns"), link("Sale", "/pages/sale"), link("Topic", "/articles/topics/empty"), link("Sale", "/pages/sale", [link("Under", "/x")])] }],
+    }) }, shop = place({ ...base, content } as typeof base, "gh", "en")
+    expect(navOf(shop, categories).bar!.map((b) => [b.name, b.href, names(b.children as never)])).toEqual([["Returns", `${shop.path}/pages/returns`, []], ["Sale", undefined, ["Under"]]])
+  })
   it("draws the bottom of the page from up to four menus", () => {
     const { foot } = nav([{ place: "footer", title: { en: "Help" }, items: [link("a", "/x")] }, { place: "footer", on: "phone", items: [link("b", "/x")] }])
     expect(foot!.map((f) => [f.title, f.on, names(f.ways)])).toEqual([["Help", undefined, ["a"]], [undefined, "phone", ["b"]]])

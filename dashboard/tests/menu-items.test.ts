@@ -64,7 +64,7 @@ describe("in the shop's record", () => {
   const menu = (id: number, has: object = {}) => ({ id, place: "header", screens: "all", items, updatedAt: `2026-01-0${id}`, ...has })
   it("says nothing about menus for a shop without them", () => { expect(toRecord(shop, [], []).content).not.toHaveProperty("menus") })
   it("puts the columns at the bottom in their order", () => {
-    const { content } = toRecord(shop, [], [], undefined, {}, [menu(1, { place: "footer", order: 2, title: { en: "Second" } }), menu(2, { place: "footer", order: 1, title: { en: "First" } })])
+    const { content } = toRecord(shop, [], [], undefined, {}, [], [menu(1, { place: "footer", order: 2, title: { en: "Second" } }), menu(2, { place: "footer", order: 1, title: { en: "First" } })])
     expect(content.menus.map((m: any) => m.title.en)).toEqual(["First", "Second"])
   })
   it("lets the newest draft of a place win, for a look at it", () => {
