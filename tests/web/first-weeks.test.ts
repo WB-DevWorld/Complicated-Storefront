@@ -40,6 +40,7 @@ it("tells what the PIM knows about a product, and what goes with it, once", asyn
   const cards = [...body.matchAll(/<h3>([^<]+)</g)].map((m) => m[1])
   expect(body).toMatch(/goes-with"><h2>You may also need</); expect(cards.filter((c) => c === "Saw 5")).toHaveLength(1); expect(cards).not.toContain("Saw 4")
   const without = await page("/products/saw-2"); for (const part of ["brief", "highlights", "asks", "goes-with"]) expect(without).not.toContain(`class="${part}"`)
+  expect(JSON.parse((await go("/shop/gh/en/products/saw-4/quick")).body).text).toBe("Cuts branches.")
   expect((await go("/shop/tg/fr/products/saw-4")).body).toContain("Reste affûtée")
 })
 it("sends ways on with an address that doesn't exist", async () => {
