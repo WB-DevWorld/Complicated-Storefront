@@ -1,8 +1,9 @@
 import Link from "next/link"
 import type { ServerProps } from "payload"
 import { DESIGNS, type Design } from "@/settings/brand"
-import { idOf, isOwner, mayPublish, shopsOf } from "../access"
-import { drafts as latest, heard, previewLink } from "../publish"
+import { idOf, isOwner, isStopped, mayPublish, seesAllOf, seesOrders, shopsAs, shopsOf } from "../access"
+import { shutShops } from "../brands"
+import { drafts as latest, heard, openRecords, previewLink, standing } from "../publish"
 import { waiting } from "../reviews"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
@@ -17,6 +18,13 @@ const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : 
 export async function Home({ payload, user }: ServerProps) {
   if (!user) return null
   const owner = isOwner(user)
+  const orders = shopsAs(user, ["orders"])
+  // Order staff may not read a shop's settings. All they are told of it is its name.
+  if (!owner && !shopsOf(user).length && orders.length) return <Page><div className="desk-empty">
+    <h1>Orders</h1>
+    <p>You look after the orders of {(await payload.find({ collection: "shops", where: { id: { in: orders } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true }, overrideAccess: true })).docs.map((s) => s.name).join(", ")}.</p>
+    <p><Link className="btn btn--style-primary btn--size-medium" href="/admin/orders">See the orders</Link></p>
+  </div></Page>
   if (!owner && !shopsOf(user).length) return <Page><div className="desk-empty">
     <h1>No shop has been given to you yet</h1>
     <p>You are signed in, and the platform owner has added you to the staff. The last step is theirs: they choose which shops you work in, and whether you may publish.</p>
@@ -25,10 +33,11 @@ export async function Home({ payload, user }: ServerProps) {
 
   const ask = { depth: 0, pagination: false, overrideAccess: false, user } as const
   const texts = { ...ask, draft: true, limit: 500, sort: "-updatedAt", select: { title: true, name: true, shop: true, _status: true, updatedAt: true, changedBy: true } } as const
-  const [shops, main, pages, articles, records, look] = await Promise.all([
+  const [shops, main, pages, articles, records, look, shut, now] = await Promise.all([
     payload.find({ ...ask, collection: "shops", sort: "name", draft: true }), payload.find({ ...ask, collection: "shops", draft: false }),
-    payload.find({ ...texts, collection: "pages" }), payload.find({ ...texts, collection: "articles" }), latest(payload), waiting(payload, user),
+    payload.find({ ...texts, collection: "pages" }), payload.find({ ...texts, collection: "articles" }), latest(payload), waiting(payload, user), shutShops(payload), openRecords(payload),
   ])
+  const troubled = (await payload.find({ ...ask, collection: "domains", where: { or: [{ missingSince: { exists: true } }, { status: { equals: "failed" } }] } })).docs
   const marks = shops.docs.flatMap((s) => idOf(s.look?.logo) ?? [])
   const logos = new Map(marks.length ? (await payload.find({ ...ask, collection: "pictures", where: { id: { in: marks } } })).docs.map((p) => [p.id as unknown, p.url ?? undefined]) : [])
   const nameOf = new Map(shops.docs.map((s) => [s.id as unknown, s.name]))
@@ -53,8 +62,8 @@ export async function Home({ payload, user }: ServerProps) {
     <ul className="desk-shops">
       {shops.docs.map((s) => {
         const open = main.docs.find((m) => m.id === s.id)?._status === "published", state = !open ? "new" : s._status === "published" ? "same" : "changed"
-        const refused = heard.refused[s.key], link = previewLink(s.key), record = records.get(s.id) as Doc | undefined
-        const address = s.address?.publicOrigin ? s.address.publicOrigin + (s.address.publicPath ?? "") : null
+        const stands = standing(now.find((r) => r.id === s.key)), link = previewLink(s.key), record = records.get(s.id) as Doc | undefined
+        const address = record?.publicOrigin ? record.publicOrigin + (record.publicPath ?? "") : null
         const steps = record ? stepsOf(record, owner) : [], open_ = steps.filter((x) => !x.done), done = steps.length - open_.length
         const notYet = [begun(pages.docs, s.id) && count(begun(pages.docs, s.id), "page", "pages"), begun(articles.docs, s.id) && count(begun(articles.docs, s.id), "article", "articles")].filter(Boolean).join(" and ")
         return <li key={s.id} className="desk-shop">
@@ -62,15 +71,20 @@ export async function Home({ payload, user }: ServerProps) {
           <div className="desk-shop__body">
             <div className="desk-shop__head">
               <h2><Link href={`/admin/collections/shops/${s.id}`}>{s.name}</Link></h2>
-              <span className="desk-state" data-state={STATE[state][1]}>{STATE[state][0]}</span>
+              <span className="desk-state" data-state={STATE[state][1]}>{state === "same" && (stands.state === "open" || stands.state === "closed") ? stands.name : STATE[state][0]}</span>
             </div>
             <p className="desk-shop__where">{address ? (open ? <a href={address} target="_blank" rel="noopener">{address.replace(/^https?:\/\//, "")}</a> : address.replace(/^https?:\/\//, "")) : "No address yet"} · {DESIGNS[s.look?.design as Design]?.split(":")[0] ?? "No"} design</p>
-            {open && refused && <p role="alert" className="desk-bad">The shop could not use what you published, and kept the last good settings. {refused}</p>}
+            {shut.has(s.id) && <p className="desk-bad">{isStopped(user, s.id) ? "The platform has suspended this brand. Customers find the shop closed, and you can look but not change anything." : shut.get(s.id) === "brand" ? "Closed for customers, because its brand is suspended or closed." : "Closed for now. Open it again under People and shops."}</p>}
+            {stands.state === "refused" && <p role="alert" className="desk-bad">The shop's server did not take all of what you published. {stands.say}</p>}
+            {troubled.filter((d) => idOf(d.shop) === s.id).map((d) => <p key={d.id} role="alert" className="desk-bad"><Link href={`/admin/collections/domains/${d.id}`}>{d.host}</Link>: {d.reason}</p>)}
+            {(stands.state === "waiting" || stands.state === "unheard") && <p className="desk-shop__note">{stands.say}</p>}
             <p className="desk-shop__do">
               <Link className="desk-act" href={`/admin/collections/shops/${s.id}#look`}>Change the look</Link>
               <Link className="desk-act" href={`/admin/collections/shops/${s.id}#words:content__home`}>Arrange the home page</Link>
               {link && <a className="desk-act" href={link} target="_blank" rel="noopener">See the latest draft</a>}
+              {seesOrders(user, s.id) && <Link className="desk-act" href={`/admin/orders?shop=${s.key}`}>Orders</Link>}
               <Link className="desk-act" href={`/admin/totals?shop=${s.key}`}>From visits to orders</Link>
+              {seesAllOf(user, s.id) && <Link className="desk-act" href={`/admin/people?shop=${s.key}`}>People and closing</Link>}
             </p>
             {notYet && <p className="desk-shop__note">{notYet} not public yet.{!mayPublish(user, s.id) && " Somebody who may publish has to look at them."}</p>}
             {open_.length > 0 && <details className="desk-steps" open={shops.docs.length < 4}>

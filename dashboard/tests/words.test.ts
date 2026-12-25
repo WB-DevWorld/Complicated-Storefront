@@ -10,11 +10,11 @@ const left = (record: object, owner = false) => stepsOf({ ...shop, ...record }, 
 
 describe("what is left to set up", () => {
   it("names everything a new shop misses, and payment only to the owner", () => {
-    expect(left({})).toHaveLength(9)
+    expect(left({})).toHaveLength(11)
     expect(left({})).not.toContain("Choose the countries where customers may pay"); expect(left({}, true)).toContain("Choose the countries where customers may pay")
   })
   it("ticks off what is there", () => {
-    const now = left({ brand: { logoUrl: "https://example.test/a.png", icon: "own:///a", email: "a@example.test", tagline: { en: "Seeds" } }, content: { home: [{ kind: "newest" }], menu: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }], pages: [{ name: "returns" }, { name: "delivery" }] }, seo: { home: { en: { title: "Seeds", description: "Seeds for sale" } } } })
+    const now = left({ brand: { logoUrl: "https://example.test/a.png", icon: "own:///a", email: "a@example.test", tagline: { en: "Seeds" } }, content: { home: [{ kind: "newest" }], menu: [], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }], pages: [{ name: "returns" }, { name: "delivery" }, { name: "privacy-policy" }, { name: "contact" }] }, seo: { home: { en: { title: "Seeds", description: "Seeds for sale" } } } })
     expect(now).toEqual([])
   })
   it("doesn't take a page whose name only begins the same for a linked one", () => {

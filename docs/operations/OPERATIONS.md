@@ -40,6 +40,8 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `visitor_unknown` | Repair it soon | The shop works, without limits. A shop with an edge key: the Worker sent no address, or somebody asked the server directly with the key. Without one: `ADDRESS_FROM` is missing, or the router doesn't see who called ([whom a limit counts](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) |
 | `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
+| `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | No, unless it lasts | Domains in use go on. New ones wait. Check the dashboard's Cloudflare token and its way to DNS |
+| `medusa_failed` (dashboard) | No, unless it lasts | Staff can't see their orders for now; the shop doesn't notice. Status 401 or 403: the key in `MEDUSA_ADMIN_KEY` is wrong or revoked |
 | `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.

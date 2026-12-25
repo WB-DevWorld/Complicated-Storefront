@@ -128,7 +128,7 @@ Every address that changes something takes a form (POST), only from the shop's o
 
 ## Calls to Medusa
 
-Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publishable key and 15 seconds of patience. Two kinds of failure are kept apart, because after a payment they mean different things: `Refused` (Medusa said no) and `NoAnswer` (nobody knows).
+In the shop, only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publishable key and 15 seconds of patience. Two kinds of failure are kept apart, because after a payment they mean different things: `Refused` (Medusa said no) and `NoAnswer` (nobody knows).
 
 | For | Calls |
 |---|---|
@@ -139,6 +139,8 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Delivery on the product page | delivery choices again, for one empty basket the shop makes for each country and keeps while it runs (`src/lib/delivery-ahead.ts`). Medusa answers only for a basket. Kept 5 minutes; after a fault it asks again a minute later |
 | Delivery in the basket | delivery choices for the customer's own basket and the facts of its products, asked on each view and never kept ([the rules](DELIVERY-CHOICES.md#before-the-checkout)). The page waits a second at most, then shows none |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
+
+The dashboard asks Medusa's **admin** API for a brand's [orders, products and stores](BRAND-ORDERS.md), only to read (`dashboard/src/orders.ts`).
 
 **A product's description** is plain words or HTML. `src/components/catalogue/description.tsx` keeps the tags on the PIM's list (`h2` to `h4`, `p`, `br`, `strong`, `em`, `u`, `sub`, `sup`, lists, `blockquote`, `a`, whole tables, `img`) and drops all others, keeping their words. Links may go to `http`, `https`, `mailto` and `tel`; pictures only to `https`. The only style kept is `text-align`. In plain text, such as a description for search, `10<sup>6</sup>` becomes 10⁶, never 106. A tag the PIM adds later is dropped here until it is added to that file.
 
@@ -215,6 +217,10 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `ACCESSLOBBY_ISSUER`, `ACCESSLOBBY_API`, `ACCESSLOBBY_CLIENT_ID`, `ACCESSLOBBY_PRIVATE_KEY` | Staff sign-in |
 | `OWNER_PERSON_ID` | The first platform owner |
 | `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
+| `IMPORT_FILE` | Records to copy as drafts on the first start. Their addresses count as the platform's own |
+| `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
+| `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
+| `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
 | `IMPORT_FILE` | Records to copy as drafts on the first start |
 
 GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
@@ -239,7 +245,10 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `domain_changed` | From the dashboard: a brand's domain has a new status |
+| `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
+| `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |
 | `visitor_unknown` | A form or search came, and nobody trustworthy says from whom, so no limit works. At most once an hour for a shop |
 | `visit_not_sent` | Umami did not take a page view. At most once in ten minutes for a shop |
 | `vital` | A speed report from a visit: shop, kind of page, numbers. Nothing about the person |

@@ -4,10 +4,12 @@ import { resolve } from "node:path"
 import { accessLobby } from "../../tests/web/accesslobby.mjs"
 
 const place = Number(process.env.VITEST_POOL_ID ?? 1) // test files run side by side
-export const PORT = 3290 + place, LOBBY = 4290 + place, ORIGIN = `http://localhost:${PORT}`, KEY = "test-only-settings"
+const base = Number(process.env.TEST_PORT ?? 3290)
+export const PORT = base + place, LOBBY = base + 1000 + place, ORIGIN = `http://localhost:${PORT}`, KEY = "test-only-settings"
 const server = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5544/postgres"
 
-export async function startDashboard() {
+/** `extra`: more settings. Change them and call `nextDay` to start again with the new ones. */
+export async function startDashboard(extra: Record<string, string> = {}) {
   const lobby = await accessLobby(LOBBY, "dashboard-test")
   const owner = lobby.person("Efua Owner")
   const database = `dashboard_test_${process.pid}_${place}`
@@ -16,9 +18,9 @@ export async function startDashboard() {
   const url = new URL(server); url.pathname = `/${database}`
   let app: ChildProcess
   const start = async () => {
-    app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
+    app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", DOMAIN_SECONDS: "0", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
       DASHBOARD_ORIGIN: ORIGIN, DASHBOARD_SECRET: "test-only-test-only-test-only-test-only", OWNER_PERSON_ID: owner.id, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: "http://localhost:3390", IMPORT_FILE: resolve("../config/test.json"),
-      ACCESSLOBBY_ISSUER: `http://127.0.0.1:${LOBBY}/realms/one`, ACCESSLOBBY_API: `http://127.0.0.1:${LOBBY}`, ACCESSLOBBY_CLIENT_ID: "dashboard-test" } })
+      ACCESSLOBBY_ISSUER: `http://127.0.0.1:${LOBBY}/realms/one`, ACCESSLOBBY_API: `http://127.0.0.1:${LOBBY}`, ACCESSLOBBY_CLIENT_ID: "dashboard-test", ...extra } })
     for (let i = 0; i < 200; i++) { try { if ((await fetch(`${ORIGIN}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
     throw new Error("The dashboard did not start")
   }

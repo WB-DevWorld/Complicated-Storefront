@@ -1,4 +1,5 @@
 import type { Block, Run } from "@/settings/content"
+import type { Own } from "./sealed"
 
 /**
  * Turns what staff typed into the record the shop reads (storefrontSchema in ../src/lib/config.ts),
@@ -57,6 +58,8 @@ const eachLanguage = <T>(value: Record<string, unknown> | null | undefined, of: 
 const pageRecord = (p: Doc, book: Book) => ({ name: p.name, title: p.title, description: p.description, hidden: p.hidden || undefined, body: eachLanguage(p.body, (x) => blocks(x, book)) })
 /** Only one with a name and a date: a draft may still miss them, and would keep the shop's whole draft from being shown. */
 const articleRecord = (a: Doc, book: Book) => (a.name && a.date ? [{ ...pageRecord(a, book), picture: book.find(a.picture), author: a.author, date: a.date, updated: a.updated, hidden: a.hidden || undefined }] : [])
+/** Every language a page of this shop can be in, by its record or by its form, where the countries are rows. */
+export const spokenIn = (r: Doc): string[] => [...new Set([...(r.languages ?? []), ...Object.values(r.countryLanguages ?? {}).flatMap((x: any) => (Array.isArray(x) ? x : x?.languages ?? []))] as string[])]
 const filled = (words: Doc | null | undefined) => Object.values(words ?? {}).some(Boolean)
 const bannerRecord = (b: Doc, book: Book) => ({ title: b.title, text: b.text, picture: book.find(b.picture), button: filled(b.label) && b.to ? { label: b.label, to: b.to } : undefined })
 /** The parts of the home page. The names of Payload's blocks are the shop's own kinds. */
@@ -92,15 +95,19 @@ function deliveryRecord({ order, rider, riderRegions }: Doc = {}) {
 }
 
 // ---- The shop ----
-export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([])) {
+export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}) {
   const { look, content, search, address, selling, connection } = s
+  // A sign-in key without a sign-in has nothing to do in the record.
+  const own = connection.signIn?.clientId ? keys : { ...keys, signin: undefined }
   const link = (l: Doc) => ({ label: l.label, to: l.to })
   // Not tidied: a line that staff emptied on purpose is a choice, and must not become the design's own line again.
   const themes = look.themeSettings ? { themeSettings: look.themeSettings } : {}
   return { ...tidy({
     id: s.key, name: s.name,
-    publicOrigin: address.publicOrigin, publicPath: address.publicPath || undefined, hosts: list(address.hosts, (h) => h.host), edgeKeyEnv: address.edgeKeyEnv,
-    medusa: { urlEnv: connection.urlEnv, publishableKeyEnv: connection.publishableKeyEnv, salesChannelId: connection.salesChannelId, shipsFrom: selling.shipsFrom, customerKeyEnv: connection.customerKeyEnv },
+    publicOrigin: address.publicOrigin, publicPath: address.publicPath || undefined, hosts: list(address.hosts, (h) => h.host), formerHosts: address.former?.length ? list(address.former, (h) => h.host) : undefined, edgeKeyEnv: address.edgeKeyEnv,
+    // A key kept here takes the place of a name typed in the form. Without a name, Medusa's address is the one all shops share.
+    keys: Object.fromEntries(Object.values(own).flatMap((k) => (k ? [[k.name, k.sealed]] : []))),
+    medusa: { urlEnv: connection.urlEnv || "MEDUSA_URL", publishableKeyEnv: own.medusa?.name ?? connection.publishableKeyEnv, salesChannelId: connection.salesChannelId, shipsFrom: selling.shipsFrom, customerKeyEnv: own.customer?.name ?? connection.customerKeyEnv },
     redirects: Object.fromEntries(list(search.redirects, (r) => [r.from, r.to])),
     defaultLanguage: selling.defaultLanguage, languages: selling.languages, excludedCountries: selling.excludedCountries, priceCountry: selling.priceCountry, checkoutCountries: selling.checkoutCountries,
     countryLanguages: Object.fromEntries(list(selling.countryLanguages, (c) => [c.country, c.languages])),
@@ -112,18 +119,39 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signals: signalsRecord(s.signals ?? {}),
-    signIn: connection.signIn?.clientId ? { ...connection.signIn } : undefined,
+    signIn: connection.signIn?.clientId ? { ...connection.signIn, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
+    // Left out while nothing is set, so that the server's file stays in charge.
+    orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), home: list(content.home, (b) => homeRecord(b, book)),
       pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), articles: articles.flatMap((a) => articleRecord(a, book)) },
   }), ...themes } as Doc & { id: string }
 }
 // The shop's schema wants publicPath, and "" is a real value there: a shop at the top of its own address.
-export const complete = (r: ReturnType<typeof toRecord>) => ({ publicPath: "", ...r })
+export const complete = (r: ReturnType<typeof toRecord>): ReturnType<typeof toRecord> => ({ publicPath: "", ...r })
 
-/** What only the platform owner may change, to compare what is public with what is about to be. */
+/**
+ * A shop's own domains, once they work, take the place of the address the platform owner typed. The
+ * addresses it had keep sending visitors on. Without a main one nothing moves: its domains only lead there.
+ */
+export function withDomains<R extends Doc>(r: R, domains: { host: string; status?: string | null; main?: boolean | null; wasLive?: boolean | null }[]): R {
+  const live = domains.filter((d) => d.status === "live").map((d) => d.host).sort(), main = domains.find((d) => d.main && d.status === "live")?.host
+  // Proven still, but not working just now: it helps whoever does get through.
+  const was = domains.filter((d) => d.wasLive && (d.status === "proven" || d.status === "certificate")).map((d) => d.host).sort()
+  const typed: string[] = r.hosts ?? [], had: string[] = r.formerHosts ?? [], hosts = main ? live : typed
+  const formerHosts = [...new Set([...had, ...(main ? typed : live), ...was])].filter((h) => !hosts.includes(h))
+  if (!main) return live.length || was.length ? { ...r, formerHosts } : r
+  // No website in front adds its key on the brand's own domain. With the key's name, the shop would send every visitor round in circles.
+  const { edgeKeyEnv: _, ...rest } = r
+  return { ...rest, publicOrigin: `https://${main}`, hosts, formerHosts } as unknown as R
+}
+/** The parts that the brand's owner changes by choosing the main domain, taken out before a comparison. */
+export const butAddress = ({ publicOrigin, hosts, formerHosts, edgeKeyEnv, ...rest }: Doc): Doc => rest
+
+/** What only the platform owner may change, to compare what is public with what is about to be. `closed` is no setting of the form: brands.ts says who may. */
 export function ownersPart(r: Doc) {
-  const { name, brand, themeSettings, content, redirects, seo, signals, ...rest } = r
+  // Only the owner can change `keys`, and that needs nobody to publish: a new one must not stand in the way of a publisher.
+  const { name, brand, themeSettings, content, redirects, seo, signals, closed, keys, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
@@ -137,10 +165,10 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
     content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
-    address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), edgeKeyEnv: r.edgeKeyEnv },
+    address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), former: hosts(r.formerHosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
-      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews, measure: r.measure },
+      countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews, measure: r.measure, discountCodes: r.discountCodes },
     signals: signalsDraft(r.signals, lang),
-    connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter },
+    connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter, orderEmails: r.orderEmails, visitors: r.visitors },
   }
 }

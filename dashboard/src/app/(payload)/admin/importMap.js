@@ -1,5 +1,6 @@
 import { Note as Note_3b754d20bde2a6b7b2da7af07aaaf238 } from '../../../components/note'
 import { Unstick as Unstick_f931405158542e7ee5e6f8c706484603 } from '../../../components/unstick'
+import { Ready as Ready_1d2e6ac4a66a55322f7db719bc85db29 } from '../../../components/ready'
 import { Jump as Jump_1e079ed1bcaaaa05ffc29d86355d6835 } from '../../../components/jump'
 import { Designs as Designs_444a9d4adcb11a39227f5a80b1aecbdb } from '../../../components/designs'
 import { ThemeSettings as ThemeSettings_d1293212d3b8db019492cc808cc608d3 } from '../../../components/theme-settings'
@@ -21,6 +22,8 @@ import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1e
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ListPlaces as ListPlaces_74b57700750eef665bedc367142e333d } from '../../../components/places'
 import { ShopAdvice as ShopAdvice_7abcffa8228da1a72f36c11b7c04ac32 } from '../../../components/advice'
+import { DomainSteps as DomainSteps_b237b2e5516151962375dd0cbdd7f3d2 } from '../../../components/domain'
+import { MainCell as MainCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
 import { PageAdvice as PageAdvice_7abcffa8228da1a72f36c11b7c04ac32 } from '../../../components/advice'
 import { PictureCell as PictureCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
 import { StarsCell as StarsCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
@@ -35,12 +38,17 @@ import { MenuTop as MenuTop_e63ff62df4b8f082dbf4c191f7a5c844 } from '../../../co
 import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../components/names'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
+import { PeoplePage as PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d } from '../../../components/people'
+import { OrdersPage as OrdersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
+import { CustomersPage as CustomersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
+import { ProductsPage as ProductsPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
   "/components/note#Note": Note_3b754d20bde2a6b7b2da7af07aaaf238,
   "/components/unstick#Unstick": Unstick_f931405158542e7ee5e6f8c706484603,
+  "/components/ready#Ready": Ready_1d2e6ac4a66a55322f7db719bc85db29,
   "/components/jump#Jump": Jump_1e079ed1bcaaaa05ffc29d86355d6835,
   "/components/designs#Designs": Designs_444a9d4adcb11a39227f5a80b1aecbdb,
   "/components/theme-settings#ThemeSettings": ThemeSettings_d1293212d3b8db019492cc808cc608d3,
@@ -62,6 +70,8 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/places#ListPlaces": ListPlaces_74b57700750eef665bedc367142e333d,
   "/components/advice#ShopAdvice": ShopAdvice_7abcffa8228da1a72f36c11b7c04ac32,
+  "/components/domain#DomainSteps": DomainSteps_b237b2e5516151962375dd0cbdd7f3d2,
+  "/components/cells#MainCell": MainCell_b016ae6d863a576591047f8f1dd3aee4,
   "/components/advice#PageAdvice": PageAdvice_7abcffa8228da1a72f36c11b7c04ac32,
   "/components/cells#PictureCell": PictureCell_b016ae6d863a576591047f8f1dd3aee4,
   "/components/cells#StarsCell": StarsCell_b016ae6d863a576591047f8f1dd3aee4,
@@ -76,5 +86,9 @@ export const importMap = {
   "/components/names#Names": Names_3c657cfb548fdcb882edb767d6c274de,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
+  "/components/people#PeoplePage": PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d,
+  "/components/orders#OrdersPage": OrdersPage_bf2b2e935659bdf44b639949954913f2,
+  "/components/orders#CustomersPage": CustomersPage_bf2b2e935659bdf44b639949954913f2,
+  "/components/orders#ProductsPage": ProductsPage_bf2b2e935659bdf44b639949954913f2,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

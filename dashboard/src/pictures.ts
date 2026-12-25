@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { APIError, type CollectionConfig, type Payload } from "payload"
 import sharp from "sharp"
 import { madeHow } from "@/media/made-how"
-import { guardPublic, idOf, inMyShops, isOwner, nobody, noteDraft, refuse, restoring, shopsOf } from "./access"
+import { editsIn, guardPublic, idOf, inMyShops, isOwner, isStopped, mayEdit, nobody, noteDraft, refuse, restoring, shopsOf, STOPPED } from "./access"
 import { check, remember, stillShown } from "./publish"
 
 /**
@@ -53,7 +53,7 @@ export const Pictures: CollectionConfig = {
     }],
   },
   // Its words show wherever the picture does, at once. So changing them is publishing.
-  access: { create: ({ req }) => isOwner(req.user) || shopsOf(req.user).length > 0, read: inMyShops("shop"), update: inMyShops("shop", true), delete: inMyShops("shop", true) },
+  access: { create: ({ req }) => isOwner(req.user) || editsIn(req.user).length > 0, read: inMyShops("shop"), update: inMyShops("shop", true), delete: inMyShops("shop", true) },
   hooks: {
     beforeOperation: [noteDraft, async ({ operation, req }) => {
       if (!req.file || !req.user) return
@@ -66,7 +66,7 @@ export const Pictures: CollectionConfig = {
     beforeChange: [async ({ req, data, originalDoc, operation }) => {
       const shop = idOf(originalDoc?.shop) ?? idOf(data.shop)
       if (!shop) refuse("Choose a shop first", 400)
-      if (req.user && !isOwner(req.user) && !shopsOf(req.user).includes(shop!)) refuse("This shop is not one of yours")
+      if (req.user && !mayEdit(req.user, shop)) refuse(isStopped(req.user, shop) ? STOPPED : "This shop is not one of yours")
       if (operation === "update") {
         guardPublic(req, shop, "published")
         await remember(req, shop)

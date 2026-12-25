@@ -22,6 +22,9 @@ This page is public, so it describes protections and not the state of any runnin
 | One brand's record that names another brand's key | Refused | `src/lib/published.ts` |
 | The picture resizer used by others, or to reach inside | Signed addresses, only for sites named in the record | `src/media/address.ts` |
 | A stolen or careless staff account | Roles for each shop. Payment, sign-in and connections need the server's yes. Every change is a version with a name | `dashboard/src/access.ts`, [published settings](../architecture/PUBLISHED-SETTINGS.md) |
+| A shop on somebody else's domain | A record in DNS that only the domain's owner can add, new for each shop, looked up again every hour | `dashboard/src/domains.ts`, [domains](../architecture/DOMAINS.md) |
+| One brand seeing another's orders or customers | Brands get no login in Medusa. The dashboard asks for one sales channel and checks each order's channel and shop again; another brand's order answers like one that doesn't exist. Its key stays on the server | `dashboard/src/orders.ts`, [how](../architecture/BRAND-ORDERS.md) |
+| A shop's key read or moved | The dashboard keeps it encrypted for one shop and one name, and no answer, list or log shows it. Only the platform owner can replace it | `src/lib/vault.ts`, `dashboard/src/keys.ts` |
 | Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |
 | Made-up reviews, or a review changed by staff | Medusa must say that the person bought it. Staff approve, and can't write one or change its words | `src/auth/bought.ts`, `dashboard/src/reviews.ts` |
 | Trade prices seen by others | Read for each person, never kept, and not in data for search engines | `src/auth/trade.ts` |
@@ -58,6 +61,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 |---|---|---|---|
 | Name, phone, email, delivery address | To deliver an order | Medusa, then ERPNext | Passes through |
 | What was ordered | same | Medusa, ERPNext | Passes through |
+| The same, shown in the dashboard to the shop's own order staff and owner (off) | To look after an order | Medusa. The brand's owner can download a file, and is then responsible for it | Passes through, never cached |
 | Fingerprint of an order's id, once an order email went out (off) | So that nobody gets two | A folder on the shop's server | A day |
 | Card and Mobile Money details | To pay | Paystack only. The shop never sees them | Never |
 | Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
