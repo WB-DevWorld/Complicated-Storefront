@@ -61,19 +61,24 @@ function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owne
 /** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics, discount codes and what customers may do with a basket or an order follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).some((x) => x === "*" || x === id)
 /** In words, for the people who read the note in the dashboard. */
-const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes" }
+const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes", referrals: "Referral links" }
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
-const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests"] as const
+const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests", "referrals"] as const
 /** The search's words came later too. A dashboard that leaves them out leaves the file's. */
 const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   const { mixedBy: _, days: __, closed: ___, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
-  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, referrals: ours?.referrals, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const privacy = published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))
   // The privacy page must say who is told about page views before anybody is.
-  if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))) {
+  if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !privacy) {
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")
+  }
+  // The same for remembering who sent a customer.
+  if (later.referrals && !isDeepStrictEqual(later.referrals, ours?.referrals) && !privacy) {
+    later.referrals = ours?.referrals; notes.push("Shown, but referral links are not followed as asked: the shop needs a page named privacy first.")
   }
   // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
   // Words that mean the same in the search ask for nobody's agreement: they open nothing.
@@ -103,7 +108,7 @@ function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. A closed shop's draft opens, so that staff can get it ready. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined, referrals: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 

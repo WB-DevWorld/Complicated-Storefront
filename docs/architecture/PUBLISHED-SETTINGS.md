@@ -22,14 +22,14 @@
 
 **Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `delivery`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. `SETTINGS_MAY_SELL=*` names every shop, also those that don't exist yet. Then only the dashboard's own rules decide who may open payment.
 
-For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain` and `returnRequests` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
+For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain`, `returnRequests` and `referrals` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
 
 What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 
 - **Name any other setting of the server.** Names of keys must end in `_MEDUSA_KEY`, `_CUSTOMER_KEY`, `_EDGE_KEY`, `_SIGNIN_KEY`, `NEWSLETTER_KEY`, `_MAIL_PASSWORD` or `_NOTICE_KEY`, and the addresses in `MEDUSA_URL`, `NEWSLETTER_URL` and `VISITS_URL`, each in its own place. A shop in the file may also use the names its file gives it.
 - **Use another shop's key.** The names for Medusa, customers, sign-in and the mail password belong to one shop: the file's shops first, then the shop whose id the name begins with, then whoever used it first. Shops of the file that share a name keep sharing it. `MEDUSA_URL` and the newsletter's names are for all.
 - **Send a password to a stranger.** The mail service gets the password, and the record names the mail service. So a record must name its own shop's password, such as `BLUE_DOOR_MAIL_PASSWORD` for the shop `blue-door`. The file's password goes only to the service, port and sender in the file.
-- **Count visitors in silence.** New `visitors` count only once the shop has a page named `privacy` (or `privacy-policy`). Until then the record is used without them, and the dashboard is told why.
+- **Count visitors in silence.** New `visitors` count only once the shop has a page named `privacy` (or `privacy-policy`). Until then the record is used without them, and the dashboard is told why. The same holds for `referrals`.
 
 ## Keys that staff type in the dashboard
 

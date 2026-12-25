@@ -7,6 +7,7 @@ import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
+import { referralSettings } from "@/settings/referrals"
 import { searchSettings } from "@/settings/search"
 import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
@@ -118,6 +119,8 @@ export const storefrontSchema = z.object({
   buyAgain: z.boolean().default(false),
   /** An order's page has a form that asks staff, by email, to take goods back. It needs `orderEmails` and the shop's own email address (src/lib/returns.ts). */
   returnRequests: z.boolean().default(false),
+  /** An order says which referral link brought the customer. Before it is switched on, read docs/architecture/REFERRALS.md. */
+  referrals: referralSettings,
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

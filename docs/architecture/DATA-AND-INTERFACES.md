@@ -45,6 +45,7 @@ The shop has no database.
 | `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out | same |
 | `buyAgain` | Whether an order's page has a button that puts its goods in the basket ([how](BASKETS-AND-ORDERS-AGAIN.md#buying-an-order-again)). Off when left out | same |
 | `returnRequests` | Whether an order's page has a form that asks staff, by email, to take goods back ([how](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something)). Off when left out, and without `orderEmails` or `brand.email` | same |
+| `referrals` | `days`: how long after opening a referral link an order still says so ([how](REFERRALS.md)). Off when left out | `src/settings/referrals.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -74,6 +75,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
 | `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 10 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
+| `sf_<shop>_ref` | The code of the last referral link and when it was opened, for as many days as the shop says. Only in a shop with `referrals` | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/referral.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
 The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.

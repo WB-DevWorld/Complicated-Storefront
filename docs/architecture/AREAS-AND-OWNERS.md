@@ -15,6 +15,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Delivery choices | `src/lib/delivery.ts`, `regions.ts`, `sold-by.ts`, `src/components/region.tsx` | Which of Medusa's choices a basket gets, how delivery may be paid, the list of regions |
 | Discounts | `src/lib/discount.ts`, `basket/code/`, `Off` and `Code` in `src/components/checkout.tsx` | The discount line and the code box. Medusa owns the promotions and every amount |
 | Baskets and orders again | `src/lib/shared-basket.ts`, `src/components/basket/share.tsx`, `basket/shared`, `src/components/again.tsx`, `src/components/catalogue/today.ts`, `src/lib/returns.ts`, `src/components/returns.tsx`, `src/text/again.ts` ([how it works](BASKETS-AND-ORDERS-AGAIN.md)) | `today()`: a list of goods from another day or person, as it can be ordered now |
+| Referrals | `src/lib/referral.ts`, `src/settings/referrals.ts` ([how it works](REFERRALS.md)) | `referralMarks()`: which link brought this customer, for the basket |
 | Order emails | `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/` | The one email about a new order, until Medusa sends its own |
 | Following an order | `src/lib/order-link.ts`, the page `order/[link]` | `orderLink()`: the private address of one order |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
@@ -57,4 +58,5 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Customers' reviews | The operator dashboard | The shop's memory | Shows the approved ones |
 | Who gets the newsletter | Our list software (listmonk) | | Asks people to confirm. Keeps no address |
 | How many visits, baskets and orders the shop saw in a day | The operator dashboard | | Counts them. Paid and refunded are Medusa's and ERPNext's |
+| Which referral link brought an order | The order in Medusa | | Writes it on the basket. Knows no rate and no reward |
 | Exchange rates for "about" amounts | The rate source in the shop's record | | Never used for a payment |

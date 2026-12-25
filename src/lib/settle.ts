@@ -5,6 +5,7 @@ import { carryCodes, codesOf } from "./discount"
 import { goTo, type place } from "./page"
 import { emailOrder } from "@/order-email/tell"
 import { countBasket, countPieces, sameBasket } from "@/measure/tally"
+import { referralMarks } from "./referral"
 import { forget, keep, read } from "./session"
 
 type Where = ReturnType<typeof place>
@@ -60,7 +61,7 @@ export async function setAside(w: Where, c: Cart, items: { variant_id: string; q
   // Medusa refuses a basket that is not paid. No answer is different: then nothing may be changed.
   const paid = openPayment(c) && await ordered(w, c.id).catch((e) => { if (e instanceof Refused) return false; throw e })
   if (paid) return "order"
-  const { id, leftOut } = await copyCart(w.shop, c, w, items)
+  const { id, leftOut } = await copyCart(w.shop, c, w, items, await referralMarks(w.shop))
   sameBasket(c.id, id)
   await attachCustomer(w.shop, id, c.email)
   // Now, as a code may ask for the delivery or for who the customer is.
@@ -87,7 +88,7 @@ export async function addMany(w: Where, c: Cart, list: { variant: string; quanti
     else { all.set(x.variant, total); added++ }
   }
   if (added) {
-    const { id, leftOut } = await copyCart(w.shop, c, w, [...all].map(([variant_id, quantity]) => ({ variant_id, quantity })))
+    const { id, leftOut } = await copyCart(w.shop, c, w, [...all].map(([variant_id, quantity]) => ({ variant_id, quantity })), await referralMarks(w.shop))
     sameBasket(c.id, id)
     await attachCustomer(w.shop, id, c.email)
     await carryCodes(w.shop, id, codesOf(c))

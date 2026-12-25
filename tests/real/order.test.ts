@@ -25,7 +25,7 @@ beforeAll(async () => {
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url, key: process.env.MEDUSA_KEY! },
-    record: { medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, brand: { ...north.brand, email: DESK } },
+    record: { medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, referrals: { days: 30 }, brand: { ...north.brand, email: DESK } },
     env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.BRIDGE_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
   })
 }, 60_000)
@@ -104,6 +104,7 @@ it("shows packs with their pieces, the price of one, and the stock Medusa counts
 
 it("makes one order from a paid basket, and none before it is paid", async () => {
   const go = visitor(), email = someone()
+  await go(`${page}?ref=KOFI2345`)
   await add(go, "emulsion-paint", 10); await toPay(go, email, "VIP, Circle")
   const p = await pay(go)
   expect(p.to).toContain("http://pay.localhost:9922/page/")
@@ -118,7 +119,7 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
   const orders = await ordersOf(email)
   expect(orders).toHaveLength(1)
-  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en" } })
+  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en", referral_code: "KOFI2345", referral_at: expect.any(String) } })
   // The private link opens the order in a browser that never saw it, and shows nothing about the person.
   const link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!, seen = (await visitor()(link)).body
   expect(seen).toContain(`GH₵${orders[0]!.total.toLocaleString("en", { minimumFractionDigits: 2 })}`); expect(seen).toContain("Paid")
