@@ -37,7 +37,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 
 Don't run `pnpm load` against staging: other teams share the server, and Medusa staging answers for the shop. A gentle test ran there on 24 December ([pass marks](../plan/PASS-MARKS.md)). The full one belongs on production's own server, before it opens.
 
-**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Its logo is drawn after the one in the owner's picture and waits for the original file, and its pages about services, delivery, help and the company wait for the owner's yes: copy none of them to the real shop before that. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
 - It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.

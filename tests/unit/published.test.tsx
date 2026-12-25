@@ -9,7 +9,9 @@ import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
 import { follow, merge } from "@/lib/published"
+import { outside } from "@/media/address"
 import { pictureFor, showOwn } from "@/media/pictures"
+import { pictureSource } from "@/settings/picture"
 import { articlesOf, changedOn } from "@/lib/articles"
 import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
@@ -151,6 +153,13 @@ describe("a shop's own words", () => {
     const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
     expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
+  })
+  it("can hold a logo as a small drawing, which gets an address of the shop", () => {
+    const drawing = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`, one = drawing("<svg xmlns='http://www.w3.org/2000/svg'/>"), at = /^\/shop\/icons\/logo\.svg\?v=[0-9a-f]{10}$/
+    expect(showOwn(shop, one).src).toMatch(at); expect(showOwn(shop, drawing("<svg xmlns='http://www.w3.org/2000/svg' id='b'/>")).src).not.toBe(showOwn(shop, one).src)
+    expect(outside(shop, one)).toBe(new URL(shop.publicOrigin).origin + showOwn(shop, one).src)
+    expect(pictureSource.safeParse(one).success).toBe(true)
+    for (const bad of ["data:text/html;base64,PHNjcmlwdD4=PHNjcmlwdD4=", "data:image/svg+xml,<svg/>", drawing("x".repeat(20000))]) expect(pictureSource.safeParse(bad).success, bad.slice(0, 40)).toBe(false)
   })
   it("are linked where customers need them, by their own titles, and only when they are there", () => {
     const links = (w: typeof en) => renderToStaticMarkup(<PageLinks w={w} of={["delivery", "returns"]} />)

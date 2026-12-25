@@ -65,10 +65,10 @@
   @media (min-width: 900px) {
     .masthead { display: none; }
     .finder > .wrap { gap: 1.875rem; min-height: 62px; padding-block: 0.5rem; }
-    .finder .brand { min-width: 9rem; font-size: 1.625rem; line-height: 1; }
+    .finder .brand { min-width: 10.75rem; font-size: 1.625rem; line-height: 1; }
     .finder .brand img { width: auto; height: 42px; max-width: 13rem; object-fit: contain; }
     .finder form { max-width: 42.25rem; margin-inline: 1.25rem auto; }
-    .finder input { min-height: 41px; padding-left: 1.125rem; border-color: color-mix(in srgb, var(--edge) 80%, white); font-size: 0.875rem; }
+    .finder input { min-height: 41px; padding-left: 1.125rem; border-color: color-mix(in srgb, var(--edge) 55%, white); font-size: 0.875rem; }
     .finder button[type="submit"] { min-width: 3.4375rem; min-height: 41px; }
     .mine { position: relative; align-items: center; gap: 0.625rem; min-height: 44px; color: var(--ink); font-size: 0.8125rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
     .mine > span:not(.badge) { display: grid; line-height: 1.3; }

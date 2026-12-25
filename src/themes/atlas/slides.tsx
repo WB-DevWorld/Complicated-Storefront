@@ -8,7 +8,7 @@ export default function Slides({ label, names, turn, children }: { label: string
   const go = (i: number) => row.current?.scrollTo({ left: ((i + names.length) % names.length) * row.current.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
   return <div className="reel">
     <div className="frames" ref={row} role="group" aria-label={label} tabIndex={0} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>{children}</div>
-    <div className="names">{names.map((name, i) => <button key={i} type="button" aria-label={name} aria-current={i === at || undefined} onClick={() => go(i)} />)}</div>
-    <div className="turns">{([["prev", -1], ["next", 1]] as const).map(([way, by]) => <button key={way} type="button" aria-label={turn[way]} onClick={() => go(at + by)}><Icon name="next" /></button>)}</div>
+    <div className="ways"><div className="names">{names.map((name, i) => <button key={i} type="button" aria-label={name} aria-current={i === at || undefined} onClick={() => go(i)} />)}</div>
+    <div className="turns">{([["prev", -1], ["next", 1]] as const).map(([way, by]) => <button key={way} type="button" aria-label={turn[way]} onClick={() => go(at + by)}><Icon name="next" /></button>)}</div></div>
   </div>
 }

@@ -1,4 +1,5 @@
 import { clip, plain } from "@/seo/words"
+import type { Block } from "@/settings/content"
 
 const FEWEST = 2, MOST = 8, LONGEST = 160
 /** The first list in a product's description, as short plain lines, and the description without it. No lines when the maker wrote none: nothing is made up. */
@@ -18,4 +19,17 @@ export function openingOf(source: string, most: number): string {
   if (text.length <= most) return text
   const whole = [...text.slice(0, most + 1).matchAll(/[.!?](?=\s)/g)].at(-1)?.index ?? 0
   return whole >= 60 ? text.slice(0, whole + 1) : clip(text, most)
+}
+
+/** The questions on a page of the shop: each heading that ends with a question mark, with what stands under it. */
+export function askedIn(blocks: Block[]) {
+  const all: { question: string; answer: Block[] }[] = []
+  let open: Block[] | null = null
+  for (const b of blocks) {
+    if (b.kind !== "heading") { open?.push(b); continue }
+    const question = b.text.map((r) => r.text).join("").trim()
+    open = /[?？]$/.test(question) ? [] : null
+    if (open) all.push({ question, answer: open })
+  }
+  return all.filter((q) => q.answer.length > 0)
 }
