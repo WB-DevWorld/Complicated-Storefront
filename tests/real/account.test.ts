@@ -20,8 +20,10 @@ beforeAll(async () => {
   lobby = await accessLobby(LOBBY, "east-shop")
   front = edge({ port: FRONT, to: APP, host: `east-host.localhost:${APP}`, path: "/shop", key: "test-only-edge-key" })
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
-  writeFileSync(records, JSON.stringify([{ ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
-    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }]))
+  const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
+    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }
+  // Beside it a second shop, with rules for customers of other shops.
+  writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
   app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: records, MEDUSA_URL: url,
     EAST_KEY: process.env.MEDUSA_KEY!, EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_CUSTOMER_KEY: readFileSync(process.env.SHOP_KEY_FILE ?? "/tmp/shop-key.pem", "utf8") } })
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
@@ -140,4 +142,19 @@ it("gives an approved business customer their own prices, nobody else, and only 
   } finally {
     await call(`/admin/price-lists/${list.id}`, "DELETE"); await call(`/admin/customer-groups/${group.id}`, "DELETE")
   }
+}, 60_000)
+
+it("keeps a customer's place in each shop on Medusa's own record, and nothing else there changes", async () => {
+  const go = browser(), person = someone("Abena Test"), at = "/shop/open/gh/en/account"
+  await signIn(go, person); await go(`${page}/account/orders`) // A customer of the first shop, which has no rules.
+  const customer = async () => (await call(`/admin/customers?email=${encodeURIComponent(person.email)}&fields=id,metadata`)).customers[0]
+  await call(`/admin/customers/${(await customer()).id}`, "POST", { metadata: { of_another_system: "stays" } })
+  await go(lobby.approve((await go(`/shop/open/account/sign-in?returnTo=${encodeURIComponent(at)}`)).to))
+  expect((await go(`${at}/orders`)).body).toContain("Use my account here")
+  expect((await customer()).metadata).toEqual({ of_another_system: "stays" })
+  await go(`${at}/join`, {}); expect((await go(`${at}/orders`)).body).toContain("No orders yet")
+  expect((await customer()).metadata).toMatchObject({ of_another_system: "stays", shop_open: { how: "shared" } })
+  await go(`${at}/leave`, {}); expect((await go(`${at}/orders`)).body).toContain("Use my account here")
+  expect((await customer()).metadata.shop_open.left).toBeTruthy()
+  expect((await go(`${page}/account/orders`)).body).toContain("No orders yet")
 }, 60_000)

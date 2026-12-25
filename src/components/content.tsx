@@ -3,7 +3,9 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { articlesOf } from "@/lib/articles"
 import type { Language, Storefront } from "@/lib/config"
+import { neighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
+import { text } from "@/lib/text"
 import { showOwn } from "@/media/pictures"
 import type { Block, Run, Section } from "@/settings/content"
 import { contentText } from "@/text/content"
@@ -30,9 +32,14 @@ export function ShopNotice({ w }: { w: Where }) {
   return <aside className="shopnotice" lang={foreign(w, text.lang)}><div className="wrap">{notice.to ? <Go w={w} to={notice.to}>{text.words}</Go> : text.words}</div></aside>
 }
 /** What staff chose, and the articles once there are any, so nobody has to add that link. */
-function linksOf({ shop }: Where, from: "menu" | "footer") {
-  const own = shop.content[from]
-  return own.some((l) => l.to === "/articles") || !articlesOf(shop).length ? own : [...own, { label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }]
+function linksOf(w: Where, from: "menu" | "footer") {
+  const { shop } = w, own = shop.content[from], has = (to: string) => own.some((l) => l.to === to)
+  return [
+    ...own,
+    ...(!has("/articles") && articlesOf(shop).length ? [{ label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }] : []),
+    // Below the shop's own links, and only in the footer.
+    ...(from === "footer" && !has("/shops") && neighbours(w).length ? [{ label: { en: text("en").otherShops, fr: text("fr").otherShops }, to: "/shops" }] : []),
+  ]
 }
 export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
   return linksOf(w, from).map((l, i) => {
