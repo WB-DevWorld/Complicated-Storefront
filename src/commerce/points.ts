@@ -12,6 +12,12 @@ export function pointsOf(source: string | null | undefined): { points: string[];
   return { points: [], rest: html }
 }
 
+/** Most of a text's own list is said by these points already. */
+export function repeats(said: string[], listed: string[]) {
+  const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), all = new Set(said.map(key))
+  return listed.length > 0 && listed.filter((s) => all.has(key(s))).length * 2 > listed.length
+}
+
 /** The first real sentences of a description, for under the price. A heading isn't one, and a sentence isn't cut where a whole one fits. */
 export function openingOf(source: string, most: number): string {
   const blocks = (/<[a-z][^>]*>/i.test(source) ? source.split(/<\/?(?:p|h[1-6]|li|ul|ol|div|br|table|tr)\b[^>]*>/i) : source.split(/\n\s*\n/)).map((b) => plain(b)).filter(Boolean)

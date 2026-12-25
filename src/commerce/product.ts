@@ -122,10 +122,13 @@ export async function productFacts(params: Params, search: Search) {
     specs: specifications(p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
     rating: ratingOf(shop, p.id), review: mayWrite(shop) ? `${here}/review` : undefined,
     /** Others of its kind, asked for only when a page wants them. Never a reason to lose the page. */
-    related: near && (async (most = NEAR): Promise<Product[]> => {
-      const found = await listing(shop, m.region, { ...near, filters: { inStock: true }, sort: "newest", limit: NEAR + 1, offset: 0 }).catch(() => null)
-      return found?.products.filter((x) => x.id !== p.id).slice(0, most) ?? []
-    }),
+    related: near && ((most = NEAR) => besides(near, most)),
+    /** The shop's newest that can be bought here, for a product that has no others of its kind. */
+    newest: (most = NEAR) => besides({}, most),
+  }
+  async function besides(scope: Scope, most: number): Promise<Product[]> {
+    const found = await listing(shop, m.region, { ...scope, filters: { inStock: true }, sort: "newest", limit: NEAR + 1, offset: 0 }).catch(() => null)
+    return found?.products.filter((x) => x.id !== p.id).slice(0, most) ?? []
   }
 }
 export type ProductFacts = Awaited<ReturnType<typeof productFacts>>
