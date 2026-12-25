@@ -70,6 +70,9 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Stars and reviews | `.rating`, `.stars` and `--star`; `.reviews` on the product page | `<Stars>` shows nothing for a product without a review. A card of your own needs it too |
 | Looked at before | `.recent`, on the product page | Kept in the browser |
 | Articles | `.story` for a card, `.stories` for the grid, `.reading` for the page | `<HomeArticles>` stands at the end of the usual home page, or where staff put it. A design that draws its whole home page adds it. It draws nothing while a shop has no articles |
+| Words staff write | `.written`; in it `.table`, `.asked`, `.quote`, `.chosen` | Products in a text are the design's own cards, three beside each other at most |
+| Topics | `.topics` | Links above the articles, and under one article |
+| Landing pages | the parts of the home page, in their usual form | `<PageParts>` draws them. A lone `.banner` then has the whole width: look at it in your design |
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 | Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a newsletter list |
 

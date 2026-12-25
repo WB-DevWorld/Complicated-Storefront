@@ -39,7 +39,7 @@ The table shows three of the roles. Each shop has eleven ready-made ones, from S
 - The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
 - The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
 - **Preview** shows the draft beside its form, as wide as a phone, a tablet or a computer, and new after every save. The button is there on wide screens; the one next to it opens the draft in its own tab. It needs `PREVIEW_ORIGIN`, on the same site as the dashboard.
-- Under every "Goes to" is a menu of the shop's own pages, articles, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.
+- Under every "Goes to" is a menu of the shop's own pages, articles, topics, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.
 - **Make a copy**, under the three dots, starts a new shop with the look, menu and front page of another. Pictures, contact details, address, countries that may pay, ways to pay, search texts and connections are left out (`ownOnly` in `src/shops.ts`). A new setting that is one brand's own must be marked the same way. The owner can choose a shop's short name until it has been public once.
 - Editors and publishers don't see the parts only the platform owner may change.
 - A message about a refused publish names the part and the field as the form does (`src/names.ts`). A new setting needs its words there.
@@ -74,6 +74,19 @@ Customers send them from the shop, and only for what they bought. The first scre
 ## From visits to orders
 
 Each shop on the first screen links to its numbers: visits and what brought them, searches that found nothing, and where baskets stop. Switched on for a shop under Countries and payment. What the numbers mean and what they can't say: [measuring](../docs/architecture/MEASURING.md).
+
+## Pages, articles and topics
+
+- **In a text**, besides words and pictures: questions with answers, tables (copied from a spreadsheet, or typed), quotes, buttons and rows of products. Products are found by a word, or by pasting their address.
+- **A landing page** is a page with parts, the same ones as the home page: banners, promises, rows of products, texts.
+- **Topics** group articles. Each has a page of its own. Who may publish makes them; there is no draft.
+- **From and until** let a text appear and disappear by itself.
+- **A new name in the address** is safe: when you publish it, the old address leads to the new one.
+- **Ready to be checked** puts a draft on the first page of everybody who may publish in that shop. Publishing takes the tick away. "Note for the others" is never shown to customers.
+- **Search results and sharing** holds another title for search engines, and the words and picture for a shared link. Beside the form stands what would help readers and search engines. It never stops a publish.
+- **How often each text is read**, what brought the readers and who went on to a product: under From visits to orders, for a shop that counts.
+
+Two shops never see each other's texts, topics or numbers, and may use the same names (`tests/texts.test.ts`).
 
 ## Articles
 

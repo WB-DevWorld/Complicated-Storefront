@@ -9,7 +9,7 @@ A person has permissions **in a shop**, and none anywhere else. Being an adminis
 There are 21 permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
 
 - `<area>.publish` brings `<area>.edit` along. Amounts and the download bring the orders along. Making roles brings looking after staff along.
-- Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, "Search engines" is `search`. Pages and articles are `content`. What somebody sends for a part that isn't theirs is left as it was.
+- Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, "Search engines" is `search`. Pages, articles and topics are `content`. A topic has no draft, so it takes `content.publish`. What somebody sends for a part that isn't theirs is left as it was.
 - A draft of the shop holds everybody's changes. Whoever publishes it needs the permission for **every** part that changes (`check` in `publish.ts`), so nobody makes a colleague's unfinished work public.
 - Without `money.see`, no amount leaves the server: not in the list, an order, the counts or the first page.
 - Permissions are read from the database at each request. A change counts for the very next click.
