@@ -1,4 +1,5 @@
 import { Email, WithEmail } from "@/components/email"
+import { Icon } from "@/components/icons"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { riderPaid } from "@/lib/delivery"
@@ -41,15 +42,22 @@ export const LinePicture = ({ w, line, sizes = "5rem" }: { w: Where; line: Pick<
 export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null) =>
   <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
 
-/** The order in short, beside the forms. `children` come below the total. */
-export function Summary({ w, of: c, delivery, delivered, edit, children }: {
+/**
+ * The order in short, beside the forms. `children` come below the total. While the customer still fills
+ * in forms (`edit`), a narrow screen shows one line of it with the total, and the rest when they open
+ * that line. It works without scripts: the stylesheet hides the order while the line before it is closed.
+ */
+export function Summary({ w, of: c, delivery, delivered, edit, open, children }: {
   w: Where; of: Pick<Cart, "items" | "currency_code" | "total" | "shipping_total" | "original_shipping_total" | "discount_total" | "promotions"> & Partial<Pick<Cart, "shipping_methods">>
   /** The name of the delivery, once it is chosen. */
-  delivery?: ReactNode; delivered?: boolean; edit?: boolean; children?: ReactNode
+  delivery?: ReactNode; delivered?: boolean; edit?: boolean; /** Opened from the start on a narrow screen too. */ open?: boolean; children?: ReactNode
 }) {
   const { t, lang, path } = w
-  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen)
-  return <section className="panel sum">
+  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c), price = chosen ? s.delivery : undefined
+  return <>{edit && <details className="inshort" open={open}><summary>
+    <span>{t.yourOrder}<small className="soft">{t.delivery}: {price === undefined ? t.deliveryNext : rider ? t.toRider : price === 0 ? t.free : m(price)}</small></span>
+    <span className="price">{m(s.total)}</span><Icon name="next" />
+  </summary></details>}<section className="panel sum">
     <h2>{t.yourOrder}{edit && <Link href={`${path}/basket`} prefetch={false}>{t.change}<span className="unseen"> ({t.basket})</span></Link>}</h2>
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
     <ul>{c.items.map((i) => <li key={i.id}>
@@ -59,12 +67,12 @@ export function Summary({ w, of: c, delivery, delivered, edit, children }: {
     </li>)}</ul>
     <dl>
       <div><dt>{t.subtotal}</dt><dd className="price">{m(s.goods)}</dd></div>
-      <DeliveryLine t={t} name={delivery} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
+      <DeliveryLine t={t} name={delivery} rider={rider} price={price} m={m} />
       <Off t={t} s={s} m={m} />
       <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div>
     </dl>
     {children}
-  </section>
+  </section></>
 }
 
 /** Delivery among the amounts. Without a price it isn't chosen yet; what the rider is paid is never called free. */

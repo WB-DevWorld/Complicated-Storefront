@@ -27,18 +27,19 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)
   countBasket(w, "pay", c.id)
   const delivery = wordsFor(chosen, t, lang).name
-  const price = c.original_shipping_total ?? c.shipping_total
+  const error = one((await searchParams).error), price = c.original_shipping_total ?? c.shipping_total
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
-    <Way w={w} at={1} /><Notice t={t} code={one((await searchParams).error)} />
+    <Way w={w} at={1} /><Notice t={t} code={error} />
     {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
     <div className="till">
-      <Summary w={w} of={c} edit delivery={delivery}>
+      <Summary w={w} of={c} edit delivery={delivery} open={error?.startsWith("code")}>
         <Code w={w} codes={codesOf(c)} at="pay" />
-        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
-        {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
       </Summary>
       <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span></p>]}>
+        {/* Here and not in the order in short, which is folded on a phone: who sells is said where the customer pays. */}
+        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
+        {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
         {!shop.payments.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
           <input type="hidden" name="total" value={c.total} />
           {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}

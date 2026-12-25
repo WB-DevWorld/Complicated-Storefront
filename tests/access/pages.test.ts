@@ -352,7 +352,7 @@ it.runIf(process.env.DESIGN === "market")("opens the categories under a resting 
   await page.locator('.dock [popovertarget="menu"]').click()
   const inside = page.locator("#menu a", { hasText: "Gloss" })
   expect(await inside.isVisible()).toBe(false)
-  await page.locator("#menu .fold").first().click(); expect(await inside.isVisible()).toBe(true)
+  await page.locator("#menu .inshort").first().click(); expect(await inside.isVisible()).toBe(true)
   await context.close()
 })
 
@@ -361,5 +361,34 @@ it("keeps the title of a page that isn't there once the scripts run", async () =
   for (const gone of ["/nowhere", "/products/nowhere", "/categories/nowhere", "/collections/nowhere", "/brands/nowhere", "/pages/nowhere", "/articles/nowhere"]) {
     await open(gone, 404); await page.waitForLoadState("networkidle")
     expect(await page.title(), gone).toMatch(/^This page does not exist/)
+  }
+})
+
+it("shows the checkout's form first on a phone, with the order in one line that opens, also without scripts", async () => {
+  for (const javaScriptEnabled of [true, false]) {
+    context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce", javaScriptEnabled }); page = await context.newPage()
+    const send = (form: string, to: string) => Promise.all([page.waitForURL(`**${to}`), page.locator(`form[action$="${form}"] button`).last().press("Enter")])
+    if (javaScriptEnabled) await openWithHelper("/products/paint"); else await open("/products/paint")
+    await page.locator('form.buy .go button:not([name="now"]):visible').first().click()
+    if (javaScriptEnabled) await page.waitForSelector("dialog.tray li"); else await page.waitForURL("**/basket")
+    const line = page.locator(".inshort > summary"), order = page.locator(".sum")
+    const first = async (path: string, box: string) => {
+      await open(path); expect(await order.isVisible(), path).toBe(false)
+      expect(await line.innerText(), path).toContain("GH₵")
+      const at = (await page.locator(box).first().boundingBox())!; expect(at.y + at.height, `${path}: ${box}`).toBeLessThan(SCREENS.phone.height)
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}${path.replaceAll("/", "-")}.png` })
+    }
+    await first("/checkout", "main [name=first_name]")
+    for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Mensah", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Tema" })) await page.fill(`main [name=${name}]`, value)
+    await page.selectOption("main [name=province]", { label: "Greater Accra" }); await send("/checkout/save-address", "/checkout/delivery")
+    await first("/checkout/delivery", "main [name=option]"); expect(await line.innerText()).toContain("Not chosen yet")
+    await page.check('[value="so_1"]'); await send("/checkout/save-delivery", "/checkout/pay")
+    await first("/checkout/pay", ".phase[data-at=now] h1"); expect(await line.innerText()).toMatch(/Delivery: GH₵50\.00\s+GH₵170\.00/)
+    await line.click(); await order.waitFor(); expect(await order.innerText()).toContain("Subtotal")
+    if (javaScriptEnabled) expect(await faults("the order, opened")).toEqual([])
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-open.png` })
+    // Beside the form there is room for all of it.
+    await page.setViewportSize(SCREENS.desktop); await open("/checkout/pay"); expect(await line.isVisible()).toBe(false); expect(await order.isVisible()).toBe(true)
+    await context.close()
   }
 })
