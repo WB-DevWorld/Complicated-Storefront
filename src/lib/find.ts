@@ -79,15 +79,47 @@ function groupsOf(synonyms: string[][]) {
   return had
 }
 
-/** Every word of a list of products, with its form for one of them. Kept for as long as the list itself, because collecting them is half the work of a search. */
-const wordsIn = new WeakMap<object, Map<string, string>>()
+/**
+ * What a list of products says: every word with its form for one of them, and for each such form the products that
+ * have it, in their order. `much` is 3 for a product with it in the name or the brand and 1 for the rest, as in
+ * `answering`. Kept for as long as the list itself, because collecting them is half the work of a search.
+ */
+type Having = { at: number[]; much: number[] }
+type Said = { known: Map<string, string>; having: Map<string, Having> }
+const wordsIn = new WeakMap<object, Said>()
 function everyWord(items: Has[]) {
   const had = wordsIn.get(items)
   if (had) return had
-  const all = new Map<string, string>()
-  for (const { words: w } of items) for (const some of [w.name, w.brand, w.more]) for (const x of some) if (!all.has(x)) all.set(x, one(x))
-  wordsIn.set(items, all)
-  return all
+  const known: Said["known"] = new Map(), having: Said["having"] = new Map()
+  items.forEach(({ words: w }, i) => {
+    // What weighs most comes first, so a product that is in the list already has its place.
+    for (const [some, much] of [[w.name, 3], [w.brand, 3], [w.more, 1]] as const) for (const x of some) {
+      let many = known.get(x)
+      if (many === undefined) known.set(x, many = one(x))
+      let h = having.get(many)
+      if (!h) having.set(many, h = { at: [], much: [] })
+      if (h.at.at(-1) !== i) { h.at.push(i); h.much.push(much) }
+    }
+  })
+  const said = { known, having }
+  wordsIn.set(items, said)
+  return said
+}
+/** The products that have each of these words whole, and how well: what `answering` would say, without a look at the others. */
+function withAll(having: Said["having"], words: string[]): Having {
+  const lists = words.map((w) => having.get(one(w)))
+  if (!lists.length || lists.some((l) => !l)) return { at: [], much: [] }
+  const sum = (lists as Having[]).reduce((a, b) => {
+    const both: Having = { at: [], much: [] }
+    for (let i = 0, j = 0; i < a.at.length && j < b.at.length;) {
+      const x = a.at[i]!, y = b.at[j]!
+      if (x === y) { both.at.push(x); both.much.push(a.much[i]! + b.much[j]!) }
+      if (x <= y) i++
+      if (y <= x) j++
+    }
+    return both
+  })
+  return { at: sum.at, much: sum.much.map((m) => m / lists.length) }
 }
 
 export type Found<T> = { list: T[]; /** Nothing has every word: these have most of them. */ partly: boolean }
@@ -98,7 +130,7 @@ export type Found<T> = { list: T[]; /** Nothing has every word: these have most 
 export function find<T extends Has>(items: T[], typed: string, synonyms: string[][] = []): Found<T> {
   const wanted = telling(typed), whole = code(typed)
   if (!wanted.length) return { list: [], partly: false }
-  const known = everyWord(items)
+  const { known, having } = everyWord(items)
   const score = (t: string, how: typeof direct) => { const found = new Map<string, number>(); for (const [w, many] of known) { const s = how(t, w, many); if (s) found.set(w, s) } return found }
   // For each word typed, how well each product answers it. "50l" is one word: it needs its 50 and its l.
   const own = wanted.map((word) => {
@@ -113,26 +145,32 @@ export function find<T extends Has>(items: T[], typed: string, synonyms: string[
     return { word, many: one(word), sold, per: answering(items, parts) }
   })
   // Where typed words are a phrase of a group, a product with another phrase of that group answers them too.
-  const lent = wanted.map(() => new Map<number, number>())
+  const lent: (Float64Array | undefined)[] = wanted.map(() => undefined)
   const says = (at: number, { word, many }: { word: string; many: string }) => { const w = own[at]!; return w.many === many || (!w.sold && misspelt(w.word, word, many) > 0) }
-  for (const group of groupsOf(synonyms)) for (const phrase of group) for (let at = 0; at + phrase.length <= wanted.length; at++) {
-    if (!phrase.every((w, i) => says(at + i, w))) continue
-    for (const other of group) {
-      if (other === phrase) continue
-      // Whole words only: a faucet is a tap, and never a tape.
-      const per = answering(items, other.flatMap((w) => split(w.word)).map((t) => score(t, (a, b, many) => (one(a) === many ? 1 : 0))))
-      per.forEach((s, i) => { if (s) phrase.forEach((_, k) => lent[at + k]!.set(i, Math.max(lent[at + k]!.get(i) ?? 0, s / 2))) })
+  for (const group of groupsOf(synonyms)) {
+    // Whole words only: a faucet is a tap, and never a tape. Each phrase is looked up once, however many of its group were typed.
+    const looked = new Map<(typeof group)[number], Having>()
+    const has = (p: (typeof group)[number]) => { const h = looked.get(p) ?? withAll(having, p.flatMap((w) => split(w.word))); looked.set(p, h); return h }
+    for (const phrase of group) for (let at = 0; at + phrase.length <= wanted.length; at++) {
+      if (!phrase.every((w, i) => says(at + i, w))) continue
+      for (const other of group) {
+        const h = other === phrase ? null : has(other)
+        if (h?.at.length) for (let k = at; k < at + phrase.length; k++) {
+          const into = lent[k] ??= new Float64Array(items.length)
+          for (let n = 0; n < h.at.length; n++) into[h.at[n]!] = Math.max(into[h.at[n]!]!, h.much[n]! / 2)
+        }
+      }
     }
   }
   const answers = own.map(({ word, per: direct }, at) => {
-    const per = lent[at]!.size ? direct.map((s, i) => s || (lent[at]!.get(i) ?? 0)) : direct
+    const more = lent[at], per = more ? direct.map((s, i) => s || more[i]!) : direct
     // A word that few products have says more than one that many have, and a bare number says little.
     const met = per.filter(Boolean).length
     return { per, weight: met ? Math.log(1 + items.length / met) * (/^\p{N}+$/u.test(word) ? 0.5 : 1) : 0 }
   })
   const scored = items.map((item, i) => {
     const byCode = whole.length >= 3 && item.words.codes.includes(whole)
-    return { item, all: byCode || answers.every((a) => a.per[i]), borrowed: !byCode && own.some((w, at) => !w.per[i] && lent[at]!.has(i)), gain: answers.reduce((n, a) => n + (a.per[i] ? a.weight : 0), 0), score: answers.reduce((n, a) => n + a.per[i]! * a.weight, byCode ? 1000 : 0) }
+    return { item, all: byCode || answers.every((a) => a.per[i]), borrowed: !byCode && own.some((w, at) => !w.per[i] && lent[at]?.[i]), gain: answers.reduce((n, a) => n + (a.per[i] ? a.weight : 0), 0), score: answers.reduce((n, a) => n + a.per[i]! * a.weight, byCode ? 1000 : 0) }
   })
   const ranked = (list: typeof scored) => list.sort((a, b) => Number(a.borrowed) - Number(b.borrowed) || b.score - a.score).map((x) => x.item)
   const full = scored.filter((x) => x.all)
@@ -151,7 +189,7 @@ const MOST_MEANT = 3, MOST_GUESSED = 5
  * A whole sentence is no slip, so nothing is guessed for it.
  */
 export function meant(items: Has[], typed: string, synonyms: string[][] = []): string[] {
-  const known = everyWord(items), wanted = telling(typed)
+  const { known } = everyWord(items), wanted = telling(typed)
   if (wanted.length > MOST_GUESSED) return []
   const choices = wanted.map((typed) => {
     if (find(items, typed, synonyms).list.length) return [typed]

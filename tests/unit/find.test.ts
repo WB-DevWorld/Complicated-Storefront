@@ -31,6 +31,12 @@ describe("search", () => {
     const first = count(), again = count()
     expect(again.found).toEqual(first.found); expect(again.read).toBe(first.read - goods.length)
   })
+  it("doesn't go through the products again for each word that means the same", () => {
+    let read = 0
+    const words = Array.from({ length: 10 }, (_, i) => `word${"abcdefghij"[i]}`), list = goods.map((g) => ({ ...g, get words() { read++; return g.words } }))
+    const groups = Array.from({ length: 50 }, (_, g) => Array.from({ length: 12 }, (_, i) => (i ? "paint brush" : `${words[g % 9]} ${words[g % 9 + 1]}`)))
+    read = 0; expect(find(list, words.join(" "), groups).list.map((x) => x.id)).toEqual(["brush"]); expect(read).toBeLessThan(goods.length * 15)
+  })
   it("counts a swap of two letters as one slip", () => { expect(near("piant", "paint", 1)).toBe(true); expect(near("pant", "plaint", 1)).toBe(false) })
 })
 

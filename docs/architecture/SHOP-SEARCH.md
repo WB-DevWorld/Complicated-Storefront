@@ -61,4 +61,12 @@ Measured on 25 December 2026 with 4,000 made-up products and about 6,000 differe
 | "spanner" | 6.4 ms (found nothing) | 6.4 ms (finds the wrenches) |
 | Six words | 31 ms | 21 ms |
 
-500 groups of 12 phrases cost at most 3 ms more. "Did you mean" adds about 10 ms for one word, only when nothing was found, and up to 30 ms for several.
+A longer list costs little for a usual search. The worst we could make: ten typed words, each group with one phrase of them and eleven phrases of two words that many products have. Middle of 9 runs, three times:
+
+| Groups of 12 phrases | Before (one run) | Now |
+|---|---|---|
+| None, only the ten words | | 26 to 35 ms |
+| 50 | 2.1 to 2.4 seconds | 56 to 58 ms |
+| 500, the most a record may hold | not measured | 106 to 128 ms |
+
+The other phrases are looked up in a ready list of which products have a word, kept beside the list of products, so they cost no second look at every word. "Did you mean" adds about 10 ms for one word, only when nothing was found, and up to 30 ms for several.
