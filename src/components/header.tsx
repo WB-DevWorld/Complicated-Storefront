@@ -9,12 +9,13 @@ import { FooterLinks, ShopLinks, ShopNotice } from "./content"
 import { Finder } from "./finder"
 import { Menu } from "./menu"
 import { Email } from "./email"
+import { Deeper, FootColumns, navOf, WayBar, WayLink } from "./ways"
 
 type Where = ReturnType<typeof place>
 const SHELVES = 7
 
 export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, t, path } = w
+  const { shop, t, path } = w, nav = navOf(w, categories)
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -30,7 +31,8 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
         <Link className="desk tobasket" href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
         <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
-      {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
+      {nav.bar ? <div className="shelves"><div className="wrap ownbar">{nav.opens && <button type="button" popoverTarget="menu"><Icon name="menu" />{t.allCategories}</button>}<WayBar w={w} ways={nav.bar} /></div></div>
+      : categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
         <button type="button" popoverTarget="menu"><Icon name="menu" />{t.allCategories}</button>
         {categories.slice(0, SHELVES).map((c) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link>)}
       </div></nav>}
@@ -55,11 +57,11 @@ export function Places({ w: { shop, country, lang, t } }: { w: Where }) {
 }
 /** Everything the shop sells, by kind. A button with popoverTarget="menu" opens it. */
 export function CategoryMenu({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { t, path } = w
-  return categories.length > 0 && <Menu label={t.allCategories}><ul>{categories.map((c) => <li key={c.id}>
-    <Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link>
-    {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={`${path}/categories/${x.handle}`} prefetch={false}>{x.name}</Link></li>)}</ul>}
-  </li>)}<li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li><ShopLinks w={w} from="menu" /></ul></Menu>
+  const { t, path } = w, nav = navOf(w, categories)
+  return nav.opens && <Menu label={t.allCategories}>{nav.side.map((s) => <ul key={s.on ?? "all"} data-on={s.on}>{s.ways.map((c) => <li key={c.id}>
+    <WayLink way={c} />
+    {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} /><Deeper way={x} /></li>)}</ul>}
+  </li>)}{!s.own && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}{s.links && <ShopLinks w={w} from="menu" />}</ul>)}</Menu>
 }
 
 /**
@@ -88,16 +90,16 @@ export function Dock({ w }: { w: Where }) {
 }
 
 export function Footer({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
+  const { shop, country, lang, t, path } = w, { foot } = navOf(w, categories)
   const { phone, whatsapp, email, tagline } = shop.brand
   return <footer className="foot"><div className="wrap">
     <div><h2>{shop.name}</h2>{tagline[lang] && <p>{tagline[lang]}</p>}
       <p><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
       <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
-    {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
+    {foot ? <FootColumns foot={foot} /> : categories.length > 0 && <div><h2>{t.categories}</h2><ul>
       {categories.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
     </ul></div>}
-    <FooterLinks w={w} />
+    {!foot && <FooterLinks w={w} />}
     {(phone || whatsapp || email) && <div><h2>{t.contact}</h2><ul>
       {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
       {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
