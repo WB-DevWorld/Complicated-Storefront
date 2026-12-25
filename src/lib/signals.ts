@@ -2,9 +2,11 @@ import { DAYS, type Day } from "@/settings/signals"
 import { soldOf } from "@/measure/sold"
 import { viewing } from "@/measure/viewing"
 import { fill } from "@/text/seo"
-import { closedSoon, dateName, daysOf } from "./days-off"
+import { zoneOf } from "./arrives"
+import { closedDates, closedSoon, dateName, daysOf } from "./days-off"
 import type { Language, Storefront } from "./config"
 import type { Delivery } from "./medusa"
+import type { OpenHours } from "./open-now"
 import type { place } from "./page"
 import type { text } from "./text"
 
@@ -62,6 +64,11 @@ export function sameDayOf(w: Where) {
 export function clock(time: string, lang: Language) {
   const [h = 0, m = 0] = time.split(":").map(Number)
   return new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(Date.UTC(2024, 0, 1, h, m)).replace("\u202f", " ")
+}
+/** The opening hours for the browser's clock (open-now.ts). Nothing where nobody can tell the time zone. Days without delivery are holidays as a rule, so on those it says nothing. */
+export function openHoursOf(w: Where): OpenHours | null {
+  const p = w.shop.signals.place, zone = zoneOf(w.shop.medusa.shipsFrom ?? w.shop.priceCountry ?? w.country)
+  return p?.hours.length && zone && near(w) ? { zone, hours: p.hours.map(({ days, from, to }) => ({ days: [...days], from, to, until: clock(to, w.lang) })), unsure: closedDates(w.shop, []) } : null
 }
 /** The address, the way there, and when it is open. A day nobody named is closed. */
 export function placeOf(w: Where, width: "long" | "short" = "long") {
