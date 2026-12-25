@@ -1,5 +1,5 @@
-import { expect, it } from "vitest"
-import { arrives, zoneOf } from "@/lib/arrives"
+import { describe, expect, it } from "vitest"
+import { ahead, arrives, arrivesBy, times, zoneOf } from "@/lib/arrives"
 import type { Storefront } from "@/lib/config"
 import { clockNearby, clockOf, shortFor } from "@/lib/delivery"
 import type { Delivery } from "@/lib/medusa"
@@ -51,4 +51,30 @@ it("names no hour that Medusa doesn't name", () => {
 it("says what staff promise people nearby by the same clock, and nothing about later orders", () => {
   const say = (time: string) => arrives(clockNearby(shop(staff), text("en"), "en")!, Date.parse(`2026-12-${time}:00Z`))
   expect([say("24T11:59"), say("24T12:00"), say("27T09:00")]).toEqual(["Order before 12:00 PM to get it today.", "Too late for today.", "No delivery today."]); expect(clockNearby(shop(), text("en"), "en")).toBeUndefined()
+})
+
+describe("in the browser", () => {
+  const TODAY = "Pay before 3:00 PM to get it today.", LATE = "Too late for today: it goes the next working day.", SHUT = "No delivery today: it goes the next working day."
+  const terms = clockOf(shop(staff), same, text("en"), "en")!, time = (t: string) => Date.parse(`2026-12-${t}:00Z`), HOUR = 3_600_000, none = { steady: -Infinity, wall: -Infinity }
+  /** A page made at `made` and looked at `open` hours later, by a clock that is `wrong` hours off. `slept`: hours the steady clock missed. `kept`: the page's age when it loaded. */
+  const look = (made: string, open: number, { wrong = 0, slept = 0, kept = 0 } = {}) => {
+    const loaded = time(made) + (kept + wrong) * HOUR
+    return arrivesBy(terms, times(ahead(none, time(made), 500, loaded), 500 + (open - slept) * HOUR, loaded + open * HOUR))
+  }
+  it("goes on with the time that passed, on a phone whose clock is behind", () => {
+    expect(look("24T14:00", 0.5, { wrong: -24 })).toBe(TODAY); expect(look("24T14:00", 1, { wrong: -24 })).toBe(LATE); expect(look("26T14:00", 11, { wrong: -5 })).toBe(SHUT)
+    // A new day, by the shop's time.
+    expect(look("24T16:00", 9)).toBe(TODAY)
+  })
+  it("never comes back to today by a clock that is ahead", () => {
+    expect(look("24T15:00", 0, { wrong: 10 })).toBe(LATE); expect(look("24T14:00", 1.5, { wrong: 10 })).toBe(LATE); expect(look("27T09:00", 0, { wrong: 24 })).toBe(SHUT)
+  })
+  it("counts the hours a phone slept, whatever its clock says", () => { for (const wrong of [-24, 0, 8]) expect(look("24T14:00", 2, { slept: 2, wrong }), String(wrong)).toBe(LATE) })
+  it("takes a kept page only to a more careful sentence", () => {
+    expect(look("24T14:00", 0, { kept: 2 })).toBe(LATE); expect(look("26T14:00", 0, { kept: 20 })).toBe(SHUT); expect(look("24T15:00", 0, { kept: 18 })).toBe(LATE)
+  })
+  it("knows on going back that time has passed since that page was made", () => {
+    const first = ahead(none, time("24T14:00"), 0, 0), back = ahead(first, time("24T14:00"), 2 * HOUR, 2 * HOUR)
+    expect(arrivesBy(terms, times(back, 2 * HOUR, 2 * HOUR))).toBe(LATE)
+  })
 })

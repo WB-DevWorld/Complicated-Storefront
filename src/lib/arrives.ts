@@ -32,3 +32,20 @@ export function arrives({ before, zone, days, closed, say }: Terms, now: number)
   if (closed?.includes(date) || (days && !days.includes(day))) return say.shut ?? say.rule
   return (`${p.hour}:${p.minute}` >= before ? say.late : days && say.today) ?? say.rule
 }
+
+/**
+ * How far the shop's server is ahead of two clocks of the browser: `steady` counts from the page's start and nobody
+ * can set it, `wall` is the visitor's own. The most that any page said is the nearest: a kept copy only says less.
+ */
+export type Ahead = { steady: number; wall: number }
+export const ahead = (had: Ahead, now: number, steady: number, wall: number): Ahead => ({ steady: Math.max(had.steady, now - steady), wall: Math.max(had.wall, now - wall) })
+/**
+ * What time it may be. The first is the server's time and what has passed since. It misses the hours a phone slept, which
+ * the second has, and the age of a page that was kept from earlier, which only the visitor's own clock can tell.
+ */
+export const times = (a: Ahead, steady: number, wall: number): number[] => [a.steady + steady, a.wall + wall, wall]
+/** The sentence for the first of these times. The others can only make it more careful: they never bring back "today". */
+export function arrivesBy(terms: Terms, [first, ...others]: number[]): string {
+  const { today, rule } = terms.say, careful = (s: string) => (s === today ? 0 : s === rule ? 1 : 2)
+  return others.map((t) => arrives(terms, t)).reduce((had, s) => (careful(s) > careful(had) ? s : had), arrives(terms, first!))
+}

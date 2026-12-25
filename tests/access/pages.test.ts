@@ -446,7 +446,7 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     await context.close()
   }
 })
-it("puts an older copy of a page right by the clock, and never back to an hour that has passed", async () => {
+it("makes an older copy of a page more careful by the clock, and never brings back an hour that has passed", async () => {
   shop.back.state.told = true
   const context = await browser.newContext({ viewport: SCREENS.phone, timezoneId: "Asia/Tokyo" }), tab = await context.newPage()
   try {
@@ -455,8 +455,10 @@ it("puts an older copy of a page right by the clock, and never back to an hour t
     await tab.goto(`${home}/products/paint`)
     await tab.evaluate(() => fetch("/shop/gh/en/basket/add", { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ variant: "variant_1", handle: "paint", quantity: "1" }) }).then((r) => r.json()))
     await tab.goto(`${home}/basket`)
-    // A page made on one day and looked at on the next, on a phone that keeps another country's time.
-    await at("16:59"); await expect.poll(() => note.innerText()).toBe("Order before 5:00 PM, or it goes a day later.")
+    // A page made on one day and looked at on the next, on a phone that keeps another country's time. An earlier hour changes nothing the shop said.
+    const said = await note.innerText(), hour = new Date().getUTCHours()
+    if (hour !== 16) expect(said).toBe(hour < 17 ? "Order before 5:00 PM, or it goes a day later." : "Too late for the next working day: it goes a day later.")
+    await at("16:59"); await tab.waitForTimeout(200); expect(await note.innerText()).toBe(said)
     await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes a day later.")
     // A phone whose clock is behind the shop's changes nothing.
     await tab.reload(); const made = await note.innerText(); await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
