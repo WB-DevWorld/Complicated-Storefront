@@ -5,6 +5,7 @@ import { Summary } from "@/components/checkout"
 import { followedOrder } from "@/lib/medusa"
 import { openOrder, stillOpen } from "@/lib/order-link"
 import { type Params, where } from "@/lib/page"
+import { soldLine } from "@/lib/seller"
 import { soldBy } from "@/lib/sold-by"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -31,6 +32,6 @@ export default async function Follow({ params }: { params: Promise<{ storefront:
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
       {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{ship && <p>{t.status}: <strong>{ship}</strong></p>}
       <p className="soft">{t.linkPrivate}</p>{contact}</div>
-    <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}</Summary>
+    <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
   </div>
 }

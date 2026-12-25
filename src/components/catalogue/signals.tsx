@@ -12,7 +12,7 @@ type Where = ReturnType<typeof place>
 export function Counts({ w, product, icons, brief }: { w: Where; product: string; /** Drawings to put before them. */ icons?: { sold: ReactNode; viewing: ReactNode }; /** Only "126 sold" in sight. The days are still there for a mouse and a screen reader. */ brief?: boolean }) {
   const { t, lang, path } = w, { sold, viewing } = countsOf(w.shop, product), days = sold ? t.inDays.replace("{days}", String(sold.days)) : undefined
   return (sold || viewing) && <p className="counts">
-    {sold && <span className="sold" title={brief ? days : undefined}>{icons?.sold}{sold.pieces.toLocaleString(lang)} {t.pieceSold}{brief ? <span className="unseen"> {days}</span> : ` ${days}`}</span>}
+    {sold && <span className="sold" title={brief ? days : undefined}>{icons?.sold}{sold.pieces.toLocaleString(lang)} {new Intl.PluralRules(lang).select(sold.pieces) === "one" ? t.pieceSold : t.piecesSold}{brief ? <span className="unseen"> {days}</span> : ` ${days}`}</span>}
     {viewing && <Viewing key={product} to={`${path}/viewing`} product={product} every={TURN} now={viewing.now?.toLocaleString(lang) ?? null} words={t.viewingNow} icon={icons?.viewing} />}
   </p>
 }

@@ -6,6 +6,7 @@ import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, priceOf, shortFor, stationOf } from "@/lib/delivery"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { soldLine } from "@/lib/seller"
 import { countBasket } from "@/measure/tally"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -27,7 +28,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
     <Summary w={w} of={c} edit />
     <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email)]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
       <form className="form" method="post" action={`${path}/checkout/save-delivery`}>
-        {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
+        {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {options.map((o) => {
           const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers)
           return <div className="way-to" key={o.id}><label className="radio">
