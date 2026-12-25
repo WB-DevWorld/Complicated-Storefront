@@ -128,3 +128,9 @@ it("lists a page of the shop once in the menu, also when staff put it there them
   expect(html).toContain("Everything we sell")
   expect(count(renderToStaticMarkup(<FolioHeader w={w} categories={[]} />), /href="[^"]*\/products"/g)).toBe(1)
 })
+it("lets its own words and its brands pass by in a shop without categories", async () => {
+  const said = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, tagline: { en: "Books by the sea" } } } }
+  const drawn = async (region?: object) => new Response((await prerender(<FolioShelves rows={[]} region={region as never} selling={{ w: said, currency: "ghs", rates: null }} />)).prelude).text()
+  expect(await drawn({ id: "r", currency_code: "ghs" })).toMatch(/class="band".*Books by the sea/)
+  expect(await drawn()).not.toContain("band")
+})

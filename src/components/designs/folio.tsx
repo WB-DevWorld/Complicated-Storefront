@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Fragment, type ReactNode, Suspense } from "react"
 import { articlesOf } from "@/lib/articles"
 import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
-import { listing } from "@/lib/catalogue"
+import { brands, listing } from "@/lib/catalogue"
 import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -170,9 +170,16 @@ export function FolioCategories({ w, top, examples }: CategoriesProps) {
 
 type Full = Row & { list: Product[] }
 /** A row, then two short lists beside a panel, a band of large words, and the other categories one at a time. */
-export function FolioShelves({ rows, selling }: ShelvesProps) {
+export function FolioShelves({ rows, selling, region }: ShelvesProps) {
   const first = rows[0]
-  return first && <Suspense fallback={<section className="section"><header><h2>{first.name}</h2></header><WaitingRail /></section>}><Filled rows={rows} selling={selling} /></Suspense>
+  if (!first) return region && <Suspense><Makers selling={selling} region={region} /></Suspense>
+  return <Suspense fallback={<section className="section"><header><h2>{first.name}</h2></header><WaitingRail /></section>}><Filled rows={rows} selling={selling} /></Suspense>
+}
+/** A shop without categories yet still gets its band: its own words, and the brands it sells. */
+async function Makers({ selling: { w }, region }: { selling: Selling; region: NonNullable<ShelvesProps["region"]> }) {
+  const tagline = w.shop.brand.tagline[w.lang], names = (await brands(w.shop, region).catch(() => null))?.brands.map((b) => b.name) ?? []
+  const lines = [tagline, names.length > 2 && names.slice(0, WORDS * 2).join(" / ")].filter((x) => !!x) as string[]
+  return lines.length > 0 && <Band lines={lines} pause={designText(w.lang).pause} />
 }
 async function Filled({ rows, selling }: ShelvesProps) {
   const { w } = selling, words = designText(w.lang)
