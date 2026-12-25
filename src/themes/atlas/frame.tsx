@@ -133,7 +133,7 @@ export function AtlasFooter({ w, categories }: Props) {
       </ul></div>
       <FooterLinks w={w} />
       {spot && <div id="visit"><h2>{words.visitUs}</h2><p>{spot.address}</p>
-        <ul>{spot.hours.map((h) => <li key={h.days}>{h.days}: {h.time}</li>)}{spot.closed && <li>{words.closedOn} {spot.closed}</li>}</ul>
+        <ul>{spot.hours.map((h) => <li key={h.days}>{h.days}: <span className="hour">{h.time}</span></li>)}{spot.closed && <li>{words.closedOn} {spot.closed}</li>}</ul>
         <p><a className="way" href={spot.map} rel="noopener" target="_blank">{words.getThere}</a></p></div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayMarks w={w} label={words.payments} /></div></div>

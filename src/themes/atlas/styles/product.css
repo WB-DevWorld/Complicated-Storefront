@@ -156,6 +156,7 @@
   .gets:has(option[value="near"]:checked) [data-to]:not([data-to="near"]), .gets:has(option[value="far"]:checked) [data-to]:not([data-to="far"]), .gets:has(option[value="collect"]:checked) [data-to]:not([data-to="collect"]) { display: none; }
   .gets ul.ticks { margin-bottom: 0.25rem; }
   .gets .ticks li { border: 0; font-size: inherit; }
+  .gets .ticks details { flex: 1; }
   .gets details > summary { display: inline; min-height: 0; padding: 0; }
   /* It takes no room, so it never stands alone on a line of its own. */
   .gets .ticks li { padding-right: 1rem; }
@@ -214,7 +215,7 @@
   .need .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5625rem; }
   .need .card > a { padding: 0.5rem; }
   .need .card h3 { font-size: 0.8125rem; font-weight: 400; line-height: 1.2; -webkit-line-clamp: 3; }
-  .need .card .pics + h3 { margin-top: 0; }
+  .need .card .pics + h3 { margin-top: 0; min-height: 0; }
   .need .card .maker, .need .peek, .need .bulk { display: none; }
   .need .card .price { font-size: 0.875rem; }
   .need .act { padding: 0 0.5rem 0.5rem; }
@@ -267,6 +268,8 @@
     .overview { gap: 0.875rem; }
     .overview > .facts :is(th, td) { font-size: 0.75rem; padding-block: 0.1875rem; }
     .overview > .need { grid-column: auto; }
+    .overview > .need .pic { aspect-ratio: 5 / 4; }
+    .overview > .need .card h3 { -webkit-line-clamp: 2; min-height: 2.4em; }
     .overview > .need .card .act :is(form > button, .button) { padding-block: 0.25rem; }
     .deal .count button { min-height: 33px; width: 32px; min-width: 0; padding: 0; }
     .deal .count .icon { width: 14px; }
