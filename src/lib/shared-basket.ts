@@ -11,7 +11,8 @@ import { joined } from "./medusa"
 type Goods = { variant_id: string; quantity: number }
 /** A longer link is cut or not clickable in some chats. */
 export const MOST_SHARED = 50
-const MOST_LENGTH = 2500, MOST_PIECES = 100_000, START = "variant_"
+export const MOST_PIECES = 100_000
+const MOST_LENGTH = 2500, START = "variant_"
 const ONE = /^([A-Za-z0-9]{1,64})\.([1-9]\d{0,5})$/
 
 /** Null when this basket can't be put in a link. */

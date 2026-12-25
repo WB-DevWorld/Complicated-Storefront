@@ -11,7 +11,7 @@ process.env.SESSION_SECRET = "test-only" // The same as the shop's in start.ts.
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1000, height: 800 }, { width: 1440, height: 900 }]
-const PAGES = ["", "/categories", "/categories/paint", "/products/paint", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/basket", "/basket/shared?p=1.2", ...["", "/return"].map((x) => `/order/${sealOrder({ id: "north" }, "order_designs")}${x}`)]
+const PAGES = ["", "/categories", "/categories/paint", "/products/paint", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/basket", "/basket/shared?p=1.2", "/quote?p=1.2", ...["", "/return"].map((x) => `/order/${sealOrder({ id: "north" }, "order_designs")}${x}`)]
 let browser: Browser
 
 beforeAll(async () => {
@@ -21,7 +21,7 @@ beforeAll(async () => {
 afterAll(() => browser?.close())
 
 it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fitted on every screen", async (design) => {
-  const shop = await startShop({ design, content: await someTexts(), record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, orderEmails: { host: "localhost", from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: "test-only" }, support: "help@north.test" }), found: string[] = []
+  const shop = await startShop({ design, content: await someTexts(), record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, quoteRequests: true, orderEmails: { host: "localhost", from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: "test-only" }, support: "help@north.test" }), found: string[] = []
   try {
     shop.back.state.orders.set("order_designs", { id: "order_designs", display_id: 90, created_at: new Date().toISOString(), currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [{ id: "l1", variant_id: "variant_1", product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: 2, unit_price: 120, total: 240 }] })
     shop.back.state.categories = [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 }]
