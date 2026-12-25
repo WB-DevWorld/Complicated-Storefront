@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { countryName, languagesFor } from "@/lib/countries"
+import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
@@ -23,7 +23,7 @@ const SHELVES = 3, LISTED = 6
 export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const places = <>
-    <a href={shop.publicPath || "/"}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
+    <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
     {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
   </>
   return <>
@@ -80,7 +80,7 @@ export function ClayFooter({ w, categories }: { w: Where; categories: Branch[] }
   return <footer className="foot">
     <div className="wrap columns">
       <div><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
+        <p><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
         <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
       {categories.length > 0 && <div><h2>{t.categories}</h2><ul>
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}

@@ -31,6 +31,18 @@ it("offers the countries where people can order first, and every other one below
   expect((await get("/ke/en")).status).toBe(200)
   for (const from of ["GH", "XX", undefined]) { const body = await choose(from); expect(tiles(body)).toEqual(["/shop/gh/en"]); expect(body).not.toContain("deliver to") }
 })
+it("opens a person's first visit straight in its one country, and leaves programs, choosers and people elsewhere the list", async () => {
+  const phone = { "user-agent": "Mozilla/5.0 (Linux; Android 14) Chrome/140 Mobile", "sec-fetch-mode": "navigate" }, ama = visitor()
+  const ask = (go: ReturnType<typeof visitor>, headers: Record<string, string> = {}, path = "/shop") => go(path, undefined, { headers: { ...phone, ...headers } })
+  const first = await ask(ama, { "cf-ipcountry": "GH" }, "/shop?utm_source=flyer")
+  expect([first.status, first.to]).toEqual([307, "http://127.0.0.1:4000/shop/gh/en?utm_source=flyer"]); expect(first.headers["cache-control"]).toBe("no-store")
+  // The way back to every other country is on the page.
+  const home = await ask(ama, {}, "/shop/gh/en"); expect(home.body).toContain('href="/shop/countries"')
+  for (const headers of [{ "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }, { "user-agent": "storefront-test" }, { "cf-ipcountry": "KE" }, { "sec-fetch-mode": "cors" }] as Record<string, string>[]) expect((await ask(visitor(), headers)).status, JSON.stringify(headers)).toBe(200)
+  // Whoever opened the list chooses from then on. Search engines know it by one address.
+  const list = await ask(ama, {}, "/shop/countries"); expect(list.status).toBe(200); expect(list.body).toContain('href="/shop/tg/fr"'); expect(list.body).toMatch(/<link rel="canonical" href="[^"]*\/shop"/)
+  expect((await ask(ama)).status).toBe(200); expect((await ask(visitor())).status).toBe(307)
+})
 it("changes nothing where the shop sells", async () => {
   const { body } = await get("/gh/en"); expect(body).not.toContain('data-away="true"'); expect(body).not.toContain("sells only in"); expect(body).toContain("Pay by card")
 })

@@ -63,6 +63,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_pay` | Country, language and basket that went to payment | same | same |
 | `__Secure-sf_<shop>_signin`, `…_signin-flow` | The session, and a sign-in that is under way | Encrypted by AccessLobby's kit, HttpOnly | `src/auth/service.ts` |
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
+| `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
 The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.
@@ -98,7 +99,8 @@ erDiagram
 
 | Address | What |
 |---|---|
-| `/` | Choose a country |
+| `/` | Choose a country. With exactly one country in `checkoutCountries`, a person's first visit goes straight there. Programs such as search engines still get the list, and so does somebody who opened it before, or whom the website in front puts in another country |
+| `/countries` | The same list, in a shop that opens in one country. Search engines are told that its address is `/` |
 | `/<country>/<language>` | Front page |
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
 | `…/products/<handle>/review`, `…/review/save` | A buyer writes, changes or deletes a review |
@@ -150,7 +152,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 |---|---|
 | `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
-| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`. Search and quick order find both (`numbersOf`). Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
+| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`, and no number at all when that is only the PIM's own count, such as `PIM-000016`. Search and quick order find both (`numbersOf`). Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
 | `cetech_delivery`, on a delivery choice | The region it is for and the hour to order by. Read already, **not sent yet** |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |

@@ -8,7 +8,7 @@ export type Resolved =
 
 /** Pages of the whole shop, by public path, and the route that serves each. */
 const SHOP_WIDE = new Map([
-  ["", "/choose"], ["/payment/return", "/payment/return"], ["/payment/checking", "/checking"],
+  ["", "/choose"], ["/countries", "/choose"], ["/payment/return", "/payment/return"], ["/payment/checking", "/checking"],
   ["/sitemap.xml", "/sitemap"], ["/robots.txt", "/robots"], ["/llms.txt", "/llms"], ["/indexnow.txt", "/indexnow"],
   ["/manifest.webmanifest", "/install"], ["/sw.js", "/worker"], ["/offline", "/offline"], ["/vitals", "/vitals"], ["/visits", "/visits"], ["/lists", "/lists"], ["/order-placed", "/order-placed"], ["/account", "/account"],
 ])
