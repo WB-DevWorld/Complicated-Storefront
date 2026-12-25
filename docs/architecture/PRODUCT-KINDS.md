@@ -150,6 +150,8 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 21 | No bundle of several products | Kits show their parts only as text | A list of parts with links. Needs R9 | Shop, after R9 | Medium |
 | 22 | One-of-a-kind goods look like any other | Nobody knows that there is only one, and the page ends when it is sold | "One only", and a page that says "Sold" for a while | Shop | Small |
 | 23 | A warranty would be printed without saying who gives it | A promise nobody made | Show `warranty` only together with `warranty_by` (maker, seller or both). To do before the Bridge's switch for specifications is ticked | Shop | Small |
+| 24 | A picture that was taken down leaves the browser's broken-picture sign in the basket, at checkout and on orders | Baskets and orders keep the old address. Tried on staging on 25 December with pictures that fail: the basket still works | Our empty picture box when an address fails, decided once in `src/media/picture.tsx` | Shop | Small |
+| 25 | Our own copies of a picture that was taken down stay | `/media/...` answers may be kept for a year by browsers and by the network in front of the shop, so a picture taken down for a legal reason could still be seen | Empty those copies when a picture is taken down, and say in the runbook who does it. Needs a word from the PIM about what was taken down | Shop, PIM | Medium |
 
 ## What we ask the other teams for
 
