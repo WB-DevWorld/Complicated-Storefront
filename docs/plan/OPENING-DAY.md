@@ -57,6 +57,6 @@ If somebody pays while the last piece sells out, there is no order and no automa
 2. Who is called when something breaks on Monday. Medusa's alerts reach the owner, but no person is named who is called out, there or at ERPNext (24 December, 21:46 and 21:56).
 3. The hour of steps 7, 9 and 12.
 4. The tester's way in and the lines in `robots.txt` were tried in Cloudflare's own runtime with pretend sites, not on Cloudflare itself.
-5. Closing payment has not been tried on a server yet. We try it on staging before Sunday.
+5. The way through Dokploy to close payment has not been tried yet. The workflow was, on staging on 25 December: closed after 70 seconds, open again after 130, most of it waiting for a GitHub machine.
 
 **To stop payment on the day, quickest first:** in Dokploy, type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy. The workflow "Close or open payment" does the same, but can wait a quarter of an hour in GitHub's queue ([runbook](../runbooks/HOSTING.md#close-payment)).
