@@ -106,6 +106,8 @@ export const storefrontSchema = z.object({
   shareBasket: z.boolean().default(false),
   /** An order's page has a button that puts the same goods in the basket. */
   buyAgain: z.boolean().default(false),
+  /** An order's page has a form that asks staff, by email, to take goods back. It needs `orderEmails` and the shop's own email address (src/lib/returns.ts). */
+  returnRequests: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

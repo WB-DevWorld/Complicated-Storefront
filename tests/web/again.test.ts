@@ -1,12 +1,19 @@
-// What a customer can do with a basket and an order besides paying: send the basket to somebody, and buy an order again.
+// What a customer can do with a basket and an order besides paying: send the basket to somebody, buy an order again, and ask to return something.
+import { readFileSync } from "node:fs"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { sealOrder } from "@/lib/order-link"
+import { mailbox } from "./mail.mjs"
 import { APP, site, startShop, visitor } from "./start"
 
 process.env.SESSION_SECRET = "test-only" // The same as the shop's in start.ts.
-let shop: Awaited<ReturnType<typeof startShop>>
-beforeAll(async () => { shop = await startShop({ record: { shareBasket: true, buyAgain: true } }) })
-afterAll(() => shop?.stop())
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", DESK = "help@north.test"
+const north = JSON.parse(readFileSync("config/test.json", "utf8"))[0]
+let shop: Awaited<ReturnType<typeof startShop>>, mail: ReturnType<typeof mailbox>
+beforeAll(async () => {
+  mail = mailbox(9465, FROM, PASSWORD)
+  shop = await startShop({ record: { shareBasket: true, buyAgain: true, returnRequests: true, brand: { ...north.brand, email: DESK }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca } })
+})
+afterAll(async () => { await shop?.stop(); mail?.server.close() })
 
 const page = "/shop/gh/en"
 const kind = (id: string, title: string, stock: number) => ({ id, title, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } })
@@ -112,5 +119,75 @@ it("has no button when nothing of the order is left, and adds up two lines of on
 it("has no such button in a country where nobody can pay", async () => {
   const link = placed([line("variant_1", "prod_1", "Paint", "4L", 2)]).replace("/gh/en/", "/tg/fr/")
   const { body } = await visitor()(link)
-  expect(body).toContain("Numéro de commande"); expect(again(body)).toBe("")
+  expect(body).toContain("Numéro de commande"); expect(body).not.toContain("Acheter à nouveau")
+})
+
+const two = () => [line("variant_1", "prod_1", "Paint", "4L", 2), line("variant_b4", "prod_b", "Bucket", "Small", 5)]
+const words = (raw: string) => raw.replace(/=\r\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString())
+const fresh = (how = "take") => Object.assign(mail.state, { how, tries: 0, mails: [] })
+const wish = { "r.ordli_variant_1": "1", "r.ordli_variant_b4": "0", reason: "damaged", note: "The tin leaks.\nReason: refund me" }
+
+it("tells staff what somebody wants to return, and says that the request has arrived", async () => {
+  fresh(); const link = placed(two()), number = 800 + last, go = visitor()
+  expect(plain((await go(link)).body)).toContain(`href="${link}/return"`)
+  const form = await go(`${link}/return`), page = plain(form.body)
+  expect(form.headers["cache-control"]).toContain("no-store"); expect(form.headers["referrer-policy"]).toBe("strict-origin"); expect(page).toContain("noindex")
+  expect(page).toMatch(/name="r\.ordli_variant_1"[^>]*max="2"|max="2"[^>]*name="r\.ordli_variant_1"/); expect(page).not.toContain("ama@example.test"); expect(mail.state.mails).toHaveLength(0)
+  const sent = (await go(`${link}/return/send`, wish)).to!
+  const done = plain((await go(sent)).body); expect(done).toContain("We have your request"); expect(done).toContain("Nothing is decided yet"); expect(done).not.toContain("<select")
+  expect(mail.state.mails).toHaveLength(1)
+  const { to, raw } = mail.state.mails[0]!, all = words(raw)
+  expect(to).toEqual([DESK]); expect(raw).toMatch(/Reply-To: ama@example\.test/i); expect(raw).not.toContain("Auto-Submitted"); expect(raw).not.toContain(`order_again${last}`)
+  for (const said of [`Order number ${number}`, "1 / 2 × Paint, 4L", "It was damaged when it arrived", "> The tin leaks.", "> Reason: refund me", "without signing in"]) expect(all).toContain(said)
+  expect(all).not.toContain("Bucket")
+  // The same form once more is the same request.
+  expect((await go(`${link}/return/send`, wish)).to).toContain("sent="); expect(mail.state.mails).toHaveLength(1)
+  // Two more for this order, and then people have to talk.
+  for (const note of ["second", "third"]) expect((await go(`${link}/return/send`, { ...wish, note })).to).toContain("sent=")
+  const enough = (await go(`${link}/return/send`, { ...wish, note: "fourth" })).to!
+  expect(enough).toContain("error=return_enough"); expect(plain((await go(enough)).body)).toContain("several requests"); expect(mail.state.mails).toHaveLength(3)
+  // Nothing was asked of Medusa but the order.
+  expect(shop.back.state.calls.filter((c) => /return/.test(c.path))).toEqual([])
+})
+
+it("sends nothing that doesn't fit the order, and keeps what was typed", async () => {
+  fresh(); const link = placed(two()), go = visitor()
+  const bad = [{ note: "" }, { ...wish, "r.ordli_variant_1": "3" }, { ...wish, "r.ordli_variant_1": "1.5" }, { ...wish, "r.ordli_variant_1": "-1" }, { ...wish, "r.ordli_other": "1" }, { ...wish, reason: "money" }, { ...wish, reason: "" }, { ...wish, "r.ordli_variant_1": "0" }, { ...wish, note: "x".repeat(1001) }]
+  for (const form of bad) expect((await go(`${link}/return/send`, form as Record<string, string>)).to, JSON.stringify(form)).toBe(`${site}${link}/return?error=return_details`)
+  expect((await go(`${link}/return/send`, wish, { origin: "https://evil.test" })).status).toBe(403)
+  await go(`${link}/return/send`, { ...wish, reason: "" })
+  const again = plain((await go(`${link}/return?error=return_details`)).body); expect(again).toContain("The tin leaks."); expect(again).toContain("no more than you ordered")
+  expect(mail.state.mails).toHaveLength(0)
+  // Nobody can show the good news without having sent something.
+  expect(plain((await go(`${link}/return?sent=yes`)).body)).not.toContain("We have your request")
+})
+
+it("never says that a request arrived when the mail service didn't say so", async () => {
+  const link = placed(two()), go = visitor()
+  for (const how of ["busy", "refuse", "cut"]) {
+    fresh(how); const to = (await go(`${link}/return/send`, wish)).to!; expect(to, how).toContain("error=return_failed")
+    const page = plain((await go(to)).body); expect(page).toContain("was not sent"); expect(page).toContain("The tin leaks."); expect(page).toContain("damaged\" selected")
+  }
+  // The failed ones don't count, so it goes out now.
+  fresh(); expect((await go(`${link}/return/send`, wish)).to).toContain("sent="); expect(mail.state.mails).toHaveLength(1)
+})
+
+it("opens no return for a wrong link, an old order or a cancelled one", async () => {
+  fresh(); const go = visitor(), id = `order_again${last}`
+  for (const link of [`${page}/order/${sealOrder({ id: "south" }, id)}`, `${page}/order/${id}`, placed(two(), { created_at: "2025-01-01T00:00:00Z" })]) {
+    expect((await go(`${link}/return`)).to, link).toBe(`${site}${link}`); await go(`${link}/return/send`, wish)
+  }
+  const off = placed(two(), { payment_status: "canceled" })
+  expect(plain((await go(off)).body)).not.toContain("/return\""); expect(plain((await go(`${off}/return`)).body)).not.toContain("<select"); await go(`${off}/return/send`, wish)
+  expect(mail.state.mails).toHaveLength(0)
+  // This shop didn't switch it on.
+  const other = { port: APP, host: "south.localhost:3100" }, theirs = `/gh/en/order/${sealOrder({ id: "south" }, `order_again${last - 1}`)}`
+  expect((await go(`${theirs}/return`, undefined, other)).status).toBe(404); expect((await go(`${theirs}/return/send`, wish, { ...other, origin: "http://south.localhost:3100" })).status).toBe(404)
+})
+
+it("speaks French to the customer, and the shop's language to its staff", async () => {
+  fresh(); const link = placed(two()).replace("/gh/en/", "/tg/fr/"), go = visitor()
+  expect(plain((await go(`${link}/return`)).body)).toContain("Que voulez-vous retourner ?")
+  expect(plain((await go((await go(`${link}/return/send`, wish)).to!)).body)).toContain("Nous avons reçu votre demande")
+  const all = words(mail.state.mails[0]!.raw); expect(all).toContain("A customer asks to return goods"); expect(all).toContain("The customer reads: fr")
 })

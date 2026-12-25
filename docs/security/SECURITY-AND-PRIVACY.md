@@ -64,6 +64,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | What was ordered | same | Medusa, ERPNext | Passes through |
 | The same, shown in the dashboard to the shop's own order staff and owner (off) | To look after an order | Medusa. The brand's owner can download a file, and is then responsible for it | Passes through, never cached |
 | Fingerprint of an order's id, once an order email went out (off) | So that nobody gets two | A folder on the shop's server | A day |
+| Which goods somebody wants to return, why, and their note (off) | So that staff can answer | The shop's own mailbox | Passes through; 15 minutes in memory if it could not be sent. Its fingerprint, a day |
 | Card and Mobile Money details | To pay | Paystack only. The shop never sees them | Never |
 | Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
 | Business name, contact, phone, town, tax number, from a request for trade prices (off) | So that the sales team can decide | ERPNext | Passes through; 15 minutes in memory if it could not be sent |

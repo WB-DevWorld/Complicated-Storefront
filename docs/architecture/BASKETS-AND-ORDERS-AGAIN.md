@@ -28,15 +28,35 @@ The page of an order, by its [private link](ORDER-EMAILS.md#the-private-link) or
 - Whoever has the order's link can press it too. The goods go into their own basket.
 - When Medusa doesn't answer about the products, or nobody can pay in the page's country, the order shows without this part.
 
+## Asking to return something
+
+The page of an order has a form for a return: which goods, how many of each, one reason (changed my mind, does not work, not what I ordered, too late, damaged on arrival) and a note. Staff get it as an email at the shop's own address, the `email` of the record's `brand`.
+
+**It is a question, and the page says so.** It promises no refund and no return, and asks the customer to keep the goods until staff answer. Nothing changes in Medusa. When staff agree, they make the return in Medusa's admin.
+
+| | |
+|---|---|
+| Who may ask | Whoever has the order's private link, or the signed-in customer whose order it is. The email says which of the two it was |
+| The email to staff | Order number and day, goods, reason, note, and the language the customer reads. An answer to it goes to the email address of the order. No name, postal address or phone number: staff find those in Medusa |
+| "We have your request" | Only when the mail service has said yes. Otherwise the page says that nothing was sent, keeps what was typed for 15 minutes, and shows the shop's phone and email |
+| The same form twice | Is one email. When the line drops in the middle of sending, staff may see two, with the same message number |
+| Limits | 3 requests a day for one order, 1,000 letters in the note, never more pieces than were ordered. The day is kept with the [marks of the order emails](ORDER-EMAILS.md#where-the-marks-are) |
+| Not shown | When `orderEmails`, its password or the shop's email address is missing, for an order that was cancelled or refunded, and half a year after the order |
+
+How long goods may come back is in the shop's page `returns`, which the form links to. The form doesn't count the days, because the shop isn't told when goods arrived. In a [closed shop](PUBLISHED-SETTINGS.md#closing-a-shop) the form of the private link still works.
+
+**Why not Medusa's own `POST /store/returns`.** Read in Medusa 2.24.3's code (`create-complete-return.js`): that call doesn't ask. It makes the return at once and books a delivery for it, so it needs a delivery choice for returns, which we have none of, and it leaves staff nothing to decide. It is right for a shop that accepts every return by itself.
+
 ## Switching it on
 
 In the shop's record, in the server's file:
 
 ```json
 "shareBasket": true,
-"buyAgain": true
+"buyAgain": true,
+"returnRequests": true
 ```
 
-Leave one out to switch it off. The links to baskets that people have already then answer 404.
+Leave one out to switch it off. The links to baskets that people have already then answer 404. `returnRequests` also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) and `brand.email`. Before it is switched on, somebody must read that mailbox every working day.
 
-In the code: `src/lib/shared-basket.ts`, `src/components/catalogue/today.ts`, `src/components/basket/share.tsx`, `src/components/again.tsx`. Tests: `tests/web/again.test.ts`, `tests/unit/shared-basket.test.ts`.
+In the code: `src/lib/shared-basket.ts`, `src/components/catalogue/today.ts`, `src/components/basket/share.tsx`, `src/components/again.tsx`, `src/lib/returns.ts`, `src/components/returns.tsx`. Tests: `tests/web/again.test.ts`, `tests/web/account.test.ts`, `tests/unit/shared-basket.test.ts`.

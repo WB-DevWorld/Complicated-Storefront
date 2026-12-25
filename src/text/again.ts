@@ -1,4 +1,4 @@
-/** Words of what a customer can do with a basket or an order besides paying: send the basket to somebody, buy an order again. */
+/** Words of what a customer can do with a basket or an order besides paying: send the basket to somebody, buy an order again, ask to return something. */
 const en = {
   shareBasket: "Send this basket to somebody",
   shareBasketWhy: "Is somebody else paying? They open this link and get the same products in their own basket, at the prices of that day. The link holds the products and quantities, and nothing about you.",
@@ -8,6 +8,17 @@ const en = {
   sharedAdd: "Put these in my basket", sharedNot: "Can’t be ordered now", sharedGone: "A product that is no longer sold here",
   sharedBroken: "This link is not complete", sharedBrokenBody: "Ask the person who sent it to copy the whole link and send it again.",
   againTitle: "Buy again", againAdd: "Put these in the basket again", againWhy: "At today’s prices. What is in your basket already stays there.", againOnly: "only", againHad: "you ordered",
+  returnTitle: "Return something", returnGo: "Ask to return something", returnBack: "Back to the order",
+  returnIntro: "Tell us what you would like to send back. We read it and answer by email, to the address you gave with the order. Please keep the goods until you have our answer.",
+  returnWhich: "What would you like to return?", returnZero: "How many of each. Leave 0 for what you keep.", returnOf: "ordered:",
+  returnReason: "Why?", returnChoose: "Please choose", return_mind: "I changed my mind", return_faulty: "It does not work as it should", return_wrong: "It is not what I ordered", return_late: "It came too late", return_damaged: "It was damaged when it arrived",
+  returnNote: "What should we know? (optional)", returnSend: "Send the request",
+  returnSent: "We have your request", returnSentBody: "Our staff read it and answer by email, to the address you gave with the order. Nothing is decided yet. Please keep the goods until you have our answer.",
+  returnNotNow: "This can’t be asked for this order here. Please contact us.",
+  e_return_details: "Please choose at least one product, no more than you ordered, and a reason.", e_return_failed: "Your request was not sent. What you wrote is still here. Please try again, or contact us.",
+  e_return_busy: "Your request is still being sent. Please press the button again in a minute, to be sure.", e_return_enough: "We have had several requests for this order today. Please contact us instead.",
+  returnMail: "A customer asks to return goods", returnMailNote: "The customer wrote:", returnMailLink: "Sent from the order’s private link, without signing in.", returnMailAccount: "Sent by the signed-in customer.", returnMailLanguage: "The customer reads:",
+  returnMailAnswer: "An answer to this email goes to the address of the order. The customer was told that staff will answer, and nothing else. Nothing was changed in Medusa.",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: Record<keyof typeof en, string> = {
@@ -19,5 +30,16 @@ const fr: Record<keyof typeof en, string> = {
   sharedAdd: "Mettre dans mon panier", sharedNot: "Non disponibles pour le moment", sharedGone: "Un produit qui n’est plus vendu ici",
   sharedBroken: "Ce lien n’est pas complet", sharedBrokenBody: "Demandez à la personne qui l’a envoyé de copier le lien en entier et de le renvoyer.",
   againTitle: "Acheter à nouveau", againAdd: "Remettre dans le panier", againWhy: "Aux prix d’aujourd’hui. Ce que votre panier contient déjà y reste.", againOnly: "seulement", againHad: "commandé :",
+  returnTitle: "Retourner un produit", returnGo: "Demander un retour", returnBack: "Retour à la commande",
+  returnIntro: "Dites-nous ce que vous voulez renvoyer. Nous lisons votre demande et répondons par e-mail, à l’adresse donnée avec la commande. Gardez les produits jusqu’à notre réponse.",
+  returnWhich: "Que voulez-vous retourner ?", returnZero: "Combien de chaque. Laissez 0 pour ce que vous gardez.", returnOf: "commandé :",
+  returnReason: "Pourquoi ?", returnChoose: "Choisissez", return_mind: "J’ai changé d’avis", return_faulty: "Le produit ne fonctionne pas comme il devrait", return_wrong: "Ce n’est pas ce que j’ai commandé", return_late: "Il est arrivé trop tard", return_damaged: "Il était abîmé à l’arrivée",
+  returnNote: "Que devons-nous savoir ? (facultatif)", returnSend: "Envoyer la demande",
+  returnSent: "Nous avons reçu votre demande", returnSentBody: "Notre équipe la lit et répond par e-mail, à l’adresse donnée avec la commande. Rien n’est encore décidé. Gardez les produits jusqu’à notre réponse.",
+  returnNotNow: "Cette demande n’est pas possible ici pour cette commande. Contactez-nous.",
+  e_return_details: "Choisissez au moins un produit, pas plus que la quantité commandée, et une raison.", e_return_failed: "Votre demande n’a pas été envoyée. Ce que vous avez écrit est toujours là. Réessayez ou contactez-nous.",
+  e_return_busy: "Votre demande est en cours d’envoi. Appuyez de nouveau sur le bouton dans une minute, pour être sûr.", e_return_enough: "Nous avons déjà reçu plusieurs demandes pour cette commande aujourd’hui. Contactez-nous directement.",
+  returnMail: "Un client demande à retourner des produits", returnMailNote: "Le client a écrit :", returnMailLink: "Envoyé depuis le lien privé de la commande, sans connexion.", returnMailAccount: "Envoyé par le client connecté.", returnMailLanguage: "Le client lit :",
+  returnMailAnswer: "Une réponse à cet e-mail va à l’adresse de la commande. Le client sait seulement que l’équipe va répondre. Rien n’a changé dans Medusa.",
 }
 export default { en, fr }

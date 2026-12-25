@@ -96,8 +96,8 @@ describe("records from the dashboard", () => {
     expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
   })
   it("take what customers may do with a basket or an order from the dashboard only where the server agrees, and from the file when it says nothing", () => {
-    const more = { shareBasket: true, buyAgain: true }, ours = parseStorefronts([{ ...north, ...more }])
-    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false }); expect(held.refused.north).toContain("shareBasket, buyAgain")
+    const more = { shareBasket: true, buyAgain: true, returnRequests: true }, ours = parseStorefronts([{ ...north, ...more }])
+    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false, returnRequests: false }); expect(held.refused.north).toContain("shareBasket, buyAgain, returnRequests")
     process.env.SETTINGS_MAY_SELL = "north"
     try {
       expect(merge(file, file, published({ ...north, ...more })).list.find((s) => s.id === "north")).toMatchObject(more)

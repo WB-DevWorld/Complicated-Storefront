@@ -162,8 +162,14 @@ html:has(.phases) { --bottom-bar: 0px; }
 .share label { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; }
 .share [role="status"] { margin-inline-start: 0.75rem; }
 
-/* Buying an order again */
+/* Buying an order again, and asking to return something */
 .again { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1.25rem; }
 .again h2 { font-size: 1.125rem; }
 .again ul { padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
 .again .soft { margin: 0.5rem 0 0; }
+.returning fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; min-width: 0; }
+.returning legend { font-weight: 700; padding: 0; }
+.returning fieldset p, .returning > p { margin: 0; }
+.returning label.many { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.5rem; border-bottom: 1px solid var(--line); }
+.returning .many > span { min-width: 0; overflow-wrap: anywhere; }
+.returning .many input { flex: none; width: 5.5rem; }
