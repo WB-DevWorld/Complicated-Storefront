@@ -130,6 +130,6 @@ A green commit on `main` becomes one image for staging and one for production. A
 ## Limits of this design
 
 - Kept answers and the count of forms per visitor live in each copy's memory. Each server counts for itself.
-- The shop reads the whole list of products into memory for filters and search. It was tried with 3,800 products. **UNKNOWN:** how it does with 50,000.
+- The shop reads the whole list of products into memory for filters and search. It was tried with 3,800 real products, and measured with up to 50,000 made-up ones: [the numbers](PHONES-SPEED-PICTURES.md#with-many-products).
 - A change in the dashboard shows after up to 15 seconds, and a price after up to a minute.
 - A new language needs code, because the words are in `src/text`.

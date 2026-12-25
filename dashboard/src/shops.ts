@@ -11,11 +11,13 @@ import { places } from "./places"
 import { check, draftLink, remember } from "./publish"
 import { written } from "./writing"
 
-export const fits = (rule: RegExp, say: string): TextFieldSingleValidation => (v, { required }) => (!v ? (required ? "Please fill this in" : true) : rule.test(v) || say)
+/** A field with a rule of its own loses Payload's, so this looks at the length too. */
+export const fits = (rule: RegExp, say: string): TextFieldSingleValidation => (v, { required, maxLength }) => (!v ? (required ? "Please fill this in" : true) : maxLength && v.length > maxLength ? `At most ${maxLength} letters` : rule.test(v) || say)
 const colour = (name: string, label: string): Field => ({ name, label, type: "text", required: true, admin: { width: "33%", placeholder: "#1246AB", className: "colour", components: { afterInput: ["/components/swatch#Swatch"] } }, validate: fits(/^#[0-9a-fA-F]{6}$/, "A colour such as #1246AB") })
 const HTTPS = /^https:\/\/[^\s/]+\.[^\s]+$/, KEY_NAME = /^[A-Z][A-Z0-9_]*$/
 const https = fits(HTTPS, "An address that starts with https://")
 export const target = fits(TARGET, "A page of the shop, such as /pages/returns, or an address that starts with https://")
+const site = fits(/^https:\/\/[a-z0-9.-]+(:\d+)?$/, "Such as https://example.com, with nothing after it")
 const keyName = (name: string, label: string, required = false): Field => ({ name, label, type: "text", required, validate: fits(KEY_NAME, "The NAME of a setting on the server, in capitals. Never the key itself.") })
 const choices = (names: Record<string, string>) => Object.entries(names).map(([value, label]) => ({ label, value }))
 /** Beside the address of a link: the shop's own places to choose from. */
@@ -25,29 +27,29 @@ const languages = [{ label: "English", value: "en" }, { label: "French", value: 
 const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
 /** A closed row says what is in it. */
 const named = (what: string) => ({ RowLabel: { path: "/components/row#RowName", clientProps: { what } } })
-const hosts = (label: string): Field => ({ name: "hosts", label, type: "array", labels: { singular: "Host name", plural: "Host names" }, admin: { components: named("Host name") }, fields: [{ name: "host", type: "text", required: true, validate: fits(/^[a-z0-9.-]+(:\d+)?$/, "Only the host name, such as shop.example.com") }] })
+const hosts = (label: string, rule = /^[a-z0-9.-]+(:\d+)?$/): Field => ({ name: "hosts", label, type: "array", labels: { singular: "Host name", plural: "Host names" }, admin: { components: named("Host name") }, fields: [{ name: "host", type: "text", required: true, validate: fits(rule, "Only the host name, such as shop.example.com") }] })
 const links = (name: string, label: string): Field => ({ name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, admin: { components: named("Link") }, fields: [{ type: "row", fields: [
-  { name: "label", label: "Words", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, validate: target, admin: goes }] }] })
+  { name: "label", label: "Words", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, maxLength: 500, validate: target, admin: goes }] }] })
 
 /** What is one brand's own. A new shop made as a copy of another starts without it: no pictures, contact details, addresses, ways to pay or keys. */
 const ownOnly = { disableDuplicate: true } as const
 /** Only this shop's own pictures are offered. */
 const picture = (name: string, label: string, description?: string): Field => ({ ...ownOnly, name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id }) => (id ? { shop: { equals: id } } : false), admin: { description } })
-const handle = (what: "Category" | "Collection"): Field => ({ name: "handle", label: `${what} in Medusa`, type: "text", required: true, admin: { placeholder: "hand-tools", components: { afterInput: [{ path: "/components/places#ListPlaces", clientProps: { of: what.toLowerCase() } }] }, description: "The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show." }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") })
+const handle = (what: "Category" | "Collection"): Field => ({ name: "handle", label: `${what} in Medusa`, type: "text", required: true, maxLength: 200, admin: { placeholder: "hand-tools", components: { afterInput: [{ path: "/components/places#ListPlaces", clientProps: { of: what.toLowerCase() } }] }, description: "The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show." }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") })
 const title: Field = { name: "title", type: "text", localized: true, maxLength: 80, admin: { description: "Empty: its own name." } }
 /** For a part that fills itself. */
 const note = (say: string): Field => ({ name: "note", type: "ui", admin: { components: { Field: { path: "/components/note#Note", clientProps: { say } } } } })
 const bannerFields: Field[] = [
   { name: "title", type: "text", localized: true, required: true, maxLength: 80 }, { name: "text", type: "textarea", localized: true, maxLength: 240 },
   picture("picture", "Picture", "Wide pictures fit best. Keep words out of the picture: phones make them too small to read."),
-  { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", validate: target, admin: goes }] }]
+  { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", maxLength: 500, validate: target, admin: goes }] }]
 /** The parts a home page can have. Each slug is a `kind` in the shop's settings/content.ts. */
 const homeParts: Block[] = ([
   { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields },
   { slug: "banners", labels: { singular: "Several banners side by side", plural: "Several banners side by side" }, fields: [{ name: "banners", label: false, type: "array", required: true, minRows: 1, maxRows: 4, labels: { singular: "Banner", plural: "Banners" }, admin: { components: named("Banner") }, fields: bannerFields }] },
   { slug: "promises", labels: { singular: "Short promises", plural: "Short promises" }, fields: [{ name: "promises", label: false, type: "array", required: true, minRows: 1, maxRows: 6, labels: { singular: "Promise", plural: "Promises" }, admin: { components: named("Promise"), description: "Such as how you deliver, how customers pay and which brands you sell. Three or four fit best. Write only what the shop really does." }, fields: [
     { type: "row", fields: [{ name: "title", type: "text", localized: true, required: true, maxLength: 60 }, { name: "icon", label: "Drawing", type: "select", options: choices(PROMISE_ICONS) }] },
-    { name: "text", type: "text", localized: true, maxLength: 140 }, { name: "to", label: "Goes to", type: "text", validate: target, admin: goes }] }] },
+    { name: "text", type: "text", localized: true, maxLength: 140 }, { name: "to", label: "Goes to", type: "text", maxLength: 500, validate: target, admin: goes }] }] },
   { slug: "words", labels: { singular: "Text", plural: "Texts" }, fields: [{ name: "title", type: "text", localized: true, maxLength: 120 }, { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() }] },
   { slug: "categories", labels: { singular: "All categories", plural: "All categories" }, fields: [note("Fills itself: a tile for every category that has products. A category's picture is under Search engines, Categories, collections and brands.")] },
   { slug: "newest", labels: { singular: "New products", plural: "New products" }, fields: [note("Fills itself with the products that were added last.")] },
@@ -78,11 +80,11 @@ const signals: Field[] = [
   offer("viewing", "Looking now", "Show how many people look at a product now", "Counts the pages that are open at this moment, without knowing whose they are. Nobody can type this number.", [
     { name: "least", label: "Only from this many people", type: "number", min: 2, admin: { placeholder: "3" } }]),
   offer("customers", "Customers", "Show how many customers the business has served", "The shop can't count this. Take the number from your own customer records, such as ERPNext, and don't round it up: the shop rounds it down.", [
-    { name: "count", label: "Customers in your records", type: "number", min: 1, required: true }]),
+    { name: "count", label: "Customers in your records", type: "number", min: 1, max: 1_000_000_000, required: true }]),
   offer("sameDay", "Same-day delivery", "Offer delivery on the day of the order", "A promise to customers. It shows only in the country the goods leave from, and only for products that can be ordered.", [
     { name: "areas", label: "Where", type: "text", localized: true, required: true, maxLength: 120, admin: { placeholder: "Accra and Tema" } },
     { type: "row", fields: [time("before", "For orders before", "12:00"), days] },
-    { name: "to", label: "The shop's page about it", type: "text", admin: { placeholder: "/pages/delivery" }, validate: target }]),
+    { name: "to", label: "The shop's page about it", type: "text", admin: { placeholder: "/pages/delivery" }, maxLength: 500, validate: target }]),
   { name: "area", label: "Where your own riders go", type: "text", localized: true, maxLength: 60, admin: { placeholder: "Greater Accra", description: "The product page then asks whether an order goes there or farther away, and shows what goes for each. Medusa's own answer comes first once it sends one." } },
   offer("google", "Reviews on Google", "Show the business's reviews on Google", "Copy the figures from your page on Google and keep them up to date: customers can open that page and compare.", [
     { name: "url", label: "Your page on Google", type: "text", required: true, validate: https },
@@ -159,7 +161,7 @@ export const Shops: CollectionConfig = {
       ] }] },
       { label: "Words and links", description: "Pages such as delivery or returns are under Pages, and articles under Articles, on the left.", fields: [{ name: "content", label: false, type: "group", fields: [
         { ...ownOnly, name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
-        { ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", validate: target, admin: goes },
+        { ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", maxLength: 500, validate: target, admin: goes },
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
         { name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
       ] }] },
@@ -171,7 +173,7 @@ export const Shops: CollectionConfig = {
         { name: "about", label: "About the business, in one or two true sentences", type: "textarea" },
         { name: "lists", label: "Categories, collections and brands", type: "array", maxRows: 2000, labels: { singular: "List", plural: "Lists" }, admin: { components: named("List"), description: "Your own words and picture for one list of products. What you leave empty is written from the products themselves." }, fields: [
           { type: "row", fields: [{ name: "kind", label: "Kind of list", type: "select", required: true, defaultValue: "category", options: choices(LISTS) },
-            { name: "handle", label: "Name in its address", type: "text", required: true, admin: { placeholder: "hand-tools", components: { afterInput: ["/components/places#ListPlaces"] } }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") }] },
+            { name: "handle", label: "Name in its address", type: "text", required: true, maxLength: 200, admin: { placeholder: "hand-tools", components: { afterInput: ["/components/places#ListPlaces"] } }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") }] },
           picture("picture", "Picture", "For its tile or circle in the shop. Empty: a picture of one of its products."),
           { name: "title", label: "Title in search results", type: "text", localized: true, maxLength: 120, admin: { description: "About 15 to 65 letters. {shop} and {country} are filled in." } },
           { name: "description", label: "Description in search results", type: "textarea", localized: true, maxLength: 300, admin: { description: "About 70 to 155 letters. {shop} and {country} are filled in." } },
@@ -217,16 +219,16 @@ export const Shops: CollectionConfig = {
           { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },
           { type: "row", fields: [{ name: "days", label: "Days after delivery (0: nothing can be sent back)", type: "number", min: 0, max: 365 }, { name: "paidBy", label: "Who pays to send it back", type: "select", options: [{ label: "The shop", value: "shop" }, { label: "The customer", value: "customer" }] }] },
           { type: "row", fields: [{ name: "how", label: "How goods come back", type: "select", hasMany: true, options: [{ label: "Sent back", value: "mail" }, { label: "Brought to a store", value: "store" }] },
-            { name: "page", label: "The shop's page about it", type: "text", admin: { placeholder: "returns" }, validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Only the page's name, such as returns") }] },
+            { name: "page", label: "The shop's page about it", type: "text", maxLength: 60, admin: { placeholder: "returns" }, validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Only the page's name, such as returns") }] },
         ] }]),
       ] })] },
       { label: "Connections", admin: forOwner, description: "Only the platform owner can change this. Write the NAMES of settings on the shop's server here, never a key.", fields: [owners({ ...ownOnly, name: "connection", label: false, fields: [
         part("Medusa", [{ type: "row", fields: [keyName("urlEnv", "Medusa's address", true), keyName("publishableKeyEnv", "This shop's Medusa key", true), keyName("customerKeyEnv", "Key that proves a customer to Medusa")] },
         { name: "salesChannelId", label: "Medusa sales channel", type: "text" }], true),
         part("Search engines", [{ name: "indexNowKey", label: "IndexNow number", type: "text", admin: { description: "Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers." }, validate: fits(/^[a-zA-Z0-9-]{8,128}$/, "8 to 128 letters, numbers and dashes") }]),
-        part("Product pictures", [{ name: "media", label: false, type: "group", fields: [hosts("Sites whose pictures may be resized"), { name: "fieldPrefix", label: "How the Bridge's field names begin", type: "text", validate: fits(/^[a-z0-9]+$/, "Small letters and numbers") }, { name: "salesChannelId", label: "Sales channel for pictures", type: "text" }, { name: "offline", label: "Works without a connection", type: "checkbox", defaultValue: true }] }]),
+        part("Product pictures", [{ name: "media", label: false, type: "group", fields: [hosts("Sites whose pictures may be resized", /^[a-z0-9.-]+$/), { name: "fieldPrefix", label: "How the Bridge's field names begin", type: "text", validate: fits(/^[a-z0-9]+$/, "Small letters and numbers") }, { name: "salesChannelId", label: "Sales channel for pictures", type: "text" }, { name: "offline", label: "Works without a connection", type: "checkbox", defaultValue: true }] }]),
         part("Customer sign-in with AccessLobby", [{ name: "signIn", label: false, type: "group", admin: { description: "Leave the client number empty and customers order as guests." }, fields: [
-          { name: "clientId", label: "Client number", type: "text" }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: https }, { name: "website", type: "text", validate: https },
+          { name: "clientId", label: "Client number", type: "text", validate: fits(/^[a-z0-9_-]{1,80}$/, "Small letters, numbers, dashes and underscores, 80 at most") }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: site }, { name: "website", type: "text", validate: site },
           keyName("privateKeyEnv", "Private key"), { name: "organizations", label: "Business accounts", type: "checkbox", defaultValue: false }] }]),
         part("Newsletter", [{ name: "newsletter", label: false, type: "group", admin: { description: "Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here." }, fields: [
           { type: "row", fields: [keyName("urlEnv", "List software's address"), keyName("keyEnv", "The shops' key to it")] },

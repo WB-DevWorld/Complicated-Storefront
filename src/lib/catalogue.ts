@@ -56,23 +56,24 @@ export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
 /** The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none. Links and search engines keep Medusa's. */
 export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
 
+function entryOf(p: Product): Entry {
+  const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
+  const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
+  const facts = specificationsOf(p)
+  return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
+    words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.flatMap(numbersOf)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
+    price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
+    kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
+}
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
-  const found = [...start.products]
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products) }))
-  const list = [...new Map(found.map((p) => [p.id, p])).values()]
-  return list.map((p) => {
-    const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
-    const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
-    const facts = specificationsOf(p)
-    return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
-      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.flatMap(numbersOf)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
-      price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
-      kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
-  })
+  // Each page is read as it arrives: all of them at once would keep everybody else waiting, with many products.
+  const found = start.products.map(entryOf)
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(entryOf)) }))
+  return [...new Map(found.map((e) => [e.id, e])).values()]
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
@@ -244,7 +245,7 @@ export async function firstOfEach(s: Storefront, region: Region, groups: { id: s
   try {
     const list = sorted((await index(s, region)).filter((e) => e.inStock && (!again || e.pictured)), "newest"), taken = new Map<string, string>(), used = new Set<string>()
     for (const g of groups) {
-      const fit = list.filter((x) => x.categories.some((c) => g.categoryIds.includes(c))), e = fit.find((x) => !used.has(x.id)) ?? (again ? fit[0] : undefined)
+      const own = new Set(g.categoryIds), fits = (x: Entry) => x.categories.some((c) => own.has(c)), e = list.find((x) => fits(x) && !used.has(x.id)) ?? (again ? list.find(fits) : undefined)
       if (e) { used.add(e.id); taken.set(g.id, e.id) }
     }
     const found = new Map((await productsById(s, region, [...used])).map((p) => [p.id, p]))

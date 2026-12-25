@@ -84,6 +84,7 @@ Names of commits and pull requests are plain sentences that say what changes for
 - Versions are exact in the lock files, and the checks install with `--frozen-lockfile`.
 - The shop and the dashboard are two apps with two lock files. The dashboard imports the shop's rules from `src/`, so keep `next`, `react`, `zod` and `countries-list` on the same version in both.
 - `pnpm audit --prod --audit-level high` fails the checks for a known high-risk fault. The dashboard's `package.json` holds three overrides made for that reason. Remove one when the package above it has moved on.
+- The dashboard's letters are files in `dashboard/src/fonts/`, with their licence (SIL Open Font License), so its build needs no connection. The shop's build still fetches its fonts from Google (`src/components/fonts.ts`).
 - To update: change the version, `pnpm install`, run the tests, and read the package's notes for a major version.
 
 Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (pictures), countries-list. For tests: Vitest, playwright-core, axe-core. For the dashboard: Payload.

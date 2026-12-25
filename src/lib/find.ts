@@ -50,13 +50,24 @@ function misspelt(typed: string, word: string): number {
   return near(one(typed), one(word), typed.length >= 8 ? 2 : 1) ? 0.5 : 0
 }
 
+/** Every word of a list of products. Kept for as long as the list itself, because collecting them is half the work of a search. */
+const wordsIn = new WeakMap<object, Set<string>>()
+function everyWord(items: { words: Words }[]) {
+  const had = wordsIn.get(items)
+  if (had) return had
+  const all = new Set<string>()
+  for (const { words: w } of items) for (const some of [w.name, w.brand, w.more]) for (const x of some) all.add(x)
+  wordsIn.set(items, all)
+  return all
+}
+
 export type Found<T> = { list: T[]; /** Nothing has every word: these have most of them. */ partly: boolean }
-/** The products that answer what was typed, the best first. */
+/** The products that answer what was typed, the best first. A list must not change after its first search: make a new one. */
 export function find<T extends { words: Words }>(items: T[], typed: string): Found<T> {
   const every = [...new Set(bare(typed.slice(0, 200)).match(/[\p{L}\p{N}]+/gu) ?? [])], telling = every.filter((w) => !SMALL.has(w))
   const wanted = (telling.length ? telling : every).slice(0, MOST_WORDS), whole = code(typed)
   if (!wanted.length) return { list: [], partly: false }
-  const known = new Set(items.flatMap(({ words: w }) => [...w.name, ...w.brand, ...w.more]))
+  const known = everyWord(items)
   const best = (from: string[], w: Map<string, number>) => from.reduce((m, x) => Math.max(m, w.get(x) ?? 0), 0)
   // For each word typed, how well each product answers it. "50l" is one word: it needs its 50 and its l.
   const answers = wanted.map((word) => {

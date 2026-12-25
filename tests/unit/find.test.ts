@@ -23,5 +23,11 @@ describe("search", () => {
   it("passes over words that say nothing about a product", () => expect(find(goods, "compressor price in ghana")).toMatchObject({ partly: true, list: [{ id: "pump" }] }))
   it("needs both halves of a word like 20l", () => expect(ids("99l")).toEqual([]))
   it("finds nothing by nothing, or by strangers", () => { for (const q of ["", "!!", "zzzzzz", "xylophone banana", "wd40", "iphone 4"]) expect(ids(q), q).toEqual([]) })
+  it("collects the words of a list once, not at every search", () => {
+    let read = 0
+    const list = goods.map((g) => ({ id: g.id, get words() { read++; return g.words } })), count = () => { read = 0; const found = find(list, "paint").list.map((x) => x.id); return { read, found } }
+    const first = count(), again = count()
+    expect(again.found).toEqual(first.found); expect(again.read).toBe(first.read - goods.length)
+  })
   it("counts a swap of two letters as one slip", () => { expect(near("piant", "paint", 1)).toBe(true); expect(near("pant", "plaint", 1)).toBe(false) })
 })
