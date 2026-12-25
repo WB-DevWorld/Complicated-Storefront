@@ -23,7 +23,7 @@ The order of steps across all teams is in [the opening day](OPENING-DAY.md). Eve
 
 ## 3. Being built now
 
-The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/pulls) are the list. On 24 December, 21:36, there were six: the home page's facts for every theme, shop pages closer to the demo, and more pages for the bookshop, pottery, electronics and makeup designs.
+The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/pulls) are the list. What each one is for is in [the status](../status/LAUNCH-STATUS.md), under "In progress".
 
 ## 4. After the opening
 
