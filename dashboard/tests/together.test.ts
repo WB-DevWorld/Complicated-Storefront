@@ -205,9 +205,18 @@ it("makes a menu by mouse and keyboard, shows it before it is public, and gives 
   await page.waitForURL("**/collections/menus**"); await page.goto(`${ORIGIN}/admin/collections/menus/create`)
   await page.fill("#field-name", "Main menu")
   await page.locator("#field-shop input").first().click(); await page.getByRole("option", { name: "South Garden" }).click()
-  const add = page.getByRole("button", { name: "Add a link", exact: true }), rows = page.locator(".tree-rows > li"), names = () => page.locator(".tree-name b").allTextContents(), levels = () => rows.evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--level"))))
+  const add = page.getByRole("button", { name: "Add a link", exact: true }), rows = page.locator(".tree-rows > li"), names = () => page.locator(".tree-name b").evaluateAll((all) => all.map((b) => b.firstChild?.textContent ?? "")), levels = () => rows.evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--level"))))
   const write = async (words: string, to?: string) => { await add.click(); await page.getByLabel(/^Words( in English)?$/).fill(words); if (to) await page.getByLabel("Goes to").fill(to) }
-  await write("Garden", "/products"); await write("Seeds", "/search?q=seeds"); await write("Help")
+  // A beginning from what the shop has, and back. Then several at once, and back.
+  const undo = page.getByRole("button", { name: "Undo" })
+  await page.locator(".tree-none .tree-add").first().waitFor(); await look("18-menu-start"); await page.locator(".tree-none .tree-add").first().click()
+  expect((await names())[0]).toBe("Shop"); await undo.click(); expect(await names()).toEqual([])
+  await page.getByText("Add several at once").click()
+  for (const name of ["Returns and refunds", "All brands"]) await page.locator(".tree-several").getByLabel(name).check()
+  await look("19-menu-several"); await page.getByRole("button", { name: "Add 2 links" }).click(); expect(await names()).toEqual(["Returns and refunds", "All brands"])
+  await page.getByRole("button", { name: "Remove All brands" }).click(); await undo.click(); expect(await names()).toEqual(["Returns and refunds", "All brands"]); await undo.click(); expect(await names()).toEqual([])
+
+  await write("Garden", "/products"); await page.getByLabel(/^A word after it(, in English)?$/).fill("New"); await write("Seeds", "/search?q=seeds"); await write("Help")
   // A link with no words takes them from the place that was chosen.
   await add.click(); await page.getByRole("combobox", { name: "Choose where it goes" }).selectOption({ label: "Returns and refunds" })
   await add.click(); await page.getByLabel("Or find a product").fill("paint"); await page.locator(".tree-find li button").first().click()
@@ -235,20 +244,30 @@ it("makes a menu by mouse and keyboard, shows it before it is public, and gives 
   expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe(`Move ${product}`)
   await page.getByText(`${product}: number 1 of 1 under Seeds`).waitFor({ state: "attached" })
 
+  // By a finger too: Help goes up over Garden with what is under it, and Undo brings it back.
+  const touch = await page.context().newCDPSession(page), finger = (type: string, x?: number, y?: number) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] } as never)
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true }); await grip("Garden").evaluate((el) => el.scrollIntoView({ block: "center" }))
+  const a = (await grip("Help").boundingBox())!, b = (await rows.filter({ has: grip("Garden") }).boundingBox())!, x = a.x + a.width / 2
+  await finger("touchStart", x, a.y + 20); for (const y of [a.y + 5, (a.y + b.y) / 2, b.y + 6, b.y + 4]) await finger("touchMove", x, y); await finger("touchEnd")
+  await expect.poll(names).toEqual(["Shop", "Help", "Returns and refunds", "Garden", "Seeds", product]); await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false })
+  await undo.click(); expect(await names()).toEqual(["Shop", "Garden", "Seeds", product, "Help", "Returns and refunds"])
+
   await page.getByRole("button", { name: "Save draft" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   expect(await levels()).toEqual([0, 0, 1, 2, 0, 1])
   await page.locator("#live-preview-toggler").click()
   const beside = page.frameLocator("iframe")
-  await beside.getByText("Garden", { exact: true }).first().waitFor({ state: "attached" }); await look("22-menu-beside")
-  expect((await customer("/gh/en")).body).not.toContain(">Garden<")
+  await beside.getByText(/^Garden/).first().waitFor({ state: "attached" })
+  // As a computer shows it, though the room beside the form is narrow.
+  await beside.locator(".wayline").getByText("Garden").waitFor().catch(async (e) => { await look("22-menu-beside"); throw e }); await page.waitForTimeout(400); await look("22-menu-beside")
+  expect((await customer("/gh/en")).body).not.toContain(">Garden")
   await page.locator("#live-preview-toggler").click(); await page.locator("iframe").waitFor({ state: "hidden" })
   await page.setViewportSize({ width: 390, height: 844 }); await look("23-menu-phone"); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).nth(0).waitFor()
   let body = ""
-  for (let i = 0; i < 150 && !body.includes(">Garden<"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
-  expect(body).toContain(">Garden<"); expect(body).toContain('/gh/en/categories"'); expect(body).toMatch(/href="[^"]*\/gh\/en\/search\?q=seeds"/)
+  for (let i = 0; i < 150 && !body.includes(">Garden"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  expect(body).toContain(">Garden"); expect(body).toContain('/gh/en/categories"'); expect(body).toMatch(/Garden[^"]{0,20}<small class="waymark">New</); expect(body).toMatch(/href="[^"]*\/gh\/en\/search\?q=seeds"/)
   const { storefronts } = (await published()).body; expect(storefronts.filter((s: { content?: { menus?: unknown } }) => s.content?.menus).map((s: { id: string }) => s.id)).toEqual(["south"])
   expect(errors).toEqual([])
 }, 90_000)
