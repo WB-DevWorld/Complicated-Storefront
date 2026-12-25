@@ -8,6 +8,7 @@ import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, LinePicture, Off, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { listing, productsById } from "@/lib/catalogue"
+import { paymentsClosed } from "@/lib/config"
 import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
 import { type Cart, cart, kindOf, market } from "@/lib/medusa"
@@ -19,7 +20,10 @@ import { soldBy } from "@/lib/sold-by"
 
 /** As many as fit in one row on a wide screen. */
 const MORE = 6
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: t.basket, robots: { index: false } }
+}
 export default async function Basket({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, country, lang, t, path } = w
@@ -54,7 +58,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
         {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
-        <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p><p><Link href={path}>{t.keepShopping}</Link></p>
+        {paymentsClosed() ? <p className="notice" role="status">{t.paymentsClosed}</p> : <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p>}<p><Link href={path}>{t.keepShopping}</Link></p>
         <SendingBasket w={w} list={sending} currency={c.currency_code} />
         <PageLinks w={w} of={["delivery", "returns"]} />
       </section>

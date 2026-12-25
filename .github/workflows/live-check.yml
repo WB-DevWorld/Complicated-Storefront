@@ -24,7 +24,14 @@ jobs:
         run: |
           read -r host base < <(node --input-type=module -e 'import { shopsOf } from "./deploy/render.mjs"; const [s] = shopsOf(process.env.ENVIRONMENT); console.log(s.hosts[0], s.publicOrigin + s.publicPath)')
           release=$(node deploy/release.mjs now "$ENVIRONMENT")
-          if ! getent hosts "$host" > /dev/null || [ -z "$release" ]; then echo "::notice::$ENVIRONMENT is not online yet ($host)."; exit 0; fi
+          if ! getent hosts "$host" > /dev/null || [ -z "$release" ]; then echo "::notice::$ENVIRONMENT is not online yet ($host)."
+            # The release and the /intl switch read the website from here. Know before the opening that it lets them.
+            if [ "$ENVIRONMENT" = production ]; then for path in / /gh/; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -A storefront-release-check "${base%/intl}$path"); echo "the website's own $path: $code"
+              [ "$code" = 200 ] || echo "::warning::The website answered $code to the check on $path."
+            done; fi
+            exit 0
+          fi
           # Before the website sends anybody to the shop, ask the shop's own server.
           if [ "$ENVIRONMENT" = production ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$base")" = 404 ]; then echo "$base is not switched on."; export EDGE_KEY="$EDGE_SECRET"; fi
           # Four minutes, in case a release is just starting.

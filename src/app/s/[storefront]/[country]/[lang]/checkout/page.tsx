@@ -7,10 +7,14 @@ import { RegionField } from "@/components/region"
 import { checkoutBasket } from "@/lib/basket"
 import { stationOf } from "@/lib/delivery"
 import { countryName } from "@/lib/countries"
-import { one, type Params, type Search } from "@/lib/page"
+import { one, type Params, type Search, where } from "@/lib/page"
+import { type Box, BOXES, typedBefore } from "@/lib/typed"
 import { countBasket } from "@/measure/tally"
 
-export const metadata: Metadata = { robots: { index: false } }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { t } = await where(params)
+  return { title: `${t.checkout}: ${t.address}`, robots: { index: false } }
+}
 export default async function Details({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
   const { country, lang, t, path, c } = w
@@ -19,11 +23,16 @@ export default async function Details({ params, searchParams }: { params: Params
   const { canSignIn, canSave, email, saved } = await checkoutPerson(w)
   // The address picked here, or the order's own, or the one saved last.
   const picked = saved.find((s) => s.id === one(asked.address))
+  const typed = one(asked.error) === "details" ? await typedBefore(w.shop, country) : undefined, wrong = typed?.wrong ?? {}, first = BOXES.find((b) => wrong[b])
   const a = picked ?? (c.shipping_address?.address_1 ? c.shipping_address : saved.at(-1)) ?? c.shipping_address ?? {}
-  const box = (name: string, label: string, value: string | null | undefined, autoComplete: string, required = true, type = "text", whole = false) =>
-    <label className={whole ? "whole" : undefined}>{label}<input name={name} type={type} defaultValue={value ?? ""} autoComplete={autoComplete} required={required} maxLength={200} /></label>
+  const labels: Record<Box, string> = { first_name: t.first, last_name: t.last, phone: t.phone, email: t.email, address_1: t.street, address_2: t.street2, city: t.city, province: t.province, postal_code: t.postal }
+  const faulty = (name: Box) => (wrong[name] ? { "aria-invalid": true, "aria-describedby": `wrong-${name}`, autoFocus: name === first } : {})
+  // Not read as part of the box's name, but as what is said about it.
+  const Wrong = ({ name }: { name: Box }) => wrong[name] && <span className="wrong" id={`wrong-${name}`} aria-hidden>{t[`w_${wrong[name]}`]}</span>
+  const box = (name: Box, label: string, value: string | null | undefined, autoComplete: string, required = true, type = "text", whole = false) =>
+    <label className={whole ? "whole" : undefined}>{label}<input name={name} type={type} defaultValue={typed?.values[name] ?? value ?? ""} autoComplete={autoComplete} required={required} maxLength={200} {...faulty(name)} /><Wrong name={name} /></label>
   return <>
-    <Way w={w} at={1} /><Notice t={t} code={one(asked.error)} />
+    <Way w={w} at={1} />{first ? <p className="notice" role="alert">{t.checkBoxes} {BOXES.filter((b) => wrong[b]).map((b) => labels[b]).join(", ")}.</p> : <Notice t={t} code={one(asked.error)} />}
     {canSignIn && <SignInAtCheckout w={w} path={`${path}/checkout`} />}
     {saved.length > 1 && <nav className="panel" aria-label={t.yourAddresses}><p>{t.yourAddresses}</p><ul>
       {saved.map((s) => <li key={s.id}><Link href={`${path}/checkout?address=${encodeURIComponent(s.id)}`} prefetch={false} aria-current={picked?.id === s.id || undefined}>{s.first_name} {s.last_name}, {s.address_1}, {s.city}</Link></li>)}
@@ -38,10 +47,10 @@ export default async function Details({ params, searchParams }: { params: Params
       {box("address_1", t.street, a.address_1, "address-line1", true, "text", true)}
       {box("address_2", t.street2, stationOf(a.address_2).rest, "address-line2", false, "text", true)}
       {box("city", t.city, a.city, "address-level2")}
-      <RegionField country={country} t={t} value={a.province} />
+      <RegionField country={country} t={t} value={typed?.values.province ?? a.province} more={faulty("province")}><Wrong name="province" /></RegionField>
       {box("postal_code", t.postal, a.postal_code, "postal-code", false)}
       <p className="whole">{t.country}: {countryName(country, lang)}</p>
-      {canSave && <label className="radio whole"><input type="checkbox" name="keep" value="1" /><span>{t.keepAddress}</span></label>}
+      {canSave && <label className="radio whole"><input type="checkbox" name="keep" value="1" defaultChecked={typed?.keep} /><span>{t.keepAddress}</span></label>}
       <button className="whole">{t.next}</button>
     </form></Parts></div>
   </>

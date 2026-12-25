@@ -137,6 +137,9 @@ export function storefront(id: string): Storefront | undefined {
   return storefronts().find((s) => s.id === id)
 }
 
+/** The quick stop, typed on the server: with any value here, no shop starts a payment. It can only close. Whoever paid already still gets their order. */
+export const paymentsClosed = () => Boolean(process.env.PAYMENTS_CLOSED?.trim())
+
 export const publicBase = (s: Storefront) => s.publicOrigin + s.publicPath
 
 export function secret(name: string): string {

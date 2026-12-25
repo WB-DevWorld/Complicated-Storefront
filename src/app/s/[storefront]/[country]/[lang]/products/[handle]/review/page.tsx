@@ -10,8 +10,10 @@ import { askReviews, mayWrite } from "@/lib/reviews"
 import { NAME, type Own, WORDS } from "@/settings/reviews"
 import { productWords } from "@/seo/words"
 
-export const metadata: Metadata = { robots: { index: false, follow: false } }
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string }>; searchParams: Search }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: (await where(params)).t.writeReview, robots: { index: false, follow: false } }
+}
 
 /** Where somebody who bought a product writes, changes or deletes their review of it. It is personal, so nothing keeps it. */
 export default async function WriteReview({ params, searchParams }: Props) {

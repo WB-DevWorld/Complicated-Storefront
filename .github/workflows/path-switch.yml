@@ -1,11 +1,14 @@
 name: Switch the shop's path on or off
-# "on" makes Cloudflare send cetechbpa.com/intl, and nothing else, to the shop's server. "off" gives
+# "testers" puts the shop there only for a browser that opened /intl?tester=<SHOP_TESTER_KEY> once; for
+# everybody else nothing changes. "on" makes Cloudflare send cetechbpa.com/intl to the shop's server and
+# add the shop's lines to /robots.txt; the rest of the website is left alone. "off" gives
 # the path back to the website. This changes the live website: only after the owner said yes.
-# docs/runbooks/HOSTING.md. Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CETECH_EDGE_KEY.
+# docs/runbooks/HOSTING.md. Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CETECH_EDGE_KEY,
+# and SHOP_TESTER_KEY for "testers".
 on:
   workflow_dispatch:
     inputs:
-      state: {description: "on or off", type: choice, options: ["on", "off"], required: true}
+      state: {description: "testers, on (for everybody) or off", type: choice, options: ["testers", "on", "off"], required: true}
       approval: {description: "Link to the owner's message that says yes", type: string, required: true}
 permissions:
   contents: read
@@ -26,24 +29,37 @@ jobs:
         with: {persist-credentials: false}
       - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
       - name: The shop's server works before anybody is sent there
-        if: inputs.state == 'on'
-        env: {EDGE_KEY: "${{ secrets.CETECH_EDGE_KEY }}", APPROVAL: "${{ inputs.approval }}"}
+        if: inputs.state != 'off'
+        env: {EDGE_KEY: "${{ secrets.CETECH_EDGE_KEY }}", APPROVAL: "${{ inputs.approval }}", TESTER_KEY: "${{ secrets.SHOP_TESTER_KEY }}"}
         run: |
           [[ "$APPROVAL" == https://* ]] || { echo "Link the owner's yes."; exit 1; }
           [ -n "$EDGE_KEY" ] || { echo "The secret CETECH_EDGE_KEY is missing."; exit 1; }
+          [ "${{ inputs.state }}" != testers ] || [ "${#TESTER_KEY}" -ge 20 ] || { echo "The secret SHOP_TESTER_KEY is missing or shorter than 20 characters."; exit 1; }
           WAIT_SECONDS=30 node deploy/check-live.mjs production
       - name: Switch on
-        if: inputs.state == 'on'
+        if: inputs.state != 'off'
         working-directory: edge
-        env: {EDGE_KEY: "${{ secrets.CETECH_EDGE_KEY }}"}
+        env: {EDGE_KEY: "${{ secrets.CETECH_EDGE_KEY }}", TESTER_KEY: "${{ secrets.SHOP_TESTER_KEY }}"}
         run: |
-          umask 077; jq -n '{EDGE_KEY: env.EDGE_KEY}' > "$RUNNER_TEMP/secrets.json"
-          pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"; rm "$RUNNER_TEMP/secrets.json"
+          umask 077; jq -n '{EDGE_KEY: env.EDGE_KEY} + if env.TESTER_KEY == "" then {} else {TESTER_KEY: env.TESTER_KEY} end' > "$RUNNER_TEMP/secrets.json"
+          pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json" ${{ inputs.state == 'testers' && '--var TESTERS_ONLY:yes' || '' }}; rm "$RUNNER_TEMP/secrets.json"
       - name: Read the shop and the website from outside
         id: check
-        if: inputs.state == 'on'
-        run: sleep 20 && WAIT_SECONDS=60 node deploy/check-live.mjs production
+        if: inputs.state != 'off'
+        env: {TESTER_KEY: "${{ inputs.state == 'testers' && secrets.SHOP_TESTER_KEY || '' }}"}
+        run: |
+          sleep 20
+          WAIT_SECONDS=60 node deploy/check-live.mjs production
+          # Nobody else may see it yet.
+          if [ "${{ inputs.state }}" = testers ]; then ! curl -s -A storefront-release-check https://cetechbpa.com/intl/gh/en/basket | grep -q '_next/static'; fi
       - name: Switch off
         if: inputs.state == 'off' || (failure() && steps.check.conclusion == 'failure')
         working-directory: edge
         run: pnpm exec wrangler delete --name shop-path --force
+      - name: The website is as it was
+        if: inputs.state == 'off'
+        run: |
+          sleep 20
+          for path in / /gh/; do code=$(curl -s -o /dev/null -w '%{http_code}' -A storefront-release-check "https://cetechbpa.com$path"); echo "$path $code"; [ "$code" = 200 ]; done
+          # Only the shop's pages load files from _next.
+          ! curl -s -A storefront-release-check https://cetechbpa.com/intl/gh/en/basket | grep -q '_next/static'

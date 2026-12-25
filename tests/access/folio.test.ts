@@ -33,6 +33,8 @@ it.each([320, 820, 1280])("says who wrote a book, everything else about it, and 
   expect(await page.locator(".by .card").count()).toBe(2)
   expect(await page.locator(".closing .story").first().isVisible()).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  // From the top, as the other pages are checked: halfway down, whatever the buying bar happens to cover in part counts as too small.
+  await page.evaluate(() => scrollTo(0, 0))
   await page.evaluate(axe.source)
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values } }), RULES)
   expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual([])

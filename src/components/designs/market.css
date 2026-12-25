@@ -116,6 +116,8 @@
   .sides .banner:has(.still) { grid-template-columns: minmax(0, 1fr) 45%; background: var(--wash); color: var(--ink); }
   .sides .banner + .banner:has(.still) { background: color-mix(in srgb, var(--accent) 16%, white); }
   .sides .banner:has(.still)::after { content: none; }
+  /* Beside a product on a phone, a long word such as Entertainment needs a smaller size to stay in one piece. */
+  @media (max-width: 640px) { .sides .banner:has(.still) h2 { font-size: clamp(1.125rem, 5.8vw, 1.75rem); hyphens: auto; } .sides .banner:has(.still) > div { padding-left: 20px; } }
   .sides .still { grid-column: 2; grid-row: 1; background: none; padding: 1rem 1rem 1rem 0; }
   .sides .banner:has(.still) > div { grid-column: 1; grid-row: 1; padding-right: 0; }
   .sides .banner .still .pic { position: static; max-height: 14rem; filter: contrast(1.04) brightness(1.03); }

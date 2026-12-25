@@ -23,7 +23,7 @@ If Umami is away, the count is lost and customers notice nothing.
 | The visitor's address, for the country only | |
 
 - No cookie, and nothing kept on the device.
-- A visitor gets a new number in Umami every day, so nobody is recognised the next day. For the same reason a month's "visitors" count a person once for each day they came.
+- A visitor gets a new number in Umami every day, so nobody is recognised the next day. That is a setting of our monitoring server (`SALT_ROTATION: daily` in its compose file): Umami's own default is a new number every month, so another Umami needs the same setting before a privacy page may say "every day". For the same reason a month's "visitors" count a person once for each day they came.
 - Somebody whose browser sends Do Not Track or Global Privacy Control is not counted.
 - Drafts on the preview address are never counted. Neither is the page where people choose a country.
 - Umami deletes records after 25 months. That is a setting of the monitoring server.
