@@ -37,14 +37,25 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 
 Don't run `pnpm load` against staging: other teams share the server, and Medusa staging answers for the shop. A gentle test ran there on 24 December ([pass marks](../plan/PASS-MARKS.md)). The full one belongs on production's own server, before it opens.
 
-**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+**One test shop on staging for each other design.** They show the same products as `/intl`, so the owner can judge a design at a real address while `/intl` stays as it will open:
+
+| Address | Design |
+|---|---|
+| `/atlas` | `atlas` |
+| `/furniture` | `studio` |
+| `/makeup` | `bloom` |
+| `/electronics` | `volt` |
+| `/books` | `folio` |
+| `/pottery` | `clay` |
+
+They are the other records in `config/cetech-staging.json`, under the same host and in the same container. Four rules keep them from getting in the way, and `tests/unit/release.test.ts` checks them:
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
-- It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
-- It has no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the cart and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
-- Search engines are asked to stay out, as on all of staging, and its visits aren't counted.
+- They name no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
+- They have no sign-in and no way to pay: AccessLobby and Paystack send people back to `/intl` only. With `tryCheckout` the basket and the checkout can still be tried, up to a last step that says nobody can pay. No order is made.
+- Search engines are asked to stay out, as on all of staging, and their visits aren't counted.
 
-The check after a release reads **both** shops, so a fault in either puts the release before back. To try the check on your own machine, start the built shop with this file. To take the second shop away, delete its record.
+The check after a release reads `/intl` in full, and the home and one product of every test shop. A fault in one of them puts the release before back. To try the check on your own machine, start the built shop with this file. To take a test shop away, delete its record, and its design from the test's list.
 
 ### Production
 

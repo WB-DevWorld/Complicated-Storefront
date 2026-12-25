@@ -1117,5 +1117,217 @@
         ]
       }
     }
+  },
+  {
+    "id": "cetech-studio",
+    "name": "CETECH",
+    "publicOrigin": "https://staging-intl.cetechbpa.com",
+    "publicPath": "/furniture",
+    "hosts": ["staging-intl.cetechbpa.com"],
+    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "defaultLanguage": "en",
+    "languages": ["en","fr"],
+    "priceCountry": "us",
+    "checkoutCountries": ["gh"],
+    "payments": [],
+    "tryCheckout": true,
+    "brand": {"primary":"#1246AB","accent":"#5FAB12","header":"#0FABBB","fonts":"figtree","tagline":{"en":"Tools and hardware from our store in Accra.","fr":"Outils et quincaillerie depuis notre magasin d'Accra."},"whatsapp":"233539003030","email":"support@cetechbpa.com","design":"studio"},
+    "seo": {"indexedCountries":[]},
+    "media": {"hosts":["cetechbpa.com"],"salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","fieldPrefix":"cetech"},
+    "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
+    "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
+    "content": {
+      "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
+      "menu": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "footer": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "home": [
+        {"kind":"banners","banners":[{"title":{"en":"Tools and hardware from our store in Accra","fr":"Outils et quincaillerie depuis notre magasin d'Accra"},"text":{"en":"Order online for delivery, or pick it up at the store.","fr":"Commandez en ligne, faites-vous livrer ou retirez au magasin."},"button":{"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"}},{"title":{"en":"Order by product code","fr":"Commandez par code produit"},"text":{"en":"Paste your list, check the prices and put it all in the basket at once.","fr":"Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."},"button":{"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"}},{"title":{"en":"Come and see it first","fr":"Venez voir sur place"},"text":{"en":"Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.","fr":"Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."},"button":{"label":{"en":"Address and hours","fr":"Adresse et horaires"},"to":"/pages/contact"}}]},
+        {"kind":"categories"},
+        {"kind":"newest"},
+        {"kind":"shelves"},
+        {"kind":"promises","promises":[{"icon":"place","title":{"en":"Visit our store in Accra","fr":"Venez à notre magasin à Accra"},"text":{"en":"School Junction, Ashaley Botwe","fr":"School Junction, Ashaley Botwe"},"to":"/pages/contact"},{"icon":"help","title":{"en":"Ask us on WhatsApp","fr":"Écrivez-nous sur WhatsApp"},"text":{"en":"Before you buy, if you are not sure","fr":"Avant d'acheter, en cas de doute"},"to":"https://wa.me/233539003030"},{"icon":"bulk","title":{"en":"Order a long list by code","fr":"Commandez une longue liste par code"},"text":{"en":"Type the product codes on one page","fr":"Tapez les codes des produits sur une page"},"to":"/quick-order"}]},
+        {"kind":"articles"}
+      ],
+      "pages": [
+        {"name":"contact","title":{"en":"Contact us","fr":"Nous contacter"},"description":{"en":"The address and opening hours of the store.","fr":"L'adresse et les horaires du magasin."},"body":{"en":[{"kind":"heading","level":2,"text":[{"text":"Our store"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Open the map","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Opening hours"}]},{"kind":"list","numbered":false,"items":[[{"text":"Monday, Tuesday, Thursday, Friday and Saturday: 7:00 am to 5:30 pm"}],[{"text":"Wednesday: 7:00 am to 4:45 pm"}]]},{"kind":"paragraph","text":[{"text":"We are closed on Sundays."}]}],"fr":[{"kind":"heading","level":2,"text":[{"text":"Notre magasin"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Ouvrir la carte","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Horaires"}]},{"kind":"list","numbered":false,"items":[[{"text":"Lundi, mardi, jeudi, vendredi et samedi : de 7 h à 17 h 30"}],[{"text":"Mercredi : de 7 h à 16 h 45"}]]},{"kind":"paragraph","text":[{"text":"Fermé le dimanche."}]}]}}
+      ]
+    }
+  },
+  {
+    "id": "cetech-bloom",
+    "name": "CETECH",
+    "publicOrigin": "https://staging-intl.cetechbpa.com",
+    "publicPath": "/makeup",
+    "hosts": ["staging-intl.cetechbpa.com"],
+    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "defaultLanguage": "en",
+    "languages": ["en","fr"],
+    "priceCountry": "us",
+    "checkoutCountries": ["gh"],
+    "payments": [],
+    "tryCheckout": true,
+    "brand": {"primary":"#1246AB","accent":"#5FAB12","header":"#0FABBB","fonts":"figtree","tagline":{"en":"Tools and hardware from our store in Accra.","fr":"Outils et quincaillerie depuis notre magasin d'Accra."},"whatsapp":"233539003030","email":"support@cetechbpa.com","design":"bloom"},
+    "seo": {"indexedCountries":[]},
+    "media": {"hosts":["cetechbpa.com"],"salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","fieldPrefix":"cetech"},
+    "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
+    "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
+    "content": {
+      "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
+      "menu": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "footer": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "home": [
+        {"kind":"banners","banners":[{"title":{"en":"Tools and hardware from our store in Accra","fr":"Outils et quincaillerie depuis notre magasin d'Accra"},"text":{"en":"Order online for delivery, or pick it up at the store.","fr":"Commandez en ligne, faites-vous livrer ou retirez au magasin."},"button":{"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"}},{"title":{"en":"Order by product code","fr":"Commandez par code produit"},"text":{"en":"Paste your list, check the prices and put it all in the basket at once.","fr":"Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."},"button":{"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"}},{"title":{"en":"Come and see it first","fr":"Venez voir sur place"},"text":{"en":"Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.","fr":"Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."},"button":{"label":{"en":"Address and hours","fr":"Adresse et horaires"},"to":"/pages/contact"}}]},
+        {"kind":"categories"},
+        {"kind":"newest"},
+        {"kind":"shelves"},
+        {"kind":"promises","promises":[{"icon":"place","title":{"en":"Visit our store in Accra","fr":"Venez à notre magasin à Accra"},"text":{"en":"School Junction, Ashaley Botwe","fr":"School Junction, Ashaley Botwe"},"to":"/pages/contact"},{"icon":"help","title":{"en":"Ask us on WhatsApp","fr":"Écrivez-nous sur WhatsApp"},"text":{"en":"Before you buy, if you are not sure","fr":"Avant d'acheter, en cas de doute"},"to":"https://wa.me/233539003030"},{"icon":"bulk","title":{"en":"Order a long list by code","fr":"Commandez une longue liste par code"},"text":{"en":"Type the product codes on one page","fr":"Tapez les codes des produits sur une page"},"to":"/quick-order"}]},
+        {"kind":"articles"}
+      ],
+      "pages": [
+        {"name":"contact","title":{"en":"Contact us","fr":"Nous contacter"},"description":{"en":"The address and opening hours of the store.","fr":"L'adresse et les horaires du magasin."},"body":{"en":[{"kind":"heading","level":2,"text":[{"text":"Our store"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Open the map","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Opening hours"}]},{"kind":"list","numbered":false,"items":[[{"text":"Monday, Tuesday, Thursday, Friday and Saturday: 7:00 am to 5:30 pm"}],[{"text":"Wednesday: 7:00 am to 4:45 pm"}]]},{"kind":"paragraph","text":[{"text":"We are closed on Sundays."}]}],"fr":[{"kind":"heading","level":2,"text":[{"text":"Notre magasin"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Ouvrir la carte","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Horaires"}]},{"kind":"list","numbered":false,"items":[[{"text":"Lundi, mardi, jeudi, vendredi et samedi : de 7 h à 17 h 30"}],[{"text":"Mercredi : de 7 h à 16 h 45"}]]},{"kind":"paragraph","text":[{"text":"Fermé le dimanche."}]}]}}
+      ]
+    }
+  },
+  {
+    "id": "cetech-volt",
+    "name": "CETECH",
+    "publicOrigin": "https://staging-intl.cetechbpa.com",
+    "publicPath": "/electronics",
+    "hosts": ["staging-intl.cetechbpa.com"],
+    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "defaultLanguage": "en",
+    "languages": ["en","fr"],
+    "priceCountry": "us",
+    "checkoutCountries": ["gh"],
+    "payments": [],
+    "tryCheckout": true,
+    "brand": {"primary":"#1246AB","accent":"#5FAB12","header":"#0FABBB","fonts":"urbanist-worksans","tagline":{"en":"Tools and hardware from our store in Accra.","fr":"Outils et quincaillerie depuis notre magasin d'Accra."},"whatsapp":"233539003030","email":"support@cetechbpa.com","design":"volt"},
+    "seo": {"indexedCountries":[]},
+    "media": {"hosts":["cetechbpa.com"],"salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","fieldPrefix":"cetech"},
+    "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
+    "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
+    "content": {
+      "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
+      "menu": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "footer": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "home": [
+        {"kind":"banners","banners":[{"title":{"en":"Tools and hardware from our store in Accra","fr":"Outils et quincaillerie depuis notre magasin d'Accra"},"text":{"en":"Order online for delivery, or pick it up at the store.","fr":"Commandez en ligne, faites-vous livrer ou retirez au magasin."},"button":{"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"}},{"title":{"en":"Order by product code","fr":"Commandez par code produit"},"text":{"en":"Paste your list, check the prices and put it all in the basket at once.","fr":"Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."},"button":{"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"}},{"title":{"en":"Come and see it first","fr":"Venez voir sur place"},"text":{"en":"Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.","fr":"Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."},"button":{"label":{"en":"Address and hours","fr":"Adresse et horaires"},"to":"/pages/contact"}}]},
+        {"kind":"shelves"},
+        {"kind":"newest"},
+        {"kind":"articles"}
+      ],
+      "pages": [
+        {"name":"contact","title":{"en":"Contact us","fr":"Nous contacter"},"description":{"en":"The address and opening hours of the store.","fr":"L'adresse et les horaires du magasin."},"body":{"en":[{"kind":"heading","level":2,"text":[{"text":"Our store"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Open the map","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Opening hours"}]},{"kind":"list","numbered":false,"items":[[{"text":"Monday, Tuesday, Thursday, Friday and Saturday: 7:00 am to 5:30 pm"}],[{"text":"Wednesday: 7:00 am to 4:45 pm"}]]},{"kind":"paragraph","text":[{"text":"We are closed on Sundays."}]}],"fr":[{"kind":"heading","level":2,"text":[{"text":"Notre magasin"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Ouvrir la carte","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Horaires"}]},{"kind":"list","numbered":false,"items":[[{"text":"Lundi, mardi, jeudi, vendredi et samedi : de 7 h à 17 h 30"}],[{"text":"Mercredi : de 7 h à 16 h 45"}]]},{"kind":"paragraph","text":[{"text":"Fermé le dimanche."}]}]}}
+      ]
+    }
+  },
+  {
+    "id": "cetech-folio",
+    "name": "CETECH",
+    "publicOrigin": "https://staging-intl.cetechbpa.com",
+    "publicPath": "/books",
+    "hosts": ["staging-intl.cetechbpa.com"],
+    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "defaultLanguage": "en",
+    "languages": ["en","fr"],
+    "priceCountry": "us",
+    "checkoutCountries": ["gh"],
+    "payments": [],
+    "tryCheckout": true,
+    "brand": {"primary":"#1246AB","accent":"#5FAB12","header":"#0FABBB","fonts":"mulish-worksans","tagline":{"en":"Tools and hardware from our store in Accra.","fr":"Outils et quincaillerie depuis notre magasin d'Accra."},"whatsapp":"233539003030","email":"support@cetechbpa.com","design":"folio"},
+    "seo": {"indexedCountries":[]},
+    "media": {"hosts":["cetechbpa.com"],"salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","fieldPrefix":"cetech"},
+    "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
+    "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
+    "themeSettings": {"folio":{"names":"always"}},
+    "content": {
+      "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
+      "menu": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "footer": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "home": [
+        {"kind":"banners","banners":[{"title":{"en":"Tools and hardware from our store in Accra","fr":"Outils et quincaillerie depuis notre magasin d'Accra"},"text":{"en":"Order online for delivery, or pick it up at the store.","fr":"Commandez en ligne, faites-vous livrer ou retirez au magasin."},"button":{"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"}},{"title":{"en":"Order by product code","fr":"Commandez par code produit"},"text":{"en":"Paste your list, check the prices and put it all in the basket at once.","fr":"Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."},"button":{"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"}},{"title":{"en":"Come and see it first","fr":"Venez voir sur place"},"text":{"en":"Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.","fr":"Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."},"button":{"label":{"en":"Address and hours","fr":"Adresse et horaires"},"to":"/pages/contact"}}]},
+        {"kind":"categories"},
+        {"kind":"newest"},
+        {"kind":"shelves"},
+        {"kind":"promises","promises":[{"icon":"place","title":{"en":"Visit our store in Accra","fr":"Venez à notre magasin à Accra"},"text":{"en":"School Junction, Ashaley Botwe","fr":"School Junction, Ashaley Botwe"},"to":"/pages/contact"},{"icon":"help","title":{"en":"Ask us on WhatsApp","fr":"Écrivez-nous sur WhatsApp"},"text":{"en":"Before you buy, if you are not sure","fr":"Avant d'acheter, en cas de doute"},"to":"https://wa.me/233539003030"},{"icon":"bulk","title":{"en":"Order a long list by code","fr":"Commandez une longue liste par code"},"text":{"en":"Type the product codes on one page","fr":"Tapez les codes des produits sur une page"},"to":"/quick-order"}]}
+      ],
+      "pages": [
+        {"name":"contact","title":{"en":"Contact us","fr":"Nous contacter"},"description":{"en":"The address and opening hours of the store.","fr":"L'adresse et les horaires du magasin."},"body":{"en":[{"kind":"heading","level":2,"text":[{"text":"Our store"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Open the map","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Opening hours"}]},{"kind":"list","numbered":false,"items":[[{"text":"Monday, Tuesday, Thursday, Friday and Saturday: 7:00 am to 5:30 pm"}],[{"text":"Wednesday: 7:00 am to 4:45 pm"}]]},{"kind":"paragraph","text":[{"text":"We are closed on Sundays."}]}],"fr":[{"kind":"heading","level":2,"text":[{"text":"Notre magasin"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Ouvrir la carte","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Horaires"}]},{"kind":"list","numbered":false,"items":[[{"text":"Lundi, mardi, jeudi, vendredi et samedi : de 7 h à 17 h 30"}],[{"text":"Mercredi : de 7 h à 16 h 45"}]]},{"kind":"paragraph","text":[{"text":"Fermé le dimanche."}]}]}}
+      ]
+    }
+  },
+  {
+    "id": "cetech-clay",
+    "name": "CETECH",
+    "publicOrigin": "https://staging-intl.cetechbpa.com",
+    "publicPath": "/pottery",
+    "hosts": ["staging-intl.cetechbpa.com"],
+    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
+    "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb"},
+    "defaultLanguage": "en",
+    "languages": ["en","fr"],
+    "priceCountry": "us",
+    "checkoutCountries": ["gh"],
+    "payments": [],
+    "tryCheckout": true,
+    "brand": {"primary":"#0f52d6","accent":"#b5623c","header":"#23201d","fonts":"instrument-cabin","tagline":{"en":"Tools and hardware from our store in Accra.","fr":"Outils et quincaillerie depuis notre magasin d'Accra."},"whatsapp":"233539003030","email":"support@cetechbpa.com","design":"clay"},
+    "seo": {"indexedCountries":[]},
+    "media": {"hosts":["cetechbpa.com"],"salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","fieldPrefix":"cetech"},
+    "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
+    "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
+    "content": {
+      "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
+      "menu": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "footer": [
+        {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
+        {"label":{"en":"Contact us","fr":"Nous contacter"},"to":"/pages/contact"}
+      ],
+      "home": [
+        {"kind":"banners","banners":[{"title":{"en":"Tools and hardware from our store in Accra","fr":"Outils et quincaillerie depuis notre magasin d'Accra"},"text":{"en":"Order online for delivery, or pick it up at the store.","fr":"Commandez en ligne, faites-vous livrer ou retirez au magasin."},"button":{"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"}},{"title":{"en":"Order by product code","fr":"Commandez par code produit"},"text":{"en":"Paste your list, check the prices and put it all in the basket at once.","fr":"Collez votre liste, vérifiez les prix et mettez tout dans le panier en une fois."},"button":{"label":{"en":"Quick order","fr":"Commande rapide"},"to":"/quick-order"}},{"title":{"en":"Come and see it first","fr":"Venez voir sur place"},"text":{"en":"Monday to Saturday from 7:00 am, at School Junction, Ashaley Botwe.","fr":"Du lundi au samedi dès 7 h, à School Junction, Ashaley Botwe."},"button":{"label":{"en":"Address and hours","fr":"Adresse et horaires"},"to":"/pages/contact"}}]},
+        {"kind":"categories"},
+        {"kind":"newest"},
+        {"kind":"shelves"},
+        {"kind":"promises","promises":[{"icon":"place","title":{"en":"Visit our store in Accra","fr":"Venez à notre magasin à Accra"},"text":{"en":"School Junction, Ashaley Botwe","fr":"School Junction, Ashaley Botwe"},"to":"/pages/contact"},{"icon":"help","title":{"en":"Ask us on WhatsApp","fr":"Écrivez-nous sur WhatsApp"},"text":{"en":"Before you buy, if you are not sure","fr":"Avant d'acheter, en cas de doute"},"to":"https://wa.me/233539003030"},{"icon":"bulk","title":{"en":"Order a long list by code","fr":"Commandez une longue liste par code"},"text":{"en":"Type the product codes on one page","fr":"Tapez les codes des produits sur une page"},"to":"/quick-order"}]}
+      ],
+      "pages": [
+        {"name":"contact","title":{"en":"Contact us","fr":"Nous contacter"},"description":{"en":"The address and opening hours of the store.","fr":"L'adresse et les horaires du magasin."},"body":{"en":[{"kind":"heading","level":2,"text":[{"text":"Our store"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Open the map","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Opening hours"}]},{"kind":"list","numbered":false,"items":[[{"text":"Monday, Tuesday, Thursday, Friday and Saturday: 7:00 am to 5:30 pm"}],[{"text":"Wednesday: 7:00 am to 4:45 pm"}]]},{"kind":"paragraph","text":[{"text":"We are closed on Sundays."}]}],"fr":[{"kind":"heading","level":2,"text":[{"text":"Notre magasin"}]},{"kind":"paragraph","text":[{"text":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra, Ghana."}]},{"kind":"paragraph","text":[{"text":"Ouvrir la carte","to":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6"}]},{"kind":"heading","level":2,"text":[{"text":"Horaires"}]},{"kind":"list","numbered":false,"items":[[{"text":"Lundi, mardi, jeudi, vendredi et samedi : de 7 h à 17 h 30"}],[{"text":"Mercredi : de 7 h à 16 h 45"}]]},{"kind":"paragraph","text":[{"text":"Fermé le dimanche."}]}]}}
+      ]
+    }
   }
 ]
