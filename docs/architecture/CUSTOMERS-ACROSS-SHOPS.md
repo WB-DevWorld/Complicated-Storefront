@@ -56,7 +56,7 @@ Every page and form asks `mayDo` or `hold` in `src/auth/customer.ts`. Hiding a b
 - A shop without `medusa.customerKeyEnv` has no customer records, so it can't remember who agreed. It shows no orders or addresses either.
 - Leaving counts at once on the copy of the app that took it, and within a minute on the others.
 - AccessLobby lists the shop among the person's connected apps as soon as they sign in, before our question. If they say no, it stays there until they remove it. The page says so.
-- AccessLobby keeps one person for each browser. Asked for a password again, it refuses another person until the first has signed out there. That is their team's reading of the code, not a test. The sign-in page of a shop that keeps to itself says what to do.
+- Asked for a password again, AccessLobby shows the name it knows in this browser, with a link "Not you?" for another person. The first person doesn't have to sign out, and stays signed in in their own shop. Their team tried this on a local copy on 25 December 2026; nobody has tried it on staging. The sign-in page of a shop that keeps to itself says what to press.
 - "Sign out everywhere" in one shop ends the sign-in for all of them.
 - AccessLobby has no setting for "never use a shared sign-in", so our server enforces it.
 

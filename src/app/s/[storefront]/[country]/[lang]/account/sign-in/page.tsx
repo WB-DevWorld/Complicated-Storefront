@@ -31,8 +31,8 @@ export default async function SignIn({ params, searchParams }: { params: Params;
         <a className="button quiet" href={signInPath(w, to, true)}>{t.createAccount}</a>
         {shop.earlierShop && <p className="soft">{t.earlierNotice}</p>}
         <p>{t.forgot} <a href={`${shop.signIn.website}/recovery`}>{t.forgotGo}</a></p>
-        {/* Asked to prove who they are, AccessLobby refuses another person than the one it knows in this browser. */}
-        {shop.access && !shop.access.sharedSignIn && <p className="soft">{t.otherPerson} <a href={shop.signIn.website}>{t.otherPersonGo}</a></p>}
+        {/* Asked for a password again, AccessLobby first shows the name it knows in this browser. */}
+        {shop.access && !shop.access.sharedSignIn && <p className="soft">{t.otherPerson}</p>}
         <p><Link href={path}>{t.keepShopping}</Link></p>
       </section>
       <section className="me-why"><h2>{t.signInPoints}</h2><Points icon="quality" of={[...(hasCustomers(shop) ? [t.pointOrders, t.pointAddresses] : []), ...(hasCustomers(shop) && shop.buyAgain ? [t.pointAgain] : []), ...(tradeForm(w) ? [t.pointTrade] : []), t.pointShops]} /></section>
