@@ -426,3 +426,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** Both shops opened within 15 seconds in the app. On a real server their domains would have led nowhere, and Paystack refused the new brand.
 6. **What we learned.** "Published" in the dashboard says that the record is good, not that a customer can buy.
 7. **Do.** Call something ready for a new brand only after a brand that nobody prepared has been taken from nothing to a paid order.
+
+### Seven pieces built side by side, joined by one person
+
+1. **Context.** On 25 December 2026 seven agents built the missing parts for many brands at once, each in its own folder, after one short page had fixed the names and rules they shared.
+2. **Challenge.** A usage limit stopped all of them in the same minute, without a report. Four of the parts changed the same files of the dashboard.
+3. **Root cause.** Work that is only in a folder, with no commit and no note, tells nobody how far it is.
+4. **Action.** Every folder was saved as a commit and copied away first. Then one person joined the parts one by one, made one database step in place of five, and ran all tests after each join.
+5. **Outcome.** The joined tests found what no part could see alone: the new rule about proven addresses refused the shops that another part's tests made.
+6. **What we learned.** The shared page of names was worth more than the speed: nothing had to be renamed. Joining took as long as building.
+7. **Do.** Fix the names first, commit early, and keep the number of parts that touch one file to two or three.

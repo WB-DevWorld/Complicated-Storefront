@@ -13,6 +13,7 @@ export function PictureCell({ cellData, rowData, link, collectionSlug }: Default
 }
 export const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${n} of 5 stars`}>{"★".repeat(n)}<i>{"★".repeat(5 - n)}</i></span>
 export const StarsCell = ({ cellData }: DefaultCellComponentProps) => <Stars n={Number(cellData) || 0} />
+export const MainCell = ({ cellData }: DefaultCellComponentProps) => <span>{cellData ? "Yes" : ""}</span>
 export const RoleCell = ({ cellData, rowData }: DefaultCellComponentProps) => {
   const n = Array.isArray(rowData.shops) ? rowData.shops.length : 0
   return <span>{cellData ? "Platform owner" : n ? `Works in ${n === 1 ? "1 shop" : `${n} shops`}` : "No shop yet"}</span>

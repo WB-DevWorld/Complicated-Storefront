@@ -60,7 +60,7 @@ It needs the owner's yes, because customers get real emails.
 2. **The mail service:** an address for the sender, for example `orders@`, with its own password. Not the account's API key, which opens every address. The domain must be ready for sending (DKIM, Return-Path, DMARC).
 3. **The shop server's settings,** typed by the owner: the password, and the same secret as in step 1. Add them before the record changes.
 4. **Both copies must already run a release with the marks' folder in its image,** so put this step in a later release than the one that brings this page. After it, look for a volume that ends in `order-email-marks` in Dokploy.
-5. **The shop's record,** in the server's file. A record from the dashboard can carry it too, for a shop in `SETTINGS_MAY_SELL` and with that shop's own password name ([the rules](PUBLISHED-SETTINGS.md#what-cant-go-wrong-for-customers)):
+5. **The shop's record,** in the server's file, or in the dashboard under Connections, Order emails, for a shop in `SETTINGS_MAY_SELL` and with that shop's own password name ([the rules](PUBLISHED-SETTINGS.md#what-cant-go-wrong-for-customers)):
 
 ```json
 "orderEmails": { "host": "smtp.example.com", "port": 465, "from": "orders@example.com", "passwordEnv": "ORDER_MAIL_PASSWORD", "noticeKeyEnv": "ORDER_NOTICE_KEY" }

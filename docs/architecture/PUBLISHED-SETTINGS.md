@@ -69,6 +69,10 @@ The Worker in front of a shop shows its own "back in a moment" page for a 503, e
 - `refused`, only when there is a reason: why the last record wasn't used, or not whole ("Shown, but …"). A new shop whose first record was refused is listed with no `hosts` and an empty `origin`.
 - `medusaOkSecondsAgo`: since this copy of the app last got what it asked Medusa for. Missing until the first time. A shop nobody visits asks nothing, so a high number alone is no fault.
 
+A record holds the **names** of secrets, and never a secret that anybody could read. A key that the platform owner put into the dashboard comes along encrypted, in `keys`, by its name: `{ "BLUE_DOOR_MEDUSA_KEY": "v1.…" }`. It is locked with `VAULT_KEY`, which both servers have, and opens only for that shop and that name (`src/lib/vault.ts`). A name without an entry in `keys` is a setting on the shop's server, as before.
+
+**Which record the shop has.** With each question the shop names the last answer it used, in `if-none-match`. The dashboard remembers what stood in it, so it says "Open" only for a record that the shop's server has taken, and shows `x-refused` otherwise. It knows this again within seconds after a restart. With more than one shop server, it knows only what the last one said.
+
 ## Previews
 
 A draft becomes one more shop at `PREVIEW_ORIGIN/<shop id>`. It has no checkout, payments or sign-in, and search engines can't list it. It opens only with a link signed with `SETTINGS_KEY`, which holds for some hours and for that one shop.

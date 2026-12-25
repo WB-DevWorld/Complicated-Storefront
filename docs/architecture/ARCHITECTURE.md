@@ -15,6 +15,7 @@ flowchart LR
   D --> P[(Its own Postgres)]
   Staff --> D
   D -->|staff sign-in| A
+  D -.->|a brand's own orders, only read, off| M
   B[Commerce Bridge] --> M
   E[ERPNext: prices, stock] --> B
   I[PIM: texts, pictures] --> B
@@ -28,7 +29,7 @@ Three programs are in this repository:
 | Program | Folder | Stores | If it is down |
 |---|---|---|---|
 | **The shop** | `src/` | Nothing that lasts. Signed cookies in the browser, short-lived answers in memory | Customers see "Back in a moment" from the Worker |
-| **The dashboard** | `dashboard/` | Shops, pages, pictures and staff, in its own database | The shops go on with their last settings |
+| **The dashboard** | `dashboard/` | Shops, pages, pictures and staff, in its own database. Shows a brand [its own orders](BRAND-ORDERS.md) from Medusa | The shops go on with their last settings |
 | **The Worker** | `edge/` | Nothing | `/intl` is away. The website beside it is not touched when the switch is off |
 
 ## Technology

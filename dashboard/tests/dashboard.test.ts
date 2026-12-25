@@ -155,6 +155,11 @@ describe("roles", () => {
   })
 })
 
+it("keeps no keys while this dashboard has no VAULT_KEY", async () => {
+  const tried = await owner.call("POST", "/keys", { shop: north, kind: "medusa", value: "pk_north" })
+  expect(tried.status).toBe(503); expect(JSON.stringify(tried.body)).toContain("Not switched on"); expect((await owner.call("GET", "/keys")).body.totalDocs).toBe(0)
+})
+
 describe("one brand and another", () => {
   it("shows and changes only a person's own shops", async () => {
     const seen = (await editor.call("GET", "/shops?draft=true")).body.docs

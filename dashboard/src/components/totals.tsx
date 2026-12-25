@@ -2,6 +2,7 @@ import { DefaultTemplate } from "@payloadcms/next/templates"
 import type { AdminViewServerProps } from "payload"
 import { countries } from "countries-list"
 import type { Source, Step } from "@/settings/measure"
+import { isOwner, shopsOf } from "../access"
 import { report, SEEN, WORDS_DAYS } from "../totals"
 
 /** From a visit to an order, for one shop: how many, and where people stop. Every number is one the shop counted. */
@@ -32,7 +33,8 @@ export async function TotalsPage({ initPageResult: { req, permissions, visibleEn
   const frame = (inside: React.ReactNode) => <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={payload} permissions={permissions} req={req} searchParams={searchParams} user={user ?? undefined} visibleEntities={visibleEntities}>
     <div className="gutter--left gutter--right totals"><style>{STYLE}</style><h1>From visits to orders</h1>{inside}</div></DefaultTemplate>
   // The person's own shops and no other: the rules of the shops decide.
-  const { docs: shops } = user ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", overrideAccess: false, user }) : { docs: [] }
+  // Payload answers a person without any shop, such as order staff, with an error and not with an empty list.
+  const { docs: shops } = isOwner(user) || shopsOf(user).length ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", overrideAccess: false, user }) : { docs: [] }
   const asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "")
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return frame(<p>No shop has been given to you yet. Ask the platform owner.</p>)
