@@ -6,6 +6,7 @@ import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, priceOf, shortFor, stationOf } from "@/lib/delivery"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { daysLine } from "@/lib/signals"
 import { countBasket } from "@/measure/tally"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -17,7 +18,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
   const { shop, lang, t, path, url, c, sellers, companies } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   countBasket(w, "delivery", c.id)
-  const options = await choicesFor(shop, c, companies)
+  const options = await choicesFor(shop, c, companies), days = daysLine(w, options)
   const error = one((await searchParams).error), station = error === "station"
   // Sent back for the bus station only: "by bus" stays chosen.
   const chosen = station ? options.find(byBus)?.id : c.shipping_methods[0]?.shipping_option_id
@@ -28,6 +29,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
     <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email)]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
       <form className="form" method="post" action={`${path}/checkout/save-delivery`}>
         {sellers.length > 0 && <p className="soft">{t.soldBy} {sellers.join(", ")}</p>}
+        {days && <p>{days}</p>}
         {options.map((o) => {
           const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers)
           return <div className="way-to" key={o.id}><label className="radio">

@@ -7,7 +7,7 @@ import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
 import { seoSettings } from "@/settings/seo"
-import { signalSettings } from "@/settings/signals"
+import { days, signalSettings } from "@/settings/signals"
 import { visitorSettings } from "@/settings/visitors"
 import { open } from "./vault"
 
@@ -67,6 +67,8 @@ export const storefrontSchema = z.object({
     riderRegions: z.array(z.string().min(1)).min(1).optional(),
     /** Who brings goods of several sellers together: the short word its choices start with in Medusa. Only the server's file sets it. */
     mixedBy: z.string().regex(/^[a-z0-9]+$/).optional(),
+    /** The days on which orders are delivered near the shop, said beside the choices. Left out, nothing is said. Only the server's file sets it. */
+    days: days.optional(),
   }).prefault({}),
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),

@@ -12,10 +12,10 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | The rider, directly | `"rider"` | "Paid to the rider (not in the total)", never "Free" or a price of 0 |
 
 ```json
-"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb" }
+"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb", "days": ["mon", "tue", "wed", "thu", "fri", "sat"] }
 ```
 
-- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy` is only in the file.
+- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy` and `days` are only in the file.
 - `ways` needs at least one. Left out, both are on, and Medusa decides what there is. Picking up is always offered.
 - `riderRegions` can only make Medusa's own area smaller. Medusa offers the rider in Greater Accra only, so **another region must be switched on in Medusa too**. It counts for nothing while `"rider"` is off. Left out, the product page doesn't mention the rider, because no region is known there.
 - With `"order"` off, a customer outside those regions can only pick up.
@@ -37,11 +37,12 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | The seller | Left out when the page says who sells and there is one: "from Seller Ltd", "at the Seller Ltd store" | Medusa's full name. With several sellers it says who sends |
 | Next day | "Next working day in Greater Accra", because Medusa's description says "the next working day" | "Next-day delivery in Greater Accra" |
 | Same day, rider | "Same day in …", "By rider in …", when the name says exactly a day, a region and nothing more | Medusa's name |
-| The hour | In sight, with what happens after it: "Order before 5:00 PM, or it goes a day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
+| The hour | In sight, with what happens after it: "Pay before 5:00 PM, or it goes one working day later." From `cetech_delivery` when Medusa sends it, else from the description. A free delivery has its own hour | If one hour can't be read for certain, Medusa's whole description stays in sight |
 | By bus, rider, picking up | In sight: the station's own fare, that the price comes later, that we confirm first | Nothing beside the name |
 
-- We never say "tomorrow". Medusa counts working days and doesn't say which days those are.
-- French finds the same hour in Medusa's English description. The French conditions are our own words and name hours too, so **a new hour in Medusa needs a change in `src/text/commerce.ts`**.
+- We never say "tomorrow". Medusa counts working days.
+- `delivery.days` puts "We deliver Monday to Saturday." in sight under the choices on the product page and in the basket, and above them at the checkout. Only near the shop, and not when everything is picked up. The owner decided CETECH's days on 25 December 2026.
+- French finds the same hour in Medusa's English description. The French conditions are our own words and name hours and days too, so **a new hour or day in Medusa needs a change in `src/text/commerce.ts`**.
 - Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.
 - In the basket, one line says that there is one delivery price for everything, when the cheapest delivery with a price costs more than the goods.
 
