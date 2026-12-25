@@ -12,10 +12,10 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 | The rider, directly | `"rider"` | "Paid to the rider (not in the total)", never "Free" or a price of 0 |
 
 ```json
-"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb", "days": ["mon", "tue", "wed", "thu", "fri", "sat"] }
+"delivery": { "ways": ["order", "rider"], "riderRegions": ["Greater Accra"], "mixedBy": "cb", "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "closed": ["2027-01-01"] }
 ```
 
-- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy` and `days` are only in the file.
+- The platform owner sets `ways` and `riderRegions` in the dashboard, under Countries and payment. A server follows that only for shops in `SETTINGS_MAY_SELL`; the rest keep their file's. `mixedBy`, `days` and `closed` are only in the file.
 - `ways` needs at least one. Left out, both are on, and Medusa decides what there is. Picking up is always offered.
 - `riderRegions` can only make Medusa's own area smaller. Medusa offers the rider in Greater Accra only, so **another region must be switched on in Medusa too**. It counts for nothing while `"rider"` is off. Left out, the product page doesn't mention the rider, because no region is known there.
 - With `"order"` off, a customer outside those regions can only pick up.
@@ -42,6 +42,7 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 
 - We never say "tomorrow". Medusa counts working days.
 - `delivery.days` puts "We deliver Monday to Saturday." in sight under the choices on the product page and in the basket, and above them at the checkout. Only near the shop, and not when everything is picked up. The owner decided CETECH's days on 25 December 2026.
+- A day without delivery follows in the same line, from a week before until it is over: "No deliveries on Friday 1 January." The dates come from Medusa (`cetech_delivery.closed`, each a date or `{ date, name }`), once it sends them, and from `delivery.closed` in the server's file. A Sunday isn't named when Sundays have no delivery anyway. Nothing is refused on such a day: it is information.
 - French finds the same hour in Medusa's English description. The French conditions are our own words and name hours and days too, so **a new hour or day in Medusa needs a change in `src/text/commerce.ts`**.
 - Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.
 - In the basket, one line says that there is one delivery price for everything, when the cheapest delivery with a price costs more than the goods.
