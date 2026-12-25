@@ -80,6 +80,8 @@
     .masthead .places :is(li, a) + :is(li, a), .masthead .places nav + a { position: relative; margin-left: 1.25rem; }
     .masthead .places :is(li, a) + :is(li, a)::before, .masthead .places nav + a::before { content: ""; position: absolute; left: -0.65rem; top: calc(50% - 9px); height: 18px; border-left: 1px solid #d3d3d3; }
     .masthead .calls a { font-weight: 600; }
+    .masthead .wayline { --way: 400 0.75rem/1.4 var(--body); }
+    .masthead .wayline .waybar > li > :is(a, button) { min-height: 40px; }
     .masthead .calls { color: var(--soft); }
     .finder .wrap { gap: 1.25rem; padding-block: 0; min-height: 90px; }
     .finder .brand { font-size: 1.875rem; }

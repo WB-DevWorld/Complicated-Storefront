@@ -8,6 +8,7 @@ import { showOwn } from "@/media/pictures"
 import type { Block, Run, Section } from "@/settings/content"
 import { contentText } from "@/text/content"
 import { Icon } from "./icons"
+import { TopLine } from "./ways"
 
 /** The notice, the links and the pages that a shop's own staff write (src/settings/content.ts). */
 type Where = ReturnType<typeof place>
@@ -24,10 +25,13 @@ export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: 
 }
 export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
 
+/** What stands above the header: the notice, and the shop's own line of links. */
 export function ShopNotice({ w }: { w: Where }) {
   const { notice } = w.shop.content, text = notice && said(w.shop, notice.text, w.lang)
-  if (!text) return null
-  return <aside className="shopnotice" lang={foreign(w, text.lang)}><div className="wrap">{notice.to ? <Go w={w} to={notice.to}>{text.words}</Go> : text.words}</div></aside>
+  return <>
+    {text && <aside className="shopnotice" lang={foreign(w, text.lang)}><div className="wrap">{notice.to ? <Go w={w} to={notice.to}>{text.words}</Go> : text.words}</div></aside>}
+    {w.shop.content.menus.some((m) => m.place === "top") && <TopLine w={w} />}
+  </>
 }
 /** What staff chose, and the articles once there are any, so nobody has to add that link. */
 function linksOf({ shop }: Where, from: "menu" | "footer") {

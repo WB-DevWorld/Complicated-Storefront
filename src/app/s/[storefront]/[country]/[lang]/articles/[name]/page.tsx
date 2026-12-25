@@ -4,6 +4,7 @@ import { Byline, wordsOf } from "@/components/articles"
 import { Blocks, OwnPicture } from "@/components/content"
 import { partsOf } from "@/components/designs"
 import { articlesOf, articleTail } from "@/lib/articles"
+import { WithBeside } from "@/components/ways"
 import { type Params, where } from "@/lib/page"
 import { articleMeta } from "@/seo/metadata"
 import { ArticleData, Breadcrumbs } from "@/seo/structured"
@@ -26,12 +27,12 @@ export default async function ArticlePage({ params }: Props) {
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail: "/articles" }, { name: words.title, tail: articleTail(article) }]} />
     <ArticleData where={w} article={article} words={words} />
-    <article className="reading">
+    <WithBeside w={w}><article className="reading">
       <h1 lang={words.foreign}>{words.title}</h1>
       <Byline w={w} article={article} />
       {article.picture && <OwnPicture w={w} picture={article.picture} sizes="(min-width: 760px) 44rem, 100vw" main />}
       <div className="written" lang={words.foreign}><Blocks w={w} blocks={words.body} /></div>
-    </article>
+    </article></WithBeside>
     {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}
   </>
 }

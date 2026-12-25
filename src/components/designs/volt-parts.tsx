@@ -3,9 +3,9 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { Icon } from "../icons"
 
 /** A list of links that folds under its name on a phone. On a computer, and without scripts, it is always open. */
-export function Fold({ name, children }: { name: string; children: ReactNode }) {
+export function Fold({ name, on, children }: { name: string; /** Only on this kind of screen. */ on?: "computer" | "phone"; children: ReactNode }) {
   const [open, setOpen] = useState(false), id = useId()
-  return <div className="fold" data-open={open || undefined}>
+  return <div className="fold" data-on={on} data-open={open || undefined}>
     <h2>{name}<button type="button" aria-label={name} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><Icon name="next" /></button></h2>
     <div id={id}>{children}</div>
   </div>
@@ -43,7 +43,7 @@ export function HoverMenu({ label, sides, close, search, children }: { label: st
   return <nav id="menu" ref={menu} className="menu" popover="auto" aria-label={label} data-side={side}
     // The header is lower at the top of the page than further down.
     onBeforeToggle={(e) => { const top = document.querySelector(".top")?.getBoundingClientRect(); if (top?.height) e.currentTarget.style.setProperty("--from", `${Math.round(top.bottom)}px`) }}
-    onClick={(e) => { if ((e.target as Element).closest("a")) e.currentTarget.hidePopover() }}>
+    onClick={(e) => { if ((e.target as Element).closest("a[href]")) e.currentTarget.hidePopover() }}>
     <div className="seek">{search}<button type="button" className="plain" popoverTarget="menu" popoverTargetAction="hide" aria-label={close}><Icon name="close" /></button></div>
     {sides && <div className="sides">{sides.map((name, i) => <button key={name} type="button" aria-pressed={i === side} onClick={() => setSide(i)}>{name}</button>)}</div>}
     {children}
