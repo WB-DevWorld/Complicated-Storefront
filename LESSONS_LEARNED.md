@@ -416,3 +416,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The trials changed more than the arguments did. Nearly every team took back something it had held an hour before, and several faults in running systems came to light ([what changed minds](docs/decisions/product-and-commerce-architecture.md#what-changed-minds)).
 6. **What we learned.** Ten yeses from one model are one yes. A small test on made-up data is worth more, if its limits are written beside it.
 7. **Do.** Write first positions without seeing the others. Ask each side to break its own proposal. Record who was *not* heard, and never count silence.
+
+### A shop that was published and still not open
+
+1. **Context.** On 25 December 2026 two test brands were made in the dashboard, each on its own domain, with the built shop, the built dashboard and a real Medusa.
+2. **Challenge.** Each part had passed its own tests. Whether a new brand could open without a release had never been tried from end to end.
+3. **Root cause.** The app finds a shop by its record. The route, the certificate, the shop's key and its Paystack set-up come from other places: a file, the server and Medusa's code.
+4. **Action.** The whole path was walked for two brands, and every step that needed a hand was written down in [the known issues](docs/plan/KNOWN-ISSUES.md).
+5. **Outcome.** Both shops opened within 15 seconds in the app. On a real server their domains would have led nowhere, and Paystack refused the new brand.
+6. **What we learned.** "Published" in the dashboard says that the record is good, not that a customer can buy.
+7. **Do.** Call something ready for a new brand only after a brand that nobody prepared has been taken from nothing to a paid order.
