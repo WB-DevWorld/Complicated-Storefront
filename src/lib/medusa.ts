@@ -81,6 +81,12 @@ export async function market(s: Storefront, country: string) {
   return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && (s.payments.length > 0 || s.tryCheckout) } : null
 }
 
+/** The countries where people can buy here: those of the checkout that have prices of their own. */
+export async function sellsIn(s: Storefront) {
+  const list = await regions(s)
+  return s.checkoutCountries.filter((c) => list.some((r) => r.countries.some((x) => x.iso_2 === c)))
+}
+
 /** The price before a sale, and how much is off. Only a price list Medusa calls a sale counts: a price agreed with one business isn't one. */
 export function sale(v: Variant | undefined): { was: number; off: number } | null {
   const now = v?.calculated_price?.calculated_amount, was = v?.calculated_price?.original_amount

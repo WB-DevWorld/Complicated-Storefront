@@ -40,8 +40,10 @@ test("staging is production's shop at another address, and search engines may li
   parseStorefronts([staging])
   expect(staging.seo.indexedCountries).toEqual([])
   // These may differ: the address, Medusa's channel number, the line that says it is a test, and what is tried on staging before it is opened to customers.
-  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
+  const same = ({ publicOrigin, hosts, edgeKeyEnv, seo, signIn, checkoutCountries, payments, medusa, media, content, brand, visitors, signals, delivery, ...rest }: Record<string, unknown>) => ({ ...rest, media: { ...(media as object), salesChannelId: null } })
   expect(same(staging)).toEqual(same(live))
+  // The store's address and hours stand on staging's contact page first, so here too. What production has must be the same.
+  if (live.signals) expect(staging.signals).toEqual(live.signals)
   // The same look. Ways to reach the shop may stand on staging first; one that production has too must be the same.
   const { whatsapp, email, phone, tagline, ...look } = staging.brand
   expect({ ...look, ...Object.fromEntries(Object.entries({ whatsapp, email, phone, tagline }).filter(([k]) => k in live.brand)) }).toEqual(live.brand)
@@ -66,7 +68,7 @@ test("staging's second shop only shows another design, and asks the server for n
   const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, second] = all
   expect(parseStorefronts(all)).toHaveLength(2)
   // The first one is what opens for customers: the release and its checks look at it.
-  expect(first.brand.design ?? "market").toBe("market"); expect(second.brand.design).toBe("atlas")
+  expect(first.brand.design ?? "market").toBe("market"); expect(second.brand.design).toBe("atlas"); expect(first.signals.place?.hours).toHaveLength(2)
   expect([second.publicOrigin, second.hosts]).toEqual([first.publicOrigin, first.hosts]); expect(second.publicPath).not.toBe(first.publicPath)
   expect([second.medusa.salesChannelId, second.media]).toEqual([first.medusa.salesChannelId, first.media])
   expect(second.seo.indexedCountries).toEqual([]); expect(second.content.notice.text.en).toMatch(/test shop/)

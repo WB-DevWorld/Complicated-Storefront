@@ -1,4 +1,4 @@
-import { type Entry, products as entries, productsById } from "@/lib/catalogue"
+import { type Entry, numbersOf, products as entries, productsById } from "@/lib/catalogue"
 import type { Storefront } from "@/lib/config"
 import { code, find } from "@/lib/find"
 import type { Product, Region, Variant } from "@/lib/medusa"
@@ -26,7 +26,7 @@ export function readLines(typed: string): (Line & { loose?: Line })[] {
 /** Finds what each line means. `own` lays a customer's own prices over the products. */
 export async function understand(s: Storefront, region: Region, typed: string, own: (list: Product[]) => Promise<Product[]>): Promise<Meant[]> {
   const all = await entries(s, region), byCode = new Map<string, Entry[]>()
-  for (const e of all) for (const c of e.words.codes) byCode.set(c, [...(byCode.get(c) ?? []), e])
+  for (const e of all) for (const c of new Set(e.words.codes)) byCode.set(c, [...(byCode.get(c) ?? []), e])
   const guesses = readLines(typed).map(({ loose, ...line }) => {
     // The whole line may be a code that ends in a number. If it isn't, the number is how many.
     const said = loose && !byCode.has(code(line.text)) ? loose : line
@@ -36,8 +36,9 @@ export async function understand(s: Storefront, region: Region, typed: string, o
   const products = new Map((await own(await productsById(s, region, [...new Set(guesses.flatMap((g) => g.found.map((e) => e.id)))]))).map((p) => [p.id, p]))
   return guesses.map(({ found, exact, ...line }) => {
     const kinds = found.flatMap((e) => { const p = products.get(e.id); return p ? p.variants.map((v) => ({ p, v })) : [] })
-    const named = exact ? kinds.filter(({ v }) => v.sku && code(v.sku) === code(line.text)) : []
+    const named = exact ? kinds.filter(({ v }) => numbersOf(v).some((n) => code(n) === code(line.text))) : []
     const list = (named.length ? named : kinds).filter(({ v }) => v.calculated_price)
-    return { ...line, exact: list.length === 1, kinds: list.slice(0, KINDS) }
+    // A number that two have is a question, also when only one of them can be bought.
+    return { ...line, exact: list.length === 1 && named.length < 2, kinds: list.slice(0, KINDS) }
   })
 }

@@ -29,7 +29,7 @@ export function Customers({ w }: { w: Where }) {
   const many = customersOf(w)
   return many && <p className="customers"><Icon name="quality" /><span><strong>{many}</strong> {w.t.customersServed}</span></p>
 }
-function Hours({ spot, t }: { spot: NonNullable<ReturnType<typeof placeOf>>; t: Where["t"] }) {
+export function Hours({ spot, t }: { spot: NonNullable<ReturnType<typeof placeOf>>; t: Where["t"] }) {
   return <><p>{spot.address}</p>
     {spot.hours.length > 0 && <dl className="hours">{spot.hours.map((h) => <div key={h.days}><dt>{h.days}</dt><dd>{h.time}</dd></div>)}{spot.closed && <div><dt>{spot.closed}</dt><dd>{t.closed}</dd></div>}</dl>}
     <p><a href={spot.map} rel="noopener" target="_blank">{t.directions}</a></p></>

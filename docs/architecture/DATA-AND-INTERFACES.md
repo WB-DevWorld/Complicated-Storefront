@@ -31,7 +31,7 @@ The shop has no database.
 | `edgeKeyEnv` | Name of the variable with the edge key | same |
 | `medusa` | `urlEnv`, `publishableKeyEnv`, `customerKeyEnv`: names of variables. `salesChannelId`, `shipsFrom` | same |
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
-| `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop | same |
+| `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop. A country without prices of its own or borrowed ones is told where the shop sells (the `checkoutCountries` that have a region in Medusa), with a link there; this ends by itself once a region or a `priceCountry` with prices covers it | same |
 | `payments` | Medusa's provider, its label, the hosts of its payment page | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets; only the server's file sets it | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
@@ -137,12 +137,15 @@ Only `src/lib/medusa.ts` makes them, to Medusa's store API, with the shop's publ
 | Delivery in the basket | delivery choices for the customer's own basket and the facts of its products, asked on each view and never kept ([the rules](DELIVERY-CHOICES.md#before-the-checkout)). The page waits a second at most, then shows none |
 | Accounts | `/auth/customer/shop` with a signed note that lasts 60 seconds, then the customer's orders, addresses and prices |
 
+**A product's description** is plain words or HTML. `src/components/catalogue/description.tsx` keeps the tags on the PIM's list (`h2` to `h4`, `p`, `br`, `strong`, `em`, `u`, `sub`, `sup`, lists, `blockquote`, `a`, whole tables, `img`) and drops all others, keeping their words. Links may go to `http`, `https`, `mailto` and `tel`; pictures only to `https`. The only style kept is `text-align`. In plain text, such as a description for search, `10<sup>6</sup>` becomes 10⁶, never 106. A tag the PIM adds later is dropped here until it is added to that file.
+
 **Fields read from Medusa's metadata**, written there by the Bridge or the other teams:
 
 | Field | Meaning |
 |---|---|
 | `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
+| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`. Search and quick order find both (`numbersOf`). Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
 | `cetech_delivery`, on a delivery choice | The region it is for and the hour to order by. Read already, **not sent yet** |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
