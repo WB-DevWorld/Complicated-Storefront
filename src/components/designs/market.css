@@ -93,9 +93,9 @@
   .show { position: relative; display: grid; place-content: center; background: var(--plate); padding: 1rem; }
   .show .pic { height: 18rem; width: 100%; aspect-ratio: auto; }
   .sides { display: grid; gap: 20px; }
-  .side { position: relative; display: grid; grid-template-columns: 1fr 45%; align-items: center; overflow: hidden; background: var(--wash); color: var(--ink); text-decoration: none; padding: 30px; min-height: 200px; }
+  .side { position: relative; display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 45%); align-items: center; overflow: hidden; background: var(--wash); color: var(--ink); text-decoration: none; padding: 30px; min-height: 200px; }
   .side + .side { background: color-mix(in srgb, var(--accent) 16%, white); }
-  .side strong { display: block; font: 800 1.5rem/1.25 var(--heading); margin-bottom: 0.25rem; overflow-wrap: anywhere; }
+  .side strong { display: block; font: 800 1.5rem/1.25 var(--heading); margin-bottom: 0.25rem; overflow-wrap: break-word; hyphens: auto; }
   .side .pic { background: none; mix-blend-mode: multiply; filter: contrast(1.04) brightness(1.03); max-height: 14rem; }
   /* Staff's two smaller banners. With a photo the words stand on it, on a shade that keeps them readable. */
   .sides .banner { position: relative; grid-template-columns: 1fr; min-height: 200px; background: var(--wash); color: var(--ink); }
