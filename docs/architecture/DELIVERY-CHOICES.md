@@ -42,16 +42,17 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 
 - We never say "tomorrow". Medusa counts working days.
 - `delivery.days` puts "We deliver Monday to Saturday." in sight under the choices on the product page and in the basket, and above them at the checkout. Only near the shop, and not when everything is picked up. The owner decided CETECH's days on 25 December 2026.
+- Medusa's own facts go first, in `metadata.cetech_delivery` of each choice: `closed_weekdays` (such as `["sunday"]`) before `delivery.days`, `counted_from` (`payment` or `order`) before the verb in its sentence, and `timezone`. Its staging sends them since 25 December 2026, and its production doesn't yet.
 - A day without delivery follows in the same line, from a week before until it is over: "No deliveries on Friday 1 January." The dates come from Medusa (`cetech_delivery.closed`, each a date or `{ date, name }`), once it sends them, and from `delivery.closed` in the server's file. A Sunday isn't named when Sundays have no delivery anyway. Nothing is refused on such a day: it is information.
-- **The hour goes by the clock where the goods are** (`clockOf` in `src/lib/delivery.ts`, `src/lib/arrives.ts`), by `delivery.days` and by the dates without delivery. A page that stays open goes on by the server's time and the time that has passed since. The visitor's own clock, which may be wrong, can only make the sentence more careful, for a phone that slept or a kept copy: it never brings back "today". Without scripts the page shows what was true when it was made.
+- **The hour goes by the clock where the goods are** (`clockOf` in `src/lib/delivery.ts`, `src/lib/arrives.ts`), by the days of delivery (Medusa's, else `delivery.days`) and by the dates without delivery. A page that stays open goes on by the server's time and the time that has passed since. The visitor's own clock, which may be wrong, can only make the sentence more careful, for a phone that slept or a kept copy: it never brings back "today". Without scripts the page shows what was true when it was made.
 
 | When | Same day | Next day |
 |---|---|---|
-| Before the hour | "Pay before 3:00 PM to get it today.", but only when the shop has `delivery.days`. Else the rule: "Pay before 3:00 PM, or it goes the next working day." | The rule |
+| Before the hour | "Pay before 3:00 PM to get it today.", but only when the days of delivery are known. Else the rule: "Pay before 3:00 PM, or it goes the next working day." | The rule |
 | After the hour | "Too late for today: it goes the next working day." | "Too late for the next working day: it goes one working day later." The rule when nothing is delivered tomorrow: paid on a Saturday, it still arrives on Monday |
 | On a day without delivery | "No delivery today: it goes the next working day." | The rule |
 
-- The time zone comes from `cetech_delivery.time_zone`, else from the country in `medusa.shipsFrom` if it has only one. Without either the rule stays.
+- The time zone comes from `cetech_delivery.timezone`, else from the country in `medusa.shipsFrom` if it has only one. Without either the rule stays.
 - Delivery on the same day as staff promise it (`signals.sameDay`) goes by the same clock, on the days they ticked. It never says "today" on a day or date without delivery.
 - French finds the same hour in Medusa's English description. The French conditions are our own words and name hours and days too, so **a new hour or day in Medusa needs a change in `src/text/commerce.ts`**.
 - Orders and emails keep Medusa's full name. What is sent to Medusa is only the id.
@@ -59,7 +60,7 @@ The owner decided on 24 December 2026 that both are possible and that an admin s
 
 ### The days of delivery
 
-They are `delivery.days` and `delivery.closed`, for the line about the days and for the clock. Only the server's file sets them.
+They are `delivery.days` and `delivery.closed`, for the line about the days and for the clock. Only the server's file sets them. Medusa's `closed_weekdays` goes before the first.
 
 **Warning: the shop knows only the public holidays in that list,** until Medusa sends them too. On any other it still says "today". Put each holiday in the list before it comes, or say in the notice above every page that nothing is delivered that day. Opening hours don't count: an open store is no promise to deliver.
 

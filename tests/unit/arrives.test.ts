@@ -26,7 +26,7 @@ it("says today only until the hour, and then what Medusa says happens to later o
 it("never says today on a day without delivery", () => {
   expect(at(same, "27T09:00")).toBe("No delivery today: it goes the next working day."); expect(at(next, "27T18:00")).toBe("Pay before 5:00 PM, or it goes one working day later.")
   // A holiday counts from Medusa, as a date or with its name, and from the shop's own list.
-  for (const [o, s] of [[choice("delivery-same-day", 80, SAME, { closed: [{ date: "2026-12-25", name: "Christmas" }], time_zone: "Africa/Accra" }), shop()], [choice("delivery-same-day", 80, SAME, { closed: ["2026-12-25"] }), shop()], [same, shop({ days, closed: ["2026-12-25"] })]] as const) {
+  for (const [o, s] of [[choice("delivery-same-day", 80, SAME, { closed: [{ date: "2026-12-25", name: "Christmas" }], timezone: "Africa/Accra" }), shop()], [choice("delivery-same-day", 80, SAME, { closed: ["2026-12-25"] }), shop()], [same, shop({ days, closed: ["2026-12-25"] })]] as const) {
     expect(at(o, "25T09:00", s)).toBe("No delivery today: it goes the next working day."); expect(at(o, "24T09:00", s)).toBe("Pay before 3:00 PM to get it today.")
   }
 })
@@ -47,11 +47,11 @@ it("gives the rule, and no day, while nobody has said on which days it goes", ()
   expect(shortFor(same, text("en"), "en").note).toBe(at(same, "24T09:00", shop({})))
 })
 it("keeps the shop's clock, not the visitor's or the server's", () => {
-  const tokyo = choice("delivery-same-day", 80, SAME, { time_zone: "Asia/Tokyo" })
+  const tokyo = choice("delivery-same-day", 80, SAME, { timezone: "Asia/Tokyo" })
   expect(at(tokyo, "24T05:59")).toContain("to get it today"); expect(at(tokyo, "24T06:00")).toContain("Too late"); expect(at(same, "24T06:00", shop({ days }, "jp"))).toContain("Too late")
   expect(zoneOf("gh")).toBe("Africa/Accra"); for (const c of ["us", undefined]) { expect(zoneOf(c)).toBeUndefined() }
   expect(clockOf({ ...shop(), medusa: {} } as Storefront, same, text("en"), "en")).toBeUndefined()
-  expect(at(choice("delivery-same-day", 80, SAME, { time_zone: "Nowhere/City" }), "24T15:00")).toContain("Too late")
+  expect(at(choice("delivery-same-day", 80, SAME, { timezone: "Nowhere/City" }), "24T15:00")).toContain("Too late")
 })
 it("names no hour that Medusa doesn't name", () => {
   for (const words of ["", "Delivered today.", "Paid before noon it comes today.", "Orders placed by 5:00 pm. On Saturdays orders placed by 1:00 pm."]) expect(clockOf(shop(), choice("delivery-same-day", 80, words), text("en"), "en")).toBeUndefined()
@@ -92,4 +92,9 @@ describe("in the browser", () => {
     const first = ahead(none, time("24T14:00"), 0, 0), back = ahead(first, time("24T14:00"), 2 * HOUR, 2 * HOUR)
     expect(arrivesBy(terms, times(back, 2 * HOUR, 2 * HOUR))).toBe(LATE)
   })
+})
+it("goes by the days and the verb Medusa sends, before the shop's own setting", () => {
+  const facts = { closed_weekdays: ["thursday", "sunday"], counted_from: "order" }
+  expect(at(choice("delivery-same-day", 80, SAME, facts), "24T09:00")).toContain("No delivery today")
+  expect(at(choice("delivery-same-day", 80, SAME, { closed_weekdays: ["sunday"], counted_from: "order" }), "24T09:00", shop({}))).toBe("Order before 3:00 PM to get it today.")
 })

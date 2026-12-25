@@ -1,6 +1,6 @@
 import { type Terms, zoneOf } from "./arrives"
 import type { Language, Storefront } from "./config"
-import { closedDates } from "./days-off"
+import { closedDates, daysOf, zoneSaid } from "./days-off"
 import type { Delivery } from "./medusa"
 import { clock } from "./signals"
 import type { text } from "./text"
@@ -34,11 +34,11 @@ export const priceOf = (o: Delivery) => o.amount ?? o.calculated_price?.calculat
 export function termsOf(o: Delivery) {
   const m = o.metadata?.cetech_delivery
   if (typeof m !== "object" || m === null) return {}
-  const { area, order_by, free_before } = m as { area?: unknown; order_by?: unknown; free_before?: unknown }
+  const { area, order_by, free_before, counted_from } = m as { area?: unknown; order_by?: unknown; free_before?: unknown; counted_from?: unknown }
   // A delivery that is free for this basket has to be paid earlier in the day.
   const before = priceOf(o) === 0 && !byRider(o) && free_before ? free_before : order_by
   const { province, inside } = (typeof area === "object" && area !== null ? area : {}) as { province?: unknown; inside?: unknown }
-  return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined }
+  return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined, /** Whether the hour is for paying or for ordering. */ pay: counted_from === "payment" ? true : counted_from === "order" ? false : undefined }
 }
 /** The one region a driver brings this to, or undefined. Medusa's own fact goes first; until it sends that, its name says "delivery in ... from". */
 function onlyIn(o: Delivery) {
@@ -83,7 +83,7 @@ function cutOff(o: Delivery) {
   const [, verb = "", h, m = "00", half] = found ?? [], before = termsOf(o).before ?? (h && `${String((Number(h) % 12) + (half!.toLowerCase() === "p" ? 12 : 0)).padStart(2, "0")}:${m}`)
   if (!before) return undefined
   const late = /\blater (?:orders go|goes) the next working day\b/i.test(words) ? "working" as const : /\b(?:later orders|orders (?:paid )?after [\d: apm.]+) go (?:a|one working) day later\b/i.test(words) ? "day" as const : undefined
-  return { before, pay: /^pa/i.test(verb), late }
+  return { before, pay: termsOf(o).pay ?? /^pa/i.test(verb), late }
 }
 type Cut = NonNullable<ReturnType<typeof cutOff>>
 const untilOf = ({ before, pay }: Pick<Cut, "before" | "pay">, t: ReturnType<typeof text>, lang: Language) => fill(pay ? t.cutPay : t.cutOrder, { time: clock(before, lang) })
@@ -91,27 +91,23 @@ const ruleOf = (cut: Cut, t: ReturnType<typeof text>, lang: Language) => `${unti
 
 /**
  * The hour of a delivery on the same or the next day, as sentences for the clock (arrives.ts). It goes by the
- * shop's days of delivery (`delivery.days`) and the dates without one, the same that `daysLine` says, and after
+ * days of delivery (Medusa's, else `delivery.days`) and the dates without one, the same that `daysLine` says, and after
  * the hour by what Medusa says happens then. Undefined where `note` of `shortFor` is all there is to say.
  */
 export function clockOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery, t: ReturnType<typeof text>, lang: Language): Terms | undefined {
   const day = o.type?.code.match(/-delivery-(same|next)-day$/)?.[1], cut = day && cutOff(o)
   if (!cut) return undefined
-  const zone = zoneIn((o.metadata?.cetech_delivery as { time_zone?: unknown } | null | undefined)?.time_zone) ?? zoneOf(s.medusa.shipsFrom), rule = ruleOf(cut, t, lang)
+  const zone = zoneSaid([o]) ?? zoneOf(s.medusa.shipsFrom), rule = ruleOf(cut, t, lang)
   if (!zone) return undefined
   const goes = cut.late === "working" ? t.goesWorkingDay : cut.late === "day" ? t.goesDay : ""
   const say = day === "same" ? { rule, today: `${untilOf(cut, t, lang)} ${t.forToday}`, late: `${t.lateToday}${goes}.`, shut: `${t.shutToday}${cut.late === "working" ? goes : ""}.` }
     : { rule, lateNext: cut.late === "day" && /\bthe next working day for orders\b/i.test(o.type?.description ?? "") ? `${t.lateNext}${goes}.` : undefined }
-  return { before: cut.before, zone, days: s.delivery.days, closed: closedDates(s, [o]), say }
+  return { before: cut.before, zone, days: daysOf(s, [o]), closed: closedDates(s, [o]), say }
 }
 /** The same for what staff wrote themselves about people nearby (`signals.sameDay`), never on a day on which the shop delivers nothing. It says nothing about later orders, because staff didn't. */
 export function clockNearby(s: Pick<Storefront, "medusa" | "signals" | "delivery" | "priceCountry">, t: ReturnType<typeof text>, lang: Language): Terms | undefined {
   const own = s.signals.sameDay, zone = zoneOf(s.medusa.shipsFrom ?? s.priceCountry), until = own && untilOf({ before: own.before, pay: false }, t, lang), goes = s.delivery.days
   return own && zone ? { before: own.before, zone, days: own.days.filter((d) => !goes || goes.includes(d)), closed: closedDates(s, []), say: { rule: `${until}.`, today: `${until} ${t.forToday}`, late: `${t.lateToday}.`, shut: `${t.shutToday}.` } } : undefined
-}
-function zoneIn(name: unknown) {
-  if (typeof name !== "string" || !name) return undefined
-  try { return new Intl.DateTimeFormat("en", { timeZone: name }).resolvedOptions().timeZone } catch { return undefined }
 }
 
 /**
