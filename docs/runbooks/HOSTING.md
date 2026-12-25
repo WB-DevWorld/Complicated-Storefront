@@ -37,7 +37,7 @@ The keys are typed by the owner, never written in GitHub issues, chat or this re
 
 Don't run `pnpm load` against staging: other teams share the server, and Medusa staging answers for the shop. A gentle test ran there on 24 December ([pass marks](../plan/PASS-MARKS.md)). The full one belongs on production's own server, before it opens.
 
-**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
+**A second shop on staging, `/atlas`,** shows the same products in the theme [Atlas](../architecture/THEMES.md), so the owner can judge it while `/intl` stays as it will open. It is the second record in `config/cetech-staging.json`, under the same address. Its logo is drawn after the one in the owner's picture and waits for the original file, and its pages about services, delivery, help and the company wait for the owner's yes: copy none of them to the real shop before that. Four rules keep it from getting in the way, and `tests/unit/release.test.ts` checks them:
 
 - `/intl` stays first in the file: the release workflow reads the address of the first record.
 - It names no value the server doesn't have already. A missing one would stop the whole release, `/intl` too.
@@ -83,10 +83,14 @@ The website and the shop share one hostname. A small Cloudflare Worker (`edge/wo
 
 ## Close payment
 
-**The workflow "Close or open payment"**, action `close`. It needs nobody's yes. Without GitHub: in Dokploy, type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy.
+It needs nobody's yes. Use the first way you have access to:
+
+1. **In Dokploy:** type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy. This waits for nobody.
+2. **From a computer with the repository and the right to push:** `node deploy/release.mjs close production`, run from the commit that production runs (`node deploy/release.mjs now production` names it).
+3. **The workflow "Close or open payment"**, action `close`. It waits for a free GitHub machine: in the night of 24 December that took 15 minutes and more. Cancel other waiting runs first.
 
 - **What it does:** nobody can start a payment, in any shop on that server. Shops, baskets and accounts go on, and the basket says to come back later. Whoever has paid already still gets the order. A payment page that is already open at Paystack can still be paid, and becomes an order too.
-- **How fast:** the pass mark is two minutes, and the workflow prints the time. Both copies start again, so the shop may be away for some seconds. **Not tried on a server yet.**
+- **How fast:** the pass mark is two minutes from the decision. The workflow prints the time since it was started, the wait for a machine included. Both copies start again, so the shop may be away for some seconds. Tried on staging on 25 December with the workflow: 15 seconds of work to close and 16 to open, with the shop away for about 2 seconds each time. The wait for a machine came on top, 52 seconds and 111, so closing took 70 seconds in all and opening 130. The way through Dokploy has not been timed.
 - **It lasts:** a new release and going back leave payment closed. `/healthz` says `"payments":"closed"`.
 - **Open again:** the same workflow, action `open`, with the link to the owner's yes for production. If somebody typed the variable in Dokploy, delete its line and deploy: any value closes, `no` too. Opening gives back only what the shop's record allows.
 

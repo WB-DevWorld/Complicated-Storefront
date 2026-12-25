@@ -1,8 +1,9 @@
 name: Close or open payment
-# The quick stop. "close": within about a minute nobody can start a payment. The shop, the baskets and
-# the orders of people who paid already go on. It needs nobody's yes. "open" lets the shop's record
-# decide again. It opens nothing that the record keeps closed. docs/runbooks/HOSTING.md.
-# Without GitHub: type PAYMENTS_CLOSED = yes in the service's Environment tab in Dokploy and deploy.
+# The second way, for when a GitHub machine is free. The sure one is Dokploy: PAYMENTS_CLOSED = yes in
+# the service's Environment tab, then Deploy. docs/runbooks/HOSTING.md.
+# "close": within about a minute of its start nobody can start a payment. The shop, the baskets and the
+# orders of people who paid already go on. It needs nobody's yes. "open" lets the shop's record decide
+# again. It opens nothing that the record keeps closed.
 on:
   workflow_dispatch:
     inputs:
@@ -11,6 +12,7 @@ on:
       approval: {description: "Only to open production: link to the owner's message that says yes", type: string}
 permissions:
   contents: write
+  actions: read
 # Never behind a release in the queue: a release that is running keeps the mark, or fails to push.
 concurrency:
   group: payments-${{ inputs.environment }}
@@ -19,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env: {ENVIRONMENT: "${{ inputs.environment }}", ACTION: "${{ inputs.action }}", APPROVAL: "${{ inputs.approval }}"}
+    env: {ENVIRONMENT: "${{ inputs.environment }}", ACTION: "${{ inputs.action }}", APPROVAL: "${{ inputs.approval }}", GH_TOKEN: "${{ github.token }}"}
     steps:
       - uses: actions/checkout@v7
         with: {fetch-depth: 0}
@@ -28,7 +30,11 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "$ENVIRONMENT $ACTION" = "production open" ]; then [[ "$APPROVAL" == https://* ]] || { echo "Link the owner's yes."; exit 1; }; fi
-          start=$(date +%s)
+          # Counted from the press of the button: customers could pay while this waited for a machine.
+          began=$(date +%s); start=$began
+          pressed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at || true)
+          if [ -n "$pressed" ]; then start=$(date -d "$pressed" +%s); fi
+          echo "Waited $(( began - start )) seconds for a machine."
           # The settings must match the images that run, so the running release's own code writes them.
           git checkout -q "$(node deploy/release.mjs now "$ENVIRONMENT")"
           # A release may have moved the branch a moment before. Then once more, from the new state.
@@ -40,7 +46,7 @@ jobs:
           while [ $row -lt 6 ]; do
             now=$(curl -s -m 10 -A storefront-release-check "https://$host/healthz" | jq -r 'if .ok then .payments // "the record'"'"'s" else "away" end' 2>/dev/null || true)
             if [ "$now" = "$want" ]; then row=$((row + 1)); else row=0; echo "$(( $(date +%s) - start )) s: ${now:-away}"; fi
-            [ $(( $(date +%s) - start )) -lt 600 ] || { echo "::error::Payment on $ENVIRONMENT is not '$want' after 10 minutes. Use Dokploy: PAYMENTS_CLOSED."; exit 1; }
+            [ $(( $(date +%s) - began )) -lt 600 ] || { echo "::error::Payment on $ENVIRONMENT is not '$want' after 10 minutes. Use Dokploy: PAYMENTS_CLOSED."; exit 1; }
             sleep 1
           done
           echo "Payment on $ENVIRONMENT is $want, $(( $(date +%s) - start )) seconds after the start (pass mark: 120)." | tee -a "$GITHUB_STEP_SUMMARY"

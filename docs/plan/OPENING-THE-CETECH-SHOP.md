@@ -33,7 +33,7 @@ The live record changes with `deploy/opening.mjs`. It copies what staging tried,
 
 After payment is released, start the workflow **"Checks before opening"**, `ready`. It reads every product, and fails on an empty shop, a missing price, seller, picture or delivery choice, a missing returns, contact, privacy or delivery page, a test notice, and no way to pay. It places no order, so the real order and its refund are still needed. Because it needs payment to be on, it runs between that release and `/intl`.
 
-**To stop payment at once:** [close payment](../runbooks/HOSTING.md#close-payment). Emptying the record is not a quick way: the record is part of the image, so it needs a whole release. Orders already placed are in Medusa and are not touched.
+**To stop payment at once:** in Dokploy, type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy. [Other ways, and how to open it again](../runbooks/HOSTING.md#close-payment). Emptying the record is not a quick way: the record is part of the image, so it needs a whole release. Orders already placed are in Medusa and are not touched.
 
 ## Another country
 

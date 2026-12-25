@@ -1,4 +1,7 @@
 [data-design="atlas"] {
+  /* A product without a picture says so with a drawing, not with an empty square. */
+  .card .pic:empty { display: block; background: var(--row) var(--parcel) center / 34% no-repeat; }
+  --parcel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23838ea3' stroke-linejoin='round'%3E%3Cpath d='M4 7.500 12 3l8 4.500v9L12 21l-8-4.500v-9ZM4 7.500l8 4.500 8-4.500M12 12v9'/%3E%3C/svg%3E");
   .breadcrumbs ol { padding-block: 0.125rem; margin-bottom: 0.75rem; color: var(--ink); }
   .breadcrumbs a { text-decoration: none; }
   .breadcrumbs a:hover { color: var(--link); text-decoration: underline; }

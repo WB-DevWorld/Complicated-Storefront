@@ -6,5 +6,7 @@ import { z } from "zod"
  * talks to the dashboard. Anything else is an ordinary web address.
  */
 export const OWN = /^own:\/\/\/([0-9a-f]{64})\/([1-9]\d{0,4})x([1-9]\d{0,4})\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/
-export const pictureSource = z.url().refine((u) => !u.startsWith("own:") || OWN.test(u), "a picture from the dashboard, or a web address")
+/** A small drawing written out in the record itself. It has no address of its own, so the shop gives it one: /icons/logo.svg. */
+export const DRAWN = /^data:image\/svg\+xml;base64,([A-Za-z0-9+/]{16,24000}={0,2})$/
+export const pictureSource = z.url().refine((u) => (u.startsWith("own:") ? OWN.test(u) : !u.startsWith("data:") || DRAWN.test(u)), "a picture from the dashboard, a web address, or a small SVG drawing")
 export const ownPicture = z.string().regex(OWN, "a picture from the dashboard")
