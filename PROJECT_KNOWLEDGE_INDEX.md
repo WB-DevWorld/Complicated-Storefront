@@ -52,9 +52,12 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Measuring](docs/architecture/MEASURING.md) | Counting the way from a visit to an order without personal data, and switching it on |
 | [The product and commerce system we would build](docs/architecture/PRODUCT-AND-COMMERCE-SYSTEM.md) | The proposed target for the next 10 to 20 years: who owns which fact, the records, offers, stock, release, channels, countries, what waits for which number, and the way there from today |
 | [Product pages for every kind of product](docs/architecture/PRODUCT-KINDS.md) | What a shopper must see, choose and filter for 59 kinds of product, what our page lacks, and what we asked the other teams for |
+| [A brand's own orders](docs/architecture/BRAND-ORDERS.md) | How the dashboard shows each brand its orders, customers and products and nobody else's, what stays in Medusa, and switching it on |
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
 | [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |
+| [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Roles, inviting people, suspending a brand, closing a shop, history, and a brand that leaves |
+| [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |

@@ -40,6 +40,18 @@ services:
       # The shops don't read the dashboard until these are set here and there.
       SETTINGS_KEY: ${SETTINGS_KEY:-}
       PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      # Addresses from the platform and brands' own domains. All optional: docs/architecture/DOMAINS.md.
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-}
+      PLATFORM_TARGET: ${PLATFORM_TARGET:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      DNS_SERVERS: ${DNS_SERVERS:-}
+      DOMAIN_SECONDS: ${DOMAIN_SECONDS:-}
+      # Brands don't see their orders until both are set. The address alone lets the dashboard check a shop before it opens: docs/architecture/BRAND-ORDERS.md.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
+      VAULT_KEY: ${VAULT_KEY:-}
 
   database:
     <<: *safe

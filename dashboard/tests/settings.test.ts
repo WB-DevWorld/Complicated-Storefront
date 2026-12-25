@@ -19,19 +19,17 @@ import { Shops } from "../src/shops"
 /** The shop knows it, and the form doesn't. A name stands for everything under it. */
 const ONLY_IN_THE_SHOP: Record<string, string> = {
   tryCheckout: "Opens the checkout of a test shop. Only the server's file may",
-  discountCodes: "Needs work in Medusa first (docs/architecture/DISCOUNTS.md). Only the server's file may",
   "delivery.mixedBy": "A word agreed with Medusa's team. Only the server's file may",
   earlierShop: "Written once, when a brand moves from another shop. No field was made for it",
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",
-  visitors: "The privacy page has to come first. Only the server's file may",
-  orderEmails: "A mail account. Only the server's file may",
-  formerHosts: "The shop follows them. The dashboard's part comes with brands' own domains",
-  closed: "The shop follows it. The dashboard's switch comes with brands and their staff",
-  keys: "The shop opens them. The dashboard's part comes with brands' keys",
+  closed: "The shop follows it. A switch of its own (src/brands.ts), so that it takes effect without a publish",
+  keys: "Documents of their own, under Keys, which never show in a form (src/keys.ts)",
   preview: "Not a setting: the app marks a draft with it",
 }
 /** The form asks for it, and nothing in the shop changes. */
-const ONLY_IN_THE_FORM: Record<string, string> = {}
+const ONLY_IN_THE_FORM: Record<string, string> = {
+  "address.ours": "The platform owner's word for one publish, that the address is ours (src/publish.ts)",
+}
 /** Both have it, with another limit. */
 const OTHER_LIMITS: Record<string, string> = {
   "content.pages": "Pages are documents of their own, so no field can count them. Publishing refuses one too many",
@@ -45,7 +43,7 @@ type Path = (string | number)[]
 type Entry = { path: string; field: Any; put: (value: unknown) => void; values: [unknown, unknown] }
 const text = (words: string) => ({ root: { children: [{ type: "paragraph", children: [{ type: "text", text: words }] }] } })
 /** What people may type. The two answers to a question are the first two that its field takes. */
-const TYPED = ["a", "b", "A_B", "1A", "a b", "é", "123", "12345678", "123456789", "https://example.com", "https://example.org", "https://example.com/a", "https://example.com/a?b=c#d", "http://example.com", "/a", "/b", "/a/", "/A?b", "a@example.com", "07:30", "08:30", "#aabbcc", "#AABBCC", "a.example", "a.example:3000", "+233 20 000 0000", "a".repeat(100), "a".repeat(300), `/${"a".repeat(600)}`]
+const TYPED = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "a", "b", "A_B", "1A", "a b", "é", "123", "12345678", "123456789", "https://example.com", "https://example.org", "https://example.com/a", "https://example.com/a?b=c#d", "http://example.com", "/a", "/b", "/a/", "/A?b", "a@example.com", "07:30", "08:30", "#aabbcc", "#AABBCC", "a.example", "a.example:3000", "+233 20 000 0000", "a".repeat(100), "a".repeat(300), `/${"a".repeat(600)}`]
 /** As Payload does: a field's own rule stands in place of Payload's, which only looks at the length. */
 const takes = (f: Any, v: string) => (f.validate ? f.validate(v, { ...f, siblingData: {} }) === true : !(f.maxLength && v.length > f.maxLength))
 /** Two different answers to one question of the form. */

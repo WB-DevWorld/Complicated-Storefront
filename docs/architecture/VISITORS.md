@@ -46,6 +46,8 @@ If Umami is away, the count is lost and customers notice nothing.
 
 The server's file sets this. A record from the dashboard can too, for a shop in `SETTINGS_MAY_SELL` that has a page named `privacy`, and only with a variable whose name ends in `VISITS_URL` ([the rules](PUBLISHED-SETTINGS.md#what-cant-go-wrong-for-customers)).
 
+The platform owner can set the same in the dashboard, under Connections, Visitor statistics. Left empty there, the server's file decides.
+
 To switch it off, take the part out of the record.
 
 ## What we found out

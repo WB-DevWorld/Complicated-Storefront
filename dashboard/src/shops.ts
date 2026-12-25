@@ -6,9 +6,17 @@ import { PROMISE_ICONS, TARGET } from "@/settings/content"
 import { DAYS, MARKS, SPANS, TIME } from "@/settings/signals"
 import { themeSettings, wrongIn } from "@/themes/settings"
 import { changeIn, guardPublic, inMyShops, isOwner, nobody, noteDraft, ownerEdits, ownerField, ownerOnly } from "./access"
+import { closing } from "./brands"
 import { freeName, untilPublic, wasPublic } from "./copies"
+import { typedHosts, withPlatformAddress } from "./hosts"
+import { orderEndpoints } from "./orders"
+import { notePublic } from "./history"
+import { leaving } from "./leaving"
 import { places } from "./places"
-import { check, draftLink, remember } from "./publish"
+import { check, draftLink, remember, rememberAddress } from "./publish"
+import { spokenIn } from "./record"
+import { readiness } from "./ready"
+import { reseal } from "./sealed"
 import { written } from "./writing"
 
 /** A field with a rule of its own loses Payload's, so this looks at the length too. */
@@ -108,7 +116,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places],
+  endpoints: [places, closing, leaving, readiness, ...orderEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inMyShops("id"), readVersions: inMyShops("parent"), update: changeIn("id"), delete: nobody },
@@ -120,10 +128,29 @@ export const Shops: CollectionConfig = {
       // Somebody who isn't the owner brings back an old look, never an old address or an old way to pay.
       const kept = originalDoc && req.context.isRestoringVersion && !isOwner(req.user) ? { address: originalDoc.address, selling: originalDoc.selling, connection: originalDoc.connection } : {}
       // For good once it was public, whoever asks.
-      const key = operation === "update" && originalDoc?.id && (req.context.isRestoringVersion || await wasPublic(req, originalDoc.id)) ? originalDoc.key : data.key ?? originalDoc?.key
-      return { ...data, ...kept, key, changedBy: req.user?.id ?? null }
+      const seen = operation === "update" && originalDoc?.id && await wasPublic(req, originalDoc.id)
+      req.context.firstTime = !seen
+      const key = operation === "update" && originalDoc?.id && (req.context.isRestoringVersion || seen) ? originalDoc.key : data.key ?? originalDoc?.key
+      const goesOut = !req.context.draftOnly || data._status === "published", had = operation === "update" ? originalDoc : undefined
+      const typed = Object.fromEntries(Object.entries({ ...data.address, ...kept.address }).filter(([, v]) => v !== undefined))
+      const address = withPlatformAddress({ ...had?.address, ...typed }, key, had?.key), now = typedHosts(address)
+      if (goesOut) {
+        // The tick is for what goes out now. Left on, it would also cover an address that somebody types next year.
+        req.context.addressOurs = address.ours === true
+        address.ours = false
+        const was = (had ? req.context.wasAt ?? [] : []) as string[]
+        req.context.wasAt = was
+        // Links to the address a shop had keep working. With another path they wouldn't lead to the same page.
+        const left = (address.publicPath ?? "") === ((req.context.wasPublic as { publicPath?: string } | undefined)?.publicPath ?? "") ? was.filter((h) => !now.includes(h)) : []
+        const former = (address.former ?? []).filter((f) => !now.includes(f.host)), more = left.filter((h) => !former.some((f) => f.host === h))
+        if (more.length || former.length !== (address.former ?? []).length) address.former = [...former, ...more.map((host) => ({ host }))]
+        if (had) await rememberAddress(req, had.id, now)
+      }
+      // Which brand a shop belongs to is a fact of today. An old version never brings an old brand back.
+      const brand = originalDoc && req.context.isRestoringVersion ? { brand: originalDoc.brand } : {}
+      return { ...data, ...kept, ...brand, address, key, changedBy: req.user?.id ?? null }
     }],
-    afterChange: [async ({ req, doc }) => { if (!req.context.draftOnly || doc._status === "published") await check(req, doc.id) }],
+    afterChange: [async ({ req, doc }) => { await reseal(req, doc); if (!req.context.draftOnly || doc._status === "published") await check(req, doc.id); await notePublic(req, doc, "shop", doc.id) }],
   },
   fields: [
     { type: "row", fields: [
@@ -131,9 +158,11 @@ export const Shops: CollectionConfig = {
       { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
         validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes") },
     ] },
+    { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { hidden: true } },
     { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
     unstick,
+    { name: "ready", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "update", components: { Field: "/components/ready#Ready" } } },
     { name: "jump", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/jump#Jump" } } },
     { type: "tabs", tabs: [
       { label: "Look and contact", fields: [{ name: "look", label: false, type: "group", fields: [
@@ -183,11 +212,13 @@ export const Shops: CollectionConfig = {
         { name: "redirects", label: "Moved pages", type: "array", labels: { singular: "Moved page", plural: "Moved pages" }, admin: { components: named("Moved page"), description: "Sends visitors and search engines from an old address in the shop to the new one." }, fields: [{ type: "row", fields: [
           { name: "from", type: "text", required: true, validate: fits(/^\/[^\s?#]+$/, "Starts with /, such as /gh/en/old") }, { name: "to", type: "text", required: true, validate: fits(/^\/[^\s]+$/, "Starts with /, such as /gh/en/new") }] }] },
       ] }] },
-      { label: "Address", admin: forOwner, description: "Only the platform owner can change this.", fields: [owners({ ...ownOnly, name: "address", label: false, fields: [
+      { label: "Address", admin: forOwner, description: "Only the platform owner can change this. While a shop has a main domain under Domains, customers see that one, and this address sends them there.", fields: [owners({ ...ownOnly, name: "address", label: false, fields: [
         { name: "publicOrigin", label: "Website customers see", type: "text", required: true, admin: { placeholder: "https://example.com" }, validate: fits(/^https?:\/\/[a-z0-9.-]+(:\d+)?$/, "Such as https://example.com, with nothing after it") },
         { name: "publicPath", label: "Path on that website", type: "text", admin: { placeholder: "/shop", description: "Empty when the shop has the whole website." }, validate: fits(/^(\/[a-z0-9-]+)+$/, "Such as /shop") },
         { ...hosts("Host names that bring visitors to this app"), minRows: 1, required: true } as Field,
+        { ...hosts("Earlier host names, which send visitors on"), name: "former", admin: { components: named("Host name"), description: "Filled in by itself when the address changes." } } as Field,
         keyName("edgeKeyEnv", "Name of the key that the website in front sends"),
+        { name: "ours", label: "I checked that this address is ours", type: "checkbox", defaultValue: false, admin: { description: "Needed once for an address that is new, not the platform's and not proven under Domains. It counts for one publish." } },
       ] })] },
       { label: "Countries and payment", admin: forOwner, description: "Only the platform owner can change this. A country under “may pay” takes real money.", fields: [owners({ name: "selling", label: false, fields: [
         part("Languages", [{ type: "row", fields: [{ name: "defaultLanguage", label: "First language", type: "select", required: true, defaultValue: "en", options: languages }, { name: "languages", type: "select", hasMany: true, required: true, defaultValue: ["en"], options: languages },
@@ -203,7 +234,9 @@ export const Shops: CollectionConfig = {
         ], true),
         part("Ways to pay", [
         { ...ownOnly, name: "payments", label: "Ways to pay", type: "array", labels: { singular: "Way to pay", plural: "Ways to pay" }, admin: { components: named("Way to pay") }, fields: [
-          { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see (English and French)", type: "text", localized: true, required: true }] }, hosts("Sites of its payment page")] },
+          { type: "row", fields: [{ name: "provider", label: "Provider in Medusa", type: "text", required: true }, { name: "label", label: "Name customers see, in each of the shop's languages", type: "text", localized: true,
+            // Only in the languages this shop has: an English shop owes nobody French words.
+            validate: (v: unknown, { data, req }: { data: unknown; req: { locale?: string | null } }) => Boolean(v) || !spokenIn((data as { selling?: object }).selling ?? {}).includes(req.locale ?? "en") || "Please fill this in" }] }, hosts("Sites of its payment page")] },
           { ...ownOnly, name: "ratesUrl", label: "Address of the exchange rates", type: "text", validate: https, admin: { description: "For the amount in a visitor's own money, which is only shown as a guide." } },
         ]),
         part("Paying for delivery", [{ name: "delivery", label: false, type: "group", admin: { description: "Medusa sets the prices and where each choice is offered. This can only leave choices out. Picking up is always offered." }, fields: [
@@ -215,6 +248,7 @@ export const Shops: CollectionConfig = {
         ] }]),
         part("Reviews", [{ ...ownOnly, name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } }], true),
         part("Counting visits", [{ ...ownOnly, name: "measure", label: "Count visits, baskets and orders", type: "checkbox", defaultValue: false, admin: { description: "Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so." } }], true),
+        part("Discount codes", [{ ...ownOnly, name: "discountCodes", label: "Customers may type a discount code", type: "checkbox", defaultValue: false, admin: { description: "Staff make the codes in Medusa. Give each promotion the rule Sales channel with this shop's channel, or it counts in every shop on that Medusa. Until Medusa's team says that their repair is live, make none with an end date or a limit: somebody who pays while it ends has paid and has no order. Not ticked: the shop server's own file decides." } }]),
         part("Returns, for search engines", [{ ...ownOnly, name: "returns", label: false, type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
           { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },
           { type: "row", fields: [{ name: "days", label: "Days after delivery (0: nothing can be sent back)", type: "number", min: 0, max: 365 }, { name: "paidBy", label: "Who pays to send it back", type: "select", options: [{ label: "The shop", value: "shop" }, { label: "The customer", value: "customer" }] }] },
@@ -222,8 +256,9 @@ export const Shops: CollectionConfig = {
             { name: "page", label: "The shop's page about it", type: "text", maxLength: 60, admin: { placeholder: "returns" }, validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Only the page's name, such as returns") }] },
         ] }]),
       ] })] },
-      { label: "Connections", admin: forOwner, description: "Only the platform owner can change this. Write the NAMES of settings on the shop's server here, never a key.", fields: [owners({ ...ownOnly, name: "connection", label: false, fields: [
-        part("Medusa", [{ type: "row", fields: [keyName("urlEnv", "Medusa's address", true), keyName("publishableKeyEnv", "This shop's Medusa key", true), keyName("customerKeyEnv", "Key that proves a customer to Medusa")] },
+      { label: "Connections", admin: forOwner, description: "Only the platform owner can change this. The shop's own keys go under Keys, on the left, and need no name here. Everything else here is the NAME of a setting on the shop's server, never a key.", fields: [owners({ ...ownOnly, name: "connection", label: false, fields: [
+        part("Medusa", [{ type: "row", fields: [keyName("urlEnv", "Medusa's address"), keyName("publishableKeyEnv", "This shop's Medusa key"), keyName("customerKeyEnv", "Key that proves a customer to Medusa")] },
+        note("Leave all three empty for a shop whose keys are under Keys. A name here is only for a key that stands on the shop's server."),
         { name: "salesChannelId", label: "Medusa sales channel", type: "text" }], true),
         part("Search engines", [{ name: "indexNowKey", label: "IndexNow number", type: "text", admin: { description: "Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers." }, validate: fits(/^[a-zA-Z0-9-]{8,128}$/, "8 to 128 letters, numbers and dashes") }]),
         part("Product pictures", [{ name: "media", label: false, type: "group", fields: [hosts("Sites whose pictures may be resized", /^[a-z0-9.-]+$/), { name: "fieldPrefix", label: "How the Bridge's field names begin", type: "text", validate: fits(/^[a-z0-9]+$/, "Small letters and numbers") }, { name: "salesChannelId", label: "Sales channel for pictures", type: "text" }, { name: "offline", label: "Works without a connection", type: "checkbox", defaultValue: true }] }]),
@@ -233,6 +268,11 @@ export const Shops: CollectionConfig = {
         part("Newsletter", [{ name: "newsletter", label: false, type: "group", admin: { description: "Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here." }, fields: [
           { type: "row", fields: [keyName("urlEnv", "List software's address"), keyName("keyEnv", "The shops' key to it")] },
           { type: "row", fields: [{ name: "list", label: "Number of this shop's list", type: "number", min: 1 }, { name: "from", label: "Sender's address", type: "email" }, { name: "dailyLimit", label: "Confirming emails a day, at most", type: "number", min: 1, admin: { placeholder: "100" } }] }] }]),
+        part("Order emails", [{ name: "orderEmails", label: false, type: "group", admin: { description: "Customers get real emails, so ask the owner first. Before you fill this in: the sender's address exists at the mail service with a password of its own, never the key of the whole mail account; its domain is ready for sending; and that password stands on the shop's server under the name below. Leave everything empty and the shop server's own file decides." }, fields: [
+          { type: "row", fields: [{ name: "host", label: "Mail service", type: "text", admin: { placeholder: "smtp.example.com" }, validate: fits(/^[a-z0-9.-]+$/, "Only the host name, such as smtp.example.com") }, { name: "port", type: "number", min: 1, max: 65535, admin: { placeholder: "465" } }, { name: "from", label: "Sender's address", type: "email" }] },
+          { type: "row", fields: [{ ...keyName("passwordEnv", "Password of that address"), admin: { placeholder: "ORDER_MAIL_PASSWORD" } } as Field, { ...keyName("noticeKeyEnv", "Key Medusa signs its notices with"), admin: { placeholder: "ORDER_NOTICE_KEY", description: "Without it, only customers who come back from paying get the email." } } as Field] }] }]),
+        part("Visitor statistics", [{ name: "visitors", label: false, type: "group", admin: { description: "This records single visits, not only totals. So the shop's privacy page must say first what is recorded, why and for how long. Then add the shop as a website in Umami and copy its number here. Leave both empty and the shop server's own file decides." }, fields: [
+          { type: "row", fields: [{ ...keyName("urlEnv", "Umami's address"), admin: { placeholder: "VISITS_URL" } } as Field, { name: "websiteId", label: "Number of this shop in Umami", type: "text", validate: fits(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, "The website id from Umami, with small letters") }] }] }]),
       ] })] },
     ] },
   ],

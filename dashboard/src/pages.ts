@@ -1,29 +1,31 @@
 import { type CollectionConfig, type Field, isolateObjectProperty, type PayloadRequest } from "payload"
-import { changeIn, guardPublic, idOf, inMyShops, isOwner, noteDraft, refuse, restoring, shopsOf } from "./access"
+import { changeIn, editsIn, guardPublic, idOf, inMyShops, isOwner, mayEdit, noteDraft, refuse, restoring, shopsOf } from "./access"
 import { freeName } from "./copies"
+import { note, notePublic } from "./history"
 import { check, remember, textLink } from "./publish"
 import { fits, sizes } from "./shops"
 import { written } from "./writing"
 
+const KIND = { pages: "page", articles: "article" } as const
 /** What every kind of text of a shop shares: its drafts, who may see and change it, and the check before it is public. */
 export const ofShop = (slug: "pages" | "articles") => ({
   versions: { maxPerDoc: 0, drafts: true },
   indexes: [{ fields: ["shop", "name"], unique: true }],
-  access: { create: ({ req }) => isOwner(req.user) || shopsOf(req.user).length > 0, read: inMyShops("shop"), readVersions: inMyShops("version.shop"), update: changeIn("shop"), delete: inMyShops("shop", true) },
+  access: { create: ({ req }) => isOwner(req.user) || editsIn(req.user).length > 0, read: inMyShops("shop"), readVersions: inMyShops("version.shop"), update: changeIn("shop"), delete: inMyShops("shop", true) },
   hooks: {
     beforeOperation: [noteDraft],
     beforeChange: [async ({ req, data, originalDoc }) => {
       const shop = idOf(originalDoc?.shop) ?? idOf(data.shop)
       if (!shop) refuse("Choose a shop first", 400)
-      if (req.user && !isOwner(req.user) && !shopsOf(req.user).includes(shop!)) refuse("This shop is not one of yours")
       guardPublic(req, shop, data._status)
+      if (req.user && !mayEdit(req.user, shop)) refuse("This shop is not one of yours")
       await remember(req, shop)
       // It never moves to another shop, whoever asks.
       return { ...data, shop, changedBy: req.user?.id ?? null }
     }],
-    afterChange: [async ({ req, doc }) => { if (!req.context.draftOnly || doc._status === "published") await check(req, idOf(doc.shop)) }],
+    afterChange: [async ({ req, doc }) => { if (!req.context.draftOnly || doc._status === "published") await check(req, idOf(doc.shop)); await notePublic(req, doc, KIND[slug], doc.shop) }],
     beforeDelete: [async ({ req, id }) => { await remember(req, idOf((await req.payload.findByID({ collection: slug, id, depth: 0, req: isolateObjectProperty(req, ["locale", "fallbackLocale"]) })).shop)) }],
-    afterDelete: [async ({ req, doc }) => check(req, idOf(doc.shop))],
+    afterDelete: [async ({ req, doc }) => { await check(req, idOf(doc.shop)); await note(req, { shop: doc.shop, what: "deleted", words: `Deleted the ${KIND[slug]} “${doc.name ?? "without a name"}”` }) }],
   },
 }) satisfies Partial<CollectionConfig>
 /** Somebody with one shop doesn't have to choose it. */
