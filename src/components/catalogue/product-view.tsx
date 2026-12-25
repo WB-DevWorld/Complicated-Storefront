@@ -25,7 +25,7 @@ import { isColour, Swatch } from "./swatch"
 /** The product page of every design that doesn't draw its own. */
 export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w
-  const look = pageOf(shop.brand.design), { Maker } = partsOf(shop)
+  const look = pageOf(shop.brand.design)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     x.description && { id: "description", title: t.description, inside: <Description source={x.description} more={look.folded ? undefined : t.readAll} /> },
@@ -87,7 +87,6 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
       </div>
     </article>
     {look.below && parts.length > 0 && <div className="under">{facts}</div>}
-    {Maker && x.brand?.handle && <Suspense><Maker w={w} region={x.region} handle={x.brand.handle} product={x.id} /></Suspense>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
       <Related facts={x} />
