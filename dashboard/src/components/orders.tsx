@@ -4,7 +4,7 @@ import { money } from "@/lib/money"
 import { may } from "../access"
 import type { Permission } from "../permissions"
 import { countsOf, customersOf, type Goods, noted, orderName, orderOf, ordersOf, PAID, pageFactsOf, PERIODS, productOf, productsOf, Say, SENT, type Shop, shopOf, shopsWithOrders, STATES, wish } from "../orders"
-import { FACTS, GROUPS, scoreOf, type State, sumOf } from "../page-facts"
+import { FACTS, GROUPS, leftFor, scoreOf, type State, sumOf } from "../page-facts"
 import { recordOf } from "../publish"
 import { Badge, Card, Columns, type Column, dayName, Facts, inTime, n, Pick, PickShop, Table, Tiles, type Tone, Work } from "./work"
 import { Glyph } from "./icons"
@@ -38,7 +38,7 @@ async function frame(props: AdminViewServerProps, page: string, title: string, i
     if (!(error instanceof Say)) throw error
     content = <p role="alert" className="desk-bad">{error.message}</p>
   }
-  const one = asked("order") || asked("product")
+  const one = asked("order") || asked("product") || asked("part")
   return <Work props={props} title={`${title}${mine ? ` of ${mine.name}` : ""}`}>
     {mine && !one && (shops.length > 1 || VIEWS[page]) && <div className="work-picks">
       <PickShop shops={shops} now={mine.key} page={`/admin/${page}`} more={see ? { see } : {}} link={(key) => link({ shop: key, see })} />
@@ -156,23 +156,33 @@ const Product: Inside = async ({ shop, asked, link, props }) => {
       <div className="split__main"><section className="panel"><h2>What its page needs</h2>
         <p><b>{good} of {of}</b> needed parts are there. {good === of ? "The page is complete. The rest makes it better." : "The shop leaves a missing part out: it never fills one in with an example."}</p>
         {FACTS.some((f) => f.bridge && p.facts[f.id]!.state === "missing") && <p className="soft">* Is it there already? Then the Commerce Bridge doesn’t send it yet: ask that team before you type it again.</p>}
-        {GROUPS.map((g) => <div key={g} className="needs"><h3>{g}</h3><ul>{FACTS.filter((f) => f.group === g).map((f) => { const x = p.facts[f.id]!; return <li key={f.id}><span><b>{f.name}</b>{!f.needed && <small> Good to have</small>}{x.state !== "there" && <small className="needs__do">{x.say && `${x.say} `}{f.who}, in {f.from.replace(", ", ": ")}.{f.bridge && x.state === "missing" && " *"}</small>}</span><Mark state={x.state} needed={f.needed} /></li> })}</ul></div>)}
+        {GROUPS.map((g) => <div key={g} className="needs"><h3>{g}</h3><ul>{FACTS.filter((f) => f.group === g).map((f) => { const x = p.facts[f.id]!; return <li key={f.id}><span><b>{f.name}</b>{!f.needed && <small> Good to have</small>}{x.state !== "there" && <small className="needs__do">{x.say && `${x.say} `}{f.who}. Where: {f.from}.{f.bridge && x.state === "missing" && " *"}</small>}</span><Mark state={x.state} needed={f.needed} /></li> })}</ul></div>)}
       </section></div>
     </div>
     <p className="soft">Read from Medusa just now. Nothing can be changed here: a text goes in the PIM, a price in ERPNext, and it shows here once the Bridge has sent it.</p></>
 }
 
 /** The same for all products: where the most work is, and whose. */
-const Pages: Inside = async ({ shop, link }) => {
-  const { all, count } = await pageFactsOf(shop), lines = sumOf(all), complete = all.filter((x) => { const { good, of } = scoreOf(x); return good === of }).length
+const Pages: Inside = async ({ shop, asked, link }) => {
+  const { all, count } = await pageFactsOf(shop), facts = all.map((p) => p.facts), one = FACTS.find((f) => f.id === asked("part"))
   if (!all.length) return <p className="work-none">This shop has no products on sale in Medusa yet.</p>
-  const good = all.reduce((sum, x) => sum + scoreOf(x).good, 0), table = (needed: boolean) => <Table columns={[{ name: "Part of the page" }, { name: "Who fills it in", label: true }, { name: "Where" }, { name: "Products that have it", num: true }]} rows={lines.filter((l) => l.fact.needed === needed).map((l) => ({ key: l.fact.id, cells: [
-    <span key="n">{l.fact.name}{l.there + l.thin === 0 && l.fact.bridge && " *"}{l.thin > 0 && <small>{l.thin === 1 ? "1 could be better" : `${n(l.thin)} could be better`}</small>}</span>,
+  if (one) {
+    const lack = all.filter((p) => p.facts[one.id]!.state !== "there"), page = wish.page(asked("page")), shown = lack.slice((page - 1) * PEOPLE, page * PEOPLE)
+    return <><Back to={link({ see: "pages" })}>What their pages lack</Back>
+      <header className="work-head"><h2>{one.name}</h2><span className="soft">{lack.length ? `${n(lack.length)} of ${n(all.length)} products lack it or need it better` : `All ${n(all.length)} products have it`}</span></header>
+      <p>Who fills it in: {one.who}. Where: {one.from}.{one.bridge && lack.length === all.length && " Not one product has it. Perhaps the Commerce Bridge doesn’t send it yet: ask its team before anybody types."}</p>
+      {shown.length > 0 && <Table columns={[{ name: "Product" }, { name: "What to do" }, { name: "State" }]} rows={shown.map((p) => { const x = p.facts[one.id]!; return { key: p.id, cells: [<span key="p" className="goods"><Shot src={p.pictures[0]} /><span><a href={link({ product: p.id })}>{p.title}</a>{p.code && <small>{p.code}</small>}</span></span>, x.say ?? "Fill it in.", <Mark key="m" state={x.state} needed={one.needed} />] } })} />}
+      <On list={[["Earlier", page > 1 && link({ see: "pages", part: one.id, page: page - 1 })], ["More", page * PEOPLE < lack.length && link({ see: "pages", part: one.id, page: page + 1 })]]} /></>
+  }
+  const lines = sumOf(facts), scores = facts.map(scoreOf), good = scores.reduce((sum, x) => sum + x.good, 0), table = (needed: boolean) => <Table columns={[{ name: "Part of the page" }, { name: "Who fills it in", label: true }, { name: "Where" }, { name: "Products that have it", num: true }]} rows={lines.filter((l) => l.fact.needed === needed).map((l) => ({ key: l.fact.id, cells: [
+    <span key="n"><a href={link({ see: "pages", part: l.fact.id })}>{l.fact.name}</a>{l.there + l.thin === 0 && l.fact.bridge && " *"}{l.thin > 0 && <small>{l.thin === 1 ? "1 could be better" : `${n(l.thin)} could be better`}</small>}</span>,
     l.fact.who, l.fact.from, <span key="c" className="score"><meter min={0} max={l.all} low={l.all * 0.5} high={l.all * 0.9} optimum={l.all} value={l.there} aria-hidden="true" /> {n(l.there)} of {n(l.all)}</span>] }))} />
-  return <><Tiles list={[{ name: "Products on sale", value: n(count), more: count > all.length ? `The newest ${n(all.length)} were looked at` : undefined }, { name: "Complete pages", value: n(complete) }, { name: "Needed parts that are there", value: `${Math.round((good / (all.length * scoreOf(all[0]!).of)) * 100)}%` }]} />
+  return <><Tiles list={[{ name: "Products on sale", value: n(count), more: count > all.length ? `The newest ${n(all.length)} were looked at` : undefined }, { name: "Complete pages", value: n(scores.filter((x) => x.good === x.of).length), more: `${Math.round((good / (all.length * scores[0]!.of)) * 100)}% of all needed parts are there` },
+      ...leftFor(facts).map(({ who, left }) => ({ name: `Left for ${who}`, value: n(left), more: "Needed parts to fill in or improve" }))]} />
+    <Card title="Give each team its list"><p>One line for every part that is missing or could be better, with the product’s number, what to do, who does it and where.{count > all.length && ` It holds the newest ${n(all.length)} products on sale, not all ${n(count)}.`}</p><nav className="work-on" aria-label="Download"><a className="desk-act" href={`/api/shops/${shop.id}/product-pages.csv`} download>Download the list (CSV)</a></nav></Card>
     {lines.some((l) => l.there + l.thin === 0 && l.fact.bridge) && <p>* Not one product has it. Perhaps the Commerce Bridge doesn’t send it yet: ask its team before anybody types.</p>}
     <div className="parts"><Card title="Needed on every page">{table(true)}</Card></div>
     <div className="parts"><Card title="Good to have">{table(false)}</Card></div>
-    <p className="soft">What a customer needs to decide, taken from the design of the product page. Where most products lack something, it stands on top. Looked at again every five minutes. <a href={link()}>Open one product</a> to see what is missing there.</p></>
+    <p className="soft">What a customer needs to decide, taken from the design of the product page. Where most products lack something, it stands on top. Choose a part to see which products lack it. Looked at again every five minutes.</p></>
 }
 export const ProductsPage = (props: AdminViewServerProps) => frame(props, "shop-products", "Products", (x) => (x.asked("product") ? Product : x.asked("see") === "pages" ? Pages : Products)(x), "products.see")
