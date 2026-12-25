@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { cookies } from "next/headers"
 import { once } from "@/order-email/once"
 import { type OrderEmail, post } from "@/order-email/post"
 import { secret, type Storefront } from "./config"
@@ -7,6 +8,7 @@ import { stillOpen } from "./order-link"
 import { goTo, type place } from "./page"
 import { seal, unseal } from "./session"
 import { text } from "./text"
+import { lock, ROOM, unlock } from "./typed"
 
 /**
  * A customer asks to return goods, and the shop's staff get it as an email. It is a question: the shop
@@ -89,19 +91,32 @@ async function tell(w: Where, o: Returnable & { email?: string | null }, asked: 
   }
 }
 
-/** What somebody chose in a request that didn't go out, for a short while, so that they need not type it again. On globalThis because Next.js may bundle the page and the form's address apart. */
-const KEEP = 15 * 60_000, MANY = 500
-type Draft = { fields: Record<string, string>; until: number }
-const drafts = ((globalThis as { __returnDrafts?: Map<string, Draft> }).__returnDrafts ??= new Map())
-const nameOf = (shop: Storefront, o: Returnable) => `${shop.id}|${o.id}`
-export function draftOf(shop: Storefront, o: Returnable): Record<string, string> {
-  const had = drafts.get(nameOf(shop, o))
-  return had && had.until > Date.now() ? had.fields : {}
+/**
+ * What somebody chose in a request that didn't go out, so that they need not type it again. Like the address form
+ * (src/lib/typed.ts) it goes back to their own browser only, encrypted, for a short while, and opens for this order alone.
+ */
+const KEEP = 15 * 60
+export type Draft = { fields: Record<string, string>; /** The note had no room, so it has to be written again. */ noteLost?: true }
+const cookieOf = (shop: Storefront) => `sf_${shop.id}_return`
+const draftScope = (shop: Storefront, o: Pick<Returnable, "id">) => Buffer.from(`${shop.id}|return-draft|${o.id}`)
+/** The sealed draft: all of it, or all but the note, or nothing when an order has too many lines. */
+export function sealDraft(shop: Storefront, o: Pick<Returnable, "id" | "items">, form: FormData): string | undefined {
+  const at = (name: string, most: number) => String(form.get(name) ?? "").replace(/\r\n?/g, "\n").slice(0, most), note = at("note", LONGEST_NOTE)
+  // A line left at 0 says nothing, except where the form would start with 1.
+  const amounts = o.items.map((i) => [`r.${i.id}`, at(`r.${i.id}`, 10)] as const).filter(([, v]) => v && (v !== "0" || o.items.length === 1))
+  const fields = { reason: at("reason", 20), ...Object.fromEntries(amounts) }, tries: Draft[] = note ? [{ fields: { ...fields, note } }, { fields, noteLost: true }] : [{ fields }]
+  return tries.map((d) => lock(draftScope(shop, o), d)).find((sealed) => sealed.length <= ROOM)
 }
-function keepDraft(shop: Storefront, o: Returnable, form: FormData) {
-  for (const [k, d] of drafts) if (d.until <= Date.now() || drafts.size >= MANY) drafts.delete(k)
-  // Only the form's own fields, cut short, so nobody can fill the server's memory.
-  drafts.set(nameOf(shop, o), { until: Date.now() + KEEP, fields: Object.fromEntries(["reason", "note", ...o.items.map((i) => `r.${i.id}`)].map((k) => [k, String(form.get(k) ?? "").slice(0, LONGEST_NOTE)])) })
+export const openDraft = (shop: Storefront, o: Pick<Returnable, "id">, sealed: string | undefined) => unlock<Draft>(draftScope(shop, o), sealed)
+export const draftOf = async (shop: Storefront, o: Returnable) => openDraft(shop, o, (await cookies()).get(cookieOf(shop))?.value)
+async function keepDraft(shop: Storefront, o: Returnable, form: FormData) {
+  const sealed = sealDraft(shop, o, form)
+  if (!sealed) return forgetDraft(shop)
+  ;(await cookies()).set(cookieOf(shop), sealed, { httpOnly: true, sameSite: "lax", secure: shop.publicOrigin.startsWith("https:"), path: shop.publicPath || "/", maxAge: KEEP })
+}
+async function forgetDraft(shop: Storefront) {
+  const jar = await cookies()
+  if (jar.has(cookieOf(shop))) jar.set(cookieOf(shop), "", { path: shop.publicPath || "/", maxAge: 0 })
 }
 
 const scope = (shop: Storefront, o: Returnable) => `${shop.id}|return|${o.id}`
@@ -113,10 +128,10 @@ export async function takeReturn(w: Where, o: Returnable & { email?: string | nu
   const { shop } = w, asked = readReturn(form, o.items)
   if (asked) {
     const how = await tell(w, o, asked, signedIn)
-    if (how === "sent") { drafts.delete(nameOf(shop, o)); return goTo(`${here}?sent=${encodeURIComponent(seal(scope(shop, o), "yes"))}`) }
-    keepDraft(shop, o, form)
+    if (how === "sent") { await forgetDraft(shop); return goTo(`${here}?sent=${encodeURIComponent(seal(scope(shop, o), "yes"))}`) }
+    await keepDraft(shop, o, form)
     return goTo(`${here}?error=return_${how}`)
   }
-  keepDraft(shop, o, form)
+  await keepDraft(shop, o, form)
   return goTo(`${here}?error=return_details`)
 }

@@ -13,15 +13,15 @@ export function ReturnLink({ w: { shop, t }, o, here }: { w: Where; o: Returnabl
   return mayAsk(shop, o) ? <section className="again"><h2>{t.returnTitle}</h2><p><Link className="button quiet" href={`${here}/return`} prefetch={false}>{t.returnGo}</Link></p></section> : null
 }
 /** The form, or the answer that the request has arrived. */
-export function ReturnRequest({ w, o, here, sent, error }: { w: Where; o: Returnable; here: string; sent?: string; error?: string }) {
+export async function ReturnRequest({ w, o, here, sent, error }: { w: Where; o: Returnable; here: string; sent?: string; error?: string }) {
   const { shop, t } = w, { phone, email } = shop.brand, back = <p><Link href={here} prefetch={false}>{t.returnBack}</Link></p>
   const contact = <p>{t.mailAsk} {phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>
   if (wasSent(shop, o, sent)) return <>{back}<div className="panel" role="status"><h1>{t.returnSent}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong></p><p>{t.returnSentBody}</p>{contact}</div></>
   if (!mayAsk(shop, o)) return <>{back}<div className="panel"><h1>{t.returnTitle}</h1><p>{t.returnNotNow}</p>{contact}</div></>
-  const typed = draftOf(shop, o), only = o.items.length === 1 && o.items[0]!.quantity === 1
+  const draft = await draftOf(shop, o), typed = draft?.fields ?? {}, only = o.items.length === 1 && o.items[0]!.quantity === 1
   return <>
     {back}<h1>{t.returnTitle}</h1>
-    <Notice t={t} code={error} />{/^return_(failed|enough)$/.test(error ?? "") && contact}
+    <Notice t={t} code={error} />{error && draft?.noteLost ? <p>{t.returnNoteLost}</p> : error === "return_failed" && draft && <p>{t.returnKept}</p>}{/^return_(failed|enough)$/.test(error ?? "") && contact}
     <Once className="panel form returning" method="post" action={`${here}/return/send`}>
       <p>{t.orderNo} {o.display_id}. {t.returnIntro}</p><PageLinks w={w} of={["returns"]} />
       <fieldset><legend>{t.returnWhich}</legend><p className="soft">{t.returnZero}</p>

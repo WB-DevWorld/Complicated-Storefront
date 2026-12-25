@@ -166,10 +166,15 @@ it("never says that a request arrived when the mail service didn't say so", asyn
   const link = placed(two()), go = visitor()
   for (const how of ["busy", "refuse", "cut"]) {
     fresh(how); const to = (await go(`${link}/return/send`, wish)).to!; expect(to, how).toContain("error=return_failed")
-    const page = plain((await go(to)).body); expect(page).toContain("was not sent"); expect(page).toContain("The tin leaks."); expect(page).toContain("damaged\" selected")
+    const page = plain((await go(to)).body); expect(page).toContain("was not sent"); expect(page).toContain("The tin leaks."); expect(page).toContain("damaged\" selected"); expect(page).toContain("What you wrote is still here")
+    // Only for who wrote it: somebody else with the same link sees an empty form.
+    const other = plain((await visitor()(to)).body); expect(other).toContain("was not sent"); expect(other).not.toContain("The tin leaks."); expect(other).not.toContain("still here")
   }
-  // The failed ones don't count, so it goes out now.
-  fresh(); expect((await go(`${link}/return/send`, wish)).to).toContain("sent="); expect(mail.state.mails).toHaveLength(1)
+  // A note that a browser has no room for, and the page says that it is gone.
+  fresh("refuse"); const long = plain((await go((await go(`${link}/return/send`, { ...wish, note: "漏".repeat(1000) })).to!)).body)
+  expect(long).toContain("too long to keep"); expect(long).not.toContain("still here"); expect(long).not.toContain("漏"); expect(long).toContain("damaged\" selected")
+  // The failed ones don't count, so it goes out now, and nothing stays behind.
+  fresh(); const sent = (await go(`${link}/return/send`, wish)).to!; expect(sent).toContain("sent="); expect(mail.state.mails).toHaveLength(1); expect([...go.jar.keys()].join()).not.toContain("return")
 })
 
 it("opens no return for a wrong link, an old order or a cancelled one", async () => {

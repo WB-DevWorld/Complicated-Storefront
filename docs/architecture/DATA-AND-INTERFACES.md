@@ -10,6 +10,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Words, pictures, pages, staff, versions | The dashboard's Postgres | Until deleted; every version is kept |
 | Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
 | An address with a wrong box, to give it back to the person who typed it | An encrypted cookie in their own browser (`src/lib/typed.ts`), gone once the address is right | 10 minutes |
+| A request to return goods that didn't go out | An encrypted cookie in the browser of whoever typed it (`src/lib/returns.ts`), gone once it is sent | 15 minutes |
 | Sign-in | An encrypted cookie | About 15 minutes |
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
@@ -67,6 +68,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_pay` | Country, language and basket that went to payment | same | same |
 | `__Secure-sf_<shop>_signin`, `…_signin-flow` | The session, and a sign-in that is under way | Encrypted by AccessLobby's kit, HttpOnly | `src/auth/service.ts` |
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
+| `sf_<shop>_typed_<country>`, `sf_<shop>_return` | What somebody typed in an address with a wrong box, for 10 minutes, or in a request to return goods that didn't go out, for 15. A note with no room is left out | Encrypted, HttpOnly, SameSite=Lax, Secure on https | `src/lib/typed.ts`, `src/lib/returns.ts` |
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
@@ -103,7 +105,7 @@ erDiagram
 
 | Address | What |
 |---|---|
-| `/` | Choose a country. With exactly one country in `checkoutCountries`, a person's first visit goes straight there. Programs such as search engines still get the list, and so does somebody who opened it before, or whom the website in front puts in another country |
+| `/` | Choose a country. With exactly one country in `checkoutCountries`, a person who opens this address is sent straight there, at every visit until they have opened the list themselves. Programs such as search engines get the list, and so does somebody whom the website in front puts in another country |
 | `/countries` | The same list, in a shop that opens in one country. Search engines are told that its address is `/` |
 | `/<country>/<language>` | Front page |
 | `…/products`, `…/products/<handle>` | List, product. `/quick` is the small window |
