@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { kindOf } from "@/commerce/extras"
 import { authorsOf, brandOf, shownCode } from "@/lib/catalogue"
 import { isAvailable, market, type Product, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
@@ -47,6 +48,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   const step = quantitySteps(low?.prices, currency).sort((a, b) => a.amount - b.amount || a.from - b.from)[0]
   // Books are chosen by who wrote them.
   const maker = authorsOf(p)?.names.join(", ") ?? brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
+  const unit = kindOf(low, lang).unit
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
   const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && shownCode(p.variants[0]!)
   const off = sale(low), [picture, other] = picturesOf(p, null, w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
@@ -65,7 +67,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
     <div className="cost">
       {amount === undefined ? <span className="soft">{t.noPrice}</span> : <>
         {priced.at(-1)!.calculated_price!.calculated_amount > amount && <span className="soft">{t.from} </span>}
-        {off && <s className="was"><span className="unseen">{t.priceBefore}: </span>{money(off.was, currency, lang)}</s>} <span className="price">{money(amount, currency, lang)}</span>
+        {off && <s className="was"><span className="unseen">{t.priceBefore}: </span>{money(off.was, currency, lang)}</s>} <span className="price">{money(amount, currency, lang)}</span>{unit && <span className="soft unit">{` /\u00a0${unit}`}</span>}
         {low?.public_amount !== undefined && <div className="soft">{t.yourPrice}</div>}
         {local && <div className="soft">{t.about} {local}</div>}
         {step && step.amount < amount && <div><span className="bulk">{money(step.amount, currency, lang)} {t.bulkFrom} {step.from}{step.to === null ? "+" : ` – ${step.to}`}</span></div>}
