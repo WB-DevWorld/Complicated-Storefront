@@ -120,7 +120,7 @@ describe("files for crawlers", () => {
   it("lets every crawler read pages, pictures of them and numbered lists, but no filter, sort or search", () => {
     const txt = robotsTxt(north), may = (path: string) => mayCrawl(txt, "Googlebot", base + path)
     for (const p of ["", "/gh/en", "/gh/en/products/paint?v=a", "/gh/en/categories/paint?page=2", "/gh/en/products/q-tip", "/gh/en?utm_source=x", "/gh/en/products/paint?srsltid=x"]) expect(may(p), p).toBe(true)
-    for (const p of ["/gh/en?q=paint", "/gh/en/search?q=a", "/gh/en/categories/paint?page=2&sort=name", "/gh/en/categories/paint?brand=x", "/gh/en/products?sale=1", "/gh/en/products?s.Finish=Matt", "/gh/en/products?page=2&s.Finish=Matt"]) expect(may(p), p).toBe(false)
+    for (const p of ["/gh/en?q=paint", "/gh/en/search?q=a", "/gh/en/categories/paint?page=2&sort=name", "/gh/en/categories/paint?brand=x", "/gh/en/products?sale=1", "/gh/en/products?show=12", "/gh/en/products?s.Finish=Matt", "/gh/en/products?page=2&s.Finish=Matt"]) expect(may(p), p).toBe(false)
   })
   it("splits the sitemap by version and size, and reads only its own names", () => {
     expect(sitemapNames(north, 1001)).toEqual(["gh-en-1.xml", "gh-en-2.xml", "tg-fr-1.xml", "tg-fr-2.xml", "tg-en-1.xml", "tg-en-2.xml"])
