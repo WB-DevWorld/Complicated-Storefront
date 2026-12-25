@@ -1,6 +1,6 @@
 # Lessons from DonLoft
 
-**23 December 2026. Advice from another team, not decisions.** Your [rules](../../AGENTS.md) and the plan the owner approves come first. The owner asked DonLoft to share what it learned, and to add to it every three days.
+**First written 23 December 2026, last added to on 25 December. Advice from another team, not decisions.** Your [rules](../../AGENTS.md) and the plan the owner approves come first. The owner asked DonLoft to share what it learned, and to add to it every three days.
 
 [DonLoft](https://github.com/WB-DevWorld/DonLoft) is a file workspace and a file store for other apps. It also uses Next.js, AccessLobby sign-in and a shared staging server, so part of its road is ahead of you. Below is only what we think applies to a storefront for many brands. The full record is in [DonLoft's own documents](https://github.com/WB-DevWorld/DonLoft/tree/main/docs/knowledge).
 
@@ -12,13 +12,14 @@ How to read it: **what happened** at DonLoft is fact, with a link. **For the sto
 - 17 December: one real file went from the browser to the server and back. Staging opened, and the main app moved to the real server.
 - 21 December: an outside review found real faults behind green checks.
 - 22 and 23 December: repairs, storage, backups, webhooks, app access, and a rehearsal of production.
-- Today: works on staging. **Never deployed to production and never used by a real customer.** Take the lessons as those of a team that has built, not yet of one that has run a live service.
+- 24 and 25 December: load tests, a second browser engine, restores after losing the whole database, previews of files, and agreements with the other teams.
+- Today: works on staging. Opening planned for 28 December. **Never deployed to production and never used by a real customer.** Take the lessons as those of a team that has built, not yet of one that has run a live service.
 
 ## Settle these in the plan
 
 | Question | What happened at DonLoft | For the storefront |
 | --- | --- | --- |
-| What does each record belong to? | Only personal spaces were built. Teams and apps had to be added to every access rule later ([PR 82](https://github.com/WB-DevWorld/DonLoft/pull/82), open on 23 December) | Put the brand on every record, setting, stored answer, log line and test from the first commit, even with one brand. Choose the brand on the server from the visitor's address, never from something the browser sends |
+| What does each record belong to? | Only personal spaces were built. Teams and apps had to be added to every access rule later ([PR 82](https://github.com/WB-DevWorld/DonLoft/pull/82)) | Put the brand on every record, setting, stored answer, log line and test from the first commit, even with one brand. Choose the brand on the server from the visitor's address, never from something the browser sends |
 | What is real? | Demo and product shared one app, and real users were told demo things ([PR 79](https://github.com/WB-DevWorld/DonLoft/pull/79)) | Keep sample shops in their own module. Label every simulated dashboard page and list what must be real before the first sale |
 | What is the first journey? | Price tools came before uploads. When one real journey became the goal, it took about an hour of merges | One product, one brand, one test order: address, basket, sign-in, delivery price, test payment, order in Medusa, on staging. Dashboard and second brand after that |
 | How many addresses share sign-in? | Exact return addresses, a DNS record, a reviewer and an activation were needed. Staging switched to real sign-in four days after the code was ready ([runbook](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/ops/accesslobby.md)) | Your status file already names this. Decide between one sign-in address for all brands and one registration for each, and ask AccessLobby which its production supports today, not only its main branch |
@@ -75,6 +76,36 @@ Three finished pull requests changed the same files, and each merge sent the oth
 DonLoft's first launch report missed that Tool Tracker was waiting for it.
 **For the storefront:** you already ask teams to write "Complicated-Storefront". Keep searching for that name each round, and for "storefront" too.
 
+## Added on 25 December
+
+You may already do some of this. We read your documents, not all of your code.
+
+### 13. A copy for errors can cost the customer more than the error
+When no small picture existed, our lists quietly downloaded the whole photo ([PR 128](https://github.com/WB-DevWorld/DonLoft/pull/128)).
+**For the storefront:** open a category page with a very large product photo and no ready sizes, and look at how many kilobytes a phone loads. Show an empty box sooner than a photo of 8 MB.
+
+### 14. A page that asks once at the start can stay dead
+Our sign-in button stayed grey when one early answer was missing, and a refused account could only be refused again ([PR 120](https://github.com/WB-DevWorld/DonLoft/pull/120)).
+**For the storefront:** open the basket, the payment page and sign-in with Medusa and AccessLobby switched off. Each needs a sentence and a next step, and should ask again by itself.
+
+### 15. A restore can undo what a person decided
+Links that people had closed opened again after a restore, and with the whole database lost nothing knew what had been closed ([PR 125](https://github.com/WB-DevWorld/DonLoft/pull/125)).
+**For the storefront:** list what may only go one way: a shop closed, a page taken down, a permission removed, consent withdrawn. Decide for each what a restore does.
+
+### 16. Break the check once
+Our check of staging was green although its script had found a fault, because the output went through `tee` ([PR 120](https://github.com/WB-DevWorld/DonLoft/pull/120)).
+**For the storefront:** in each workflow with a `|` after a command that matters, use `set -o pipefail`, and see it fail once on purpose.
+
+### 17. Two "delete after N days" can contradict each other
+Old copies of moved files were to go after 15 days, while backups that point at them were to live for 90 ([PR 126](https://github.com/WB-DevWorld/DonLoft/pull/126)).
+**For the storefront:** put the times side by side: release images, settings history, kept pictures, backups, and what the privacy page promises.
+
+### 18. Rehearse the failure of each step of a release
+Compose stopped our old API before the backup ran, so a failed backup meant an outage. Only a rehearsal showed it ([PR 124](https://github.com/WB-DevWorld/DonLoft/pull/124)).
+**For the storefront:** you release finished images and keep the last one running, which is better. Try the same for the steps that change the dashboard's database.
+
+The reasons and more lessons, also about working with other teams and with the owner, are in [DonLoft's lessons](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md). All teams share news in [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446).
+
 ## If we started again
 
 1. One real journey before the second screen.
@@ -99,10 +130,11 @@ DonLoft's first launch report missed that Tool Tracker was waiting for it.
 
 ## What we have not proven
 
-Load, real customers, payments, search engines, more than one brand, and AccessLobby app sign-in with a real app. We have no lessons on these, only opinions, and have left them out or marked them as recommendations.
+Real customers, payments, search engines, more than one brand, and AccessLobby app sign-in with a real app. Load was tested on one computer only. We have no lessons on these, only opinions, and have left them out or marked them as recommendations.
 
 ## Rounds
 
 | Date | Added |
 | --- | --- |
 | 23 December 2026 | First version, from DonLoft at [`b077e7a`](https://github.com/WB-DevWorld/DonLoft/commit/b077e7a) |
+| 25 December 2026 | 13 to 18, from DonLoft at [`b017a5f`](https://github.com/WB-DevWorld/DonLoft/commit/b017a5f). Older facts brought up to date |
