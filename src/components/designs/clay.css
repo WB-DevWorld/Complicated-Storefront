@@ -212,8 +212,8 @@
   main:has(> .reading) { padding-top: 0; }
   main:has(> .reading) > .breadcrumbs { margin-bottom: 1.75rem; padding-block: 0.75rem; background: var(--tile); box-shadow: 0 0 0 100vmax var(--tile); clip-path: inset(0 -100vmax); }
   main:has(> .reading) > .breadcrumbs ol { margin-bottom: 0; }
-  .reading > :is(h1, .byline) { text-align: center; justify-content: center; }
-  .reading h1 { max-width: 48rem; margin-inline: auto; }
+  .reading > :is(h1, .lede, .byline) { text-align: center; justify-content: center; }
+  .reading > :is(h1, .lede) { max-width: 48rem; margin-inline: auto; }
   .reading .byline { margin-bottom: 1.75rem; }
   .reading .written { margin-inline: auto; }
 

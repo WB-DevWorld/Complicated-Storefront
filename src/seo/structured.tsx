@@ -10,6 +10,8 @@ import { pagesOf } from "@/lib/pages"
 import { contentText } from "@/text/content"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
+import { countWords } from "@/lib/reading"
+import type { Block } from "@/settings/content"
 import { clip, plain, productWords } from "./words"
 
 /** `<` is escaped, so nothing in the catalogue can end the script early. */
@@ -112,12 +114,13 @@ export function ListingData({ where: w, tail, title, products, start = 1 }: { wh
 }
 
 /** An article as search engines read it. The shop publishes it; a person is its author only when staff gave a name. */
-export function ArticleData({ where: w, article: a, words, topics = [], products = [] }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string }; /** Its topics, and the products named with it that are sold here. */ topics?: Topic[]; products?: Product[] }) {
+export function ArticleData({ where: w, article: a, words, topics = [], products = [] }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string; body: Block[] }; /** Its topics, and the products named with it that are sold here. */ topics?: Topic[]; products?: Product[] }) {
   const url = w.url + articleTail(a), image = outside(w.shop, a.picture?.src)
+  const cited = words.body.flatMap((b) => (b.kind === "sources" ? b.sources.map((s) => (s.to ? { "@type": "CreativeWork", name: s.name, url: s.to.startsWith("/") ? w.url + s.to : s.to } : s.name)) : []))
   const publisher = { "@type": "Organization", "@id": shopId(w), name: w.shop.name, url: publicBase(w.shop), logo: outside(w.shop, w.shop.brand.logoUrl) }
   return <Data value={{
     "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, headline: words.title, description: clip(plain(words.description), 300) || undefined, image: image ? [image] : undefined,
-    datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
+    datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, wordCount: countWords(words.body), ...(cited.length ? { citation: cited } : {}), author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
     ...(topics.length ? { about: topics.map((x) => ({ "@type": "Thing", name: x.title[w.lang] ?? Object.values(x.title)[0], url: w.url + topicTail(x) })) } : {}),
     // "Thing", because a "Product" here would have no price and count as a faulty one.
     ...(products.length ? { mentions: products.map((p) => ({ "@type": "Thing", name: productWords(p, w.country, w.lang).title, url: w.url + productTail(p) })) } : {}),

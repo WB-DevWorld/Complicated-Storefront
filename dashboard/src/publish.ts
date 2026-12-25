@@ -13,6 +13,7 @@ import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
 import { type Area, AREAS } from "./permissions"
 import { accessRecord, areasOf, butAddress, complete, draftMenus, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
 import { ownKeys } from "./sealed"
+import { MARK, unfinished } from "./starts"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
 type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; shop?: unknown }
@@ -101,6 +102,9 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
     if (others.length) refuse(`This also changes ${others.map((a) => AREAS[a]).join(" and ")}, which you may not make public. Ask somebody who may.`)
   }
   if (found.book.lost.size) refuse("Not published. A picture in it belongs to another shop, or is gone. Choose it again.", 400)
+  // Only what this change makes public: a line that was public before must not stop anybody else.
+  const begun = unfinished(mine), had = new Set(before ? unfinished(before) : [])
+  if (begun.some((x) => !had.has(x))) refuse(`Not published. “${begun.find((x) => !had.has(x))}” still has lines that begin with ${MARK}. They say what to write there: put your own words in their place, or take them out.`, 400)
   await essentials(req, mine)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
   const others: Storefront[] = all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.record]) } catch { return [] } })
