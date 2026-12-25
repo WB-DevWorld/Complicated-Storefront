@@ -106,3 +106,10 @@ it("names the shop's pages elsewhere in the footer, and only those people know",
   const html = renderToStaticMarkup(<FolioFooter w={own} categories={[]} />)
   expect([...html.matchAll(/rel="noopener">([^<]+)</g)].map((m) => m[1])).toEqual(["Facebook", "X"])
 })
+it("fills a staff banner without a picture with covers, and no cover twice", () => {
+  const say = (en: string) => ({ title: { en }, text: {} }), banner = { kind: "banners", banners: [say("One"), say("Two"), say("Three"), say("Four")] } as unknown as Section
+  const html = drawn([1, 2, 3, 4, 5].map((n) => book(n)), banner), images = (part: string) => count(part, /<img/g)
+  expect(html.split('<section class="banner"').slice(1).map(images)).toEqual([3, 1, 1, 0])
+  expect(html).not.toContain("/products/book-")
+  expect(count(html, /class="covers/g)).toBe(4)
+})
