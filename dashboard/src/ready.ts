@@ -2,7 +2,8 @@ import { lookup } from "node:dns/promises"
 import { BlockList, isIP } from "node:net"
 import type { Endpoint, Payload } from "payload"
 import { countryName } from "@/lib/countries"
-import { inMyShops, isOwner } from "./access"
+import { inShopsWith, isOwner } from "./access"
+import { READS } from "./permissions"
 import { deliveriesIn, KeyRefused, productsIn, providersIn, regionOf, regionsIn, type Store, storeOf } from "./medusa"
 import { recordOf, type Standing, standing } from "./publish"
 import { stepLink, stepsOf } from "./todo"
@@ -118,7 +119,7 @@ export const readiness: Endpoint = {
     const none = (status: number) => new Response(null, { status })
     if (!req.user) return none(401)
     const id = Number(req.routeParams?.id)
-    if (!Number.isSafeInteger(id) || !(await inMyShops("id")({ req }))) return none(404)
+    if (!Number.isSafeInteger(id) || !(await inShopsWith("id", READS)({ req }))) return none(404)
     const mine = await req.payload.find({ collection: "shops", where: { id: { equals: id } }, limit: 1, depth: 0, draft: true, overrideAccess: false, req, select: { key: true } })
     if (!mine.docs.length) return none(404)
     let had = kept.get(id)

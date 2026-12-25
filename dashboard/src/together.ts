@@ -1,7 +1,8 @@
 import { sql } from "@payloadcms/db-postgres"
 import type { PayloadRequest } from "payload"
 import { refuse } from "./access"
-import { fromOurPage, withStops } from "./auth"
+import { fromOurPage } from "./auth"
+import { withRights } from "./rights"
 
 /** What a page of ours sent, as JSON. Another website, or a form on one, is refused. */
 export async function sent(req: PayloadRequest): Promise<Record<string, unknown>> {
@@ -24,7 +25,7 @@ export async function together<T>(req: PayloadRequest, work: (user: unknown) => 
   try {
     await (db as unknown as { sessions: Record<string, { db: Db }> }).sessions[String(id)]!.db.execute(sql`select pg_advisory_xact_lock(${LOCK})`)
     const now = req.user && await req.payload.findByID({ collection: "staff", id: req.user.id, depth: 0, overrideAccess: true, disableErrors: true, req })
-    const done = await work(now ? await withStops(req.payload, now, req) : null)
+    const done = await work(now ? await withRights(req.payload, now, req) : null)
     await db.commitTransaction(id)
     return done
   } catch (error) { await db.rollbackTransaction(id); throw error } finally { delete req.transactionID }

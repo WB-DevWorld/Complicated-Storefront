@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import type { CollectionConfig, Field, Payload } from "payload"
 import { type Ask, type Own, type Reason, REASONS, type Review } from "@/settings/reviews"
-import { idOf, inMyShops, isOwner, nobody, ownerOnly, refuse } from "./access"
+import { idOf, inShopsWith, isOwner, nobody, ownerOnly, refuse, somewhere } from "./access"
 
 /**
  * What customers say about products they bought. The shop's server checks the purchase and sends the
@@ -21,8 +21,8 @@ export const Reviews: CollectionConfig = {
   defaultSort: "-createdAt",
   disableDuplicate: true,
   indexes: [{ fields: ["shop", "product", "by"], unique: true }, { fields: ["shop", "proof"], unique: true }],
-  // Showing a review changes what customers see, so it is for those who may publish.
-  access: { create: nobody, read: inMyShops("shop"), update: inMyShops("shop", true), delete: ownerOnly },
+  // Showing a review changes what customers see, so deciding is a permission of its own.
+  access: { create: nobody, read: inShopsWith("shop", ["reviews.decide", "shop.edit"]), update: inShopsWith("shop", "reviews.decide", true), delete: ownerOnly },
   hooks: {
     beforeOperation: [({ args, operation, req }) => {
       // What the person had on the screen, to compare with what the customer has sent since.
@@ -52,8 +52,8 @@ export const Reviews: CollectionConfig = {
   ],
 }
 
-/** How many reviews wait in the shops this person works in. */
-export const waiting = async (payload: Payload, user: unknown) =>
+/** How many reviews wait in the shops this person works in. None for somebody who may not decide. */
+export const waiting = async (payload: Payload, user: unknown) => !somewhere(user, "reviews.decide") ? 0 :
   (await payload.count({ collection: "reviews", where: { state: { equals: "waiting" } }, overrideAccess: false, user: user as never })).totalDocs
 
 /** What customers may see, newest first. A review keeps nothing here that tells who bought what. */
