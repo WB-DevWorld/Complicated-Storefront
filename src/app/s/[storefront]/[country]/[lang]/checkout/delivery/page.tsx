@@ -18,9 +18,11 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
   if (!addressDone(c)) redirect(`${url}/checkout`)
   countBasket(w, "delivery", c.id)
   const options = await choicesFor(shop, c, companies)
-  const chosen = c.shipping_methods[0]?.shipping_option_id
+  const error = one((await searchParams).error), station = error === "station"
+  // Sent back for the bus station only: "by bus" stays chosen.
+  const chosen = station ? options.find(byBus)?.id : c.shipping_methods[0]?.shipping_option_id
   return <>
-    <Way w={w} at={1} /><Notice t={t} code={one((await searchParams).error)} />
+    <Way w={w} at={1} /><Notice t={t} code={error} />
     <div className="till">
     <Summary w={w} of={c} edit />
     <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email)]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
@@ -32,7 +34,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
             <span><strong>{words.name}</strong><br /><span className="soft">{words.description}</span></span>
             <span className="price">{byRider(o) ? t.toRider : amount === 0 ? t.free : money(amount, c.currency_code, lang)}</span>
           </label>
-            {byBus(o) && <label>{t.station}<input name="station" maxLength={80} defaultValue={stationOf(c.shipping_address?.address_2).station} /></label>}
+            {byBus(o) && <label>{t.station}<input name="station" maxLength={80} defaultValue={stationOf(c.shipping_address?.address_2).station} aria-invalid={station || undefined} autoFocus={station} /></label>}
           </div>
         })}
         <button>{t.next}</button>
