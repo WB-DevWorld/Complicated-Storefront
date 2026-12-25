@@ -20,6 +20,7 @@ import { Promises } from "@/components/content"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
+import type { Product } from "@/lib/medusa"
 import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
@@ -33,24 +34,40 @@ import { clayText } from "./text"
 const PROMISES = 3
 /** So many others stand beside the product under "Goes well with it". */
 const BESIDE = 2
+/** With fewer lines of facts than this, the shop's address stands under them, so that both columns end near each other. */
+const FEW = 4
+
+/** "Size: One" tells nobody anything. */
+const SIZE = /^(size|taille)$/i, ONE = /^(one|one size|taille unique)$/i
 
 const Part = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => <section className="facts" id={id}><h2>{title}</h2>{children}</section>
 
 /**
- * All pictures on the left, staggered, and one column of words on the right that says everything in the order
- * people ask it: what it costs, how to buy it, what it is, how it comes, and what others think.
+ * All pictures on the left, staggered, and beside them what it costs, how to buy it and what it is. Under both,
+ * in two columns over the whole page, the longer facts and how it comes, and then what others think.
  */
 export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; settings: z.output<typeof settings> }) {
   const { w, price, stock, pictures: shown } = x, { shop, country, lang, t, path } = w, words = clayText(lang)
   const extra = extrasOf(x.product, country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
   // Nothing is said twice: a point or a line that the description or the table has already stays there.
   const told = plain(x.description ?? "").toLowerCase(), features = extra.features.filter((f) => !told.includes(f.toLowerCase()))
-  const listed = new Set(x.specs.flatMap((g) => g.specs.map((s) => s.name.toLowerCase())))
-  const more = [{ name: words.model, value: extra.model }, { name: words.uses, value: extra.applications.join(", ") }].filter((s) => s.value && !listed.has(s.name.toLowerCase()))
-  const specs = more.length ? [{ group: "", specs: more }, ...x.specs] : x.specs
+  const given = x.specs.map((g) => ({ ...g, specs: g.specs.filter((s) => !(SIZE.test(s.name) && ONE.test(s.value))) })).filter((g) => g.specs.length)
+  const listed = new Set(given.flatMap((g) => g.specs.flatMap((s) => [s.name.toLowerCase(), s.value.toLowerCase()])))
+  const more = [{ name: words.model, value: extra.model }, { name: words.uses, value: extra.applications.join(", ") }].flatMap(({ name, value }) => (value && !listed.has(name.toLowerCase()) && !listed.has(value.toLowerCase()) ? [{ name, value }] : []))
+  const specs = more.length ? [{ group: "", specs: more }, ...given] : given
   const promises = own.promises && shop.content.home.find((part) => part.kind === "promises")
   const links = (list: typeof x.files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const keep = <Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />
+  const lines = specs.reduce((n, g) => n + g.specs.length, 0) + extra.questions.length + x.files.length + x.videos.length, few = lines < FEW
+  const about = lines > 0 && <>
+    {specs.length > 0 && <Part id="specs" title={t.specs}>{specs.map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
+      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</Part>}
+    {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
+    {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
+    {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
+  </>
+  const place = <><Nearby w={w} buy={!!x.buy} /><Customers w={w} /></>
+  const beside = x.buy && extra.needs.length > 0 ? besides(x, extra.needs) : undefined
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
     <article className="product" data-pictures={own.pictures}>
@@ -94,36 +111,41 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.description && <Part id="description" title={t.description}><Description source={x.description} more={t.readAll} /></Part>}
         {features.length > 0 && <Part id="features" title={words.features}><ul className="points">{features.map((f, i) => <li key={i}>{f}</li>)}</ul></Part>}
         {promises && <Promises w={w} part={{ ...promises, promises: promises.promises.slice(0, PROMISES) }} />}
-        {specs.length > 0 && <Part id="specs" title={t.specs}>{specs.map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
-          <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</Part>}
-        {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
-        {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
-        {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
-        <PageLinks w={w} of={["delivery", "returns"]} />
-        <Nearby w={w} buy={!!x.buy} />
-        <Customers w={w} />
         {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && soldLine(w, [stock.seller])].filter(Boolean).join(" · ")}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
-        <Reviews w={w} product={x.id} write={`${x.here}/review`} />
       </div>
     </article>
-    {x.buy && extra.needs.length > 0 && <Suspense><Beside facts={x} codes={extra.needs} /></Suspense>}
-    {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} /></Suspense>}
-    {!x.related && <NewRow w={w} but={x.id} />}
+    <div className="further">
+      {about && <div>{about}{few && place}</div>}
+      <div>
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        <PageLinks w={w} of={["delivery", "returns"]} />
+      </div>
+      {!(about && few) && <div>{place}</div>}
+    </div>
+    <Reviews w={w} product={x.id} write={`${x.here}/review`} />
+    {beside && <Suspense><Beside facts={x} chosen={beside} /></Suspense>}
+    {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}><Alike facts={x} above={beside} /></Suspense>}
+    {!x.related && <NewRow w={w} but={x.id} above={beside} />}
     <Recent key={x.id} shop={shop.id} path={path} now={x.id} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
   </>
 }
 
-async function Alike({ facts: { related, selling, id } }: { facts: ProductFacts }) {
+async function Alike({ facts: { related, selling, id }, above }: { facts: ProductFacts; above?: Promise<Product[]> }) {
   const list = (await related?.()) ?? []
-  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} />
+  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} above={above} />
+}
+
+/** What the PIM says goes with it and can be ordered here now. An error leaves the part out, not the page. */
+async function besides(x: ProductFacts, codes: string[]) {
+  const { shop, country } = x.w, found = await byCode(shop, x.region, codes, BESIDE + 1).catch(() => [])
+  return found.filter((p) => p.id !== x.id && offered(shop, country, x.selling.currency, p).length > 0).slice(0, BESIDE)
 }
 
 /** What people who know the product say goes with it, to take along at once. Nothing until they say so, and only what can be ordered here now. */
-async function Beside({ facts: x, codes }: { facts: ProductFacts; codes: string[] }) {
+async function Beside({ facts: x, chosen }: { facts: ProductFacts; chosen: Promise<Product[]> }) {
   const { shop, country, lang, t } = x.w, { currency } = x.selling, words = clayText(lang), now = x.product.variants.find((v) => v.id === x.variant)
-  const found = (await byCode(shop, x.region, codes, BESIDE + 1)).filter((p) => p.id !== x.id && offered(shop, country, currency, p).length > 0).slice(0, BESIDE)
+  const found = await chosen
   const kinds = (p: typeof x.product, list: typeof p.variants) => list.map((v) => ({ id: v.id, title: p.variants.length > 1 ? v.title : "", price: v.calculated_price!.calculated_amount }))
   return found.length > 0 && now?.calculated_price && <section className="section together"><h2>{words.together}</h2>
     <Products list={[x.product, ...found]} {...x.selling} />
