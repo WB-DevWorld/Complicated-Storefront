@@ -58,7 +58,7 @@ it("opens the menu as a wide panel with a computer: what is in one category at a
   await page.locator(".kindred > li > a", { hasText: "All travel" }).focus()
   await expect.poll(() => inside("All maps").isVisible()).toBe(true)
   await expect.poll(() => inside("All crime").isVisible()).toBe(false)
-  expect(await page.locator(".menu .fresh li").count()).toBeGreaterThan(0)
+  expect(await page.locator(".menu .arrivals li").count()).toBeGreaterThan(0)
   expect(await page.locator(".menu .ways a").first().isVisible()).toBe(true)
   // Right under the header, so that nothing of the page shows between them.
   const [bar, menu] = await Promise.all([page.locator("header .finder").boundingBox(), page.locator(".menu").boundingBox()])
@@ -76,7 +76,7 @@ it("keeps the categories and the shop's other pages apart in a phone's menu, and
   await page.locator(".menu [role=tab]").nth(1).click()
   expect(await page.locator(".menu .ways").isVisible()).toBe(true)
   expect(await page.locator(".menu .kindred").isVisible()).toBe(false)
-  expect(await page.locator(".menu .fresh").isVisible()).toBe(false)
+  expect(await page.locator(".menu .arrivals").isVisible()).toBe(false)
   await page.goto(`${site}/shop/gh/en/products/paint`, { waitUntil: "networkidle" })
   await page.getByRole("button", { name: /add to basket/i }).first().click()
   await page.waitForTimeout(1000)

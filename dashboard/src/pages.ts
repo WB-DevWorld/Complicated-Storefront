@@ -43,7 +43,7 @@ export const Pages: CollectionConfig = {
   slug: "pages",
   ...ofShop("pages"),
   labels: { singular: "Page", plural: "Pages" },
-  admin: { ...seen("pages"), useAsTitle: "title", defaultColumns: ["title", "name", "shop", "_status", "updatedAt"], listSearchableFields: ["title", "name"], group: "Words and pictures", hideAPIURL: true, description: "Delivery, returns, about us and so on. When a page is ready, link it in the shop: Words and links, then Links at the bottom of every page." },
+  admin: { ...seen("pages"), useAsTitle: "title", defaultColumns: ["title", "name", "shop", "_status", "updatedAt"], listSearchableFields: ["title", "name"], group: false, hideAPIURL: true, description: "Delivery, returns, about us and so on. When a page is ready, link it in the shop: Words and links, then Links at the bottom of every page." },
   fields: [
     { name: "title", type: "text", required: true, localized: true, maxLength: 120 },
     { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() },

@@ -32,11 +32,11 @@ export const priceOf = (o: Delivery) => o.amount ?? o.calculated_price?.calculat
 export function termsOf(o: Delivery) {
   const m = o.metadata?.cetech_delivery
   if (typeof m !== "object" || m === null) return {}
-  const { area, order_by, free_before } = m as { area?: unknown; order_by?: unknown; free_before?: unknown }
+  const { area, order_by, free_before, counted_from } = m as { area?: unknown; order_by?: unknown; free_before?: unknown; counted_from?: unknown }
   // A delivery that is free for this basket has to be paid earlier in the day.
   const before = priceOf(o) === 0 && !byRider(o) && free_before ? free_before : order_by
   const { province, inside } = (typeof area === "object" && area !== null ? area : {}) as { province?: unknown; inside?: unknown }
-  return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined }
+  return { province: typeof province === "string" ? province : undefined, inside: typeof inside === "boolean" ? inside : undefined, before: typeof before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(before) ? before : undefined, /** Whether the hour is for paying or for ordering. */ pay: counted_from === "payment" ? true : counted_from === "order" ? false : undefined }
 }
 /** The one region a driver brings this to, or undefined. Medusa's own fact goes first; until it sends that, its name says "delivery in ... from". */
 function onlyIn(o: Delivery) {
@@ -81,7 +81,7 @@ function cutOff(o: Delivery, t: ReturnType<typeof text>, lang: Language) {
   const [, verb = "", h, m = "00", half] = found ?? [], before = termsOf(o).before ?? (h && `${(Number(h) % 12) + (half!.toLowerCase() === "p" ? 12 : 0)}:${m}`)
   if (!before) return undefined
   const late = /\blater (?:orders go|goes) the next working day\b/i.test(words) ? t.lateWorkingDay : /\b(?:later orders|orders (?:paid )?after [\d: apm.]+) go (?:a|one working) day later\b/i.test(words) ? t.lateDay : ""
-  return `${fill(/^pa/i.test(verb) ? t.cutPay : t.cutOrder, { time: clock(before, lang) })}${late}.`
+  return `${fill(termsOf(o).pay ?? /^pa/i.test(verb) ? t.cutPay : t.cutOrder, { time: clock(before, lang) })}${late}.`
 }
 
 /**

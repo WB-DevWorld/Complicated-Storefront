@@ -99,7 +99,7 @@ async function MenuNewest({ w }: { w: Where }) {
   const covers = found?.list.flatMap((p) => coverOf(w, p) ?? []).slice(0, COVERS) ?? []
   // A small shop shows its books in the list again rather than an empty one.
   const list = found && found.list.length >= COVERS + PICKED ? found.list.slice(-PICKED) : found?.list.slice(0, PICKED)
-  return found && list && list.length > 0 && <div className="fresh">
+  return found && list && list.length > 0 && <div className="arrivals">
     <div className="banner"><div><h2>{t.newest}</h2><Link className="button" href={`${path}/products`} prefetch={false}>{t.seeAll}<span className="unseen">: {t.newest}</span></Link></div>
       <div className="covers">{covers.map((picture, i) => <span key={i}><Picture picture={picture} alt="" sizes="9rem" /></span>)}</div></div>
     <ul>{list.map((p) => <Pick key={p.id} p={p} selling={{ w, currency: found.currency, rates: null }} />)}</ul>

@@ -10,6 +10,7 @@ const en = {
   together: "Goes well with it",
   forItems: (n: number) => (n === 1 ? "for 1 item" : `for ${n} items`),
   addAll: "Add to basket together",
+  read: "Continue reading",
 }
 const fr: typeof en = {
   features: "Ses atouts",
@@ -20,6 +21,7 @@ const fr: typeof en = {
   together: "Se marie bien avec",
   forItems: (n) => (n === 1 ? "pour 1 article" : `pour ${n} articles`),
   addAll: "Ajouter ensemble au panier",
+  read: "Lire la suite",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const clayText = (language: Language) => all[language]

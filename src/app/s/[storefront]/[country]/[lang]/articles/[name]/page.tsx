@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { ArticleCards, Byline, wordsOf } from "@/components/articles"
+import { Byline, wordsOf } from "@/components/articles"
 import { Blocks, OwnPicture } from "@/components/content"
+import { partsOf } from "@/components/designs"
 import { articlesOf, articleTail } from "@/lib/articles"
 import { type Params, where } from "@/lib/page"
 import { articleMeta } from "@/seo/metadata"
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return articleMeta(w, article, words)
 }
 export default async function ArticlePage({ params }: Props) {
-  const { w, article, words, more } = await read(params), t = contentText(w.lang)
+  const { w, article, words, more } = await read(params), t = contentText(w.lang), { Stories } = partsOf(w.shop)
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail: "/articles" }, { name: words.title, tail: articleTail(article) }]} />
     <ArticleData where={w} article={article} words={words} />
@@ -31,6 +32,6 @@ export default async function ArticlePage({ params }: Props) {
       {article.picture && <OwnPicture w={w} picture={article.picture} sizes="(min-width: 760px) 44rem, 100vw" main />}
       <div className="written" lang={words.foreign}><Blocks w={w} blocks={words.body} /></div>
     </article>
-    {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{t.more}</h2></header><ArticleCards w={w} list={more} level="h3" /></section>}
+    {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}
   </>
 }

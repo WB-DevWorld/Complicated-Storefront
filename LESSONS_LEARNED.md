@@ -446,3 +446,13 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The check opens the menu where it must, and asks what is really on top at the place of the message.
 6. **What we learned.** A test can pass while the customer sees nothing. A picture of the screen at that moment showed it at once.
 7. **Do.** For a message that matters, test with `elementFromPoint` that nothing lies over it. Run the shared checks once with each design that moves a shared part (`DESIGN=<name>`).
+
+### A shop that looked finished with a full catalogue and empty with seven products
+
+1. **Context.** On 25 December 2026 the first design was compared with its references again, this time with what the shop really has on its first days: seven products, no categories, one of them without a photo.
+2. **Challenge.** Every page had passed its tests and looked complete with hundreds of products. With seven, the front page was one row, the product page had a large empty space under the picture, a product without a photo was a grey box, and a wrong address led nowhere.
+3. **Root cause.** The designs had been looked at with a full test catalogue only. Parts that depend on categories, photos or long texts simply stay away when those are missing.
+4. **Action.** Each gap got a part that uses what is there: points from a product's own description, the brands, a drawn parcel, links on the missing page. `tests/web/first-weeks.test.ts` keeps such a shop.
+5. **Outcome.** While building it, a new class name, `closer`, turned out to belong to the enlarged picture already, and covered the product page with a grey box.
+6. **What we learned.** An empty shop is a state of its own, and the first one that customers see.
+7. **Do.** Look at each design with few products as well as many, and search `src` for a class name before using it.

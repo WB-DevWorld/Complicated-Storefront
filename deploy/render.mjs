@@ -9,6 +9,15 @@ export const environments = { staging: "config/cetech-staging.json", production:
  * Production joins after its opening, once staging has run and gone back with them.
  */
 const manyBrands = ["staging"]
+/**
+ * The operator dashboard beside an environment's shops. The shops ask it at `inside`, on the server's own network, once
+ * SETTINGS_KEY is typed on both sides. `open` gives it and the drafts their public addresses. It stays false until a
+ * real staff sign-in was tested (dashboard/tests/live/sign-in.mjs) and the DNS records exist.
+ */
+export const dashboards = {
+  staging: { open: false, host: "staging-shops.cetechbpa.com", preview: "staging-shops-preview.cetechbpa.com", inside: "http://storefront-dashboard:3000",
+    signIn: { issuer: "https://stagingiam.accesslobby.com/realms/accesslobby-first-party", api: "https://stagingapi.accesslobby.com", clientId: "storefront-dashboard-staging" } },
+}
 const root = new URL("..", import.meta.url)
 export const shopsOf = (environment) => {
   if (!Object.hasOwn(environments, environment)) throw new Error("staging or production")
@@ -27,12 +36,19 @@ const write = (file, fill, brands) => `# Written by deploy/render.mjs. Change ${
 export const isClosed = (copies) => Object.values(copies).some((c) => c.closed)
 const isImage = (image) => /^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)
 
+/** One public address on the server's router, with its certificate. */
+const route = (name, host, service, more = []) => [["rule", `Host(\`${host}\`)`], ["entrypoints", "websecure"], ["tls.certresolver", "letsencrypt"], ["service", service], ...more].map(([k, v]) => [`http.routers.${name}.${k}`, v])
+
 /** The dashboard runs one copy: the newest. The other stays in release.json, to go back to. */
-function renderDashboard(environment, copies) {
+export function renderDashboard(environment, copies, site = dashboards[environment]) {
   shopsOf(environment)
+  if (!site) throw new Error(`no dashboard for ${environment}: name its addresses in deploy/render.mjs`)
   const { image, commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
   if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit)) throw new Error(`not a copy: ${image} ${commit}`)
-  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment] })
+  const name = "storefront-dashboard", labels = site.open ? [["enable", "true"], ["docker.network", "dokploy-network"], ...route(name, site.host, name), [`http.services.${name}.loadbalancer.server.port`, "3000"]] : []
+  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment],
+    "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId,
+    "@LABELS@": labels.length ? `\n    labels:\n${labels.map(([k, v]) => `      - ${JSON.stringify(`traefik.${k}=${v}`)}`).join("\n")}` : "" })
 }
 
 /**
@@ -53,8 +69,8 @@ const forDomains = (name, order) => [
  */
 const forMore = (name) => [`middlewares.${name}.retry.attempts=3`, `routers.${name}.middlewares=${name}`, `routers.${name}-domains.middlewares=${name}`].map((line, i) => (i < 2 ? `\${SHOP_COPIES:+traefik.http.${line}}` : `\${PLATFORM_EDGE_KEY:+\${SHOP_COPIES:+traefik.http.${line}}}`))
 
-/** `copies` is { a: { image, order }, b: … }. The highest order gets the visitors. `shops` are the environment's own records and `brands` its place in the list above, unless a test gives others. */
-export function render(environment, copies, shops, brands = manyBrands.includes(environment)) {
+/** `copies` is { a: { image, order }, b: … }. The highest order gets the visitors. `shops` are the environment's own records and `brands` its place in the list above, unless a test gives others. `site` is its dashboard. */
+export function render(environment, copies, shops, brands = manyBrands.includes(environment), site = dashboards[environment]) {
   if (environment.startsWith("dashboard-")) return renderDashboard(environment.slice("dashboard-".length), copies)
   shops ??= shopsOf(environment)
   const hosts = [...new Set(shops.flatMap((s) => s.hosts))]
@@ -63,6 +79,8 @@ export function render(environment, copies, shops, brands = manyBrands.includes(
   const secrets = [...new Set(variables(shops))].filter((v) => v !== "MEDUSA_URL").sort()
   // Both copies must know which orders had their email. Only a shop that sends them needs the folder.
   const mails = shops.some((s) => s.orderEmails), marks = "/marks"
+  // Staff see their drafts here, each behind a signed link. A router of its own, so its certificate can't hold up the shops'.
+  const drafts = (name, order) => (site?.open ? route(`${name}-preview`, site.preview, name, [["priority", `${1000 + order}`]]).map(([k, v]) => `traefik.${k}=${v}`) : [])
   const services = Object.entries(copies).sort().map(([letter, { image, order }]) => {
     if (!/^[ab]$/.test(letter) || !Number.isInteger(order) || !isImage(image)) throw new Error(`not a copy: ${letter} ${image} ${order}`)
     const name = `storefront-${environment}-${letter}`
@@ -70,7 +88,7 @@ export function render(environment, copies, shops, brands = manyBrands.includes(
       ...[["rule", rule], ["priority", `${1000 + order}`], ["entrypoints", "websecure"], ["tls.certresolver", "letsencrypt"], ["service", name]].map(([k, v]) => [`http.routers.${name}.${k}`, v]),
       [`http.services.${name}.loadbalancer.server.port`, "3000"]]
     // A list, because only there may a whole line depend on a setting. An empty line is a label without a name, which the router passes over.
-    const labels = brands ? [...routes.map(([k, v]) => `traefik.${k}=${v}`), ...forDomains(name, order), ...forMore(name)].map((l) => `- ${JSON.stringify(l)}`)
+    const labels = brands ? [...routes.map(([k, v]) => `traefik.${k}=${v}`), ...drafts(name, order), ...forDomains(name, order), ...forMore(name)].map((l) => `- ${JSON.stringify(l)}`)
       : routes.map(([k, v]) => `traefik.${k}: ${/^[a-z-]+$/.test(v) && v !== "true" ? v : JSON.stringify(v)}`)
     return `  ${name}:
     <<: *shop
@@ -83,6 +101,6 @@ ${labels.map((l) => `      ${l}`).join("\n")}`
   const volumes = [...(brands ? [["settings", "/home/node"]] : []), ...(mails ? [["order-email-marks", marks]] : [])]
   const fill = { "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
     "@MARKS@": volumes.length ? `\n  volumes: [${volumes.map((v) => `"${v.join(":")}"`).join(", ")}]` : "", "@VOLUME@": volumes.length ? `\n\nvolumes:\n${volumes.map(([v]) => `  ${v}:`).join("\n")}` : "",
-    "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n") }
+    "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n"), "@INSIDE@": site?.inside ?? "", "@PREVIEW@": site ? `https://${site.preview}` : "" }
   return write("deploy/compose.yml", fill, brands)
 }

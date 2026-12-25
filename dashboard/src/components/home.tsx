@@ -1,14 +1,18 @@
 import Link from "next/link"
 import type { ServerProps } from "payload"
+import { Suspense } from "react"
 import { DESIGNS, type Design } from "@/settings/brand"
 import { idOf, isOwner, isStopped, mayPublish, seesAllOf, seesOrders, shopsAs, shopsOf } from "../access"
 import { shutShops } from "../brands"
+import { connected as readsMedusa, glanceOf, Say, shopOf } from "../orders"
 import { drafts as latest, heard, openRecords, previewLink, standing } from "../publish"
 import { waiting } from "../reviews"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
 import { Front } from "./front"
+import { price } from "./orders"
 import { ago } from "./when"
+import { n } from "./work"
 
 /** The first page: what waits for this person, each of their shops, and what changed last. */
 const STATE = { new: ["Not published", "off"], same: ["Published", "on"], changed: ["Published, with changes that are not public yet", "part"] } as const
@@ -20,11 +24,15 @@ export async function Home({ payload, user }: ServerProps) {
   const owner = isOwner(user)
   const orders = shopsAs(user, ["orders"])
   // Order staff may not read a shop's settings. All they are told of it is its name.
-  if (!owner && !shopsOf(user).length && orders.length) return <Page><div className="desk-empty">
+  if (!owner && !shopsOf(user).length && orders.length) {
+    const { docs } = await payload.find({ collection: "shops", where: { id: { in: orders } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true, key: true }, overrideAccess: true })
+    return <Page><div className="desk-empty">
     <h1>Orders</h1>
-    <p>You look after the orders of {(await payload.find({ collection: "shops", where: { id: { in: orders } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true }, overrideAccess: true })).docs.map((s) => s.name).join(", ")}.</p>
+    <p>You look after the orders of {docs.map((s) => s.name).join(", ")}.</p>
+    {docs.map((s) => <section key={s.id}>{docs.length > 1 && <h2>{s.name}</h2>}<Glance payload={payload} user={user} id={s.id} shop={s.key} /></section>)}
     <p><Link className="btn btn--style-primary btn--size-medium" href="/admin/orders">See the orders</Link></p>
   </div></Page>
+  }
   if (!owner && !shopsOf(user).length) return <Page><div className="desk-empty">
     <h1>No shop has been given to you yet</h1>
     <p>You are signed in, and the platform owner has added you to the staff. The last step is theirs: they choose which shops you work in, and whether you may publish.</p>
@@ -78,6 +86,7 @@ export async function Home({ payload, user }: ServerProps) {
             {stands.state === "refused" && <p role="alert" className="desk-bad">The shop's server did not take all of what you published. {stands.say}</p>}
             {troubled.filter((d) => idOf(d.shop) === s.id).map((d) => <p key={d.id} role="alert" className="desk-bad"><Link href={`/admin/collections/domains/${d.id}`}>{d.host}</Link>: {d.reason}</p>)}
             {(stands.state === "waiting" || stands.state === "unheard") && <p className="desk-shop__note">{stands.say}</p>}
+            {open && seesOrders(user, s.id) && <Glance payload={payload} user={user} id={s.id} shop={s.key} />}
             <p className="desk-shop__do">
               <Link className="desk-act" href={`/admin/collections/shops/${s.id}#look`}>Change the look</Link>
               <Link className="desk-act" href={`/admin/collections/shops/${s.id}#words:content__home`}>Arrange the home page</Link>
@@ -110,3 +119,19 @@ export async function Home({ payload, user }: ServerProps) {
 }
 const of = (d: Doc) => ({ at: String(d.updatedAt), by: idOf(d.changedBy), open: d._status === "published" })
 const Page = ({ children }: { children: React.ReactNode }) => <div className="desk">{children}</div>
+
+/** What a shop did this week. Medusa may be slow or away: then the rest of the page is there already, and this says so. */
+const Glance = (x: { payload: ServerProps["payload"]; user: ServerProps["user"]; id: number; shop: string }) => (readsMedusa() ? <Suspense fallback={<p className="desk-glance soft" role="status">Counting the orders…</p>}><Week {...x} /></Suspense> : null)
+async function Week({ payload, user, id, shop }: Parameters<typeof Glance>[0]) {
+  let g: Awaited<ReturnType<typeof glanceOf>>
+  try { g = await glanceOf(await shopOf(payload, user, id)) } catch (error) {
+    if (!(error instanceof Say)) throw error
+    return <p className="desk-shop__note">The orders can’t be counted now. {error.message}</p>
+  }
+  const sums = Object.entries(g.money)
+  return <dl className="desk-glance" aria-label="Orders, the last 7 days">
+    <div data-now={g.toPack > 0}><dt>Paid, to pack</dt><dd><Link href={`/admin/orders?shop=${shop}`}>{n(g.toPack)}{!g.all && "+"}</Link></dd></div>
+    <div><dt>Orders, 7 days</dt><dd>{n(g.orders)}</dd><dd className="soft">{n(g.before)} the 7 days before</dd></div>
+    <div><dt>Ordered for, 7 days</dt>{sums.length ? sums.map(([c, x]) => <dd key={c}>{price(x, c)}</dd>) : <dd>–</dd>}</div>
+  </dl>
+}
