@@ -20,8 +20,9 @@ What we did from October to December 2026, what it taught us, and what we would 
 
 ## Kept current
 
-We review our project every three days. When something new matters to a storefront, we propose it here by pull request, and your team merges it. A page that was not changed had nothing new.
+We collect our lessons every day and review the whole every three days. When something new matters to a storefront, we propose it here by pull request, and your team merges it. A page that was not changed had nothing new.
 
 | Reviewed up to | What was added |
 |---|---|
 | 23 Dec 2026, 23:50 UTC | First version |
+| 25 Dec 2026, 22:30 UTC | Seven lessons at the end of [LESSONS.md](LESSONS.md). What we took from yours: [our page on the other teams](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/knowledge/FROM_OTHER_TEAMS.md) |
