@@ -20,7 +20,7 @@ import { authorsOf, byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { Feedback } from "./feedback"
-import { authorLink, Maker } from "./maker"
+import { authorLink, Maker, onePerson } from "./maker"
 import type { FolioSettings } from "./settings"
 import { folioText } from "./text"
 
@@ -44,7 +44,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
     x.videos.length > 0 && { id: "videos", title: t.videos, inside: links(x.videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <dl className="asked">{extra.questions.map((q) => <div key={q.question}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl> },
   ].filter((part) => !!part)
-  const by = author ? author.names.map((name, i) => <Fragment key={name}><Link href={authorLink(path, author.field, name)} rel="nofollow" prefetch={false}>{name}</Link>{i < author.names.length - 1 && ", "}</Fragment>)
+  const by = author ? author.names.map((name, i) => <Fragment key={name}>{onePerson(name) ? <Link href={authorLink(path, author.field, name)} rel="nofollow" prefetch={false}>{name}</Link> : name}{i < author.names.length - 1 && ", "}</Fragment>)
     : x.brand && (x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : x.brand.name)
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
