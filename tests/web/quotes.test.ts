@@ -40,7 +40,7 @@ it("leads from the basket to a form with the same goods, which takes more than t
   expect(to).toEqual([DESK]); expect(raw).toMatch(new RegExp(`Reply-To: ${me.email.replace(".", "\\.")}`, "i"))
   expect(all).toContain(number); expect(all).toContain("500 × Bucket, Small, VARIANT_B4")
   // The price for that many, not for one.
-  expect(all).toContain("GH₵30.00. In stock then: 3"); expect(all).toContain("> Business name (optional): Ama Builders")
+  expect(all).toContain("for this many, each: GH₵30.00. In stock then: 3"); expect(all).toContain("> Business name (optional): Ama Builders")
   expect(all).toContain("> In stock then: 9999"); expect(all).toContain("not confirmed")
   // Nothing changed in Medusa, and no log knows who asked.
   expect(shop.back.state.calls.filter((c) => c.method !== "GET")).toEqual([])

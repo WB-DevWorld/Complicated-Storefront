@@ -29,7 +29,7 @@ The basket and the quick order get a link to `/quote`. The customer changes the 
 |---|---|
 | Who may ask | Anybody, also without an account and in a country where nobody can pay online |
 | How many | Up to 100,000 of each and 50 different products. Stock is no limit: large buyers ask for more than there is. Something sold out or without a price can be asked for too |
-| The email to staff | Each product with its code, how many, the shop's price for that many and the stock at that moment. The customer's name, business, tax number, email, phone, town and note. Whether the email address is confirmed by a sign-in, or only typed. An answer goes to the customer |
+| The email to staff | Each product with its code, how many, the shop's price for that many and the stock at that moment. For an approved business its own price for one piece, because Medusa doesn't tell the shop its quantity prices (T6). The customer's name, business, tax number, email, phone, town and note. Whether the email address is confirmed by a sign-in, or only typed. An answer goes to the customer |
 | "We have your request" | Only when the mail service has said yes, with a number such as `Q-401ACFAF` that is also in the email. Otherwise the page says that nothing was sent and keeps what was typed |
 | What was typed, after a request that didn't go out | Goes back to that browser only, in an encrypted cookie, for 15 minutes |
 | The same form twice on one day | Is one email with one number |

@@ -24,7 +24,7 @@ import { lock, ROOM, unlock } from "./typed"
  */
 type Where = ReturnType<typeof place>
 type Goods = { variant_id: string; quantity: number }
-export type Wanted = { p: Product; v: Variant; quantity: number; name: string; /** What the page says for this many, or null without a price. */ each: number | null }
+export type Wanted = { p: Product; v: Variant; quantity: number; name: string; /** What the page says for this many, or null without a price. */ each: number | null; /** A business's own price, for one: Medusa doesn't tell us its quantity prices. */ own: boolean }
 export const LONGEST_NOTE = 1000
 /** In a day: from one email address, from one visitor, and to one shop. Many customers of a phone network share one address. */
 const DAY = 86_400_000, MOST = { address: 5, visitor: 20, shop: 200 }
@@ -51,7 +51,7 @@ export async function wanted({ shop, country, lang }: Pick<Where, "shop" | "coun
     if (!p || !v || !sellerFor(shop, region.currency_code, p, v).sold) return []
     const title = productWords(p, country, lang).title, one = v.calculated_price?.calculated_amount
     const step = quantitySteps(v.prices, region.currency_code).find((s) => quantity >= s.from && (s.to === null || quantity <= s.to))
-    return [{ p, v, quantity, name: p.variants.length > 1 ? `${title}, ${v.title}` : title, each: one === undefined ? null : Math.min(one, step?.amount ?? one) }]
+    return [{ p, v, quantity, name: p.variants.length > 1 ? `${title}, ${v.title}` : title, each: one === undefined ? null : Math.min(one, step?.amount ?? one), own: v.public_amount !== undefined }]
   })
   return { list, gone: goods.length - list.length }
 }
@@ -85,8 +85,8 @@ export function quoteLetter(w: Pick<Where, "shop" | "country" | "lang">, currenc
   return {
     subject: `${shop.name}: ${t.quoteMail}, ${reference}`,
     text: [t.quoteMail, `${t.quoteReference}: ${reference}`, "",
-      ...list.flatMap(({ v, quantity, name, each }) => [`${quantity} × ${[name, shownCode(v)].filter(Boolean).join(", ")}`,
-        `    ${each === null ? t.quoteMailNoPrice : `${t.quoteMailPrice} ${money(each, currency, shop.defaultLanguage)}`}${v.manage_inventory ? `. ${t.quoteMailStock} ${v.inventory_quantity ?? 0}` : ""}`]), "",
+      ...list.flatMap(({ v, quantity, name, each, own }) => [`${quantity} × ${[name, shownCode(v)].filter(Boolean).join(", ")}`,
+        `    ${each === null ? t.quoteMailNoPrice : `${own ? t.quoteMailOwn : t.quoteMailPrice} ${money(each, currency, shop.defaultLanguage)}`}${v.manage_inventory ? `. ${t.quoteMailStock} ${v.inventory_quantity ?? 0}` : ""}`]), "",
       // Marked line by line, so that nothing a customer writes looks like the shop's own words.
       t.quoteMailWho, ...facts.filter(([, v]) => v).flatMap(([k, v]) => quoted(`${k}: ${v.replace(/\s+/g, " ")}`)),
       ...(who.note ? ["", t.quoteMailNote, ...quoted(who.note)] : []), "",

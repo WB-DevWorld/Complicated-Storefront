@@ -9,7 +9,7 @@ const en = {
   e_quote_goods: "Please say how many you need of at least one product, in whole numbers.", e_quote_details: "Please fill in your name, email address, phone number and town.",
   e_quote_gone: "Something in your list is not sold here any more. Please look at the list and send it again.", e_quote_failed: "Your request was not sent. Please try again, or contact us.",
   e_quote_busy: "Your request is still being sent. Please press the button again in a minute, to be sure.", e_quote_enough: "We have had many requests today. Please contact us instead.",
-  quoteMail: "A customer asks for a price", quoteMailPrice: "Price in the shop for this many, each:", quoteMailNoPrice: "No price in the shop", quoteMailStock: "In stock then:", quoteMailWho: "Who asks:", quoteMailNote: "The customer wrote:",
+  quoteMail: "A customer asks for a price", quoteMailPrice: "Price in the shop for this many, each:", quoteMailOwn: "This customer has a business price. For one:", quoteMailNoPrice: "No price in the shop", quoteMailStock: "In stock then:", quoteMailWho: "Who asks:", quoteMailNote: "The customer wrote:",
   quoteMailProven: "Sent by a signed-in customer, and the email address is confirmed.", quoteMailUnproven: "Nobody has checked who this is. The email address was typed and not confirmed.", quoteMailReads: "The customer reads, and shops in:",
   quoteMailAnswer: "An answer to this email goes to the customer. They were told that the sales team will answer with a price, and nothing else. No goods were kept aside, and nothing was ordered.",
 }
@@ -24,7 +24,7 @@ const fr: Record<keyof typeof en, string> = {
   e_quote_goods: "Indiquez la quantité d’au moins un produit, en nombres entiers.", e_quote_details: "Indiquez votre nom, votre adresse e-mail, votre téléphone et votre ville.",
   e_quote_gone: "Un produit de votre liste n’est plus vendu ici. Vérifiez la liste et envoyez-la à nouveau.", e_quote_failed: "Votre demande n’a pas été envoyée. Réessayez ou contactez-nous.",
   e_quote_busy: "Votre demande est en cours d’envoi. Appuyez de nouveau sur le bouton dans une minute, pour être sûr.", e_quote_enough: "Nous avons reçu beaucoup de demandes aujourd’hui. Contactez-nous directement.",
-  quoteMail: "Un client demande un prix", quoteMailPrice: "Prix dans la boutique pour cette quantité, par pièce :", quoteMailNoPrice: "Pas de prix dans la boutique", quoteMailStock: "En stock à ce moment :", quoteMailWho: "Qui demande :", quoteMailNote: "Le client a écrit :",
+  quoteMail: "Un client demande un prix", quoteMailPrice: "Prix dans la boutique pour cette quantité, par pièce :", quoteMailOwn: "Ce client a un prix d’entreprise. Pour une pièce :", quoteMailNoPrice: "Pas de prix dans la boutique", quoteMailStock: "En stock à ce moment :", quoteMailWho: "Qui demande :", quoteMailNote: "Le client a écrit :",
   quoteMailProven: "Envoyé par un client connecté, dont l’adresse e-mail est confirmée.", quoteMailUnproven: "Personne n’a vérifié qui c’est. L’adresse e-mail a été saisie et n’est pas confirmée.", quoteMailReads: "Le client lit, et achète dans :",
   quoteMailAnswer: "Une réponse à cet e-mail va au client. Il sait seulement que l’équipe commerciale répondra avec un prix. Rien n’est réservé et rien n’est commandé.",
 }
