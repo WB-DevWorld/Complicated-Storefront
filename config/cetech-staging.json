@@ -833,6 +833,13 @@
     "payments": [],
     "tryCheckout": true,
     "content": {
+      "menus": [
+        {"place": "header", "items": [{"label": {"en": "Shop", "fr": "Boutique"}, "to": "/products", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Categories", "fr": "Catégories"}, "to": "/categories", "fill": true}]}, {"label": {"en": "Services", "fr": "Services"}, "to": "/pages/services"}, {"label": {"en": "Payment & Delivery", "fr": "Paiement et livraison"}, "to": "/pages/delivery"}, {"label": {"en": "Help", "fr": "Aide"}, "to": "/pages/help", "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Returns and refunds", "fr": "Retours et remboursements"}, "to": "/pages/returns"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}]},
+        {"place": "beside", "title": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Payment & Delivery", "fr": "Paiement et livraison"}, "to": "/pages/delivery"}, {"label": {"en": "Returns and refunds", "fr": "Retours et remboursements"}, "to": "/pages/returns"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]},
+        {"place": "footer", "title": {"en": "Shop", "fr": "Boutique"}, "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Quick order", "fr": "Commande rapide"}, "to": "/quick-order"}, {"label": {"en": "Compare products", "fr": "Comparer les produits"}, "to": "/compare"}]},
+        {"place": "footer", "title": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Payment & Delivery", "fr": "Paiement et livraison"}, "to": "/pages/delivery"}, {"label": {"en": "Returns and refunds", "fr": "Retours et remboursements"}, "to": "/pages/returns"}, {"label": {"en": "Help", "fr": "Aide"}, "to": "/pages/help"}]},
+        {"place": "footer", "title": {"en": "Company", "fr": "Entreprise"}, "items": [{"label": {"en": "About us", "fr": "À propos"}, "to": "/pages/about"}, {"label": {"en": "Services", "fr": "Services"}, "to": "/pages/services"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}
+      ],
       "notice": {
         "text": {
           "en": "This is a test shop for trying a new design. You can try the cart and the checkout, but not pay. Nothing is delivered.",
@@ -2144,6 +2151,11 @@
     "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
     "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
     "content": {
+      "menus": [
+        {"place": "header", "items": [{"label": {"en": "Shop", "fr": "Boutique"}, "to": "/products", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Categories", "fr": "Catégories"}, "to": "/categories", "fill": true}]}, {"label": {"en": "Plan your room", "fr": "Préparer votre pièce"}, "items": [{"label": {"en": "Saved products", "fr": "Produits enregistrés"}, "to": "/saved"}, {"label": {"en": "Compare products", "fr": "Comparer les produits"}, "to": "/compare"}]}, {"label": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}]},
+        {"place": "footer", "title": {"en": "Shop", "fr": "Boutique"}, "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Categories", "fr": "Catégories"}, "to": "/categories", "fill": true}]},
+        {"place": "footer", "title": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}
+      ],
       "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
       "menu": [
         {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
@@ -2188,6 +2200,12 @@
     "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
     "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
     "content": {
+      "menus": [
+        {"place": "header", "items": [{"label": {"en": "Shop", "fr": "Boutique"}, "to": "/products", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Categories", "fr": "Catégories"}, "to": "/categories", "fill": true}]}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}]},
+        {"place": "side", "on": "phone", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Saved products", "fr": "Produits enregistrés"}, "to": "/saved"}, {"label": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}]},
+        {"place": "footer", "title": {"en": "Shop", "fr": "Boutique"}, "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Saved products", "fr": "Produits enregistrés"}, "to": "/saved"}]},
+        {"place": "footer", "title": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}
+      ],
       "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
       "menu": [
         {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
@@ -2232,6 +2250,12 @@
     "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
     "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
     "content": {
+      "menus": [
+        {"place": "top", "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Quick order", "fr": "Commande rapide"}, "to": "/quick-order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]},
+        {"place": "header", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Tools for choosing", "fr": "Pour bien choisir"}, "items": [{"label": {"en": "Compare products", "fr": "Comparer les produits"}, "to": "/compare"}, {"label": {"en": "Saved products", "fr": "Produits enregistrés"}, "to": "/saved"}]}, {"label": {"en": "For businesses", "fr": "Pour les entreprises"}, "items": [{"label": {"en": "Quick order", "fr": "Commande rapide"}, "to": "/quick-order"}, {"label": {"en": "Price lists", "fr": "Listes de prix"}, "to": "/prices"}]}]},
+        {"place": "footer", "title": {"en": "Shop", "fr": "Boutique"}, "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Compare products", "fr": "Comparer les produits"}, "to": "/compare"}]},
+        {"place": "footer", "title": {"en": "For businesses", "fr": "Pour les entreprises"}, "items": [{"label": {"en": "Quick order", "fr": "Commande rapide"}, "to": "/quick-order"}, {"label": {"en": "Price lists", "fr": "Listes de prix"}, "to": "/prices"}]}
+      ],
       "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
       "menu": [
         {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
@@ -2275,6 +2299,11 @@
     "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
     "themeSettings": {"folio":{"names":"always"}},
     "content": {
+      "menus": [
+        {"place": "header", "items": [{"label": {"en": "Browse", "fr": "Parcourir"}, "to": "/products", "items": [{"label": {"en": "By category", "fr": "Par catégorie"}, "to": "/categories", "fill": true}, {"label": {"en": "By brand", "fr": "Par marque"}, "to": "/brands"}, {"label": {"en": "Your lists", "fr": "Vos listes"}, "items": [{"label": {"en": "Saved products", "fr": "Produits enregistrés"}, "to": "/saved"}, {"label": {"en": "Compare products", "fr": "Comparer les produits"}, "to": "/compare"}]}]}, {"label": {"en": "Quick order", "fr": "Commande rapide"}, "to": "/quick-order"}, {"label": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}]},
+        {"place": "footer", "title": {"en": "Browse", "fr": "Parcourir"}, "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}]},
+        {"place": "footer", "title": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}
+      ],
       "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
       "menu": [
         {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},
@@ -2318,6 +2347,12 @@
     "earlierShop": {"account":"https://cetechbpa.com/gh/my-account/","track":"https://cetechbpa.com/gh/track-order/"},
     "signals": {"place":{"address":"School Junction, Ashaley Botwe, 31 Nmai Dzorn Papafio Hills Rd, Accra","map":"https://maps.app.goo.gl/aiB2WwW3Z1HvB8Ez6","hours":[{"days":["mon","tue","thu","fri","sat"],"from":"07:00","to":"17:30"},{"days":["wed"],"from":"07:00","to":"16:45"}]}},
     "content": {
+      "menus": [
+        {"place": "header", "items": [{"label": {"en": "Shop", "fr": "Boutique"}, "to": "/products", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Categories", "fr": "Catégories"}, "to": "/categories", "fill": true}]}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]},
+        {"place": "side", "items": [{"label": {"en": "Shop", "fr": "Boutique"}, "to": "/products", "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}, {"label": {"en": "Categories", "fr": "Catégories"}, "to": "/categories", "fill": true}]}, {"label": {"en": "Your lists", "fr": "Vos listes"}, "items": [{"label": {"en": "Saved products", "fr": "Produits enregistrés"}, "to": "/saved"}, {"label": {"en": "Compare products", "fr": "Comparer les produits"}, "to": "/compare"}]}, {"label": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}]},
+        {"place": "footer", "title": {"en": "Shop", "fr": "Boutique"}, "items": [{"label": {"en": "All products", "fr": "Tous les produits"}, "to": "/products"}, {"label": {"en": "Brands", "fr": "Marques"}, "to": "/brands"}]},
+        {"place": "footer", "title": {"en": "Help", "fr": "Aide"}, "items": [{"label": {"en": "Follow an order", "fr": "Suivre une commande"}, "to": "/order"}, {"label": {"en": "Contact us", "fr": "Nous contacter"}, "to": "/pages/contact"}]}
+      ],
       "notice": {"text":{"en":"This is a test shop for trying a new design. You can try the basket and the checkout, but not pay. Nothing is delivered.","fr":"Ceci est une boutique de test pour essayer un nouveau design. Vous pouvez essayer le panier et la commande, mais pas payer. Rien n'est livré."}},
       "menu": [
         {"label":{"en":"All products","fr":"Tous les produits"},"to":"/products"},

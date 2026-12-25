@@ -26,6 +26,7 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   earlierShop: "Written once, when a brand moves from another shop. No field was made for it",
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",
   closed: "The shop follows it. A switch of its own (src/brands.ts), so that it takes effect without a publish",
+  "content.menus": "Documents of their own, under Menus (src/menus.ts), tried in menus.test.ts",
   keys: "Documents of their own, under Keys, which never show in a form (src/keys.ts)",
   preview: "Not a setting: the app marks a draft with it",
 }
@@ -42,6 +43,7 @@ const OTHER_LIMITS: Record<string, string> = {
   "content.pages": "Pages are documents of their own, so no field can count them. Publishing refuses one too many",
   "content.articles": "The same for articles",
   "content.topics": "The same for topics",
+  "content.menus": "The same for menus. How many links fit is counted by src/menu-items.ts, with the shop's own numbers",
 }
 
 type Any = Record<string, any>

@@ -1,7 +1,8 @@
 import { WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { articlesOf, topicsOf } from "@/lib/articles"
+import { articlesOf } from "@/lib/articles"
+import { leads, today } from "@/lib/leads"
 import { pageLanguages, pagesOf } from "@/lib/pages"
 import type { Language, Storefront } from "@/lib/config"
 import { neighbours } from "@/lib/neighbours"
@@ -13,6 +14,7 @@ import type { Block, Run, Section } from "@/settings/content"
 import { contentText } from "@/text/content"
 import { ChosenProducts } from "./chosen-products"
 import { Icon } from "./icons"
+import { TopLine } from "./ways"
 
 /** The notice, the links and the pages that a shop's own staff write (src/settings/content.ts). */
 type Where = ReturnType<typeof place>
@@ -23,18 +25,6 @@ export function said<T>(shop: Storefront, words: Words<T>, lang: Language): { wo
   for (const l of [lang, shop.defaultLanguage, ...shop.languages]) { const found = words[l]; if (found) return { words: found, lang: l } }
   return null
 }
-/** A page or an article that has another name now is linked by that one, so nobody goes round by the old address. */
-function today({ content }: Storefront, to: string) {
-  const [, kind, name] = /^\/(pages|articles)\/([^/?#]+)/.exec(to) ?? [], now = name && content[kind as "pages" | "articles"].find((x) => x.name === name || x.former.includes(name))?.name
-  return now ? to.replace(name!, now) : to
-}
-/** Whether a link leads somewhere now. A page or an article outside its time answers 404, and so does a topic without articles. */
-export function leads(shop: Storefront, to: string) {
-  const [, path, name] = /^\/(pages|articles\/topics|articles)\/([^/?#.]+)(?=[?#]|$)/.exec(to) ?? []
-  if (!name) return true
-  if (path === "articles/topics") return topicsOf(shop).some((x) => x.name === name)
-  return (path === "pages" ? pagesOf(shop) : articlesOf(shop)).some((x) => x.name === name || x.former.includes(name))
-}
 /** A link staff wrote: into the shop, or away from it. One that leads nowhere now leaves its words, and a button goes. */
 export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
   if (!leads(w.shop, to)) return more.className ? null : <span lang={more.lang}>{children}</span>
@@ -42,10 +32,13 @@ export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: 
 }
 export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
 
+/** What stands above the header: the notice, and the shop's own line of links. */
 export function ShopNotice({ w }: { w: Where }) {
   const { notice } = w.shop.content, text = notice && said(w.shop, notice.text, w.lang)
-  if (!text) return null
-  return <aside className="shopnotice" lang={foreign(w, text.lang)}><div className="wrap">{notice.to ? <Go w={w} to={notice.to}>{text.words}</Go> : text.words}</div></aside>
+  return <>
+    {text && <aside className="shopnotice" lang={foreign(w, text.lang)}><div className="wrap">{notice.to ? <Go w={w} to={notice.to}>{text.words}</Go> : text.words}</div></aside>}
+    {w.shop.content.menus.some((m) => m.place === "top") && <TopLine w={w} />}
+  </>
 }
 /** What staff chose, and the articles once there are any, so nobody has to add that link. */
 function linksOf(w: Where, from: "menu" | "footer") {

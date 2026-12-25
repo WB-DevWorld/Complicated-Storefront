@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation"
 import { Blocks, pageOf } from "@/components/content"
 import { ContactList, nameOf } from "@/components/page-links"
 import { PageParts } from "@/components/parts"
+import { WithBeside } from "@/components/ways"
 import { renamed } from "@/lib/articles"
 import { type Params, type Search, where } from "@/lib/page"
 import { pagesOf } from "@/lib/pages"
@@ -29,7 +30,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
   await countRead(w, `/pages/${name}`, await searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
-    <article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article>
+    <WithBeside w={w}><article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article></WithBeside>
     {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
   </>
 }

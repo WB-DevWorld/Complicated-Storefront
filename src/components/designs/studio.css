@@ -441,6 +441,7 @@
     .shelves :is(a, button) { font: 600 0.875rem/1.3 var(--heading); color: var(--ink); padding-inline: 0; transition: color 0.25s; }
     .shelves :is(a, button):hover { color: var(--link); }
     .shelves button .icon { width: 18px; height: 18px; }
+    .shelves .wayline { --way: 600 0.875rem/1.3 var(--heading); }
     .drops { flex: 1; min-width: 0; display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
     .drops > li { position: relative; min-width: 0; flex: 0 1 auto; }
     .drops > li > a { display: block; padding-block: 13px; overflow: hidden; text-overflow: ellipsis; }

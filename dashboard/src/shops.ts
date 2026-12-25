@@ -13,7 +13,7 @@ import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
 import { notePublic } from "./history"
 import { leaving } from "./leaving"
-import { findProducts, places } from "./places"
+import { findProducts, linkProducts, places } from "./places"
 import { check, draftLink, remember, rememberAddress } from "./publish"
 import { spokenIn } from "./record"
 import { readiness } from "./ready"
@@ -31,7 +31,7 @@ const LISTS = { category: "Category", collection: "Collection", brand: "Brand" }
 const languages = [{ label: "English", value: "en" }, { label: "French", value: "fr" }]
 const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
 const hosts = (label: string, rule = /^[a-z0-9.-]+(:\d+)?$/): Field => ({ name: "hosts", label, type: "array", labels: { singular: "Host name", plural: "Host names" }, admin: { components: named("Host name") }, fields: [{ name: "host", type: "text", required: true, validate: fits(rule, "Only the host name, such as shop.example.com") }] })
-const links = (name: string, label: string): Field => ({ ...by("menus"), name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, admin: { components: named("Link") }, fields: [{ type: "row", fields: [
+const links = (name: string, label: string, description: string): Field => ({ ...by("menus"), name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, admin: { components: named("Link"), description }, fields: [{ type: "row", fields: [
   { name: "label", label: "Words", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, maxLength: 500, validate: target, admin: goes }] }] })
 
 /** What is one brand's own. A new shop made as a copy of another starts without it: no pictures, contact details, addresses, ways to pay or keys. */
@@ -117,7 +117,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, closing, leaving, readiness, ...orderEndpoints],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, readiness, ...orderEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },
@@ -195,7 +195,7 @@ export const Shops: CollectionConfig = {
       { label: "Words and links", description: "Pages such as delivery or returns are under Pages, and articles under Articles, on the left.", fields: [{ ...by("shop", "menus"), name: "content", label: false, type: "group", fields: [
         { ...by("shop"), ...ownOnly, name: "notice", label: "Notice above every page", type: "text", localized: true, maxLength: 200 },
         { ...by("shop"), ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", maxLength: 500, validate: target, admin: goes },
-        links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
+        links("menu", "Links in the menu, after the categories", "Not used once the shop has a menu of its own for the header or the menu that opens. Those are under Menus, on the left."), links("footer", "Links at the bottom of every page", "Not used once the shop has a menu of its own for the bottom of every page, under Menus."),
         { ...by("shop"), name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
       ] }] },
       { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...by("shop"), ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },

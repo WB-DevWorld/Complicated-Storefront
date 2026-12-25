@@ -4,6 +4,7 @@ import { Byline, Topics, topicsIn, wordsOf } from "@/components/articles"
 import { ChosenProducts } from "@/components/chosen-products"
 import { Blocks, OwnPicture } from "@/components/content"
 import { partsOf } from "@/components/designs"
+import { WithBeside } from "@/components/ways"
 import { articlesOf, articleTail, readNext, renamed } from "@/lib/articles"
 import { byHandle } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
@@ -34,13 +35,13 @@ export default async function ArticlePage({ params, searchParams }: Props) {
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail: "/articles" }, { name: words.title, tail: articleTail(article) }]} />
     <ArticleData where={w} article={article} words={words} topics={topics} products={products} />
-    <article className="reading">
+    <WithBeside w={w}><article className="reading">
       <h1 lang={words.foreign}>{words.title}</h1>
       <Byline w={w} article={article} />
       {article.picture && <OwnPicture w={w} picture={article.picture} sizes="(min-width: 760px) 44rem, 100vw" main />}
       <div className="written" lang={words.foreign}><Blocks w={w} blocks={words.body} /></div>
       <Topics w={w} list={topics} />
-    </article>
+    </article></WithBeside>
     {products.length > 0 && <ChosenProducts w={w} handles={article.products} title={t.products} />}
     {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{article.related.length || topics.length ? t.next : t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}
   </>

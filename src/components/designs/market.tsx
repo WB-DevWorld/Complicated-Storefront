@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Suspense } from "react"
+import { Fragment, Suspense } from "react"
 import { openingOf, pointsOf } from "@/commerce/points"
 import { brands, listing } from "@/lib/catalogue"
 import { countryName, languagesFor } from "@/lib/countries"
@@ -24,6 +24,7 @@ import type { CategoriesProps, LeadProps, NewestProps, SceneProps, ShelvesProps 
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 import { Email } from "../email"
+import { FootColumns, navOf, WayBar, WayLink } from "../ways"
 
 /** "Market": a large store with many departments. Square, close together, everything in reach from a bar in the shop's colour. */
 type Where = ReturnType<typeof place>
@@ -31,7 +32,7 @@ const SHELVES = 5, SIDES = 2, FEW = 4, LISTED = 8, ROWS = 12, BESIDE = 3, POINTS
 
 export function MarketHeader({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
-  const { phone, whatsapp } = shop.brand, spot = placeOf(w)
+  const { phone, whatsapp } = shop.brand, spot = placeOf(w), nav = navOf(w, categories)
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -50,12 +51,12 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
         </div>
       </div></div>
       <div className="finder"><div className="wrap">
-        {categories.length > 0 && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><Icon name="grid" /><span>{t.allCategories}</span><Icon name="next" /></button>}
-        <nav className="desk quicklinks" aria-label={t.mainMenu}><ul>
+        {nav.opens && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><Icon name="grid" /><span>{t.allCategories}</span><Icon name="next" /></button>}
+        {nav.bar ? <WayBar w={w} ways={nav.bar} /> : <nav className="desk quicklinks" aria-label={t.mainMenu}><ul>
           {shop.content.menu.length > 0 ? <ShopLinks w={w} from="menu" />
             : categories.length > 0 ? categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)
               : <><li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></li><li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link></li></>}
-        </ul></nav>
+        </ul></nav>}
         <SearchForm w={w} />
         <Mine w={w} className="desk ring" />
       </div></div>
@@ -74,25 +75,25 @@ function Mine({ w: { shop, t, path }, className, dock }: { w: Where; className?:
 }
 /** On a computer the categories stand on the left, and what is in one opens beside them. On a phone it is a drawer that folds. */
 function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w, to = (c: Branch) => `${path}/categories/${c.handle}`
+  const { shop, country, lang, t, path } = w, nav = navOf(w, categories)
   // Staff may have put these in the menu themselves.
   const theirs = (tail: string) => shop.content.menu.some((l) => l.to === tail), more = categories.length > ROWS ? "/categories" : "/products"
   return <Menu label={t.allCategories} hover>
     <button type="button" className="plain shut" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button>
-    <ul className="depts">
-      {categories.slice(0, ROWS).map((c) => <li key={c.id}>
-        <Link href={to(c)} prefetch={false}>{c.name}</Link>
+    {nav.side.map((s) => <Fragment key={s.on ?? "all"}><ul className="depts" data-on={s.on}>
+      {(s.own ? s.ways : [...s.ways.filter((x) => !x.own).slice(0, ROWS), ...s.ways.filter((x) => x.own)]).map((c) => <li key={c.id}>
+        <WayLink way={c} />
         {c.children.length > 0 && <><Fold label={`${t.seeAll}: ${c.name}`} /><div className="inside">
-          <p><Link href={to(c)} prefetch={false}>{c.name}</Link></p>
-          <ul>{c.children.map((x) => <li key={x.id}><Link href={to(x)} prefetch={false}>{x.name}</Link>
-            {x.children.length > 0 && <ul>{x.children.map((y) => <li key={y.id}><Link href={to(y)} prefetch={false}>{y.name}</Link></li>)}</ul>}</li>)}</ul>
+          {c.href && <p><WayLink way={c} /></p>}
+          <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} />
+            {x.children.length > 0 && <ul>{x.children.map((y) => <li key={y.id}><WayLink way={y} /></li>)}</ul>}</li>)}</ul>
         </div></>}
       </li>)}
-      {(categories.length > 0 || !theirs(more)) && <li><Link href={path + more} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>}
+      {!s.own && (categories.length > 0 || !theirs(more)) && <li><Link href={path + more} prefetch={false}>{categories.length > ROWS ? t.allCategories : t.allProducts}</Link></li>}
     </ul>
-    <ul className="rest"><ShopLinks w={w} from="menu" />{!theirs("/quick-order") && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}
-      {!theirs("/compare") && <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>}
-      <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul>
+    <ul className="rest" data-on={s.on}>{s.links && <ShopLinks w={w} from="menu" />}{!s.own && !theirs("/quick-order") && <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>}
+      {!s.own && !theirs("/compare") && <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>}
+      <li><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li></ul></Fragment>)}
   </Menu>
 }
 /** At the thumb on a phone: the menu, and what is one's own. On a list the stylesheet also shows its filters, in the place of WhatsApp. */
@@ -232,7 +233,7 @@ async function Filled({ rows, words, selling }: ShelvesProps & { words: string }
 export function MarketFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const words = designText(lang), reach = Boolean(phone || whatsapp), spot = placeOf(w, "short")
+  const { foot } = navOf(w, categories), words = designText(lang), reach = Boolean(phone || whatsapp), spot = placeOf(w, "short")
   const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     {reach && <div className="askus"><div className="wrap">
@@ -243,10 +244,10 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
       <div><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
         <p><a href={shop.publicPath || "/"}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></p>
         <p><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></p></div>
-      {categories.length > 0 && <div className="twice"><h2>{t.categories}</h2><ul>
+      {foot ? <FootColumns foot={foot} /> : categories.length > 0 && <div className="twice"><h2>{t.categories}</h2><ul>
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
       </ul></div>}
-      <FooterLinks w={w} />
+      {!foot && <FooterLinks w={w} />}
       {(reach || email || spot) && <div className="reach"><h2>{t.contact}</h2><ul>
         {phone && <li><Icon name="help" /><a href={`tel:${phone}`}>{phone}</a></li>}
         {whatsapp && <li><Icon name="help" /><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}

@@ -9,6 +9,7 @@ import { Brands, Closings } from "./brands"
 import { History } from "./history"
 import { ownLocks } from "./locks"
 import { Keys } from "./keys"
+import { Menus } from "./menus"
 import { migrations } from "./migrations"
 import { Pages } from "./pages"
 import { Invitations, peopleEndpoints } from "./people"
@@ -26,7 +27,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 export default buildConfig({
   secret: process.env.DASHBOARD_SECRET ?? "",
   serverURL: process.env.DASHBOARD_ORIGIN ?? "",
-  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting],
+  // New ones go last: the database numbers its indexes in this order.
+  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus],
   endpoints: [...peopleEndpoints],
   upload: { limits: { fileSize: 15_000_000 }, abortOnLimit: true, responseOnLimit: "This picture is larger than 15 MB. Make it smaller first." },
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },

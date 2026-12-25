@@ -46,6 +46,7 @@ The shop has no database.
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart. A logo is a picture from the dashboard, a web address, or a small SVG in the record itself (`data:image/svg+xml;base64,…`), which the shop serves at `/icons/logo.svg` | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most), topics | `src/settings/content.ts` |
+| `content.menus` | [The menus staff arrange](PUBLISHED-SETTINGS.md#menus). None: each design shows the categories and the links of `menu` and `footer` | `src/settings/menus.ts` |
 | `seo` | Countries offered to search, texts, return rule, IndexNow key | `src/settings/seo.ts` |
 | `media` | Sites whose pictures may be resized, offline switch | `src/settings/media.ts` |
 | `signIn` | AccessLobby's addresses and this shop's client id | `src/settings/auth.ts` |
@@ -89,6 +90,7 @@ erDiagram
 |---|---|---|
 | `shops` | Everything in a record, grouped as staff see it | `dashboard/src/shops.ts` |
 | `pages` | A shop's own pages, in each language | `dashboard/src/pages.ts` |
+| `menus` | A shop's own menus: place, kind of screen, and the links as one list of up to three levels | `dashboard/src/menus.ts` |
 | `articles` | A shop's articles, in each language, with the time from which customers see them | `dashboard/src/articles.ts` |
 | `topics` | What a shop's articles are about. No draft: a change shows at once | `dashboard/src/topics.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |

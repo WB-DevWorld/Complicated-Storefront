@@ -85,6 +85,7 @@ export interface Config {
     roles: Role;
     topics: Topic;
     'shop-access': ShopAccess;
+    menus: Menu;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -110,6 +111,7 @@ export interface Config {
     roles: RolesSelect<false> | RolesSelect<true>;
     topics: TopicsSelect<false> | TopicsSelect<true>;
     'shop-access': ShopAccessSelect<false> | ShopAccessSelect<true>;
+    menus: MenusSelect<false> | MenusSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -238,6 +240,9 @@ export interface Shop {
   content?: {
     notice?: string | null;
     noticeTo?: string | null;
+    /**
+     * Not used once the shop has a menu of its own for the header or the menu that opens. Those are under Menus, on the left.
+     */
     menu?:
       | {
           label: string;
@@ -245,6 +250,9 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Not used once the shop has a menu of its own for the bottom of every page, under Menus.
+     */
     footer?:
       | {
           label: string;
@@ -3141,6 +3149,43 @@ export interface ShopAccess {
   createdAt: string;
 }
 /**
+ * Each shop has its own menus. A place without one shows the shop's categories and the links under Words and links, as before.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus".
+ */
+export interface Menu {
+  id: number;
+  name: string;
+  /**
+   * The header's links also stand in the menu that opens, because a phone has no other room for them.
+   */
+  place: 'header' | 'side' | 'top' | 'beside' | 'footer';
+  /**
+   * A menu for one kind of screen comes before one for both.
+   */
+  screens: 'all' | 'computer' | 'phone';
+  title?: string | null;
+  /**
+   * Once one of these menus is public, all links at the bottom come from them, on every screen.
+   */
+  order?: number | null;
+  items:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  shop: number | Shop;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -3219,6 +3264,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'shop-access';
         value: number | ShopAccess;
+      } | null)
+    | ({
+        relationTo: 'menus';
+        value: number | Menu;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -4039,6 +4088,23 @@ export interface ShopAccessSelect<T extends boolean = true> {
   changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus_select".
+ */
+export interface MenusSelect<T extends boolean = true> {
+  name?: T;
+  place?: T;
+  screens?: T;
+  title?: T;
+  order?: T;
+  items?: T;
+  shop?: T;
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

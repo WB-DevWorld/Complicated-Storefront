@@ -1,10 +1,11 @@
 import { z } from "zod"
+import { menuSettings, menuTargets } from "./menus"
 import { ownPicture } from "./picture"
+import { TARGET } from "./target"
 
 /** Words by language. A language left out shows the shop's default language. */
 const words = (max: number) => z.partialRecord(z.enum(["en", "fr"]), z.string().trim().min(1).max(max))
-/** A page of the shop, such as /pages/returns or /categories/paint, or an https address elsewhere. */
-export const TARGET = /^((?!\S*\/\.{1,2}(\/|$|[?#]))(?!\S*%2e)\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\]+)$/i
+export { TARGET }
 const target = z.string().max(500).regex(TARGET, "an address in the shop that starts with /, or one that starts with https://")
 const link = z.object({ label: words(60), to: target })
 
@@ -84,6 +85,8 @@ export const contentSettings = z.object({
   /** Links after the categories in the menu, and in the footer. */
   menu: z.array(link).max(12).default([]),
   footer: z.array(link).max(12).default([]),
+  /** The menus staff arranged themselves. In its place, each stands for the links above and what the design shows by itself. */
+  menus: menuSettings,
   /** Empty: the usual home page. */
   home: z.array(section).max(20).default([]),
   /** Staff's own picture for a category, a collection or a brand, by the last part of its address. Left out, a design shows one of its products. */
@@ -127,7 +130,7 @@ export const contentSettings = z.object({
   for (const p of c.pages) if (!p.parts?.length && !Object.keys(p.body).length) say(`The page ${p.name} is empty`)
   for (const x of [...c.pages.map((p) => ({ ...p, starts: p.from })), ...c.articles.map((a) => ({ ...a, starts: a.date }))]) if (x.until && x.starts && Date.parse(x.until) <= Date.parse(x.starts)) say(`${x.name} would disappear before it appears`)
   const there = { page: [...names.page, ...c.pages.flatMap((p) => p.former)], article: [...names.article, ...c.articles.flatMap((a) => a.former), "feed.xml"], topic: names.topic }
-  for (const to of [c.notice?.to, ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...[...c.home, ...c.pages.flatMap((p) => p.parts ?? [])].flatMap(linksIn), ...[...c.pages, ...c.articles].flatMap((x) => Object.values(x.body).flat().flatMap(linksOf))]) {
+  for (const to of [c.notice?.to, ...c.menu.map((l) => l.to), ...c.footer.map((l) => l.to), ...menuTargets(c.menus), ...[...c.home, ...c.pages.flatMap((p) => p.parts ?? [])].flatMap(linksIn), ...[...c.pages, ...c.articles].flatMap((x) => Object.values(x.body).flat().flatMap(linksOf))]) {
     const [, topic, kind, name] = to?.match(/^\/(?:articles\/(topics)|(page|article)s)\/([^/?#]+)/) ?? []
     const what = topic ? "topic" : (kind as "page" | "article" | undefined)
     if (what && !there[what].includes(name!)) say(`A link goes to the ${what} ${name}, which is not there`)

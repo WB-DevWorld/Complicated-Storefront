@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto"
-import { isolateObjectProperty, type Payload, type PayloadRequest } from "payload"
+import { isolateObjectProperty, type Payload, type PayloadRequest, type Where as PayloadWhere } from "payload"
 import { z } from "zod"
 import { parseStorefronts, type Storefront } from "@/lib/config"
 import { countryName, countryOpen, languagesFor } from "@/lib/countries"
@@ -11,7 +11,7 @@ import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
 import { type Area, AREAS } from "./permissions"
-import { accessRecord, areasOf, butAddress, complete, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
+import { accessRecord, areasOf, butAddress, complete, draftMenus, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
 import { ownKeys } from "./sealed"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
@@ -22,10 +22,11 @@ async function records({ payload, req, draft, shop }: Ask) {
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
   const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }
-  const [shops, pages, articles, pictures, domains, keys, topics, access] = [
+  const [shops, pages, articles, menus, pictures, domains, keys, topics, access] = [
     await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
     await payload.find({ collection: "pages", ...texts, sort: "name" }),
     await payload.find({ collection: "articles", ...texts, sort: ["-date", "name"] }),
+    await payload.find({ collection: "menus", ...texts, sort: "id" }),
     await payload.find({ collection: "pictures", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
     await payload.find({ collection: "domains", ...common, draft: false, sort: "id", where: { and: [{ status: { in: ["proven", "certificate", "live"] } }, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
     // They are hidden from every answer to a person. Here they are still locked.
@@ -33,13 +34,15 @@ async function records({ payload, req, draft, shop }: Ask) {
     await payload.find({ collection: "topics", ...common, draft: false, sort: "name", where: shop ? { shop: { equals: shop } } : {} }),
     await payload.find({ collection: "shop-access", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
   ]
-  // The pages, articles, topics and pictures of a shop are found by its number, so one shop's can't end up in another's record.
+  // The pages, articles, topics, menus and pictures of a shop are found by its number, so one shop's can't end up in another's record.
   return shops.docs.map((s) => {
     const book = pictureBook(pictures.docs.filter((p) => idOf(p.shop) === s.id))
     const mine = <T extends { shop: unknown }>(docs: T[]) => docs.filter((d) => idOf(d.shop) === s.id)
     // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
     const shown = <T extends { shop: unknown }>(docs: T[]) => (draft ? mine(docs).filter(showable) : mine(docs))
-    const typed = complete(toRecord(s, shown(pages.docs), shown(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), book, ownKeys(s.key, mine(keys.docs)), mine(topics.docs)))
+    const texts = shown(pages.docs), told = shown(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), themes = mine(topics.docs)
+    const there = (to: string) => { const [, topic, kind, name] = /^\/(?:articles\/(topics)|(pages|articles))\/([^/?#]+)/.exec(to) ?? []; return !name || (topic ? themes : kind === "pages" ? texts : told.filter((a) => a.date)).some((d) => d.name === name) }
+    const typed = complete(toRecord(s, texts, told, book, ownKeys(s.key, mine(keys.docs)), themes, draft ? draftMenus(mine(menus.docs), there) : mine(menus.docs)))
     // Without a line the record says nothing about it, and the shop's own file decides.
     const [rules] = mine(access.docs); if (rules) (typed as Record<string, unknown>).access = accessRecord(rules)
     return { shop: s.id, typed, address: s.address, record: withDomains(typed, mine(domains.docs)), book }
@@ -215,6 +218,18 @@ export async function textLink(req: PayloadRequest, kind: "pages" | "articles", 
   return found ? draftLink(found as Where, locale, `/${kind}/${doc.name}`) : null
 }
 
+/** A menu where it stands: on the home page, or for one beside pages, on the shop's first page or article. */
+export async function menuLink(req: PayloadRequest, doc: { id?: unknown; shop?: unknown; place?: unknown }, locale: string | undefined) {
+  const shop = idOf(doc.shop)
+  if (!doc.id || !shop) return null
+  const common = { depth: 0, draft: true, overrideAccess: true, limit: 1, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) } as const, mine: PayloadWhere = { and: [{ shop: { equals: shop } }, { name: { exists: true } }] }
+  const [found] = (await req.payload.find({ ...common, collection: "shops", where: { id: { equals: shop } } })).docs
+  if (!found) return null
+  if (doc.place !== "beside") return draftLink(found as Where, locale)
+  const [page] = (await req.payload.find({ ...common, collection: "pages", where: mine, sort: "name" })).docs, [article] = page ? [] : (await req.payload.find({ ...common, collection: "articles", where: mine, sort: "-date" })).docs
+  return draftLink(found as Where, locale, page ? `/pages/${page.name}` : article ? `/articles/${article.name}` : "")
+}
+
 /** The names of the shop's categories, collections and brands. They are Medusa's, so the shop's server knows them, not this one. */
 const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString }>>>)
 export const listsOf = (key: string) => fromPreview(key, "/lists", listsSchema)
@@ -226,5 +241,18 @@ async function fromPreview<T>(key: string, tail: string, schema: z.ZodType<T>): 
   try {
     const answer = await fetch(`${origin}/${key}${tail}`, { headers: { cookie: `${previewCookie(previewId(key))}=${passFor(key)}` }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000) })
     return answer.ok ? schema.parse(await answer.json()) : null
+  } catch { return null }
+}
+/** Products that fit some words, asked of the draft on the preview address. Null: it didn't answer. */
+const suggested = z.object({ products: z.array(z.object({ name: z.string(), href: z.string() })).max(50) })
+export async function productsOf(shop: Where, words: string) {
+  const link = shop.key ? draftLink(shop, undefined, "/search/suggest") : null
+  if (!link) return null
+  const at = new URL(link), pass = at.searchParams.get("preview")
+  at.search = new URLSearchParams({ q: words }).toString()
+  try {
+    const answer = await fetch(at, { headers: { cookie: `${previewCookie(previewId(shop.key!))}=${pass}` }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(5000) })
+    // The address in the shop, without the country and language of this look at it.
+    return answer.ok ? suggested.parse(await answer.json()).products.flatMap((p) => { const to = /\/products\/[^/?#]+$/.exec(p.href)?.[0]; return to ? [{ name: p.name, to }] : [] }) : null
   } catch { return null }
 }
