@@ -20,6 +20,12 @@ const en = {
   saving: "You save",
   closer: "A closer look",
   seeProduct: "See this product",
+  highlights: "Key features",
+  model: "Model",
+  uses: "Suitable for",
+  questions: "Questions and answers",
+  needs: "You may also need",
+  ends: "Offer ends",
 }
 const fr: typeof en = {
   byCategory: "Nouveautés par catégorie",
@@ -40,6 +46,12 @@ const fr: typeof en = {
   saving: "Vous économisez",
   closer: "Regardons de plus près",
   seeProduct: "Voir ce produit",
+  highlights: "Points forts",
+  model: "Modèle",
+  uses: "Convient pour",
+  questions: "Questions et réponses",
+  needs: "À prévoir avec ce produit",
+  ends: "Offre valable jusqu’au",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const designText = (language: Language) => all[language]
