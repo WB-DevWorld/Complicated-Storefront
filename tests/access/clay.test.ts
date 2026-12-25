@@ -3,13 +3,13 @@ import { cpSync } from "node:fs"
 import axe from "axe-core"
 import { type Browser, chromium } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { site, startShop } from "../web/start"
+import { site, someArticles, startShop } from "../web/start"
 
 let shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop({ design: "clay" })
+  shop = await startShop({ design: "clay", content: await someArticles() })
   shop.back.state.categories.push({ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }, { id: "c_tools", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 })
   const one = (id: string, title: string, price: number, metadata: object) => ({ id, external_id: id, title, handle: id, description: "<p>Fired twice.</p>", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [], options: [], metadata,
     variants: [{ id: `v_${id}`, title: "One", sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: 9, options: [], prices: [], calculated_price: { calculated_amount: price, currency_code: "ghs" } }] })
@@ -55,6 +55,30 @@ it.each([390, 1280])("puts what goes together in the basket at once, without wha
   await part.getByRole("button", { name: "Add to basket together" }).click()
   await page.locator(".tray footer .price").last().waitFor()
   expect(shop.back.state.calls.slice(from).filter((c) => /line-items/.test(c.path)).map((c) => c.body.variant_id)).toEqual(["v_bowl", "v_mat"])
+  await page.close()
+})
+it("opens with one of its products where a banner has no photograph", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  shop.back.state.more.at(-1).thumbnail = "https://127.0.0.1:9/mat.webp"
+  await page.goto(`${site}/shop/gh/en`)
+  const banner = page.locator(".opening .banner").first(), words = (await banner.locator("h2").boundingBox())!, picture = (await banner.locator(".still img").boundingBox())!
+  expect(picture.y + picture.height).toBeLessThanOrEqual(words.y)
+  await page.close()
+})
+it("lists articles as rows with one link each, and shows the others beside an article", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  for (const path of ["", "/articles"]) {
+    await page.goto(`${site}/shop/gh/en${path}`)
+    const row = page.locator(".story").first()
+    expect(await row.getByRole("link").count(), path).toBe(1)
+    expect(await row.locator(".button").innerText(), path).toBe("Continue reading")
+  }
+  // The button is only drawn. The link of the title covers it, so a press on it opens the article.
+  const button = (await page.locator(".story .button").first().boundingBox())!, name = await page.locator(".story h2").first().innerText()
+  await page.mouse.click(button.x + 10, button.y + 10)
+  await expect.poll(() => page.locator("h1").innerText()).toBe(name)
+  const text = (await page.locator(".reading").boundingBox())!, more = page.locator(".reading ~ .section")
+  if (await more.count()) expect((await more.boundingBox())!.x).toBeGreaterThan(text.x + text.width - 1)
   await page.close()
 })
 it("says in the header what the basket comes to", async () => {

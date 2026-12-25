@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { ArticleCards } from "@/components/articles"
 import { pageNumbers } from "@/components/catalogue/query"
+import { partsOf } from "@/components/designs"
 import { articlesOf } from "@/lib/articles"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { articlesMeta } from "@/seo/metadata"
@@ -22,12 +22,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return articlesMeta(w, page)
 }
 export default async function Articles(props: Props) {
-  const { w, page, last, list } = await read(props), t = contentText(w.lang), here = w.path + tail
+  const { w, page, last, list } = await read(props), t = contentText(w.lang), here = w.path + tail, { Stories } = partsOf(w.shop)
   const at = (n: number) => (n === 1 ? here : `${here}?page=${n}`)
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail }]} />
     <h1>{t.articles}</h1>
-    {list.length ? <><ArticleCards w={w} list={list} first /><ArticlesData where={w} list={list} /></> : <div className="nothing"><p>{t.none}</p></div>}
+    {list.length ? <><Stories w={w} list={list} first /><ArticlesData where={w} list={list} /></> : <div className="nothing"><p>{t.none}</p></div>}
     {last > 1 && <nav className="pages" aria-label={w.t.pages}>
       {page > 1 && <a rel="prev" href={at(page - 1)}>{w.t.prev}</a>}
       {pageNumbers(page, last).map((n, i) => n === null ? <span key={`gap${i}`} aria-hidden>…</span>
