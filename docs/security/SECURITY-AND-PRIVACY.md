@@ -12,6 +12,7 @@ This page is public, so it describes protections and not the state of any runnin
 | A faked return from payment | The return proves nothing; Medusa is asked | `src/app/s/[storefront]/payment/return/route.ts` |
 | A customer sent to a false payment page | Only hosts in the shop's record are allowed, by the code and by the browser's policy | `src/proxy.ts` |
 | Seeing another person's basket or order | Signed cookies for one shop, purpose and country. No page takes a basket's or an order's number from the address. A guest's private link is encrypted for one order in one shop, ends after half a year, and opens a page without name, address, phone or email | `src/lib/session.ts`, `src/lib/order-link.ts` |
+| A link somebody made that acts for the person who opens it | A shared basket's link names products and quantities only, and is refused unless each part is well formed. Opening it changes nothing; the button is a form of the shop's own page | `src/lib/shared-basket.ts` |
 | Scripts put into a page | A content security policy with a new nonce for each page. Staff's text is stored as parts, never as HTML | `src/proxy.ts`, `src/settings/content.ts` |
 | Forms sent from another site | Refused unless they come from the shop's own address. SameSite cookies | `src/proxy.ts` |
 | The page shown inside another site | Refused by two headers | `next.config.ts` |

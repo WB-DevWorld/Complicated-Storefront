@@ -20,7 +20,7 @@ const size = (id: string, value: string, stock: number) => ({ id, title: value, 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
-  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true } })
+  shop = await startShop({ content: { ...await someArticles(), pages }, record: { discountCodes: true, shareBasket: true } })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -90,7 +90,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/basket", "/basket/shared?p=1.2-9.1", "/basket/shared?p=0", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }

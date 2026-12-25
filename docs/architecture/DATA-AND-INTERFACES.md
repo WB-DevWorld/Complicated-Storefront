@@ -41,6 +41,7 @@ The shop has no database.
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
 | `measure` | Whether the way from a visit to an order is counted. Off when left out | same, and `src/settings/measure.ts` for what is sent |
+| `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out; only the server's file sets it | same |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -107,6 +108,7 @@ erDiagram
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
+| `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
@@ -133,6 +135,7 @@ In the shop, only `src/lib/medusa.ts` makes them, to Medusa's store API, with th
 | For | Calls |
 |---|---|
 | Browsing | regions, products, categories, collections |
+| Goods by their variants | which product each belongs to (`/store/product-variants`), then those products |
 | Basket | make, read, add and change lines, address, email, look prices up again |
 | Checkout | delivery choices, delivery, taxes, payment session, complete |
 | Following an order by its link | the order by its id, without email, address or phone |

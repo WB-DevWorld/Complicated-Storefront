@@ -58,15 +58,15 @@ function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owne
     if (mail.host !== had.host || mail.port !== had.port || mail.from !== had.from) throw new Error(`${mail.passwordEnv} only goes to the mail service that this server's file names`)
   } else if (mail && mail.passwordEnv !== ownName(id, "_MAIL_PASSWORD")) throw new Error(`${mail.passwordEnv} is not this shop's own mail password, which is named ${ownName(id, "_MAIL_PASSWORD")}`)
 }
-/** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics and discount codes follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
+/** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics, discount codes and what customers may do with a basket or an order follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).some((x) => x === "*" || x === id)
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
-const LATER = ["orderEmails", "visitors", "discountCodes"] as const
+const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket"] as const
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   const { mixedBy: _, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
-  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
   // The privacy page must say who is told about page views before anybody is.
   if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))) {
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")

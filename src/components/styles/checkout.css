@@ -151,3 +151,13 @@ html:has(.phases) { --bottom-bar: 0px; }
 .code p { margin: 0; align-self: center; overflow-wrap: anywhere; }
 .sum .code { padding: 0 0 1.25rem; }
 .sum .code label { max-width: none; }
+
+/* A basket sent to somebody else */
+.share { border-top: 1px solid var(--line); }
+.share summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
+.share summary::-webkit-details-marker { display: none; }
+.share summary .icon { width: 18px; height: 18px; transition: rotate 0.15s; }
+.share[open] summary .icon { rotate: 90deg; }
+.share[open] { padding-bottom: 1rem; }
+.share label { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; }
+.share [role="status"] { margin-inline-start: 0.75rem; }

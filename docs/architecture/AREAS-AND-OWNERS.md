@@ -14,6 +14,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Sign-in and accounts | `src/auth/`, the account pages, `src/text/account.ts`, `src/settings/auth.ts` | Who is signed in, and what they may see |
 | Delivery choices | `src/lib/delivery.ts`, `regions.ts`, `sold-by.ts`, `src/components/region.tsx` | Which of Medusa's choices a basket gets, how delivery may be paid, the list of regions |
 | Discounts | `src/lib/discount.ts`, `basket/code/`, `Off` and `Code` in `src/components/checkout.tsx` | The discount line and the code box. Medusa owns the promotions and every amount |
+| Baskets and orders again | `src/lib/shared-basket.ts`, `src/components/basket/share.tsx`, `basket/shared`, `src/components/catalogue/today.ts`, `src/text/again.ts` ([how it works](BASKETS-AND-ORDERS-AGAIN.md)) | `today()`: a list of goods from another day or person, as it can be ordered now |
 | Order emails | `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/` | The one email about a new order, until Medusa sends its own |
 | Following an order | `src/lib/order-link.ts`, the page `order/[link]` | `orderLink()`: the private address of one order |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |

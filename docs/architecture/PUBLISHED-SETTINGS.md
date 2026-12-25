@@ -22,7 +22,7 @@
 
 **Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `delivery`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. `SETTINGS_MAY_SELL=*` names every shop, also those that don't exist yet. Then only the dashboard's own rules decide who may open payment.
 
-For such a shop `orderEmails`, `visitors` and `discountCodes` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
+For such a shop `orderEmails`, `visitors`, `discountCodes` and `shareBasket` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
 
 What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 

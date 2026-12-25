@@ -102,6 +102,8 @@ export const storefrontSchema = z.object({
   measure: z.boolean().default(false),
   /** Customers may type a discount code. Staff make the codes in Medusa. Before it is switched on, read docs/architecture/DISCOUNTS.md. */
   discountCodes: z.boolean().default(false),
+  /** The basket has a link that puts the same goods in somebody else's own basket. */
+  shareBasket: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

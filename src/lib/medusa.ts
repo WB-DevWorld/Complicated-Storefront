@@ -165,6 +165,13 @@ export async function stockOf(s: Storefront, ids: string[]): Promise<Map<string,
   const { variants } = await call<{ variants: Pick<Variant, "id" | "manage_inventory" | "allow_backorder" | "inventory_quantity">[] }>(s, `/store/product-variants?${query}`)
   return new Map(variants.map((v) => [v.id, !v.manage_inventory || v.allow_backorder ? Infinity : (v.inventory_quantity ?? 0)]))
 }
+/** Which product each of these variants belongs to. One that this shop does not sell is not in the answer. */
+export async function productsOf(s: Storefront, ids: string[]): Promise<Map<string, string>> {
+  const query = new URLSearchParams({ limit: String(ids.length), fields: "id,product_id" })
+  ids.forEach((id) => query.append("id[]", id))
+  const { variants } = await call<{ variants: { id: string; product_id: string }[] }>(s, `/store/product-variants?${query}`)
+  return new Map(variants.map((v) => [v.id, v.product_id]))
+}
 /** Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
