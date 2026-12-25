@@ -28,6 +28,14 @@ it.each([320, 820, 1280])("says who wrote a book, everything else about it, and 
   expect(await page.locator(".who .maker a").allInnerTexts()).toEqual(BY)
   expect(await page.locator(".told .brief").innerText()).toBe("A novel about a road.")
   expect(await page.locator(".told .points").innerText()).toContain("Large print")
+  // No photo yet: a drawn cover says the name, and says it once to a screen reader.
+  expect(await page.locator(".slides .plain").innerText()).toContain("Book one")
+  expect(await page.locator(".slides .plain").getAttribute("aria-hidden")).toBe("true")
+  // One line says what delivery costs, and every choice opens under it.
+  expect(await page.locator("#delivery > summary").innerText()).toMatch(/Delivery\s+From GH₵30\.00/)
+  expect(await page.locator("#delivery .sending li").first().isVisible()).toBe(false)
+  await page.locator("#delivery > summary").click()
+  expect(await page.locator("#delivery .sending li").first().isVisible()).toBe(true)
   await page.locator("#specs summary").click()
   for (const fact of ["Harbour Press", "HP-1", BY[1]!]) expect(await page.locator("#specs").innerText()).toContain(fact)
   expect(await page.locator(".by h2").first().innerText()).toBe(`More by ${BY[0]}`)
