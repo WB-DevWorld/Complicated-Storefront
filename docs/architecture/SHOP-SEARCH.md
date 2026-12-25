@@ -13,7 +13,7 @@ The shop looks through its own list of products (`src/lib/find.ts`), and Medusa 
 | 3 | A small slip, only when nobody sells anything by the word as typed | "hamer" finds "Hammer" |
 | 4 | A word that means the same, from the shop's record | "spanner" finds "Wrench" |
 
-- Products that need number 4 come after all those that don't. As in every list, what can't be bought now stands behind the rest.
+- In the shop's list, products that need number 4 come after all those that don't. Products that Medusa finds only by their description come last.
 - Suggestions while typing use the same search. Quick order doesn't use number 4: there a customer names the exact product.
 - When no product has every word, the shop shows the closest and says so.
 
@@ -32,7 +32,8 @@ They are a setting, `search.synonyms` in the shop's record (`src/settings/search
 - A phrase counts only as a whole, in its order: "cutting disc" finds "cut-off wheel", "cutting" alone doesn't.
 - The other word must stand whole in the product: "faucet" finds "Garden Tap", never "Masking Tape".
 - **Leave out words that are only alike.** Pincers aren't pliers. A word with two meanings brings both: "flashlight" also finds a gas torch, below the real ones.
-- Only the server's file sets the list today, also for a shop published from the dashboard. A list from the PIM can take its place: the shape is only a list of lists.
+- Staff change the list in the dashboard, under Words and links, one line for each group. A publisher may publish it. A shop without any group there keeps the list of the server's file.
+- A list from the PIM can take its place: the shape is only a list of lists.
 
 **Store staff should confirm the list.** The first one in `config/cetech.json` holds general English words. It has no Ghanaian trade words, because nobody has confirmed any: ask the people at the counter which names customers use, and add them. Two questions to start with: is "filing machine" used for an angle grinder, and "plaster" for wall plaster or for a first-aid plaster? Every record in `config/cetech-staging.json` holds the same list, and a test checks that.
 
@@ -40,7 +41,7 @@ They are a setting, `search.synonyms` in the shop's record (`src/settings/search
 
 The page shows, in this order:
 
-1. "Did you mean", with up to three searches that do find something. It forgives more than the search, such as a wrong first letter, so it only asks.
+1. "Did you mean", with up to three searches that do find something. It forgives more than the search, such as a wrong first letter, so it only asks. It guesses nothing for more than five words.
 2. The first categories, and all products.
 3. "Ask on WhatsApp" with the words already in the message, when the record has a number, and the page "contact" when the shop has one.
 4. The newest products.
@@ -51,13 +52,13 @@ The dashboard shows it, once the shop is measured (`measure`, off for every shop
 
 ## Speed
 
-Measured on 25 December 2026 with 4,000 made-up products and about 6,000 different words, one search on one test machine, middle of 40 runs:
+Measured on 25 December 2026 with 4,000 made-up products and about 6,000 different words, one search on one test machine, middle of 60 runs, beside the search of `main` that day:
 
 | Search | Before | Now, with the 38 groups |
 |---|---|---|
-| "hammer" | 3.8 ms | 1.6 ms |
-| "hamer" | 3.8 ms | 1.4 ms |
-| "spanner" | 3.3 ms | 1.9 ms |
-| Six words | 8.5 ms | 4.2 ms |
+| "hammer" | BH | NH |
+| "hamer" | BM | NM |
+| "spanner" | BS (found nothing) | NS (finds the wrenches) |
+| Six words | B6 | N6 |
 
-It got faster because the products' words are now gathered once for each reading of the products, and not for each search. "Did you mean" adds up to 10 ms, only when nothing was found.
+500 groups of 12 phrases cost under 2 ms more. "Did you mean" adds about 10 ms for one word, only when nothing was found.

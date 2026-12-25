@@ -1,4 +1,5 @@
 import type { Block, Run } from "@/settings/content"
+import { wordsIn } from "@/settings/search"
 import type { Own } from "./sealed"
 
 /**
@@ -119,6 +120,8 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
       home: Object.fromEntries(["en", "fr"].map((l) => [l, { title: search.homeTitle?.[l], description: search.homeDescription?.[l] }])) },
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signals: signalsRecord(s.signals ?? {}),
+    // Left out while there are none, so that the server's file stays in charge.
+    search: content.synonyms?.length ? { synonyms: list(content.synonyms, (g) => wordsIn(g.words ?? "")) } : undefined,
     signIn: connection.signIn?.clientId ? { ...connection.signIn, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     // Left out while nothing is set, so that the server's file stays in charge.
@@ -151,7 +154,7 @@ export const butAddress = ({ publicOrigin, hosts, formerHosts, edgeKeyEnv, ...re
 /** What only the platform owner may change, to compare what is public with what is about to be. `closed` is no setting of the form: brands.ts says who may. */
 export function ownersPart(r: Doc) {
   // Only the owner can change `keys`, and that needs nobody to publish: a new one must not stand in the way of a publisher.
-  const { name, brand, themeSettings, content, redirects, seo, signals, closed, keys, ...rest } = r
+  const { name, brand, themeSettings, content, redirects, seo, search, signals, closed, keys, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
 }
 
@@ -163,7 +166,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     key: r.id, name: r.name,
     look: { themeSettings: r.themeSettings, primary: r.brand.primary, accent: r.brand.accent, header: r.brand.header, fonts: r.brand.fonts, design: r.brand.design, words: r.brand.words, appName: r.brand.appName, logoUrl: r.brand.logoUrl, tagline: r.brand.tagline?.[lang], phone: r.brand.phone, whatsapp: r.brand.whatsapp, email: r.brand.email,
       sameAs: (r.brand.sameAs ?? []).map((url: string) => ({ url })), icons: { small: r.brand.icons?.["192"], large: r.brand.icons?.["512"], maskable: r.brand.icons?.maskable } },
-    content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link) },
+    content: { notice: r.content?.notice?.text[lang], noticeTo: r.content?.notice?.to, menu: (r.content?.menu ?? []).map(link), footer: (r.content?.footer ?? []).map(link), synonyms: (r.search?.synonyms ?? []).map((g: string[]) => ({ words: g.join(", ") })) },
     search: { homeTitle: r.seo.home?.[lang]?.title, homeDescription: r.seo.home?.[lang]?.description, about: r.seo.about, lists: (r.seo.lists ?? []).map((l: Doc) => ({ kind: l.kind, handle: l.handle, title: l.title?.[lang], description: l.description?.[lang], intro: l.intro?.[lang], hidden: l.hidden })), redirects: Object.entries(r.redirects ?? {}).map(([from, to]) => ({ from, to })) },
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), former: hosts(r.formerHosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,

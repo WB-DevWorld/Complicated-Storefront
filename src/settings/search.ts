@@ -10,4 +10,5 @@ const term = z.string().trim().min(1).max(60).regex(/\p{L}/u, "a word with lette
 export const searchSettings = z.object({
   synonyms: z.array(z.array(term).min(2, "a group needs two words that mean the same").max(12)).max(500).default([]),
 }).prefault({})
-export type Synonyms = z.infer<typeof searchSettings>["synonyms"]
+/** A group as staff type it: "spanner, wrench". */
+export const wordsIn = (typed: string) => typed.split(",").map((w) => w.trim()).filter(Boolean)
