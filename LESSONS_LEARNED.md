@@ -221,6 +221,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** A picture is a specification. Its density is part of the design.
 7. **Do.** Take the first screenshot at the reference's width, and measure before writing styles.
 
+### A design that was only judged with rich samples
+
+1. **Context.** The theme `atlas` matched the owner's picture closely in a preview where every product had five pictures, eight specifications, a category and quantity prices.
+2. **Challenge.** On staging, with the six real products of that day, half of the page was empty: no specifications, no drawings, no related products, no menu button, one card on a line of three.
+3. **Root cause.** Each part hid itself without data, as it should. Nobody had looked at the page with all of them hidden at once.
+4. **Action.** The page was gone through again with the real products. Parts now fall back to what is true and at hand, and cards share the width whatever is missing ([THEMES.md](docs/architecture/THEMES.md)).
+5. **Outcome.** The same six products fill the page in the picture's order, without one invented fact.
+6. **What we learned.** Hiding what is missing keeps a page honest. It doesn't keep it whole.
+7. **Do.** Judge a design first with the poorest real product, then with the richest.
+
 ### New styles on the usual parts did not make another design
 
 1. **Context.** Each shop design started as a stylesheet over the same page parts.

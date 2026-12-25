@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { Language, Storefront } from "@/lib/config"
 import { OWN } from "@/settings/picture"
-import { mayResize, resizedPath, WIDTHS } from "./address"
+import { drawnPath, mayResize, resizedPath, WIDTHS } from "./address"
 
 /** A picture ready for a page: every size it comes in. */
 export type Shown = { src: string; srcSet?: string; width?: number; height?: number; alt?: string }
@@ -26,7 +26,7 @@ export function show(shop: Storefront, picture: string | Stored): Shown {
 /** A picture from the dashboard, whose size is known. No size is offered beyond the original. */
 export function showOwn(shop: Storefront, source: string): Shown {
   const known = OWN.exec(source)
-  if (!known) return { src: source }
+  if (!known) return { src: drawnPath(shop, source) ?? source }
   const width = Number(known[2]), height = Number(known[3]), longest = Math.max(width, height)
   // The resizer fits a picture in a square, so a tall one comes out narrower than the size's name.
   const sizes = WIDTHS.filter((w, i) => i === 0 || WIDTHS[i - 1]! < longest).map((w) => ({ w, real: Math.round(width * Math.min(1, w / longest)) }))

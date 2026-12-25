@@ -2,7 +2,7 @@ import type { Language } from "@/lib/config"
 
 /** Words only this theme uses. The rest come from the shop's own (src/text). */
 const en = {
-  signInOr: "Sign in or register",
+  signInOr: "Sign in / Register",
   departments: "Shop by department",
   products: (n: number) => `${n} ${n === 1 ? "product" : "products"}`,
   offers: "Special offers",
@@ -58,6 +58,8 @@ const en = {
   about: (what: string) => `More about: ${what}`,
   keySpecs: "Key Specifications",
   need: "You May Also Need",
+  like: "You May Also Like",
+  every: "All Products",
   offerEnds: "Offer ends",
   delivery: "Delivery & Returns",
   confidence: "Buy with Confidence",
@@ -124,6 +126,8 @@ const fr: typeof en = {
   about: (what: string) => `En savoir plus : ${what}`,
   keySpecs: "Caractéristiques principales",
   need: "Il vous faudra peut-être",
+  like: "Vous aimerez peut-être",
+  every: "Tous les produits",
   offerEnds: "Offre valable jusqu'au",
   delivery: "Livraison et retours",
   confidence: "Achetez en confiance",
