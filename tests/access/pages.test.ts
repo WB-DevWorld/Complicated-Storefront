@@ -352,7 +352,7 @@ it.runIf(process.env.DESIGN === "market")("opens the categories under a resting 
   await page.locator('.dock [popovertarget="menu"]').click()
   const inside = page.locator("#menu a", { hasText: "Gloss" })
   expect(await inside.isVisible()).toBe(false)
-  await page.locator("#menu .inshort").first().click(); expect(await inside.isVisible()).toBe(true)
+  await page.locator("#menu .fold").first().click(); expect(await inside.isVisible()).toBe(true)
   await context.close()
 })
 
