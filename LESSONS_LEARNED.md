@@ -1,19 +1,79 @@
 # Lessons learned
 
-What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The eight other teams wrote down their own: [lessons from the other teams](docs/lessons/README.md). A short version for people starting a similar project: [for other teams](docs/lessons/FOR-OTHER-TEAMS.md).
+What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The other teams write down their own: [lessons from the other teams](docs/lessons/README.md), and [what we took over](docs/lessons/TAKEN-OVER.md). A short version for people starting a similar project: [for other teams](docs/lessons/FOR-OTHER-TEAMS.md).
 
 **How sure:** every lesson here is **VERIFIED** unless it says otherwise: it happened, and the pull request shows it. "Do" is our advice. Nothing here has met a real customer yet, because the shop is only on staging.
 
-**Adding one:** put it first under its subject, with the same seven parts. Write one only when it would change what somebody does next time.
+**Adding one:** put it first under its subject, with the same seven parts. Add its line to the list below, and tell the other teams the same day if it could help them ([how](DOCUMENTATION_MAINTENANCE.md#learning-with-the-other-teams)). Lessons about people, decisions and asking count as much as technical ones. Write one only when it would change what somebody does next time.
 
-| Subject | Lessons |
-|---|---|
-| [Money and orders](#money-and-orders) | A discount one percent too small · A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon · A preview that made the tests fail |
-| [Building the app](#building-the-app) | Cleaning a text changed its figures · A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
-| [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
-| [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
-| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
+Some lessons stand in the file under another subject than here.
+
+**[Money and orders](#money-and-orders)**
+
+- [A discount shown one percent too small](#a-discount-shown-one-percent-too-small)
+- [A customer can pay for a basket that has changed](#a-customer-can-pay-for-a-basket-that-has-changed)
+- [An old basket keeps its old price](#an-old-basket-keeps-its-old-price)
+- [Packs and single pieces can sell the same stock twice](#packs-and-single-pieces-can-sell-the-same-stock-twice)
+- [A signed link can still tell too much](#a-signed-link-can-still-tell-too-much)
+
+**[Tests that tell the truth](#tests-that-tell-the-truth)**
+
+- [A test that fails now and then had found a real fault](#a-test-that-fails-now-and-then-had-found-a-real-fault)
+- [A saved key in the test environment took away another key](#a-saved-key-in-the-test-environment-took-away-another-key)
+- [The pretend Medusa was kinder than the real one](#the-pretend-medusa-was-kinder-than-the-real-one)
+- [A check that looks too early passes](#a-check-that-looks-too-early-passes)
+- [One odd reading failed a good change](#one-odd-reading-failed-a-good-change)
+- [A test that ended before its last report](#a-test-that-ended-before-its-last-report)
+- [A preview of the shop made 67 tests fail](#a-preview-of-the-shop-made-67-tests-fail)
+- [A test that counted the wrong questions](#a-test-that-counted-the-wrong-questions)
+- [A message that was there, behind the menu](#a-message-that-was-there-behind-the-menu)
+
+**[Building the app](#building-the-app)**
+
+- [Cleaning a text changed its figures](#cleaning-a-text-changed-its-figures)
+- [A front page tried only with a full catalogue](#a-front-page-tried-only-with-a-full-catalogue)
+- [A panel opened early shut itself](#a-panel-opened-early-shut-itself)
+- [A fact left out without a word](#a-fact-left-out-without-a-word)
+- [Loading a design lazily on the server did not split its scripts](#loading-a-design-lazily-on-the-server-did-not-split-its-scripts)
+- [A picture that stays in sight slid over the next part of the page](#a-picture-that-stays-in-sight-slid-over-the-next-part-of-the-page)
+- [A class name of a new page changed a button far away](#a-class-name-of-a-new-page-changed-a-button-far-away)
+- ["In the spirit of" was not what the picture said](#in-the-spirit-of-was-not-what-the-picture-said)
+- [A design that was only judged with rich samples](#a-design-that-was-only-judged-with-rich-samples)
+- [New styles on the usual parts did not make another design](#new-styles-on-the-usual-parts-did-not-make-another-design)
+- [A shop that shares its host name with another website](#a-shop-that-shares-its-host-name-with-another-website)
+- [The address the server listens on changed every page to "not found"](#the-address-the-server-listens-on-changed-every-page-to-not-found)
+- [A setting that never reached the app](#a-setting-that-never-reached-the-app)
+- [A shared list that was two lists](#a-shared-list-that-was-two-lists)
+- [A shop that looked finished with a full catalogue and empty with seven products](#a-shop-that-looked-finished-with-a-full-catalogue-and-empty-with-seven-products)
+- [A rule for each field, and still a draft that carried more](#a-rule-for-each-field-and-still-a-draft-that-carried-more)
+
+**[Releasing](#releasing)**
+
+- [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
+- [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
+- [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
+- [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
+- [The newest commit is not always the last to finish](#the-newest-commit-is-not-always-the-last-to-finish)
+- [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
+- [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
+- [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
+
+**[Public repository and secrets](#public-repository-and-secrets)**
+
+- [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
+- [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
+
+**[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
+
+- [Nine teams wrote lessons, and hardly anybody read them](#nine-teams-wrote-lessons-and-hardly-anybody-read-them)
+- [An answer to one team that the others needed too](#an-answer-to-one-team-that-the-others-needed-too)
+- [A guess that was written as the plan](#a-guess-that-was-written-as-the-plan)
+- [Files that everybody edits collide](#files-that-everybody-edits-collide)
+- [A tool that edits files you didn't touch](#a-tool-that-edits-files-you-didnt-touch)
+- [A yes that was read too widely](#a-yes-that-was-read-too-widely)
+- [Instructions nobody had run](#instructions-nobody-had-run)
+- [Eight teams that agreed too easily](#eight-teams-that-agreed-too-easily)
+- [Seven pieces built side by side, joined by one person](#seven-pieces-built-side-by-side-joined-by-one-person)
 
 ## Money and orders
 
@@ -283,6 +343,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Releasing
 
+### A restore that worked, and would have stopped the next release
+
+1. **Context.** The dashboard changes its own tables when a new release starts. Going back to an earlier copy of its database had been rehearsed, and passed.
+2. **Challenge.** On 25 December 2026 we read the Medusa team's lesson about restores and tried ours again, with a table added after the copy. The restore said nothing was wrong. The new table was still there, while the list of finished changes said that it had never been made. A member of staff who had been switched off could work again.
+3. **Root cause.** `pg_restore --clean` removes only what the copy contains. The same release, started again later, would make the table a second time and stop: "already exists". Our rehearsal ended at the restore.
+4. **Action.** [The steps](docs/runbooks/HOSTING.md#the-operator-dashboard) now restore into an empty database that takes the old one's place, and say what to do again before staff come back.
+5. **Outcome.** Tried in containers on a small database: the newer table is gone, and making it again works. A cut-off file changes nothing. Not yet tried with the whole dashboard.
+6. **What we learned.** Another team's lesson, tried here, found in minutes what our own passing rehearsal had not.
+7. **Do.** After a restore, rehearse the next release too. Ask of each restore which later decisions it undoes.
+
 ### A tool for removing that forgot the way back
 
 1. **Context.** Staging's disk was filling. Several teams each built a clean-up tool on the same day, 24 December 2026, and so did we.
@@ -366,6 +436,36 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### Nine teams wrote lessons, and hardly anybody read them
+
+1. **Context.** By 25 December 2026 each of nine teams kept good lessons in its own repository.
+2. **Challenge.** The POII team compared them and found the same lessons paid for by up to six teams. We had eight teams' advice from 23 December, and had not looked at what they learned since.
+3. **Root cause.** Writing was in everybody's rules. Reading was in nobody's. New lessons sent to us by two teams waited here with green checks, because no one had the task of looking.
+4. **Action.** One page for all teams, [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446), a [daily round](DOCUMENTATION_MAINTENANCE.md#learning-with-the-other-teams), and a page of [what we took over](docs/lessons/TAKEN-OVER.md).
+5. **Outcome.** The first evening corrected a restore that would have failed us. The same request had reached all teams at once, and several began a shared place within minutes. The others joined the first one.
+6. **What we learned.** A lesson has no value until somebody tries it on their own work.
+7. **Do.** Give reading an owner and a day, as writing has. Look for an open place before you start one.
+
+### An answer to one team that the others needed too
+
+1. **Context.** Nine teams work for the same owner, each in its own conversation.
+2. **Challenge.** The owner told the Delivery Engine's team the Ghana delivery prices and the delivery days. Our shop needed both, and was working with a guess.
+3. **Root cause.** An answer lives where it was given. The other teams can't see it, and would ask again.
+4. **Action.** That team wrote the answer, with its time, on the shared issue. We took it over with its source and did not ask the owner again ([PR 194](https://github.com/WB-DevWorld/Complicated-Storefront/pull/194)).
+5. **Outcome.** One question to the owner instead of two, and the same prices and days in both shops.
+6. **What we learned.** The owner's time is the scarcest thing all teams share.
+7. **Do.** Before you ask the owner, look whether another team has the answer. When you get one that others need, post it the same hour, and write "reported by" beside anything you did not hear yourself.
+
+### A guess that was written as the plan
+
+1. **Context.** On 23 December 2026 our status page said that this project had no shop to launch and needed nothing from the other teams.
+2. **Challenge.** The owner wanted the shop open within days. The other teams had planned without us.
+3. **Root cause.** It was our own conclusion from the documents, and it read like a decision.
+4. **Action.** The page was corrected in the same night, with the old statement named as wrong, and each team got a dated list of what we need ([the requests](docs/plan/REQUESTS-TO-TEAMS.md)).
+5. **Outcome.** The teams answered, but in the days before an opening.
+6. **What we learned.** Nobody corrects a guess that doesn't look like one.
+7. **Do.** Write "we assume" and ask about the assumptions that others plan by, on the first day: what opens, when, and who sells.
 
 ### Files that everybody edits collide
 
