@@ -39,7 +39,7 @@ The full table of who owns which fact is in [areas and owners](../architecture/A
 |---|---|---|
 | A shopper on a phone | To find a product, trust its price, order | The shop |
 | A business buyer | Quantity prices, many products at once, their own prices | Quantity prices, quick order, trade prices (off) |
-| Shop staff: editor and publisher | To change words, pictures and pages, look first, publish | [The dashboard](../../dashboard/README.md) |
+| Shop staff, each with a role | To change words, pictures and pages, look first, publish | [The dashboard](../../dashboard/README.md) |
 | The platform owner | To add shops, countries, payments and staff | The dashboard, and the server's settings |
 | Search engines and AI assistants | Pages they can read and trust | [Search and AI answers](../architecture/SEARCH-AND-AI.md) |
 

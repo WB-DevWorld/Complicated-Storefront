@@ -2372,88 +2372,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.shops_content_synonyms": {
-      "name": "shops_content_synonyms",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "words": {
-          "name": "words",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "shops_content_synonyms_order_idx": {
-          "name": "shops_content_synonyms_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shops_content_synonyms_parent_id_idx": {
-          "name": "shops_content_synonyms_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shops_content_synonyms_parent_id_fk": {
-          "name": "shops_content_synonyms_parent_id_fk",
-          "tableFrom": "shops_content_synonyms",
-          "tableTo": "shops",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.shops_signals_same_day_days": {
       "name": "shops_signals_same_day_days",
       "schema": "",
@@ -4718,27 +4636,6 @@
         },
         "selling_discount_codes": {
           "name": "selling_discount_codes",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "selling_share_basket": {
-          "name": "selling_share_basket",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "selling_buy_again": {
-          "name": "selling_buy_again",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "selling_return_requests": {
-          "name": "selling_return_requests",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -7705,94 +7602,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._shops_v_version_content_synonyms": {
-      "name": "_shops_v_version_content_synonyms",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "words": {
-          "name": "words",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_shops_v_version_content_synonyms_order_idx": {
-          "name": "_shops_v_version_content_synonyms_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_shops_v_version_content_synonyms_parent_id_idx": {
-          "name": "_shops_v_version_content_synonyms_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_shops_v_version_content_synonyms_parent_id_fk": {
-          "name": "_shops_v_version_content_synonyms_parent_id_fk",
-          "tableFrom": "_shops_v_version_content_synonyms",
-          "tableTo": "_shops_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public._shops_v_version_signals_same_day_days": {
       "name": "_shops_v_version_signals_same_day_days",
       "schema": "",
@@ -10117,27 +9926,6 @@
         },
         "version_selling_discount_codes": {
           "name": "version_selling_discount_codes",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_selling_share_basket": {
-          "name": "version_selling_share_basket",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_selling_buy_again": {
-          "name": "version_selling_buy_again",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_selling_return_requests": {
-          "name": "version_selling_return_requests",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -13204,6 +12992,19 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'editor'"
+        },
+        "custom_id": {
+          "name": "custom_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "off": {
+          "name": "off",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         }
       },
       "indexes": {
@@ -13251,6 +13052,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "staff_shops_custom_idx": {
+          "name": "staff_shops_custom_idx",
+          "columns": [
+            {
+              "expression": "custom_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -13260,6 +13076,19 @@
           "tableTo": "shops",
           "columnsFrom": [
             "shop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "staff_shops_custom_id_roles_id_fk": {
+          "name": "staff_shops_custom_id_roles_id_fk",
+          "tableFrom": "staff_shops",
+          "tableTo": "roles",
+          "columnsFrom": [
+            "custom_id"
           ],
           "columnsTo": [
             "id"
@@ -14279,6 +14108,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "custom_id": {
+          "name": "custom_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "note": {
           "name": "note",
           "type": "varchar",
@@ -14346,6 +14181,21 @@
           "method": "btree",
           "with": {}
         },
+        "invitations_custom_idx": {
+          "name": "invitations_custom_idx",
+          "columns": [
+            {
+              "expression": "custom_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "invitations_by_idx": {
           "name": "invitations_by_idx",
           "columns": [
@@ -14408,6 +14258,19 @@
         }
       },
       "foreignKeys": {
+        "invitations_custom_id_roles_id_fk": {
+          "name": "invitations_custom_id_roles_id_fk",
+          "tableFrom": "invitations",
+          "tableTo": "roles",
+          "columnsFrom": [
+            "custom_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "invitations_by_id_staff_id_fk": {
           "name": "invitations_by_id_staff_id_fk",
           "tableFrom": "invitations",
@@ -14563,6 +14426,145 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.roles": {
+      "name": "roles",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "shop_id": {
+          "name": "shop_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "base": {
+          "name": "base",
+          "type": "enum_roles_base",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "permissions": {
+          "name": "permissions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "roles_shop_idx": {
+          "name": "roles_shop_idx",
+          "columns": [
+            {
+              "expression": "shop_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "roles_updated_at_idx": {
+          "name": "roles_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "roles_created_at_idx": {
+          "name": "roles_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shop_name_2_idx": {
+          "name": "shop_name_2_idx",
+          "columns": [
+            {
+              "expression": "shop_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "roles_shop_id_shops_id_fk": {
+          "name": "roles_shop_id_shops_id_fk",
+          "tableFrom": "roles",
+          "tableTo": "shops",
+          "columnsFrom": [
+            "shop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -19596,10 +19598,18 @@
       "name": "enum_staff_shops_role",
       "schema": "public",
       "values": [
-        "editor",
-        "publisher",
+        "owner",
+        "administrator",
+        "manager",
+        "products",
         "orders",
-        "owner"
+        "content",
+        "marketing",
+        "support",
+        "fulfilment",
+        "publisher",
+        "editor",
+        "custom"
       ]
     },
     "public.enum_keys_kind": {
@@ -19626,9 +19636,33 @@
       "schema": "public",
       "values": [
         "owner",
+        "administrator",
+        "manager",
+        "products",
+        "orders",
+        "content",
+        "marketing",
+        "support",
+        "fulfilment",
         "publisher",
         "editor",
-        "orders"
+        "custom"
+      ]
+    },
+    "public.enum_roles_base": {
+      "name": "enum_roles_base",
+      "schema": "public",
+      "values": [
+        "administrator",
+        "manager",
+        "products",
+        "orders",
+        "content",
+        "marketing",
+        "support",
+        "fulfilment",
+        "publisher",
+        "editor"
       ]
     }
   },
@@ -19642,6 +19676,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "0fbdff6b-d78b-400f-97d1-52c9cc189af9",
+  "id": "2d45a201-8c69-424a-9d5d-22da17fc786f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

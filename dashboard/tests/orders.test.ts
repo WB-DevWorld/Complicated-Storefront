@@ -245,9 +245,9 @@ describe("the screens", () => {
   it("refuse as the web addresses do, and never send the key", async () => {
     // Another shop's name falls back to the person's own.
     for (const path of ["orders?shop=south", `orders?shop=south&order=${theirs[0]!.id}`, `orders?shop=north&order=${wrongMark.id}`, "customers?shop=south", "shop-products?shop=south"]) { const { html } = await page(brand, path); expect(html).not.toMatch(/southerner|South Garden|Southern spade|wrongmark/) }
-    for (const who of [editor, publisher]) { const { html } = await page(who, "orders?shop=north"); expect(html).toContain("no shop&#x27;s orders"); expect(html).not.toContain("buyer1") }
+    for (const who of [editor, publisher]) { const { html } = await page(who, "orders?shop=north"); expect(html).toContain("You don&#x27;t see this for any shop"); expect(html).not.toContain("buyer1") }
     expect((await page(staff, "orders?shop=north")).html).not.toContain("orders.csv")
-    expect((await page(staff, "?")).html).toContain("See the orders")
+    expect((await page(staff, "?")).html).toContain("You look after the orders of")
     for (const who of [brand, owner]) expect(await (await who.go("/admin/orders?shop=north")).text()).not.toContain(SECRET)
     for (const who of [stranger]) expect(await (await who.go("/admin/orders?shop=north")).text()).not.toContain("buyer1")
   })

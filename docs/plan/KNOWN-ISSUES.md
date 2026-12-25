@@ -13,6 +13,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | A paid basket whose page was closed becomes an order only through Paystack's message to Medusa, or "Check again" | An order can be late if that message is lost. Medusa's alarm reports it | A timer | Medusa's team or us |
 | Two lines of one basket can take the same stock, when packs and single pieces are both sold | More is sold than there is | M8 in [the requests](REQUESTS-TO-TEAMS.md). Packs stay off | Medusa's team |
 | A brand's own domain has its road to the shop ready in `deploy/`, switched off. Tried with a pretend DNS and a pretend Cloudflare only | A new brand's domain leads nowhere until it is switched on, once for all brands | [Switching it on](../architecture/DOMAINS.md#switching-it-on) | Hosting, then owner |
+| A shop's staff can see orders and products in the dashboard, not change them | Packing, cancelling and refunds wait for whoever works in Medusa; products for the PIM and ERPNext | M17 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team, then the dashboard |
 | Paystack works only for the shops named in Medusa's code | A new shop can't take online payments | A setting for each channel | Medusa's team |
 | Lists sort and filter by the public price | A business with its own prices sees them out of order | Accepted for now | Catalogue |
 | A basket filled before sign-in shows public prices until the address is saved | Surprise, never a wrong charge | Accepted for now | Sign-in |

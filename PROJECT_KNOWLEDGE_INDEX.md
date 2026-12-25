@@ -56,7 +56,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Newsletter](docs/architecture/NEWSLETTER.md) | The sign-up, our list software, setting it up and switching it on |
 | [Phones, speed and pictures](docs/architecture/PHONES-SPEED-PICTURES.md) | The installed app, offline use, pictures, speed limits |
 | [Published settings](docs/architecture/PUBLISHED-SETTINGS.md) | How the dashboard reaches the shop, and what it can't change |
-| [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Roles, inviting people, suspending a brand, closing a shop, history, and a brand that leaves |
+| [Brands and their staff](docs/architecture/BRANDS-AND-STAFF.md) | Permissions and roles in each shop, inviting people, switching them off, suspending a brand, closing a shop, history, and a brand that leaves |
 | [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [The shop's own search](docs/architecture/SHOP-SEARCH.md) | What a customer's words find, teaching it words that mean the same, and the page when nothing is found |

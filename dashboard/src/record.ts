@@ -1,5 +1,6 @@
 import type { Block, Run } from "@/settings/content"
 import { wordsIn } from "@/settings/search"
+import type { Area } from "./permissions"
 import type { Own } from "./sealed"
 
 /**
@@ -157,6 +158,12 @@ export function ownersPart(r: Doc) {
   // Only the owner can change `keys`, and that needs nobody to publish: a new one must not stand in the way of a publisher.
   const { name, brand, themeSettings, content, redirects, seo, search, signals, closed, keys, ...rest } = r
   return JSON.stringify({ ...rest, seo: { indexedCountries: seo?.indexedCountries, catalogueLanguage: seo?.catalogueLanguage, returns: seo?.returns, indexNowKey: seo?.indexNowKey } })
+}
+
+/** The rest of the record, by the permission it takes to publish it. Something new in it belongs to the shop's look until it is named here. */
+export function areasOf({ name, brand, themeSettings, content = {}, redirects, seo, signals }: Doc): Record<Area, string> {
+  const { pages, articles, menu, footer, pictures, ...look } = content, { indexedCountries, catalogueLanguage, returns, indexNowKey, ...search } = seo ?? {}
+  return { shop: JSON.stringify([name, brand, themeSettings, signals, look]), content: JSON.stringify([pages, articles]), menus: JSON.stringify([menu, footer]), search: JSON.stringify([redirects, search, pictures]) }
 }
 
 /** An existing record as a draft, in one language. Pages, articles, uploaded pictures and the home page's parts aren't imported: no file has any. */
