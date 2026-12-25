@@ -28,6 +28,7 @@ const translated = { ...paint, metadata: { ...paint.metadata, cetech_local_texts
 const data = (p: Product, canPay = true) => read(`<head></head>${renderToStaticMarkup(ProductData({ where: gh, product: p, canPay }) ?? <></>)}`).data
 
 describe("words", () => {
+  it("keeps raised figures apart in plain text", () => expect(plain("10<sup>6</sup> m<sup>-2</sup>, CO<sub>2</sub>, 4<sup>th</sup>")).toBe("10⁶ m⁻², CO₂, 4th"))
   it("turns catalogue HTML into text", () => expect(plain("<style>x</style><p>Good &amp; <b>str</b>ong</p><p>5&#8211;6&nbsp;&#x20AC;</p><!-- no -->")).toBe("Good & strong. 5–6 €"))
   it("ends each line of a list like a sentence, without a second full stop", () => {
     expect(plain("<p>For indoor rooms.</p><ul>\n<li><p>6 W, 540 lumens</p></li>\n<li>Pin base (B22)</li><li>white light</li></ul>")).toBe("For indoor rooms. 6 W, 540 lumens. Pin base (B22), white light")

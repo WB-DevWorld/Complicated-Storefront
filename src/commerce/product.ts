@@ -4,9 +4,9 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
-import { brandHandle, brandOf, listing, type Scope } from "@/lib/catalogue"
+import { brandHandle, brandOf, listing, shownCode, type Scope } from "@/lib/catalogue"
 import { countryName, localCurrency } from "@/lib/countries"
-import { isAvailable, market, product, type Product } from "@/lib/medusa"
+import { isAvailable, market, product, type Product, sellsIn } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
@@ -31,6 +31,18 @@ export async function findProduct(params: Params) {
   const p = m && (await product(w.shop, m.region.id, handle))
   if (!m || !p) notFound()
   return { ...w, m, p, handle }
+}
+
+/** A product asked for in a country where nothing is sold, but sold in another: a link that somebody was sent. */
+export async function elsewhere(params: Params) {
+  const w = await where(params)
+  if (await market(w.shop, w.country)) return null
+  const handle = decodeURIComponent((await params).handle)
+  for (const c of await sellsIn(w.shop)) {
+    const there = await market(w.shop, c), p = there && (await product(w.shop, there.region.id, handle))
+    if (p) return { w, title: productWords(p, w.country, w.lang).title, tail: `/products/${encodeURIComponent(handle)}` }
+  }
+  return null
 }
 
 /** By how many percent `now` is below `one`, to a tenth. Undefined when that is nothing. */
@@ -77,7 +89,7 @@ export async function productFacts(params: Params, search: Search) {
      * number when it is made again, so an old link must never show another kind without saying so.
      */
     error: one(s.error) ?? (asked && v?.id !== asked ? "kind_gone" : undefined),
-    title: words.title, description: words.description, code: v?.sku ?? undefined,
+    title: words.title, description: words.description, code: v && shownCode(v),
     brand: brand ? { name: brand, handle: maker || undefined, href: maker ? `${path}/brands/${maker}` : undefined } : undefined,
     way: way.map((c) => ({ name: c.name, handle: c.handle })),
     pictures: picturesOf(p, v, shop),
@@ -106,7 +118,7 @@ export async function productFacts(params: Params, search: Search) {
     canPay: m.canPay, canBuy,
     /** Why it can't be ordered to this country, in the shop's words. */
     refused: goes === "yes" ? undefined : `${goes === "ask" ? t.askFirst : t.notSent} ${countryName(country, lang)}.`,
-    ask: shop.brand.whatsapp ? `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v?.sku ? ` (${v.sku})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}` : undefined,
+    ask: shop.brand.whatsapp ? `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v && shownCode(v) ? ` (${shownCode(v)})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}` : undefined,
     specs: specifications(p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
     rating: ratingOf(shop, p.id), review: mayWrite(shop) ? `${here}/review` : undefined,
     /** Others of its kind, asked for only when a page wants them. Never a reason to lose the page. */

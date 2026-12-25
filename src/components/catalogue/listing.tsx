@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { type Facets, inWords, listing, type Scope } from "@/lib/catalogue"
+import { type Facets, inWords, listing, narrows, type Scope } from "@/lib/catalogue"
 import { market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -12,6 +12,7 @@ import { Icon } from "../icons"
 import { Pending } from "../pending"
 import { Columns } from "./columns"
 import { FilterForm, ListFrame } from "./filter-form"
+import { Away } from "../away"
 import type { Kind } from "./near"
 import { Range } from "./range"
 import { isColour, Swatch } from "./swatch"
@@ -29,7 +30,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   const { shop, country, lang, t } = w, here = w.path + tail, look = listOf(shop.brand.design), each = query.show ?? PER_PAGE
   const name = look.titled && heading ? <h1>{heading}</h1> : null
   const [m, rates] = await Promise.all([market(shop, country), ratesFor(shop)])
-  if (!m) return <>{name}<div className="nothing"><p>{t.empty}</p></div></>
+  if (!m) return <>{name}<Away w={w} tail={tail} /></>
   const currency = m.region.currency_code
   const found = await listing(shop, m.region, {
     q: query.q, ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: each, offset: (query.page - 1) * each,
@@ -39,7 +40,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
-  const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && s.values.length > 1)).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
+  const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
   const last = Math.max(1, Math.ceil(count / each))
   // A page past the end doesn't exist, and must say so to search engines.
   if (query.page > last) notFound()
@@ -56,7 +57,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
     {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} near={near} folded={look.folded} />}
     <div>
       <div className="tools">
-        {name}<p className="soft" role="status">{count} {t.results}</p>
+        {name}<p className="soft" role="status">{count} {new Intl.PluralRules(lang).select(count) === "one" ? t.result : t.results}</p>
         <div className="row">
           {count > SHOW[0] && <p className="each"><span>{t.show}: </span>{SHOW.map((n) => n === each ? <span key={n} aria-current="true">{n}</span> : <Link key={n} rel="nofollow" prefetch={false} scroll={false} href={link({ ...query, page: 1, show: n === PER_PAGE ? undefined : n })}>{n}<Pending /></Link>)}</p>}
           <Columns shop={shop.id} offer={look.columns} words={t.inRow} />

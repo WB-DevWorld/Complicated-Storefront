@@ -6,9 +6,9 @@ const safe = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`
 const alone = (html: string) => ({ __html: `<!--email_off-->${html}<!--/email_off-->` })
 
 /** An address people can write to. Too long for its place, it breaks after the @, and not off the edge of a phone. */
-export function Email({ to, className = "" }: { to: string; className?: string }) {
+export function Email({ to, className = "", words }: { to: string; className?: string; words?: string }) {
   const [name = "", host = ""] = to.split("@")
-  return <span className="email" dangerouslySetInnerHTML={alone(`<a class="${safe(`email ${className}`.trim())}" href="mailto:${safe(to)}"><span>${safe(name)}@<wbr>${safe(host)}</span></a>`)} />
+  return <span className="email" dangerouslySetInnerHTML={alone(`<a class="${safe(`email ${className}`.trim())}" href="mailto:${safe(to)}"><span>${words && words.trim() !== to ? safe(words) : `${safe(name)}@<wbr>${safe(host)}`}</span></a>`)} />
 }
 /** Words with somebody's address in them, such as the customer's own. No link. */
 export function WithEmail({ children }: { children: string }) {

@@ -102,9 +102,6 @@
           "kind": "newest"
         },
         {
-          "kind": "shelves"
-        },
-        {
           "kind": "promises",
           "promises": [
             {
@@ -143,6 +140,9 @@
               "to": "/quick-order"
             }
           ]
+        },
+        {
+          "kind": "shelves"
         }
       ],
       "pages": [

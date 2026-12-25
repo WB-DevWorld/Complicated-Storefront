@@ -3,6 +3,9 @@ import { languagesFor } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
 
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", deg: "°", times: "×" }
+const RAISED = { up: ["0123456789+-−=()n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿ"], down: ["0123456789+-−=()", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎"] } as const
+/** 10<sup>6</sup> is not 106. Figures that have a raised or lowered sign get it; other words stay as they are. */
+const raise = (words: string, [from, to]: readonly [string, string]) => ([...words].every((c) => from.includes(c)) ? [...words].map((c) => to[from.indexOf(c)]).join("") : words)
 // Stand for the end of a block and of a line until the text around them is known. Never part of a text.
 const BLOCK = "\u0001", LINE = "\u0002"
 /** Two lines of a list or two paragraphs read as sentences, not as one long one: "6 W" and "White light" become "6 W. White light". */
@@ -16,6 +19,7 @@ const sentences = (text: string) => text.trim().replace(/^[\u0001\u0002\s]+|[\u0
 export function plain(html: string | null | undefined): string {
   return sentences((html ?? "").replace(/[\u0001\u0002]/g, "")
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(sup|sub)\b[^>]*>\s*([^<\s]+)\s*<\/\1\s*>/gi, (_, tag: string, words: string) => raise(words, tag.toLowerCase() === "sup" ? RAISED.up : RAISED.down))
     // A tag inside a sentence joins its words; a block ends them.
     .replace(/<\/?(?:b|strong|i|em|u|a|span|sup|sub)\b[^>]*>/gi, "").replace(/<br\b[^>]*>/gi, LINE).replace(/<\/?(?:p|li|ul|ol|div|h[1-6]|table|tr|section|blockquote)\b[^>]*>/gi, BLOCK).replace(/<\/?[a-z][^>]*>/gi, " ")
     .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec?: string, hex?: string, name?: string) => {

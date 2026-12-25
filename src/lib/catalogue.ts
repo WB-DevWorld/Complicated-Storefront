@@ -3,7 +3,7 @@ import type { Storefront } from "./config"
 import { find, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, type Product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -46,6 +46,16 @@ export function specificationLines(p: Pick<Product, "metadata">, t: { yes: strin
 
 const PAGE = 200, AT_ONCE = 4
 
+/**
+ * What a customer may call a kind of a product: Medusa's code, and the shop's own number that ERPNext gave it.
+ * Where another product had that number first, ERPNext's ends in -WEB. The number without it then means both.
+ */
+export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
+  return [...new Set([v.sku, words(v.metadata?.erpnext_item), shownCode(v)].flatMap((x) => x || []))]
+}
+/** The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none. Links and search engines keep Medusa's. */
+export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
+
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
@@ -59,7 +69,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
     const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
     const facts = specificationsOf(p)
     return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
-      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.map((v) => v.sku)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
+      words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.flatMap(numbersOf)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
       price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
       kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
   })
@@ -69,6 +79,12 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
 const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
 /** The whole index, to look several things up at once. */
 export const products = index
+
+/** Whether choosing among these values narrows a list. An ISBN or a serial number has nearly one value for each product, so it finds one thing, as the search does. */
+export function narrows(values: { count: number }[]) {
+  const carried = values.reduce((n, v) => n + v.count, 0)
+  return values.length > 1 && !(values.length > 5 && values.length > carried * 0.8)
+}
 
 export function matches(e: Entry, f: Filters, except?: string) {
   if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false

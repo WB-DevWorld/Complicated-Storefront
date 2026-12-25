@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { authorsOf, brandOf } from "@/lib/catalogue"
+import { authorsOf, brandOf, shownCode } from "@/lib/catalogue"
 import { isAvailable, market, type Product, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
@@ -48,7 +48,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   // Books are chosen by who wrote them.
   const maker = authorsOf(p)?.names.join(", ") ?? brandOf(p), here = `${path}/products/${encodeURIComponent(p.handle)}`, title = productWords(p, country, lang).title
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
-  const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && p.variants[0]!.sku
+  const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && shownCode(p.variants[0]!)
   const off = sale(low), [picture, other] = picturesOf(p, null, w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
   // Only the colours somebody can have now.
   const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])
@@ -79,6 +79,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
     <span className="peek"><Keep small shop={w.shop.id} path={path} id={p.id} name={title} words={keepWords(t)} /><a href={here} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
     <AddOrChoose p={p} kinds={kinds} title={title} many={full} w={w} />
     {full && sku && <p className="sku soft"><b>{t.code}:</b> {sku}</p>}
+    {full && kinds.length > 1 && <p className="sku soft">{kinds.length} {t.toChoose}</p>}
     {known.length > 0 && <ul className="few">{known.map((x, i) => <li key={i}><span className="soft">{x.name}:</span> {x.value}</li>)}</ul>}
   </li>
 }

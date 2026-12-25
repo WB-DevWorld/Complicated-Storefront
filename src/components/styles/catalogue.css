@@ -308,6 +308,7 @@ span.pic { background: #eceff3; }
 .pages [aria-current] { background: var(--primary); color: var(--on-primary); }
 .nothing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; }
 .nothing .row { justify-content: center; }
+.nothing > h1 + .row { margin-top: 1.25rem; }
 
 /* Product */
 .product { display: grid; gap: 1.25rem; }
@@ -421,7 +422,19 @@ details.facts[open] { padding-bottom: 1rem; }
 .files a { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
 .description { overflow-wrap: anywhere; max-width: 65ch; }
 .description p { white-space: pre-line; }
-.description table { display: block; overflow-x: auto; }
+.table-box { overflow-x: auto; margin-block: 1rem; }
+.table-box table { min-width: 100%; overflow-wrap: break-word; }
+/* A design's table of facts has a name and one value in each row. These tables have many columns, so its rules for the last cell don't fit. */
+.description .table-box table :is(th, td):nth-child(n) { width: auto; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--line); color: inherit; font-size: 0.9375rem; font-weight: 400; overflow-wrap: break-word; }
+.description .table-box table :is(th, td):nth-child(n):not([class]) { text-align: left; }
+.description .table-box table :is(th, tfoot td):nth-child(n) { font-weight: 600; }
+.table-box caption { text-align: start; font-weight: 700; padding-block: 0.5rem; }
+.description img { display: block; max-width: 100%; height: auto; }
+.description blockquote { margin: 1rem 0; padding-inline-start: 1rem; border-inline-start: 3px solid var(--line); }
+.description .to-left { text-align: left !important; }
+.description .to-right { text-align: right !important; }
+.description .to-center { text-align: center !important; }
+.description .to-justify { text-align: justify !important; }
 .kinds { grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 640px) { .kinds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
 .kinds .panel { margin: 0; }
