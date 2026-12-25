@@ -37,7 +37,7 @@ export async function emailOrder(shop: Storefront, id: string, from: { channel?:
       return true
     })
   } catch (error) {
-    log("order_email_failed", (error as Error).name)
+    log("order_email_failed", (error as { code?: string }).code ?? (error as Error).name)
     return "failed"
   }
 }

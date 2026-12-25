@@ -1,9 +1,11 @@
 import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
+import { busy } from "./lib/busy"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
-import { allow } from "./lib/limit"
+import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { previewGate } from "./lib/preview"
 import { resolve } from "./lib/resolve"
+import { visitorOf } from "./lib/visitor-address"
 import { countVisit, measures } from "./measure/tally"
 import { isPerson, opensPage, sourceOf } from "./measure/visitor"
 
@@ -47,6 +49,14 @@ function visited(shop: Storefront, path: string, request: NextRequest) {
   if (source) countVisit({ shop, country: country === "choose" ? null : country }, source)
 }
 
+/** Whom to count. Once an hour the log says that a shop's limits can't work. */
+const mayComplain = atMost(3_600_000)
+function counted(shop: Storefront, request: NextRequest) {
+  const visitor = visitorOf(shop, request.headers)
+  if (!visitor && mayComplain(shop.id, 1)) console.error(JSON.stringify({ event: "visitor_unknown", storefront: shop.id }))
+  return visitor
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz") return NextResponse.next()
@@ -76,11 +86,15 @@ export async function proxy(request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     // A form may only be sent from the shop's own pages. Medusa's notice is no form: it is signed instead.
     if (found.path !== `/s/${found.storefront.id}/order-placed` && request.headers.get("origin") !== publicOrigin) return new NextResponse("This form was not sent from the shop", { status: 403 })
-    // The visitor's address counts only when the website in front vouches for it.
-    const visitor = fromFront ? request.headers.get("x-client-ip") : null
-    // Speed reports, page views and open pages have their own counts, so they never use up somebody's forms.
-    const kind = /\/(vitals|visits|viewing)$/.exec(found.path)?.[1] ?? ""
+    const visitor = counted(found.storefront, request)
+    // Speed reports, page views, open pages and Medusa's notices have their own counts, so they never use up somebody's forms.
+    const kind = /\/(vitals|visits|viewing|order-placed)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+  }
+  const read = costly(found.path, request.nextUrl.searchParams)
+  if (read) {
+    const visitor = counted(found.storefront, request)
+    if (visitor && !mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
   }
   if (request.method === "GET") visited(found.storefront, found.path, request)
   const url = request.nextUrl.clone()

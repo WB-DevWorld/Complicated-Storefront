@@ -29,13 +29,16 @@ function renderDashboard(environment, copies) {
   return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment] })
 }
 
-/** `copies` is { a: { image, order }, b: … }. The highest order gets the visitors. */
-export function render(environment, copies) {
+/** `copies` is { a: { image, order }, b: … }. The highest order gets the visitors. `shops` are the environment's own records, unless a test gives others. */
+export function render(environment, copies, shops) {
   if (environment.startsWith("dashboard-")) return renderDashboard(environment.slice("dashboard-".length), copies)
-  const shops = shopsOf(environment), hosts = [...new Set(shops.flatMap((s) => s.hosts))]
+  shops ??= shopsOf(environment)
+  const hosts = [...new Set(shops.flatMap((s) => s.hosts))]
   for (const h of hosts) if (!/^[a-z0-9.-]+$/.test(h)) throw new Error(`not a host name: ${h}`)
   const rule = JSON.stringify(hosts.map((h) => `Host(\`${h}\`)`).join(" || "))
   const secrets = [...new Set(variables(shops))].filter((v) => v !== "MEDUSA_URL").sort()
+  // Both copies must know which orders had their email. Only a shop that sends them needs the folder.
+  const mails = shops.some((s) => s.orderEmails), marks = "/marks"
   const services = Object.entries(copies).sort().map(([letter, { image, order }]) => {
     if (!/^[ab]$/.test(letter) || !Number.isInteger(order) || !isImage(image)) throw new Error(`not a copy: ${letter} ${image} ${order}`)
     const name = `storefront-${environment}-${letter}`
@@ -52,6 +55,8 @@ export function render(environment, copies) {
       traefik.http.routers.${name}.service: ${name}
       traefik.http.services.${name}.loadbalancer.server.port: "3000"`
   })
-  const fill = { "@RECORDS@": environments[environment], "@SECRETS@": secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`).join("\n"), "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n") }
+  const fill = { "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
+    "@MARKS@": mails ? `\n  volumes: ["order-email-marks:${marks}"]` : "", "@VOLUME@": mails ? "\n\nvolumes:\n  order-email-marks:" : "",
+    "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n") }
   return write("deploy/compose.yml", fill)
 }
