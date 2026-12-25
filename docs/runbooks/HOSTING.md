@@ -90,7 +90,7 @@ It needs nobody's yes. Use the first way you have access to:
 3. **The workflow "Close or open payment"**, action `close`. It waits for a free GitHub machine: in the night of 24 December that took 15 minutes and more. Cancel other waiting runs first.
 
 - **What it does:** nobody can start a payment, in any shop on that server. Shops, baskets and accounts go on, and the basket says to come back later. Whoever has paid already still gets the order. A payment page that is already open at Paystack can still be paid, and becomes an order too.
-- **How fast:** the pass mark is two minutes from the decision. The workflow prints the time since it was started, the wait for a machine included. Both copies start again, so the shop may be away for some seconds. **Not tried on a server yet.**
+- **How fast:** the pass mark is two minutes from the decision. The workflow prints the time since it was started, the wait for a machine included. Both copies start again, so the shop may be away for some seconds. Tried on staging on 25 December with the workflow: 15 seconds of work to close and 16 to open, with the shop away for about 2 seconds each time. The wait for a machine came on top, 52 seconds and 111, so closing took 70 seconds in all and opening 130. The way through Dokploy has not been timed.
 - **It lasts:** a new release and going back leave payment closed. `/healthz` says `"payments":"closed"`.
 - **Open again:** the same workflow, action `open`, with the link to the owner's yes for production. If somebody typed the variable in Dokploy, delete its line and deploy: any value closes, `no` too. Opening gives back only what the shop's record allows.
 
