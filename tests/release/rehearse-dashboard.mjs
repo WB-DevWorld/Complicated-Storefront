@@ -65,9 +65,22 @@ try {
 
   // As in docs/runbooks/HOSTING.md. The copy to restore is the one made just before the second release.
   compose(["stop", "storefront-dashboard"])
-  compose(["exec", "-T", "backup", "pg_restore", "--clean", "--if-exists", "--single-transaction", "-d", "dashboard", `/backups/${dumps()[earlier]}`])
+  sql("create table made_since (id int)")
+  const good = `/backups/${dumps()[earlier]}`, fill = (copy) => compose(["exec", "-T", "backup", "pg_restore", "--exit-on-error", "-d", "restored", copy])
+  compose(["exec", "-T", "backup", "sh", "-c", `head -c $(($(wc -c < ${good}) / 2)) ${good} > /backups/cut.half`])
+  compose(["exec", "-T", "backup", "createdb", "restored"])
+  let stopped = false; try { fill("/backups/cut.half") } catch { stopped = true }
+  must(stopped && sql("select word from rehearsal") === "after", "a damaged copy is refused, and the database in use is untouched")
+  compose(["exec", "-T", "backup", "dropdb", "restored"]); compose(["exec", "-T", "backup", "createdb", "restored"]); fill(good)
+  compose(["exec", "-T", "backup", "psql", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", "alter database dashboard rename to before_restore", "-c", "alter database restored rename to dashboard"])
   compose(["up", "-d", "--wait", "storefront-dashboard"])
   must(sql("select word from rehearsal") === "before" && sql("select count(*) from shops") === shops, "a copy can be put back")
+  // A table left behind would stop the release that makes it, the next time it starts.
+  must(sql("select to_regclass('made_since') is null") === "t", "nothing made after the copy is left behind")
+  must(compose(["exec", "-T", "backup", "psql", "-d", "before_restore", "-Atc", "select word from rehearsal"]) === "after", "what was there before can still be looked up")
+  compose(["exec", "-T", "backup", "dropdb", "before_restore"])
+  must(release(publish(back(two), commit(2), `${project}:2`)) === commit(2), "the newer release starts again after it")
+  must(release(back(two)) === commit(1), "and going back still works")
 
   // One shop from a copy, as in docs/runbooks/HOSTING.md, while the dashboard runs and another shop goes on changing.
   // The second one of the file has menus of its own.

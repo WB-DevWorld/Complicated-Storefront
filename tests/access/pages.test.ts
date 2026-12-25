@@ -211,9 +211,12 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.facts = { cetech_model: "WP-4", cetech_key_features: { en: ["Dries in an hour", "No smell"] }, cetech_applications: ["Walls"], cetech_questions: [{ question: "One coat?", answer: "Two are better." }] }
     try {
       await open("/products/paint")
-      // A design with a page of its own has its own headings, and may fold an answer behind its question or keep the questions in a panel.
-      const question = page.locator("summary", { hasText: "One coat?" }), panel = page.locator("#questions button"), shared = ["market", undefined].includes(process.env.DESIGN)
+      // A design with a page of its own has its own headings, and may fold an answer behind its question, or all of them behind one heading or in a panel.
+      const fold = page.locator("details:not([open])", { has: page.locator("dt", { hasText: "One coat?" }) }).locator("> summary")
+      if (await fold.count()) await fold.first().press("Enter")
+      const panel = page.locator("#questions button")
       if (await panel.count()) await panel.first().press("Enter")
+      const question = page.locator("summary", { hasText: "One coat?" }), shared = ["market", undefined].includes(process.env.DESIGN)
       if (await question.count()) await question.first().press("Enter")
       for (const words of [...(shared ? ["Key features", "WP-4", "Walls"] : []), "Dries in an hour", "Two are better."]) expect(await page.getByText(words, { exact: true }).first().isVisible(), words).toBe(true)
       // Opening the answer scrolled the page, and a bar that stays at the top then lies over half a button. That is no fault of the page.
