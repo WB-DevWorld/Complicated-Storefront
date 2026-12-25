@@ -208,7 +208,7 @@ docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter databas
 docker compose up -d storefront-dashboard
 ```
 
-The copy goes into an empty database, which then takes the place of the old one. A damaged file stops at the second command and nothing has changed: `dropdb restored`, and take an older file. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The new commands were tried on a small database in containers, not yet with the whole dashboard.
+The copy goes into an empty database, which then takes the place of the old one. A damaged file stops at the second command and nothing has changed: `dropdb restored`, and take an older file. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
 
 **Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
 
