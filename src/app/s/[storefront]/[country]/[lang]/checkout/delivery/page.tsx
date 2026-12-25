@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Notice } from "@/components"
-import { addressLines, Parts, Summary, Way } from "@/components/checkout"
+import { addressLines, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, priceOf, stationOf, wordsFor } from "@/lib/delivery"
 import { money } from "@/lib/money"
@@ -22,7 +22,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
   // Sent back for the bus station only: "by bus" stays chosen.
   const chosen = station ? options.find(byBus)?.id : c.shipping_methods[0]?.shipping_option_id
   return <>
-    <Way w={w} at={1} /><Notice t={t} code={error} />
+    <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
     <div className="till">
     <Summary w={w} of={c} edit />
     <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email)]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
