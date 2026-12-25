@@ -36,8 +36,8 @@ export async function note(req: PayloadRequest, { shop, brand, what, words }: Li
 }
 
 type Doc = Record<string, any>
-/** After a shop, page or article became public or stopped being it. Saving a draft writes nothing: the versions keep those. */
-export async function notePublic(req: PayloadRequest, doc: Doc, kind: "shop" | "page" | "article", shop: unknown) {
+/** After a shop, page, article or menu became public or stopped being it. Saving a draft writes nothing: the versions keep those. */
+export async function notePublic(req: PayloadRequest, doc: Doc, kind: "shop" | "page" | "article" | "menu", shop: unknown) {
   const open = doc._status === "published"
   if (!open && req.context.draftOnly) return
   const name = kind === "shop" ? "the shop" : `the ${kind} “${doc.name ?? "without a name"}”`

@@ -1,8 +1,9 @@
-import Link from "next/link"
 import { askedIn } from "@/commerce/points"
 import { Icon } from "@/components"
 import { Blocks, pageOf } from "@/components/content"
 import { nameOf } from "@/components/page-links"
+import { besideOf, WayLink } from "@/components/ways"
+import { pagesOf } from "@/lib/pages"
 import type { Block } from "@/settings/content"
 import type { WrittenFacts } from "../contract"
 import { Reach } from "./frame"
@@ -19,24 +20,27 @@ const SHORT = 260
 export function AtlasPage({ facts: { w, name, page } }: { facts: WrittenFacts }) {
   const { lead, parts } = partsOf(page.body), asked = askedIn(page.body), contact = name === nameOf(w, "contact")
   const answers = asked.length >= QUESTIONS && asked.length === parts.length, pairs = parts.length > 1 && parts.every((p) => lengthOf(p.blocks) <= SHORT)
-  return <div className="shop-page">
+  // Sections that staff put under the text (page.parts) take the whole width, so nothing stands beside a text above them.
+  const alone = !page.body.length || page.parts.length > 0
+  return <div className="shop-page" data-alone={alone ? "" : undefined}>
     <header className="band" lang={page.foreign}><h1>{page.title}</h1>{page.description && <p>{page.description}</p>}</header>
-    <article className="written" lang={page.foreign}>
+    {page.body.length > 0 && <article className="written" lang={page.foreign}>
       {lead.length > 0 && <div className="lead"><Blocks w={w} blocks={lead} /></div>}
       {contact && <Reach w={w} />}
       {answers ? <section className="atlas-card asked">{asked.map((a, i) => <details key={a.question} open={i === 0}><summary><h2>{a.question}</h2><Icon name="next" /></summary><Blocks w={w} blocks={a.answer} /></details>)}</section>
         : <div className="parts" data-pairs={pairs ? "" : undefined}>{parts.map((p, i) => <section className="atlas-card" key={i}><Blocks w={w} blocks={p.blocks} /></section>)}</div>}
-    </article>
-    <aside><Others w={w} now={name} />{/* The page "contact" says where the store is itself. */ !contact && <Seller w={w} />}</aside>
+    </article>}
+    {!alone && <aside><Others w={w} now={name} />{/* The page "contact" says where the store is itself. */ !contact && <Seller w={w} />}</aside>}
   </div>
 }
 
-/** Every page of the shop, with the one that is open marked. */
-function Others({ w, now }: Pick<WrittenFacts, "w"> & { now: string }) {
-  const all = w.shop.content.pages.flatMap((p) => { const page = pageOf(w, p.name); return page && (!page.hidden || p.name === now) ? [{ name: p.name, title: page.title, lang: page.foreign }] : [] })
-  if (all.length < 2) return null
-  return <nav className="atlas-side others" aria-labelledby="others"><h2 id="others">{atlasText(w.lang).information}</h2><ul>{all.map((p) => <li key={p.name}>
-    <Link href={`${w.path}/pages/${p.name}`} lang={p.lang} prefetch={false} aria-current={p.name === now ? "page" : undefined}><Mark name={markOfLink(`/pages/${p.name}`)} />{p.title}</Link></li>)}</ul></nav>
+/** The menu staff made for this place, or else every page of the shop. The one that is open is marked. */
+async function Others({ w, now }: Pick<WrittenFacts, "w"> & { now: string }) {
+  const own = await besideOf(w), here = `${w.path}/pages/${now}`, usual = atlasText(w.lang).information
+  const all = own?.map((m) => ({ on: m.on, title: m.title ?? { name: usual, lang: undefined }, ways: m.ways.flatMap((x) => [x, ...x.children]) }))
+    ?? [{ on: undefined, title: { name: usual, lang: undefined }, ways: pagesOf(w.shop).flatMap((p) => { const page = pageOf(w, p.name); return page && (!page.hidden || p.name === now) ? [{ id: p.name, name: page.title, lang: page.foreign, href: `${w.path}/pages/${p.name}`, children: [] }] : [] }) }]
+  return all.filter((m) => m.ways.length > 1).map((m) => <nav key={m.on ?? "all"} data-on={m.on} className="atlas-side others" aria-label={m.title.name}><h2 lang={m.title.lang}>{m.title.name}</h2>
+    <ul>{m.ways.map((x) => <li key={x.id}><WayLink way={x} now={x.href === here}><Mark name={markOfLink(x.href ?? "")} />{x.name}</WayLink></li>)}</ul></nav>)
 }
 
 /** What stands before the first heading, and then each heading with what is under it. */
@@ -48,4 +52,5 @@ function partsOf(blocks: Block[]) {
   }
   return { lead, parts }
 }
-const lengthOf = (blocks: Block[]) => blocks.reduce((n, b) => n + (b.kind === "list" ? b.items.flat() : b.kind === "picture" ? [] : b.text).reduce((m, r) => m + r.text.length, 0) + (b.kind === "picture" ? SHORT : 0), 0)
+/** Letters in plain words and lists. Anything else, such as a picture or a video, is long. */
+const lengthOf = (blocks: Block[]) => blocks.reduce((n, b) => n + (b.kind === "list" ? b.items.flat() : b.kind === "paragraph" || b.kind === "heading" ? b.text : [{ text: " ".repeat(SHORT) }]).reduce((m, r) => m + r.text.length, 0), 0)

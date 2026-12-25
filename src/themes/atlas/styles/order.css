@@ -82,7 +82,7 @@
   }
   @media (min-width: 640px) and (max-width: 999px) { .shop-page > aside { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; } }
   @media (min-width: 1000px) {
-    .shop-page { grid-template-columns: minmax(0, 1fr) 18.75rem; gap: 1.25rem; }
+    .shop-page:not([data-alone]) { grid-template-columns: minmax(0, 1fr) 18.75rem; gap: 1.25rem; }
     .shop-page > .band { grid-column: 1 / -1; min-height: 9rem; padding: 1.5rem 2rem; }
   }
   /* A list whose lines start with a name in bold is a list of things on offer: a tile for each. */

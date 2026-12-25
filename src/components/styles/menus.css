@@ -1,0 +1,36 @@
+/* The menus staff arrange themselves (components/ways.tsx). A shop without one has none of these classes. */
+@media (min-width: 900px) { [data-on="phone"] { display: none !important; } }
+@media (max-width: 899px) { [data-on="computer"], .wayline { display: none !important; } }
+.wayline { flex: 1; min-width: 0; }
+/* `:is(#own, …)` weighs more than what a design says of every list and link in its header. A design sets `--way`, the letters of the bar. */
+:is(#own, .waybar) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; list-style: none; margin: 0; padding: 0; height: auto; overflow: visible; }
+:is(#own, .waybar) li { list-style: none; margin: 0; padding: 0; }
+:is(#own, .waybar) li::before, :is(#own, .waybar) a::before, :is(#own, .waybar) a::after { content: none; }
+:is(#own, .waybar) > li { position: relative; display: flex; align-items: center; flex: none; }
+:is(#own, .waybar) > li > a, :is(#own, .waybar) > .opens > button { position: relative; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; background: none; border: 0; color: inherit; font: var(--way, inherit); text-decoration: none; white-space: nowrap; }
+:is(#own, .waybar) > li > a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+:is(#own, .waybar) > .opens > button { gap: 0.25rem; width: auto; min-width: 24px; justify-content: center; }
+:is(#own, .waybar) > .opens > button .icon { width: 14px; height: 14px; rotate: 90deg; }
+:is(#own, .waybar) > .opens[data-open] > button .icon { rotate: -90deg; }
+:is(#own, .waybar) .under { display: none; position: absolute; z-index: 40; top: 100%; left: -1rem; translate: var(--shift, 0) 0; width: 16rem; max-width: calc(100vw - 24px); height: auto; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.625rem 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: min(var(--radius), 12px); box-shadow: 0 18px 50px rgb(16 24 40 / 0.2); text-align: left; }
+:is(#own, .waybar) .opens[data-open] > .under { display: block; }
+@media (scripting: none) { :is(#own, .waybar) .opens:is(:hover, :focus-within) > .under { display: block; } }
+:is(#own, .waybar) .under li { display: block; }
+:is(#own, .waybar) .under a { display: block; min-height: 0; margin: 0; padding: 0.4375rem 1rem; color: var(--ink); font: 400 0.9375rem/1.4 var(--body); text-decoration: none; white-space: normal; overflow-wrap: anywhere; }
+:is(#own, .waybar) .under a[href]:hover { color: var(--link); text-decoration: underline; }
+:is(#own, .waybar) .under > li:has(> .deeper) > a, :is(#own, .waybar) .under a:not([href]) { font-weight: 700; }
+:is(#own, .waybar) .under.wide { width: min(46rem, 100vw - 24px); padding: 1rem; columns: 3 12rem; }
+:is(#own, .waybar) .under.wide > li { break-inside: avoid; margin-bottom: 0.75rem; }
+:is(#own, .waybar) .under.wide a { padding-inline: 0; }
+:is(#own, .deeper) { display: block; list-style: none; margin: 0; padding: 0 0 0 0.875rem; }
+:is(#own, .menu, .foot) .deeper a { font-weight: 400; }
+.topline { background: var(--page); color: var(--ink); border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+.topline .waybar { justify-content: center; }
+/* Without the 0, a wide table in the text would make the whole page wider than a phone. */
+.withside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.beside-page { align-self: start; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.beside-page h2 { font-size: 1.125rem; margin: 0 0 0.5rem; }
+.beside-page ul { list-style: none; margin: 0; padding: 0; }
+.beside-page .deeper { padding-left: 0.875rem; }
+.beside-page a { display: block; padding-block: 0.4375rem; }
+@media (min-width: 900px) { .withside { grid-template-columns: minmax(0, 1fr) 17rem; gap: 3rem; } .withside > div > .reading { margin-inline: 0; } }

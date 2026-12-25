@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Storefront } from "@/lib/config"
 import { isPerson, opensPage, sourceOf, wordsOf } from "@/measure/visitor"
-import { countBasket, countProduct, countSearch, countVisit, sameBasket, send, take } from "@/measure/tally"
+import { countBasket, countProduct, countRead, countSearch, countVisit, sameBasket, send, take } from "@/measure/tally"
 import { totalsSchema } from "@/settings/measure"
 
 const asked = { headers: new Headers() }
@@ -46,6 +46,21 @@ it("counts people, and no program, copy, reload or page fetched ahead", () => {
 it("keeps the words of a search only when nothing in it can tell who searched", () => {
   expect(wordsOf("  Green   PAINT ")).toBe("green paint"); expect(wordsOf("4L paint")).toBe("paint"); expect(wordsOf("échelle d'atelier")).toBe("échelle d'atelier")
   for (const q of ["ama@example.test", "Ama Test ama @ example.test", "Ama 020 000 0000", "Ama 0200000000", "٠٢٠٠٠٠٠٠٠٠ ama", "https://example.test/ama", "www.example.test", "please call Ama at the shop in Accra", "12", "--", "P4-20", "a".repeat(80)]) expect(wordsOf(q), q).toBeNull()
+})
+
+it("counts how a text was opened, what brought the reader, and a product opened from it", async () => {
+  const own = { ...shop, content: { articles: [{ name: "how-to" }], pages: [] } } as unknown as Storefront, here = { shop: own, country: "gh", path: "/shop/gh/en" }, inside = "https://www.company.test/shop/gh/en"
+  asked.headers = head({ referer: "https://www.google.com/" }); await countRead(here, "/articles/how-to", {})
+  asked.headers = head({ referer: `${inside}/articles` }); await countRead(here, "/articles/how-to", {})
+  // The same page again, and a program.
+  asked.headers = head({ referer: `${inside}/articles/how-to` }); await countRead(here, "/articles/how-to", {})
+  asked.headers = head({ "user-agent": "curl/8" }); await countRead(here, "/articles/how-to", {})
+  asked.headers = head({ referer: `${inside}/articles/how-to` }); await countProduct(here, "/shop/gh/en/products/paint")
+  // A name nobody wrote is not kept, whoever sends it.
+  asked.headers = head({ referer: `${inside}/articles/ama-020000` }); await countProduct(here, "/shop/gh/en/products/paint")
+  const [row] = counted()
+  expect(row).toMatchObject({ reads: { "articles/how-to": 2 }, landed: { "search articles/how-to": 1 }, led: { "articles/how-to": 1 }, steps: { product: 2 } })
+  expect(() => totalsSchema.parse({ batch: crypto.randomUUID(), totals: [row] })).not.toThrow()
 })
 
 it("lets no personal data into what is sent", async () => {
