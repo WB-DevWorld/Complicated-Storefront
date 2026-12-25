@@ -62,7 +62,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
-| [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays: what it promises, and switching it on |
+| [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, and buying an order again: what they promise, and switching it on |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |

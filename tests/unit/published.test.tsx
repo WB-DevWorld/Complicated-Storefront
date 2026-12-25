@@ -95,6 +95,15 @@ describe("records from the dashboard", () => {
     const closed = merge(file, file, more), kept = merge(ours, ours, published(north)); delete process.env.SETTINGS_MAY_SELL
     expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
   })
+  it("take what customers may do with a basket or an order from the dashboard only where the server agrees, and from the file when it says nothing", () => {
+    const more = { shareBasket: true, buyAgain: true }, ours = parseStorefronts([{ ...north, ...more }])
+    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false }); expect(held.refused.north).toContain("shareBasket, buyAgain")
+    process.env.SETTINGS_MAY_SELL = "north"
+    try {
+      expect(merge(file, file, published({ ...north, ...more })).list.find((s) => s.id === "north")).toMatchObject(more)
+      expect(merge(ours, ours, published(north)).list[0]).toMatchObject(more)
+    } finally { delete process.env.SETTINGS_MAY_SELL }
+  })
   it("follow the dashboard for every shop with a star, also for emails, statistics and codes, which stay the file's when left out", () => {
     const visitors = { urlEnv: "VISITS_URL", websiteId: "0b0e3c1e-6a53-4c0a-9d1d-2f3a4b5c6d7e" }, orderEmails = { host: "smtp.north.test", port: 465, from: "orders@north.test", passwordEnv: "NORTH_MAIL_PASSWORD" }
     const privacy = { pages: [{ name: "privacy", title: { en: "Privacy" }, body: { en: [{ kind: "paragraph", text: [{ text: "x" }] }] } }] }

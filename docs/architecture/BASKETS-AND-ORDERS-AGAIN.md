@@ -18,14 +18,25 @@ One person picks the goods and another pays: a foreman and an office, a child an
 
 **Limits.** At most 50 different products; a larger basket shows no link. Opening such links counts with quick orders: 60 a minute from one address. The country and language are the sender's, and the page has the usual way to change them.
 
+## Buying an order again
+
+The page of an order, by its [private link](ORDER-EMAILS.md#the-private-link) or in the account, has one button that puts its goods in the basket.
+
+- The page asks Medusa what can be bought today. A product that is sold out, or not sold here any more, is named beside the button. When there are fewer left than were ordered, the button takes what is there and the page says so.
+- Prices are today's, never the order's.
+- What is in the basket already stays. The basket is shown afterwards.
+- Whoever has the order's link can press it too. The goods go into their own basket.
+- When Medusa doesn't answer about the products, or nobody can pay in the page's country, the order shows without this part.
+
 ## Switching it on
 
 In the shop's record, in the server's file:
 
 ```json
-"shareBasket": true
+"shareBasket": true,
+"buyAgain": true
 ```
 
-Leave it out to switch it off: the links that people have already then answer 404.
+Leave one out to switch it off. The links to baskets that people have already then answer 404.
 
-In the code: `src/lib/shared-basket.ts`, `src/components/catalogue/today.ts`, `src/components/basket/share.tsx`. Tests: `tests/web/again.test.ts`, `tests/unit/shared-basket.test.ts`.
+In the code: `src/lib/shared-basket.ts`, `src/components/catalogue/today.ts`, `src/components/basket/share.tsx`, `src/components/again.tsx`. Tests: `tests/web/again.test.ts`, `tests/unit/shared-basket.test.ts`.

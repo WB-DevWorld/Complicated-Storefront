@@ -1,10 +1,11 @@
-// What a customer can do with a basket and an order besides paying: send the basket to somebody.
+// What a customer can do with a basket and an order besides paying: send the basket to somebody, and buy an order again.
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
+import { sealOrder } from "@/lib/order-link"
 import { APP, site, startShop, visitor } from "./start"
 
 process.env.SESSION_SECRET = "test-only" // The same as the shop's in start.ts.
 let shop: Awaited<ReturnType<typeof startShop>>
-beforeAll(async () => { shop = await startShop({ record: { shareBasket: true } }) })
+beforeAll(async () => { shop = await startShop({ record: { shareBasket: true, buyAgain: true } }) })
 afterAll(() => shop?.stop())
 
 const page = "/shop/gh/en"
@@ -74,4 +75,42 @@ it("says it in French, and where nobody can pay", async () => {
 it("is not there in a shop that did not switch it on", async () => {
   const other = { port: APP, host: "south.localhost:3100" }
   expect((await visitor()("/gh/en/basket/shared?p=1.1", undefined, other)).status).toBe(404)
+})
+
+const line = (variant_id: string, product_id: string, name: string, kind: string, quantity: number) => ({ id: `ordli_${variant_id}`, variant_id, product_id, product_title: name, variant_title: kind, product_handle: "x", thumbnail: null, quantity, unit_price: 1, total: quantity })
+let last = 0
+function placed(items: object[], more: object = {}) {
+  const id = `order_again${++last}`
+  shop.back.state.orders.set(id, { id, display_id: 800 + last, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, items, payment_status: "captured", fulfillment_status: "not_fulfilled", ...more })
+  return `${page}/order/${sealOrder({ id: "north" }, id)}`
+}
+const again = (html: string) => plain(html).match(/<section class="again">.*?<\/section>/s)?.[0] ?? ""
+const hidden = (html: string) => [...html.matchAll(/type="hidden" name="(q\.[^"]+)" value="(\d+)"/g)].map((m) => [m[1]!, m[2]!])
+
+it("puts what an order had in the basket again, as far as it is there, and names the rest", async () => {
+  const link = placed([line("variant_1", "prod_1", "Paint", "4L", 2), line("variant_b4", "prod_b", "Bucket", "Small", 5), line("variant_b20", "prod_b", "Bucket", "Large", 1), line("variant_x", "prod_gone", "Old brush", "Old brush", 1)])
+  const go = visitor(), part = again((await go(link)).body)
+  expect(part).toContain("Bucket, Large: can&#x27;t be ordered now"); expect(part).toContain("Old brush: can&#x27;t be ordered now")
+  expect(part).toContain("Bucket, Small: only 3 (you ordered 5)"); expect(part).not.toContain("Paint")
+  expect(hidden(part)).toEqual([["q.variant_1", "2"], ["q.variant_b4", "3"]])
+  expect(go.jar.size).toBe(0)
+  expect((await go(`${page}/basket/add`, Object.fromEntries(hidden(part)))).to).toBe(`${site}${page}/basket`)
+  expect(lines()).toEqual([["variant_1", 2], ["variant_b4", 3]])
+  // Today's price, and not the order's.
+  expect((await go(`${page}/basket`)).body).toContain("GH₵240.00")
+})
+
+it("has no button when nothing of the order is left, and adds up two lines of one kind", async () => {
+  expect(again((await visitor()(placed([line("variant_b20", "prod_b", "Bucket", "Large", 1)]))).body)).not.toContain("<button")
+  // Two lines of one kind are one, with both quantities.
+  expect(hidden(again((await visitor()(placed([line("variant_1", "prod_1", "Paint", "4L", 2), { ...line("variant_1", "prod_1", "Paint", "4L", 1), id: "other" }]))).body))).toEqual([["q.variant_1", "3"]])
+  // A product that was deleted has no number in the order any more.
+  const deleted = (await visitor()(placed([{ ...line("variant_1", "prod_1", "Paint", "4L", 2), variant_id: null, product_id: null }]))).body
+  expect(again(deleted)).toContain("Paint, 4L: can&#x27;t be ordered now"); expect(deleted).toContain("Order number")
+})
+
+it("has no such button in a country where nobody can pay", async () => {
+  const link = placed([line("variant_1", "prod_1", "Paint", "4L", 2)]).replace("/gh/en/", "/tg/fr/")
+  const { body } = await visitor()(link)
+  expect(body).toContain("Numéro de commande"); expect(again(body)).toBe("")
 })

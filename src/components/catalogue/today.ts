@@ -10,7 +10,7 @@ export type Today = { can: { p: Product; v: Variant; quantity: number }[]; /** W
 
 /** A list of goods from another day or another person, as it can be ordered here now, at the shopper's own prices. */
 export async function today({ shop, country, lang }: Pick<ReturnType<typeof place>, "shop" | "country" | "lang">, region: Region, list: Goods[]): Promise<Today> {
-  const unknown = list.filter((g) => !g.product_id).map((g) => g.variant_id), of = unknown.length ? await productsOf(shop, unknown) : new Map<string, string>()
+  const unknown = list.filter((g) => !g.product_id && g.variant_id).map((g) => g.variant_id), of = unknown.length ? await productsOf(shop, unknown) : new Map<string, string>()
   const ids = [...new Set(list.flatMap((g) => g.product_id ?? of.get(g.variant_id) ?? []))]
   const products = new Map((await ownPrices(shop, region, await productsById(shop, region, ids))).map((p) => [p.id, p]))
   const found: Today = { can: [], not: [] }
