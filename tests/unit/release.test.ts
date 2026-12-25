@@ -6,6 +6,7 @@ import { opened } from "../../deploy/opening.mjs"
 import { back, byAge, payments, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 import { parseStorefronts } from "@/lib/config"
+import { designNames } from "@/settings/brand"
 
 const c = (n: number) => String(n).repeat(40), image = (n: number) => `ghcr.io/x/shop@sha256:${String(n).repeat(64)}`
 type Copies = Record<string, { commit: string; image: string; order: number }>
@@ -64,21 +65,26 @@ test("staging is production's shop at another address, and search engines may li
   if (live.visitors) expect(staging.visitors?.websiteId).not.toBe(live.visitors.websiteId)
 })
 
-test("staging's second shop only shows another design, and asks the server for nothing new", () => {
-  const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, second] = all
-  expect(parseStorefronts(all)).toHaveLength(2)
+test("staging's other shops only show another design each, and ask the server for nothing new", () => {
+  const all = JSON.parse(readFileSync("config/cetech-staging.json", "utf8")), [first, ...others] = all
+  expect(parseStorefronts(all)).toHaveLength(all.length)
   // The first one is what opens for customers: the release and its checks look at it.
-  expect(first.brand.design ?? "market").toBe("market"); expect(second.brand.design).toBe("atlas"); expect(first.signals.place?.hours).toHaveLength(2)
-  expect([second.publicOrigin, second.hosts]).toEqual([first.publicOrigin, first.hosts]); expect(second.publicPath).not.toBe(first.publicPath)
-  expect([second.medusa.salesChannelId, second.media]).toEqual([first.medusa.salesChannelId, first.media])
-  expect(second.seo.indexedCountries).toEqual([]); expect(second.content.notice.text.en).toMatch(/test shop/)
-  // A name the server doesn't know would stop the whole release, the first shop's too.
+  expect([first.publicPath, first.brand.design ?? "market"]).toEqual(["/intl", "market"])
+  // Every design can be seen once.
+  expect(others.map((s: { brand: { design: string } }) => s.brand.design).sort()).toEqual(designNames.filter((d) => d !== "market").sort())
+  expect(new Set(all.map((s: { publicPath: string }) => s.publicPath)).size).toBe(all.length)
+  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy(); expect(first.tryCheckout).toBeUndefined(); expect(first.signals.place?.hours).toHaveLength(2)
   const names = (shop: unknown) => new Set(JSON.stringify(shop).match(/"\w+Env":"\w+"/g))
-  expect([...names(second)].filter((n) => !names(first).has(n))).toEqual([])
-  // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the second.
-  expect(second.payments).toEqual([]); expect(second.tryCheckout).toBe(true); expect(first.tryCheckout).toBeUndefined()
-  expect(first.payments.map((p: { provider: string }) => p.provider)).toEqual(["pp_matlao-paystack_paystack"]); expect(first.medusa.customerKeyEnv).toBeTruthy()
-  expect(second.signIn).toBeUndefined(); expect(second.visitors).toBeUndefined()
+  for (const shop of others) {
+    expect([shop.publicOrigin, shop.hosts], shop.id).toEqual([first.publicOrigin, first.hosts])
+    expect([shop.medusa.salesChannelId, shop.media], shop.id).toEqual([first.medusa.salesChannelId, first.media])
+    expect(shop.seo.indexedCountries, shop.id).toEqual([]); expect(shop.content.notice.text.en, shop.id).toMatch(/test shop/)
+    // A name the server doesn't know would stop the whole release, the first shop's too.
+    expect([...names(shop)].filter((n) => !names(first).has(n)), shop.id).toEqual([])
+    // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the others.
+    expect([shop.payments, shop.tryCheckout], shop.id).toEqual([[], true])
+    expect([shop.signIn, shop.visitors], shop.id).toEqual([undefined, undefined])
+  }
 })
 
 test("the dashboard gets no public address, and going back runs the image before", () => {
