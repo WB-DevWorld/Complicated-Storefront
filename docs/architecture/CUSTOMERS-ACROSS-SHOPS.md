@@ -1,6 +1,6 @@
 # One account, many shops
 
-**Built and tested with six pretend shops on 25 December 2026. The rules are on in staging's test shops, and off in the live shop.** Two real shops that share a sign-in are not tested yet: only one staging shop is registered at AccessLobby ([the request](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Brands can't change the rules themselves until the dashboard has a page for them. Until then they stand in the shop's record.
+**Built and tested with six pretend shops on 25 December 2026. The rules are on in staging's test shops, and off in the live shop.** Two real shops that share a sign-in are not tested yet: only one staging shop is registered at AccessLobby ([the request](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Each shop's owner sets the rules in the dashboard, under "Customers of other shops". The dashboard is not online yet, so today the shop's record holds them.
 
 A customer has one AccessLobby account for every shop. That says who they are, and nothing more. Each shop decides whether they may come in, and the customer decides whether they want to.
 
@@ -22,6 +22,8 @@ A customer has one AccessLobby account for every shop. That says who they are, a
 | `visitors.join` | Customers of other shops may use their account here | Yes |
 | `visitors.buy`, `visitors.review`, `visitors.trade` | They may order while signed in, write reviews, ask for trade prices | Yes |
 
+**In the dashboard** (`dashboard/src/visiting.ts`) each shop has one line, which counts within about 15 seconds of saving, without a publish. Whoever has the permission `access.manage` in that shop may change it, and nobody reaches another shop's. A shop without a line sends no `access`, and what the server's file says holds. A copy of a shop starts without one. Every change stands under "Who did what". Only the platform owner can remove a line, because a shop without rules takes everybody.
+
 **A record without `access` works as before these rules existed:** everybody who signs in is a customer, and nothing is asked. The live shop is such a record. Browsing needs no account in any shop.
 
 The page of shops names only those that chose to be found, are open and serve the visitor's country. The link "go there with my account" needs `sharedSignIn` in both shops.
@@ -38,6 +40,8 @@ Whoever proved who they are at the shop itself is its own customer: the rules fo
 
 On Medusa's customer record, one entry for each shop: `shop_<id>` with `how` (`direct` or `shared`), `joined` and `left`. Medusa merges entries by name, so other systems' entries stay (**VERIFIED** on Medusa's real code by `tests/real/account.test.ts`). The shop's server reads and writes only its own entry, and the browser never gets the customer's key.
 
+- The entry is there to remember, never to prove: Medusa lets a customer's own token change it. That token never leaves the shop's server. No price, discount or trade right may depend on it; those are Medusa's customer groups ([the agreement](https://github.com/WB-DevWorld/CETECH_Medusa/issues/89)).
+- Medusa gives the whole customer record to every shop that signs this person in. The app reads only the shop's own entry. Before a shop of another company joins the same Medusa, the owner must decide about that.
 - A customer who has ordered in the shop before counts as its own, without an entry.
 - "Stop using my account in this shop", on the account page, writes `left`. The shop then shows no orders or addresses until they agree again. The seller keeps the orders.
 - `customer_joined` and `customer_left` go to the log, with the shop and how, never with who.

@@ -2,6 +2,7 @@ import type { AdminViewServerProps } from "payload"
 import { countries } from "countries-list"
 import type { Source, Step } from "@/settings/measure"
 import { isOwner, shopsWith } from "../access"
+import { Reads } from "./reads"
 import { report, SEEN, WORDS_DAYS } from "../totals"
 import { Card, Columns, dayName, inTime, n, Pick, PickShop, Table, Tiles, Work } from "./work"
 
@@ -45,6 +46,7 @@ export async function TotalsPage(props: AdminViewServerProps) {
         <details><summary>The same as a table</summary><Table columns={[{ name: "Day" }, { name: "Visits", num: true, label: true }, { name: "Baskets begun", num: true, label: true }, { name: "Orders made", num: true, label: true }]} rows={r.days.map((d) => ({ key: d.day, cells: [dayName(d.day, true), n(d.visit), n(d.basket), n(d.order)] }))} /></details></section>
       <Bars title="Where baskets stop" list={WAY.map(([s, name]) => [name, had(s)])} share={{ of: had("basket"), word: "Of baskets begun" }} />
       {r.sources.length > 0 && <Bars title="What brought the visits" list={r.sources.map(([s, x]) => [SOURCE[s], x])} share={{ of: had("visit"), word: "Of visits" }} />}
+      <Reads payload={payload} shop={shop.id} days={days} country={country} names={SOURCE} />
       <Card title="Searches that found nothing">
         <p>{n(had("empty"))} of {n(had("search"))} searches.</p>
         {r.words.length > 0 && <div className="sheet"><table className="bars"><thead><tr><th scope="col">Words</th><th scope="col">Times</th></tr></thead><tbody>{r.words.map(([w, x]) => <tr key={w}><th scope="row">{w}</th><td>{n(x)}</td></tr>)}</tbody></table></div>}

@@ -101,9 +101,43 @@ Release the shop before the dashboard when a record gets something new: an older
 
 ## The shop's own words
 
-`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as headings, paragraphs, lists and pictures, never as HTML. Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+`src/settings/content.ts` adds a notice above every page, links in the menu and the footer, the parts of the home page in the order staff chose (`content.home`; empty means the usual page), and pages at `/<country>/<language>/pages/<name>`. Articles (`content.articles`, 200 at most) are at `/<country>/<language>/articles` and `/articles/<name>`, newest first. The shop compares each article's date with its own clock on every request, so one published with a later date appears by itself; a preview shows it early. A shop with articles links to them in its menu and footer. Text is stored as blocks, never as HTML: headings, paragraphs, lists, pictures, questions with answers, tables, quotes, buttons and rows of products (by the last part of their addresses, with today's prices). Links go to the shop or to an https address. A page without words in the visitor's language shows the shop's default language, marked as such.
+
+### Menus
+
+`content.menus` (`src/settings/menus.ts`) holds the menus a shop arranges itself. They are part of that shop's own record, so no shop can change another's. Staff make them in [the dashboard](../../dashboard/README.md#menus).
+
+| Place | Where |
+|---|---|
+| `header` | In the header of a computer. Its links also stand in the menu that opens, because a phone has no other room for them |
+| `side` | The menu that opens, in place of the categories and the header's links |
+| `top` | A line above the header |
+| `beside` | Beside pages and articles; below them on a phone |
+| `footer` | A column at the bottom of every page, four at most, in the order they have in the record |
+
+- `on` is `all`, `computer` or `phone`. A menu for one kind of screen comes before one for all. The limit between the two is 900 pixels.
+- A link has words in each language, a place to go (`/…` in the shop, or `https://…`), and up to two levels under it. Without a place to go it is a heading. With `fill`, a link to a category shows the categories below it as Medusa has them, and one to `/categories` shows all.
+- **A place without a menu is drawn as before**, from the categories and the older lists `menu` and `footer`. A header menu replaces the links of `menu`. Any footer menu replaces the design's own columns of links, on both kinds of screen.
+- A design never reads these settings. It asks `navOf` in `src/components/ways.tsx`, which answers the same way for a shop with menus and one without. `src/components/styles/menus.css` draws what opens under a link; a design sets only the letters (`--way`) and the room.
+- Tests: `tests/unit/menus.test.tsx`, and `tests/access/menus.test.ts` in all designs at four widths.
+
+The six test shops on staging have example menus (`config/cetech-staging.json`). CETECH's own shop has none.
 
 Four page names have a meaning of their own (`src/components/page-links.tsx`). Without the page, nothing is shown.
+
+What pages and articles can also have:
+
+| Setting | What it does |
+|---|---|
+| `former` | Names the text had before. Their addresses send visitors on (308) to the newest name, but only while customers can see the text |
+| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. A link to it goes too: a menu leaves it out, a text keeps its words. Read on every request, so nobody has to publish or take back anything at that hour |
+| `searchTitle`, `share` | Words for search results, and for a shared link. The page's own heading stays its title |
+| `parts`, for a page | Makes a landing page: the same parts as the home page, below its text |
+| `topics`, `related`, `products`, for an article | Its topics, up to three to read next, and the products it is about, which then link back to it |
+
+`content.topics` holds the shop's topics, each at `/articles/topics/<name>` once an article has it. All of this belongs to one shop's record: two shops can use the same names.
+
+**Release order for all of the above (25 December 2026):** the shop first, then the dashboard soon after. An older shop refuses a record with a kind of block it doesn't know, and keeps the last good one. An older dashboard refuses day totals that count reading, and those are lost.
 
 | Name | What the shop does with it |
 |---|---|

@@ -83,6 +83,9 @@ export interface Config {
     closings: Closing;
     invitations: Invitation;
     roles: Role;
+    topics: Topic;
+    'shop-access': ShopAccess;
+    menus: Menu;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +109,9 @@ export interface Config {
     closings: ClosingsSelect<false> | ClosingsSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     roles: RolesSelect<false> | RolesSelect<true>;
+    topics: TopicsSelect<false> | TopicsSelect<true>;
+    'shop-access': ShopAccessSelect<false> | ShopAccessSelect<true>;
+    menus: MenusSelect<false> | MenusSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -234,6 +240,9 @@ export interface Shop {
   content?: {
     notice?: string | null;
     noticeTo?: string | null;
+    /**
+     * Not used once the shop has a menu of its own for the header or the menu that opens. Those are under Menus, on the left.
+     */
     menu?:
       | {
           label: string;
@@ -241,6 +250,9 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Not used once the shop has a menu of its own for the bottom of every page, under Menus.
+     */
     footer?:
       | {
           label: string;
@@ -2654,7 +2666,7 @@ export interface Domain {
 export interface Page {
   id: number;
   title: string;
-  body: {
+  body?: {
     root: {
       type: string;
       children: {
@@ -2668,10 +2680,144 @@ export interface Page {
       version: number;
     };
     [k: string]: unknown;
+  } | null;
+  /**
+   * For a landing page, such as a campaign or a brand's story: banners, promises, rows of products, texts. They stand below the text above, which may then stay empty.
+   */
+  parts?:
+    | (
+        | {
+            title: string;
+            text?: string | null;
+            /**
+             * Wide pictures fit best. Keep words out of the picture: phones make them too small to read.
+             */
+            picture?: (number | null) | Picture;
+            label?: string | null;
+            to?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'banner';
+          }
+        | {
+            banners: {
+              title: string;
+              text?: string | null;
+              /**
+               * Wide pictures fit best. Keep words out of the picture: phones make them too small to read.
+               */
+              picture?: (number | null) | Picture;
+              label?: string | null;
+              to?: string | null;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'banners';
+          }
+        | {
+            /**
+             * Such as how you deliver, how customers pay and which brands you sell. Three or four fit best. Write only what the shop really does.
+             */
+            promises: {
+              title: string;
+              icon?: ('delivery' | 'payment' | 'returns' | 'quality' | 'help' | 'place' | 'bulk' | 'brands') | null;
+              text?: string | null;
+              to?: string | null;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'promises';
+          }
+        | {
+            title?: string | null;
+            body: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'words';
+          }
+        | {
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'categories';
+          }
+        | {
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'newest';
+          }
+        | {
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'shelves';
+          }
+        | {
+            /**
+             * Empty: its own name.
+             */
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'articles';
+          }
+        | {
+            /**
+             * The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show.
+             */
+            handle: string;
+            /**
+             * Empty: its own name.
+             */
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'category';
+          }
+        | {
+            /**
+             * The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show.
+             */
+            handle: string;
+            /**
+             * Empty: its own name.
+             */
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'collection';
+          }
+      )[]
+    | null;
+  /**
+   * Only when the title is too long or says too little there. About 60 letters show. Empty: the title.
+   */
+  searchTitle?: string | null;
+  /**
+   * What a chat or a social network shows. Left empty, it shows the title, the description and the picture.
+   */
+  share?: {
+    title?: string | null;
+    description?: string | null;
+    picture?: (number | null) | Picture;
   };
   shop: number | Shop;
   /**
-   * The page's address ends with /pages/ and this name. Links to it stop working when you change it later.
+   * The page's address ends with /pages/ and this name. When you change it later, the old address leads to the new one.
    */
   name: string;
   description?: string | null;
@@ -2679,6 +2825,31 @@ export interface Page {
    * Customers can still open the page.
    */
   hidden?: boolean | null;
+  /**
+   * Publish it with a later time, and it stays hidden until then. Empty: at once.
+   */
+  from?: string | null;
+  /**
+   * Empty: for as long as it is published.
+   */
+  until?: string | null;
+  /**
+   * Then it stands on the first page of everybody who may publish. Publishing takes the tick away.
+   */
+  ready?: boolean | null;
+  /**
+   * Only staff see it, such as what still has to change.
+   */
+  remark?: string | null;
+  /**
+   * Added by itself when you publish a new name. Their addresses lead to this page, so no link breaks.
+   */
+  former?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
   changedBy?: (number | null) | Staff;
   updatedAt: string;
   createdAt: string;
@@ -2694,7 +2865,7 @@ export interface Article {
   id: number;
   title: string;
   /**
-   * Leave it empty to make it from the title. Links to the article stop working when you change it later.
+   * Leave it empty to make it from the title. When you change it later, the old address leads to the new one.
    */
   name?: string | null;
   /**
@@ -2720,6 +2891,30 @@ export interface Article {
     };
     [k: string]: unknown;
   };
+  /**
+   * What it is about. Readers find the others about the same there.
+   */
+  topics?: (number | Topic)[] | null;
+  /**
+   * Search for them below, or paste a product's address. Prices and stock are always today's. One that a country doesn't sell is left out there.
+   */
+  products?: string[] | null;
+  /**
+   * Up to three other articles. Empty: the shop chooses those about the same topics, then the newest.
+   */
+  related?: (number | Article)[] | null;
+  /**
+   * Only when the title is too long or says too little there. About 60 letters show. Empty: the title.
+   */
+  searchTitle?: string | null;
+  /**
+   * What a chat or a social network shows. Left empty, it shows the title, the description and the picture.
+   */
+  share?: {
+    title?: string | null;
+    description?: string | null;
+    picture?: (number | null) | Picture;
+  };
   shop: number | Shop;
   /**
    * Publish it with a later time, and it stays hidden until then.
@@ -2730,14 +2925,62 @@ export interface Article {
    */
   updated?: string | null;
   /**
+   * Empty: for as long as it is published.
+   */
+  until?: string | null;
+  /**
    * A person's name, if you want one shown. Ask them first.
    */
   author?: string | null;
   hidden?: boolean | null;
+  /**
+   * Then it stands on the first page of everybody who may publish. Publishing takes the tick away.
+   */
+  ready?: boolean | null;
+  /**
+   * Only staff see it, such as what still has to change.
+   */
+  remark?: string | null;
+  /**
+   * Added by itself when you publish a new name. Their addresses lead to this article, so no link breaks.
+   */
+  former?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
   changedBy?: (number | null) | Staff;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * What the articles are about, such as “Painting” or “Choosing a tool”. Each has a page of its own once an article has it. Search engines list that page from two articles on.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "topics".
+ */
+export interface Topic {
+  id: number;
+  title: string;
+  /**
+   * Leave it empty to make it from the title. Links to the topic stop working when you change it later.
+   */
+  name?: string | null;
+  /**
+   * Shown at the top of its page, and by search engines.
+   */
+  description?: string | null;
+  /**
+   * Only when the title is too long or says too little there. About 60 letters show. Empty: the title.
+   */
+  searchTitle?: string | null;
+  shop: number | Shop;
+  hidden?: boolean | null;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Only people who bought the product can send one. Show every honest review, also one with few stars: hiding bad ones misleads customers, and in many countries it is against the law. Refuse one only for a reason in the list. The customer sees that reason.
@@ -2895,6 +3138,81 @@ export interface Invitation {
   createdAt: string;
 }
 /**
+ * Customers have one account for every shop here. That only says who they are. Each shop decides whether customers of the others may come in, and what they may do. What you save counts within about 15 seconds.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-access".
+ */
+export interface ShopAccess {
+  id: number;
+  title?: string | null;
+  shop: number | Shop;
+  /**
+   * Other shops may then name it on their page of shops.
+   */
+  found?: boolean | null;
+  /**
+   * Adds a page with the shops that want to be found, and a link to it at the bottom of every page.
+   */
+  showsOthers?: boolean | null;
+  /**
+   * Somebody who signed in at another shop here comes in without typing a password again. Unticked, everybody who is new signs in at your shop once. Your own customers keep their account either way.
+   */
+  sharedSignIn?: boolean | null;
+  /**
+   * For somebody who came in with a sign-in from another shop. Whoever signs in at your shop itself is your own customer, and these don't count for them. Everybody can look around, and order as a guest.
+   */
+  visitors?: {
+    /**
+     * They are asked first, and only then does your shop know them. Unticked, they are asked to sign in at your shop itself.
+     */
+    join?: boolean | null;
+    buy?: boolean | null;
+    review?: boolean | null;
+    trade?: boolean | null;
+  };
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Each shop has its own menus. A place without one shows the shop's categories and the links under Words and links, as before.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus".
+ */
+export interface Menu {
+  id: number;
+  name: string;
+  /**
+   * The header's links also stand in the menu that opens, because a phone has no other room for them.
+   */
+  place: 'header' | 'side' | 'top' | 'beside' | 'footer';
+  /**
+   * A menu for one kind of screen comes before one for both.
+   */
+  screens: 'all' | 'computer' | 'phone';
+  title?: string | null;
+  /**
+   * Once one of these menus is public, all links at the bottom come from them, on every screen.
+   */
+  order?: number | null;
+  items:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  shop: number | Shop;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2965,6 +3283,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'brands';
         value: number | Brand;
+      } | null)
+    | ({
+        relationTo: 'topics';
+        value: number | Topic;
+      } | null)
+    | ({
+        relationTo: 'shop-access';
+        value: number | ShopAccess;
+      } | null)
+    | ({
+        relationTo: 'menus';
+        value: number | Menu;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3418,10 +3748,123 @@ export interface DomainsSelect<T extends boolean = true> {
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
   body?: T;
+  parts?:
+    | T
+    | {
+        banner?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              picture?: T;
+              label?: T;
+              to?: T;
+              id?: T;
+              blockName?: T;
+            };
+        banners?:
+          | T
+          | {
+              banners?:
+                | T
+                | {
+                    title?: T;
+                    text?: T;
+                    picture?: T;
+                    label?: T;
+                    to?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        promises?:
+          | T
+          | {
+              promises?:
+                | T
+                | {
+                    title?: T;
+                    icon?: T;
+                    text?: T;
+                    to?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        words?:
+          | T
+          | {
+              title?: T;
+              body?: T;
+              id?: T;
+              blockName?: T;
+            };
+        categories?:
+          | T
+          | {
+              id?: T;
+              blockName?: T;
+            };
+        newest?:
+          | T
+          | {
+              id?: T;
+              blockName?: T;
+            };
+        shelves?:
+          | T
+          | {
+              id?: T;
+              blockName?: T;
+            };
+        articles?:
+          | T
+          | {
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
+        category?:
+          | T
+          | {
+              handle?: T;
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
+        collection?:
+          | T
+          | {
+              handle?: T;
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  searchTitle?: T;
+  share?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        picture?: T;
+      };
   shop?: T;
   name?: T;
   description?: T;
   hidden?: T;
+  from?: T;
+  until?: T;
+  ready?: T;
+  remark?: T;
+  former?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
   changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3437,11 +3880,31 @@ export interface ArticlesSelect<T extends boolean = true> {
   description?: T;
   picture?: T;
   body?: T;
+  topics?: T;
+  products?: T;
+  related?: T;
+  searchTitle?: T;
+  share?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        picture?: T;
+      };
   shop?: T;
   date?: T;
   updated?: T;
+  until?: T;
   author?: T;
   hidden?: T;
+  ready?: T;
+  remark?: T;
+  former?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
   changedBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3624,6 +4087,60 @@ export interface RolesSelect<T extends boolean = true> {
   permissions?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "topics_select".
+ */
+export interface TopicsSelect<T extends boolean = true> {
+  title?: T;
+  name?: T;
+  description?: T;
+  searchTitle?: T;
+  shop?: T;
+  hidden?: T;
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-access_select".
+ */
+export interface ShopAccessSelect<T extends boolean = true> {
+  title?: T;
+  shop?: T;
+  found?: T;
+  showsOthers?: T;
+  sharedSignIn?: T;
+  visitors?:
+    | T
+    | {
+        join?: T;
+        buy?: T;
+        review?: T;
+        trade?: T;
+      };
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus_select".
+ */
+export interface MenusSelect<T extends boolean = true> {
+  name?: T;
+  place?: T;
+  screens?: T;
+  title?: T;
+  order?: T;
+  items?: T;
+  shop?: T;
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

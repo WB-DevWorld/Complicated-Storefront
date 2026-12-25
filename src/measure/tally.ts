@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { headers } from "next/headers"
 import type { Storefront } from "@/lib/config"
 import { productId, type Row, type Source, type Step, type Totals, totalsSchema } from "@/settings/measure"
-import { cameFrom, isPerson, wordsOf } from "./visitor"
+import { cameFrom, isPerson, sourceOf, wordsOf } from "./visitor"
 
 /**
  * Counts in memory and sends the numbers to the dashboard every few seconds. Off unless the shop's
@@ -38,7 +38,26 @@ export function countVisit(w: Where, source: Source) {
 export async function countProduct(w: Where, here: string) {
   if (!measures(w.shop)) return
   const h = await headers()
-  if (isPerson(h) && cameFrom(h)?.pathname !== here) add(w, "product")
+  const from = cameFrom(h)
+  if (!isPerson(h) || from?.pathname === here) return
+  add(w, "product")
+  // Only a text that is there: anybody can write another name into a request.
+  const base = here.slice(0, here.indexOf("/products/")), text = from?.pathname.startsWith(`${base}/`) ? from.pathname.slice(base.length + 1) : ""
+  const [kind, name] = text.split("/")
+  if ((kind === "articles" || kind === "pages") && w.shop.content[kind].some((x) => `${kind}/${x.name}` === text) && name) more(w, "led", text)
+}
+function more(w: Where, what: "reads" | "landed" | "led", name: string) {
+  const row = rowOf(w), all: Record<string, number> = (row[what] ??= {})
+  all[name] = (Object.hasOwn(all, name) ? all[name]! : 0) + 1
+}
+/** One of the shop's own texts, with what brought the reader when the visit began here. `tail` is its address after the language. */
+export async function countRead(w: Where & { path: string }, tail: string, asked: Record<string, string | string[] | undefined>) {
+  if (!measures(w.shop)) return
+  const h = await headers()
+  if (!isPerson(h) || cameFrom(h)?.pathname === w.path + tail) return
+  const name = tail.slice(1), source = sourceOf(w.shop, new URLSearchParams(Object.entries(asked).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))), h)
+  more(w, "reads", name)
+  if (source) more(w, "landed", `${source} ${name}`)
 }
 /** A search that opened the list. Its filters, order and pages are the same search. */
 export async function countSearch(w: Where, here: string, q: string, found: number) {

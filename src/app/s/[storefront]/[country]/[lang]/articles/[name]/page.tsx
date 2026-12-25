@@ -1,37 +1,48 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
-import { Byline, wordsOf } from "@/components/articles"
+import { notFound, permanentRedirect } from "next/navigation"
+import { Byline, Topics, topicsIn, wordsOf } from "@/components/articles"
+import { ChosenProducts } from "@/components/chosen-products"
 import { Blocks, OwnPicture } from "@/components/content"
 import { partsOf } from "@/components/designs"
-import { articlesOf, articleTail } from "@/lib/articles"
-import { type Params, where } from "@/lib/page"
+import { WithBeside } from "@/components/ways"
+import { articlesOf, articleTail, readNext, renamed } from "@/lib/articles"
+import { byHandle } from "@/lib/catalogue"
+import { market } from "@/lib/medusa"
+import { type Params, type Search, where } from "@/lib/page"
+import { countRead } from "@/measure/tally"
 import { articleMeta } from "@/seo/metadata"
 import { ArticleData, Breadcrumbs } from "@/seo/structured"
 import { contentText } from "@/text/content"
 
 const MORE = 3
-type Props = { params: Promise<Awaited<Params> & { name: string }> }
+type Props = { params: Promise<Awaited<Params> & { name: string }>; searchParams: Search }
 async function read(params: Props["params"]) {
   const w = await where(params), { name } = await params, all = articlesOf(w.shop)
   const article = all.find((a) => a.name === name), words = article && wordsOf(w, article)
+  const moved = article ? undefined : renamed(all, name)
+  if (moved) permanentRedirect(`${w.url}${articleTail({ name: moved })}`)
   if (!article || !words) notFound()
-  return { w, article, words, more: all.filter((a) => a !== article).slice(0, MORE) }
+  return { w, article, words, more: readNext(w.shop, article, MORE) }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { w, article, words } = await read(params)
   return articleMeta(w, article, words)
 }
-export default async function ArticlePage({ params }: Props) {
-  const { w, article, words, more } = await read(params), t = contentText(w.lang), { Stories } = partsOf(w.shop)
+export default async function ArticlePage({ params, searchParams }: Props) {
+  const { w, article, words, more } = await read(params), t = contentText(w.lang), topics = topicsIn(w, article), { Stories } = partsOf(w.shop)
+  const m = article.products.length ? await market(w.shop, w.country) : null, products = m ? await byHandle(w.shop, m.region, article.products) : []
+  await countRead(w, articleTail(article), await searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail: "/articles" }, { name: words.title, tail: articleTail(article) }]} />
-    <ArticleData where={w} article={article} words={words} />
-    <article className="reading">
+    <ArticleData where={w} article={article} words={words} topics={topics} products={products} />
+    <WithBeside w={w}><article className="reading">
       <h1 lang={words.foreign}>{words.title}</h1>
       <Byline w={w} article={article} />
       {article.picture && <OwnPicture w={w} picture={article.picture} sizes="(min-width: 760px) 44rem, 100vw" main />}
       <div className="written" lang={words.foreign}><Blocks w={w} blocks={words.body} /></div>
-    </article>
-    {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}
+      <Topics w={w} list={topics} />
+    </article></WithBeside>
+    {products.length > 0 && <ChosenProducts w={w} handles={article.products} title={t.products} />}
+    {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{article.related.length || topics.length ? t.next : t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}
   </>
 }
