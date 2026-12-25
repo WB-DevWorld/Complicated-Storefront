@@ -1,9 +1,15 @@
 name: Practise going back on staging
-# Started by hand. It puts staging back to the release before, times it, and then puts the newest
-# release on again, whatever happened in between. Production has its own "back" in "Release to
+# Started by hand. It puts staging back to the release before, or to an older one that staging had, times
+# it, and then puts the newest release on again, whatever happened in between. The release before still
+# runs as the other copy, so only an older one, after a nightly clean-up, proves that the server can
+# fetch an image again from GitHub's registry. Production has its own "back" in "Release to
 # production". docs/runbooks/HOSTING.md.
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Optional: the full commit of an older release. Without it, the release before"
+        type: string
 permissions:
   contents: write
 concurrency:
@@ -19,7 +25,9 @@ jobs:
         with: {fetch-depth: 0}
       - name: Staging is healthy, and there is a release to go back to
         id: before
+        env: {OLDER: "${{ inputs.commit }}"}
         run: |
+          [[ -z "$OLDER" || "$OLDER" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full commit."; exit 1; }
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q origin deploy-staging
@@ -27,16 +35,30 @@ jobs:
           node -e '
             const [newest, before] = Object.values(JSON.parse(require("fs").readFileSync(process.argv[1]))).sort((x, y) => y.order - x.order)
             if (!before || before.commit === newest.commit) throw new Error("there is no other release to go back to")
-            console.log(`newest=${newest.commit}\nimage=${newest.image}\nbefore=${before.commit}`)
+            console.log(`newest=${newest.commit}\nimage=${newest.image}\nbefore=${before.commit}\nbefore_image=${before.image}`)
           ' "$RUNNER_TEMP/release.json" >> "$GITHUB_OUTPUT"
+          if [ -n "$OLDER" ]; then
+            # Its exact image, from the branch's own record. A commit that staging never had is refused.
+            for made in $(git rev-list FETCH_HEAD); do
+              older=$(git show "$made:release.json" | node -p 'Object.values(JSON.parse(require("fs").readFileSync(0))).find((copy) => copy.commit === process.argv[1])?.image ?? ""' "$OLDER")
+              if [ -n "$older" ]; then break; fi
+            done
+            [ -n "$older" ] || { echo "Staging never had $OLDER."; exit 1; }
+            echo "older=$older" >> "$GITHUB_OUTPUT"
+          fi
           WAIT_SECONDS=30 node deploy/check-live.mjs staging "$(node deploy/release.mjs now staging)"
       - name: Go back, and time it
         id: back
+        env: {OLDER: "${{ inputs.commit }}", OLDER_IMAGE: "${{ steps.before.outputs.older }}"}
         run: |
           start=$(date +%s)
           # The pass mark is 10 minutes. Counted from the decision until every page of the check opens.
-          commit=$(node deploy/release.mjs back staging)
-          [ "$commit" = "${{ steps.before.outputs.before }}" ] || { echo "Went back to $commit, not to the release before."; exit 1; }
+          if [ -n "$OLDER" ]; then
+            commit=$(node deploy/release.mjs publish staging "$OLDER" "$OLDER_IMAGE")
+          else
+            commit=$(node deploy/release.mjs back staging)
+            [ "$commit" = "${{ steps.before.outputs.before }}" ] || { echo "Went back to $commit, not to the release before."; exit 1; }
+          fi
           node deploy/check-live.mjs staging "$commit"
           took=$(( $(date +%s) - start ))
           echo "Back to ${commit:0:7} in $took seconds (pass mark: 600)." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -48,5 +70,11 @@ jobs:
           # Both copies run the older release now. Let both start before one is replaced.
           sleep 90
           git checkout -q "${{ steps.before.outputs.newest }}"
+          if [ -n "${{ steps.before.outputs.older }}" ]; then
+            # The older release must not stay as the one to go back to, so the release before returns first.
+            node deploy/release.mjs publish staging "${{ steps.before.outputs.before }}" "${{ steps.before.outputs.before_image }}"
+            node deploy/check-live.mjs staging "${{ steps.before.outputs.before }}"
+            sleep 90
+          fi
           node deploy/release.mjs publish staging "${{ steps.before.outputs.newest }}" "${{ steps.before.outputs.image }}"
           node deploy/check-live.mjs staging "${{ steps.before.outputs.newest }}"
