@@ -33,14 +33,14 @@ x-shop: &shop
     # Any value here closes payment at once in every shop, and nothing else. Leave it out to follow the records.
     PAYMENTS_CLOSED: @PAYMENTS_CLOSED@
 #many-brands: only for the environments that deploy/render.mjs names
-    # Everything below is off while its line in the Environment tab is missing or empty.
+    # Everything below is off while SETTINGS_KEY, VAULT_KEY and SETTINGS_MAY_SELL are missing in the Environment tab.
     # The operator dashboard: where it is, the key both know, and the shops whose payment and sign-in follow it ("*" for all).
-    SETTINGS_URL: ${SETTINGS_URL:-}
+    SETTINGS_URL: ${SETTINGS_URL:-@INSIDE@}
     SETTINGS_KEY: ${SETTINGS_KEY:-}
     SETTINGS_MAY_SELL: ${SETTINGS_MAY_SELL:-}
-    # Where the last settings are kept for a restart while the dashboard is away: /home/node/settings.json.
-    SETTINGS_COPY: ${SETTINGS_COPY:-}
-    PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+    # Where the last settings are kept for a restart while the dashboard is away.
+    SETTINGS_COPY: ${SETTINGS_COPY:-/home/node/settings.json}
+    PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-@PREVIEW@}
     # Opens the brands' keys that the dashboard sends sealed. The same value as on the dashboard.
     VAULT_KEY: ${VAULT_KEY:-}
 #end of many-brands
