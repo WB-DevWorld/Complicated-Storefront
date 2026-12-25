@@ -80,7 +80,7 @@ function cutOff(o: Delivery, t: ReturnType<typeof text>, lang: Language) {
   const found = hours.size === 1 ? forFree ?? hour(rest) : null
   const [, verb = "", h, m = "00", half] = found ?? [], before = termsOf(o).before ?? (h && `${(Number(h) % 12) + (half!.toLowerCase() === "p" ? 12 : 0)}:${m}`)
   if (!before) return undefined
-  const late = /\blater (?:orders go|goes) the next working day\b/i.test(words) ? t.lateWorkingDay : /\b(?:later orders|orders after [\d: apm.]+) go a day later\b/i.test(words) ? t.lateDay : ""
+  const late = /\blater (?:orders go|goes) the next working day\b/i.test(words) ? t.lateWorkingDay : /\b(?:later orders|orders after [\d: apm.]+) go (?:a|one working) day later\b/i.test(words) ? t.lateDay : ""
   return `${fill(/^pa/i.test(verb) ? t.cutPay : t.cutOrder, { time: clock(before, lang) })}${late}.`
 }
 

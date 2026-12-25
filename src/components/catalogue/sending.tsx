@@ -2,10 +2,11 @@ import type { Delivery, Region } from "@/lib/medusa"
 import { byRider, dearDelivery, offeredFor, priceOf, shortFor } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
+import { daysLine } from "@/lib/signals"
 import type { place } from "@/lib/page"
 import { Icon } from "../icons"
 
-type Where = Pick<ReturnType<typeof place>, "lang" | "t">
+type Where = Pick<ReturnType<typeof place>, "shop" | "country" | "lang" | "t">
 
 /** What delivery costs and when it comes, from Medusa, before anything is in the basket. Nothing when Medusa offers no choice. */
 export async function Sending({ w, region, company, seller }: { w: ReturnType<typeof place>; region: Region; /** Who sells the product, as Medusa writes it. */ company?: string | null; /** Their name, when the page says it elsewhere: then no choice repeats it. */ seller?: string }) {
@@ -28,10 +29,12 @@ export function SendingBasket({ w, list, currency, goods, sellers }: { w: Where;
   </section>
 }
 
-const Choices = ({ w: { lang, t }, list, currency, sellers }: { w: Where; list: Delivery[]; currency: string; sellers: string[] }) =>
-  <ul>{list.map((o) => {
+function Choices({ w, list, currency, sellers }: { w: Where; list: Delivery[]; currency: string; sellers: string[] }) {
+  const { lang, t } = w, days = daysLine(w, list)
+  return <><ul>{list.map((o) => {
     const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers)
     const line = <><strong>{name}</strong><span className="price">{byRider(o) ? t.toRider : amount === 0 ? t.free : money(amount, currency, lang)}</span></>, small = note && <span className="soft note">{note}</span>
     // Medusa's words are long. What counts now is in sight, and the rest opens one by one.
     return <li key={o.id}>{more ? <details><summary>{line}<Icon name="next" />{small}</summary><p className="soft">{more}</p></details> : <div>{line}{small}</div>}</li>
-  })}</ul>
+  })}</ul>{days && <p>{days}</p>}</>
+}

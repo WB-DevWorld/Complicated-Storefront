@@ -65,21 +65,24 @@ it("doesn't offer a delivery inside one region to an address in another", () => 
 })
 
 /** Medusa's own names and conditions, word for word. */
-const NEXT = "Inside Greater Accra, delivered the next working day for orders placed by 5:00 pm. Orders after 5:00 pm go a day later. Free on orders of GHS 10,000 or more."
-const SAME = "Inside Greater Accra, delivered today for orders paid before 3:00 pm; later orders go the next working day. Free on orders of GHS 10,000 or more paid before 1:00 pm; a free order paid later goes the next working day."
+const NEXT = "Inside Greater Accra, delivered the next working day for orders placed by 5:00 pm. Orders after 5:00 pm go one working day later. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more."
+const SAME = "Inside Greater Accra, delivered today for orders paid before 3:00 pm from Monday to Saturday; later orders go the next working day, and so do orders paid on a Sunday. We deliver Monday to Saturday. Free on orders of GHS 10,000 or more paid before 1:00 pm; a free order paid later goes the next working day."
 const said = (code: string, name: string, description = "", amount = 50): Delivery => ({ id: code, name, amount, type: { code: `one-${code}`, description } })
 const short = (o: Delivery, lang: "en" | "fr" = "en", sellers = ["One Ltd"]) => shortFor(o, text(lang), lang, sellers)
 const next = said("delivery-next-day", "Next-day delivery in Greater Accra from One Ltd", NEXT), same = said("delivery-same-day", "Same-day delivery in Greater Accra from One Ltd", SAME, 80)
 
 it("says each choice in a few words, with the hour that counts beside it and the rest behind it", () => {
-  expect(short(next)).toEqual({ name: "Next working day in Greater Accra", note: "Order before 5:00 PM, or it goes a day later.", more: NEXT })
+  expect(short(next)).toEqual({ name: "Next working day in Greater Accra", note: "Order before 5:00 PM, or it goes one working day later.", more: NEXT })
   expect(short(same)).toEqual({ name: "Same day in Greater Accra", note: "Pay before 3:00 PM, or it goes the next working day.", more: SAME })
+  // Medusa's words from before 26 December, which production may still send.
+  const older = NEXT.replace("one working day later. We deliver Monday to Saturday.", "a day later."), olderSame = "Inside Greater Accra, delivered today for orders paid before 3:00 pm; later orders go the next working day."
+  expect(short({ ...next, type: { ...next.type!, description: older } }).note).toBe("Order before 5:00 PM, or it goes one working day later."); expect(short({ ...same, type: { ...same.type!, description: olderSame } }).note).toBe("Pay before 3:00 PM, or it goes the next working day.")
   // Free for this basket: it has to be paid earlier.
   expect(short({ ...same, amount: 0 }).note).toBe("Pay before 1:00 PM, or it goes the next working day."); expect(short({ ...next, amount: 0 }).note).toContain("before 5:00 PM")
   expect(short(said("pickup", "Pick up at the One Ltd store", "Collect it yourself, free", 0))).toEqual({ name: "Pick up at the store", note: "Come once we have confirmed that your order is ready." })
   expect(short(said("delivery-station", "Outside Greater Accra, by bus from One Ltd", "The station calls you with its fare to you, which you pay them.", 30))).toMatchObject({ name: "Outside Greater Accra, by bus", note: "The station adds its own fare, which you pay there." })
   expect(short(said("delivery-rider", "Delivery in Greater Accra from One Ltd, paid to the rider", "We tell you the rider's price before your order leaves.", 0))).toMatchObject({ name: "By rider in Greater Accra", note: "We tell you the price before your order leaves." })
-  expect(short(next, "fr")).toMatchObject({ name: "Jour ouvrable suivant, Greater Accra", note: "Commandez avant 17:00, sinon départ un jour plus tard." })
+  expect(short(next, "fr")).toMatchObject({ name: "Jour ouvrable suivant, Greater Accra", note: "Commandez avant 17:00, sinon départ un jour ouvrable plus tard." })
   expect(short(same, "fr").name).toBe("Le jour même, Greater Accra")
 })
 it("keeps the whole name and shows every condition when it can't be sure", () => {
