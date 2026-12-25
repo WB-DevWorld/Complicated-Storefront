@@ -15,7 +15,7 @@ const thing = (n: number, more: Record<string, unknown> = {}, price: number | nu
 const size = (id: string, value: string, amount: number, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: amount, currency_code: "ghs" } })
 
 beforeAll(async () => {
-  shop = await startShop()
+  shop = await startShop({ record: { search: { synonyms: [["pail", "bucket"]] } } })
   shop.back.state.categories = [{ id: "c_home", name: "Home", handle: "home", parent_category_id: null, rank: 0, description: "Everything for the house." }, { id: "c_paint", name: "Paint", handle: "paint", parent_category_id: "c_home", rank: 0 }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
   shop.back.state.more = [...Array.from({ length: 27 }, (_, i) => thing(i + 1)), thing(28, {}, null), thing(29, {}, 3000, 0),
@@ -72,6 +72,16 @@ it("finds a product by its brand, its code and a slip of the pen, and says when 
   const close = (await get("/search?q=yellow+bucket")).body
   expect(titles(close)).toEqual(["Bucket"]); expect(close).toContain("These are the closest.")
   expect((await get("/search?q=zzzzzz")).body).toContain("Nothing matches")
+})
+it("finds a product by a word that means the same, in the list and while typing", async () => {
+  expect(titles((await get("/search?q=pails")).body)).toEqual(["Bucket"])
+  expect(JSON.parse((await get("/search/suggest?q=pail")).body).products.map((p: { name: string }) => p.name)).toEqual(["Bucket"])
+})
+it("asks what was meant when nothing is found, and shows the categories and who to ask", async () => {
+  const near = (await get("/search?q=bockat")).body, none = (await get("/search?q=zzzzzz")).body
+  expect(near).toContain("Did you mean:"); expect(near).toMatch(/href="\/shop\/gh\/en\/search\?q=bucket"/); expect(none).not.toContain("Did you mean:")
+  for (const body of [near, none]) { expect(body).toMatch(/class="nothing".*href="\/shop\/gh\/en\/categories\/home"/s); expect(body).toMatch(/href="https:\/\/wa\.me\/233000000000\?text=[^"]*(bockat|zzzzzz)"/) }
+  expect((await visitor()("/shop/gh/fr/search?q=bockat")).body).toContain("Vouliez-vous dire")
 })
 
 it("finds a kind by the shop's own number, and asks when two products have it", async () => {
