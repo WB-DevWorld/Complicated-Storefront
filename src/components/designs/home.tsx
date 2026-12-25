@@ -31,7 +31,8 @@ export type CategoryTopProps = { w: Where; handle: string; title: string; exampl
 export type MakerProps = { w: Where; region: Region; handle: string; /** The product's id. */ product: string }
 export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type TitleProps = { id?: string; children: string }
-export type ShelvesProps = { rows: Row[]; selling: Selling }
+/** `newest` and `region` are for a design that has something else to show while the shop has no categories. */
+export type ShelvesProps = { rows: Row[]; selling: Selling; newest?: Product[]; region?: Region }
 /** `rows` are the categories and collections staff put right behind the newest products. `first`: its first picture is the page's largest. */
 export type NewestProps = { newest: Product[]; rows: Row[]; selling: Selling; first: boolean }
 type Told = Extract<Section, { kind: "banners" }>["banners"][number]

@@ -64,7 +64,7 @@ export async function HomeView({ facts }: { facts: HomeFacts }) {
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
+      case "shelves": return full && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} newest={newest.products} region={region ?? undefined} />
       case "category": case "collection": { const one = rowOf(part); return full && one && <Shelf row={one} selling={selling} Heading={Title} /> }
     }
   }

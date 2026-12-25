@@ -22,6 +22,9 @@ import { Sending } from "./sending"
 import { Counts, Customers, Nearby } from "./signals"
 import { isColour, Swatch } from "./swatch"
 
+/** Up to so many specifications fit under the picture (`tucked` in designs/shared.ts). */
+const FEW = 8
+
 /** The product page of every design that doesn't draw its own. */
 export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w
@@ -35,10 +38,18 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
   ].filter((part) => !!part)
   const facts = parts.map((part) => <Fold key={part.id} shop={shop} id={part.id} title={part.title} open={part.id === "description"} close={t.close}>{part.inside}</Fold>)
+  // The description, which folds when it is long, and a short table of facts. A long table keeps the width of the page.
+  const tucked = look.tucked ? facts.filter((_, i) => parts[i]!.id === "description" || (parts[i]!.id === "specs" && specs.reduce((n, g) => n + g.specs.length, 0) <= FEW)) : []
+  const under = facts.filter((f) => !tucked.includes(f))
+  const after = <>
+    <Nearby w={w} buy={!!x.buy} />
+    <Customers w={w} />
+    {look.promises && <ShopPromises w={w} />}
+  </>
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
     {look.jump && parts.length > 1 && <nav className="jump" aria-label={t.onThisPage}><ul>{parts.map((part) => <li key={part.id}><a href={`#${part.id}`}>{part.title}</a></li>)}</ul></nav>}
-    <article className="product">
+    <article className={tucked.length ? "product tucked" : "product"}>
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
         slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="4.5rem" />)}
@@ -80,13 +91,12 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <PageLinks w={w} of={["delivery", "returns"]} />
-        <Nearby w={w} buy={!!x.buy} />
-        <Customers w={w} />
-        {look.promises && <ShopPromises w={w} />}
+        {!tucked.length && after}
         {!look.below && look.folded !== "panels" && facts}
       </div>
+      {tucked.length > 0 && <><div className="told">{tucked}</div><div>{after}</div></>}
     </article>
-    {look.below && parts.length > 0 && <div className="under">{facts}</div>}
+    {look.below && under.length > 0 && <div className="under">{under}</div>}
     {Maker && x.brand?.handle && <Suspense><Maker w={w} region={x.region} handle={x.brand.handle} product={x.id} /></Suspense>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
