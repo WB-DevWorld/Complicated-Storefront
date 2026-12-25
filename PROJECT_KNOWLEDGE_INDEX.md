@@ -16,6 +16,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Open a shop for customers | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md), [pass marks](docs/plan/PASS-MARKS.md) |
 | Report a security problem | [SECURITY.md](SECURITY.md) |
 | Take something for your own project | [For other teams](docs/lessons/FOR-OTHER-TEAMS.md) |
+| See what other teams learned, or tell them something | [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446), [how we do it](DOCUMENTATION_MAINTENANCE.md#learning-with-the-other-teams) |
 
 ## The project
 
@@ -108,7 +109,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [LESSONS_LEARNED.md](LESSONS_LEARNED.md) | This project's own lessons, kept up to date |
 | [For other teams](docs/lessons/FOR-OTHER-TEAMS.md) | What to reuse, what to avoid, how to start |
-| [Lessons from the other teams](docs/lessons/README.md) | The eight teams' advice, with the pages below |
+| [Lessons from the other teams](docs/lessons/README.md) | The eight teams' advice, with the pages below, and links to their newest |
+| [What we took over](docs/lessons/TAKEN-OVER.md) | Their lessons held against this shop: changed, already right, to do |
 | AccessLobby | [Lessons](docs/lessons/from-accesslobby.md), [sign-in with AccessLobby](docs/lessons/sign-in-with-accesslobby.md) |
 | Delivery Engine | [Overview](docs/lessons/delivery-engine/README.md), [starting well](docs/lessons/delivery-engine/STARTING-WELL.md), [storefront lessons](docs/lessons/delivery-engine/STOREFRONT-LESSONS.md) |
 | DonLoft, POII, Tool Tracker | [DonLoft](docs/lessons/from-donloft.md), [POII](docs/lessons/from-poii.md), [Tool Tracker](docs/lessons/from-tool-tracker.md) |

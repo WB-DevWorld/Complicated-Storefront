@@ -2,9 +2,9 @@
 
 One installable Next.js storefront (PWA) that serves many brands. An operator sets up each shop's web address, branding and content from a dashboard, with no code change and no separate deployment. It sells through the existing [Medusa backend](https://github.com/WB-DevWorld/CETECH_Medusa), with sign-in through [AccessLobby](https://github.com/WB-DevWorld/AccessLobby). The first shop is meant to be hosted at `intl.cetechbpa.com` and reached at `cetechbpa.com/intl`.
 
-**Online on staging since 24 December 2026, not open to customers.** It covers choosing a country, products, quantity prices, basket, checkout, the return from payment and the order page. The owner asked on 24 December 2026 for the CETECH shop to open by 26 December: [what we need from each team](docs/plan/REQUESTS-TO-TEAMS.md), [how the shop is opened](docs/plan/OPENING-THE-CETECH-SHOP.md), [what must pass first](docs/plan/PASS-MARKS.md).
+**Online on staging since 24 December 2026, not open to customers.** It covers choosing a country, products, quantity prices, basket, checkout, the return from payment and the order page. The owner asked on 24 December 2026 for the CETECH shop, and it opens on 28 December: [what we need from each team](docs/plan/REQUESTS-TO-TEAMS.md), [how the shop is opened](docs/plan/OPENING-THE-CETECH-SHOP.md), [what must pass first](docs/plan/PASS-MARKS.md).
 
-**Status:** [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), renewed about every 15 minutes until the 26 December 2026 launch. The copy on `main` is only as new as the last merge.
+**Status:** [live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), renewed about every 15 minutes until the opening on 28 December 2026. The copy on `main` is only as new as the last merge.
 
 **All documents:** [PROJECT_KNOWLEDGE_INDEX.md](PROJECT_KNOWLEDGE_INDEX.md).
 

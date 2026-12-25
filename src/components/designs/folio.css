@@ -150,6 +150,8 @@
       .kindred > li:is(:hover, :focus-within) > details, .kindred:not(:has(> li:is(:hover, :focus-within) > details)) > li:nth-child(1 of :has(> details)) > details { visibility: visible; }
       .kindred > li:hover > details { z-index: 2; }
       .menu details ul { padding: 0; columns: 2 130px; column-gap: 20px; }
+      /* What is under a link stays under it, and doesn't open the next column. */
+      .menu details li { break-inside: avoid; }
       .menu details a { min-height: 0; padding: 6px 0; color: var(--words); }
     }
     @supports not selector(::details-content) { .menu details { position: relative; } .menu summary { top: -44px; border: 0; } .menu details ul { padding: 0 0 10px 15px; } }
