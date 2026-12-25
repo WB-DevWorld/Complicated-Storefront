@@ -376,6 +376,9 @@ it("shows the checkout's form first on a phone, with the order in one line that 
       await open(path); expect(await order.isVisible(), path).toBe(false)
       expect(await line.innerText(), path).toContain("GH₵")
       const at = (await page.locator(box).first().boundingBox())!; expect(at.y + at.height, `${path}: ${box}`).toBeLessThan(SCREENS.phone.height)
+      // Nothing leads away but the shop's name, the basket and help.
+      for (const gone of [".top", ".dock", ".foot"]) expect(await page.locator(gone).first().isVisible(), `${path}: ${gone}`).toBe(false)
+      expect(await page.locator(".calm a:visible").count(), path).toBeGreaterThanOrEqual(2)
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}${path.replaceAll("/", "-")}.png` })
     }
     await first("/checkout", "main [name=first_name]")
@@ -389,6 +392,8 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-open.png` })
     // Beside the form there is room for all of it.
     await page.setViewportSize(SCREENS.desktop); await open("/checkout/pay"); expect(await line.isVisible()).toBe(false); expect(await order.isVisible()).toBe(true)
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-wide.png` })
+    await page.locator(".calm a").first().click(); await page.waitForURL("**/basket"); expect(await page.locator(".top").isVisible()).toBe(true)
     await context.close()
   }
 })
