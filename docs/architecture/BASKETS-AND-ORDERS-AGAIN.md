@@ -44,7 +44,7 @@ The page of an order has a form for a return: which goods, how many of each, one
 | Limits | 3 requests a day for one order, 1,000 letters in the note, never more pieces than were ordered. The day is kept with the [marks of the order emails](ORDER-EMAILS.md#where-the-marks-are) |
 | Not shown | When `orderEmails`, its password or the shop's email address is missing, for an order that was cancelled or refunded, and half a year after the order |
 
-How long goods may come back is in the shop's page `returns`, which the form links to. The form doesn't count the days, because the shop isn't told when goods arrived. In a [closed shop](PUBLISHED-SETTINGS.md#closing-a-shop) the form of the private link still works.
+Any other question about an order goes through [the help page](CUSTOMER-SUPPORT.md). How long goods may come back is in the shop's page `returns`, which the form links to. The form doesn't count the days, because the shop isn't told when goods arrived. In a [closed shop](PUBLISHED-SETTINGS.md#closing-a-shop) the form of the private link still works.
 
 **Why not Medusa's own `POST /store/returns`.** Read in Medusa 2.24.3's code (`create-complete-return.js`): that call doesn't ask. It makes the return at once and books a delivery for it, so it needs a delivery choice for returns, which we have none of, and it leaves staff nothing to decide. It is right for a shop that accepts every return by itself.
 

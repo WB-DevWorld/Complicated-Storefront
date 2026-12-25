@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
+import { HelpWithOrder } from "@/components/help"
 import { ReturnLink } from "@/components/returns"
 import { followedOrder } from "@/lib/medusa"
 import { openOrder, stillOpen } from "@/lib/order-link"
@@ -33,7 +34,7 @@ export default async function Follow({ params }: { params: Promise<{ storefront:
     <div className="panel"><h1>{t.orderNo} {o.display_id}</h1>
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
       {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{ship && <p>{t.status}: <strong>{ship}</strong></p>}
-      <p className="soft">{t.linkPrivate}</p>{contact}<BuyAgain w={w} items={o.items} /><ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} /></div>
+      <p className="soft">{t.linkPrivate}</p>{contact}<BuyAgain w={w} items={o.items} /><ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} /><HelpWithOrder w={w} o={o} /></div>
     <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
   </div>
 }

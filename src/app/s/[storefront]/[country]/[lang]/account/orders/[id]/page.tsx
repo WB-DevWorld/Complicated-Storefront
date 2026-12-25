@@ -5,6 +5,7 @@ import { hasCustomers, orderOf } from "@/auth/customer"
 import { Back, CantCheck, customerPart, word } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
+import { HelpWithOrder } from "@/components/help"
 import { ReturnLink } from "@/components/returns"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
@@ -54,6 +55,7 @@ export default async function PastOrder({ params }: Props) {
           {a?.address_1 && <><h2>{t.deliverTo}</h2><p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</p></>}
           <BuyAgain w={w} items={o.items} />
           <ReturnLink w={w} o={o} here={here} />
+          <HelpWithOrder w={w} o={o} />
         </div>
       </div>
     </>

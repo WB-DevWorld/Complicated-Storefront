@@ -30,6 +30,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A hidden box that would have been in plain sight](#a-hidden-box-that-would-have-been-in-plain-sight)
 - [Cleaning a text changed its figures](#cleaning-a-text-changed-its-figures)
 - [A front page tried only with a full catalogue](#a-front-page-tried-only-with-a-full-catalogue)
 - [A panel opened early shut itself](#a-panel-opened-early-shut-itself)
@@ -201,6 +202,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
 
 ## Building the app
+
+### A hidden box that would have been in plain sight
+
+1. **Context.** On 25 December 2026 the help page got a form with a box that people don't see, to stop programs that fill in forms.
+2. **Challenge.** The newsletter's form has such a box too, with the class `trap`. The new rule for it looked like a copy, and was removed.
+3. **Root cause.** The existing rule was `.join .trap`: it hid the box only inside the newsletter's form. Whoever filled in the visible box would have been told "sent", and nothing would have gone out.
+4. **Action.** The rule now covers both forms, in `src/components/styles/newsletter.css`.
+5. **Outcome.** Found by reading the rule again: the tests of the form send it without a browser. `tests/access/pages.test.ts` now measures the box in one.
+6. **What we learned.** A silent trap that people can see loses real customers' messages, and nobody hears of it.
+7. **Do.** Look at every form with a trap in a real browser, and read the whole selector before calling a rule a copy.
 
 ### Cleaning a text changed its figures
 

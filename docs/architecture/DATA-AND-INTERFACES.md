@@ -11,6 +11,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
 | An address with a wrong box, to give it back to the person who typed it | An encrypted cookie in their own browser (`src/lib/typed.ts`), gone once the address is right | 10 minutes |
 | A request to return goods that didn't go out | An encrypted cookie in the browser of whoever typed it (`src/lib/returns.ts`), gone once it is sent | 15 minutes |
+| A message to the shop that didn't go out | An encrypted cookie, `sf_<shop>_help`, in the browser of whoever typed it (`src/lib/help.ts`), gone once it is sent | 15 minutes |
 | Sign-in | An encrypted cookie | About 15 minutes |
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
@@ -45,6 +46,7 @@ The shop has no database.
 | `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out | same |
 | `buyAgain` | Whether an order's page has a button that puts its goods in the basket ([how](BASKETS-AND-ORDERS-AGAIN.md#buying-an-order-again)). Off when left out | same |
 | `returnRequests` | Whether an order's page has a form that asks staff, by email, to take goods back ([how](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something)). Off when left out, and without `orderEmails` or `brand.email` | same |
+| `support` | The shop's [help page](CUSTOMER-SUPPORT.md): `answerHours`, within how many hours staff answer. No page when left out. The form also needs `orderEmails` and `brand.email` | `src/settings/support.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -127,6 +129,7 @@ erDiagram
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
 | `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |
+| `…/help`, `…/help/send` | The [help page](CUSTOMER-SUPPORT.md), and where its form goes. `?product=<handle>` and `?o=<locked order number>` say what it is about. 404 while `support` is left out |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
@@ -261,6 +264,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
+| `help_message_sent`, `help_message_failed` | A customer's message went to staff, or did not. The topic or the mail service's code, never who wrote or what |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |

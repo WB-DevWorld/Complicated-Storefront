@@ -22,7 +22,7 @@
 
 **Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `delivery`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. `SETTINGS_MAY_SELL=*` names every shop, also those that don't exist yet. Then only the dashboard's own rules decide who may open payment.
 
-For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain` and `returnRequests` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
+For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain` and `returnRequests` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. So does `support` ([the help page](CUSTOMER-SUPPORT.md)). `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
 
 What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 
@@ -52,7 +52,7 @@ A domain that any shop uses now is never an earlier one. A file with such a clas
 
 With `closed: true`, every page and form answers with a short page in the visitor's language: status 503, `Retry-After` one hour, `noindex`, `no-store`. The dashboard can close any shop. A shop that the file closed opens only when `SETTINGS_MAY_SELL` names it.
 
-**Whoever has paid still gets their order.** These keep working: `/payment/return`, the waiting and order pages, private order links with their form for a return, Medusa's notice at `/order-placed`, and pictures. So does `robots.txt`: without it search engines would leave the whole host name. Drafts open, so staff can get the shop ready. `src/lib/closed.ts` has the list.
+**Whoever has paid still gets their order.** These keep working: `/payment/return`, the waiting and order pages, private order links with their form for a return, the [help page](CUSTOMER-SUPPORT.md), Medusa's notice at `/order-placed`, and pictures. So does `robots.txt`: without it search engines would leave the whole host name. Drafts open, so staff can get the shop ready. `src/lib/closed.ts` has the list.
 
 The Worker in front of a shop shows its own "back in a moment" page for a 503, except when the answer has `x-shop-closed`. That line is in `edge/worker.mjs`, so **release the Worker before closing a shop behind it**. Without it the shop is closed too, only with the wrong words.
 

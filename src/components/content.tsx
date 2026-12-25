@@ -45,6 +45,7 @@ function linksOf(w: Where, from: "menu" | "footer") {
   const { shop } = w, own = shop.content[from], has = (to: string) => own.some((l) => l.to === to)
   return [
     ...own,
+    ...(from === "footer" && !has("/help") && shop.support ? [{ label: { en: text("en").help, fr: text("fr").help }, to: "/help" }] : []),
     ...(!has("/articles") && articlesOf(shop).length ? [{ label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }] : []),
     // Below the shop's own links, and only in the footer.
     ...(from === "footer" && !has("/shops") && neighbours(w).length ? [{ label: { en: text("en").otherShops, fr: text("fr").otherShops }, to: "/shops" }] : []),

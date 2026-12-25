@@ -54,3 +54,11 @@
 /* A text is narrower than a page, so fewer cards fit beside each other than a design counts on. The class is said three times to outweigh the designs' own rows. */
 @media (min-width: 640px) { .written .chosen .grid.rail.rail.rail { --row: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); } .written .chosen .grid.rail.rail.rail > li { --seen: 3; } }
 .chosen { margin-top: 2rem; }
+
+/* The help page */
+.helping form { margin-bottom: 1rem; }
+.helping form label { display: block; margin-bottom: 0.25rem; }
+.helping form .row { flex-wrap: nowrap; }
+.helping form input { flex: 1; min-width: 0; }
+.helping details { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.helping summary { min-height: 44px; padding-block: 0.625rem; font-weight: 700; cursor: pointer; }

@@ -10,6 +10,7 @@ import { orderEmailSettings } from "@/settings/order-email"
 import { searchSettings } from "@/settings/search"
 import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
+import { supportSettings } from "@/settings/support"
 import { visitorSettings } from "@/settings/visitors"
 import { open } from "./vault"
 
@@ -118,6 +119,8 @@ export const storefrontSchema = z.object({
   buyAgain: z.boolean().default(false),
   /** An order's page has a form that asks staff, by email, to take goods back. It needs `orderEmails` and the shop's own email address (src/lib/returns.ts). */
   returnRequests: z.boolean().default(false),
+  /** The shop has a help page with a form that staff receive. */
+  support: supportSettings,
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

@@ -81,6 +81,11 @@ describe("records from the dashboard", () => {
     expect(merge(ours, ours, published({ ...north, access: { sharedSignIn: false, visitors: { buy: false } } })).list[0]!.access).toEqual({ found: false, showsOthers: false, sharedSignIn: false, visitors: { join: true, buy: false, review: true, trade: true } })
     expect(merge(file, file, published({ ...north })).list.find((s) => s.id === "north")!.access).toBeUndefined()
   })
+  it("does the same with the help page", () => {
+    const ours = parseStorefronts([{ ...north, support: { answerHours: 4 } }])
+    expect(merge(ours, ours, published({ ...north })).list[0]!.support).toEqual({ answerHours: 4 })
+    expect(merge(ours, ours, published({ ...north, support: {} })).list[0]!.support).toEqual({})
+  })
   it("can't change or remove where customers type the password of an earlier shop", () => {
     const ours = parseStorefronts([{ ...north, earlierShop: { account: "https://old.test/account" } }])
     for (const earlierShop of [undefined, { account: "https://evil.test/account" }])
