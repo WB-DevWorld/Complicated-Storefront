@@ -159,6 +159,17 @@ describe("what is saved and what is public", () => {
     expect((await platform.call("DELETE", `/pages/${page.id}`)).status).toBe(400)
     await clear()
   })
+  it("keeps a link to a page's earlier name, in the preview as in the shop", async () => {
+    const body = { root: { type: "root", version: 1, direction: null, format: "", indent: 0, children: [{ type: "paragraph", version: 1, direction: null, format: "", indent: 0, textFormat: 0, children: [{ type: "text", version: 1, text: "Words", format: 0, detail: 0, mode: "normal", style: "" }] }] } }
+    const made = await platform.call("POST", "/pages", { shop: north, name: "first-name", title: "Named twice", body, _status: "published" }); expect(made.status, JSON.stringify(made.body)).toBe(201)
+    expect((await publish(platform, await own(north, { items: [link("Read it", "/pages/first-name"), link("All products", "/products")] }))).status).toBe(200)
+    expect((await platform.call("PATCH", `/pages/${made.body.doc.id}`, { name: "second-name", _status: "published" })).status).toBe(200)
+    for (const kind of ["storefronts", "drafts"] as const) expect(words((await told(kind)).north.content.menus), kind).toEqual(["header: Read it, All products"])
+    // A page that never had this name isn't there, in a draft either.
+    await own(north, { place: "side", items: [link("Never", "/pages/never"), link("Fine", "/products")] })
+    expect(words((await told("drafts")).north.content.menus)).toContain("side: Fine")
+    await clear(); expect((await platform.call("DELETE", `/pages/${made.body.doc.id}`)).status).toBe(200)
+  })
   it("goes along in the shop's own download", async () => {
     await own(north, { name: "Along" }); await own(south, { name: "Not along" })
     const file = await (await who.owner.go(`/api/shops/${north}/export`)).json()

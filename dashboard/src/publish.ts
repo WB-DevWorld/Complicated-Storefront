@@ -41,7 +41,7 @@ async function records({ payload, req, draft, shop }: Ask) {
     // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
     const shown = <T extends { shop: unknown }>(docs: T[]) => (draft ? mine(docs).filter(showable) : mine(docs))
     const texts = shown(pages.docs), told = shown(articles.docs).slice(0, draft ? MOST_ARTICLES : undefined), themes = mine(topics.docs)
-    const there = (to: string) => { const [, topic, kind, name] = /^\/(?:articles\/(topics)|(pages|articles))\/([^/?#]+)/.exec(to) ?? []; return !name || (topic ? themes : kind === "pages" ? texts : told.filter((a) => a.date)).some((d) => d.name === name) }
+    const there = (to: string) => { const [, topic, kind, name] = /^\/(?:articles\/(topics)|(pages|articles))\/([^/?#]+)/.exec(to) ?? []; return !name || (topic ? themes : kind === "pages" ? texts : told.filter((a) => a.date)).some((d) => d.name === name || (d as { former?: { name?: string }[] | null }).former?.some((f) => f.name === name)) }
     const typed = complete(toRecord(s, texts, told, book, ownKeys(s.key, mine(keys.docs)), themes, draft ? draftMenus(mine(menus.docs), there) : mine(menus.docs)))
     // Without a line the record says nothing about it, and the shop's own file decides.
     const [rules] = mine(access.docs); if (rules) (typed as Record<string, unknown>).access = accessRecord(rules)
