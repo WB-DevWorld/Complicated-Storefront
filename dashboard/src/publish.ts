@@ -18,7 +18,8 @@ import { ownKeys } from "./sealed"
 type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; shop?: unknown }
 async function records({ payload, req, draft, shop }: Ask) {
   // Reading writes its own language into the request. Without a copy, the change under way would then be saved in "all".
-  if (req) req = isolateObjectProperty(req, ["locale", "fallbackLocale", "context"])
+  // The loader is left out too: it belongs to the request it was made for, and a field that shows another document's name, as in visiting.ts, reads through it.
+  if (req) { req = isolateObjectProperty(req, ["locale", "fallbackLocale", "context", "payloadDataLoader"]); req.payloadDataLoader = undefined as never }
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
   const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }

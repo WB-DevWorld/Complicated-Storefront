@@ -44,6 +44,17 @@ it("says nothing about a shop without rules, and tells the shop's server what it
   await clear(); expect((await live()).north).not.toHaveProperty("access")
 })
 
+it("doesn't stand in the way of what staff write in that shop, in either language", async () => {
+  const owner = await add({ shop: north, role: "owner" }); expect((await set(owner, north, OPEN)).status).toBe(201)
+  const kinds: [string, object][] = [["pages", { name: "both-ways" }], ["articles", { name: "both-ways" }], ["menus", { name: "Both ways", place: "footer", items: [{ label: { en: "All" }, to: "/products" }] }]]
+  for (const [kind, has] of kinds) {
+    const made = await owner.call("POST", `/${kind}?draft=true&locale=en`, { shop: north, title: "In English", ...has }); expect(made.status, `${kind}: ${JSON.stringify(made.body)}`).toBe(201)
+    const changed = await owner.call("PATCH", `/${kind}/${made.body.doc.id}?draft=true&locale=fr`, { title: "En français" }); expect(changed.status, `${kind}: ${JSON.stringify(changed.body)}`).toBe(200)
+    expect((await owner.call("GET", `/${kind}/${made.body.doc.id}?draft=true&locale=all&depth=0`)).body.title, kind).toEqual({ en: "In English", fr: "En français" })
+  }
+  const topic = await owner.call("POST", "/topics?locale=en", { shop: north, name: "both-ways", title: "In English" }); expect(topic.status, JSON.stringify(topic.body)).toBe(201)
+  await clear()
+})
 it("lets nobody read or change another shop's rules, nor move their own there", async () => {
   await clear(); await set(platform, north, OPEN); await set(platform, south, { found: false })
   const [mine, theirs] = [await rulesOf(north), await rulesOf(south)], owner = await add({ shop: north, role: "owner" })
