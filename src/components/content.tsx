@@ -1,14 +1,17 @@
 import { WithEmail } from "@/components/email"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { articlesOf } from "@/lib/articles"
+import { articlesOf, topicsOf } from "@/lib/articles"
+import { pageLanguages, pagesOf } from "@/lib/pages"
 import type { Language, Storefront } from "@/lib/config"
 import { neighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
+import { outside } from "@/media/address"
 import { text } from "@/lib/text"
 import { showOwn } from "@/media/pictures"
 import type { Block, Run, Section } from "@/settings/content"
 import { contentText } from "@/text/content"
+import { ChosenProducts } from "./chosen-products"
 import { Icon } from "./icons"
 
 /** The notice, the links and the pages that a shop's own staff write (src/settings/content.ts). */
@@ -20,9 +23,22 @@ export function said<T>(shop: Storefront, words: Words<T>, lang: Language): { wo
   for (const l of [lang, shop.defaultLanguage, ...shop.languages]) { const found = words[l]; if (found) return { words: found, lang: l } }
   return null
 }
-/** A link staff wrote: into the shop, or away from it. */
+/** A page or an article that has another name now is linked by that one, so nobody goes round by the old address. */
+function today({ content }: Storefront, to: string) {
+  const [, kind, name] = /^\/(pages|articles)\/([^/?#]+)/.exec(to) ?? [], now = name && content[kind as "pages" | "articles"].find((x) => x.name === name || x.former.includes(name))?.name
+  return now ? to.replace(name!, now) : to
+}
+/** Whether a link leads somewhere now. A page or an article outside its time answers 404, and so does a topic without articles. */
+export function leads(shop: Storefront, to: string) {
+  const [, path, name] = /^\/(pages|articles\/topics|articles)\/([^/?#.]+)(?=[?#]|$)/.exec(to) ?? []
+  if (!name) return true
+  if (path === "articles/topics") return topicsOf(shop).some((x) => x.name === name)
+  return (path === "pages" ? pagesOf(shop) : articlesOf(shop)).some((x) => x.name === name || x.former.includes(name))
+}
+/** A link staff wrote: into the shop, or away from it. One that leads nowhere now leaves its words, and a button goes. */
 export function Go({ w, to, children, ...more }: { w: Where; to: string; lang?: string; className?: string; children: ReactNode }) {
-  return to.startsWith("/") ? <Link href={w.path + to} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
+  if (!leads(w.shop, to)) return more.className ? null : <span lang={more.lang}>{children}</span>
+  return to.startsWith("/") ? <Link href={w.path + today(w.shop, to)} prefetch={false} {...more}>{children}</Link> : <a href={to} rel="noopener" {...more}>{children}</a>
 }
 export const foreign = (w: Where, lang: Language) => (lang === w.lang ? undefined : lang)
 
@@ -44,7 +60,7 @@ function linksOf(w: Where, from: "menu" | "footer") {
 export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {
   return linksOf(w, from).map((l, i) => {
     const label = said(w.shop, l.label, w.lang)
-    return label && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
+    return label && leads(w.shop, l.to) && <li key={i}><Go w={w} to={l.to} lang={foreign(w, label.lang)}>{mark?.(l.to)}{label.words}</Go></li>
   })
 }
 export function FooterLinks({ w }: { w: Where }) {
@@ -54,12 +70,16 @@ export function FooterLinks({ w }: { w: Where }) {
 /** The first words of a text, for when nobody wrote a summary. */
 export const openingOf = (blocks: Block[]) => blocks.flatMap((b) => (b.kind === "paragraph" ? [b.text.map((r) => r.text).join("")] : [])).join(" ")
 export const pageOf = (w: Where, name: string) => {
-  const page = w.shop.content.pages.find((p) => p.name === name)
+  const page = pagesOf(w.shop).find((p) => p.name === name)
   const title = page && said(w.shop, page.title, w.lang), body = page && said(w.shop, page.body, w.lang)
-  // One language for the whole page: a French title over an English text reads as a mistake.
-  if (!page || !title || !body) return null
-  return { title: page.title[body.lang] ?? title.words, description: page.description[body.lang], body: body.words, foreign: foreign(w, body.lang), hidden: page.hidden, languages: w.shop.languages.filter((l) => page.body[l]), opening: openingOf(body.words) }
+  // One language for the whole page: a French title over an English text reads as a mistake. A landing page may have no text of its own.
+  if (!page || !title || !(body || page.parts?.length)) return null
+  const lang = body?.lang ?? title.lang, written = pageLanguages(page), words = body?.words ?? []
+  return { title: page.title[lang] ?? title.words, description: page.description[lang], body: words, foreign: foreign(w, lang), hidden: page.hidden, languages: w.shop.languages.filter((l) => written.includes(l)), opening: openingOf(words), parts: page.parts ?? [], searchTitle: page.searchTitle[lang], share: sharing(w, page, lang) }
 }
+/** What a link to a text shows in a chat, in the language of the text. */
+export const sharing = (w: Where, { share }: { share?: { title: Words<string>; description: Words<string>; picture?: { src: string } } }, lang: Language) =>
+  share && { title: share.title[lang], description: share.description[lang], image: outside(w.shop, share.picture?.src) }
 export function OwnPicture({ w, picture, sizes, main, beside }: { w: Where; picture: { src: string; alt: Words<string> }; sizes: string; main?: boolean; beside?: boolean }) {
   // Beside a title that says it already, a screen reader needn't hear it twice.
   const alt = beside ? "" : (said(w.shop, picture.alt, w.lang)?.words ?? "")
@@ -111,6 +131,18 @@ export function Blocks({ w, blocks }: { w: Where; blocks: Block[] }) {
   return blocks.map((b, i) => {
     if (b.kind === "list") { const items = b.items.map((x, n) => <li key={n}><Words w={w} text={x} /></li>); return b.numbered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul> }
     if (b.kind === "picture") return <OwnPicture key={i} w={w} picture={b} sizes="(min-width: 760px) 44rem, 100vw" />
+    if (b.kind === "button") return leads(w.shop, b.to) && <p key={i}><Go w={w} to={b.to} className="button">{b.label}</Go></p>
+    if (b.kind === "quote") return <figure key={i} className="quote"><blockquote><p>{b.text}</p></blockquote>{b.by && <figcaption>{b.by}</figcaption>}</figure>
+    if (b.kind === "products") return <ChosenProducts key={i} w={w} handles={b.products} title={b.title} />
+    // It can be wider than a phone. Then it scrolls by itself, also from a keyboard, and the page doesn't.
+    if (b.kind === "table") return <div key={i} className="table" role="region" tabIndex={0} aria-label={b.title ?? b.head.filter(Boolean).join(", ")}><table>{b.title && <caption>{b.title}</caption>}
+      <thead><tr>{b.head.map((c, n) => <th key={n} scope="col">{c}</th>)}</tr></thead>
+      <tbody>{b.rows.map((row, r) => <tr key={r}>{row.map((c, n) => (n ? <td key={n}>{c}</td> : <th key={n} scope="row">{c}</th>))}</tr>)}</tbody></table></div>
+    if (b.kind === "questions") {
+      // Without a heading above them, the questions are the page's own headings.
+      const Ask = b.title || blocks.slice(0, i).some((x) => x.kind === "heading") ? "h3" : "h2"
+      return <section key={i} className="asked">{b.title && <h2>{b.title}</h2>}{b.questions.map((q, n) => <div key={n}><Ask>{q.ask}</Ask><Blocks w={w} blocks={q.answer} /></div>)}</section>
+    }
     const text = <Words w={w} text={b.text} />
     if (b.kind === "paragraph") return <p key={i}>{text}</p>
     return b.level === 2 ? <h2 key={i}>{text}</h2> : <h3 key={i}>{text}</h3>

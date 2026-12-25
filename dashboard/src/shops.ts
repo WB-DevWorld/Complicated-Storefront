@@ -1,11 +1,11 @@
 import { countries as world } from "countries-list"
-import type { Block, CollectionConfig, Field, FieldAccess, GroupField, TextFieldSingleValidation } from "payload"
+import type { Block, CollectionConfig, Field, FieldAccess, GroupField } from "payload"
 import { type Design, DESIGNS, FONTS, WORDS } from "@/settings/brand"
 import { regionsOf } from "@/lib/regions"
-import { PROMISE_ICONS, TARGET } from "@/settings/content"
+import { PROMISE_ICONS } from "@/settings/content"
 import { DAYS, MARKS, SPANS, TIME } from "@/settings/signals"
 import { themeSettings, wrongIn } from "@/themes/settings"
-import { changeIn, covers, goesPublic, guardPublic, inShopsWith, isOwner, may, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, refuse, restoring } from "./access"
+import { changeIn, covers, goesPublic, guardPublic, idOf, inShopsWith, isOwner, may, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, refuse, restoring } from "./access"
 import { type Area, READS } from "./permissions"
 import { closing } from "./brands"
 import { freeName, untilPublic, wasPublic } from "./copies"
@@ -13,37 +13,31 @@ import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
 import { notePublic } from "./history"
 import { leaving } from "./leaving"
-import { places } from "./places"
+import { findProducts, places } from "./places"
 import { check, draftLink, remember, rememberAddress } from "./publish"
 import { spokenIn } from "./record"
 import { readiness } from "./ready"
+import { fits, goes, named, target } from "./rules"
 import { reseal } from "./sealed"
 import { written } from "./writing"
 
-/** A field with a rule of its own loses Payload's, so this looks at the length too. */
-export const fits = (rule: RegExp, say: string): TextFieldSingleValidation => (v, { required, maxLength }) => (!v ? (required ? "Please fill this in" : true) : maxLength && v.length > maxLength ? `At most ${maxLength} letters` : rule.test(v) || say)
 const colour = (name: string, label: string): Field => ({ name, label, type: "text", required: true, admin: { width: "33%", placeholder: "#1246AB", className: "colour", components: { afterInput: ["/components/swatch#Swatch"] } }, validate: fits(/^#[0-9a-fA-F]{6}$/, "A colour such as #1246AB") })
 const HTTPS = /^https:\/\/[^\s/]+\.[^\s]+$/, KEY_NAME = /^[A-Z][A-Z0-9_]*$/
 const https = fits(HTTPS, "An address that starts with https://")
-export const target = fits(TARGET, "A page of the shop, such as /pages/returns, or an address that starts with https://")
 const site = fits(/^https:\/\/[a-z0-9.-]+(:\d+)?$/, "Such as https://example.com, with nothing after it")
 const keyName = (name: string, label: string, required = false): Field => ({ name, label, type: "text", required, validate: fits(KEY_NAME, "The NAME of a setting on the server, in capitals. Never the key itself.") })
 const choices = (names: Record<string, string>) => Object.entries(names).map(([value, label]) => ({ label, value }))
-/** Beside the address of a link: the shop's own places to choose from. */
-const goes = { components: { afterInput: ["/components/places#LinkPlaces"] } }
 const LISTS = { category: "Category", collection: "Collection", brand: "Brand" }
 const languages = [{ label: "English", value: "en" }, { label: "French", value: "fr" }]
 const countries = Object.entries(world).map(([code, c]) => ({ label: `${c.name} (${code})`, value: code.toLowerCase() })).sort((a, b) => a.label.localeCompare(b.label))
-/** A closed row says what is in it. */
-const named = (what: string) => ({ RowLabel: { path: "/components/row#RowName", clientProps: { what } } })
 const hosts = (label: string, rule = /^[a-z0-9.-]+(:\d+)?$/): Field => ({ name: "hosts", label, type: "array", labels: { singular: "Host name", plural: "Host names" }, admin: { components: named("Host name") }, fields: [{ name: "host", type: "text", required: true, validate: fits(rule, "Only the host name, such as shop.example.com") }] })
 const links = (name: string, label: string): Field => ({ ...by("menus"), name, label, type: "array", maxRows: 12, labels: { singular: "Link", plural: "Links" }, admin: { components: named("Link") }, fields: [{ type: "row", fields: [
   { name: "label", label: "Words", type: "text", localized: true, required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, maxLength: 500, validate: target, admin: goes }] }] })
 
 /** What is one brand's own. A new shop made as a copy of another starts without it: no pictures, contact details, addresses, ways to pay or keys. */
 const ownOnly = { disableDuplicate: true } as const
-/** Only this shop's own pictures are offered. */
-const picture = (name: string, label: string, description?: string): Field => ({ ...ownOnly, name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id }) => (id ? { shop: { equals: id } } : false), admin: { description } })
+/** Only this shop's own pictures are offered: of the shop whose form this is, or whose page. */
+const picture = (name: string, label: string, description?: string): Field => ({ ...ownOnly, name, label, type: "upload", relationTo: "pictures", filterOptions: ({ id, data }) => { const shop = idOf(data?.shop) ?? id; return shop ? { shop: { equals: shop } } : false }, admin: { description } })
 const handle = (what: "Category" | "Collection"): Field => ({ name: "handle", label: `${what} in Medusa`, type: "text", required: true, maxLength: 200, admin: { placeholder: "hand-tools", components: { afterInput: [{ path: "/components/places#ListPlaces", clientProps: { of: what.toLowerCase() } }] }, description: "The last part of its address in the shop. While the shop has no such one, or it has fewer than two products, the row doesn't show." }, validate: fits(/^[^\s/?#]+$/, "Only the last part of the address, such as hand-tools") })
 const title: Field = { name: "title", type: "text", localized: true, maxLength: 80, admin: { description: "Empty: its own name." } }
 /** For a part that fills itself. */
@@ -52,7 +46,7 @@ const bannerFields: Field[] = [
   { name: "title", type: "text", localized: true, required: true, maxLength: 80 }, { name: "text", type: "textarea", localized: true, maxLength: 240 },
   picture("picture", "Picture", "Wide pictures fit best. Keep words out of the picture: phones make them too small to read."),
   { type: "row", fields: [{ name: "label", label: "Words on the button", type: "text", localized: true, maxLength: 60 }, { name: "to", label: "The button goes to", type: "text", maxLength: 500, validate: target, admin: goes }] }]
-/** The parts a home page can have. Each slug is a `kind` in the shop's settings/content.ts. */
+/** The parts a home page or a landing page can have. Each slug is a `kind` in the shop's settings/content.ts. */
 const homeParts: Block[] = ([
   { slug: "banner", labels: { singular: "Banner", plural: "Banners" }, fields: bannerFields },
   { slug: "banners", labels: { singular: "Several banners side by side", plural: "Several banners side by side" }, fields: [{ name: "banners", label: false, type: "array", required: true, minRows: 1, maxRows: 4, labels: { singular: "Banner", plural: "Banners" }, admin: { components: named("Banner") }, fields: bannerFields }] },
@@ -67,6 +61,10 @@ const homeParts: Block[] = ([
   { slug: "category", labels: { singular: "Row of one category", plural: "Rows of one category" }, fields: [{ type: "row", fields: [handle("Category"), title] }] },
   { slug: "collection", labels: { singular: "Row of one collection", plural: "Rows of one collection" }, fields: [{ type: "row", fields: [handle("Collection"), title] }] },
 ] as Block[]).map((b) => ({ ...b, admin: { disableBlockName: true, components: { Label: { path: "/components/row#PartName", clientProps: { what: b.labels!.singular as string } } } } }))
+
+/** For a page: a copy of one stays in its shop, so it keeps its pictures. */
+const kept = (f: Field): Field => { const { disableDuplicate: _, ...rest } = f as Field & { disableDuplicate?: boolean }; return ("fields" in rest && Array.isArray(rest.fields) ? { ...rest, fields: rest.fields.map(kept) } : rest) as Field }
+export const pageParts: Block[] = homeParts.map((b) => ({ ...b, fields: b.fields.map(kept) }))
 
 /** One matter of a long list, closed until somebody needs it. */
 const part = (label: string, fields: Field[], open = false): Field => ({ type: "collapsible", label, admin: { initCollapsed: !open }, fields })
@@ -119,7 +117,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, closing, leaving, readiness, ...orderEndpoints],
+  endpoints: [places, findProducts, closing, leaving, readiness, ...orderEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },

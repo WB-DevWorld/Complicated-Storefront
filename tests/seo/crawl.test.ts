@@ -1,7 +1,7 @@
 // The built app read the way a search engine reads it. Build first, as for tests/web.
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { audit, ofType, read } from "../../scripts/seo-audit"
-import { APP, site, someArticles, startShop, visitor } from "../web/start"
+import { APP, site, someTexts, startShop, visitor } from "../web/start"
 
 const base = `${site}/shop`
 let shop: Awaited<ReturnType<typeof startShop>>
@@ -16,7 +16,11 @@ const thing = (i: number, more = {}) => ({ id: `prod_x${i}`, title: `Thing ${i}`
 const MADE = ["Ace", "Ace", "Ace", "Bolt", "ACE", "Bolt"]
 
 beforeAll(async () => {
-  shop = await startShop({ content: await someArticles() })
+  shop = await startShop({ content: await someTexts(), second: { seo: { indexedCountries: ["gh"], catalogueLanguage: "en" }, content: {
+    topics: [{ name: "painting", title: { en: "Southern painting" }, hidden: true }],
+    articles: ["choose-a-brush", "southern"].map((name) => ({ name, title: { en: `Southern ${name}` }, date: "2026-05-01T09:00:00.000Z", topics: ["painting"], hidden: name === "choose-a-brush", former: name === "southern" ? ["wash-a-wall"] : [], body: { en: [{ kind: "paragraph", text: [{ text: "Written by the South." }] }] } })),
+    pages: [{ name: "spring", title: { en: "Southern spring" }, body: { en: [{ kind: "paragraph", text: [{ text: "Another spring." }] }] } }],
+  } } })
   shop.back.state.more = [
     thing(1, { options: [{ id: "opt", title: "Colour" }], variants: [variant("red", "Red", 5, { options: [{ value: "Red", option_id: "opt" }] }), variant("blue", "Blue", 6, { options: [{ value: "Blue", option_id: "opt" }] })] }),
     thing(2, { metadata: { cetech_local_texts: [{ kind: "everywhere", locale: "fr", text: { title: "Chose 2", long_description: "Une chose pour un essai de longues listes." } }] } }),
@@ -39,8 +43,8 @@ it("finds nothing wrong in the whole shop", async () => {
   expect(result.wrong).toEqual([])
   // Two English versions with 61 products, one French version with the one product written in French, and for each
   // of the three a home page, all products, all categories and all brands. Two categories, a collection, a brand and
-  // that brand's hammers, in English only. Paint with its price list and one for each size, in English only, and all price lists in each. Three articles and their list in English twice, one and the list in French.
-  expect(result).toMatchObject({ sitemaps: 3, listed: 186, read: 186 })
+  // that brand's hammers, in English only. Paint with its price list and one for each size, in English only, and all price lists in each. Four articles, their list, a topic and a landing page in English twice, one article and the list in French.
+  expect(result).toMatchObject({ sitemaps: 3, listed: 192, read: 192 })
   // Advice for people, which fails nothing: the pretend products have no pictures.
   expect(result.weak["Product without a picture"]!.length).toBeGreaterThan(100)
   expect(result.weak["Page no other page links to"]).toBeUndefined()
@@ -57,6 +61,61 @@ it("offers an article only once its day has come, in the languages it is written
   expect([...own.versions.keys()].sort()).toEqual(["en-GH", "en-TG", "fr-TG"])
   expect((await page("/tg/fr/articles/store-paint")).canonicals).toEqual([`${base}/tg/en/articles/store-paint`])
   expect(ofType((await page("/gh/en/articles/store-paint")).data, "BlogPosting")[0]!.author["@type"]).toBe("Organization")
+})
+
+it("lists a topic only with enough articles, and sends an old name on to the new one", async () => {
+  const map = async (v: string) => (await get(`${base}/sitemaps/${v}-1.xml`)).body
+  expect(await map("gh-en")).toContain("/gh/en/articles/topics/painting</loc><lastmod>2026-04-05"); expect(await map("gh-en")).not.toMatch(/topics\/storing|gone-by|last-year|leftover-paint|spring-2025/); expect(await map("tg-fr")).not.toContain("topics")
+  const topic = await page("/gh/en/articles/topics/painting")
+  expect([topic.h1, topic.robots, [...topic.versions.keys()].sort()]).toEqual([["Painting at home"], expect.stringContaining("index, follow"), ["en-GH", "en-TG"]])
+  expect(topic.text).toContain("How to paint a room by yourself"); expect(topic.anchors.map((a) => a.href)).toEqual(expect.arrayContaining(["/shop/gh/en/articles/choose-a-brush", "/shop/gh/en/articles/wash-a-wall"]))
+  // In French only one is written: people can read it, and searches get the English page.
+  expect((await page("/tg/fr/articles/topics/painting")).canonicals).toEqual([`${base}/tg/en/articles/topics/painting`])
+  expect((await page("/gh/en/articles/topics/storing")).robots).toBe("noindex, follow")
+  for (const path of ["/gh/en/articles/gone-by", "/gh/en/pages/last-year", "/gh/en/articles/topics", "/gh/en/articles/topics/none", "/gh/en/articles/topics/painting?page=2"]) expect((await get(base + path)).status, path).toBe(404)
+  for (const [from, to] of [["articles/leftover-paint", "articles/store-paint"], ["pages/spring-2025", "pages/spring"]]) { const moved = await get(`${base}/gh/en/${from}`); expect([moved.status, moved.to]).toEqual([308, `${base}/gh/en/${to}`]) }
+})
+
+it("keeps a search title out of the heading, and sharing words out of the search result", async () => {
+  const own = await page("/gh/en/articles/store-paint"), shared = (await get(`${base}/gh/en/articles/choose-a-brush`)).body
+  expect(own.h1).toEqual(["Keeping leftover paint for later"]); expect(own.titles[0]).toMatch(/^How to store leftover paint \|/); expect(own.canonicals).toEqual([`${base}/gh/en/articles/store-paint`])
+  expect(shared).toContain('property="og:title" content="Which brush?"'); expect(shared).toContain('property="og:description" content="A short guide to brushes for friends."'); expect(shared).toContain('name="description" content="Which brush suits')
+  // Products it names, without calling them products that lack a price, and only those sold here.
+  expect(ofType((await page("/gh/en/articles/choose-a-brush")).data, "BlogPosting")[0]!.mentions).toEqual([{ "@type": "Thing", name: expect.any(String), url: `${base}/gh/en/products/paint` }])
+  expect((await page("/gh/en/products/paint")).anchors.map((a) => a.href)).toContain("/shop/gh/en/articles/choose-a-brush")
+})
+
+it("shows tables, questions and a landing page as plain text that a search engine can quote", async () => {
+  const { body } = await get(`${base}/gh/en/articles/paint-sizes`)
+  expect(body).toContain('<th scope="row">20 litres</th><td>200 m²</td><td></td>'); expect(body).toMatch(/<h3>Is one coat enough\?<\/h3><p>/); expect(body).not.toContain("FAQPage")
+  const landing = await page("/gh/en/pages/spring")
+  expect(landing.h1).toEqual(["Spring at the shop"]); expect(ofType(landing.data, "WebPage")[0]).toMatchObject({ url: `${base}/gh/en/pages/spring`, isPartOf: { "@id": `${base}/gh/en#website` } })
+  for (const words of ["Paint outside again", "We bring it", "Why now", "Read first"]) expect(landing.text).toContain(words)
+})
+
+it("offers a feed with what can be read in that language now", async () => {
+  const feed = await get(`${base}/gh/en/articles/feed.xml`)
+  expect(feed.headers["content-type"]).toContain("xml"); expect([...feed.body.matchAll(/<guid[^>]*>([^<]+)/g)].map((m) => m[1]!.split("/").pop())).toEqual(["choose-a-brush", "store-paint", "wash-a-wall", "paint-sizes"])
+  expect((await get(`${base}/tg/fr/articles/feed.xml`)).body.match(/<item>/g)).toHaveLength(1)
+  expect((await get(`${base}/gh/en/articles`)).body).toContain(`type="application/rss+xml" href="${base}/gh/en/articles/feed.xml"`)
+  expect((await get(`${base}/llms.txt`)).body).toContain(`[Which size of tin do I need?](${base}/gh/en/articles/paint-sizes)`)
+})
+
+it("keeps two shops apart that chose the same names: words, topics, sitemaps, feeds, old addresses and what search engines are told", async () => {
+  const south = "http://south.localhost:3100", ask = async (path: string) => visitor()(path, undefined, { host: "south.localhost:3100", port: APP }), theirs = async (path: string) => read((await ask(path)).body)
+  const [a, b] = [await page("/gh/en/articles/choose-a-brush"), await theirs("/gh/en/articles/choose-a-brush")]
+  expect([a.h1, a.robots, a.canonicals]).toEqual([["How to choose a paint brush"], expect.stringContaining("index, follow"), [`${base}/gh/en/articles/choose-a-brush`]])
+  // Hidden there, and so nothing is hidden here.
+  expect([b.h1, b.robots, b.canonicals]).toEqual([["Southern choose-a-brush"], "noindex, follow", [`${south}/gh/en/articles/choose-a-brush`]])
+  expect((await page("/gh/en/articles/topics/painting")).robots).toContain("index, follow"); expect((await theirs("/gh/en/articles/topics/painting")).robots).toBe("noindex, follow")
+  const [ours, map] = [(await get(`${base}/sitemaps/gh-en-1.xml`)).body, (await ask("/sitemaps/gh-en-1.xml")).body]
+  expect(map).toContain(`${south}/gh/en/articles/southern<`); expect(map).not.toMatch(/company\.localhost|choose-a-brush|store-paint|topics/); expect(ours).not.toMatch(/south/i)
+  const feed = (await ask("/gh/en/articles/feed.xml")).body, llms = (await ask("/llms.txt")).body
+  expect(feed.match(/<item>/g)).toHaveLength(1); for (const x of [feed, llms]) { expect(x).toContain("Southern southern"); expect(x).not.toMatch(/company\.localhost|paint brush/) }
+  // One shop's text is nowhere in the other, and an old name of one is a living page of the other.
+  expect((await ask("/gh/en/articles/store-paint")).status).toBe(404); expect((await get(`${base}/gh/en/articles/southern`)).status).toBe(404)
+  expect((await ask("/gh/en/articles/wash-a-wall")).to).toBe(`${south}/gh/en/articles/southern`); expect((await get(`${base}/gh/en/articles/wash-a-wall`)).status).toBe(200)
+  expect((await theirs("/gh/en/pages/spring")).h1).toEqual(["Southern spring"]); expect((await page("/gh/en/pages/spring")).text).not.toContain("Another spring")
 })
 
 it("has real 404s, so there are no endless pages", async () => {

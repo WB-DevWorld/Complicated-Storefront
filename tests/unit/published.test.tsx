@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
-import { Blocks, FooterLinks, pageOf, ShopNotice } from "@/components/content"
+import { Blocks, FooterLinks, pageOf, ShopLinks, ShopNotice } from "@/components/content"
 import { ContactList, PageLinks } from "@/components/page-links"
 import { partsOf } from "@/components/designs"
 import { live, parseStorefronts } from "@/lib/config"
@@ -12,7 +12,8 @@ import { follow, merge } from "@/lib/published"
 import { outside } from "@/media/address"
 import { pictureFor, showOwn } from "@/media/pictures"
 import { pictureSource } from "@/settings/picture"
-import { articlesOf, changedOn } from "@/lib/articles"
+import { articlesOf, changedOn, readNext, topicLanguages, topicsOf } from "@/lib/articles"
+import { articlesMeta, topicMeta } from "@/seo/metadata"
 import { designNames } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
 
@@ -266,8 +267,49 @@ describe("articles", () => {
     expect(why({ articles: [old], menu: [{ label: { en: "x" }, to: "/articles/gone" }] })).toContain("the article gone")
     expect(why({ articles: Array.from({ length: 201 }, (_, i) => one(`a${i}`, old.date)) })).toContain("Unpublish an old one first")
   })
+  it("go to those about the same things, unless staff chose others", () => {
+    const shop = shopWith([one("a", "2026-01-01T00:00:00Z", { topics: ["x"] }), one("b", "2026-01-02T00:00:00Z", { topics: ["x"] }), one("c", "2026-01-03T00:00:00Z"), one("d", "2026-01-04T00:00:00Z"), one("e", "2026-01-05T00:00:00Z", { topics: ["x"], related: ["c", "gone"] })], { topics: [{ name: "x", title: { en: "X" } }, { name: "unused", title: { en: "Unused" } }] })
+    const next = (name: string) => readNext(shop, articlesOf(shop).find((a) => a.name === name)!, 3).map((a) => a.name)
+    expect(next("a")).toEqual(["e", "b", "d"]); expect(next("e")).toEqual(["c", "b", "a"])
+    expect(topicsOf(shop).map((t) => t.name)).toEqual(["x"]); expect(topicLanguages(shop, shop.content.topics[0]!)).toEqual(["en"])
+  })
+  it("end when staff say, and a topic that holds them all stays out of search", () => {
+    const ended = one("ended", "2026-01-01T00:00:00Z", { until: "2026-02-01T00:00:00Z" }), shop = shopWith([ended, { ...old, topics: ["x"] }, { ...fresh, topics: ["x"] }], { topics: [{ name: "x", title: { en: "X" } }] })
+    expect(articlesOf(shop).map((a) => a.name)).toEqual(["fresh", "old"]); expect(articlesOf(shop, Date.parse("2026-01-15")).map((a) => a.name)).toEqual(["old", "ended"].sort())
+    expect(topicLanguages(shop, shop.content.topics[0]!)).toEqual([])
+  })
+  it("are refused with an address that is taken, was another one's, or leads nowhere", () => {
+    const why = (c: object) => contentSettings.safeParse(c).error?.message, link = (to: string) => ({ menu: [{ label: { en: "x" }, to }] })
+    expect(why({ articles: [one("topics", old.date)] })).toContain("can't be called topics")
+    expect(why({ articles: [old, { ...fresh, former: ["old"] }] })).toContain("still leads to"); expect(why({ articles: [{ ...old, former: ["x"] }, { ...fresh, former: ["x"] }] })).toContain("still leads to")
+    expect(why({ articles: [{ ...old, former: ["older"] }], ...link("/articles/older") })).toBeUndefined(); expect(why(link("/articles/topics/none"))).toContain("the topic none")
+    expect(why({ articles: [{ ...old, until: old.date }] })).toContain("disappear before it appears")
+    expect(why({ pages: [{ name: "empty", title: { en: "Empty" } }] })).toContain("is empty")
+    expect(why({ pages: [{ name: "p", title: { en: "P" }, parts: [{ kind: "banner", title: { en: "B" }, button: { label: { en: "x" }, to: "/pages/none" } }] }] })).toContain("the page none")
+    expect(why({ articles: [{ ...old, body: { en: [{ kind: "questions", questions: [{ ask: "Why?", answer: [{ kind: "paragraph", text: [{ text: "So", to: "/articles/none" }] }] }] }] } }] })).toContain("the article none")
+  })
   it("were changed on the day staff say, and never before they came out", () => {
     const [a] = articlesOf(shopWith([{ ...fresh, updated: "2025-01-01T00:00:00Z" }])), [b] = articlesOf(shopWith([{ ...fresh, updated: "2026-03-01T00:00:00Z" }]))
     expect([changedOn(a!), changedOn(b!)]).toEqual([fresh.date, "2026-03-01T00:00:00Z"])
+  })
+})
+
+describe("texts whose time is over, and languages without a text", () => {
+  const words = (t: string, to?: string) => ({ kind: "paragraph", text: [{ text: t, ...(to ? { to } : {}) }] })
+  const article = (name: string, more: object = {}) => ({ name, title: { en: name }, date: "2026-01-01T00:00:00.000Z", topics: ["tips"], body: { en: [words("Words.")] }, ...more })
+  const shop = (content: object, more: object = {}) => parseStorefronts([{ ...north, ...more, content }])[0]!
+  it("links to nothing that answers 404: a menu leaves it out, a text keeps its words, a button goes", () => {
+    const over = { until: "2026-02-01T00:00:00.000Z" }, link = (to: string) => ({ label: { en: `to ${to}` }, to })
+    const w = place(shop({ topics: [{ name: "tips", title: { en: "Tips" } }, { name: "old", title: { en: "Old" } }], articles: [article("open", { former: ["before"] }), article("gone", { ...over, topics: ["old"] })],
+      pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [words("x")] }, ...over }], menu: ["/pages/sale", "/articles/gone", "/articles/topics/old", "/articles/open", "/articles/before", "/articles/topics/tips", "/articles", "/products"].map(link) }), "gh", "en")
+    const menu = renderToStaticMarkup(<ul><ShopLinks w={w} from="menu" /></ul>)
+    expect([...menu.matchAll(/href="[^"]*\/gh\/en([^"]*)"/g)].map((m) => m[1])).toEqual(["/articles/open", "/articles/open", "/articles/topics/tips", "/articles", "/products"]); expect(menu).not.toMatch(/sale|gone|old/)
+    const text = renderToStaticMarkup(<Blocks w={w} blocks={[words("Our sale", "/pages/sale"), { kind: "button", label: "Go there", to: "/pages/sale" }] as never} />)
+    expect(text).toContain("Our sale"); expect(text).not.toMatch(/<a |Go there/)
+  })
+  it("keeps a topic out of search where nobody reads its language, and names no empty feed", () => {
+    const own = shop({ topics: [{ name: "tips", title: { en: "Tips" } }], articles: [article("one"), article("two"), article("three", { topics: [] })] }, { countryLanguages: { tg: ["fr"] }, seo: { ...north.seo, indexedCountries: ["gh", "tg"] } })
+    const meta = (country: string, lang: "en" | "fr") => { const w = place(own, country, lang); return { topic: JSON.stringify(topicMeta(w, own.content.topics[0]!, { words: "Tips", lang: "en" }, 1).robots), feed: JSON.stringify(articlesMeta(w, 1).alternates).includes("feed.xml") } }
+    expect(meta("gh", "en").topic).not.toContain("false"); expect(meta("tg", "fr").topic).toContain('"index":false'); expect([meta("gh", "en").feed, meta("tg", "fr").feed]).toEqual([true, false])
   })
 })

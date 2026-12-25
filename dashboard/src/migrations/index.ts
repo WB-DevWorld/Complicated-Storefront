@@ -13,7 +13,6 @@ import * as migration_20261224_182143_atlas_signals from './20261224_182143_atla
 import * as migration_20261224_192455_theme_settings from './20261224_192455_theme_settings';
 import * as migration_20261225_044911_many_brands from './20261225_044911_many_brands';
 import * as migration_20261225_202501_shop_roles from './20261225_202501_shop_roles';
-import * as migration_20261225_210225_shop_access from './20261225_210225_shop_access';
 
 export const migrations = [
   {
@@ -89,11 +88,6 @@ export const migrations = [
   {
     up: migration_20261225_202501_shop_roles.up,
     down: migration_20261225_202501_shop_roles.down,
-    name: '20261225_202501_shop_roles',
-  },
-  {
-    up: migration_20261225_210225_shop_access.up,
-    down: migration_20261225_210225_shop_access.down,
-    name: '20261225_210225_shop_access'
+    name: '20261225_202501_shop_roles'
   },
 ];

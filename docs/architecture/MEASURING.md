@@ -20,6 +20,16 @@ A shop that shows [how many were sold](TRUST-AND-SERVICE.md#how-sold-is-counted)
 
 What brought a visit is one of nine words: `search`, `ai` (assistants such as ChatGPT), `social`, `chat` (WhatsApp and others), `email`, `ad`, `own` (the company's other website), `other`, `direct` (typed, saved, or not said). Links in a campaign say it themselves with `utm_source` and `utm_medium`.
 
+Three more count a shop's own texts, by their address, such as `articles/paint-sizes`:
+
+| Name | Counts |
+|---|---|
+| `reads` | How often a page or an article was opened |
+| `landed` | Visits that began there, with what brought them. This says which texts search engines and AI assistants send people to |
+| `led` | Steps from there to a product |
+
+A text keeps its numbers under the name it had then. What a search engine showed without a visit isn't known here: that is in the shop's own Search Console.
+
 For searches that found nothing, the words are kept too, because they say what customers miss.
 
 ## What never leaves the shop
