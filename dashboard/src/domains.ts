@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { type CollectionConfig, commitTransaction, type Endpoint, type Field, initTransaction, killTransaction, type PayloadRequest } from "payload"
-import { idOf, inMyShops, isOwner, nobody, refuse, runs, shopsAs } from "./access"
+import { idOf, inShopsWith, isOwner, may, nobody, onlyShopWith, refuse, shopsWith, somewhere } from "./access"
+import { READS } from "./permissions"
 import { note } from "./history"
 import { type Domain, inLine, serviceOn, type Status, STATUSES, step, takeDown, target, typedElsewhere } from "./domain-steps"
 import { cloudflare } from "./cloudflare"
@@ -24,11 +25,11 @@ async function seen(req: PayloadRequest): Promise<Domain> {
   return d ?? refuse("There is no such domain in your shops", 404)
 }
 /** A button for whoever runs the shop. It reads the domain again when its turn has come. */
-const button = (name: string, work: (req: PayloadRequest, d: Domain) => Promise<unknown>, who = (req: PayloadRequest, d: Domain) => runs(req.user, d.shop)): Endpoint => ({
+const button = (name: string, work: (req: PayloadRequest, d: Domain) => Promise<unknown>, who = (req: PayloadRequest, d: Domain) => may(req.user, d.shop, "domains.manage")): Endpoint => ({
   path: `/:id/${name}`, method: "post",
   handler: async (req) => {
     const first = await seen(req)
-    if (!who(req, first)) refuse("Only the brand's owner can do this")
+    if (!who(req, first)) refuse("You may not change this shop's domains. Ask its owner.")
     await inLine(idOf(first.shop), async () => {
       const d = await seen(req)
       if (d.status === "removed") refuse("This domain was removed. Add it again to use it.", 409)
@@ -52,7 +53,7 @@ const write = (req: PayloadRequest, id: number, data: Partial<Domain>) => req.pa
 /** What the form shows beside a domain: the records to add, how far it is and what this person can do. */
 export type Next = { host: string; status: Status; words: string; reason: string | null; main: boolean; bare: boolean; checkedAt: string | null; missingSince: string | null; records: { type: "TXT" | "CNAME"; name: string; value: string; why: string }[]; may: { check: boolean; main: boolean; back: boolean; remove: boolean; live: boolean } }
 async function next(req: PayloadRequest, d: Domain): Promise<Next> {
-  const run = runs(req.user, d.shop), there = d.status !== "removed", to = target()
+  const run = may(req.user, d.shop, "domains.manage"), there = d.status !== "removed", to = target()
   return {
     host: d.host, status: d.status, words: STATUSES[d.status], reason: d.reason ?? null, main: Boolean(d.main), bare: isBare(d.host), checkedAt: d.checkedAt ?? null, missingSince: d.missingSince ?? null,
     records: there ? [
@@ -100,9 +101,9 @@ export const Domains: CollectionConfig = {
   disableDuplicate: true,
   endpoints,
   access: {
-    create: ({ req }) => isOwner(req.user) || shopsAs(req.user, ["owner"]).length > 0,
-    // Editors and publishers may look. Who only sees orders may not.
-    read: inMyShops("shop"),
+    create: ({ req }) => somewhere(req.user, "domains.manage"),
+    // Who works on the shop may look. Who only sees orders may not.
+    read: inShopsWith("shop", READS),
     // There is a button for everything that may be changed, and a removed one stays as a note.
     update: nobody, delete: nobody,
   },
@@ -111,7 +112,7 @@ export const Domains: CollectionConfig = {
       if (operation !== "create") return data
       const shop = idOf(data.shop)
       if (!shop) refuse("Choose a shop first", 400)
-      if (req.user && !runs(req.user, shop)) refuse("Only the brand's owner can add a domain to this shop")
+      if (req.user && !may(req.user, shop, "domains.manage")) refuse("You may not add a domain to this shop. Ask its owner.")
       let host = ""
       try { host = cleanHost(data.host) } catch (error) { if (error instanceof BadHost) refuse(error.message, 400); throw error }
       if (isPlatforms(host)) refuse("This address belongs to the platform. Add a domain of your own.", 400)
@@ -132,8 +133,8 @@ export const Domains: CollectionConfig = {
   },
   fields: [
     { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, admin: { allowCreate: false, allowEdit: false, appearance: "select" },
-      defaultValue: ({ user }: { user: unknown }) => { const mine = shopsAs(user, ["owner"]); return mine.length === 1 ? mine[0] : undefined },
-      filterOptions: ({ user }) => isOwner(user) || { id: { in: shopsAs(user, ["owner"]) } } },
+      defaultValue: onlyShopWith("domains.manage"),
+      filterOptions: ({ user }) => isOwner(user) || { id: { in: shopsWith(user, "domains.manage", true) } } },
     { name: "host", label: "Domain", type: "text", required: true, index: true, admin: { placeholder: "www.brand.com", description: "With www or another word in front is easiest. A bare domain such as brand.com works only where DNS allows it: the next page says how." } },
     { name: "steps", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "update", components: { Field: "/components/domain#DomainSteps" } } },
     app({ name: "status", type: "select", required: true, index: true, defaultValue: "waiting", options: Object.entries(STATUSES).map(([value, label]) => ({ value, label })), admin: { condition: () => false } }, true),

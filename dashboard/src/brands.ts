@@ -1,5 +1,5 @@
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest } from "payload"
-import { idOf, isOwner, nobody, ownerField, ownerOnly, refuse, runs, shopsAs, isStopped } from "./access"
+import { idOf, isOwner, nobody, ownerField, ownerOnly, isStopped, may, refuse, type Id } from "./access"
 import { note } from "./history"
 import { sent, together } from "./together"
 
@@ -8,7 +8,6 @@ import { sent, together } from "./together"
  * A suspended or closed brand: its shops are published with `closed: true`, and its own people can
  * look but not change anything. The platform owner undoes it by choosing "active" again.
  */
-type Id = number | string
 export const STATUS = { draft: "Being set up", active: "Active", suspended: "Suspended: its shops are closed, its staff can only look", closed: "Closed: the brand has left" } as const
 const STOPS = ["suspended", "closed"] as const
 
@@ -25,9 +24,10 @@ export async function shutShops(payload: Payload): Promise<Map<Id, "brand" | "sh
   const { docs } = await payload.find({ collection: "closings", depth: 0, pagination: false, overrideAccess: true })
   return new Map([...docs.map((c) => [idOf(c.shop)!, "shop"] as const), ...(await stoppedShops(payload)).map((id) => [id, "brand"] as const)])
 }
-/** The brands of which this person runs every shop. Somebody who runs one of two shops doesn't speak for the company. */
+const ownedBy = (user: unknown) => (user as { owns?: Id[] } | null)?.owns ?? []
+/** The brands of which this person owns every shop. Somebody who owns one of two shops doesn't speak for the company. */
 async function brandsRun(req: PayloadRequest, change = false): Promise<Id[]> {
-  const mine = shopsAs(req.user, ["owner"])
+  const mine = ownedBy(req.user)
   if (!mine.length) return []
   const all = Map.groupBy(await brandsOf(req.payload, undefined, req), (x) => x.brand)
   return [...all].filter(([, shops]) => shops.every((x) => mine.includes(x.shop) && !(change && isStopped(req.user, x.shop)))).map(([brand]) => brand)
@@ -42,7 +42,7 @@ const platform = { create: ownerField, update: ownerField }
 export const Brands: CollectionConfig = {
   slug: "brands",
   labels: { singular: "Brand", plural: "Brands" },
-  admin: { useAsTitle: "name", defaultColumns: ["name", "status", "contactName", "updatedAt"], group: false, hideAPIURL: true, hidden: ({ user }) => !isOwner(user) && !shopsAs(user, ["owner"]).length, description: "The companies whose shops run here. Choose a shop's brand in the shop's own form." },
+  admin: { useAsTitle: "name", defaultColumns: ["name", "status", "contactName", "updatedAt"], group: false, hideAPIURL: true, hidden: ({ user }) => !isOwner(user) && !ownedBy(user).length, description: "The companies whose shops run here. Choose a shop's brand in the shop's own form." },
   disableDuplicate: true,
   // Never deleted: a brand that left is "closed", and its history stays.
   access: { create: ownerOnly, read: theirs(false), update: theirs(true), delete: nobody },
@@ -77,7 +77,7 @@ export const closing: Endpoint = {
     const { closed } = await sent(req), shop = Number(req.routeParams?.id)
     if (typeof closed !== "boolean") refuse("Say whether the shop is closed", 400)
     await together(req, async (user) => {
-      if (!Number.isSafeInteger(shop) || !runs(user, shop)) refuse("Only somebody who runs this shop can close or open it")
+      if (!Number.isSafeInteger(shop) || !may(user, shop, "shop.close")) refuse("You may not close or open this shop. Ask its owner.")
       const where = { shop: { equals: shop } }, { totalDocs } = await req.payload.count({ collection: "closings", where, overrideAccess: true, req })
       if (closed === totalDocs > 0) return
       if (closed) await req.payload.create({ collection: "closings", data: { shop }, overrideAccess: true, req })
