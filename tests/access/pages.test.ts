@@ -166,8 +166,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForFunction(() => Object.keys(document.getElementById("find")!).some((key) => key.startsWith("__react"))); await page.waitForTimeout(300)
     expect(await page.evaluate(() => document.getElementById("find")!.matches(":popover-open")), "still open once the scripts have come").toBe(true)
     await page.unroute("**/*.js*")
-    // With key points of its own under the picture, the description waits in a panel.
-    shop.back.state.facts = { cetech_key_features: { en: ["Dries in an hour", "No smell"] } }
+    // With key points under the picture and more to read than the description, the texts wait in panels.
+    shop.back.state.facts = { cetech_model: "WP-4", cetech_key_features: { en: ["Dries in an hour", "No smell"] } }
     await open(`${bloom}/products/paint`); await tabTo(".opens button"); await page.keyboard.press("Enter")
     await page.waitForSelector(".drawer:popover-open"); found.push(...await faults("bloom details"))
     await page.keyboard.press("Escape"); expect(await page.evaluate(() => document.activeElement?.matches(".opens button")), "back where they were").toBe(true)
