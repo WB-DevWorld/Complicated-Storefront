@@ -133,7 +133,7 @@ describe("each role, over the API", () => {
   it("order staff are told the shop's name and nothing more of it", async () => {
     const home = await (await who.orders.go("/admin")).text()
     expect(home).toContain("You look after the orders of"); expect(home).not.toContain("?preview="); expect(home).not.toContain("South Garden")
-    expect(await (await who.orders.go("/admin/totals?shop=north")).text()).toContain("No shop has been given to you yet")
+    expect(await (await who.orders.go("/admin/totals?shop=north")).text()).toContain("You don&#x27;t see the numbers of any shop")
     const owner = await (await who.owner.go("/admin")).text()
     expect(owner).toContain("/north?preview="); expect(owner).not.toMatch(/\/south[/?]/)
   })
@@ -226,7 +226,7 @@ describe("invitations", () => {
   it("let in a person who isn't staff, once, and only for what was offered", async () => {
     const person = board.lobby.person("Adwoa New"), caller = await board.signIn(person), token = await invite(who.owner, "publisher", [north])
     expect((await caller.call("GET", "/shops")).status).toBe(403)
-    expect((await people(caller, "/invitation/look", { token })).body).toEqual({ role: "publisher", by: "North owner", shops: ["North Tools"], session: "active", person: "Adwoa New" })
+    expect((await people(caller, "/invitation/look", { token })).body).toEqual({ role: "Publisher", may: ["Changes and publishes everything customers read."], by: "North owner", shops: ["North Tools"], session: "active", person: "Adwoa New" })
     expect((await caller.call("GET", "/shops")).status).toBe(403) // looking gives nothing
     expect((await accept(caller, token)).status).toBe(200)
     expect(await rolesOf(person)).toEqual([[north, "publisher"]])
@@ -318,7 +318,7 @@ describe("removing people", () => {
   })
   it("keeps a last brand owner, also when two remove each other at the same moment", async () => {
     const tried = await people(southOwner, "/people/remove", { staff: number["South owner"], shop: south })
-    expect(tried.status).toBe(409); expect(say(tried)).toContain("last brand owner")
+    expect(tried.status).toBe(409); expect(say(tried)).toContain("last owner")
     const second = await add("South second", [{ shop: south, role: "owner" }])
     const both = await Promise.all([people(southOwner, "/people/remove", { staff: second.id, shop: south }), people(second.caller, "/people/remove", { staff: number["South owner"], shop: south })])
     expect(both.filter(ok)).toHaveLength(1)
@@ -331,7 +331,7 @@ describe("history", () => {
   it("says who published, took back, closed and changed staff, each brand its own", async () => {
     await who.publisher.call("PATCH", `/pages/${page[north]}`, { title: "About us", _status: "published" }); await who.publisher.call("PATCH", `/pages/${page[north]}`, { _status: "draft" })
     const mine = await lines(who.owner, north), said = mine.map((l) => `${l.who}: ${l.words}`)
-    for (const line of ["North publisher: Published the shop", "North publisher: Published the page “about”", "North publisher: Took back the page “about”", "North owner: Closed the shop for now", "North owner: Opened the shop again", "North owner: Invited somebody as publisher", "North owner: Withdrew an invitation as editor", "North owner: Two Shops no longer works here (was editor and order staff)"]) expect(said).toContain(line)
+    for (const line of ["North publisher: Published the shop", "North publisher: Published the page “about”", "North publisher: Took back the page “about”", "North owner: Closed the shop for now", "North owner: Opened the shop again", "North owner: Invited somebody as publisher", "North owner: Withdrew an invitation as draft editor", "North owner: Two Shops no longer works here (was draft editor and order manager)"]) expect(said).toContain(line)
     expect(mine.every((l) => l.brand === brand[north] || l.brand === null)).toBe(true)
     expect(await lines(who.owner, south)).toEqual([]); expect(await lines(who.publisher, north) ?? []).toEqual([])
   })
