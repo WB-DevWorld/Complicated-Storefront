@@ -6,7 +6,7 @@ import { addressLines, Code, CheckoutTop, Parts, Summary, Way } from "@/componen
 import { PageLinks } from "@/components/page-links"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { codesOf } from "@/lib/discount"
-import { riderPaid, wordsFor } from "@/lib/delivery"
+import { riderPaid, shortFor } from "@/lib/delivery"
 import { taxes } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -26,7 +26,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   // A setting, the region or the basket changed after it was chosen.
   if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)
   countBasket(w, "pay", c.id)
-  const delivery = wordsFor(chosen, t, lang).name
+  const delivery = shortFor(chosen, t, lang, sellers).name
   const error = one((await searchParams).error), price = c.original_shipping_total ?? c.shipping_total
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>

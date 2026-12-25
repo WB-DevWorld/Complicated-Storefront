@@ -160,6 +160,7 @@
   /* It takes no room, so it never stands alone on a line of its own. */
   .gets .ticks li { padding-right: 1rem; }
   .gets .ticks summary .icon { width: 11px; height: 11px; margin: 0 -1.125rem 0 0.375rem; vertical-align: -1px; }
+  .gets li small { display: block; color: var(--soft); font-size: 0.75rem; }
   .gets li p { margin: 0.125rem 0 0; font-size: 0.75rem; }
   .more { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 28px; }
   .more .icon { width: 14px; height: 14px; stroke-width: 2; }

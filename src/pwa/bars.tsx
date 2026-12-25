@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation"
 import { useReportWebVitals } from "next/web-vitals"
 import { useEffect, useRef, useState } from "react"
 import type { AppText } from "@/text/app"
+import { useWaitingSearch } from "./waiting-search"
 
 type InstallEvent = Event & { prompt(): Promise<unknown> }
 type Connection = { saveData?: boolean }
@@ -22,6 +23,7 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   const [offline, setOffline] = useState(false)
   const [keptAt, setKeptAt] = useState("")
   const [offer, setOffer] = useState<InstallEvent | "apple" | null>(null)
+  const { waiting, wait } = useWaitingSearch(base, pathname)
   // Nobody is asked to install anything while they order.
   const ordering = /\/(basket|checkout|order|account)(\/|$)/.test(pathname)
 
@@ -41,7 +43,7 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   useEffect(() => {
     const change = () => setOffline(!navigator.onLine)
     // An order button must not fail into a blank page. The server never sees a form sent without a connection.
-    const hold = (event: SubmitEvent) => { if (!navigator.onLine) { event.preventDefault(); setOffline(true) } }
+    const hold = (event: SubmitEvent) => { if (!navigator.onLine) { event.preventDefault(); setOffline(true); wait(event.target as HTMLFormElement) } }
     const asked = `sf_${id}_install`
     const offered = (event: Event) => {
       event.preventDefault()
@@ -55,7 +57,7 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
       removeEventListener("online", change); removeEventListener("offline", change); removeEventListener("submit", hold, true)
       removeEventListener("beforeinstallprompt", offered); removeEventListener("appinstalled", installed)
     }
-  }, [id])
+  }, [id, wait])
 
   useEffect(() => {
     const { kept } = document.documentElement.dataset
@@ -87,7 +89,7 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   const later = () => { remember(`sf_${id}_install`, String(Date.now())); setOffer(null) }
   return <div className="app-bars">
     <p className="app-bar app-bar-kept" role="status">{t.keptBar}{keptAt && ` ${t.keptAt}: ${keptAt}.`} <a href="">{t.tryAgain}</a></p>
-    {offline && <p className="app-bar app-bar-offline" role="status">{t.offlineBar}</p>}
+    {(offline || waiting) && <p className={waiting ? "app-bar" : "app-bar app-bar-offline"} role="status">{waiting ? t.searchWaits : t.offlineBar}</p>}
     {offer && !offline && !ordering && <div className="app-bar">
       <span>{offer === "apple" ? t.installApple : t.install}</span>
       {offer !== "apple" && <button type="button" onClick={() => { void offer.prompt(); later() }}>{t.installYes}</button>}

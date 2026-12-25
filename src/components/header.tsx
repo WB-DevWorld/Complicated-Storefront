@@ -3,6 +3,7 @@ import { countryName, languagesFor } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { Brand, Icon, Pending } from "."
 import { BasketCount } from "./basket-count"
+import { KeptCount } from "./catalogue/keep"
 import type { Branch } from "./catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "./content"
 import { Finder } from "./finder"
@@ -27,7 +28,7 @@ export function Header({ w, categories }: { w: Where; categories: Branch[] }) {
         <SearchForm w={w} />
         <Account w={w} className="desk tobasket" />
         <Link className="desk tobasket" href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
-        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+        <Link className="desk tobasket" href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
       {categories.length > 0 && <nav className="shelves" aria-label={t.mainMenu}><div className="wrap">
         <button type="button" popoverTarget="menu"><Icon name="menu" />{t.allCategories}</button>
@@ -76,12 +77,12 @@ export function SearchForm({ w: { t, path }, ready }: { w: Where; ready?: boolea
 
 /** The menu at the thumb, on phones only. The product page puts its buying controls in its place. */
 export function Dock({ w }: { w: Where }) {
-  const { t, path } = w
+  const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
     <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
     <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<Pending /></Link>
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={t.items} /><Pending /></Link>
+    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
     <Account w={w} />
   </nav>
 }
