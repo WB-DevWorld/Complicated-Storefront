@@ -3,6 +3,7 @@ import type { Block, CollectionConfig, Field, FieldAccess, GroupField, TextField
 import { type Design, DESIGNS, FONTS, WORDS } from "@/settings/brand"
 import { regionsOf } from "@/lib/regions"
 import { PROMISE_ICONS, TARGET } from "@/settings/content"
+import { searchSettings, wordsIn } from "@/settings/search"
 import { DAYS, MARKS, SPANS, TIME } from "@/settings/signals"
 import { themeSettings, wrongIn } from "@/themes/settings"
 import { changeIn, covers, goesPublic, guardPublic, inShopsWith, isOwner, may, nobody, noteDraft, ownerEdits, ownerField, ownerOnly, refuse, restoring } from "./access"
@@ -77,7 +78,7 @@ export const unstick: Field = { name: "unstick", type: "ui", admin: { disableLis
 /** The sizes to look at a draft in, beside its form. */
 export const sizes = [{ label: "Phone", name: "phone", width: 390, height: 780 }, { label: "Tablet", name: "tablet", width: 820, height: 1100 }, { label: "Computer", name: "computer", width: 1440, height: 900 }]
 const WEEK: Record<(typeof DAYS)[number], string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }
-const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK) }
+const days: Field = { name: "days", type: "select", hasMany: true, required: true, options: choices(WEEK), admin: { description: "The shop knows only the public holidays in the server's file. Before any other, say in the notice above every page that nothing is delivered that day." } }
 const time = (name: string, label: string, placeholder: string): Field => ({ name, label, type: "text", required: true, admin: { placeholder }, validate: fits(TIME, "A time such as 07:30") })
 /** One thing the shop may show: a switch, and what goes with it only while it is on. */
 const offer = (name: string, label: string, on: string, description: string, fields: Field[]): Field => ({ name, label, type: "group", fields: [
@@ -199,6 +200,8 @@ export const Shops: CollectionConfig = {
         { ...by("shop"), ...ownOnly, name: "noticeTo", label: "The notice goes to", type: "text", maxLength: 500, validate: target, admin: goes },
         links("menu", "Links in the menu, after the categories"), links("footer", "Links at the bottom of every page"),
         { ...by("shop"), name: "home", label: "Home page", type: "blocks", maxRows: 20, labels: { singular: "Part", plural: "Parts" }, blocks: homeParts, admin: { description: "The parts under the shop's name, from top to bottom. Leave it empty for the usual page: categories, new products, a row for each category, and the newest articles once there are any." } },
+        { ...by("shop"), name: "synonyms", label: "Words that mean the same, for the shop's search", type: "array", maxRows: 500, labels: { singular: "Group of words", plural: "Groups of words" }, admin: { components: named("Group"), description: "Whoever types one word of a group also finds products that are named by another, after those named as typed. Add the names your customers use, and leave out words that are only alike: pincers are not pliers. No groups: the shop server's own file decides." }, fields: [
+          { name: "words", label: "Words, with a comma between them", type: "text", required: true, maxLength: 750, admin: { placeholder: "spanner, wrench" }, validate: (v: unknown, { required }: { required?: boolean }) => (!v ? (required ? "Please fill this in" : true) : (typeof v === "string" && v.length <= 750 && searchSettings.safeParse({ synonyms: [wordsIn(v)] }).success) || "Two to twelve words or short phrases, with commas between them, such as spanner, wrench") }] },
       ] }] },
       { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...by("shop"), ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },
       { label: "Search engines", fields: [{ ...by("search"), ...ownOnly, name: "search", label: false, type: "group", fields: [
@@ -255,6 +258,11 @@ export const Shops: CollectionConfig = {
         part("Reviews", [{ ...ownOnly, name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } }], true),
         part("Counting visits", [{ ...ownOnly, name: "measure", label: "Count visits, baskets and orders", type: "checkbox", defaultValue: false, admin: { description: "Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so." } }], true),
         part("Discount codes", [{ ...ownOnly, name: "discountCodes", label: "Customers may type a discount code", type: "checkbox", defaultValue: false, admin: { description: "Staff make the codes in Medusa. Give each promotion the rule Sales channel with this shop's channel, or it counts in every shop on that Medusa. Until Medusa's team says that their repair is live, make none with an end date or a limit: somebody who pays while it ends has paid and has no order. Not ticked: the shop server's own file decides." } }]),
+        part("Baskets and orders again", [
+          { ...ownOnly, name: "shareBasket", label: "Customers may send their basket to somebody", type: "checkbox", defaultValue: false, admin: { description: "The basket gets a link that puts the same products in another person's own basket, at that day's prices. Not ticked: the shop server's own file decides." } },
+          { ...ownOnly, name: "buyAgain", label: "Customers may buy an order again", type: "checkbox", defaultValue: false, admin: { description: "The page of an order gets a button that puts its products in the basket, at today's prices. Not ticked: the shop server's own file decides." } },
+          { ...ownOnly, name: "returnRequests", label: "Customers may ask to return something", type: "checkbox", defaultValue: false, admin: { description: "The page of an order gets a form that staff receive as an email. It promises nothing. It needs order emails that work, the shop's email address under Look and contact, and somebody who reads that mailbox every working day. Without the first two the form doesn't show. Not ticked: the shop server's own file decides." } },
+        ]),
         part("Returns, for search engines", [{ ...ownOnly, name: "returns", label: false, type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
           { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },
           { type: "row", fields: [{ name: "days", label: "Days after delivery (0: nothing can be sent back)", type: "number", min: 0, max: 365 }, { name: "paidBy", label: "Who pays to send it back", type: "select", options: [{ label: "The shop", value: "shop" }, { label: "The customer", value: "customer" }] }] },

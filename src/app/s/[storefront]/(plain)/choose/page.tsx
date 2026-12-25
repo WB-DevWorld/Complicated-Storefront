@@ -23,7 +23,7 @@ export default async function Choose({ params }: Props) {
   const lang = shop.defaultLanguage
   const t = text(lang)
   const sells = await openForOrders(shop)
-  // A suggestion only. Nobody is sent to a country they did not choose.
+  // A suggestion only. Only a shop with one country to buy in opens there by itself (src/proxy.ts).
   const guess = ((await headers()).get("cf-ipcountry") ?? "").toLowerCase()
   const href = (c: string) => `${shop.publicPath}/${c}/${languagesFor(shop, c)[0]}`
   // Not known, or nowhere yet: what the shop's own record says. The visitor's country comes first, but only as one of these.

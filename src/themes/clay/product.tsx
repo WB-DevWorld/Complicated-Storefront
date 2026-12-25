@@ -20,6 +20,7 @@ import { Promises } from "@/components/content"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
+import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain, productWords } from "@/seo/words"
@@ -102,7 +103,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         <PageLinks w={w} of={["delivery", "returns"]} />
         <Nearby w={w} buy={!!x.buy} />
         <Customers w={w} />
-        {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && `${t.soldBy} ${stock.seller}`].filter(Boolean).join(" · ")}</p>}
+        {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && soldLine(w, [stock.seller])].filter(Boolean).join(" · ")}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <Reviews w={w} product={x.id} write={`${x.here}/review`} />
       </div>

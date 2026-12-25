@@ -2,15 +2,17 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { tradeForm } from "@/auth/trade-request"
 import { Brand, Icon } from "@/components"
+import { Arrives } from "@/components/arrives"
 import { Email } from "@/components/email"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
 import type { ProductFacts } from "@/commerce/product"
-import { offeredFor, byBus, byRider, priceOf, shortFor, termsOf } from "@/lib/delivery"
+import { offeredFor, byBus, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { ratedShop } from "@/lib/reviews"
+import { soldLine } from "@/lib/seller"
 import { customersOf, daysLine, placeOf, sameDayOf } from "@/lib/signals"
 import { Mark } from "./marks"
 import { atlasText } from "./text"
@@ -25,7 +27,7 @@ export function Seller({ w, seller }: { w: Where; /** The company that sells thi
   const number = (n: number) => n.toLocaleString(lang, { minimumFractionDigits: GOOGLE, maximumFractionDigits: GOOGLE })
   return <section className="atlas-side seller" aria-labelledby="who">
     <div className="who">{shop.brand.logoUrl && <span aria-hidden><Brand shop={shop} href={w.path} /></span>}
-      <div><h2 id="who">{seller ? `${t.soldBy} ${seller}` : shop.name}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
+      <div><h2 id="who">{seller ? soldLine(w, [seller]) : shop.name}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
       {(phone || email) && <Info label={words.about(seller ?? shop.name)}>{seller && seller !== shop.name && <p>{shop.name}</p>}{phone && <p>{words.call}: <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a></p>}{email && <p>{words.write}: <Email to={email} /></p>}</Info>}</div>
     <ul className="knows">
       {spot && <li><Icon name="place" /><span>{spot.address}</span><a href={spot.map} rel="noopener" target="_blank">{words.getThere}</a></li>}
@@ -45,11 +47,11 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 /** What goes for people near the shop, for those farther away, and for those who come. The list to choose from works without scripts (product.css). */
 export async function Sending({ w, region, company, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
   const { shop, country, lang, t } = w, words = atlasText(lang)
-  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), sent = daysLine(w, list)
+  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), nearby = clockNearby(shop, t, lang), sent = daysLine(w, list)
   const pickup = (o: (typeof list)[number]) => Boolean(o.type?.code.endsWith("-pickup"))
   // Medusa names the region once it sends it. Until then staff do.
   const area = list.map((o) => termsOf(o).province).find(Boolean) ?? (shop.signals.area && said(shop, shop.signals.area, lang)?.words)
-  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
+  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), clock: clockOf(shop, o, t, lang), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
   // The region stands in the list above the lines, so a line needn't say it again. What happens after the hour stands behind the tap, with all of Medusa's words.
   const lines = rows.map((r) => ({ ...r, name: area && r.to === "near" ? r.name.replace(new RegExp(`(?:,| in) ${area.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "") : r.name, note: r.more ? r.note?.split(", ")[0] : r.note }))
   const ways = [["near", area], ["far", area && words.outside(area)], ["collect", words.collect]].filter(([to, name]) => name && rows.some((r) => r.to === to))
@@ -59,8 +61,8 @@ export async function Sending({ w, region, company, seller, more }: { w: Where; 
     <div className="titled"><h2 id="sending"><Icon name="delivery" />{words.sending}</h2>{rows.length > 0 && <Info label={words.about(words.sending)}><p>{t.deliveryAhead}</p></Info>}</div>
     {choose && <label>{words.whereTo}<select defaultValue={ways[0]![0]}>{ways.map(([to, name]) => <option key={to} value={to}>{name}</option>)}</select></label>}
     <ul className="ticks">
-      {day && areas && <li data-to={choose ? "near" : undefined}><Mark name="check" /><div><span lang={foreign(w, areas.lang)}>{words.sameDayIn} {areas.words}</span><p>{words.before} {day.before}, {day.days}</p></div></li>}
-      {(choose ? lines : rows).map((r) => { const line = <>{r.name}: <strong>{r.price}</strong></>, note = r.note && <small>{r.note}</small>
+      {day && areas && <li data-to={choose ? "near" : undefined}><Mark name="check" /><div><span lang={foreign(w, areas.lang)}>{words.sameDayIn} {areas.words}</span><p>{nearby ? <><Arrives terms={nearby} now={Date.now()} /> {day.days}</> : `${words.before} ${day.before}, ${day.days}`}</p></div></li>}
+      {(choose ? lines : rows).map((r) => { const line = <>{r.name}: <strong>{r.price}</strong></>, note = r.note && <small>{r.clock ? <Arrives terms={r.clock} now={Date.now()} /> : r.note}</small>
         return <li key={r.id} data-to={choose ? r.to : undefined}><Mark name="check" />{r.more ? <details><summary>{line}<Icon name="next" />{note}</summary><p>{r.more}</p></details> : <span>{line}{note}</span>}</li> })}
     </ul>
     {sent && <p>{sent}</p>}
