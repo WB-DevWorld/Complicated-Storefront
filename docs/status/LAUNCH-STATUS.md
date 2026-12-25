@@ -1,6 +1,6 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 25 Dec 2026, 23:15 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 23:14.
+**Last updated: 25 Dec 2026, 23:22 Ghana time (UTC).** Other teams' repositories last read: 25 Dec, 23:14.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -383,6 +383,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 25 Dec 23:22 | **First results of testing every journey** (its own thread, reported 23:22). On staging, the way from a product to the payment step works on phone and computer size; nothing was paid. On one computer with a pretend Paystack, 31 tests pass and 1 was skipped. Two faults found and repaired, not merged yet; one rare fault is open at Medusa ([issue 93](https://github.com/WB-DevWorld/CETECH_Medusa/issues/93)). [The readiness list](READINESS.md) says what was never tried |
 | 25 Dec 23:15 | PRs 222 and 229 merged (lessons; the first design's product page). **No release of ours tonight before the practice of 00:15:** one check needs a repair ([244](https://github.com/WB-DevWorld/Complicated-Storefront/pull/244)). Order on the shared server afterwards: practice, AccessLobby, then ours and Matlao's. **All teams read.** ERPNext's production: no errors, and no till sale since its update. Medusa and the Delivery Engine agree that on Monday staff submit an order in ERPNext first and then pack it in Medusa; the Bridge's answer is awaited ([issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285)). Staging runs `75f3502` |
 | 25 Dec 22:59 | PR 225 merged (menus). **Matlao's team answered [the readiness list](READINESS.md) within minutes** and corrected four rows ([issue 240](https://github.com/WB-DevWorld/Complicated-Storefront/issues/240)); it needs nothing from us before Monday. The Delivery Engine tried packing, sending, return and refund on Medusa's `main` on its own machine, and proposes that staff do these in Medusa Admin on Monday ([issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285)). The shared server is free and it is our turn; our release waits for its checks. Staging runs `75f3502` |
 | 25 Dec 22:51 | Two gaps of [the readiness list](READINESS.md) raised with their teams: proving the till, with a last-piece question ([ERPNext issue 190](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/190)), and a check that a booking can't be paid on the opening day ([Matlao issue 264](https://github.com/WB-DevWorld/ContentDomains/issues/264#issuecomment-8078351744)) |
