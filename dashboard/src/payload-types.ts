@@ -86,6 +86,7 @@ export interface Config {
     topics: Topic;
     'shop-access': ShopAccess;
     menus: Menu;
+    referrers: Referrer;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -112,6 +113,7 @@ export interface Config {
     topics: TopicsSelect<false> | TopicsSelect<true>;
     'shop-access': ShopAccessSelect<false> | ShopAccessSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
+    referrers: ReferrersSelect<false> | ReferrersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2152,6 +2154,16 @@ export interface Shop {
      * Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so.
      */
     measure?: boolean | null;
+    referrals?: {
+      /**
+       * A visitor who comes with a partner's link gets a cookie with its code, and their orders carry it. The shop's page named privacy must say so first: without that page nothing is followed. The codes are made under Referral partners. Not ticked: the shop server's own file decides.
+       */
+      on?: boolean | null;
+      /**
+       * The newest link counts.
+       */
+      days?: number | null;
+    };
     /**
      * Staff make the codes in Medusa. Give each promotion the rule Sales channel with this shop's channel, or it counts in every shop on that Medusa. Until Medusa's team says that their repair is live, make none with an end date or a limit: somebody who pays while it ends has paid and has no order. Not ticked: the shop server's own file decides.
      */
@@ -3191,9 +3203,6 @@ export interface ShopAccess {
 export interface Menu {
   id: number;
   name: string;
-  /**
-   * The header's links also stand in the menu that opens, because a phone has no other room for them.
-   */
   place: 'header' | 'side' | 'top' | 'beside' | 'footer';
   /**
    * A menu for one kind of screen comes before one for both.
@@ -3218,6 +3227,33 @@ export interface Menu {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Somebody who sends customers to the shop with a link of their own. The orders that a code brought stand under Referral partners. This list promises nobody a reward: what a partner earns is agreed and paid outside this dashboard.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "referrers".
+ */
+export interface Referrer {
+  id: number;
+  shop: number | Shop;
+  /**
+   * 4 to 8 letters and digits. Empty: one is made. It can't be changed later, because orders carry it.
+   */
+  code?: string | null;
+  name: string;
+  /**
+   * Orders with this email are shown apart and don't count, so that nobody is rewarded for buying from themselves.
+   */
+  email?: string | null;
+  /**
+   * To stop a partner, choose a day. Orders after it don't count, and earlier ones stay. Better than deleting, which also takes the earlier orders off the list.
+   */
+  until?: string | null;
+  note?: string | null;
+  changedBy?: (number | null) | Staff;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3302,6 +3338,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'menus';
         value: number | Menu;
+      } | null)
+    | ({
+        relationTo: 'referrers';
+        value: number | Referrer;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3652,6 +3692,12 @@ export interface ShopsSelect<T extends boolean = true> {
             };
         reviews?: T;
         measure?: T;
+        referrals?:
+          | T
+          | {
+              on?: T;
+              days?: T;
+            };
         discountCodes?: T;
         shareBasket?: T;
         buyAgain?: T;
@@ -4152,6 +4198,21 @@ export interface MenusSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "referrers_select".
+ */
+export interface ReferrersSelect<T extends boolean = true> {
+  shop?: T;
+  code?: T;
+  name?: T;
+  email?: T;
+  until?: T;
+  note?: T;
+  changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

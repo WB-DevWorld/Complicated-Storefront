@@ -11,7 +11,7 @@ import { Glyph } from "./icons"
 
 /** A shop's orders, customers and products, as Medusa has them at this moment. Nothing can be changed here. */
 export const price = (amount: number | null, currency: string) => { try { return amount === null ? "–" : money(amount, currency, "en") } catch { return "–" } }
-const time = (at: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(at))
+export const time = (at: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(at))
 const countryOf = (c: string) => countries[c.toUpperCase() as keyof typeof countries]?.name ?? c.toUpperCase()
 
 /** Green: done. Yellow: somebody has something to do. Red: it went wrong. */
@@ -27,7 +27,7 @@ type Link = (more?: Record<string, string | number | undefined>, page?: string) 
 type Inside = (x: { shop: Shop; asked: Asked; link: Link; props: AdminViewServerProps }) => Promise<React.ReactNode>
 /** The parts of a page that belong together, such as the list of orders and the same day by day. */
 const VIEWS: Record<string, [string, string][]> = { orders: [["", "All orders"], ["days", "Day by day"]], "shop-products": [["", "All products"], ["pages", "What their pages lack"]] }
-async function frame(props: AdminViewServerProps, page: string, title: string, inside: Inside, need: Permission = "orders.see") {
+export async function frame(props: AdminViewServerProps, page: string, title: string, inside: Inside, need: Permission = "orders.see") {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req
   const asked: Asked = (name) => String([searchParams?.[name]].flat()[0] ?? "").trim() || undefined
   // The person's own shops and no other. shopOf() asks again for the one that is shown.
@@ -47,7 +47,7 @@ async function frame(props: AdminViewServerProps, page: string, title: string, i
     {content}
   </Work>
 }
-const Back = ({ to, children }: { to: string; children: string }) => <p className="work-back"><a href={to}>← {children}</a></p>
+export const Back = ({ to, children }: { to: string; children: string }) => <p className="work-back"><a href={to}>← {children}</a></p>
 /** A list that goes on. */
 const On = ({ list }: { list: [string, string | false | null | undefined][] }) => { const all = list.filter((x): x is [string, string] => Boolean(x[1])); return all.length ? <nav className="work-on" aria-label="Pages">{all.map(([name, to]) => <a key={name} className="desk-act" href={to}>{name}</a>)}</nav> : null }
 

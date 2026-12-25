@@ -1,15 +1,15 @@
 # Referrals, partners, points and memberships
 
-Rewarding people who bring customers, and customers who come back. **Only the first part is built: following a referral link to its order. It is off in every shop.** No reward, commission rate, point value, membership price or payout is decided. Those are the owner's.
+Rewarding people who bring customers, and customers who come back. **Two parts are built: following a referral link to its order, and partners with their codes in the dashboard. Following links is off in every shop.** No reward, commission rate, point value, membership price or payout is decided. Those are the owner's.
 
 ## Who owns what
 
-**RECOMMENDED**, 25 December 2026. The ERPNext and Bridge teams are asked in [section 9 of the requests](../plan/REQUESTS-TO-TEAMS.md#9-referrals-partners-and-points) and have not answered.
+**RECOMMENDED**, 25 December 2026. The ERPNext and Bridge teams are asked in [section 9 of the requests](../plan/REQUESTS-TO-TEAMS.md#9-referrals-partners-and-points) and have not answered ([their issue](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/192)).
 
 | Fact | Owner | Why there |
 |---|---|---|
 | Which link brought an order | The order itself, in Medusa: `metadata.referral_code` and `metadata.referral_at` | It travels with the order, so nobody keeps a second list |
-| Which codes exist in a shop, and whose they are | The operator dashboard (next piece) | Each shop's own staff make and stop them |
+| Which codes exist in a shop, and whose they are | The operator dashboard, under Referral partners | Each shop's own staff make and stop them |
 | A partner's rate, what they have earned, what was paid to them | ERPNext: its Sales Partner has a code of up to 8 characters and a rate, and works the commission out on the order and the invoice | It is money in the books, with tax to keep back and returned goods to take off |
 | Points, levels, expiry | ERPNext's Loyalty Program (the owners' earlier direction: loyalty starts in ERPNext) | Points are a debt of the company, and the till must see the same balance |
 | A discount for the friend who was invited | A promotion in Medusa | Medusa works out every price. Not before [M11](../plan/REQUESTS-TO-TEAMS.md) is live: read [Discounts](DISCOUNTS.md) |
@@ -30,10 +30,32 @@ What is not a code is left alone: other websites add a `ref` of their own, mostl
 
 Search engines see the address without the code, as the page's canonical address. Nothing about the person who sent the link is in it, and the customer isn't shown who it was.
 
+## Partners and their codes
+
+In the dashboard under **Referral partners**, for whoever has the permission `referrals.manage` in the shop. A partner has a name, a code, and if known an email. The code is made by the dashboard or typed, is unique in its shop, and never changes, because orders carry it. To stop a partner, staff choose a last day.
+
+The page asks Medusa for the orders of the last 7 to 365 days and sorts those with a code:
+
+| Shown as | Which orders |
+|---|---|
+| Paid | Paid in full, not cancelled, nothing paid back |
+| Not paid yet | Everything still open, such as cash on delivery |
+| Needs a look | Partly paid back, or a payment that went wrong. A person decides |
+| Don't count | Cancelled, paid back, or made with the partner's own email |
+| Of no partner | A code that isn't on the list, or an order from before the code was made or after its last day. So nobody inherits the orders of an earlier owner of the same code |
+
+With `money.see`, it also shows the goods of the paid orders: after discounts, without tax and delivery, each currency by itself. With `orders.see`, a partner's page lists the single orders, without the customers' names. **Neither works out a reward.** A partner who orders with another email isn't noticed: whoever pays should look at the orders first. Limits of one look: the newest 2,000 orders, and the page says when there are more.
+
+The history of the shop names the code and never the partner. Partners are in the file with the shop's own data, and come back with [a shop from a copy](../runbooks/HOSTING.md).
+
+## Matlao
+
+Matlao can put `matlao_click` on links to a shop and take reports of paid orders and refunds, each counted once ([issue 240](https://github.com/WB-DevWorld/Complicated-Storefront/issues/240)). It is a second kind of mark, for sales that Matlao brought, and not built here. Its team reports two decisions of the owner from 13 December 2026 that hold **for Matlao**: no reward for inviting during its pilot, and no commission for creators or affiliates on its shop sales until that shop takes real payments.
+
 ## Switching it on
 
 1. The shop's page `privacy` says that the shop remembers for some days whose link brought a customer, and puts it on the order. Whether a country asks for the visitor's agreement first is **UNKNOWN**: a lawyer's question, before it is on in a shop for Europe.
-2. In the shop's record: `"referrals": { "days": 30 }`, from 1 to 90. A record from the dashboard counts only for shops in [`SETTINGS_MAY_SELL`](PUBLISHED-SETTINGS.md), and only once the page `privacy` is there.
+2. In the dashboard, the platform owner ticks "Follow the links of referral partners" in the shop's settings, under Countries and payment. That writes, in the shop's record: `"referrals": { "days": 30 }`, from 1 to 90. A record from the dashboard counts only for shops in [`SETTINGS_MAY_SELL`](PUBLISHED-SETTINGS.md), and only once the page `privacy` is there.
 
 Leave it out to switch it off. Cookies that are there already then count for nothing.
 
@@ -41,12 +63,8 @@ Leave it out to switch it off. Cookies that are there already then count for not
 
 | Piece | Waits for |
 |---|---|
-| Codes in the dashboard: make one for a partner, stop it, see the orders it brought | Being built |
 | Partners' commission in ERPNext | The teams' answers, then the owner's rate |
-| A customer's own link on the account page, and who came by it | The codes in the dashboard |
-| Points on the account page | An address from which the shop can read a signed-in customer's points, then the owner's rules |
-| Paying with points | The same, and a way to hold points while somebody pays. Otherwise two orders could spend the same points |
-| Memberships | The owner's plan: what members get and what it costs. A paid one also needs a way to renew a payment |
-| Badges, challenges, leaderboards | **RECOMMENDED: not before points work.** Without a reward behind them they are decoration, and a leaderboard shows customers to each other |
+| A customer's own link on the account page, and who came by it | The owner's decision on what a customer gets for it: a link without a reward behind it is decoration. It also needs a limit, or people would invite themselves |
+| Points, paying with points, memberships, badges | The design is in [Points and memberships](POINTS-AND-MEMBERSHIPS.md) |
 
-In the code: `src/lib/referral.ts`, `src/settings/referrals.ts`. Tests: `tests/web/referrals.test.ts`, `tests/unit/referral.test.ts`, and with Medusa's real code in `tests/real/order.test.ts`.
+In the code: `src/lib/referral.ts`, `src/settings/referrals.ts`, `dashboard/src/referrers.ts`, `referredOf()` in `dashboard/src/orders.ts`, `dashboard/src/components/referrals.tsx`. Tests: `dashboard/tests/referrers.test.ts`, `tests/web/referrals.test.ts`, `tests/unit/referral.test.ts`, and with Medusa's real code in `tests/real/order.test.ts`.

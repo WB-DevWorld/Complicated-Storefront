@@ -23,7 +23,7 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Put in, replace or remove a shop's keys | No | No | Yes |
 | See whether a shop is ready to open | Own shops | Own shops | All |
 
-The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 21 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
+The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 23 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
 
 - Signing in with AccessLobby gives no access by itself. A person comes in by an invitation from somebody who runs the shop, or the platform owner adds the number that the page shows under Staff. There are no passwords.
 - If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. People find their number on their AccessLobby account page, under `/account`. Staging and production numbers differ.
@@ -122,6 +122,10 @@ Under Address, the platform owner can still type any address. One that is new, n
 ## Customers of other shops
 
 Under "Customers of other shops", each shop's owner says whether other shops may name it, whether it names others, whether a sign-in from another shop is enough, and what such a customer may do. What is saved counts within about 15 seconds. How it works: [one account, many shops](../docs/architecture/CUSTOMERS-ACROSS-SHOPS.md).
+
+## Referral partners
+
+Under "Referral partners", staff make a code for somebody who sends customers to the shop, copy their link, and see which orders it brought. Nothing here works out or pays a reward. The shop follows such links only once the platform owner ticks it in the shop's settings, under Countries and payment. How it works: [referrals](../docs/architecture/REFERRALS.md).
 
 ## Why Payload
 

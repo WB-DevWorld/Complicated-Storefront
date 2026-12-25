@@ -62,7 +62,7 @@ const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }
 export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission = "orders.see"): Promise<Shop> {
   if (!user) throw new Say(401, "Sign in first.")
   // The same words for a shop that doesn't exist: nobody learns which numbers are taken.
-  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : "orders"} of this shop.`)
+  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : "orders"} of this shop.`)
   const all = { collection: "shops", depth: 0, pagination: false, overrideAccess: true } as const
   const open = (await payload.find({ ...all, draft: false })).docs, shop = open.find((s) => s.id === id)
   if (!shop) throw new Say(404, "There is no such shop.")
@@ -148,6 +148,31 @@ export async function customersOf(shop: Shop) {
     if (known) { known.orders++; known.name ??= o.name } else if (email) people.set(email, { name: o.name, email, orders: 1, last: o.at })
   }
   return { customers: [...people.values()], all: !on, orders: orders.length }
+}
+
+/** What became of an order that a code brought. Only a paid one can count for a reward. "look": partly paid back, or something a person must judge. */
+export type Fate = "own" | "lost" | "look" | "paid" | "waiting"
+type Partner = { code: string; email?: string | null; createdAt: string; until?: string | null }
+/**
+ * The orders of these days that came by a referral link, for each code. A code counts from the day it was made until its
+ * last day, so that nobody inherits the orders of somebody who had the same code before. The shop writes any code that
+ * looks like one, so whatever is on no partner's list is only counted (`unknown`). Goods: after discounts, without tax and delivery.
+ */
+export async function referredOf(shop: Shop, partners: Partner[], days: number) {
+  const { orders, on } = await walk(shop, { fields: `${SHORT},item_total,item_tax_total,payment_collections.refunded_amount`, from: since(days) }), known = new Map(partners.map((p) => [p.code, p]))
+  let unknown = 0
+  const found = orders.flatMap((o) => {
+    const code = text(o.metadata?.referral_code), s = short(shop)(o)
+    if (!code) return []
+    const p = known.get(code), day = s.at.slice(0, 10)
+    if (!p || Date.parse(s.at) < Date.parse(p.createdAt) || (p.until && day > p.until.slice(0, 10))) { unknown++; return [] }
+    const back = (o.payment_collections ?? []).some((c: Doc) => (number(c.refunded_amount) ?? 0) > 0), all = number(o.item_total), tax = number(o.item_tax_total)
+    const fate: Fate = p.email && s.email?.toLowerCase() === p.email.trim().toLowerCase() ? "own" : s.status === "canceled" || ["refunded", "canceled"].includes(s.payment) ? "lost"
+      : back || s.status === "requires_action" || ["partially_refunded", "requires_action"].includes(s.payment) ? "look" : s.payment === "captured" ? "paid" : "waiting"
+    // Without the tax nobody knows what the goods alone cost, and a guess here would end up in somebody's reward.
+    return [{ id: s.id, number: s.number, at: s.at, code, status: s.status, payment: s.payment, fate, currency: s.currency, goods: shop.money && all !== null && tax !== null ? Math.round((all - tax) * 1000) / 1000 : null }]
+  })
+  return { orders: found, unknown, all: !on }
 }
 
 /** What was ordered each day, in each currency. Cancelled orders are counted apart and bring no money. */
