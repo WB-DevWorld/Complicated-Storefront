@@ -1,7 +1,7 @@
 import type { Endpoint, Payload, PayloadRequest } from "payload"
 import { idOf, isOwner, may, sees, shopsWith } from "./access"
 import { note } from "./history"
-import { FACT_FIELDS, type Found, factsOf } from "./page-facts"
+import { FACT_FIELDS, FACTS, factsOf } from "./page-facts"
 import type { Permission } from "./permissions"
 
 /**
@@ -223,16 +223,22 @@ export async function productOf(shop: Shop, id: string) {
 }
 /** The products looked at to say what their pages lack: the newest, because those are being worked on. */
 const LOOKED_AT = 300, KEPT = 5 * 60_000
-const kept = new Map<number, { at: number; channel: string; found: { all: Record<string, Found>[]; count: number } }>()
+type Looked = Pick<Goods, "id" | "title" | "code" | "pictures" | "facts">
+const kept = new Map<number, { at: number; channel: string; found: { all: Looked[]; count: number } }>()
+/** What is still to do on the product pages, a line for each part of each product, so that a team can sort it by its own name. */
+export async function pageWorkOf(shop: Shop) {
+  const { all } = await pageFactsOf(shop), line = (x: (string | null)[]) => x.map(cell).join(",")
+  return `\uFEFF${[line(["Number", "Product", "Part of its page", "State", "Needed", "What to do", "Who", "Where"]), ...all.flatMap((p) => FACTS.flatMap((f) => { const x = p.facts[f.id]!; return x.state === "there" ? [] : [line([p.code, p.title, f.name, x.state === "thin" ? "Could be better" : "Missing", f.needed ? "Yes" : "Good to have", x.say ?? null, f.who, f.from])] }))].join("\r\n")}\r\n`
+}
 export async function pageFactsOf(shop: Shop) {
   const had = kept.get(shop.id)
   if (had && had.channel === shop.channel && Date.now() - had.at < KEPT) return had.found
-  const places = await placesOf(shop), all: Record<string, Found>[] = [], end = Date.now() + LONGEST
+  const places = await placesOf(shop), all: Looked[] = [], end = Date.now() + LONGEST
   let count = 0
   for (let offset = 0; offset < LOOKED_AT && Date.now() < end; offset += PRODUCTS) {
     const answer = await ask("products", { "sales_channel_id[]": shop.channel, "status[]": "published", order: "-created_at", limit: String(PRODUCTS), offset: String(offset), fields: GOODS }), rows = listOf(answer, "products")
     count = number(answer?.count) ?? rows.length
-    all.push(...rows.filter(inShop(shop)).filter((p) => p.status === "published").map((p) => goodsOf(p, places).facts))
+    all.push(...rows.filter(inShop(shop)).filter((p) => p.status === "published").map((p) => goodsOf(p, places)).map(({ id, title, code, pictures, facts }) => ({ id, title, code, pictures: pictures.slice(0, 1), facts })))
     if (rows.length < PRODUCTS) break
   }
   const found = { all, count }
@@ -291,6 +297,7 @@ export const orderEndpoints: Endpoint[] = [
     return { order }
   }),
   get("/customers", async (req, shop) => { await noted(req, { shop: shop.id, what: "customers" }); return customersOf(shop) }, "customers.see"),
+  get("/product-pages.csv", async (_, shop) => new Response(await pageWorkOf(shop), { headers: { ...PRIVATE, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${shop.key}-product-pages-${new Date().toISOString().slice(0, 10)}.csv"` } }), "products.see"),
   get("/products", (req, shop) => productsOf(shop, { page: wish.page(asked(req, "page")), q: asked(req, "q")?.slice(0, 100) }), "products.see"),
   get("/order-counts", (req, shop) => countsOf(shop, wish.days(asked(req, "days")))),
 ]
