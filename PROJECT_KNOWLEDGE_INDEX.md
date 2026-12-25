@@ -60,6 +60,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
+| [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
@@ -126,6 +127,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | `variants.prices` also holds prices that aren't public | [Areas and owners, rule 7](docs/architecture/AREAS-AND-OWNERS.md#rules-between-areas) |
 | Next.js answers 404 to its own rewrites when `HOSTNAME` is 127.0.0.1 | [Lesson](LESSONS_LEARNED.md#the-address-the-server-listens-on-changed-every-page-to-not-found) |
 | `next dev` writes into `AGENTS.md` | [Lesson](LESSONS_LEARNED.md#a-tool-that-edits-files-you-didnt-touch) |
+| Next.js bundles pages and forms apart, so a list in memory exists twice | [Lesson](LESSONS_LEARNED.md#a-shared-list-that-was-two-lists) |
 | A cookie's path is not a wall between two sites on one host name | [Sign-in](docs/architecture/SIGN-IN.md#how-it-fits-together) |
 | The offline worker's copies look like visitors, and an intercepted browser test hides reloads | [Measuring](docs/architecture/MEASURING.md#what-we-found-out) |
 | A host header override in Cloudflare needs an Enterprise plan | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |

@@ -228,6 +228,17 @@ export async function placedOrder(s: Storefront, id: string): Promise<(Order & {
 }
 export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
 export const makeCustomer = (s: Storefront, customer: string, body: { email: string; first_name?: string; last_name?: string }) => call(s, "/store/customers", { method: "POST", body, customer })
+/**
+ * What each shop noted about this customer. The browser never gets the customer's token, so only
+ * our servers can write it. Medusa changes the named entry alone.
+ */
+const placeKey = (s: Storefront) => `shop_${s.id}`
+export type CustomerPlace = { how: "direct" | "shared"; joined: string; left?: string }
+export async function customerPlace(s: Storefront, customer: string): Promise<CustomerPlace | null> {
+  const noted = (await call<{ customer: { metadata?: Record<string, unknown> | null } }>(s, "/store/customers/me?fields=id,metadata", { customer })).customer.metadata?.[placeKey(s)] as Partial<CustomerPlace> | null | undefined
+  return noted?.how === "direct" || noted?.how === "shared" ? { how: noted.how, joined: String(noted.joined), ...(noted.left ? { left: String(noted.left) } : {}) } : null
+}
+export const noteCustomerPlace = (s: Storefront, customer: string, place: CustomerPlace) => call(s, "/store/customers/me", { method: "POST", body: { metadata: { [placeKey(s)]: place } }, customer })
 export const cartToCustomer = (s: Storefront, customer: string, id: string) => call(s, `/store/carts/${encodeURIComponent(id)}/customer`, { method: "POST", body: {}, customer })
 export const customerOrders = (s: Storefront, customer: string, o: { id?: string; limit: number; offset: number }) =>
   call<{ orders: PastOrder[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: "id,display_id,email,created_at,total,shipping_total,original_shipping_total,discount_total,currency_code,metadata,payment_status,fulfillment_status,promotions.code,promotions.is_automatic,*items,*shipping_address,*shipping_methods", ...(o.id ? { id: o.id } : {}) })}`, { customer })

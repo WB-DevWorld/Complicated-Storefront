@@ -149,11 +149,11 @@ function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: Re
   const rank = (name: string) => { const i = first.findIndex((r) => r.test(name)); return i < 0 ? first.length : i }
   return all.sort((a, b) => rank(a.name) - rank(b.name))
 }
-/** "Quick-On Connection" and "2 Years Warranty" read as people say them. A figure of anything else follows its name: "Battery 5000 mAh". */
-const glanceWords = ({ name, value }: { name: string; value: string }, lang: string, yes: string) => (value === yes ? name : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
-/** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. */
+/** "Quick-On Connection" and "2 Years Warranty" read as people say them, so "Connection Type" loses its last word. A figure of anything else follows its name: "Battery 5000 mAh". */
+const glanceWords = ({ name: full, value }: { name: string; value: string }, lang: string, yes: string, name = full.replace(/\s+type$/i, "")) => (value === yes ? full : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
+/** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. "Size: One" tells nobody anything. */
 function glanceOf(all: { name: string; value: string }[], markOf: (name: string) => string) {
-  const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name)), seen = new Set<string>()
+  const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name) && !(/^(size|taille)$/i.test(s.name) && /^(one|one size|taille unique)$/i.test(s.value))), seen = new Set<string>()
   const own = short.filter((s) => { const mark = markOf(s.name); return !seen.has(mark) && seen.add(mark) })
   return [...own, ...short.filter((s) => !own.includes(s))].slice(0, GLANCE)
 }

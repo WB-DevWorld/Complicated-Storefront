@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
+import { signInPath } from "@/auth/session"
 import { Notice } from "@/components"
 import { addressLines, Code, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
@@ -31,6 +32,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
     <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
+    {error === "own_sign_in" && <p className="panel"><a href={signInPath(w, `${path}/checkout/pay`, false, true)}>{t.ownSignInGo}</a></p>}
     {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
     <div className="till">
       <Summary w={w} of={c} edit delivery={delivery} open={error?.startsWith("code")}>
