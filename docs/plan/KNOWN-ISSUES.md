@@ -33,6 +33,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 |---|---|
 | `REQUESTS-TO-TEAMS.md` holds requests, answers and dates in long table cells | Hard to read and easy to collide on. When the shop is open, close it and keep open items as issues |
 | Limits and kept answers live in each copy's memory | Right for two copies, wrong for ten |
+| Marks of sent order emails are in a folder of one server | Right while both copies run on one server. More servers need Medusa's mark, M13 in [the requests](REQUESTS-TO-TEAMS.md). Order emails are off |
 | The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. The dashboard checks its record against the shop's rules before it publishes |
 | Each published change checks the whole list of shops once for every shop (`merge` in `src/lib/published.ts`) | 0.4 seconds with 100 shops and 5.3 with 400, measured on a test machine on 25 December 2026. The app answers nobody meanwhile |
 | The whole list of products is read into memory | Tried with 3,800 products. **UNKNOWN** beyond that |

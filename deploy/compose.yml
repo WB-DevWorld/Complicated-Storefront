@@ -17,7 +17,7 @@ x-shop: &shop
   security_opt: ["no-new-privileges:true"]
   mem_limit: 640m
   stop_grace_period: 15s
-  networks: [dokploy-network]
+  networks: [dokploy-network]@MARKS@
   logging:
     driver: json-file
     options: {max-size: "20m", max-file: "5"}
@@ -43,4 +43,4 @@ services:
 
 networks:
   dokploy-network:
-    external: true
+    external: true@VOLUME@

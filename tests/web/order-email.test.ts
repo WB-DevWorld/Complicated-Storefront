@@ -1,5 +1,8 @@
 // The email about an order, with a pretend Medusa and a pretend mail service.
+import { mkdtempSync } from "node:fs"
 import { request } from "node:http"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { sign } from "@/order-email/notice"
 import { mailbox } from "./mail.mjs"
@@ -7,10 +10,9 @@ import { APP, FRONT, site, startShop, visitor } from "./start"
 
 const KEY = "test-only-notice-key-32-characters", FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 let shop: Awaited<ReturnType<typeof startShop>>, mail: ReturnType<typeof mailbox>
-beforeAll(async () => {
-  mail = mailbox(9465, FROM, PASSWORD)
-  shop = await startShop({ record: { orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca } })
-})
+const marks = mkdtempSync(join(tmpdir(), "order-emails-"))
+const start = () => startShop({ record: { orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks } })
+beforeAll(async () => { mail = mailbox(9465, FROM, PASSWORD); shop = await start() })
 afterAll(async () => { await shop?.stop(); mail.server.close() })
 beforeEach(() => { Object.assign(mail.state, { how: "take", tries: 0, mails: [] }) })
 
@@ -129,3 +131,10 @@ it("sends none for an old order whose page is opened again", async () => {
   shop.back.state.made = "2026-01-01T00:00:00Z"; await buy(); shop.back.state.made = null
   await settled(); expect(mail.state.tries).toBe(0)
 })
+
+it("sends no second one after a restart", async () => {
+  const id = placed(), { orders, carts } = shop.back.state
+  expect(await tell(notice(id))).toBe(200); expect(mail.state.mails).toHaveLength(1)
+  await shop.stop(); shop = await start(); Object.assign(shop.back.state, { orders, carts })
+  expect(await tell(notice(id))).toBe(200); expect(mail.state.mails).toHaveLength(1)
+}, 60_000)

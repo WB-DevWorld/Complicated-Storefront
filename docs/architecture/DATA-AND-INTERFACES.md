@@ -197,6 +197,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |
 | `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
+| `ORDER_EMAIL_MARKS` | The folder of marks for [order emails](ORDER-EMAILS.md#where-the-marks-are) | Set by `deploy/render.mjs` when a shop sends them |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
 | `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
 
