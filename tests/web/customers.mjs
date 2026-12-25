@@ -45,8 +45,10 @@ export function customers(port, to, publicKey) {
     }
     const own = state.addresses.get(who?.actor_id) ?? []
     if (path === "/store/customers/me/addresses") {
-      if (req.method === "POST") state.addresses.set(who.actor_id, [...own, { id: `addr_${Date.now()}`, ...body }])
-      return send({ addresses: own })
+      if (req.method === "POST") { state.addresses.set(who.actor_id, [...own, { id: `addr_${Date.now()}_${own.length}`, ...body }]); return send({ customer: {} }) }
+      // Medusa gives 50 when nobody says how many.
+      const offset = Number(url.searchParams.get("offset") ?? 0), limit = Number(url.searchParams.get("limit") ?? 50)
+      return send({ addresses: own.slice(offset, offset + limit), count: own.length, offset, limit })
     }
     const drop = path.match(/^\/store\/customers\/me\/addresses\/(\w+)$/)
     if (drop) { if (!own.some((a) => a.id === drop[1])) return send({ type: "not_found" }, 404); state.addresses.set(who.actor_id, own.filter((a) => a.id !== drop[1])); return send({}) }

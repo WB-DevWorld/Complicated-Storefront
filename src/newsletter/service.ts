@@ -14,13 +14,13 @@ const PATIENCE = 8_000
 const CARRIER = 1000
 
 /** The shop's newsletter, once its record names one and this server has its address and key. Until then the sign-up shows nowhere. */
-export const newsletterOf = (shop: Storefront): Newsletter | undefined => (shop.newsletter && process.env[shop.newsletter.urlEnv] && process.env[shop.newsletter.keyEnv] ? shop.newsletter : undefined)
+export const newsletterOf = (shop: Storefront): Newsletter | undefined => (shop.newsletter && process.env[shop.newsletter.urlEnv] && (process.env[shop.newsletter.keyEnv] || shop.keys[shop.newsletter.keyEnv]) ? shop.newsletter : undefined)
 
 /** `null` when it is already there. */
-async function call(n: Newsletter, method: string, path: string, body?: object) {
+async function call(shop: Storefront, n: Newsletter, method: string, path: string, body?: object) {
   const answer = await fetch(new URL(`/api${path}`, secret(n.urlEnv)), {
     method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(PATIENCE),
-    headers: { authorization: `token shop:${secret(n.keyEnv)}`, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) }, body: body && JSON.stringify(body),
+    headers: { authorization: `token shop:${secret(n.keyEnv, shop)}`, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) }, body: body && JSON.stringify(body),
   })
   if (answer.status === 409) return null
   // Never its own message: it can repeat the address.
@@ -47,20 +47,20 @@ export async function askToConfirm(w: Where, n: Newsletter, email: string, link:
   const { subject, html } = confirmMail(w, link), reply = w.shop.brand.email
   // Curly brackets mean something to the list software, and quotes to an address.
   const plain = (text: string) => text.replace(/[{}"\\<>\r\n]/g, "")
-  await call(n, "POST", "/tx", { subscriber_mode: "external", subscriber_emails: [email], template_id: CARRIER, from_email: `"${plain(w.shop.name)}" <${n.from}>`, subject: plain(subject), data: { html }, content_type: "html", ...(reply ? { headers: [{ "Reply-To": reply }] } : {}) })
+  await call(w.shop, n, "POST", "/tx", { subscriber_mode: "external", subscriber_emails: [email], template_id: CARRIER, from_email: `"${plain(w.shop.name)}" <${n.from}>`, subject: plain(subject), data: { html }, content_type: "html", ...(reply ? { headers: [{ "Reply-To": reply }] } : {}) })
 }
 
 type Person = { id: number; email: string }
 /** Adds somebody who confirmed. */
 export async function add(w: Where, n: Newsletter, address: string) {
   const email = address.toLowerCase(), attribs = { [w.shop.id]: { language: w.lang, country: w.country, confirmed: new Date().toISOString().slice(0, 10) } }
-  if (await call(n, "POST", "/subscribers", { email, name: "", status: "enabled", lists: [n.list], attribs, preconfirm_subscriptions: true })) return
+  if (await call(w.shop, n, "POST", "/subscribers", { email, name: "", status: "enabled", lists: [n.list], attribs, preconfirm_subscriptions: true })) return
   // Known already, from another shop or from before. The search is a pattern, so its signs are made plain.
   const search = `^${email.replace(/[^a-z0-9@_-]/g, "\\$&")}$`
-  const { results } = (await call(n, "GET", `/subscribers?${new URLSearchParams({ search })}`)) as { results: Person[] }
+  const { results } = (await call(w.shop, n, "GET", `/subscribers?${new URLSearchParams({ search })}`)) as { results: Person[] }
   const id = results.find((p) => p.email.toLowerCase() === email)?.id
   if (!id) throw new Error("the list software lost somebody it knows")
   // Whoever stopped everything stays off every other list: that is kept for each list.
-  await call(n, "PATCH", `/subscribers/${id}`, { status: "enabled", attribs })
-  await call(n, "PUT", "/subscribers/lists", { ids: [id], action: "add", target_list_ids: [n.list], status: "confirmed" })
+  await call(w.shop, n, "PATCH", `/subscribers/${id}`, { status: "enabled", attribs })
+  await call(w.shop, n, "PUT", "/subscribers/lists", { ids: [id], action: "add", target_list_ids: [n.list], status: "confirmed" })
 }

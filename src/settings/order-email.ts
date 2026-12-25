@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-/** The email a customer gets for an order. Left out, the shop sends none. Only the server's file sets it. */
+/** The email a customer gets for an order. Left out, the shop sends none. A record from the dashboard may set it where the server agrees (src/lib/published.ts). */
 export const orderEmailSettings = z.object({
   /** The mail service, over SMTP with encryption from the first byte. */
   host: z.string().min(1), port: z.number().int().positive().default(465),

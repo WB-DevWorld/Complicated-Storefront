@@ -14,13 +14,13 @@ const services = new Map<string, { settings: string; made: AccessLobby }>()
 
 function kit(shop: Storefront, auth: SignIn) {
   // The shop's record can change while the app runs: then its kit is made again.
-  const settings = JSON.stringify([shop.publicOrigin, shop.publicPath, auth])
+  const settings = JSON.stringify([shop.publicOrigin, shop.publicPath, auth, auth.privateKeyEnv && shop.keys[auth.privateKeyEnv]])
   const had = services.get(shop.id)
   if (had?.settings === settings) return had.made
   const made = createAccessLobby({
     issuer: auth.issuer, api: auth.api, clientId: auth.clientId, origin: shop.publicOrigin,
     cookieSecret: createHmac("sha256", secret("SESSION_SECRET")).update(`accesslobby|${shop.id}`).digest("hex"),
-    privateKey: auth.privateKeyEnv ? secret(auth.privateKeyEnv) : undefined,
+    privateKey: auth.privateKeyEnv ? secret(auth.privateKeyEnv, shop) : undefined,
     callbackPath: `${shop.publicPath}/account/callback`,
     logoutUri: `${publicBase(shop)}/account/signed-out`,
     signedOutPath: `${shop.publicPath}/account/signed-out`,
