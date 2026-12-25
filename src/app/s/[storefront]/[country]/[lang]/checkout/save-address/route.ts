@@ -12,7 +12,7 @@ const line = z.string().trim().max(200)
 const need = line.min(1)
 const details = z.object({
   email: z.email().max(200), first_name: need, last_name: need, phone: need.regex(/^[+\d][\d\s().-]{6,24}$/),
-  address_1: need, address_2: line, city: need, province: need, postal_code: line,
+  address_1: need, address_2: line, city: need, province: need, postal_code: line.default(""),
 })
 /** Which boxes are wrong, and how. */
 function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean) {

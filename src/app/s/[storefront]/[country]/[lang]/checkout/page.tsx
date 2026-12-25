@@ -2,10 +2,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { checkoutPerson, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
-import { Parts, Summary, Way } from "@/components/checkout"
+import { CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
+import { PageLinks } from "@/components/page-links"
 import { RegionField } from "@/components/region"
 import { checkoutBasket } from "@/lib/basket"
 import { stationOf } from "@/lib/delivery"
+import { hasPostcodes } from "@/lib/regions"
 import { countryName } from "@/lib/countries"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { type Box, BOXES, typedBefore } from "@/lib/typed"
@@ -32,7 +34,7 @@ export default async function Details({ params, searchParams }: { params: Params
   const box = (name: Box, label: string, value: string | null | undefined, autoComplete: string, required = true, type = "text", whole = false) =>
     <label className={whole ? "whole" : undefined}>{label}<input name={name} type={type} defaultValue={typed?.values[name] ?? value ?? ""} autoComplete={autoComplete} required={required} maxLength={200} {...faulty(name)} /><Wrong name={name} /></label>
   return <>
-    <Way w={w} at={1} />{first ? <p className="notice" role="alert">{t.checkBoxes} {BOXES.filter((b) => wrong[b]).map((b) => labels[b]).join(", ")}.</p> : <Notice t={t} code={one(asked.error)} />}
+    <CheckoutTop w={w} /><Way w={w} at={1} />{first ? <p className="notice" role="alert">{t.checkBoxes} {BOXES.filter((b) => wrong[b]).map((b) => labels[b]).join(", ")}.</p> : <Notice t={t} code={one(asked.error)} />}
     {canSignIn && <SignInAtCheckout w={w} path={`${path}/checkout`} />}
     {saved.length > 1 && <nav className="panel" aria-label={t.yourAddresses}><p>{t.yourAddresses}</p><ul>
       {saved.map((s) => <li key={s.id}><Link href={`${path}/checkout?address=${encodeURIComponent(s.id)}`} prefetch={false} aria-current={picked?.id === s.id || undefined}>{s.first_name} {s.last_name}, {s.address_1}, {s.city}</Link></li>)}
@@ -48,10 +50,10 @@ export default async function Details({ params, searchParams }: { params: Params
       {box("address_2", t.street2, stationOf(a.address_2).rest, "address-line2", false, "text", true)}
       {box("city", t.city, a.city, "address-level2")}
       <RegionField country={country} t={t} value={typed?.values.province ?? a.province} more={faulty("province")}><Wrong name="province" /></RegionField>
-      {box("postal_code", t.postal, a.postal_code, "postal-code", false)}
+      {hasPostcodes(country) && box("postal_code", t.postal, a.postal_code, "postal-code", false)}
       <p className="whole">{t.country}: {countryName(country, lang)}</p>
       {canSave && <label className="radio whole"><input type="checkbox" name="keep" value="1" defaultChecked={typed?.keep} /><span>{t.keepAddress}</span></label>}
       <button className="whole">{t.next}</button>
-    </form></Parts></div>
+    </form><PageLinks w={w} of={["privacy", "contact"]} /></Parts></div>
   </>
 }

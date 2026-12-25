@@ -7,6 +7,10 @@ const REGIONS: Record<string, string[]> = {
 }
 export const regionsOf = (country: string) => REGIONS[country] ?? []
 
+/** Where letters and parcels go without a postcode, the checkout has no box for one. Ghana's digital address goes with the street. */
+const NO_POSTCODES = new Set(["gh"])
+export const hasPostcodes = (country: string) => !NO_POSTCODES.has(country)
+
 const plain = (v: string) => v.toLowerCase().replace(/\bregion\b/g, "").replace(/[\s-]+/g, " ").trim()
 /** What was typed, as the list spells it. Null when the country has a list and this isn't on it. */
 export function regionIn(country: string, typed: string | null | undefined): string | null {

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
 import { Notice } from "@/components"
-import { addressLines, Code, Parts, Summary, Way } from "@/components/checkout"
+import { addressLines, Code, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { codesOf } from "@/lib/discount"
@@ -30,7 +30,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   const error = one((await searchParams).error), price = c.original_shipping_total ?? c.shipping_total
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
-    <Way w={w} at={1} /><Notice t={t} code={error} />
+    <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
     {await canSignIn(w) && <SignInAtCheckout w={w} path={`${path}/checkout/pay`} />}
     <div className="till">
       <Summary w={w} of={c} edit delivery={delivery} open={error?.startsWith("code")}>

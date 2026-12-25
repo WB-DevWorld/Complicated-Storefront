@@ -1,4 +1,5 @@
 import { Email, WithEmail } from "@/components/email"
+import { Brand } from "@/components"
 import { Icon } from "@/components/icons"
 import Link from "next/link"
 import type { ReactNode } from "react"
@@ -18,6 +19,17 @@ export function Way({ w, at }: { w: Where; at: 0 | 1 | 2 }) {
   const { t, path } = w
   return <ol className="way" aria-label={t.way}>{[t.basket, t.checkout, t.placed].map((name, i) =>
     <li key={name} aria-current={i === at ? "step" : undefined}>{i === 0 && at === 1 ? <Link href={`${path}/basket`} prefetch={false}>{name}</Link> : <span>{name}</span>}</li>)}</ol>
+}
+
+/** Above the checkout in place of the shop's menus, search and lower bar, which its stylesheet hides: back to the basket, whose shop this is, and help. */
+export function CheckoutTop({ w: { shop, t, path } }: { w: Where }) {
+  const { phone, whatsapp, email } = shop.brand
+  const help = whatsapp ? { to: `https://wa.me/${whatsapp}`, by: "WhatsApp" } : phone ? { to: `tel:${phone.replace(/\s/g, "")}`, by: phone } : null
+  return <div className="calm">
+    <Link href={`${path}/basket`} prefetch={false}><Icon name="next" />{t.basket}</Link>
+    <Brand shop={shop} href={path} />
+    {help ? <a href={help.to} target="_blank" rel="noopener"><Icon name="help" />{t.helpMe}<span className="unseen"> ({help.by})</span></a> : email && <Email to={email} words={t.helpMe} />}
+  </div>
 }
 
 /**
