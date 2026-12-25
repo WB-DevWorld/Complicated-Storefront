@@ -11,7 +11,7 @@
   /* The shop's bar colour, dark enough for white words whatever staff chose. */
   --sea: var(--header-deep);
   --wash: color-mix(in srgb, var(--header) 11%, white);
-  --row: #f4f6fa;
+  --mist: #f4f6fa;
   --night: color-mix(in oklab, var(--sea) 26%, #0a1330);
   --lift: 0 10px 30px rgb(13 23 51 / 0.1);
   /* Lines of a globe, drawn once and used on large areas of colour. */

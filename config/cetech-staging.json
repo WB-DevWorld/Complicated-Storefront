@@ -2177,6 +2177,7 @@
       "track": "https://cetechbpa.com/gh/track-order/"
     },
     "signals": {
+      "viewing": { "least": 2 },
       "area": {
         "en": "Greater Accra",
         "fr": "Greater Accra"

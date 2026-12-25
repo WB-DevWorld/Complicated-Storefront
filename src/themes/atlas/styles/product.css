@@ -65,8 +65,8 @@
   .choices a { border-radius: 6px; border-color: var(--edge); }
   .choices a[aria-current] { border-color: var(--sea); box-shadow: inset 0 0 0 1px var(--sea); background: var(--wash); }
 
-  .count { width: fit-content; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--row); }
-  .count button { background: var(--row); color: var(--ink); border: 0; border-radius: 0; font-weight: 400; }
+  .count { width: fit-content; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--mist); }
+  .count button { background: var(--mist); color: var(--ink); border: 0; border-radius: 0; font-weight: 400; }
   .count button:hover { background: var(--line); }
   .count input[type="number"] { border: 0; font-weight: 600; }
   .count :focus-visible { outline-offset: -3px; }
@@ -93,7 +93,7 @@
   .steps thead th { border-top: 0; }
   .steps :is(th, td) + :is(th, td) { border-left: 1px solid var(--line); }
   .steps tr:last-child td { border-bottom: 0; }
-  .steps th { background: var(--row); color: var(--ink); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+  .steps th { background: var(--mist); color: var(--ink); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
   .steps td:nth-child(2) { color: #c8161d; font-weight: 700; font-variant-numeric: tabular-nums; }
   .steps :is(th, td):nth-child(3) { text-align: center; font-weight: 400; }
   .steps th:nth-child(3) { font-weight: 600; }
@@ -198,7 +198,7 @@
   .atlas-card table { border: 1px solid var(--line); }
   .atlas-card :is(th, td) { padding: 0.25rem 0.75rem; border: 0; font-size: 0.8125rem; line-height: 1.35; }
   .atlas-card.facts :is(th, td) + td { border-left: 1px solid var(--line); }
-  .atlas-card.facts tr:nth-child(odd) { background: var(--row); }
+  .atlas-card.facts tr:nth-child(odd) { background: var(--mist); }
   .atlas-card.facts th { font-weight: 400; color: var(--ink); width: 37%; }
   .overview > .facts { margin-top: 0; }
   .atlas-card .more { text-decoration: none; }

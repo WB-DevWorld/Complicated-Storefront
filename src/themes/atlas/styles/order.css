@@ -8,7 +8,7 @@
   .tray li a { font-size: 0.9375rem; font-weight: 600; }
   .tray li .price, .tray footer .price { color: var(--ink); }
   .tray li .pic { height: 4rem; border: 1px solid var(--line); border-radius: 6px; }
-  .tray footer { background: var(--row); }
+  .tray footer { background: var(--mist); }
 
   .way { justify-content: flex-start; gap: 0; padding: 0; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); font-size: 1rem; }
   .way li { gap: 0; }
@@ -17,7 +17,7 @@
   .way [aria-current] { color: var(--ink); box-shadow: inset 0 -3px var(--sea); }
   .way [aria-current] span { border: 0; }
 
-  .heads { padding: 0.625rem 0.75rem; border: 0; border-radius: 4px; background: var(--row); font-size: 0.8125rem; letter-spacing: 0.02em; }
+  .heads { padding: 0.625rem 0.75rem; border: 0; border-radius: 4px; background: var(--mist); font-size: 0.8125rem; letter-spacing: 0.02em; }
   .bag { padding: 0.75rem; }
   .bag .pic, .sum .pic { height: auto; border: 1px solid var(--line); border-radius: 6px; }
   .bag li { padding-inline: 0.25rem; }
@@ -34,7 +34,7 @@
   .phase .num { background: var(--wash); color: var(--sea); font-weight: 700; }
   .phase[data-at="now"] .num { background: var(--sea); color: #fff; }
   .phase[data-at="done"] .num { background: var(--good); color: #fff; }
-  .phase[data-at="later"] .num { background: var(--row); color: var(--soft); }
+  .phase[data-at="later"] .num { background: var(--mist); color: var(--soft); }
   .form label { font-weight: 600; font-size: 0.9375rem; }
   .form label :is(input, select, textarea, .soft) { font-weight: 400; font-size: 1rem; }
   .radio { border-radius: 6px; }
@@ -43,29 +43,56 @@
   .nothing > .icon { box-sizing: border-box; width: 5rem; height: 5rem; padding: 1.375rem; border-radius: 50%; background: var(--wash); color: var(--sea); stroke-width: 1.5; }
 
   /* Pages with words, the account and the lists of articles. */
-  /* A page of the shop's own: its name on the shop's colour, and on a wide screen each heading beside what it is about. */
-  main > article.written { max-width: none; }
-  main > article.written > h1 { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: 7rem; margin: 0 0 1.5rem; padding: 1rem 1.25rem; border-radius: var(--radius); background: var(--sea); color: #fff; }
-  main > article.written > h1::before { content: ""; position: absolute; z-index: -1; width: 24rem; aspect-ratio: 1; right: 1rem; top: -6rem; background: var(--lines) center / contain no-repeat; opacity: 0.28; }
-  main > article.written > h1 + p { max-width: 46rem; font-size: 1.125rem; }
-  @media (min-width: 900px) {
-    main > article.written { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 0 2.5rem; }
-    main > article.written > :is(p, ul, ol):not(:has(> li > :first-child > strong)) { max-width: 46rem; }
-    main > article.written > * { grid-column: 2; }
-    main > article.written > :is(h1, h1 + p) { grid-column: 1 / -1; }
-    main > article.written > h1 { min-height: 10rem; padding: 1.5rem 2rem; }
-    main > article.written > h2 { grid-column: 1; margin: 1rem 0 0; font-size: 1.1875rem; line-height: 1.4; }
-    main > article.written > h2, main > article.written > h2 + * { border-top: 1px solid var(--line); }
-    main > article.written > h2 + * { margin-top: 1rem; padding-top: 1.25rem; max-width: none; }
+  /* A page of the shop's own: its name on the shop's colour, each part in a card, and at the side the other pages and the store. */
+  .shop-page { display: grid; gap: 1rem; }
+  .shop-page > * { min-width: 0; }
+  .shop-page > .band { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; gap: 0.5rem; min-height: 7rem; padding: 1rem 1.25rem; border-radius: var(--radius); background: var(--sea); color: #fff; }
+  .band::before { content: ""; position: absolute; z-index: -1; width: 24rem; aspect-ratio: 1; right: 1rem; top: -6rem; background: var(--lines) center / contain no-repeat; opacity: 0.28; }
+  .band > * { margin: 0; }
+  .band > h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); }
+  .band > p { max-width: 40rem; text-wrap: pretty; }
+  .shop-page > .written { max-width: none; display: grid; align-content: start; gap: 1rem; }
+  .shop-page .lead p { max-width: 46rem; margin: 0.25rem 0; font-size: 1.0625rem; line-height: 1.55; }
+  .shop-page > aside { display: grid; align-content: start; gap: 0.8125rem; }
+  .parts { display: grid; gap: 1rem; }
+  .parts > .atlas-card, .shop-page .asked { margin: 0; padding: 1.125rem 1.25rem; font-size: 0.9375rem; line-height: 1.6; }
+  .shop-page .parts h2 { margin: 0 0 0.75rem; padding: 0; border: 0; font-size: 1.125rem; }
+  .parts .atlas-card > :last-child { margin-bottom: 0; }
+  .parts :is(p, ul, ol) { max-width: 46rem; }
+  .others ul { list-style: none; margin: 0; padding: 0; }
+  .others a { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: 6px; color: var(--ink); font-size: 0.875rem; }
+  .others a .icon { width: 18px; height: 18px; color: var(--sea); }
+  .others a:hover { background: var(--mist); }
+  .others [aria-current] { background: var(--wash); font-weight: 600; }
+  .shop-page .reach { gap: 0.8125rem; }
+  .shop-page .reach li { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+  .shop-page .reach a { text-decoration: none; }
+  .shop-page .reach a:hover { text-decoration: underline; }
+  .shop-page .asked summary { min-height: 52px; }
+  .shop-page .asked summary h2 { margin: 0; padding: 0; border: 0; font-size: 1rem; line-height: 1.4; }
+  .shop-page .asked summary h2::before { content: none; }
+  .shop-page .asked details:first-child { border-top: 0; }
+  .shop-page .asked { display: block; padding-block: 0.375rem; }
+  /* The foot of the page has the same links, and on a phone it follows at once. */
+  @media (max-width: 639px) { .shop-page .others { display: none; } }
+  @media (min-width: 640px) {
+    .parts[data-pairs] { grid-template-columns: 1fr 1fr; }
+    .parts[data-pairs] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .shop-page .reach { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
   }
-  /* A list whose lines start with a name in bold is a list of things on offer: a card for each. */
-  main > article.written > ul:has(> li > :first-child > strong) { list-style: none; padding-left: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
-  main > article.written > ul > li:has(> :first-child > strong) { margin: 0; padding: 0.875rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); color: var(--soft); font-size: 0.9375rem; line-height: 1.45; }
-  main > article.written > ul > li > :first-child > strong { display: block; color: var(--ink); }
+  @media (min-width: 640px) and (max-width: 999px) { .shop-page > aside { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; } }
+  @media (min-width: 1000px) {
+    .shop-page { grid-template-columns: minmax(0, 1fr) 18.75rem; gap: 1.25rem; }
+    .shop-page > .band { grid-column: 1 / -1; min-height: 9rem; padding: 1.5rem 2rem; }
+  }
+  /* A list whose lines start with a name in bold is a list of things on offer: a tile for each. */
+  .parts ul:has(> li > :first-child > strong) { max-width: none; list-style: none; padding-left: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
+  .parts ul > li:has(> :first-child > strong) { margin: 0; padding: 0.875rem 1rem; border-radius: var(--radius); background: var(--mist); color: var(--soft); line-height: 1.45; }
+  .parts ul > li > :first-child > strong { display: block; color: var(--ink); }
   /* Steps, each with its number on the shop's colour. */
-  main > article.written > ol { list-style: none; padding-left: 0; counter-reset: step; display: grid; gap: 0.75rem; }
-  main > article.written > ol > li { counter-increment: step; position: relative; min-height: 2rem; margin: 0; padding: 0.1875rem 0 0 2.75rem; }
-  main > article.written > ol > li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; place-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--wash); color: var(--sea); font-weight: 700; }
+  .parts ol { list-style: none; padding-left: 0; counter-reset: step; display: grid; gap: 0.75rem; }
+  .parts ol > li { counter-increment: step; position: relative; min-height: 2rem; margin: 0; padding: 0.1875rem 0 0 2.75rem; }
+  .parts ol > li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; place-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--wash); color: var(--sea); font-weight: 700; }
   .written h1, .reading h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); }
   .written h2 { font-size: 1.3125rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
   main > .panel { padding: 1.25rem; }
