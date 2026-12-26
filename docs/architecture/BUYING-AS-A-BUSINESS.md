@@ -64,7 +64,7 @@ ERPNext may say from how many pieces the sales team would rather name a price. T
 - The number counts pieces. On a pack it becomes the first number of packs that holds as many.
 - A number inside an earlier step moves the row to the last step: a lower price that anybody gets is never hidden behind a question. Without price steps, or where the last one ends, there is no row.
 
-The field is `cetech_wholesale_from`, on the variant. **The name is our proposal** ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206), part B); it stands once in the code, in `src/commerce/wholesale.ts`. Tests: `tests/unit/wholesale.test.ts`, `tests/web/quotes.test.ts`, `tests/access/designs.test.ts`.
+The field is `cetech_wholesale_from`, on the variant. The ERPNext team agreed to the name on 26 December 2026 ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206), part B); it stands once in the code, in `src/commerce/wholesale.ts`. Tests: `tests/unit/wholesale.test.ts`, `tests/web/quotes.test.ts`, `tests/access/designs.test.ts`.
 
 ## The business on an order
 

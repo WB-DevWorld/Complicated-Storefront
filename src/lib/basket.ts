@@ -12,8 +12,8 @@ export const looked = async (shop: Storefront, country: string, c: Cart) =>
   review(shop, country, c, await productFacts(shop, [...new Set(c.items.map((i) => i.product_id))]))
 
 /** The delivery choices of this basket, read fresh. One that was chosen earlier and isn't here any more has to be chosen again. */
-export const choicesFor = async (shop: Storefront, c: Cart, companies: string[]) =>
-  offeredFor(shop, { companies, region: c.shipping_address?.province }, await deliveries(shop, c.id))
+export const choicesFor = async (shop: Storefront, c: Cart, { companies, collect }: { companies: string[]; collect: boolean }) =>
+  offeredFor(shop, { companies, collect, region: c.shipping_address?.province }, await deliveries(shop, c.id))
 
 /** A basket that can be checked out, or the customer goes back to it. */
 export async function checkoutBasket(params: Params) {
@@ -22,7 +22,7 @@ export async function checkoutBasket(params: Params) {
   const id = await read(w.shop, "cart", w.country)
   const [c, m] = await Promise.all([id ? cart(w.shop, id) : null, market(w.shop, w.country)])
   if (!c || c.completed_at || !c.items.length || !m?.canPay) redirect(`${w.url}/basket`)
-  const { stop, sellers, companies } = await looked(w.shop, w.country, c)
+  const { stop, collect, sellers, companies } = await looked(w.shop, w.country, c)
   if (stop) redirect(`${w.url}/basket?error=${stop}`)
-  return { ...w, c, m, sellers, companies }
+  return { ...w, c, m, collect, sellers, companies }
 }

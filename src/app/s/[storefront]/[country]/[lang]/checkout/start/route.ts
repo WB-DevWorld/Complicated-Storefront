@@ -29,11 +29,11 @@ export async function POST(request: Request, { params }: { params: Params }) {
     if (!addressDone(c)) return goTo(`${w.url}/checkout?error=details`)
     if (!c.shipping_methods.length) return goTo(`${w.url}/checkout/delivery?error=delivery_again`)
     // The page may have been open since before a seller or a rule changed.
-    const { stop, companies } = await looked(w.shop, w.country, c)
+    const { stop, ...basket } = await looked(w.shop, w.country, c)
     if (stop) return goTo(`${w.url}/basket?error=${stop}`)
     // So may the ways to pay for delivery.
     const way = c.shipping_methods[0]!.shipping_option_id
-    if (!(await choicesFor(w.shop, c, companies)).some((o) => o.id === way)) return goTo(`${w.url}/checkout/delivery?error=delivery_again`)
+    if (!(await choicesFor(w.shop, c, basket)).some((o) => o.id === way)) return goTo(`${w.url}/checkout/delivery?error=delivery_again`)
     // A price or a delivery charge may have moved since the page was shown.
     const moved = goTo(`${w.url}/checkout/pay?error=total`)
     if (String(c.total) !== form.get("total")) return moved
