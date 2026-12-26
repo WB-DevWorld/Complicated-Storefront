@@ -134,6 +134,10 @@ describe("records from the dashboard", () => {
       expect(merge(ours, ours, published({ ...north, discountCodes: false })).list[0]!.discountCodes).toBe(false)
       // Nobody is counted before the shop says so.
       const quiet = merge(file, file, published({ ...north, visitors })); expect(quiet.list.find((s) => s.id === "north")!.visitors).toBeUndefined(); expect(quiet.refused.north).toContain("privacy")
+      // Nor is it remembered who sent a customer.
+      const links = { referrals: { days: 14 } }, silent = merge(file, file, published({ ...north, ...links })); expect(silent.list.find((s) => s.id === "north")!.referrals).toBeUndefined(); expect(silent.refused.north).toContain("referral links")
+      expect(merge(file, file, published({ ...north, ...links, content: privacy })).list.find((s) => s.id === "north")).toMatchObject(links)
+      const own = parseStorefronts([{ ...north, ...links }]); expect(merge(own, own, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", ...links })
       // The password goes to the mail service, so no other secret may be named, and the file's own only goes where the file says.
       const mail = (o: object, base = file) => merge(base, base, published({ ...north, orderEmails: { ...orderEmails, ...o } })).refused.north
       for (const passwordEnv of ["SESSION_SECRET", "NORTH_CUSTOMER_KEY", "SOUTH_MAIL_PASSWORD"]) expect(mail({ passwordEnv }), passwordEnv).toContain(passwordEnv)

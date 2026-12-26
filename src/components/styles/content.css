@@ -63,7 +63,8 @@
 .contents p, .written .label { margin: 0 0 0.375rem; font-weight: 700; }
 .contents ol { margin: 0; padding-left: 1.25rem; }
 .contents li { margin: 0; }
-.contents a { display: inline-block; padding-block: 0.25rem; line-height: 1.4; }
+/* A block, so that the number stands at the first line of a name that needs two. */
+.contents a { display: block; padding-block: 0.25rem; line-height: 1.4; }
 @container (min-width: 58rem) {
   .longread { display: grid; grid-template-columns: minmax(0, 44rem) minmax(0, 1fr); gap: 0 3rem; align-items: start; }
   .longread > .contents { grid-column: 2; grid-row: 1; position: sticky; top: 7rem; max-height: calc(100vh - 9rem); overflow-y: auto; margin-top: 0; }

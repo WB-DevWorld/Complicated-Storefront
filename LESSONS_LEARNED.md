@@ -532,6 +532,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** "It fails by chance" has a cause, and slowing one side down is a quick way to find it.
 7. **Do.** Wait for the exact thing that must have happened. When a stand-in gets a second kind of visitor, look at everything that counts visits.
 
+### A test that failed now and then, and was right
+
+1. **Context.** On 25 December 2026 a pull request that touched no menu failed in the test of the menu form.
+2. **Challenge.** The same test had passed elsewhere, so it looked like a slow machine on GitHub.
+3. **Root cause.** After "Add a link" the form put the cursor in the first field one drawing step later, even when somebody was typing in that row already. Their words landed in the wrong field.
+4. **Action.** The step was repeated on its own, 14 times, with a note of what stood in each field: 5 went wrong. Now the form leaves the cursor alone when that row has it.
+5. **Outcome.** None of 25 went wrong.
+6. **What we learned.** "Now and then" is a number that can be measured, and the state at the moment of failing says more than the error.
+7. **Do.** Repeat the one step alone, many times, before blaming the machine. Code that moves the cursor later must first look where it is.
+
 ### A tool that edits files you didn't touch
 
 1. **Context.** Running `next dev` with this version of Next.js.

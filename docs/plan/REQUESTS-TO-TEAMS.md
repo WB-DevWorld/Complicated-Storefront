@@ -129,3 +129,16 @@ Written 24 December 2026. All of it is **C**: it does not hold up the opening. *
 | T13 | ERPNext | Credit terms stay in ERPNext alone. Nothing to do until the owner decides some | **Agreed.** If it is ever needed, the shop gets a yes or no, never the limit |
 
 **One question for all four.** Is a trade account one person, or a business with several buyers? Medusa's groups hold customers, one record for each person. If a business has several buyers, T4 has to put each of them in the group. We propose to start with one person for each account.
+
+## 9. Referrals, partners and points
+
+Written 25 December 2026. All of it is **C**, for after the opening: it holds up nothing. No rate, point value or payout is decided, and the owner gives those once this is clear. How the shop follows a link is in [Referrals](../architecture/REFERRALS.md).
+
+| # | Team | Need | Why | Done when |
+|---|---|---|---|---|
+| R1 | ERPNext | Confirm or correct: a partner is a **Sales Partner** with its `referral_code` and rate, and ERPNext works out and keeps what they earned. No code may belong to two partners: ERPNext's own form doesn't check that | One owner for money owed. We build no second book | Written |
+| R2 | ERPNext | How a partner is paid: when (after the days for returns), who approves, how returned goods are taken off, and how the tax that you keep back on commission is booked | ERPNext works the commission out, but a Sales Partner can't be paid like a supplier by itself | Written, and one made-up partner is paid in a test company |
+| R3 | Bridge | Read an order's `metadata.referral_code` (4 to 8 capitals and digits) and put the Sales Partner with that code on the draft Sales Order. An unknown code, or a partner that is stopped, leaves it empty and never holds up the order. Today your question to Medusa (`ORDER_FIELDS`) doesn't ask for `metadata` | The commission in ERPNext starts there | One staging order with a code arrives with its partner, one with an unknown code arrives without |
+| R4 | ERPNext | How points work when several companies sell: a Loyalty Program belongs to one company. And whether points count tax and delivery, which ERPNext includes by itself | A customer sees one balance and doesn't know our companies | Written |
+| R5 | ERPNext, Bridge | An address for the shop's server only: a signed-in customer's points, level, what they are worth and when they end, and later their memberships ([one answer for both](../architecture/POINTS-AND-MEMBERSHIPS.md)). The customer is named by the number that sign-in gives, not by an email alone | Guests' orders are matched by email, which anybody can type. Balances must not show, or be spent, on that | A test customer's points are the same there and in ERPNext |
+| R6 | ERPNext, Medusa | A way to hold points while somebody pays, take them when the order is made, and give them back when it isn't | Two baskets could spend the same points | Two payments at once: one gets the points |

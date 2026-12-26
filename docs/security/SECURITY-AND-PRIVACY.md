@@ -78,6 +78,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Visitor's internet address, or the network of an IPv6 one | To limit floods of forms and searches | Memory | A minute or somewhat more |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | A page view (off): page, country, region, city, device, language, the website somebody came from | To know what people look at and where they come from | The company's own Umami, without a name, cookie or internet address ([what exactly](../architecture/VISITORS.md#what-umami-is-told)) | 25 months; the visitor's number changes every day |
+| Which referral link brought a customer, and when it was opened (off) | So that whoever sent them can be rewarded | Signed cookie in their own browser; then on the basket and order in Medusa | As many days as the shop says, 90 at most ([how](../architecture/REFERRALS.md)) |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
 | Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times | 90 days |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |

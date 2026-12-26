@@ -236,7 +236,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 **More containers.** While a release takes over, a request that reached no container is sent once more. Readers noticed nothing in most rehearsals; in one, 1 of 1,875 pages failed ([known issues](../plan/KNOWN-ISSUES.md)). When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
 
-**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops and its ready-made answers. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops, its ready-made answers and its referral partners. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
 
 ```
 docker compose exec backup createdb earlier
