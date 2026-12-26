@@ -311,6 +311,24 @@ def sold(say):
 
 
 @stage
+def given_up(say):
+    """Another shopper pays and changes their mind. Staff cancel the order at the shop; the books must not send it."""
+    from journeys import medusa
+
+    read_orders()
+    sale = draft(say["given_up"])
+    free = medusa.on_offer(say["sku"])
+    medusa.staff(f"orders/{say['given_up']}/cancel", "POST")
+    check(medusa.on_offer(say["sku"]) == free + 1, "the toothbrush is on offer again", (free, medusa.on_offer(say["sku"])))
+    read_orders()
+    (row,) = store_orders(say["given_up"])
+    check(row.problem, "a person in ERPNext is told that it was cancelled", row.problem)
+    check(frappe.db.get_value("Sales Order", sale.name, "docstatus") == 0, "its Sales Order is still a draft, so nothing is packed")
+    order = medusa.staff(f"orders/{say['given_up']}", fields="id,status,payment_status")["order"]
+    check((order["status"], order["payment_status"]) == ("canceled", "refunded"), "at the shop it is cancelled, and the money is given back", order)
+
+
+@stage
 def handed_over(say):
     """The parcel was sent and delivered, as staff press it in the shop's administration."""
     from journeys import medusa

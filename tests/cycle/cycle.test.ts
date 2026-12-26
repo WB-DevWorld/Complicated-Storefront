@@ -58,9 +58,11 @@ it("is shown in French in Togo, and in its first words in Ghana", async () => {
   says(ghana, String(known.title)); expect(plain(ghana).includes(String(known.french))).toBe(false)
 }, 60_000)
 
-it("is bought by a guest, paid, and the order reaches the books", async () => {
+/** A guest buys some of it and pays. Paystack says so three times. */
+async function buys(quantity: number) {
+  const go = visitor()
   const { body } = await go(`${page}/products/${known.handle}`)
-  await go(`${page}/basket/add`, { variant: field(body, "variant"), handle: String(known.handle), quantity: "6" })
+  await go(`${page}/basket/add`, { variant: field(body, "variant"), handle: String(known.handle), quantity: String(quantity) })
   await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const options = (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1)
   await go(`${page}/checkout/save-delivery`, { option: options.find((part) => part.includes("Next working day"))?.match(/value="([^"]+)"/)?.[1] ?? "" })
@@ -69,13 +71,22 @@ it("is bought by a guest, paid, and the order reaches the books", async () => {
   expect(to).toContain("https://checkout.paystack.com/")
   const reference = to!.split("/").pop()!
   expect((await go(`/shop/payment/return?reference=${reference}`)).to).toContain("/waiting")
-  await pretend({ reference, times: 3 }) // Paystack says it three times.
+  await pretend({ reference, times: 3 })
   expect((await go(`/shop/payment/return?reference=${reference}`)).to).toContain("/order")
-  const notices = (await pretend()).messages as { path: string; body: string }[]
+  const notices = (await pretend()).messages as { body: string }[]
   const order = notices.map((m) => JSON.parse(m.body).order).findLast((o) => o?.id)
-  known.link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!
-  says((await visitor()(String(known.link))).body, "Paid")
-  await books("sold", { shop_order: order.id, paid: Number(total), link: known.link })
+  const link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!
+  says((await visitor()(link)).body, "Paid")
+  return { shop_order: order.id as string, paid: Number(total), link }
+}
+
+it("is bought by a guest, paid, and the order reaches the books", async () => books("sold", await buys(6)), 90_000)
+
+it("is given up by another guest after paying, and nobody sends it", async () => {
+  const { shop_order: given_up, link } = await buys(1)
+  await books("given_up", { given_up })
+  // The state, the money, and still what had been ordered.
+  says((await visitor()(link)).body, "Cancelled", "Refunded", "GH₵67.16")
 }, 90_000)
 
 it("is sent and delivered, and the shopper sees it", async () => {
