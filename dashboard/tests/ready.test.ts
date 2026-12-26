@@ -201,7 +201,7 @@ describe("what is still missing", () => {
     expect(line(r, "key").state).toBe("ok"); expect(line(r, "providers").state).toBe("ok"); expect(line(r, "regions").state).toBe("ok")
     expect(line(r, "products")).toMatchObject({ state: "missing", who: "Medusa's team" }); expect(line(r, "choices")).toMatchObject({ state: "missing", what: expect.stringContaining("Ghana") }); expect(new Set(r.lines.map((l) => l.id)).size).toBe(r.lines.length)
     expect(line(r, "returns")).toMatchObject({ state: "missing", who: "The brand's staff" }); expect(line(r, "address").state).toBe("not checked"); expect(line(r, "server").state).toBe("not checked")
-    expect(line(r, "orderEmails").state).toBe("missing"); expect(line(r, "tagline").state).toBe("ok")
+    expect(line(r, "orderEmails")).toMatchObject({ state: "missing", fine: true }); expect(line(r, "products").fine).toBeUndefined(); expect(line(r, "tagline").state).toBe("ok")
     store.products = 3; store.delivery = 1; const carts = store.carts, better = await ready()
     expect([line(better, "products").state, line(better, "choices").state]).toEqual(["ok", "ok"]); expect(store.carts).toBe(carts) // the same empty basket
     store.down = true; const away = await ready(); store.down = false
@@ -216,7 +216,7 @@ describe("what is still missing", () => {
   it("is for the people of that shop", async () => {
     const own = await publisher.call("GET", `/shops/${shop}/ready`); expect(own.status).toBe(200); expect(said(own)).not.toContain("/admin/collections/keys"); expect(said(own)).not.toMatch(/v1\.|pk_/)
     expect((await other.call("GET", `/shops/${shop}/ready`)).status).toBe(404); expect((await fetch(`${ORIGIN}/api/shops/${shop}/ready`)).status).toBe(401)
-    expect(line((await other.call("GET", `/shops/${north}/ready`)).body, "key")).toMatchObject({ state: "not checked", what: expect.stringContaining("on the shop's server") })
+    expect(line((await other.call("GET", `/shops/${north}/ready`)).body, "key")).toMatchObject({ state: "not checked", fine: true, what: expect.stringContaining("on the shop's server") })
   })
   it("tries an address, but never one inside our own network", async () => {
     const at = (address: string) => async () => [{ address, family: address.includes(":") ? 6 : 4 }], get = (status: number) => (async () => new Response(null, { status })) as unknown as typeof fetch, never = (async () => { throw new Error("asked") }) as unknown as typeof fetch

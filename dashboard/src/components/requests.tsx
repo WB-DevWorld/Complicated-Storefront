@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { may } from "../access"
 import { requestJourney } from "../journeys"
 import { deskShops, listOf, nextRequest, pulseOf, standsNow, type Request, requestOf, type View, VIEWS } from "../requests"
+import { stepLink } from "../todo"
 import { Answer, Button, Decide, Give, Stage } from "./request-actions"
 import { BUYER, CHANNEL, KIND, MISSING_WORDS, STEP_WORDS, TOPIC } from "./request-words"
 import { Receipt, Way } from "./way"
@@ -35,7 +36,7 @@ export async function RequestsPage(props: AdminViewServerProps) {
   const [{ list, more }, pulse] = await Promise.all([listOf(payload, user, shop.id, { view: now, find, page }), pulseOf(payload, user, shop.id, hours)])
   return <Work props={props} title={`Customers' questions of ${shop.name}`}>
     {shops.length > 1 && <div className="work-picks"><PickShop shops={shops} now={shop.key} page="/admin/requests" link={(key) => link({ shop: key })} /></div>}
-    {!(shop.support?.on && shop.support.list) && <p role="note">This shop doesn't keep new messages here yet. Switch it on under Shops, in the part Help.</p>}
+    {!(shop.support?.on && shop.support.list) && <p role="note">This shop doesn't keep new messages here yet. {may(user, shop.id, "shop.edit") ? <a href={stepLink(shop.id, { tab: "help" })}>Switch it on under Help, in the shop’s settings</a> : "Whoever changes this shop’s settings can switch it on, under Help"}.</p>}
     <Tiles list={[{ name: "Waiting for us", value: n(pulse.waiting) }, ...(pulse.late === null ? [] : [{ name: `Longer than the ${hours} hours we promise`, value: <span className={pulse.late ? "desk-bad" : undefined}>{n(pulse.late)}</span> }]),
       { name: "Usual time to a first answer", value: pulse.middle === null ? "–" : lasting(pulse.middle * 1000), more: pulse.answered ? `Half of ${n(pulse.answered)} got one sooner, in the last 30 days` : "Nothing answered in the last 30 days" },
       { name: "Said it helped", value: pulse.rated ? `${Math.round((pulse.yes / pulse.rated) * 100)}%` : "–", more: pulse.rated ? `${n(pulse.yes)} of ${n(pulse.rated)} customers who said` : "Nobody has said yet" }]} />

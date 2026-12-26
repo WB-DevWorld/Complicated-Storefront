@@ -28,6 +28,8 @@ describe("something customers ask for", () => {
   const at = (more: Partial<Wish>) => { const j = wantJourney({ step: "asked", known: true, auto: false, untold: 2, toCall: 0, ...more }); inOrder(j); return [now(j), j.turn] }
   it("is decided, bought and on its way", () => {
     expect(at({})).toEqual(["We decide", "you"]); expect(at({ auto: true })).toEqual(["We decide", "other"]); expect(at({ step: "buying" })).toEqual(["We buy it", "you"]); expect(at({ step: "coming" })).toEqual(["On its way to us", "other"])
+    // Already there: nobody is told that it goes there some time.
+    expect(wantJourney({ step: "asked", known: true, auto: true, sent: true, untold: 2, toCall: 0 })).toMatchObject({ turn: "other", short: "ERPNext has it" })
     expect(at({ step: "here", untold: 0 })).toEqual([null, "none"]); expect(at({ step: "here", untold: 0, toCall: 1 })).toEqual(["In the shop", "you"])
   })
   it("without an item number nobody would ever hear of it, so that comes first", () => expect(at({ step: "coming", known: false })).toEqual(["On its way to us", "you"]))
