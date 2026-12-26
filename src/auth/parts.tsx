@@ -4,7 +4,9 @@ import type { place } from "@/lib/page"
 import type { OrganizationState } from "./kit/index.mjs"
 import { NoCustomer, type Stranger } from "./customer"
 import type { Person } from "./kit/index.mjs"
-import { pickedUp } from "@/lib/delivery"
+import { dateName } from "@/lib/days-off"
+import { collectBy, pickedUp } from "@/lib/delivery"
+import { fill } from "@/text/seo"
 import { signInPath } from "./session"
 import { Icon } from "@/components/icons"
 import { Email, WithEmail } from "@/components/email"
@@ -20,6 +22,11 @@ export const word = (t: Words, group: "p" | "pay" | "ship" | "pick" | "role", co
 /** How far the goods are. Somebody who picks them up reads what they can do. "Not sent yet" is left out: nobody tells the shop at once when an order leaves, so it could be untrue. */
 export const progress = (t: Words, o: { fulfillment_status?: string; shipping_methods?: { name: string }[] }) =>
   o.fulfillment_status === "not_fulfilled" ? undefined : (pickedUp(o) ? word(t, "pick", o.fulfillment_status) : undefined) ?? word(t, "ship", o.fulfillment_status)
+/** Until when somebody can come for an order that is ready. Nothing when nobody said a day. */
+export function CollectBy({ w: { t, lang }, o }: { w: Pick<Where, "t" | "lang">; o: Parameters<typeof collectBy>[0] }) {
+  const day = collectBy(o)
+  return day && <p>{fill(t.collectBy, { day: dateName(day, lang) })}</p>
+}
 export function CantCheck({ w, path }: { w: Where; path: string }) {
   return <div className="panel" role="alert"><h1>{w.t.cantCheck}</h1><p>{w.t.cantCheckBody}</p><p><a className="button" href={path}>{w.t.checkAgain}</a></p></div>
 }
