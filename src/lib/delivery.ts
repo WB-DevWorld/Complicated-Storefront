@@ -1,7 +1,7 @@
 import { type Terms, zoneOf } from "./arrives"
 import type { Language, Storefront } from "./config"
 import { closedDates, daysOf, real, zoneSaid } from "./days-off"
-import type { Delivery, PastOrder } from "./medusa"
+import type { Delivery, Parcel, PastOrder } from "./medusa"
 import { clock } from "./signals"
 import type { text } from "./text"
 import { fill } from "@/text/seo"
@@ -60,10 +60,12 @@ export const pickedUp = (c: { shipping_methods?: { name: string }[] }) => Boolea
 type Parcels = Partial<Pick<PastOrder, "fulfillment_status" | "fulfillments" | "shipping_methods">>
 /** Staff set the goods aside and pressed "Ready to Collect" in ERPNext (`cetech_ready_to_collect`). Without that mark Medusa only knows that somebody packed them, which can be too early to come. */
 export const readyToCollect = (o: Parcels) => o.fulfillment_status === "fulfilled" && pickedUp(o) && Boolean(o.fulfillments?.some((f) => !f.canceled_at && f.metadata?.cetech_ready_to_collect))
+/** The first of the last days of these parcels, without those that staff took back. */
+export const lastDay = (parcels: Parcel[]) => parcels.filter((f) => !f.canceled_at).map((f) => f.metadata?.cetech_collect_by).filter(real).sort()[0]
 /** The last day to come for an order that is ready, as 2027-01-31. ERPNext says it when staff set the goods aside (`cetech_collect_by`), and only for a shop that keeps goods for a number of days. */
 export function collectBy(o: Parcels) {
   if (!readyToCollect(o)) return undefined
-  return o.fulfillments?.filter((f) => !f.canceled_at).map((f) => f.metadata?.cetech_collect_by).filter(real).sort()[0]
+  return lastDay(o.fulfillments ?? [])
 }
 
 /**

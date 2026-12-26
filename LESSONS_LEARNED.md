@@ -683,3 +683,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The table is right again, and French customers read where same-day delivery goes.
 6. **What we learned.** Types don't notice two texts under one name, because both are text.
 7. **Do.** Where parts are joined into one list, test that no name stands in two of them.
+
+### A pretend answer that was kinder than the real one
+
+1. **Context.** On 26 December 2026 the email that calls a customer to collect an order was written. It lists the goods that wait.
+2. **Challenge.** All web tests passed. In the walk through the real systems the email arrived without a single product in it.
+3. **Root cause.** Our pretend Medusa answered with the goods inside each fulfilment. The real one leaves them out for a shop, without an error, even when they are asked for by name.
+4. **Action.** The goods are now counted from the order's own lines, which say how many are packed and how many handed over. The pretend answers look like the real ones.
+5. **Outcome.** The walk checks the product, the store and the last day in the email that was really sent.
+6. **What we learned.** A pretend answer written from the documentation proves only that we agree with ourselves.
+7. **Do.** Look at one real answer before writing the pretend one, and let one test read the final result from the real system.
