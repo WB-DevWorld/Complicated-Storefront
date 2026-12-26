@@ -123,9 +123,9 @@ Written 24 December 2026. All of it is **C**: it does not hold up the opening. *
 
 | # | Team | Need | Done when |
 |---|---|---|---|
-| T10 | Bridge | Take a request for a price as a draft Quotation. Until then ours goes out as an email | They say whether that is the right record |
-| T11 | Bridge | The PDF of an order's submitted Sales Invoice, for our server only, for an order Medusa has just shown to its own customer | They say whether it fits, and how "not invoiced yet" looks |
-| T12 | Bridge | The field on a Medusa order for the buyer's business name and tax number, so that they stand on the invoice | They name the field |
-| T13 | ERPNext | Credit terms stay in ERPNext alone. Nothing to do until the owner decides some | |
+| T10 | Bridge | Take a request for a price as a draft Quotation. Until then ours goes out as an email | **Agreed on 25 December, not built.** Each line also needs the variant's `sku`. A Customer only when its Medusa number is linked already, else a Lead |
+| T11 | Bridge | The PDF of an order's submitted Sales Invoice, for our server only, for an order Medusa has just shown to its own customer | **Agreed on 25 December, not built.** A login of its own; the answer is a list, because an order can belong to two companies, or `invoiced: false` |
+| T12 | Bridge | The field on a Medusa order for the buyer's business name and tax number, so that they stand on the invoice | **Agreed on 25 December:** `metadata.cetech_buyer` with `business_name` and `tin`. Our half is built and off; theirs is not built |
+| T13 | ERPNext | Credit terms stay in ERPNext alone. Nothing to do until the owner decides some | **Agreed.** If it is ever needed, the shop gets a yes or no, never the limit |
 
 **One question for all four.** Is a trade account one person, or a business with several buyers? Medusa's groups hold customers, one record for each person. If a business has several buyers, T4 has to put each of them in the group. We propose to start with one person for each account.

@@ -64,13 +64,13 @@ const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",
 const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes" }
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
-const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests", "quoteRequests"] as const
+const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests", "quoteRequests", "buyerDetails"] as const
 /** The search's words came later too. A dashboard that leaves them out leaves the file's. */
 const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   const { mixedBy: _, days: __, closed: ___, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
-  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, quoteRequests: ours?.quoteRequests ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, quoteRequests: ours?.quoteRequests ?? false, buyerDetails: ours?.buyerDetails ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
   // The privacy page must say who is told about page views before anybody is.
   if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))) {
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")

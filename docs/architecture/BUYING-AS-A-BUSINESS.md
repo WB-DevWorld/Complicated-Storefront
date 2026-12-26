@@ -12,7 +12,8 @@ What the shop has for somebody who buys a lot or buys for a business, who decide
 | Trade prices for an approved business | Built, off. Waits for Medusa's addresses, after the opening ([T1 to T8](../plan/REQUESTS-TO-TEAMS.md#8-trade-prices-for-business-customers)). A table of the business's own quantity prices waits for T6 | ERPNext; Medusa works it out |
 | [Asking for a price](#asking-for-a-price) | Built, off | The shop's sales team |
 | Buying an order again, sending a basket to whoever pays | Built, off. [How](BASKETS-AND-ORDERS-AGAIN.md) | |
-| Business name and tax number on an order, its invoice in the account | Not built. The Bridge team was asked on 25 December (T11, T12) | ERPNext makes the invoice, never the shop |
+| [Business name and tax number on an order](#the-business-on-an-order) | Built, off. Waits for the Bridge to read it (T12) | ERPNext makes the invoice, never the shop |
+| The invoice in the account | Not built. The Bridge agreed how to hand it out (T11) and has to build that first | ERPNext |
 | Credit terms and limits | Not built, and nothing in the shop mentions them. The owner has decided none | The owner, then ERPNext |
 | Several buyers in one business, approval inside a business, group buying | Not built | |
 | Packs of several units | Off, until the shared stock can't be oversold | Medusa and the Bridge |
@@ -47,3 +48,19 @@ In the shop's record, in the server's file: `"quoteRequests": true`. It also nee
 2. The shop's privacy page says that these requests are sent to the shop by email. The form links to that page.
 
 In the code: `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/text/quote.ts`. Tests: `tests/web/quotes.test.ts`, `tests/access/pages.test.ts`.
+
+## The business on an order
+
+With `"buyerDetails": true` in the shop's record, the checkout's address form has a part "Buying for a business?". It is shut until somebody opens it, and nobody has to fill it in. It takes the business's name and, if they like, its tax number (TIN). A number without a name is sent back.
+
+| | |
+|---|---|
+| Where it goes | On the basket as `metadata.cetech_buyer = {"business_name", "tin"}`. Medusa copies a basket's notes to the order, and a copy of the basket keeps it |
+| Who reads it | The Commerce Bridge, for the invoice (T12). ERPNext makes the invoice. A customer it knows already is never overwritten: staff see the difference |
+| What it changes | Nothing else. Nobody has checked it, so it gives no price, no approval and no right |
+| Where the customer sees it | In the next steps of the checkout, on the page after the order, and on the order in their account. Not on the page with the private link and not in the order's email: others may read those |
+| Taking it out again | Empty both boxes. The shop then sends an empty text, which makes Medusa drop the note |
+
+**Switch it on only when the Bridge reads the field**, tried on staging with one order. The page promises that the business stands on the invoice. The dashboard has no box for it yet.
+
+In the code: `src/lib/buyer.ts`, `src/text/buyer.ts`, the address form in `checkout/page.tsx`. Tests: `tests/web/buyer.test.ts`, `tests/web/wrong-box.test.ts` (switched off), `tests/real/account.test.ts` (Medusa's real code).

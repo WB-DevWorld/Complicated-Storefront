@@ -6,6 +6,7 @@ import { Back, CantCheck, customerPart, word } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
 import { ReturnLink } from "@/components/returns"
+import { buyerOf } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
@@ -36,7 +37,7 @@ export default async function PastOrder({ params }: Props) {
   return customerPart(w, () => found(shop, s.person, id), (o) => {
     if (!o) notFound()
     const m = (n: number) => money(n, o.currency_code, lang)
-    const a = o.shipping_address, { off, codes, delivery } = sums(o, true)
+    const a = o.shipping_address, buyer = buyerOf(o), { off, codes, delivery } = sums(o, true)
     const pay = word(t, "pay", o.payment_status), ship = word(t, "ship", o.fulfillment_status)
     return <>
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
@@ -51,6 +52,7 @@ export default async function PastOrder({ params }: Props) {
         <div className="panel">
           <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
           {pay && <p>{t.payment}: {pay}</p>}{ship && <p>{t.status}: {ship}</p>}
+          {buyer && <p>{t.buyerFor}: {buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p>}
           {a?.address_1 && <><h2>{t.deliverTo}</h2><p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</p></>}
           <BuyAgain w={w} items={o.items} />
           <ReturnLink w={w} o={o} here={here} />

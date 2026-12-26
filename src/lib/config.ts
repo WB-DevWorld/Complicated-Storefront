@@ -120,6 +120,8 @@ export const storefrontSchema = z.object({
   returnRequests: z.boolean().default(false),
   /** The basket and the quick order lead to a form that asks staff, by email, for a price. It needs `orderEmails` and the shop's own email address (src/lib/quotes.ts). */
   quoteRequests: z.boolean().default(false),
+  /** The checkout takes the name and tax number of the business an order is for (src/lib/buyer.ts). Of use once the Commerce Bridge puts them on the invoice. */
+  buyerDetails: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {

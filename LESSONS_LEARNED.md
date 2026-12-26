@@ -156,7 +156,7 @@ Some lessons stand in the file under another subject than here.
 2. **Challenge.** Everything passed, and three things were wrong with the real one: categories came back empty, "not paid" was answered in another way, and sizes came in no fixed order.
 3. **Root cause.** The stand-in was written from what we expected, not from what Medusa does.
 4. **Action.** The job `real-medusa` runs whole orders on CETECH Medusa's real code at a fixed commit, and the stand-in was corrected to match. ([PR 15](https://github.com/WB-DevWorld/Complicated-Storefront/pull/15), [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18))
-5. **Outcome.** The real one now runs on every change.
+5. **Outcome.** The real one now runs on every change. On 26 December 2026 it found another: the page after an order had to name the business it was for, and the real Medusa leaves an order's own notes out when one order is read. The stand-in gave them.
 6. **What we learned.** A stand-in tests your belief about a system, not the system.
 7. **Do.** Keep the fast stand-in, and run the few flows that matter most on the real code from the first week. Correct the stand-in each time they differ.
 

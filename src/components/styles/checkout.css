@@ -66,6 +66,14 @@
 @media (min-width: 900px) { .inshort { display: none; } }
 @media (max-width: 899px) { .till > .inshort:not([open]) + .sum { display: none; } }
 .boxes { display: grid; gap: 1.125rem; }
+/* The business an order is for: shut until somebody needs it */
+.for-business { border-block: 1px solid var(--line); }
+.for-business summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
+.for-business summary::-webkit-details-marker { display: none; }
+.for-business summary .icon { width: 18px; height: 18px; }
+.for-business[open] summary .icon { rotate: 90deg; }
+.for-business p { margin: 0 0 0.75rem; }
+.for-business label { margin-bottom: 1.125rem; }
 @media (min-width: 600px) { .till .boxes { grid-template-columns: 1fr 1fr; } .boxes .whole { grid-column: 1 / -1; } }
 .till label:has(:required):not(.radio)::first-line { font-weight: 500; }
 

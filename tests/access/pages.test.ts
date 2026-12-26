@@ -27,7 +27,7 @@ beforeAll(async () => {
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
   mail = mailbox(9465, FROM, PASSWORD)
   const texts = await someTexts()
-  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, quoteRequests: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
+  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -162,6 +162,10 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
+    // For a business: the part opens with the keyboard, and its boxes come next.
+    await tabTo(".for-business summary"); await page.keyboard.press("Enter")
+    await tabTo('[name="business"]'); await page.keyboard.type("Ama Ltd"); await tabTo('[name="tin"]'); await page.keyboard.type("C0001234567")
+    found.push(...await faults("checkout for a business"))
     await press('form[action$="/checkout/save-address"] button', "**/checkout/delivery")
     found.push(...await faults("delivery"))
     await tabTo('[name="option"]'); await page.keyboard.press("Space")

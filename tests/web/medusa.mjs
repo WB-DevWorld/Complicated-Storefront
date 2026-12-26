@@ -53,7 +53,9 @@ export function medusa(port, payOrigin) {
     if (pay) { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { paystackTxAuthorizationUrl: `${payOrigin}/${c.id}/${++state.source}` } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
     const gone = [...(body.items ?? []), body].some((x) => state.gone.has(x.variant_id)) && { type: "not_allowed", message: 'Not sold in this shop: "Paint". Remove it from your basket to continue.' }
     if (path === "/store/carts") { if (gone) return send(gone, 400); if (body.items?.some((x) => x.quantity > 20)) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null, metadata: body.metadata ?? null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
-    const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: only(state.orders.get(o[1]), url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404)
+    // As the real one does: a single order comes without its own metadata.
+    const o = path.match(/^\/store\/orders\/(\w+)$/)
+    if (o) { const { metadata: _, ...order } = state.orders.get(o[1]) ?? {}; return order.id ? send({ order: only(order, url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404) }
     const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
     if (!c) return send({ type: "not_found", message: "no" }, 404)
     if (m[2] === "tax-split") return send({ tax_split: { taxes: [{ code: "VAT", name: "VAT", rate: 15, amount: 1 }] } })
@@ -78,7 +80,7 @@ export function medusa(port, payOrigin) {
       if (!state.paid && !state.paidCarts.has(c.id)) return send({ type: "payment_authorization_error", message: "Session: was not authorized with the provider." }, 400)
       const order = { ...view(c), id: `order_${c.id}`, display_id: 41, created_at: state.made ?? new Date().toISOString(), cart: { id: c.id } }; state.orders.set(order.id, order); c.completed_at = "now"
       return send({ type: "order", order })
-    } else if (req.method === "POST") { Object.assign(c, body); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
+    } else if (req.method === "POST") { const metadata = { ...c.metadata }; for (const [k, v] of Object.entries(body.metadata ?? {})) if (v === "") delete metadata[k]; else metadata[k] = v; Object.assign(c, body, { metadata }); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
     send({ cart: view(c) })
   }).listen(port)
   return { state, server }

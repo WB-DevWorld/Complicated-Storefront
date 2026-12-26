@@ -21,7 +21,7 @@ beforeAll(async () => {
 afterAll(() => browser?.close())
 
 it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fitted on every screen", async (design) => {
-  const shop = await startShop({ design, content: await someTexts(), record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, quoteRequests: true, orderEmails: { host: "localhost", from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: "test-only" }, support: "help@north.test" }), found: string[] = []
+  const shop = await startShop({ design, content: await someTexts(), record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true, orderEmails: { host: "localhost", from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: "test-only" }, support: "help@north.test" }), found: string[] = []
   try {
     shop.back.state.orders.set("order_designs", { id: "order_designs", display_id: 90, created_at: new Date().toISOString(), currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [{ id: "l1", variant_id: "variant_1", product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: 2, unit_price: 120, total: 240 }] })
     shop.back.state.categories = [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 }]

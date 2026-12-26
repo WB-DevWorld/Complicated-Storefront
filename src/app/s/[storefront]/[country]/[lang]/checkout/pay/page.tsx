@@ -5,6 +5,7 @@ import { signInPath } from "@/auth/session"
 import { Notice } from "@/components"
 import { addressLines, Code, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
+import { buyerOf } from "@/lib/buyer"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { codesOf } from "@/lib/discount"
 import { riderPaid, shortFor } from "@/lib/delivery"
@@ -39,7 +40,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
       <Summary w={w} of={c} edit delivery={delivery} open={error?.startsWith("code")}>
         <Code w={w} codes={codesOf(c)} at="pay" />
       </Summary>
-      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span></p>]}>
+      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email, buyerOf(c)), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span></p>]}>
         {/* Here and not in the order in short, which is folded on a phone: who sells is said where the customer pays. */}
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
