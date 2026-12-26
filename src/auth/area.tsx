@@ -44,7 +44,7 @@ export function Steps({ w: { t }, o }: { w: Where; o: Pick<PastOrder, "fulfillme
 export function Marks({ w: { t }, o, owing }: { w: Where; o: Pick<PastOrder, "fulfillment_status" | "payment_status"> & Partial<Pick<PastOrder, "shipping_methods">>; /** The money is sent by hand, and staff haven't confirmed it. */ owing?: boolean }) {
   const pay = owing && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status), ship = progress(t, o)
   const kind = (code: string | undefined) => (/captured|delivered$/.test(code ?? "") ? "me-good" : /cancel|not_paid/.test(code ?? "") ? "me-bad" : undefined)
-  return <span className="me-marks">{pay && <span className={kind(o.payment_status)}><span className="unseen">{t.payment}: </span>{pay}</span>}{ship && <span className={kind(o.fulfillment_status)}><span className="unseen">{t.status}: </span>{ship}</span>}</span>
+  return <span className="me-marks">{pay && <span className={kind(o.payment_status)}><span className="unseen">{t.payment}: </span>{pay}</span>}{ship && ship !== pay && <span className={kind(o.fulfillment_status)}><span className="unseen">{t.status}: </span>{ship}</span>}</span>
 }
 export const dayOf = (at: string, lang: string, dateStyle: "medium" | "long" = "medium") => new Date(at).toLocaleDateString(lang, { dateStyle, timeZone: "UTC" })
 

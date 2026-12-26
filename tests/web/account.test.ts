@@ -270,6 +270,10 @@ it("says of an order that waits for Mobile Money how to pay it, and offers no re
     const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
     expect(one).toContain("Not confirmed yet"); expect(one).not.toContain(">Paid<"); expect(one).not.toContain("/return")
     expect(one).toMatch(/href="\/shop\/gh\/en\/order\/[\w-]+\/pay"[^>]*>See how to pay/)
+    // Once it is cancelled nobody is told how to pay, and the word stands there once.
+    buyers.state.more = { ...buyers.state.more, payment_status: "canceled", status: "canceled" }; back.state.momo.get(placed.id)!.status = "expired"
+    const ended = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
+    expect(ended).toContain("What happened to the payment"); expect(ended).not.toContain("See how to pay"); expect(ended.match(/>Cancelled</g)).toHaveLength(1)
   } finally { buyers.state.more = was; back.state.momo.delete(placed.id) }
 })
 
