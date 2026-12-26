@@ -107,6 +107,8 @@ test("the dashboard has a public address only when it is opened, and going back 
   expect(shops(true)).toContain(`SETTINGS_URL: \${SETTINGS_URL:-${site.inside}}`); expect(shops(true)).toContain(`PREVIEW_ORIGIN: \${PREVIEW_ORIGIN:-https://${site.preview}}`)
   // The dashboard answers to a name no other team has, and finds only its own database.
   expect(open).toContain(`${new URL(site.inside).hostname}:\n`); expect(open).toContain("@storefront-dashboard-database:")
+  // Its own network has a fixed range: the shared server has none left to hand out.
+  expect(open).toContain(`subnet: \${DASHBOARD_SUBNET:-${site.subnet}}`); expect(site.subnet).toMatch(/^10\.\d+\.\d+\.\d+\/28$/)
   expect(render("dashboard-staging", back(two))).toContain(image(1))
   expect(() => render("dashboard-other", two)).toThrow(/staging or production/); expect(() => render("dashboard-production", two)).toThrow(/no dashboard/)
 })
