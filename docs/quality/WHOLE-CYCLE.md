@@ -30,7 +30,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | Publishing, stock and quantity prices | Bridge, Medusa | **Walked** | 140 on the shelf, 2 kept back, 138 on offer. Three price steps |
 | Finding it | This shop | **Walked** | By its words, by its code, and by the number under the bars on its box (typed into Medusa by the test) |
 | Where wholesale begins | ERPNext, this shop | **Walked in part** | The last price step ends at 30, and "31 or more" leads to asking for a price. ERPNext doesn't send the number yet: the test typed it into Medusa. Asking for a price is off in every shop |
-| A product that is collected only, or needs a question first | Bridge, this shop | **Walked** | Staff write down the wish, and the shop follows: only picking up is offered up to the payment page, or the product can't be bought online, or all is as usual again ([how](../architecture/DELIVERY-CHOICES.md#a-product-that-is-not-delivered)). The Bridge tells a shop of it only while its box "Hold New Products Until Delivery Is Set Up" is ticked |
+| A product that is collected only, or needs a question first | Bridge, this shop | **Walked** | Staff write down the wish, and the shop follows: only picking up is offered up to the payment page, or the product can't be bought online, or all is as usual again ([how](../architecture/DELIVERY-CHOICES.md#a-product-that-is-not-delivered)). The Bridge tells a shop of it only while its box "Hold New Products Until Delivery Is Set Up" is ticked; that team is changing this |
 | Buying and paying | This shop, Medusa | **Walked** | A guest bought six. Paystack told of the payment three times: one order |
 | The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
 | Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself, with the Bridge's switch "Tell the Store When an Order Is Delivered". "Sent" and "delivered" were pressed in Medusa. They belong to another switch, "Tell the Store When an Order Ships and Arrives", which is off, and Medusa's main version refuses its message |
@@ -52,7 +52,7 @@ The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-E
 | A customer's request becomes a purchase | The shop sends each line to one address of the Bridge, without names, and asks there how it stands | They write on the issue when all of it can be used. Nobody here builds against it before |
 | Where wholesale begins | `cetech_wholesale_from` on the variant; the last price step then comes without an end | Theirs. Ours is ready |
 | Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's answer, then ours: the words and the last day on the customer's page |
-| Delivery of one product | `cetech_delivery_wish` on the product | Walked. We asked whether it can differ for two shops on one Medusa |
+| Delivery of one product | `cetech_delivery_wish` on the product | Walked with one word. For two shops on one Medusa that differ, an object by sales channel: ours is ready, theirs is being built |
 | A code for each company | `sku` in `cetech_sellers` | Theirs and Medusa's. The shop shows the shared code |
 
 Two rules are the owner's to give, and that team has asked: whether broken goods are paid for, and whether a part return gives back a part of the delivery.

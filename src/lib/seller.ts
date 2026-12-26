@@ -37,12 +37,15 @@ export function sendTo(s: Storefront, country: string, p: Pick<Product, "metadat
   const { shipsFrom } = s.medusa, home = !shipsFrom || shipsFrom === country
   const answer = home ? "yes" : (p.metadata?.cetech_handling as Meta)?.sent_abroad
   if (answer !== "yes" && answer !== "ask_first") return "no"
-  return answer === "ask_first" || p.metadata?.[WISH] === "ask_first" ? "ask" : "yes"
+  return answer === "ask_first" || wishFor(s, p) === "ask_first" ? "ask" : "yes"
 }
-/** What the seller wants for the delivery of one product, sent by the Bridge: one word, and nothing when it goes the shop's usual way. */
-const WISH = "cetech_delivery_wish"
+/** What the seller wants for the delivery of one product, sent by the Bridge: one word for every shop, or a word for each sales channel that has one. Nothing means the shop's usual way. */
+function wishFor(s: Storefront, p: Pick<Product, "metadata">) {
+  const wish = p.metadata?.cetech_delivery_wish
+  return typeof wish === "object" && wish ? (wish as Meta)![s.medusa.salesChannelId ?? ""] : wish
+}
 /** Whether a customer has to come for it. The two words mean the same to them: it can be bought, and nobody brings it. */
-export const collected = (p: Pick<Product, "metadata">) => p.metadata?.[WISH] === "pick_up_only" || p.metadata?.[WISH] === "not_delivered"
+export const collected = (s: Storefront, p: Pick<Product, "metadata">) => ["pick_up_only", "not_delivered"].includes(wishFor(s, p) as string)
 
 /** What stops this basket from being paid, whether something in it has to be collected (`collect`), and who sells what is in it: names for the customer, and the short words Medusa has for them. `products` are read fresh from Medusa. */
 export function review(s: Storefront, country: string, c: Pick<Cart, "items" | "currency_code">, products: Product[]) {
@@ -55,7 +58,7 @@ export function review(s: Storefront, country: string, c: Pick<Cart, "items" | "
     const seller = sellerFor(s, c.currency_code, p, v)
     if (!seller.sold) return { stop: "not_sold" as const, collect, sellers: [], companies: [] }
     if (sendTo(s, country, p) !== "yes") return { stop: "not_sent" as const, collect, sellers: [], companies: [] }
-    collect ||= collected(p)
+    collect ||= collected(s, p)
     const name = sellerOn(line) ?? seller.name
     if (name) names.add(name)
     const company = coded(line.metadata?.cetech_seller) ?? seller.code
