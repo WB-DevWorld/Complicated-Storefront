@@ -53,7 +53,7 @@ export function MarketHeader({ w, categories }: { w: Where; categories: Branch[]
         </div>
       </div></div>
       <div className="finder"><div className="wrap">
-        {nav.opens && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><Icon name="grid" /><span>{t.allCategories}</span><Icon name="next" /></button>}
+        {nav.opens && <button type="button" className="all" popoverTarget="menu"><Icon name="menu" /><Icon name="grid" /><span>{nav.called(t.allCategories, "computer")}</span><Icon name="next" /></button>}
         {nav.bar ? <WayBar w={w} ways={nav.bar} /> : <nav className="desk quicklinks" aria-label={t.mainMenu}><ul>
           {shop.content.menu.length > 0 ? <ShopLinks w={w} from="menu" />
             : categories.length > 0 ? categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)
@@ -80,7 +80,7 @@ function MarketMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w, nav = navOf(w, categories)
   // Staff may have put these in the menu themselves.
   const theirs = (tail: string) => shop.content.menu.some((l) => l.to === tail), more = categories.length > ROWS ? "/categories" : "/products"
-  return <Menu label={t.allCategories} hover>
+  return <Menu label={nav.called(t.allCategories)} hover>
     <button type="button" className="plain shut" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button>
     {nav.side.map((s) => <Fragment key={s.on ?? "all"}><ul className="depts" data-on={s.on}>
       {(s.own ? s.ways : [...s.ways.filter((x) => !x.own).slice(0, ROWS), ...s.ways.filter((x) => x.own)]).map((c) => <li key={c.id}>
