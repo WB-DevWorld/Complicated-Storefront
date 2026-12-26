@@ -48,7 +48,7 @@ export default async function PastOrder({ params }: Props) {
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
       <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{dayOf(o.created_at, lang, "long")}</strong></p><Marks w={w} o={o} owing={Boolean(momo)} /></header>
         <Steps w={w} o={o} />{o.fulfillment_status !== "delivered" && o.fulfillment_status !== "canceled" && <p className="soft">{t.stepsNote}</p>}
-        {momo && <p><a className="button" href={`${orderLink(path, shop, o.id)}/pay`}>{t.momoOpen}</a></p>}
+        {momo && <p className="me-pay"><a className={o.payment_status === "canceled" ? undefined : "button"} href={`${orderLink(path, shop, o.id)}/pay`}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</a></p>}
       </section>
       <div className="me-beside">
         <section className="panel me-bought"><h2>{t.ordered}</h2>

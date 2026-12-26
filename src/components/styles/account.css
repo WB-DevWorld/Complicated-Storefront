@@ -28,6 +28,7 @@
 .me-latest { display: grid; gap: 0.75rem; }
 .me-latest > header, .me-ordered > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .me-ordered > header { margin-bottom: 0.25rem; }
+.me-ordered > .me-pay { margin: 0.875rem 0 0; }
 .me-ordered :is(h2, h3) { font-size: 1.0625rem; }
 .me-marks { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .me-marks > span { padding: 0.125rem 0.625rem; border: 1px solid var(--edge); border-radius: 999px; color: var(--ink); font-size: 0.8125rem; font-weight: 600; }
