@@ -50,7 +50,6 @@ services:
   storefront-staging-a:
     <<: *shop
     image: ghcr.io/wb-devworld/complicated-storefront@sha256:6e06f2c92a538544b53c73c9bb81d9e307190247f2757bf306ba5c09ddd8084f
-    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
@@ -70,18 +69,19 @@ services:
       - "${PLATFORM_EDGE_KEY:+${SHOP_COPIES:+traefik.http.routers.storefront-staging-a-domains.middlewares=storefront-staging-a}}"
   storefront-staging-b:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:55e99b595fff40d811ccab8b0058d7778873274a2c3a7e2999d3e8b955b1ba44
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:ff49d2ebaa48a04c3007a9b93bcd130594cee8f39eb7597487ab7165c238dbe0
+    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
       - "traefik.http.routers.storefront-staging-b.rule=Host(`staging-intl.cetechbpa.com`)"
-      - "traefik.http.routers.storefront-staging-b.priority=1045"
+      - "traefik.http.routers.storefront-staging-b.priority=1047"
       - "traefik.http.routers.storefront-staging-b.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-b.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-b.service=storefront-staging-b"
       - "traefik.http.services.storefront-staging-b.loadbalancer.server.port=3000"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.rule=Header(`x-platform-key`, `${PLATFORM_EDGE_KEY}`)}"
-      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.priority=-999955}"
+      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.priority=-999953}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.entrypoints=websecure}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.tls=true}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.service=storefront-staging-b}"
