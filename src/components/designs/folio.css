@@ -124,8 +124,8 @@
     .chart .kindred > li > a { padding: 6px 0; font-size: var(--name, 1.625rem); line-height: 1.4; }
     .kindred > li:hover > a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
     .chart .ways > li > a { padding: 6px 0; font-size: 1.625rem; line-height: 1.4; }
-    .chart [role="tabpanel"] > .ways { columns: 2; column-gap: 20px; }
-    .chart [role="tabpanel"] > .ways > li > a { padding: 5px 0; color: var(--soft); font: 400 0.9375rem/1.4 var(--body); }
+    .chart :is([role="tabpanel"] > .ways, .kindred + .ways) { columns: 2; column-gap: 20px; }
+    .chart :is([role="tabpanel"] > .ways, .kindred + .ways) > li > a { padding: 5px 0; color: var(--soft); font: 400 0.9375rem/1.4 var(--body); }
     .arrivals { display: grid; grid-column: 2; grid-row: 1 / span 2; align-content: start; gap: 30px; padding-left: 40px; border-left: 1px solid var(--line); }
     .arrivals .banner { flex: none; grid-template: 1fr / 1fr 1fr; aspect-ratio: auto; height: 260px; }
     .arrivals .banner { align-items: stretch; }
@@ -220,7 +220,7 @@
     .card > a:has(.maker) > .maker { grid-column: 1; }
     .card > a:has(.maker) > .cost { grid-column: 2; text-align: right; padding-left: 0; }
     /* Two prices leave a narrow card no room for a name beside them. */
-    .by .card > a:has(.maker):has(.was) > :is(.maker, .cost) { grid-column: 1 / -1; text-align: left; padding-left: 15px; }
+    .rail .card > a:has(.maker):has(.was) > :is(.maker, .cost) { grid-column: 1 / -1; text-align: left; padding-left: 15px; }
   }
   /*
    * With a mouse the row shows covers alone. The name, the maker, the price and the button come up over the
@@ -469,7 +469,7 @@
   details.facts > summary .icon { rotate: 90deg; }
   details.facts[open] > summary .icon { rotate: -90deg; }
   .folds:empty { display: none; }
-  .folds summary > .soft { margin-left: auto; padding-right: 15px; font-size: 0.9375rem; }
+  .folds > .facts > summary > .soft { margin-left: auto; padding-right: 15px; font-size: 0.9375rem; }
   .folds :is(.sending, .nearby) { margin: 0 0 20px; padding: 0; border: 0; }
   .folds .sending > h2, .folds .nearby > div:only-child > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .folds .sending summary::after { content: none; }
