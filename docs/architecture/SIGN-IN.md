@@ -70,6 +70,24 @@ Add this to the shop's record, with the values from its registration:
 
 `earlierShop` in the shop's record holds the address of the old shop's account page, and of its page for tracking an order. With it, the sign-in page says that the old password won't work here, and the account pages link to the old orders. Nothing is copied, and nobody is matched by email. Remove it when the old shop's account pages close. Only the server's file sets it, never the dashboard, because customers type a password there.
 
+## A guest's order in a later account
+
+With `"keepOrders": true` in the shop's record, the page after a guest's order and the order's private link offer an account, with that order in it. It needs sign-in, `customerKeyEnv`, and Medusa's call `POST /store/order-claims` ([its issue 89](https://github.com/WB-DevWorld/CETECH_Medusa/issues/89)). Off by default. Only the server's file sets it. The code is `src/auth/keep-order.tsx`.
+
+An account shows an order's address and phone number, and the private link hides them. So the link alone is never enough. The shop signs for an order only after one of these:
+
+| Proof | What the person does | Medusa checks too |
+|---|---|---|
+| This browser made the order in the last 55 minutes | Presses one button | At most 60 minutes since the order |
+| The person's confirmed AccessLobby email is the order's | Types the phone number of the order | The email is the order's |
+
+- The phone number is there for a mistyped email at the checkout. Then a stranger has the link and that email address, but not the number.
+- Every refusal reads the same, so nobody learns whose order it is. An order that is in an account stays there.
+- Medusa changes only whose order it is. Its email, price, payment and address stay.
+- A shop with rules for customers of other shops asks its question first.
+
+**Not switched on anywhere.** Medusa's half is built and tested there, but not on staging on 26 December 2026. Before switching it on: Medusa says so on the issue, `keepOrders` goes in the staging shop's record, and one real order is taken into a new account.
+
 ## Asking for trade prices
 
 `tradeRequests` in the shop's record names two variables: the address of the ERPNext server, and a key there that can do nothing but receive these requests (`key:secret`). With it, and with customers switched on, the account page offers a form for a business. The shop's server passes the request to the Bridge, which makes a Lead for the sales team. They decide in ERPNext; the shop decides nothing.
@@ -86,4 +104,4 @@ After sign-in is switched on in a hosted shop, run it again with `"hosted": true
 
 ## Not built
 
-Buying limits and approvals inside a business: they need rules in ERPNext and Medusa first. Linking an order made as a guest to an account. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.
+Buying limits and approvals inside a business: they need rules in ERPNext and Medusa first. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.

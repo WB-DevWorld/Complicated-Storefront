@@ -261,6 +261,8 @@ export async function placedOrder(s: Storefront, id: string): Promise<(Order & {
   return o ? { ...o, metadata: basket ? basket.cart.metadata : null } : null
 }
 export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
+/** Puts one guest order on the customer whom the shop's signed note names (CETECH_Medusa issue 89). 404 for every order it doesn't give. */
+export const claimOrder = (s: Storefront, note: string) => post<{ order_id: string }>(s, "/store/order-claims", { note })
 export const makeCustomer = (s: Storefront, customer: string, body: { email: string; first_name?: string; last_name?: string }) => call(s, "/store/customers", { method: "POST", body, customer })
 /**
  * What each shop noted about this customer. The browser never gets the customer's token, so only
