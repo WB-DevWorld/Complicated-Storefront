@@ -70,7 +70,7 @@ const db = (payload: Payload) => (payload.db as unknown as { drizzle: Db }).driz
 const YEAR = "1 year"
 /** What customers still wait for, in the shops that keep a list. Once for each country, because a product can be back in one and not in the other. */
 export async function awaited(payload: Payload, shops: Map<number | string, string>): Promise<Sought[]> {
-  const { rows } = await db(payload).execute(sql`select distinct w.id as want, w.shop_id as shop, r.country, w.product, w.variant, w.code from requests r join wants w on w.id = r.want_id
+  const { rows } = await db(payload).execute(sql`select distinct w.id as want, w.shop_id as shop, w.missing, r.country, w.product, w.variant, w.code from requests r join wants w on w.id = r.want_id
     where r.told is null and r.gone is not true and w.step <> 'declined' and (w.variant is not null or w.code is not null) and r.created_at > now() - ${YEAR}::interval order by w.id limit 2000`)
   return (rows as (Omit<Sought, "shop"> & { shop: number })[]).flatMap((r) => { const shop = shops.get(r.shop); return shop ? [{ ...r, want: Number(r.want), shop }] : [] })
 }

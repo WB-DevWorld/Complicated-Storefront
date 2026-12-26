@@ -25,7 +25,7 @@ It stands on [customer support](CUSTOMER-SUPPORT.md): the same list, the same pr
 |---|---|
 | Sold out (`back`) | In place of "Add to basket", in every design: "Tell me when it is back" |
 | Another size, colour or kind (`version`) | On every product page |
-| Not in the shop (`new`) | Where a search found nothing, and on the help page |
+| Not in the shop (`new`) | Where a search found nothing or only something like it, and on the help page |
 
 The form asks what, how many, a name, and an email **or** a phone number. Folded away: for own use, many pieces, or a business; the town or store; the day it is needed; anything else. It works without scripts, in English and French. When the product can be bought after all, the customer is sent to it.
 
@@ -33,7 +33,7 @@ Afterwards the customer has a private page, `…/help/talk/<link>`. It shows how
 
 **When it is back,** each gets one email with a link to the product. "Back" is judged for the country each customer asked from, with the rule the lists use for "In stock". Somebody who gave only a number becomes a waiting question for staff, with a note to call. After a year nobody is told any more.
 
-**For something new,** staff write down the item number ERPNext gave it. Once the shop sells a product with that number, everybody who asked is told in the same way.
+**For something new,** staff write down the item number ERPNext gave it. Once the shop sells a product with that number, everybody who asked is told in the same way, that the shop has it now. This can take about ten minutes: the shop keeps its own list of products for five, and looks the number up there.
 
 ## For staff
 

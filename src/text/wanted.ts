@@ -13,6 +13,7 @@ const en = {
   talkWanted: "Your request for a product", wantPieces: "How many:", wantStep: "How far it is:", wantExpected: "We expect it around",
   step_asked: "We have your request and are looking into it.", step_buying: "We are buying it.", step_coming: "It is on its way to us.", step_here: "It is here.", step_declined: "We can’t get it.",
   wantLeave: "I don’t need it any more", wantLeft: "You told us that you don’t need this any more. We won’t write to you about it.",
+  wantHereMail: "Good news: you asked for {product}, and our shop has it now. You can buy it here:\n{link}\n\nNothing is kept aside for you, so it may sell out.",
   wantBackMail: "Good news: {product} is back in our shop. You can buy it here:\n{link}\n\nNothing is kept aside for you, so it may sell out again.",
   wantMail: "A customer asks for something we don’t have", wantMailMissing: "What is missing:", missing_back: "It is sold out", missing_version: "Another size, colour or kind", missing_new: "A product we don’t sell yet", wantMailBy: "Needed by:", wantMailLost: "The dashboard could not be reached, so this request stands only in this email. Answer the customer yourself, also when it is back.",
 }
@@ -31,6 +32,7 @@ const fr: Record<keyof typeof en, string> = {
   talkWanted: "Votre demande de produit", wantPieces: "Combien :", wantStep: "Où en est-elle :", wantExpected: "Nous l’attendons vers le",
   step_asked: "Nous avons votre demande et l’étudions.", step_buying: "Nous sommes en train de l’acheter.", step_coming: "Il est en route vers nous.", step_here: "Il est arrivé.", step_declined: "Nous ne pouvons pas l’obtenir.",
   wantLeave: "Je n’en ai plus besoin", wantLeft: "Vous nous avez dit que vous n’en avez plus besoin. Nous ne vous écrirons plus à ce sujet.",
+  wantHereMail: "Bonne nouvelle : vous aviez demandé {product}, et notre boutique l’a maintenant. Vous pouvez l’acheter ici :\n{link}\n\nRien n’est réservé pour vous, le stock peut donc s’épuiser.",
   wantBackMail: "Bonne nouvelle : {product} est de retour dans notre boutique. Vous pouvez l’acheter ici :\n{link}\n\nRien n’est réservé pour vous, il peut donc être de nouveau épuisé.",
   wantMail: "Un client demande un produit que nous n’avons pas", wantMailMissing: "Ce qui manque :", missing_back: "Il est épuisé", missing_version: "Une autre taille, couleur ou version", missing_new: "Un produit que nous ne vendons pas encore", wantMailBy: "Pour le :", wantMailLost: "Le tableau de bord n’a pas répondu : cette demande n’existe que dans cet e-mail. Répondez vous-même au client, aussi quand le produit est de retour.",
 }

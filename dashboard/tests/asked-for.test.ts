@@ -90,6 +90,8 @@ it("three customers ask for a sold-out product, and hear once when it is back", 
 
 it("a product the shop never had: asked for, written down for somebody on the phone, bought, and both hear of it", async () => {
   expect((await go("north", "/shop/gh/en/search?q=mixer")).body).toContain("Ask us to get it")
+  // Only something like it: the customer sees that, and can ask all the same.
+  const like = (await go("north", "/shop/gh/en/search?q=drill+zzyzx")).body; expect(like).toContain("/products/drill"); expect(like).toContain("Ask us to get it"); expect((await go("north", "/shop/gh/en/search?q=drill")).body).not.toContain("Ask us to get it")
   const { to } = await go("north", "/shop/gh/en/wanted/send", { missing: "new", what: "Cement mixer, 120 litres", quantity: "1", name: "Kojo", email: "kojo@example.test", message: "For a building site" }); expect(to).toContain("/help/talk/")
   const [w] = await wants("north"); expect(w).toMatchObject({ title: "Cement mixer, 120 litres", people: 1 })
   const at = `/shops/${id.north}/wants`; expect((await platform.call("POST", at, { into: w!.id, quantity: 1, channel: "phone", name: "Adwoa", email: "adwoa@example.test" })).status).toBe(200)
@@ -97,7 +99,7 @@ it("a product the shop never had: asked for, written down for somebody on the ph
   expect((await platform.call("POST", `${at}/${w!.id}`, { do: "set", step: "coming", code: "MX-120", title: w!.title })).status).toBe(200)
   await new Promise((r) => setTimeout(r, 4000)); expect(mailsTo("kojo@example.test")).toEqual([])
   back.state.more.push(goods("Mixer", "MX-120", 2))
-  await until("both emails", () => mailsTo("kojo@example.test").length > 0 && mailsTo("adwoa@example.test").length > 0); expect(mailsTo("kojo@example.test")[0]).toContain("http://company.localhost:4000/shop/gh/en/products/mixer")
+  await until("both emails", () => mailsTo("kojo@example.test").length > 0 && mailsTo("adwoa@example.test").length > 0); expect(mailsTo("kojo@example.test")[0]).toContain("our shop has it now"); expect(mailsTo("kojo@example.test")[0]).not.toContain("is back"); expect(mailsTo("kojo@example.test")[0]).toContain("http://company.localhost:4000/shop/gh/en/products/mixer")
   expect(await wants("south")).toEqual([])
 }, 90_000)
 

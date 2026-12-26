@@ -34,7 +34,7 @@ export async function backIn(shop: Storefront, country: string, list: Sought[]):
     if (!now || !(canPay ? offered(shop, country, region.currency_code, now.p) : sellable(shop, region.currency_code, now.p)).some((x) => x.id === now.v.id)) continue
     const say = (lang: "en" | "fr") => {
       const title = productWords(now.p, country, lang).title
-      return fill(text(lang, shop.brand.words).wantBackMail, { product: now.p.variants.length > 1 ? `${title}, ${now.v.title}` : title, link: `${publicBase(shop)}/${country}/${lang}/products/${encodeURIComponent(now.p.handle)}?v=${encodeURIComponent(now.v.id)}` })
+      return fill(text(lang, shop.brand.words)[a.missing === "back" ? "wantBackMail" : "wantHereMail"], { product: now.p.variants.length > 1 ? `${title}, ${now.v.title}` : title, link: `${publicBase(shop)}/${country}/${lang}/products/${encodeURIComponent(now.p.handle)}?v=${encodeURIComponent(now.v.id)}` })
     }
     found.push({ want: a.want, shop: a.shop, country, words: { en: say("en"), fr: say("fr") } })
   }

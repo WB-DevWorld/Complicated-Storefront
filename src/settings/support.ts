@@ -96,6 +96,6 @@ export const toldSchema = z.object({ talk: talkSchema.nullable(), yes: z.boolean
 /** Answers of staff that still have to go out by email. The shop's server sends them, because the password of its mail stays there. */
 export const mailsSchema = z.object({ mails: z.array(z.object({ message: z.int().positive(), shop, ref, to: z.string(), name: z.string(), lang: z.enum(["en", "fr"]), country: z.string(), words: z.string() })),
   /** What customers wait for, once for each country they asked from. The shop looks whether it can be bought there. */
-  awaited: z.array(z.object({ want: z.int().positive(), shop, country: z.string(), product: z.string().nullable(), variant: z.string().nullable(), code: z.string().nullable() })).default([]) })
+  awaited: z.array(z.object({ want: z.int().positive(), shop, missing: z.enum(MISSING), country: z.string(), product: z.string().nullable(), variant: z.string().nullable(), code: z.string().nullable() })).default([]) })
 export type Mail = z.infer<typeof mailsSchema>["mails"][number]
 export type Sought = z.infer<typeof mailsSchema>["awaited"][number]
