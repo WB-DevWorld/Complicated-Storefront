@@ -417,6 +417,64 @@ def shared_order(say):
     check(all(row.payment_problem for row in rows), "the one payment for both waits for a person")
 
 
+@stage
+def versions(say):
+    """One glove in two colours, each with its own code, stock and price. Only the blue one is on the shelf."""
+    from cetech_pim.services import simple
+    from cetech_pim.tests import factories as pim
+    from journeys import medusa
+
+    if not frappe.db.exists("PIM Product Family", "j_glove"):
+        pim.make_attribute("j_colour", "Colour", "journeys", "Select")
+        for colour in ("Red", "Blue"):
+            pim.make_option("j_colour", colour.lower(), colour)
+        pim.make_family("j_glove", "Journeys glove", [{"attribute": "j_colour", "variant_dimension": 1}])
+    options = {colour: frappe.db.get_value("PIM Attribute Option", {"attribute": "j_colour", "option_label": colour}) for colour in ("Red", "Blue")}
+    title = f"Cycle glove {frappe.generate_hash(length=5)}"
+    as_("editor")
+    name = simple.add_product(title, "j_glove")["name"]
+    failed = simple.add_versions(name, [{"values": {"j_colour": option}, "erp_item": ""} for option in options.values()], "1 piece", "Nos")["failed"]
+    as_(None)
+    items = {}
+    for row in frappe.get_all("PIM SKU", {"product_model": name}, ["erp_item", "sku_code", "name"], order_by="name"):
+        colour = next(c for c in options if c.lower() in frappe.get_doc("PIM SKU", row.name).as_json().lower())
+        items[colour] = row
+    check(not failed and len({row.erp_item for row in items.values()}) == 2, "each colour has an item code of its own, and nobody typed it", failed or [row.erp_item for row in items.values()])
+    for colour, price in (("Red", 30), ("Blue", 36)):
+        make("Item Price", item_code=items[colour].erp_item, price_list=PRICES, price_list_rate=price)
+    line = {"item_code": items["Blue"].erp_item, "qty": 12, "t_warehouse": SHELF, "basic_rate": 15}
+    submitted(frappe.get_doc({"doctype": "Stock Entry", "stock_entry_type": "Material Receipt", "company": SHOP, "items": [line]}))
+    as_("editor")
+    simple.save(name, {"product": {"primary_category": "j_tools", "no_manufacturer_model": 1}, "text": {"short_description": "A glove in two colours.", "long_description": "Soft inside."}})
+    as_(None)
+    picture = pim.make_media_asset(name.lower().replace("-", "_"), title, source_type="External URL", external_url="https://example.com/glove.jpg")
+    pim.make_product_media(name, picture.name, "primary_image")
+    as_("editor")
+    simple.set_place(name, "medusa_cetech", 1)
+    problems = [simple.product(name)["left"], simple.send_for_check(name)["problems"]]
+    for person in ("reviewer", "manager"):
+        as_(person)
+        problems.append(simple.pass_product(name)["problems"])
+    as_(None)
+    check(not any(problems), "both colours are approved together", [p for p in problems if p] or "")
+    keep()
+    send_products()
+    send_stock()
+    there = {colour: medusa.variant(row.sku_code) for colour, row in items.items()}
+    if check(all(there.values()) and len({v["product_id"] for v in there.values()}) == 1, "one product in the shop, with two versions"):
+        found = medusa.staff(f"products/{there['Blue']['product_id']}", fields="handle")["product"]
+        say.update({"glove": found["handle"], "glove_title": title, "glove_item": items["Blue"].erp_item, "red": there["Red"]["id"], "blue": there["Blue"]["id"]})
+
+
+@stage
+def version_sold(say):
+    """The colour that was chosen is the one in the books."""
+    read_orders()
+    sale = draft(say["glove_order"])
+    seen = [(row.item_code, flt(row.qty), flt(row.amount, 2)) for row in sale.items if row.item_code == say["glove_item"]]
+    check(len(seen) == 1 and seen[0][1] == 2 and flt(sale.grand_total, 2) == flt(say["glove_paid"], 2), "two blue gloves, for what was paid", (seen, sale.grand_total))
+
+
 def main(site, name, given):
     SITE.append(site)
     frappe.init(site=site)

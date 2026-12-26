@@ -481,9 +481,11 @@
     .steps table, .steps tbody { display: flex; }
     .steps table { border: 1px solid var(--line); font-size: 0.9375rem; }
     .steps tbody { flex: 1; }
-    .steps tr { flex: 1; display: grid; grid-template-rows: 44px 40px; }
+    .steps tr { flex: 1; display: grid; grid-template-rows: 44px minmax(40px, auto); }
     .steps tr > * { display: flex; align-items: center; justify-content: center; padding: 0 10px; border: 0; white-space: nowrap; text-align: center; }
     .steps th { justify-content: flex-start; color: var(--soft); font-weight: 400; }
+    .steps tr:has(a) { flex: 1.5; }
+    .steps td:has(a) { padding-top: 8px; flex-direction: column; justify-content: flex-start; white-space: normal; }
     .steps tbody tr { border-left: 1px solid var(--line); }
   }
   .folds { margin-top: 25px; padding-block: 15px; border-top: 1px solid var(--line); }

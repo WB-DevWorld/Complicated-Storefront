@@ -59,10 +59,10 @@ it("is shown in French in Togo, and in its first words in Ghana", async () => {
 }, 60_000)
 
 /** A guest buys some of it, and as many of each other product, and pays. Paystack says so three times. */
-async function buys(quantity: number, also: string[] = []) {
+async function buys(quantity: number, also: string[] = [], first = String(known.handle), version?: string) {
   const go = visitor()
-  for (const handle of [String(known.handle), ...also])
-    await go(`${page}/basket/add`, { variant: field((await go(`${page}/products/${handle}`)).body, "variant"), handle, quantity: String(quantity) })
+  for (const handle of [first, ...also])
+    await go(`${page}/basket/add`, { variant: version ?? field((await go(`${page}/products/${handle}`)).body, "variant"), handle, quantity: String(quantity) })
   await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const options = (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1)
   await go(`${page}/checkout/save-delivery`, { option: options.find((part) => /Next working day|Next-day/.test(part))?.match(/value="([^"]+)"/)?.[1] ?? "" })
@@ -102,4 +102,13 @@ it("is bought together with another company's goods", async () => {
   says((await go(`${page}/products/${known.cement}`)).body, "CETECH Ghana")
   const { shop_order: shared, paid: shared_paid } = await buys(2, [String(known.cement)])
   await books("shared_order", { shared, shared_paid })
+}, 120_000)
+
+it("comes in two colours, and only the one on the shelf can be bought", async () => {
+  await books("versions")
+  const at = `${page}/products/${known.glove}`, blue = (await go(`${at}?v=${known.blue}`)).body, red = (await go(`${at}?v=${known.red}`)).body
+  says(blue, "Red", "Blue", "GH₵36.00", "In stock"); expect(field(blue, "variant")).toBe(known.blue); expect(blue.includes('id="buy"')).toBe(true)
+  says(red, "GH₵30.00", "Out of stock"); expect(red.includes('id="buy"')).toBe(false)
+  const { shop_order: glove_order, paid: glove_paid } = await buys(2, [], String(known.glove), String(known.blue))
+  await books("version_sold", { glove_order, glove_paid })
 }, 120_000)
