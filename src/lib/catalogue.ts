@@ -3,7 +3,7 @@ import type { Storefront } from "./config"
 import { find, meant, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, ownWords, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -81,8 +81,8 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
   // Each page is read as it arrives: all of them at once would keep everybody else waiting, with many products.
-  const found = start.products.map(entryOf)
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(entryOf)) }))
+  const own = ownWords(s), found = start.products.map(own).map(entryOf)
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(own).map(entryOf)) }))
   return [...new Map(found.map((e) => [e.id, e])).values()]
 }
 
@@ -236,7 +236,7 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(ids.length), fields: productFields })
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
-  return products.map(inOrder)
+  return products.map(inOrder).map(ownWords(s))
 }
 
 /** The products at these addresses that are sold here, in this order. For a row inside a text, so never a reason to lose a page. */
