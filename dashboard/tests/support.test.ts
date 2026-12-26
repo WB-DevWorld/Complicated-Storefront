@@ -31,7 +31,7 @@ beforeAll(async () => {
   mail = mailbox(MAIL, FROM, PASSWORD); back = medusa(BACK, "http://pay.localhost:9922"); board = await startDashboard(); platform = await board.signIn(board.owner)
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"), shops = JSON.parse(readFileSync("../config/test.json", "utf8"))
   // The shop's server has the mailbox. The dashboard switches the help page and its list on.
-  for (const s of shops) if (s.id in HOSTS) Object.assign(s, { orderEmails: { host: "localhost", port: MAIL, from: FROM, passwordEnv: "MAIL_PASSWORD" }, returnRequests: true })
+  for (const s of shops) if (s.id in HOSTS) Object.assign(s, { orderEmails: { host: "localhost", port: MAIL, from: FROM, passwordEnv: "MAIL_PASSWORD" }, returnRequests: true, quoteRequests: true })
   writeFileSync(file, JSON.stringify(shops))
   for (const s of (await platform.call("GET", "/shops?draft=true&depth=0")).body.docs) {
     if (!(s.key in HOSTS)) continue
@@ -110,10 +110,32 @@ it("a request to return stands in the same list, with how far it is", async () =
   await platform.call("POST", at, { do: "stage", to: "refunded" }); expect((await go("south", to.split("?")[0]!)).body).toContain("We have paid you back.")
 })
 
+it("a request for a price stands in the same list, with what staff need and nothing they alone may know", async () => {
+  mail.state.mails = []
+  const form = { "q.variant_1": "500", name: "Efua Buyer", business: "Efua Builders", tin: "C0009", email: "efua@example.test", phone: "+233 20 000 0009", town: "Kumasi", note: "By March.", p: "1.500" }
+  const [one, two] = await Promise.all([go("south", "/gh/en/quote/send", form), go("south", "/gh/en/quote/send", form)])
+  const to = [one.to, two.to].find((x) => x.includes("/help/talk/"))!; expect(to, `${one.to} ${two.to}`).toBeTruthy()
+  const mine = await go("south", to), ref = /<strong>([2-9A-Z]{8})<\/strong>/.exec(mine.body)![1]!
+  expect(mine.body).toContain("500 × Paint"); expect(mine.body).toContain("Nothing is ordered here."); expect(mine.body).not.toMatch(/En stock|vérifié/)
+  const { body } = await platform.call("GET", `/shops/${id.south}/requests/${ref}`)
+  expect(body).toMatchObject({ kind: "quote", state: "waiting", stage: null, name: "Efua Buyer", email: "efua@example.test", phone: "+233 20 000 0009", product: "paint" })
+  const said = body.list[0].words; for (const x of ["500 × Paint", "Prix dans la boutique pour cette quantité", "Efua Builders", "C0009", "Kumasi", "By March."]) expect(said).toContain(x)
+  expect(said).not.toMatch(/connecté|vérifié/); expect((await platform.call("GET", `/shops/${id.south}/requests`)).body.list.filter((r: { kind: string }) => r.kind === "quote")).toHaveLength(1)
+  // The mailbox hears that something waits, not who or how much.
+  const [note, ...more] = mailsTo(HOSTS.south.desk); expect(more).toEqual([]); expect(note).toContain(ref); expect(note).not.toMatch(/Efua|500|Kumasi/)
+  // What the list has no room for goes by email, whole.
+  mail.state.mails = []; const long = "Efua ".repeat(27).trim()
+  expect((await go("south", "/gh/en/quote/send", { ...form, name: long })).to).toContain("/quote?sent="); const [whole] = mailsTo(HOSTS.south.desk); expect(whole).toContain(long); expect(whole).toContain("500 × Paint")
+  if (process.env.PICTURES) for (const [name, jar, url, width] of [["quote-talk", [], `http://south.localhost:3100${to}`, 390], ["quote-desk", [...platform.jar], `${ORIGIN}/admin/requests?shop=south&request=${ref}`, 1280]] as const) {
+    const c = await browser.newContext({ viewport: { width, height: 900 } }); await c.addCookies(jar.map(([n, value]) => ({ name: n, value, url: ORIGIN }))); const p = await c.newPage(); await p.goto(url); await p.screenshot({ path: `${process.env.PICTURES}/${name}.png`, fullPage: true }); await c.close()
+  }
+}, 60_000)
+
 it("when the dashboard is away the whole message goes to staff by email, and nobody hears that it was lost", async () => {
   mail.state.mails = []; board.sql("alter table requests rename to gone")
   try {
     const { to } = await go("south", "/gh/en/help/send", { topic: "other", name: "Kojo", email: "kojo@example.test", message: "Are you open on Sunday?" }); expect(to).toContain("/help?sent=")
     const [whole] = mailsTo(HOSTS.south.desk); expect(whole).toContain("> Are you open on Sunday?"); expect(whole).toMatch(/Reply-To: kojo@example\.test/i)
+    mail.state.mails = []; expect((await go("south", "/gh/en/quote/send", { "q.variant_1": "7", name: "Kojo", business: "", tin: "", email: "kojo@example.test", phone: "+233 20 000 0001", town: "Tema", note: "" })).to).toContain("/quote?sent="); expect(mailsTo(HOSTS.south.desk)[0]).toContain("7 × Paint")
   } finally { board.sql("alter table gone rename to requests") }
 })

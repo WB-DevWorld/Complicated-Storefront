@@ -5,12 +5,15 @@ import { ownPrices } from "@/auth/trade"
 import { once } from "@/order-email/once"
 import { type OrderEmail, post } from "@/order-email/post"
 import { productWords } from "@/seo/words"
+import { SHORT, WORDS } from "@/settings/support"
 import { productsById, shownCode } from "./catalogue"
 import { secret, type Storefront } from "./config"
 import { atMost } from "./limit"
 import { market, NoAnswer, type Product, productsOf, Refused, type Region, type Variant } from "./medusa"
 import { money, quantitySteps } from "./money"
+import { tellStaff } from "./help"
 import { goTo, type place } from "./page"
+import { begin, samePrint, talkLink } from "./requests"
 import { sellerFor } from "./seller"
 import { seal, unseal } from "./session"
 import { MOST_PIECES, MOST_SHARED, readShared, writeShared } from "./shared-basket"
@@ -18,7 +21,8 @@ import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
 
 /**
- * Somebody who buys a lot asks for a price, and the shop's staff get it as an email. It is a question:
+ * Somebody who buys a lot asks for a price, and the shop's staff get it in the dashboard's list, or as an
+ * email where the shop keeps no list or the dashboard is away. It is a question:
  * nothing is kept aside, no price is promised, and Medusa is not told. How many pieces there are in
  * stock is no limit here, because a large buyer often asks for more than that.
  */
@@ -78,7 +82,7 @@ export function readGoods(form: FormData): Goods[] | null {
   return list.length ? readShared(writeShared(list) ?? undefined) : null
 }
 
-/** The email to staff, in the shop's own language. It holds what they need to answer, because nothing is kept anywhere else. */
+/** The email to staff, in the shop's own language. It holds what they need to answer, because then nothing is kept anywhere else. */
 export function quoteLetter(w: Pick<Where, "shop" | "country" | "lang">, currency: string, reference: string, list: Wanted[], who: Contact, proven: boolean) {
   const { shop } = w, t = text(shop.defaultLanguage), quoted = (s: string) => s.split("\n").map((l) => `> ${l}`)
   const facts = [[t.quoteName, who.name], [t.quoteBusiness, who.business], [t.quoteTin, who.tin], [t.email, who.email], [t.phone, who.phone], [t.city, who.town]] as const
@@ -94,15 +98,30 @@ export function quoteLetter(w: Pick<Where, "shop" | "country" | "lang">, currenc
   }
 }
 
+/**
+ * The same for the dashboard's list, where the customer reads it too. So it says nothing of the stock, which the
+ * shop's pages don't show, and name, email and phone have places of their own there.
+ */
+export function quoteWords(w: Pick<Where, "shop">, currency: string, list: Wanted[], who: Contact, proven: boolean) {
+  const t = text(w.shop.defaultLanguage), facts = [[t.quoteBusiness, who.business], [t.quoteTin, who.tin], [t.city, who.town]] as const
+  // What we know comes first and what was typed comes last, so that a note can't pass for ours. Who is not confirmed is not told so: staff read that beside it.
+  return [...(proven ? [t.quoteMailProven, ""] : []), ...list.map(({ v, quantity, name, each, own }) => `${quantity} × ${[name, shownCode(v)].filter(Boolean).join(", ")}\n    ${each === null ? t.quoteMailNoPrice : `${own ? t.quoteMailOwn : t.quoteMailPrice} ${money(each, currency, w.shop.defaultLanguage)}`}`), "",
+    ...facts.filter(([, v]) => v).map(([k, v]) => `${k.replace(/ \([^)]*\)$/, "")}: ${v.replace(/\s+/g, " ")}`), ...(who.note ? ["", who.note] : [])].join("\n")
+}
+
 type Outcome = "sent" | "busy" | "failed" | "enough"
-async function tell(w: Where, currency: string, list: Wanted[], who: Contact, proven: boolean, visitor: string | null, now = Date.now()): Promise<{ how: Outcome; reference: string }> {
+async function tell(w: Where, currency: string, list: Wanted[], who: Contact, proven: boolean, visitor: string | null, now = Date.now()): Promise<{ how: Outcome; reference: string; /** Its number in the dashboard's list. */ ref?: string | null }> {
   const { shop } = w, to = quotesTo(shop), inbox = who.email.toLowerCase().replace(/\+[^@]*@/, "@"), day = new Date(now).toISOString().slice(0, 10)
   const fingerprint = (of: unknown) => createHash("sha256").update(JSON.stringify([shop.id, of])).digest("hex")
   // The same request on the same day is the same request, so pressing twice makes one email with one number.
   const same = fingerprint([day, list.map((l) => [l.v.id, l.quantity]).sort(), who]), reference = `Q-${same.slice(0, 8).toUpperCase()}`
   const log = (event: string, reason?: string) => console[reason ? "error" : "log"](JSON.stringify({ event, storefront: shop.id, reference, reason }))
   if (!to) return { how: "failed", reference }
-  let full = false
+  const words = quoteWords(w, currency, list, who, proven), only = list.length === 1 ? list[0]! : undefined
+  // A list too long to be kept whole goes by email: staff must never answer half of what was asked.
+  const keep = async () => (words.length <= WORDS && who.name.length <= SHORT && who.email.length <= SHORT
+    ? begin(shop, { same: samePrint("quote", same), kind: "quote", topic: "product", name: who.name, email: who.email, phone: who.phone, words, lang: w.lang, country: w.country, product: only && { handle: only.p.handle, title: only.name.slice(0, 300) } }) : null)
+  let full = false, ref: string | null = null
   try {
     const how = await once(`quote|${same}`, async () => {
       if ((visitor && !perVisitor(`${shop.id}|${visitor}`, MOST.visitor, now)) || !perShop(shop.id, MOST.shop, now)) { full = true; return false }
@@ -110,7 +129,9 @@ async function tell(w: Where, currency: string, list: Wanted[], who: Contact, pr
         let mine = false
         const place = await once(`quote|${fingerprint(inbox)}|${i}`, async () => {
           mine = true
-          await post(shop, to.by, `quote|${same}`, to.address, quoteLetter(w, currency, reference, list, who, proven), { answerTo: who.email, person: true })
+          ref = await keep()
+          if (ref) await tellStaff(shop, ref, text(shop.defaultLanguage).quoteTitle)
+          else await post(shop, to.by, `quote|${same}`, to.address, quoteLetter(w, currency, reference, list, who, proven), { answerTo: who.email, person: true })
           return true
         })
         if (mine) return place === "sent"
@@ -118,8 +139,9 @@ async function tell(w: Where, currency: string, list: Wanted[], who: Contact, pr
       full = true
       return false
     })
-    if (how === "sent") log("quote_request_sent")
-    return { how: full ? "enough" : how, reference }
+    // The same form again: the list knows it and gives the same number.
+    if (how === "sent") { log("quote_request_sent"); ref ??= await keep() }
+    return { how: full ? "enough" : how, reference, ref }
   } catch (error) {
     log("quote_request_failed", (error as { code?: string }).code ?? (error as Error).name)
     return { how: "failed", reference }
@@ -164,8 +186,9 @@ export async function takeQuote(w: Where, form: FormData, proven: string | null,
   const { list, gone } = found
   // Never send less than was asked for without a word: the page names what is missing.
   if (gone || !list.length) return back("quote_gone")
-  const { how, reference } = await tell(w, found.currency, list, who, proven !== null && proven.toLowerCase() === who.email.toLowerCase(), visitor)
+  const { how, reference, ref } = await tell(w, found.currency, list, who, proven !== null && proven.toLowerCase() === who.email.toLowerCase(), visitor)
   if (how !== "sent") return back(`quote_${how}`)
   jar.set(cookieOf(shop), "", { ...at, maxAge: 0 })
+  if (ref) return goTo(`${w.url}/help/talk/${talkLink(shop, ref)}?new=1`)
   return goTo(`${here}?sent=${encodeURIComponent(seal(scope(shop), reference))}`)
 }
