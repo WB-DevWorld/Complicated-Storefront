@@ -208,11 +208,23 @@ export function paymentPage(p: PaymentSession | undefined) {
 }
 /** The payment page this basket was already sent to, if any. */
 export const openPayment = (c: Cart) => c.payment_collection?.payment_sessions?.find((p) => paymentPage(p))
-/** Medusa names an order's codes only when asked. */
-const CODES = "%2Bpromotions.code,%2Bpromotions.is_automatic"
+/** Medusa names an order's codes, and says whether it is paid, only when asked. */
+const CODES = "%2Bpromotions.code,%2Bpromotions.is_automatic,%2Bpayment_status"
 export const complete = (s: Storefront, id: string) =>
   post<{ type: "order"; order: Order } | { type: "cart"; error?: { message: string } }>(s, `/store/carts/${id}/complete`)
 export const order = async (s: Storefront, id: string) => (await orNull(call<{ order: Order }>(s, `/store/orders/${encodeURIComponent(id)}?fields=${CODES}`)))?.order ?? null
+
+/** Mobile Money that a customer sends by hand, for one order. Medusa gives it only with the order's email, which our server knows and no page shows. */
+export type Momo = {
+  status: "awaiting_payment" | "submitted" | "confirmed" | "rejected" | "expired"; amount: number; currency_code: string; expires_at: string; seconds_left: number
+  can_extend: boolean; extended: boolean; transaction_id: string | null; /** Written by staff, for the customer. */ reason: string | null
+  account: { name: string; number: string; network: string } | null; /** English only. */ message: string
+}
+const momoAt = (id: string) => `/store/momo/${encodeURIComponent(id)}`
+export const momo = async (s: Storefront, id: string, email: string) => (await orNull(call<{ momo: Momo }>(s, `${momoAt(id)}?email=${encodeURIComponent(email)}`)))?.momo ?? null
+export const extendMomo = (s: Storefront, id: string, email: string) => post(s, `${momoAt(id)}/extend`, { email })
+/** `screenshot` in base64. */
+export const proveMomo = (s: Storefront, id: string, proof: { email: string; transaction_id: string; screenshot: string }) => post(s, `${momoAt(id)}/proof`, proof)
 
 /** What these products cost this one customer. Never kept, because it is theirs alone. */
 export async function pricesFor(s: Storefront, customer: string, regionId: string, ids: string[]) {

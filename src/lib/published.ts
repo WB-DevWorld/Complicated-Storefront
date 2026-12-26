@@ -3,7 +3,7 @@ import { hostname } from "node:os"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { keepOwn } from "@/media/own"
-import { addressesOf, fromFile, live, lostHosts, type Storefront, storefrontSchema } from "./config"
+import { addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
 import { previewId } from "./preview"
 import { open } from "./vault"
 
@@ -80,6 +80,11 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
   // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
   const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
   const s = { ...published, ...later, access, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  // Money sent by hand reaches an account that this record doesn't name, so for whom it is taken is decided with the server's file alone.
+  if (s.payments.some((p) => p.provider === MOMO) && !ours?.payments.some((p) => p.provider === MOMO)) {
+    s.payments = s.payments.filter((p) => p.provider !== MOMO)
+    if (may) notes.push("Shown, but without Mobile Money sent by hand: only the server's own file switches that on.")
+  }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
   const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
   const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]

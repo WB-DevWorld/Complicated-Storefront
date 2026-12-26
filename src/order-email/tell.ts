@@ -1,5 +1,6 @@
 import type { Storefront } from "@/lib/config"
 import { placedOrder } from "@/lib/medusa"
+import { stateOf, unpaidMomo } from "@/lib/momo"
 import { soldBy } from "@/lib/sold-by"
 import { letter } from "./letter"
 import { once } from "./once"
@@ -25,8 +26,11 @@ export async function emailOrder(shop: Storefront, id: string, from: { channel?:
       // Another shop's order: asking again changes nothing. Without a tag, the sales channel says whose it is.
       const ours = o.metadata?.storefront ? o.metadata.storefront === shop.id : from === "customer" || (Boolean(from.channel) && from.channel === shop.medusa.salesChannelId)
       if (!ours || !o.email) { log("order_email_skipped", "not an order of this shop"); return true }
+      // Made before it is paid. Once it is cancelled there is nothing left to ask for.
+      const momo = await unpaidMomo(shop, o), unpaid = Boolean(momo && !/^(rejected|over)$/.test(stateOf(momo, o.payment_status)))
+      if (momo && !unpaid) { log("order_email_skipped", "cancelled before it was paid"); return true }
       try {
-        await post(shop, to, id, o.email, letter(shop, o, await soldBy(shop, o)))
+        await post(shop, to, id, o.email, letter(shop, o, await soldBy(shop, o), { unpaid }))
         log("order_email_sent")
       } catch (error) {
         const { code, responseCode } = error as { code?: string; responseCode?: number }, reason = [code, responseCode].filter(Boolean).join(" ")

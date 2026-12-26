@@ -132,6 +132,8 @@ export const storefrontSchema = z.object({
   for (const c of [...s.checkoutCountries, ...s.seo.indexedCountries]) if (s.excludedCountries.includes(c)) ctx.addIssue({ code: "custom", message: `${c} is excluded` })
 })
 export type Storefront = z.infer<typeof storefrontSchema>
+/** Medusa's name for Mobile Money that the customer sends by hand and staff confirm (src/lib/momo.ts). */
+export const MOMO = "pp_momo_momo"
 export type Language = z.infer<typeof language>
 
 /** What nobody else may have: two shops may share a host name, never a host name and path. */

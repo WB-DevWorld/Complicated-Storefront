@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { Summary, Way } from "@/components/checkout"
 import { buyerOf } from "@/lib/buyer"
 import { order, placedOrder } from "@/lib/medusa"
+import { unpaidMomo } from "@/lib/momo"
 import { orderLink } from "@/lib/order-link"
 import { type Params, where } from "@/lib/page"
 import { soldLine } from "@/lib/seller"
@@ -23,6 +24,8 @@ export default async function OrderPage({ params }: { params: Params }) {
   // The business comes from the order's basket: Medusa leaves an order's own notes out here.
   const placed = id && shop.buyerDetails ? await placedOrder(shop, id) : null, o = placed ?? (id ? await order(shop, id) : null)
   if (!o) redirect(`${url}/basket`)
+  // An order made before it is paid has a page of its own, which never says thank you too early.
+  if (await unpaidMomo(shop, o)) redirect(`${orderLink(url, shop, o.id)}/pay`)
   const sellers = await soldBy(shop, o), buyer = placed ? buyerOf(placed) : undefined
   return <>
     <Way w={w} at={2} />
