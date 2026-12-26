@@ -10,7 +10,7 @@ export function neighbours({ shop, country, lang }: Pick<Where, "shop" | "countr
     const languages = languagesFor(s, country), language = languages.find((l) => l === lang) ?? languages[0]!
     const path = `/${country}/${language}`
     return {
-      id: s.id, name: s.name, /** As people see it in the browser, because names can be alike. */ address: new URL(s.publicOrigin).host + s.publicPath, language, tagline: s.brand.tagline[language], url: publicBase(s) + path,
+      id: s.id, shop: s, name: s.name, /** As people see it in the browser, because names can be alike. */ address: new URL(s.publicOrigin).host + s.publicPath, language, tagline: s.brand.tagline[language], url: publicBase(s) + path,
       /** The way in with the sign-in the customer has already. Only between two shops that both take part. */
       signedIn: shop.signIn && s.signIn && shop.access?.sharedSignIn && s.access?.sharedSignIn
         ? `${publicBase(s)}/account/sign-in?${new URLSearchParams({ returnTo: `${s.publicPath}${path}/account` })}` : undefined,

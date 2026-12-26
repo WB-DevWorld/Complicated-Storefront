@@ -1,10 +1,13 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 import { hasCustomers, orderOf } from "@/auth/customer"
-import { Back, CantCheck, customerPart, word } from "@/auth/parts"
+import { Area, dayOf, Marks, Steps } from "@/auth/area"
+import { Back, CantCheck, customerPart } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
+import { LinePicture } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
 import { ReturnLink } from "@/components/returns"
 import { buyerOf } from "@/lib/buyer"
@@ -42,27 +45,31 @@ export default async function PastOrder({ params }: Props) {
     const { o, momo } = got
     const m = (n: number) => money(n, o.currency_code, lang)
     const a = o.shipping_address, buyer = buyerOf(o), { off, codes, delivery } = sums(o, true)
-    const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status), ship = word(t, "ship", o.fulfillment_status)
-    return <>
+    return <Area w={w} title={`${t.orderNo} ${o.display_id}`} at="/orders">
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
-      <h1>{t.orderNo} {o.display_id}</h1>
-      <div className="two">
-        <div className="panel"><table><tbody>
-          {o.items.map((i) => <tr key={i.id}><td>{i.quantity} × {i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}{mayWrite(shop) && i.product_handle && <><br /><a href={`${path}/products/${encodeURIComponent(i.product_handle)}/review`} rel="nofollow">{t.writeReview}<span className="unseen">: {i.product_title}</span></a></>}</td><td>{m(i.original_total ?? i.total)}</td></tr>)}
-          <tr><td>{t.delivery}</td><td>{riderPaid(o) ? t.toRider : m(delivery)}</td></tr>
-          {off > 0 && <tr><td>{t.discount}{codes.length > 0 && ` (${codes.join(", ")})`}</td><td>−{m(off)}</td></tr>}
-          <tr><th scope="row">{t.total}</th><td className="price">{m(o.total)}</td></tr>
-        </tbody></table></div>
-        <div className="panel">
-          <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
-          {pay && <p>{t.payment}: {pay}</p>}{momo && <p><a className="button" href={`${orderLink(path, shop, o.id)}/pay`}>{t.momoOpen}</a></p>}{ship && <p>{t.status}: {ship}</p>}
-          {buyer && <p>{t.buyerFor}: {buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p>}
-          {a?.address_1 && <><h2>{t.deliverTo}</h2><p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</p></>}
-          <BuyAgain w={w} items={o.items} />
-          {!momo && <ReturnLink w={w} o={o} here={here} />}
-          <HelpWithOrder w={w} o={o} />
+      <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{dayOf(o.created_at, lang, "long")}</strong></p><Marks w={w} o={o} owing={Boolean(momo)} /></header>
+        <Steps w={w} o={o} />{o.fulfillment_status !== "delivered" && o.fulfillment_status !== "canceled" && <p className="soft">{t.stepsNote}</p>}
+        {momo && <p><a className="button" href={`${orderLink(path, shop, o.id)}/pay`}>{t.momoOpen}</a></p>}
+      </section>
+      <div className="me-beside">
+        <section className="panel me-bought"><h2>{t.ordered}</h2>
+          <ul>{o.items.map((i) => { const to = i.product_handle && `${path}/products/${encodeURIComponent(i.product_handle)}`; return <li key={i.id}>
+            <LinePicture w={w} line={i} />
+            <div>{to ? <Link href={to} prefetch={false}>{i.product_title}</Link> : i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}
+              <span className="soft">{i.quantity} × {m(i.unit_price)}</span>{to && mayWrite(shop) && <a href={`${to}/review`} rel="nofollow">{t.writeReview}<span className="unseen">: {i.product_title}</span></a>}</div>
+            <span>{m(i.original_total ?? i.total)}</span></li> })}</ul>
+          <table><tbody>
+            <tr><td>{t.delivery}</td><td>{riderPaid(o) ? t.toRider : m(delivery)}</td></tr>
+            {off > 0 && <tr><td>{t.discount}{codes.length > 0 && ` (${codes.join(", ")})`}</td><td>−{m(off)}</td></tr>}
+            <tr><th scope="row">{t.total}</th><td className="price">{m(o.total)}</td></tr>
+          </tbody></table>
+        </section>
+        <div>
+          {a?.address_1 && <section className="panel"><h2>{t.deliverTo}</h2><address>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</address></section>}
+          {buyer && <section className="panel"><h2>{t.buyerFor}</h2><p>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p></section>}
+          <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={here} />}<HelpWithOrder w={w} o={o} /></div>
         </div>
       </div>
-    </>
+    </Area>
   })
 }

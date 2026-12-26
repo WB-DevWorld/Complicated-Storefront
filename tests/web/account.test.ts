@@ -241,7 +241,11 @@ it("shows a person their own orders, and nobody else's", async () => {
   buyers.state.foreign = { ...placed, id: "order_foreign", display_id: 9977, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "north" } }
   const list = (await ama.go("/shop/gh/en/account/orders")).body
   expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toContain("9977")
-  expect((await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body).toContain("Not sent yet")
+  const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
+  // Nobody tells the shop at once when an order leaves, so it says what is known and no more.
+  expect(one).toMatch(/aria-current="step"[^>]*>Order placed/); expect(one).not.toContain("Not sent yet")
+  const front = (await ama.go("/shop/gh/en/account")).body
+  expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toContain("9977")
   expect((await ama.go("/shop/gh/en/account/orders/order_foreign")).status).toBe(404)
   buyers.state.foreign = null
   lobby.state.person = lobby.person("Kofi Test")
@@ -249,6 +253,18 @@ it("shows a person their own orders, and nobody else's", async () => {
   await signIn(kofi)
   expect((await kofi.go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(404)
   expect((await browser().go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(307)
+})
+
+it("says of an order that waits for Mobile Money how to pay it, and offers no return yet", async () => {
+  const ama = browser(); await signIn(ama); await order(ama)
+  const placed = [...back.state.orders.values()].at(-1), was = buyers.state.more
+  buyers.state.more = { ...was, email: placed.email, payment_status: "authorized" }
+  back.state.momo.set(placed.id, { status: "awaiting_payment", ends: Date.now() + 900_000, extended: false, account: null })
+  try {
+    const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
+    expect(one).toContain("Not confirmed yet"); expect(one).not.toContain(">Paid<"); expect(one).not.toContain("/return")
+    expect(one).toMatch(/href="\/shop\/gh\/en\/order\/[\w-]+\/pay"[^>]*>See how to pay/)
+  } finally { buyers.state.more = was; back.state.momo.delete(placed.id) }
 })
 
 it("lets the owner of an order buy it again and ask to return it, and nobody else", async () => {
@@ -356,6 +372,29 @@ it("saves and removes an address, only the person's own", async () => {
   expect((await b.go(page)).body).toContain("1 Test Street")
   await b.go(`${page}/remove`, { id })
   expect((await b.go(page)).body).not.toContain("1 Test Street")
+})
+
+it("changes an address in its place, and only one of this shop's own", async () => {
+  const b = browser(), page = "/shop/gh/en/account/addresses", { email: _, ...a } = address
+  await signIn(b); await b.go(`${page}/save`, a)
+  const id = buyers.state.customers.get(lobby.state.person.id)!.id, held = () => buyers.state.addresses.get(id), [mine] = held()
+  const form = (await b.go(`${page}?change=${mine.id}`)).body
+  expect(form).toContain("Change this address"); expect(form).toMatch(/name="address_1"[^>]*value="1 Test Street"/)
+  expect((await b.go(`${page}/save`, { ...a, id: mine.id, phone: "x" })).to).toBe(`${site}${page}?error=details&change=${mine.id}`)
+  expect((await b.go(`${page}/save`, { ...a, id: mine.id, address_1: "2 New Street" })).to).toBe(`${site}${page}`)
+  expect(held()).toMatchObject([{ id: mine.id, address_1: "2 New Street", metadata: { storefront: "east" } }])
+  buyers.state.addresses.set(id, [...held(), { ...a, id: "addr_west", address_1: "5 West Lane", country_code: "gh", metadata: { storefront: "west" } }])
+  expect((await b.go(`${page}?change=addr_west`)).body).not.toContain("West Lane")
+  expect((await b.go(`${page}/save`, { ...a, id: "addr_west", address_1: "Mine now" })).to).toContain("error=refused"); expect(held()[1].address_1).toBe("5 West Lane")
+})
+
+it("tells Medusa a name that was changed at AccessLobby", async () => {
+  const b = browser(), { person } = lobby.state, kept = () => { const c = buyers.state.customers.get(person.id)!; return `${c.first_name} ${c.last_name}` }
+  await signIn(b); await b.go("/shop/gh/en/account/orders"); expect(kept()).toBe(person.name)
+  lobby.state.person = { ...person, name: "Ama Serwaa Mensah" }
+  b.jar.delete("__Secure-sf_east_signin"); await signIn(b)
+  expect((await b.go("/shop/gh/en/account/orders")).status).toBe(200); expect(kept()).toBe("Ama Serwaa Mensah")
+  expect(buyers.state.customers.get(person.id)).toMatchObject({ first_name: "Ama Serwaa", last_name: "Mensah", email: person.email })
 })
 
 it("shows and removes only addresses of this shop, however many the person has", async () => {

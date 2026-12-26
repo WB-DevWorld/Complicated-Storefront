@@ -2,7 +2,8 @@ import { WithEmail } from "@/components/email"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { customerId, mayDo, NoCustomer } from "@/auth/customer"
-import { Back, CantCheck, customerPart } from "@/auth/parts"
+import { Area } from "@/auth/area"
+import { CantCheck, customerPart } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
 import { draftOf, provenEmail, tradeForm } from "@/auth/trade-request"
 import { Notice } from "@/components"
@@ -19,14 +20,12 @@ export default async function Trade({ params, searchParams }: { params: Params; 
   const s = await signedIn(w, here)
   if (s.state !== "active") return <CantCheck w={w} path={here} />
   const { sent, error } = await searchParams, reference = unseal(`${shop.id}|trade|${s.person.id}`, one(sent))
-  const back = <Back href={`${path}/account`}>{t.yourAccount}</Back>
-  if (reference) return <>{back}<div className="panel" role="status"><h1>{t.tradeSent}</h1><p>{t.tradeSentBody}</p><p>{t.tradeReference}: <strong>{reference}</strong></p></div></>
+  if (reference) return <Area w={w} title={t.tradeSent} at="/trade"><div className="panel" role="status"><p>{t.tradeSentBody}</p><p>{t.tradeReference}: <strong>{reference}</strong></p></div></Area>
   const typed = draftOf(shop, s.person)
   const box = (name: string, label: string, autoComplete = "off", type = "text", required = true) =>
     <label>{label}<input name={name} type={type} autoComplete={autoComplete} required={required} maxLength={140} defaultValue={typed[name]} /></label>
   const words = (name: string, label: string) => <label>{label}<textarea name={name} rows={4} required maxLength={2000} defaultValue={typed[name]} /></label>
-  return <>
-    {back}<h1>{t.tradeTitle}</h1>
+  return <Area w={w} title={t.tradeTitle} at="/trade">
     {one(error) === "not_sent" ? <p className="notice" role="alert">{t.tradeNotSent}</p> : <Notice t={t} code={one(error)} />}
     {await customerPart(w, async () => { if (!(await mayDo(shop, s.person, "trade"))) throw new NoCustomer("closed"); await customerId(shop, s.person); return provenEmail(s.person) }, (email) => <form className="panel form" method="post" action={`${here}/send`}>
       <p className="soft">{t.tradeNote}</p><p>{t.email}: <strong><WithEmail>{email}</WithEmail></strong></p><input type="hidden" name="request_id" value={typed.request_id} />
@@ -35,5 +34,5 @@ export default async function Trade({ params, searchParams }: { params: Params; 
       {words("what_the_business_does", t.tradeDoes)}{words("what_and_how_much", t.tradeBuys)}
       <button>{t.tradeSend}</button>
     </form>)}
-  </>
+  </Area>
 }

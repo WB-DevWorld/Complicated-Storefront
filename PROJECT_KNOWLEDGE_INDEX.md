@@ -82,6 +82,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Development](docs/engineering/DEVELOPMENT.md) | Set-up, settings, code style, packages, automatic checks, troubleshooting |
 | [Testing](docs/engineering/TESTING.md) | What each test proves, how to run it, what nobody has tested |
 | [Shopping journeys](docs/quality/JOURNEYS.md) | Which whole journeys were tried, where, with what result, and which were not |
+| [The whole life of a product](docs/quality/WHOLE-CYCLE.md) | From the request to buy it to delivery and refund, through every system: what was walked, who owns each step, what is missing |
 | [Standards](docs/quality/STANDARDS.md) | Standards that matter here: state, evidence, gaps |
 
 ## Running it
