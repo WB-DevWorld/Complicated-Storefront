@@ -18,7 +18,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 
 | Stage | Owner | State | What we saw, or what is missing |
 |---|---|---|---|
-| A customer asks for a product the shop doesn't have | This shop | **Built** | Off in every shop ([how it works](../architecture/ASKED-FOR.md)). Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Until it is on: WhatsApp and email |
+| A customer asks for a product the shop doesn't have | This shop | **Walked** | One customer asked in the shop and staff wrote down another who called. The product was bought and published, and each got one email. Off in every shop ([how it works](../architecture/ASKED-FOR.md)). Until it is on: WhatsApp and email |
 | The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request and note its number beside the customers' request. The form for doing it by program is agreed, and the ERPNext team builds its side first ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
 | Buying: request for quotation, offers, order | ERPNext | **Walked** | One request, two suppliers, the cheaper offer, a purchase order that names the request |
 | Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, shows the first product instead of making a second one of the same name, and refuses a new code |
@@ -65,8 +65,9 @@ Two rules are the owner's to give, and that team has asked: whether broken goods
 
 ## Walking it again
 
-`tests/cycle/run.sh <folder>`, where the folder holds checkouts of `CETECH-ERPNext`, `cetech_pim`, `cetech_commerce_bridge` and `CETECH_Medusa`. It needs Docker. The first start takes about six minutes, the walk a minute and a half. It is not part of the checks on GitHub.
+`tests/cycle/run.sh <folder>`, where the folder holds checkouts of `CETECH-ERPNext`, `cetech_pim`, `cetech_commerce_bridge` and `CETECH_Medusa`. It needs Docker. The first start takes about six minutes, the walk itself about three. It is not part of the checks on GitHub.
 
 - `tests/cycle/books.py` does what staff do in ERPNext and the PIM. It refuses a site that isn't a test site.
 - `tests/cycle/cycle.test.ts` is the customer, and calls it between the steps.
+- `dashboard/tests/cycle/ask.test.ts` is the step before: customers ask, staff note it in the dashboard, and each gets one email when the shop has the product. `run.sh` runs it last.
 - The practice system is the ERPNext team's own (`sites/journeys` in their repository). Their 64 checks passed on it too, on 26 December.

@@ -14,7 +14,8 @@
     "check:migrations": "payload migrate:create unsaved --skip-empty && test -z \"$(git status --porcelain src/migrations)\"",
     "types": "payload generate:types && payload generate:importmap",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:cycle": "CYCLE=1 vitest run --dir tests/cycle --disable-console-intercept"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.97.0",

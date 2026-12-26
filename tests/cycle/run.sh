@@ -18,3 +18,5 @@ if ! docker ps --format '{{.Names}}' | grep -qx journeys-bench; then
 fi
 ASSET_ORIGIN=http://north-host.localhost:3100 pnpm build
 pnpm test:cycle
+# The step before all that, with the dashboard's staff: customers ask for a product the shop doesn't have. Its database goes beside Medusa's.
+(set -a && . "${WORK:-/tmp/journeys}/medusa.env" && set +a && cd dashboard && pnpm install --frozen-lockfile && pnpm build && TEST_DATABASE_URL="$DATABASE_URL" pnpm test:cycle)
