@@ -178,7 +178,7 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 **Set-up on the staging server, by the owner, in one sitting:**
 
 1. **Cloudflare, DNS of `cetechbpa.com`:** two A records, `staging-shops` and `staging-shops-preview`, with the same address and the same orange cloud as `staging-intl`, and the TXT record that AccessLobby names.
-2. **Dokploy:** a Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains.
+2. **Dokploy:** a Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains. Its network has a fixed range (`subnet` in `deploy/render.mjs`), because the shared server had no automatic ones left on 26 December 2026. Any other new Compose service there needs one too. If Docker says the range overlaps, ask on AccessLobby issue 367 for a free one and type it as `DASHBOARD_SUBNET`. Never remove a network there.
 3. **Its Environment tab,** then Deploy:
 
 | Name | Value |
