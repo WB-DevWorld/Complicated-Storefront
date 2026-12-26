@@ -47,10 +47,8 @@ it("is found by a shopper, with its price for one and for more", async () => {
   const { products: [made] } = await (await fetch(`${url}/admin/products?handle=${known.handle}&fields=id,variants.id,variants.metadata`, { headers })).json()
   expect((await fetch(`${url}/admin/products/${made.id}/variants/${made.variants[0].id}`, { method: "POST", headers, body: JSON.stringify({ barcode: bars }) })).status).toBe(200)
   for (const typed of [String(known.title), String(known.code), bars]) says((await go(`${page}/search?q=${encodeURIComponent(typed)}`)).body, `/products/${known.handle}`)
-  says((await go(`${page}/products/${known.handle}`)).body, "GH₵17.16", "GH₵16.30", "GH₵15.44", "Soft bristles.", "In stock", "13 or more")
-  // Where wholesale begins. ERPNext doesn't send it yet, so the test types it into Medusa.
-  expect((await fetch(`${url}/admin/products/${made.id}/variants/${made.variants[0].id}`, { method: "POST", headers, body: JSON.stringify({ metadata: { ...made.variants[0].metadata, cetech_wholesale_from: 31 } }) })).status).toBe(200)
-  await expect.poll(async () => plain((await go(`${page}/products/${known.handle}`)).body), { timeout: 15_000 }).toContain("or ask for a wholesale price")
+  says((await go(`${page}/products/${known.handle}`)).body, "GH₵17.16", "GH₵16.30", "GH₵15.44", "Soft bristles.", "In stock")
+  // Where wholesale begins: the last price in ERPNext ends at 30.
   const { body } = await go(`${page}/products/${known.handle}`), ask = body.match(/href="([^"]*\/quote\?[^"]*)"[^>]*>or ask for a wholesale price/)?.[1]?.replaceAll("&amp;", "&")
   says(body, "13 – 30", "31 or more"); says((await go(ask!)).body, String(known.title), 'value="31"')
 })
@@ -63,14 +61,15 @@ it("is shown in French in Togo, and in its first words in Ghana", async () => {
   says(ghana, String(known.title)); expect(plain(ghana).includes(String(known.french))).toBe(false)
 }, 60_000)
 
-/** A guest buys some of it, and as many of each other product, and pays. Paystack says so three times. */
-async function buys(quantity: number, also: string[] = [], first = String(known.handle), version?: string) {
-  const go = visitor()
+/** A guest buys some of it, and as many of each other product, has it sent or comes for it, and pays. Paystack says so three times. */
+async function buys(quantity: number, also: string[] = [], first = String(known.handle), version?: string, way = /Next working day|Next-day/) {
+  const go = visitor(), orders = async () => ((await pretend()).messages as { body: string }[]).map((m) => JSON.parse(m.body).order).filter((o) => o?.id) as { id: string }[]
+  const before = new Set((await orders()).map((o) => o.id))
   for (const handle of [first, ...also])
     await go(`${page}/basket/add`, { variant: version ?? field((await go(`${page}/products/${handle}`)).body, "variant"), handle, quantity: String(quantity) })
   await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const options = (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1)
-  await go(`${page}/checkout/save-delivery`, { option: options.find((part) => /Next working day|Next-day/.test(part))?.match(/value="([^"]+)"/)?.[1] ?? "" })
+  await go(`${page}/checkout/save-delivery`, { option: options.find((part) => way.test(part))?.match(/value="([^"]+)"/)?.[1] ?? "" })
   const total = field((await go(`${page}/checkout/pay`)).body, "total")
   const { to } = await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })
   expect(to).toContain("https://checkout.paystack.com/")
@@ -78,11 +77,12 @@ async function buys(quantity: number, also: string[] = [], first = String(known.
   expect((await go(`/shop/payment/return?reference=${reference}`)).to).toContain("/waiting")
   await pretend({ reference, times: 3 })
   expect((await go(`/shop/payment/return?reference=${reference}`)).to).toContain("/order")
-  const notices = (await pretend()).messages as { body: string }[]
-  const order = notices.map((m) => JSON.parse(m.body).order).findLast((o) => o?.id)
+  // Medusa's message about the new order may come a moment after the page.
+  let order: { id: string } | undefined
+  await expect.poll(async () => (order = (await orders()).find((o) => !before.has(o.id))), { timeout: 15_000 }).toBeTruthy()
   const link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!
   says((await visitor()(link)).body, "Paid")
-  return { shop_order: order.id as string, paid: Number(total), link }
+  return { shop_order: order!.id, paid: Number(total), link }
 }
 
 it("is bought by a guest, paid, and the order reaches the books", async () => books("sold", await buys(6)), 90_000)
@@ -107,6 +107,15 @@ it("is bought together with another company's goods", async () => {
   says((await go(`${page}/products/${known.cement}`)).body, "CETECH Ghana")
   const { shop_order: shared, paid: shared_paid } = await buys(2, [String(known.cement)])
   await books("shared_order", { shared, shared_paid })
+}, 120_000)
+
+it("is kept ready for a guest who comes for it", async () => {
+  const { shop_order: collected, link } = await buys(1, [], undefined, undefined, /Pick up/), seen = async () => plain((await visitor()(link)).body)
+  await books("ready", { collected })
+  const page = await seen(), until = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(String(known.collect_by))).replace(",", "")
+  says(page, "Ready to collect", `We keep it for you until ${until}.`)
+  await books("collected")
+  const after = await seen(); says(after, "Collected"); expect(after.includes("We keep it for you")).toBe(false)
 }, 120_000)
 
 it("is only collected, or asked about first, when the seller wishes so", async () => {

@@ -50,6 +50,12 @@ it("shows number, state, seller and products, and asks Medusa for nothing about 
   // Somebody who picks up reads when to come.
   const pick = (fulfillment_status: string) => follow(placed({ fulfillment_status, shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }))
   expect((await pick("fulfilled")).body).toContain("Ready to collect"); expect((await pick("delivered")).body).toContain("Collected"); expect((await pick("shipped")).body).toContain("On its way")
+  // The last day comes from ERPNext, with the goods that were set aside. One that was undone counts for nothing.
+  const kept = (parcels: object[], fulfillment_status = "fulfilled", at = "gh/en") => follow(placed({ fulfillment_status, fulfillments: parcels, shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }), "north", `/shop/${at}`).then((r) => r.body)
+  const until = (day: unknown, canceled_at: string | null = null) => ({ canceled_at, metadata: { cetech_collect_by: day } })
+  expect(await kept([until("2027-01-01", "2026-12-26T09:00:00Z"), until("2027-01-08")])).toContain("We keep it for you until Friday 8 January.")
+  expect(await kept([until("2027-01-01")], "fulfilled", "tg/fr")).toContain("Nous la gardons pour vous jusqu’au vendredi 1er janvier.")
+  for (const [parcels, status] of [[[until("2027-01-08")], "delivered"], [[until("soon")], "fulfilled"], [[], "fulfilled"]] as const) expect(await kept([...parcels], status)).not.toContain("We keep it")
   expect((await follow(placed(), "north", "/shop/gh/fr")).status).toBe(404) // Ghana's shop has no French.
   expect((await follow(placed(), "north", "/shop/tg/fr")).body).toContain("Numéro de commande")
 })

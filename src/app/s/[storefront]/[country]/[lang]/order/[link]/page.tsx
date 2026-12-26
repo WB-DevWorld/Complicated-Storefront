@@ -2,7 +2,7 @@ import { Email } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { KeepOrder } from "@/auth/keep-order"
-import { progress, word } from "@/auth/parts"
+import { CollectBy, progress, word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
@@ -37,7 +37,7 @@ export default async function Follow({ params, searchParams }: { params: Promise
   return <div className="till">
     <div className="panel">{keep === "later" && <p className="notice" role="alert">{t.keepOrderLater}</p>}<h1>{t.orderNo} {o.display_id}</h1>
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
-      {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{momo && <p><Link className={o.payment_status === "canceled" ? undefined : "button"} href={`${w.path}/order/${link}/pay`} prefetch={false}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</Link></p>}{ship && ship !== pay && <p>{t.status}: <strong>{ship}</strong></p>}
+      {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{momo && <p><Link className={o.payment_status === "canceled" ? undefined : "button"} href={`${w.path}/order/${link}/pay`} prefetch={false}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</Link></p>}{ship && ship !== pay && <p>{t.status}: <strong>{ship}</strong></p>}<CollectBy w={w} o={o} />
       <p className="soft">{t.linkPrivate}</p>{contact}<KeepOrder w={w} o={o} refused={keep === "no"} /><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} />}<HelpWithOrder w={w} o={o} /></div>
     <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
   </div>
