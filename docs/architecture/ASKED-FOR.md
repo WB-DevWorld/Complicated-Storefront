@@ -17,7 +17,7 @@ It stands on [customer support](CUSTOMER-SUPPORT.md): the same list, the same pr
 | 5. Bought, received, priced, published | ERPNext, the PIM and the Bridge. Nothing here takes part | ERPNext, PIM, Medusa |
 | 6. It can be bought in the shop | The shop looks at Medusa every five minutes, and tells each customer once | By itself |
 
-**Not here yet:** a Material Request that makes itself, and ERPNext telling how far it is. Both need an address at the Bridge or ERPNext (E8 in [the requests](../plan/REQUESTS-TO-TEAMS.md)). Until then steps 3 and 4 are done by hand. The form is agreed: the line already keeps every field it needs (reference, item number or words, what is missing, quantity, customers, earliest day, towns, and for whom).
+Steps 3 and 4 are done by hand until the shop has a login for ERPNext. Then they [happen by themselves](#sent-to-erpnext-by-itself).
 
 ## For the customer
 
@@ -51,6 +51,37 @@ Afterwards the customer has a private page, `…/help/talk/<link>`. It shows how
 
 Each shop has its own lines. Two shops that want the same item are two lines, because two companies may buy it.
 
+## Sent to ERPNext by itself
+
+**Built, and off for every shop until the owner types its login.** Tested against a pretend ERPNext that keeps the Bridge's rules, and walked twice with the real ERPNext, Bridge and Medusa code on 26 December 2026. Not yet on staging. The Bridge's side is [their page](https://github.com/WB-DevWorld/cetech_commerce_bridge/blob/main/docs/CUSTOMER_REQUESTS.md), part "The online door, for a shop's team"; what we agreed is in [issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206).
+
+The dashboard looks every five minutes. It sends each open wish as one line: goods, pieces, how many customers, earliest day, for whom, and the towns. **Never a name, a contact or a customer's own words.** ERPNext puts it on the company's draft Material Request, which a buyer checks and submits.
+
+| What happens | What the dashboard does |
+|---|---|
+| More or fewer want it | Sends the same line with new numbers |
+| ERPNext says it is ordered already | Leaves that line. What is still missing goes as a second line, with only the customers who aren't in the first |
+| Nobody wants it, or staff say "We can't get it" | Takes the line back. What is ordered already comes, and is sold as stock |
+| The goods are in the shop and every customer was told | Tells ERPNext so, which frees the pieces for others |
+| Every customer was told, and ERPNext still waits for some of the pieces, such as broken ones | Says so on the wish's page. Their staff finish the line |
+| Two wishes are put together | One line stays, the other is taken back |
+| Staff write the item number of something new | Replaces the line in words, unless ERPNext knows the goods already |
+| ERPNext's staff close a line without goods | Sends nothing more, and says so on the wish's page |
+| ERPNext refuses a line | Shows its reason on the wish's page and tries again every hour |
+| ERPNext doesn't answer | Tries again in the next round. The line keeps its reference, so nothing is bought twice |
+
+- The Material Request's number appears on the wish, and "Not decided yet" becomes "We are buying it". A number that staff typed is never changed, and a wish that has one before anything was sent stays with them.
+- The day ERPNext gives is the one the Material Request asks for. Only staff see it, because no supplier has promised it.
+- A sold-out product goes by Medusa's own code (`sku`), as an order does, and never by the number people read: two ERPNext items can share that one.
+
+**To switch it on for a shop,** after customers can ask there:
+
+1. ERPNext's System Manager follows "The online door" on the Bridge's page: a login that may do nothing else, the tick on the shop's Store Connection, and its Company and Warehouse for orders.
+2. The owner types two values on the dashboard's server and starts it again: `ERPNEXT_URL`, with https, and `ERPNEXT_LOGINS`, as `<shop's key>=<API key>:<API secret>`, with a space between shops. Never in a file or a chat.
+3. Ask for one sold-out product. Within five minutes its page under "Asked for" says "On a Material Request".
+
+To stop, take the shop out of `ERPNEXT_LOGINS`. Lines that ERPNext has stay there, and buying goes on by hand. `wants_not_sent` in the log means that ERPNext didn't take a shop's login or didn't answer ([operations](../operations/OPERATIONS.md)).
+
 ## Switching it on
 
 In the dashboard: Shops, the part "Help", "Customers can ask for what the shop doesn't have". In the server's file:
@@ -67,4 +98,4 @@ If the dashboard is away when somebody asks, the whole request goes to the shop'
 
 ## In the code
 
-The shop: `src/lib/wanted.ts` (the form), `src/lib/back.ts` (is it back?), `src/lib/requests.ts` (asks and tells the dashboard), `src/components/wanted.tsx`, `src/text/wanted.ts`, `src/settings/support.ts` (what the two say to each other). The dashboard: `dashboard/src/wants.ts`, `dashboard/src/components/wants.tsx`. Tests: `dashboard/tests/wants.test.ts`, both apps together in `dashboard/tests/asked-for.test.ts`, and the pages in `tests/access/pages.test.ts` and `tests/access/designs.test.ts`.
+The shop: `src/lib/wanted.ts` (the form), `src/lib/back.ts` (is it back?), `src/lib/requests.ts` (asks and tells the dashboard), `src/components/wanted.tsx`, `src/text/wanted.ts`, `src/settings/support.ts` (what the two say to each other). The dashboard: `dashboard/src/wants.ts`, `dashboard/src/components/wants.tsx`, and `dashboard/src/want-lines.ts` for ERPNext. Tests: `dashboard/tests/wants.test.ts`, `dashboard/tests/want-lines.test.ts`, both apps together in `dashboard/tests/asked-for.test.ts`, and the pages in `tests/access/pages.test.ts` and `tests/access/designs.test.ts`.

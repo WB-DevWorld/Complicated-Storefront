@@ -190,6 +190,7 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 | `OWNER_PERSON_ID` | The owner's number from their AccessLobby **staging** account page |
 | `MEDUSA_URL` | The same as on the shop's service |
 | `MEDUSA_ADMIN_KEY` | Can come later: [orders and customers](../architecture/BRAND-ORDERS.md#switching-it-on) |
+| `ERPNEXT_URL`, `ERPNEXT_LOGINS` | Can come later: [what customers ask for, sent to ERPNext](../architecture/ASKED-FOR.md#sent-to-erpnext-by-itself) |
 
 4. **The shop's service:** the same `SETTINGS_KEY` and `VAULT_KEY`, then Deploy. From then on the shops follow what is published in the dashboard. A shop that nobody published there stays as its file says. `SETTINGS_MAY_SELL` stays empty, so nothing there can open payment or sign-in in a shop from the file.
 
@@ -220,7 +221,7 @@ Built into `deploy/compose.yml` and `deploy/render.mjs`, and **off** without `SE
 
 **Only staging's file has these parts.** Production's stays word for word as it was, and `tests/unit/release.test.ts` holds it to that. After the opening, and once staging has run with them and gone back, production joins with one word in the list `manyBrands` in `deploy/render.mjs`. The router's labels are then written as a list, some of them empty, and a volume `settings` is made. Dokploy rewrites the file with a Docker Compose of its own, so watch the first release: health, every route, and going back.
 
-Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUDFLARE_API_TOKEN` and `MEDUSA_ADMIN_KEY`.
+Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUDFLARE_API_TOKEN`, `MEDUSA_ADMIN_KEY` and `ERPNEXT_LOGINS`.
 
 | Line in the Environment tab | What it does |
 |---|---|

@@ -129,7 +129,7 @@ export async function takeWanted(w: Where, form: FormData) {
   if (a.missing === "back" && !v) return back("details")
   if (a.missing === "back" && found?.here) { await keepDraft(shop); return goTo(`${w.url}/products/${encodeURIComponent(p!.handle)}?v=${encodeURIComponent(v!.id)}`) }
   const title = found && p ? (a.missing === "back" ? found.title : `${productWords(p, w.country, w.lang).title}: ${a.what}`) : a.what
-  const { how, ref } = await send(w, a, { missing: a.missing, title: title.slice(0, 300), quantity: a.quantity, buyer: a.buyer, place: a.place, by: a.by, handle: p?.handle, product: p?.id, ...(a.missing === "back" && !a.words ? { quiet: true } : {}), ...(a.missing === "back" && v ? { variant: v.id, code: shownCode(v)?.slice(0, SHORT) } : {}) })
+  const { how, ref } = await send(w, a, { missing: a.missing, title: title.slice(0, 300), quantity: a.quantity, buyer: a.buyer, place: a.place, by: a.by, handle: p?.handle, product: p?.id, ...(a.missing === "back" && !a.words ? { quiet: true } : {}), ...(a.missing === "back" && v ? { variant: v.id, code: shownCode(v)?.slice(0, SHORT), ...(v.sku && v.sku.length <= SHORT ? { sku: v.sku } : {}) } : {}) })
   if (how !== "sent") return back(how)
   await keepDraft(shop)
   return ref ? goTo(`${w.url}/help/talk/${talkLink(shop, ref)}?new=1`) : done()

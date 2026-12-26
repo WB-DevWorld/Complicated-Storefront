@@ -10,6 +10,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Money and orders](#money-and-orders)**
 
+- [The number people read could have bought other goods](#the-number-people-read-could-have-bought-other-goods)
 - ["Try again" after a lost answer](#try-again-after-a-lost-answer)
 - [A discount shown one percent too small](#a-discount-shown-one-percent-too-small)
 - [A customer can pay for a basket that has changed](#a-customer-can-pay-for-a-basket-that-has-changed)
@@ -82,6 +83,16 @@ Some lessons stand in the file under another subject than here.
 - [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
+
+### The number people read could have bought other goods
+
+1. **Context.** On 26 December 2026 the dashboard learned to send what customers ask for to ERPNext, which puts it on a Material Request.
+2. **Problem.** The line kept the number a page shows. Where two ERPNext items share one, the shop leaves out the ending `-WEB`, so that number means the other item.
+3. **Cause.** One field, "code", served people and machines. For a person who searches, meaning both is right. For a purchase it is wrong.
+4. **Solution.** The request also keeps Medusa's own code (`sku`), and only that goes to ERPNext, as it does with an order. Found by reading the Bridge's code before the first line was sent.
+5. **Outcome.** `dashboard/tests/want-lines.test.ts` sends a product whose two numbers differ. Off in every shop when it was found, so nothing was bought wrongly.
+6. **Do.** Before a number goes to another system, look at how that system finds the thing by it. Keep a number for people apart from one for machines, also while they look the same.
+7. **Evidence.** `shownCode` in `src/lib/catalogue.ts`, [asking for what a shop doesn't have](docs/architecture/ASKED-FOR.md#sent-to-erpnext-by-itself).
 
 ### "Try again" after a lost answer
 

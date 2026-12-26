@@ -4,7 +4,8 @@ import { countryName } from "@/lib/countries"
 import { shopCountries } from "../publish"
 import { SEEING, type Want, WANT_VIEWS, wantOf, wantsOf, type WantView } from "../wants"
 import { Button } from "./request-actions"
-import { BUYER, CHANNEL, MISSING_WORDS, STEP_WORDS } from "./request-words"
+import { erpnextOf } from "../want-lines"
+import { BUYER, CHANNEL, LINE_WORDS, MISSING_WORDS, STEP_WORDS } from "./request-words"
 import { Far, Join, TellAll, WriteDown } from "./want-actions"
 import { Badge, Card, Facts, n, Pick, PickShop, Table, type Tone, Work } from "./work"
 
@@ -36,14 +37,14 @@ export async function WantsPage(props: AdminViewServerProps) {
     {list.length === 0 ? <p className="work-none">{find ? "Nothing fits." : view === "open" ? "Nobody asks for something you don't have." : "Nothing here."}</p>
       : <Table columns={[{ name: "What" }, { name: "Missing", label: true }, { name: "Customers", num: true, label: true }, { name: "Pieces", num: true, label: true }, { name: "Needed by", label: true }, { name: "Material Request", label: true }, { name: "How far" }]} rows={list.map((w) => ({ key: String(w.id), cells: [<a key="w" href={link({ want: w.id })}>{w.title}</a>, MISSING_WORDS[w.missing], n(w.people), n(w.pieces), w.needed ? day(w.needed) : "–", w.material ?? "–", <Far_ key="f" of={w.step} />] }))} />}
     {(page > 1 || more) && <nav className="work-on" aria-label="Pages">{page > 1 && <a className="desk-act" href={link({ view, find, page: page - 1 })}>Before</a>}{more && <a className="desk-act" href={link({ view, find, page: page + 1 })}>More</a>}</nav>}
-    <p className="soft">What most customers ask for comes first. Somebody who asked twice counts once. Buying itself happens in ERPNext.</p>
+    <p className="soft">What most customers ask for comes first. Somebody who asked twice counts once. Buying itself happens in ERPNext{erpnextOf(shop.key) ? ", which gets the open ones by itself" : ""}.</p>
     {on && answers && <Card title="Asked for in the store or on the phone" icon="answers"><WriteDown path={path} countries={countries} /></Card>}
   </Work>
 
   async function one() {
     const w = Number.isSafeInteger(want) ? await wantOf(payload, user, shop!.id, want) : null
     if (!w) return <p role="alert">There is no such wish in this shop.</p>
-    const at = `${path}/${w.id}`, places = [...Map.groupBy(w.list.filter((r) => r.place && !r.gone), (r) => r.place!.toLowerCase()).values()].map((l) => `${l[0]!.place} (${l.length})`), waits = w.list.filter((r) => !r.gone && !r.told), needed = waits.flatMap((r) => r.by ?? []).sort()[0], open = w.step !== "here" && w.step !== "declined"
+    const at = `${path}/${w.id}`, places = [...Map.groupBy(w.list.filter((r) => r.place && !r.gone), (r) => r.place!.toLowerCase()).values()].map((l) => `${l[0]!.place} (${l.length})`), waits = w.list.filter((r) => !r.gone && !r.told), needed = waits.flatMap((r) => r.by ?? []).sort()[0], open = w.step !== "here" && w.step !== "declined", byHand = !erpnextOf(shop!.key) || (Boolean(w.material) && w.lines.every((l) => l.status === "new"))
     return <>
       <header className="work-head"><h2>{w.title}</h2><Far_ of={w.step} /></header>
       <div className="split">
@@ -58,8 +59,11 @@ export async function WantsPage(props: AdminViewServerProps) {
         </div>
         <div className="split__side">
           {w.may && <Card title="Buying it"><Far key={w.updatedAt} path={at} now={{ step: w.step, title: w.title, code: w.code ?? null, material: w.material ?? null, expected: w.expected ?? null }} />
-            <ol className="steps"><li>Look in ERPNext whether another store or warehouse has it.</li><li>If not, make a Material Request there{w.code ? <> for item <b>{w.code}</b></> : ""}, for {n(w.pieces)} {w.pieces === 1 ? "piece" : "pieces"}{needed ? `, needed by ${day(needed)}` : ""}.</li><li>Write its number here, so that nobody buys it twice.</li>
-              <li>{w.variant || w.code ? "When it can be bought in the shop, customers are told automatically." : "Once ERPNext has an item for it, write its number here. When it can be bought in the shop, customers are told automatically."}</li></ol></Card>}
+            {byHand ? <ol className="steps"><li>Look in ERPNext whether another store or warehouse has it.</li><li>If not, make a Material Request there{w.code ? <> for item <b>{w.code}</b></> : ""}, for {n(w.pieces)} {w.pieces === 1 ? "piece" : "pieces"}{needed ? `, needed by ${day(needed)}` : ""}.</li><li>Write its number here, so that nobody buys it twice.</li>
+              <li>{w.variant || w.code ? "When it can be bought in the shop, customers are told automatically." : "Once ERPNext has an item for it, write its number here. When it can be bought in the shop, customers are told automatically."}</li></ol>
+              : <p className="soft">This goes to ERPNext by itself, within a few minutes, and so does every change. There it stands on a draft Material Request, which a buyer checks and submits. Don't make another one by hand. {w.variant || w.code ? "" : "It is a product ERPNext may not have yet: once it has an item, write its number here. "}When it can be bought in the shop, customers are told automatically.</p>}</Card>}
+          {w.lines.length > 0 && <Card title="In ERPNext"><Table columns={[{ name: "Line" }, { name: "Pieces", num: true, label: true }, { name: "Now" }]} rows={w.lines.map((l) => ({ key: l.ref, cells: [l.ref, n(l.quantity), <span key="s">{LINE_WORDS[l.status]}{l.material && ` ${l.material}`}{l.due && `, asked for by ${day(l.due)}`}{l.problem && <><br />ERPNext doesn't take the change: {l.problem} We try again every hour.</>}{l.status === "closed" && l.quantity > 0 && open && <><br />Its staff closed it, so nothing more is bought. If you can't get it, choose “{STEP_WORDS.declined}”.</>}{w.step === "here" && w.people > 0 && waits.length === 0 && l.status === "on_order" && <><br />Every customer was told, but ERPNext still counts pieces for them, for example because some came broken. Somebody there presses “The Shop Has Told Them” or closes the line, so that they are free for others.</>}</span>] }))} />
+            <p className="soft">The day is the one the Material Request asks for, not a supplier's promise, so customers don't see it.</p></Card>}
           <Card title="About it"><Facts list={[["Missing", MISSING_WORDS[w.missing]], ["Item", w.code], ["Material Request", w.material], ["Expected on", w.expected && day(w.expected)], ["Needed by", needed && day(needed)], ["Where", places.join(", ")]]} /></Card>
           {w.may && open && w.others.length > 0 && <Card title="The same as another?"><Join path={at} others={w.others} to={link({ want: "" }) + "&want="} /></Card>}
         </div>

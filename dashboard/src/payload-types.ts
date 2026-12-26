@@ -91,6 +91,7 @@ export interface Config {
     'request-messages': RequestMessage;
     'ready-answers': ReadyAnswer;
     wants: Want;
+    'want-lines': WantLine;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -122,6 +123,7 @@ export interface Config {
     'request-messages': RequestMessagesSelect<false> | RequestMessagesSelect<true>;
     'ready-answers': ReadyAnswersSelect<false> | ReadyAnswersSelect<true>;
     wants: WantsSelect<false> | WantsSelect<true>;
+    'want-lines': WantLinesSelect<false> | WantLinesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -3344,6 +3346,7 @@ export interface Want {
   product?: string | null;
   variant?: string | null;
   code?: string | null;
+  sku?: string | null;
   step: 'asked' | 'buying' | 'coming' | 'here' | 'declined';
   expected?: string | null;
   material?: string | null;
@@ -3380,6 +3383,31 @@ export interface ReadyAnswer {
    */
   words: string;
   shop: number | Shop;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "want-lines".
+ */
+export interface WantLine {
+  id: number;
+  shop: number | Shop;
+  want?: (number | null) | Want;
+  ref: string;
+  sku?: string | null;
+  asked: string;
+  town?: string | null;
+  quantity: number;
+  customers: number;
+  needed?: string | null;
+  buying?: string | null;
+  status: 'new' | 'waiting' | 'in_stock' | 'on_order' | 'arrived' | 'told' | 'closed' | 'lost';
+  fixed?: boolean | null;
+  material?: string | null;
+  due?: string | null;
+  problem?: string | null;
+  tried?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4435,9 +4463,34 @@ export interface WantsSelect<T extends boolean = true> {
   product?: T;
   variant?: T;
   code?: T;
+  sku?: T;
   step?: T;
   expected?: T;
   material?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "want-lines_select".
+ */
+export interface WantLinesSelect<T extends boolean = true> {
+  shop?: T;
+  want?: T;
+  ref?: T;
+  sku?: T;
+  asked?: T;
+  town?: T;
+  quantity?: T;
+  customers?: T;
+  needed?: T;
+  buying?: T;
+  status?: T;
+  fixed?: T;
+  material?: T;
+  due?: T;
+  problem?: T;
+  tried?: T;
   updatedAt?: T;
   createdAt?: T;
 }

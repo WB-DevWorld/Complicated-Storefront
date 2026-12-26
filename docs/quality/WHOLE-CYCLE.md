@@ -19,7 +19,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | Stage | Owner | State | What we saw, or what is missing |
 |---|---|---|---|
 | A customer asks for a product the shop doesn't have | This shop | **Walked** | One customer asked in the shop and staff wrote down another who called. The product was bought and published, and each got one email. Off in every shop ([how it works](../architecture/ASKED-FOR.md)). Until it is on: WhatsApp and email |
-| The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request and note its number beside the customers' request. The form for doing it by program is agreed, and the ERPNext team builds its side first ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
+| The request becomes a purchase | This shop, the Bridge, ERPNext | **Walked** on 26 December | The dashboard [sends each wish as a line without names](../architecture/ASKED-FOR.md#sent-to-erpnext-by-itself), and ERPNext puts it on a draft Material Request that a buyer submits. Off until a shop has a login. Until then staff make the Material Request and note its number |
 | Buying: request for quotation, offers, order | ERPNext | **Walked** | One request, two suppliers, the cheaper offer, a purchase order that names the request |
 | Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, shows the first product instead of making a second one of the same name, and refuses a new code |
 | Receiving in parts, with inspection | ERPNext | **Walked** | Uninspected goods refused. 96 good and 4 broken kept apart, the rest came later |

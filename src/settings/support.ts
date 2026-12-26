@@ -48,6 +48,8 @@ export type Channel = (typeof CHANNELS)[number]
 /** How far buying it has come. Nothing here buys anything: ERPNext does. */
 export const STEPS = ["asked", "buying", "coming", "here", "declined"] as const
 export type Step = (typeof STEPS)[number]
+/** Still wanted: the next customer joins it, and it is bought. */
+export const OPEN_STEPS: readonly Step[] = ["asked", "buying", "coming"]
 /** The most pieces one request asks for. */
 export const MOST_WANTED = 100_000
 
@@ -59,7 +61,7 @@ const shop = z.string().regex(/^[a-z0-9-]+$/), ref = z.string().regex(REF), shor
 const id = z.string().regex(/^[\w-]{1,100}$/), day = z.iso.date()
 /** `title` says what it is in the shop's own words, or in the customer's when the shop doesn't sell it. `variant`, `product` and `code` come from Medusa, never from the customer. */
 export const wantedSchema = z.object({
-  missing: z.enum(MISSING), title: z.string().trim().min(1).max(300), handle: z.string().min(1).max(200).optional(), product: id.optional(), variant: id.optional(), code: short.optional(),
+  missing: z.enum(MISSING), title: z.string().trim().min(1).max(300), handle: z.string().min(1).max(200).optional(), product: id.optional(), variant: id.optional(), code: short.optional(), /** Medusa's own code, exactly. `code` is the number people read, which two products can share. */ sku: short.optional(),
   quantity: z.int().min(1).max(MOST_WANTED), buyer: z.enum(BUYERS), place: short.optional(), by: day.optional(),
   /** The customer only wants to hear when it is back, and asks nothing that somebody has to answer. */
   quiet: z.boolean().optional(),
