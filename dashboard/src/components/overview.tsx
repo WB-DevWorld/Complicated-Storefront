@@ -5,7 +5,7 @@ import { isOwner, may, sees, shopsWith } from "../access"
 import { comingUp, listed, type Row, rowsOf } from "../overview"
 import { EDITS } from "../permissions"
 import { drafts } from "../publish"
-import { reads } from "../totals"
+import { orNothing, reads } from "../totals"
 import { ago } from "./when"
 import { Badge, Card, n, Pick, PickShop, Table, Tiles, type Tone, Work } from "./work"
 
@@ -31,7 +31,7 @@ export async function OverviewPage(props: AdminViewServerProps) {
   const ask = { depth: 0, pagination: false, overrideAccess: true, locale: "all", where: { shop: { equals: shop.id } }, sort: "-updatedAt" } as const, of = async (collection: "pages" | "articles", draft: boolean) => (await payload.find({ ...ask, collection, draft })).docs
   const [pages, articles, openPages, openArticles, records] = [await of("pages", true), await of("articles", true), await of("pages", false), await of("articles", false), await drafts(payload)]
   const record = (records.get(shop.id) ?? {}) as Record<string, any>, rows = rowsOf({ drafts: { pages, articles }, open: { pages: openPages, articles: openArticles }, record })
-  const opened = sees(user, shop.id, "reports.see") ? new Map((await reads(payload, shop.id, DAYS)).map((r) => [r.name, r])) : null, people = new Map<string, number>()
+  const texts = sees(user, shop.id, "reports.see") ? await orNothing(reads(payload, shop.id, DAYS)) : null, opened = texts && new Map(texts.map((r) => [r.name, r])), people = new Map<string, number>()
   if (opened) for (const [name, r] of opened) people.set(name, r.landed.filter(([s]) => s === "search" || s === "ai").reduce((x, [, y]) => x + y, 0))
   const base = record.publicOrigin ? `${record.publicOrigin}${record.publicPath ?? ""}` : null, countries = (record.seo?.indexedCountries ?? []) as string[], coming = comingUp(rows), seen = rows.filter(show[2]), count = (f: (r: Row) => boolean) => rows.filter(f).length
   const inSearch = count((r) => listed(r, countries)), writes = may(user, shop.id, "content.edit"), edit = (r: Row) => `/admin/collections/${r.kind}/${r.id}`

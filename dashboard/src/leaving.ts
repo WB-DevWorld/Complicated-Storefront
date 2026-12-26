@@ -1,4 +1,3 @@
-import { sql } from "@payloadcms/db-postgres"
 import type { Endpoint } from "payload"
 import { sees } from "./access"
 import { shutShops } from "./brands"
@@ -7,7 +6,7 @@ import { rowsIn, worksIn } from "./people"
 import { published } from "./publish"
 import { conversations } from "./requests"
 import { lastEnd, madeRoles, roleIn } from "./rights"
-import { SEEN } from "./totals"
+import { allOf, orNothing } from "./totals"
 import { SEEING, wantsOf } from "./wants"
 
 /**
@@ -21,7 +20,6 @@ export function withoutKeys<T>(value: T): T {
   if (!value || typeof value !== "object" || value instanceof Date) return value
   return Object.fromEntries(Object.entries(value).filter(([k]) => !CONNECTS.has(k) && !LOCKS.test(k)).map(([k, v]) => [k, withoutKeys(v)])) as T
 }
-type Db = { execute: (query: unknown) => Promise<{ rows: Record<string, unknown>[] }> }
 
 export const leaving: Endpoint = {
   path: "/:id/export", method: "get",
@@ -35,9 +33,9 @@ export const leaving: Endpoint = {
     const texts = { ...mine, draft: true, locale: "all", sort: "name" } as const
     const [records, pages, articles, topics, menus, pictures, reviews, history, referrers, staff, shut] = [await published(payload), await payload.find({ ...texts, collection: "pages" }), await payload.find({ ...texts, collection: "articles" }), await payload.find({ ...mine, collection: "topics", locale: "all", sort: "name" }), await payload.find({ ...texts, collection: "menus" }),
       await payload.find({ ...mine, collection: "pictures", locale: "all", sort: "id" }), await payload.find({ ...mine, collection: "reviews", sort: "said" }), await payload.find({ ...mine, collection: "history", sort: "createdAt" }), await payload.find({ ...mine, collection: "referrers", sort: "code" }), await worksIn(payload, id), await shutShops(payload)]
-    // Searches that few people made stay out, as on the page with the numbers: one could be a person's name.
-    const { rows: totals } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select day, country, kind, name, count::float8 count from total_rows t where shop_id = ${id}
-      and (kind <> 'words' or (select sum(count) from total_rows w where w.shop_id = t.shop_id and w.kind = 'words' and w.name = t.name) >= ${SEEN}) order by day, country, kind, name`)
+    const totals = await orNothing(allOf(payload, id))
+    // Half a copy would look like a whole one.
+    if (!totals) return new Response("The day totals can't be read right now, so the copy would not be whole. Try again in a few minutes.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } })
     const made = await madeRoles(payload, [id])
     const text = (d: Record<string, unknown>) => Object.fromEntries(["name", "title", "description", "searchTitle", "share", "body", "parts", "products", "former", "from", "until", "date", "updated", "author", "hidden", "remark", "createdAt", "updatedAt"].filter((k) => d[k] !== undefined).map((k) => [k, d[k]]))
     const of = (list: { id: string }[]) => { const r = list.find((x) => x.id === shop.key); return r ? withoutKeys(r) : null }

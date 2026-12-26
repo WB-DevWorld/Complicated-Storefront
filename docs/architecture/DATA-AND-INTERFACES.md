@@ -116,7 +116,7 @@ erDiagram
 | `wants` | [What customers ask for that a shop doesn't have](ASKED-FOR.md), one line for each thing, without names. The number of ERPNext's Material Request, typed by staff or [sent back by ERPNext](ASKED-FOR.md#sent-to-erpnext-by-itself). Closed to the ordinary API | `dashboard/src/wants.ts` |
 | `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
 | `ready-answers` | Answers a shop gives often | same |
-| `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
+| `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them. [The back end](BACK-END.md#how-the-day-totals-move) keeps them instead once it is switched on | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
@@ -279,7 +279,7 @@ GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
 ## The back end
 
-On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). Its log events: `database_lost`, `job_failed`, `job_gave_up`, `worker_failed`.
+On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`). Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `worker_failed`.
 
 ## Log events
 
@@ -313,6 +313,8 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `domain_changed` | From the dashboard: a brand's domain has a new status |
 | `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
+| `totals_handed_over`, `totals_not_handed_over` | From the dashboard: the back end has what was counted before, with the number of rows; or not yet, and it is tried again every minute |
+| `backend_settings_wrong` | From the dashboard: `BACKEND_URL` or `BACKEND_KEY` is missing, too short or not an address it may use. The dashboard then does the work itself |
 | `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |
 | `visitor_unknown` | A form or search came, and nobody trustworthy says from whom, so no limit works. At most once an hour for a shop |
 | `visit_not_sent` | Umami did not take a page view. At most once in ten minutes for a shop |

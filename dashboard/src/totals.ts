@@ -2,8 +2,12 @@ import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Payload } from "payload"
 import type { Sold, Source, Step, Totals } from "@/settings/measure"
 import { nobody } from "./access"
+import { Away, askBackend, backendOf, told } from "./backend"
 
 /**
+ * With BACKEND_URL set, the back end keeps these numbers and this file asks it (docs/architecture/BACK-END.md).
+ * Without, they are counted here. Both give the same answers: tests/backend.test.ts.
+ *
  * The way from a visit to an order: one number for each shop, day, country and name. The shop's
  * servers send what to add. Nothing here is about a person (src/settings/measure.ts).
  */
@@ -35,12 +39,26 @@ type Db = { execute: (query: unknown) => Promise<{ rows: Record<string, unknown>
 const db = (payload: Payload) => (payload.db as unknown as { drizzle: Db }).drizzle
 const today = (ago = 0) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10)
 const cleaned = { day: "" }
+/** The back end knows shops by their short name, which never changes once a shop was public. */
+const keyOf = async (payload: Payload, id: number) => (await payload.findByID({ collection: "shops", id, draft: true, depth: 0, overrideAccess: true, select: { key: true } })).key
+/** Also while the back end counts: words that were kept here before it did must not stay longer for that. */
+async function clean(payload: Payload) {
+  if (cleaned.day === today()) return
+  await db(payload).execute(sql`delete from total_rows where kind = 'words' and day < ${today(WORDS_DAYS)}`)
+  await db(payload).execute(sql`delete from total_batches where day < ${today(BATCH_DAYS)}`)
+  cleaned.day = today()
+}
 
 /** Adds a batch, all of it or nothing, and once however often it comes. Two servers may send at the same time. */
 export async function add(payload: Payload, { batch, totals }: Totals) {
   const { docs } = await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, overrideAccess: true, where: { key: { in: [...new Set(totals.map((r) => r.shop))] } } })
   const shops = new Map(docs.map((s) => [s.key, s.id as number]))
   // A shop this dashboard doesn't know has no place here. The others still count.
+  if (backendOf()) {
+    const known = totals.filter((r) => shops.has(r.shop))
+    if (known.length) await askBackend("measuring/add", { batch, totals: known })
+    return clean(payload)
+  }
   const all = totals.flatMap((r) => {
     const shop = shops.get(r.shop)
     const of = (kind: Kind, counts: Record<string, number>) => Object.entries(counts).map(([name, count]) => ({ shop, day: r.day, country: r.country ?? "", kind, name, count }))
@@ -63,15 +81,13 @@ export async function add(payload: Payload, { batch, totals }: Totals) {
         on conflict (shop_id, day, country, kind, name) do update set count = total_rows.count + excluded.count`)
     }
   })
-  if (cleaned.day === today()) return
-  await db(payload).execute(sql`delete from total_rows where kind = 'words' and day < ${today(WORDS_DAYS)}`)
-  await db(payload).execute(sql`delete from total_batches where day < ${today(BATCH_DAYS)}`)
-  cleaned.day = today()
+  await clean(payload)
 }
 
 export type Report = { steps: Partial<Record<Step, number>>; sources: [Source, number][]; words: [string, number][]; days: { day: string; visit: number; basket: number; order: number }[]; countries: string[] }
 /** The numbers of one shop for the last `days` days, today included. The caller has checked that the person may see this shop. */
 export async function report(payload: Payload, shop: number, days: number, country?: string): Promise<Report> {
+  if (backendOf()) return askBackend<Report>("measuring/report", { shop: await keyOf(payload, shop), days, country })
   const from = today(days - 1), place = country ? sql`and country = ${country}` : sql``
   const [sums, daily, places] = [
     await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${from} and kind in ('step', 'source', 'words') ${place} group by kind, name order by n desc, name`),
@@ -84,11 +100,13 @@ export async function report(payload: Payload, shop: number, days: number, count
   return { steps: Object.fromEntries(of("step")), sources: of("source") as [Source, number][], words: of("words").filter(([, n]) => n >= SEEN).slice(0, 50), days: list, countries: places.rows.map((r) => String(r.country)) }
 }
 
+type Read = { name: string; reads: number; led: number; landed: [Source, number][] }
 /** The shop's own texts that were opened, the most read one first. `landed`: the visits that began there, by what brought them. The caller has checked that the person may see this shop. */
-export async function reads(payload: Payload, shop: number, days: number, country?: string) {
+export async function reads(payload: Payload, shop: number, days: number, country?: string): Promise<Read[]> {
+  if (backendOf()) return askBackend<Read[]>("measuring/reads", { shop: await keyOf(payload, shop), days, country })
   const place = country ? sql`and country = ${country}` : sql``
   const { rows } = await db(payload).execute(sql`select kind, name, sum(count)::float8 n from total_rows where shop_id = ${shop} and day >= ${today(days - 1)} and kind in ('reads', 'landed', 'led') ${place} group by kind, name order by n desc, name`)
-  const all = new Map<string, { name: string; reads: number; led: number; landed: [Source, number][] }>()
+  const all = new Map<string, Read>()
   for (const r of rows) {
     const [source, text] = r.kind === "landed" ? String(r.name).split(" ") : [undefined, String(r.name)], one = all.get(text!) ?? { name: text!, reads: 0, led: 0, landed: [] }
     all.set(text!, one)
@@ -100,6 +118,7 @@ export async function reads(payload: Payload, shop: number, days: number, countr
 /** Pieces ordered of each product over the days staff chose, only for published shops that show them. */
 export async function sold(payload: Payload): Promise<Sold> {
   const { docs } = await payload.find({ collection: "shops", draft: false, depth: 0, pagination: false, overrideAccess: true, where: { and: [{ _status: { equals: "published" } }, { "signals.sold.on": { equals: true } }] } })
+  if (backendOf()) return askBackend<Sold>("measuring/sold", { shops: docs.map((s) => ({ shop: s.key, days: Number(s.signals!.sold!.days ?? 30), least: s.signals!.sold!.least ?? 1 })) })
   const shops: Sold["shops"] = {}
   for (const s of docs) {
     const { least, days } = s.signals!.sold!, from = today(Number(days ?? 30) - 1)
@@ -108,3 +127,38 @@ export async function sold(payload: Payload): Promise<Sold> {
   }
   return { shops }
 }
+
+type Counted = { day: string; country: string; kind: Kind; name: string; count: number }
+/** Everything of one shop, for its own copy. Searches that few people made stay out, as on the page: one could be a person's name. */
+export async function allOf(payload: Payload, shop: number): Promise<Counted[]> {
+  if (backendOf()) return askBackend<Counted[]>("measuring/all", { shop: await keyOf(payload, shop) })
+  return (await db(payload).execute(sql`select day, country, kind, name, count::float8 count from total_rows t where shop_id = ${shop}
+    and (kind <> 'words' or (select sum(count) from total_rows w where w.shop_id = t.shop_id and w.kind = 'words' and w.name = t.name) >= ${SEEN}) order by day, country, kind, name`)).rows as Counted[]
+}
+
+// ---- The move to the back end ----
+const AT_ONCE = 2000, AGAIN = 60_000, LATER = 600_000
+/** Hands over what was counted here. The back end sets these numbers and never adds them, so this may run at every start. */
+export async function handOver(payload: Payload) {
+  await clean(payload)
+  for (let after = 0, all = 0; ; ) {
+    const { rows } = await db(payload).execute(sql`select t.id, s.key as shop, t.day, t.country, t.kind, t.name, t.count::float8 count from total_rows t join shops s on s.id = t.shop_id where t.id > ${after} order by t.id limit ${AT_ONCE}`)
+    if (!rows.length) return all
+    await askBackend("measuring/carry", { rows: rows.map(({ id: _, ...r }) => r) }, 30_000)
+    after = Number(rows.at(-1)!.id); all += rows.length
+  }
+}
+/** Once at the start, and again when a copy of this server that still counted here has surely stopped. */
+export function followHandOver(ready: () => Promise<Payload>) {
+  if (!backendOf()) return
+  const go = (wait: number, last: boolean) => void setTimeout(async () => {
+    try { console.log(JSON.stringify({ event: "totals_handed_over", rows: await handOver(await ready()) })) } catch (error) {
+      console.error(JSON.stringify({ event: "totals_not_handed_over", reason: told(error) }))
+      return go(AGAIN, last)
+    }
+    if (!last) go(LATER, true)
+  }, wait).unref()
+  go(1000, false)
+}
+/** Nothing instead of an answer while the back end is away, so that the rest of a page still shows. */
+export const orNothing = <T>(answer: Promise<T>) => answer.catch((error): null => { if (error instanceof Away) return null; throw error })

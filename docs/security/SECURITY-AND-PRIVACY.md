@@ -84,7 +84,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Which campaign link brought a customer, and when it was opened (off) | So that the shop knows which marketing leads to orders | Signed cookie in their own browser; then on the basket and order in Medusa | As many days as the shop says, 90 at most ([how](../architecture/CAMPAIGNS.md)) |
 | Which referral link brought a customer, and when it was opened (off) | So that whoever sent them can be rewarded | Signed cookie in their own browser; then on the basket and order in Medusa | As many days as the shop says, 90 at most ([how](../architecture/REFERRALS.md)) |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
-| Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times | 90 days |
+| Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times. The back end does the same once it keeps them | 90 days |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
 A shop can show [how many pieces were sold and how many people look at a product now](../architecture/TRUST-AND-SERVICE.md). Both are bare counts: no cookie, no address, no customer.
