@@ -4,7 +4,7 @@ import http from "node:http"
 import { compactVerify } from "jose"
 
 export function customers(port, to, publicKey) {
-  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: /** @type {any} */ (null), more: {}, refuse: 0 }
+  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: /** @type {any} */ (null), more: {}, refuse: 0, claims: /** @type {any[]} */ ([]) }
   const jwt = (o) => `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600, ...o })).toString("base64url")}.s`
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
@@ -16,6 +16,18 @@ export function customers(port, to, publicKey) {
         const { payload, protectedHeader } = await compactVerify(body.note, publicKey), c = JSON.parse(new TextDecoder().decode(payload))
         if (c.iss !== protectedHeader.kid || c.aud !== "medusa-customer" || c.exp - c.iat > 60) throw new Error()
         return send({ token: jwt({ person: c.sub, actor_id: state.customers.get(c.sub)?.id ?? "" }) })
+      } catch { return send({ type: "unauthorized" }, 401) }
+    }
+    // As CETECH Medusa's CM-058 answers (its issue 89).
+    if (path === "/store/order-claims") {
+      try {
+        const { payload } = await compactVerify(body.note, publicKey), c = JSON.parse(new TextDecoder().decode(payload))
+        if (c.aud !== "medusa-order-claim" || c.exp - c.iat > 60) throw new Error()
+        const mine = state.customers.get(c.sub)?.id, cart = c.order.replace(/^order_/, ""), r = await fetch(`http://127.0.0.1:${to}/store/orders/${c.order}`), o = r.ok ? (await r.json()).order : null
+        if (!mine) return send({ type: "no_customer" }, 409)
+        const taken = state.carts.get(cart), fits = o && (c.email ? c.email.toLowerCase() === o.email.toLowerCase() : Date.now() - Date.parse(o.created_at) < 3_600_000)
+        if (taken ? taken !== mine : !fits) return send({ type: "not_found", message: "No order to take." }, 404)
+        state.claims.push(c); state.carts.set(cart, mine); return send({ order_id: c.order })
       } catch { return send({ type: "unauthorized" }, 401) }
     }
     const who = req.headers.authorization ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null
