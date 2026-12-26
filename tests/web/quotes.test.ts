@@ -85,7 +85,9 @@ it("sends one email for the same form twice, and says so when nothing went out",
   const again = plain((await other(back)).body)
   expect(again).toContain("Your request was not sent"); expect(again).toContain("What you wrote is still here"); expect(again).toContain('value="Ama Builders"'); expect(again).toContain("By March.")
   // What was typed is in this browser only, and not to be read there.
-  expect([...other.jar.values()].join()).not.toContain("Ama"); expect((await visitor()(back)).body).not.toContain("Ama Builders")
+  // A long word: sealed text is random letters, and a word as short as "Ama" turned up in it by chance.
+  for (const kept of other.jar.values()) { expect(kept).not.toContain("Builders"); expect(Buffer.from(kept, "base64url").toString("latin1")).not.toContain("Builders") }
+  expect((await visitor()(back)).body).not.toContain("Ama Builders")
   mail.state.how = "take"; expect((await other(`${page}/quote/send`, lost)).to).toContain("sent="); expect(other.jar.has("sf_north_quote")).toBe(false)
 })
 
