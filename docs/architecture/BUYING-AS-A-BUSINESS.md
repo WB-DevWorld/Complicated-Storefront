@@ -42,7 +42,7 @@ The basket, the quick order and each product's page get a link to `/quote`; the 
 
 ### Switching it on
 
-In the shop's record, in the server's file: `"quoteRequests": true`. It also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) and `brand.email`; without them the page answers 404 and no link shows. The dashboard has no box for it yet. Before it is switched on:
+The platform owner ticks "Customers may ask for a price for many" in the dashboard, under Countries and payment, for a shop named in [`SETTINGS_MAY_SELL`](PUBLISHED-SETTINGS.md). Or `"quoteRequests": true` in the shop's record in the server's file. It also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) and `brand.email`; without them the page answers 404 and no link shows. Before it is switched on:
 
 1. Somebody reads that mailbox every working day and may quote prices.
 2. The shop's privacy page says that these requests are sent to the shop by email. The form links to that page.
@@ -61,6 +61,6 @@ With `"buyerDetails": true` in the shop's record, the checkout's address form ha
 | Where the customer sees it | In the next steps of the checkout, on the page after the order, and on the order in their account. Not on the page with the private link and not in the order's email: others may read those |
 | Taking it out again | Empty both boxes. The shop then sends an empty text, which makes Medusa drop the note |
 
-**Switch it on only when the Bridge reads the field**, tried on staging with one order. The page promises that the business stands on the invoice. The dashboard has no box for it yet.
+**Switch it on only when the Bridge reads the field**, tried on staging with one order. The page promises that the business stands on the invoice. The dashboard's box, "Customers may name the business they buy for", is beside the one for price requests.
 
 In the code: `src/lib/buyer.ts`, `src/text/buyer.ts`, the address form in `checkout/page.tsx`. Tests: `tests/web/buyer.test.ts`, `tests/web/wrong-box.test.ts` (switched off), `tests/real/account.test.ts` (Medusa's real code).

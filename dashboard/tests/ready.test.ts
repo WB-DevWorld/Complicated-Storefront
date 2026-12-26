@@ -185,7 +185,7 @@ describe("a pair of keys", () => {
 })
 
 it("sets order emails, statistics, codes and what customers may do with a basket or an order for the platform owner only, and leaves them out again", async () => {
-  const again = { shareBasket: true, buyAgain: true, returnRequests: true }, off = { shareBasket: false, buyAgain: false, returnRequests: false }
+  const again = { shareBasket: true, buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true }, off = { shareBasket: false, buyAgain: false, returnRequests: false, quoteRequests: false, buyerDetails: false }
   const connection = { orderEmails: { host: "smtp.example.com", from: "orders@example.com", passwordEnv: "ORDER_MAIL_PASSWORD" }, visitors: { urlEnv: "VISITS_URL", websiteId: "00000000-0000-4000-8000-000000000000" } }
   await publish(publisher, { connection, selling: { discountCodes: true, ...again } }); for (const own of ["orderEmails", "discountCodes", ...Object.keys(again)]) expect(await live()).not.toHaveProperty(own)
   const half = await publish(owner, { connection: { orderEmails: { host: "smtp.example.com" } } }); expect(half.status).toBe(400); expect(said(half)).toContain("Order emails")
