@@ -71,7 +71,7 @@ const READS: [string, Role[], Try][] = [
   ["read its reviews", ALL, some("reviews")], ["read the places a link can go", ALL, async (c, s) => ok(await c.call("GET", `/shops/${s}/places`))],
   ["read its history", RUN, some("history")], ["read its brand", RUN, async (c, s) => ok(await c.call("GET", `/brands/${brand[s]}`))],
   ["take its data along", RUN, async (c, s) => ok(await c.go(`/api/shops/${s}/export`))],
-  ["see its people", RUN, async (c, s) => (await (await c.go(`/admin/people?shop=${s === north ? "north" : "south"}`)).text()).includes(`/api/shops/${s}/export`)],
+  ["see its people", RUN, async (c, s) => (await (await c.go(`/admin/people?see=shop&shop=${s === north ? "north" : "south"}`)).text()).includes(`/api/shops/${s}/export`)],
   ["read the notes about its brand", PLATFORM, async (c, s) => (await c.call("GET", `/brands/${brand[s]}`)).body?.notes === "Pays late"],
 ]
 const changed = async (caller: Caller, shop: number, data: object | ((had: string) => object), read: (doc: any) => unknown) => {
@@ -229,7 +229,7 @@ describe("invitations", () => {
   it("let in a person who isn't staff, once, and only for what was offered", async () => {
     const person = board.lobby.person("Adwoa New"), caller = await board.signIn(person), token = await invite(who.owner, "publisher", [north])
     expect((await caller.call("GET", "/shops")).status).toBe(403)
-    expect((await people(caller, "/invitation/look", { token })).body).toEqual({ role: "Publisher", may: ["Changes and publishes everything customers read."], by: "North owner", shops: ["North Tools"], session: "active", person: "Adwoa New" })
+    expect((await people(caller, "/invitation/look", { token })).body).toEqual({ role: "Publisher", may: ["Changes and publishes everything customers read."], by: "North owner", until: null, shops: ["North Tools"], session: "active", person: "Adwoa New" })
     expect((await caller.call("GET", "/shops")).status).toBe(403) // looking gives nothing
     expect((await accept(caller, token)).status).toBe(200)
     expect(await rolesOf(person)).toEqual([[north, "publisher"]])
@@ -353,7 +353,7 @@ describe("taking the data along", () => {
     expect(file).toMatchObject({ shop: { id: "north", name: "North Tools", closed: false }, record: { id: "north" }, draft: { id: "north" } })
     expect(file.pages.map((p: { name: string }) => p.name)).toContain("about"); expect(file.articles.length).toBeGreaterThan(0)
     expect(file.reviews[0]).toMatchObject({ stars: 4, words: "It works well for me." }); expect(file.pictures[0].address).toMatch(/\/api\/pictures\/file\/[\w-]+\.webp$/)
-    expect(file.staff).toContainEqual({ name: "North owner", roles: ["owner"] }); expect(file.history.length).toBeGreaterThan(5)
+    expect(file.staff).toContainEqual({ name: "North owner", roles: ["owner"], until: null }); expect(file.history.length).toBeGreaterThan(5)
     for (const secret of ["NORTH_KEY", "MEDUSA_URL", "NORTH_EDGE_KEY", "NEWSLETTER", "0123456789abcdef", "tokenHash", '"proof"', '"by"', "South", "Pays late", "@example.test"]) expect(body, secret).not.toContain(secret)
     for (const [hidden] of [board.sql("select token_hash from invitations limit 1"), board.sql("select person from staff limit 1")]) expect(body).not.toContain(hidden)
   })
@@ -373,7 +373,7 @@ describe("in a browser", () => {
     const a = await signedIn(owner); await a.page.goto(`${ORIGIN}/admin`); await a.enter()
     await a.page.getByRole("link", { name: "People and shops" }).first().click()
     await a.page.getByRole("heading", { name: "Invite somebody" }).waitFor()
-    await a.page.getByLabel("What the person may do").selectOption("publisher")
+    await a.page.getByLabel("Their role").selectOption("publisher")
     await a.page.getByRole("button", { name: "Make an invitation link" }).click()
     const link = await a.page.getByLabel("Invitation link").inputValue(); expect(link).toMatch(/\/invitation#[\w-]{43}$/)
     expect(await a.page.getByText("sends no email").count()).toBe(1)
@@ -390,7 +390,7 @@ describe("in a browser", () => {
     await b.page.getByRole("heading", { name: "Your shops" }).waitFor()
     expect(await b.page.getByRole("heading", { name: "North Tools" }).count()).toBe(1); expect(await b.page.getByText("People and shops").count()).toBe(0)
 
-    await a.page.reload(); await a.page.getByRole("button", { name: "Close this shop for now" }).click()
+    await a.page.getByRole("link", { name: "Closing and data" }).click(); await a.page.getByRole("button", { name: "Close this shop for now" }).click()
     await a.page.getByRole("button", { name: "Open the shop again" }).waitFor(); expect((await live()).north.closed).toBe(true)
     await a.page.getByRole("button", { name: "Open the shop again" }).click(); await a.page.getByRole("button", { name: "Close this shop for now" }).waitFor()
     expect(errors).toEqual([])
