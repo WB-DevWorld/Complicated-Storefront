@@ -171,7 +171,8 @@ jobs:
 
   dashboard:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # It took 10 to 11 minutes on 26 December 2026, and a slower machine that day hit a limit of 12.
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
