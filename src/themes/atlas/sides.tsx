@@ -7,6 +7,7 @@ import { Email } from "@/components/email"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
 import type { ProductFacts } from "@/commerce/product"
+import { quoteLink } from "@/lib/quotes"
 import { offeredFor, byBus, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
@@ -27,7 +28,7 @@ export function Seller({ w, seller }: { w: Where; /** The company that sells thi
   const number = (n: number) => n.toLocaleString(lang, { minimumFractionDigits: GOOGLE, maximumFractionDigits: GOOGLE })
   return <section className="atlas-side seller" aria-labelledby="who">
     <div className="who">{shop.brand.logoUrl && <span aria-hidden><Brand shop={shop} href={w.path} /></span>}
-      <div><h2 id="who">{seller ? soldLine(w, [seller]) : shop.name}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
+      <div><h2 id="who">{!seller ? shop.name : /* The company carries the shop's own name: that says both. */ seller.toLowerCase().startsWith(`${shop.name.toLowerCase()} `) ? `${t.soldBy} ${seller}` : soldLine(w, [seller])}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
       {(phone || email) && <Info label={words.about(seller ?? shop.name)}>{seller && seller !== shop.name && <p>{shop.name}</p>}{phone && <p>{words.call}: <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a></p>}{email && <p>{words.write}: <Email to={email} /></p>}</Info>}</div>
     <ul className="knows">
       {spot && <li><Icon name="place" /><span>{spot.address}</span><a href={spot.map} rel="noopener" target="_blank">{words.getThere}</a></li>}
@@ -88,11 +89,13 @@ export function Pays({ w }: { w: Where }) {
   return w.shop.payments.length > 0 && <section className="atlas-side pays" aria-labelledby="pays"><h2 id="pays">{atlasText(w.lang).payments}</h2><PayMarks w={w} /></section>
 }
 
-/** For businesses: the form for trade prices, or a talk with the shop while there is no form. */
-export function Wholesale({ w }: { w: Where }) {
+/** For businesses: the form for trade prices, the form that asks for a price, or a talk with the shop while there is neither. */
+export function Wholesale({ w, variant }: { w: Where; variant?: string }) {
   const { shop, lang, path } = w, words = atlasText(lang), form = tradeForm(w), { whatsapp } = shop.brand
-  if (!form && !(shop.signals.business && whatsapp)) return null
+  const quote = variant ? quoteLink(w, [{ variant_id: variant, quantity: 1 }]) : null
+  if (!form && !quote && !(shop.signals.business && whatsapp)) return null
   return <aside className="trade"><Mark name="staff" /><div><strong>{words.tradeTitle}</strong><p>{form ? words.tradeMore : words.tradeAsk}</p></div>
     {form ? <Link className="button quiet" href={`${path}/account/trade`} prefetch={false}>{words.tradeGo}</Link>
+      : quote ? <Link className="button quiet" href={quote} prefetch={false} rel="nofollow">{w.t.quoteTitle}</Link>
       : <a className="button quiet" href={`https://wa.me/${whatsapp}?${new URLSearchParams({ text: words.tradeHello })}`} rel="nofollow noopener" target="_blank">{words.tradeChat}</a>}</aside>
 }

@@ -67,6 +67,7 @@ const en = {
   saving: "Discount",
   save: "Save",
   sku: "SKU",
+  information: "Information",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: typeof en = {
@@ -135,6 +136,7 @@ const fr: typeof en = {
   saving: "Remise",
   save: "Économisez",
   sku: "Référence",
+  information: "Informations",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const atlasText = (language: Language) => all[language]

@@ -106,7 +106,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {!x.buy && x.ask && <p className="go"><a className="button" href={x.ask} rel="nofollow noopener" target="_blank"><Mark name="whatsapp" />{t.askWhatsApp}</a></p>}
-        <Wholesale w={w} />
+        <Wholesale w={w} variant={x.variant} />
       </div>
 
       <div className="terms">
@@ -142,7 +142,9 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
 const halves = (all: { name: string; value: string }[]) => { const half = Math.ceil(all.length / 2); return [all.slice(0, half), all.slice(half)].map((specs, i) => ({ group: "", key: i, specs })) }
 /** Brand, model and kind first, then what the product's record lists. Nothing twice. */
 function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: ReturnType<typeof atlasText>, told: { name: string; value: string }[]) {
-  const listed = [...x.specs.flatMap((g) => g.specs), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
+  // Who gives a warranty belongs to how long it is.
+  const named = (code: string) => specificationsOf(x.product).find((s) => s.code === code)?.name, giver = named("warranty_by"), term = named("warranty"), lines = x.specs.flatMap((g) => g.specs), by = giver && term && lines.find((s) => s.name === giver)?.value
+  const listed = [...(by ? lines.flatMap((s) => (s.name === giver ? [] : [s.name === term ? { ...s, value: `${s.value} (${by})` } : s])) : lines), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
   const own = [{ name: x.w.t.brand, value: x.brand?.name }, { name: words.model, value: extra.model }].flatMap((s) => (s.value && !has(s.name) ? [{ name: s.name, value: s.value }] : []))
   const uses = extra.applications.length > 0 && !has(words.suits) ? [{ name: words.suits, value: extra.applications.join(", ") }] : []
   const first = [/^(brand|marque)$/i, /^(model|mod.le)$/i, /^type$/i], all = [...own, ...listed, ...uses]

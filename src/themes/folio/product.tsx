@@ -3,6 +3,7 @@ import { Fragment, Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
+import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
@@ -81,6 +82,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
           bar={price && { title, price: price.now, picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={title} words={keepWords(t)} />}
           under={<Keep shop={shop.id} path={path} id={x.id} name={title} words={keepWords(t)} />} words={{ bulk: t.bulk, ...x.stepWords }} />
+        <AskPrice w={w} variant={x.variant} />
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
