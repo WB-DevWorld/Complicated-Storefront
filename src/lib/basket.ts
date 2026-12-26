@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import { paymentsClosed, type Storefront } from "./config"
 import { cart, deliveries, market, productFacts, type Cart } from "./medusa"
-import { offeredFor } from "./delivery"
+import { keptNow, offeredFor } from "./delivery"
 import { type Params, where } from "./page"
 import { review } from "./seller"
 import { read } from "./session"
@@ -13,7 +13,7 @@ export const looked = async (shop: Storefront, country: string, c: Cart) =>
 
 /** The delivery choices of this basket, read fresh. One that was chosen earlier and isn't here any more has to be chosen again. */
 export const choicesFor = async (shop: Storefront, c: Cart, { companies, collect }: { companies: string[]; collect: boolean }) =>
-  offeredFor(shop, { companies, collect, region: c.shipping_address?.province }, await deliveries(shop, c.id))
+  keptNow(shop, offeredFor(shop, { companies, collect, region: c.shipping_address?.province }, await deliveries(shop, c.id)))
 
 /** A basket that can be checked out, or the customer goes back to it. */
 export async function checkoutBasket(params: Params) {
