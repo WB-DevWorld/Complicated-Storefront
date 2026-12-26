@@ -1,6 +1,6 @@
 # Asking for what a shop doesn't have
 
-How a customer asks for something that is sold out, comes in another size or kind, or isn't in the shop yet, and how that becomes one line for whoever buys. **Built, and switched off in every shop.** Tested with both apps, two shops, and a pretend Medusa and mail service; no real customer or staff has used it.
+How a customer asks for something that is sold out, comes in another size or kind, or isn't in the shop yet, and how that becomes one line for whoever buys. **Built, and switched off in every shop but one test shop on staging.** Tested with both apps, two shops, and a pretend Medusa and mail service; no real customer or staff has used it. On staging one test request, described in words, went from the dashboard to ERPNext by itself on 26 December 2026. A request for a real item was not tried there yet.
 
 It stands on [customer support](CUSTOMER-SUPPORT.md): the same list, the same private page, the same emails. Read that first.
 
