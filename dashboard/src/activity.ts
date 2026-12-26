@@ -9,7 +9,7 @@ export const KINDS = {
   public: ["Publishing", ["published", "unpublished", "deleted"]],
   people: ["People, roles and invitations", ["staff", "role", "invited", "withdrawn"]],
   customers: ["Looking at orders and customers", ["saw order", "saw customers", "saw download", "saw request"]],
-  requests: ["Customers' questions and returns", ["request"]],
+  requests: ["Customers' questions, wishes and returns", ["request", "want"]],
   reviews: ["Reviews", ["review"]],
   shop: ["The shop, its domains and its data", ["closed", "opened", "domain", "access", "referrals", "brand", "export", "activity"]],
 } as const satisfies Record<string, readonly [name: string, what: readonly string[]]>

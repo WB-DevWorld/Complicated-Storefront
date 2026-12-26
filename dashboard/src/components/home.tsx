@@ -9,6 +9,7 @@ import { ON_PEOPLE } from "./people"
 import { connected as readsMedusa, glanceOf, Say, shopOf } from "../orders"
 import { drafts as latest, heard, openRecords, previewLink, standing } from "../publish"
 import { waitingFor } from "../requests"
+import { newWants } from "../wants"
 import { waiting } from "../reviews"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
@@ -30,7 +31,9 @@ export async function Home({ payload, user }: ServerProps) {
   // Somebody who only sees orders or numbers may not read a shop's settings. All they are told of it is its name.
   const others = owner ? [] : all.filter((id) => !settings.includes(id))
   const named = others.length ? (await payload.find({ collection: "shops", where: { id: { in: others } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true, key: true }, overrideAccess: true })).docs : []
-  const asks = await waitingFor(payload, user), questions = asks > 0 && <p className="desk-waits"><span>Customers are waiting.</span> <Link href="/admin/requests">{asks === 1 ? "1 question waits" : `${asks} questions wait`} for an answer</Link></p>
+  const [asks, wishes] = await Promise.all([waitingFor(payload, user), newWants(payload, user)]), questions = <>
+    {asks > 0 && <p className="desk-waits"><span>Customers are waiting.</span> <Link href="/admin/requests">{asks === 1 ? "1 question waits" : `${asks} questions wait`} for an answer</Link></p>}
+    {wishes > 0 && <p className="desk-waits"><span>Customers ask for more.</span> <Link href="/admin/wants">{wishes === 1 ? "1 product" : `${wishes} products`} you don't have: decide whether to buy</Link></p>}</>
   const rest = named.map((s) => <section key={s.id}>{(named.length > 1 || settings.length > 0) && <h2>{s.name}</h2>}{sees(user, s.id, "orders.see") && <Glance payload={payload} user={user} id={s.id} shop={s.key} />}<p className="desk-shop__do"><Ways user={user} id={s.id} shop={s.key} /></p></section>)
   if (!owner && !settings.length && named.length) return <Page><div className="desk-empty">
     <h1>{named.length > 1 ? "Your shops" : named[0]!.name}</h1>
@@ -127,7 +130,7 @@ const of = (d: Doc) => ({ at: String(d.updatedAt), by: idOf(d.changedBy), open: 
 const Page = ({ children }: { children: React.ReactNode }) => <div className="desk">{children}</div>
 
 /** The other pages about a shop that this person may open. */
-const WAYS: [string, string, Permission | readonly Permission[]][] = [["requests", "Questions", "support.answer"], ["orders", "Orders", "orders.see"], ["customers", "Customers", "customers.see"], ["shop-products", "Products", "products.see"], ["totals", "From visits to orders", "reports.see"], ["people", "People and closing", ON_PEOPLE]]
+const WAYS: [string, string, Permission | readonly Permission[]][] = [["requests", "Questions", "support.answer"], ["wants", "Asked for", ["wants.manage", "support.answer"]], ["orders", "Orders", "orders.see"], ["customers", "Customers", "customers.see"], ["shop-products", "Products", "products.see"], ["totals", "From visits to orders", "reports.see"], ["people", "People and closing", ON_PEOPLE]]
 const Ways = ({ user, id, shop }: { user: unknown; id: number; shop: string }) => <>{WAYS.filter(([, , need]) => sees(user, id, need)).map(([page, name]) => <Link key={page} className="desk-act" href={`/admin/${page}?shop=${shop}`}>{name}</Link>)}</>
 
 /** What a shop did this week. Medusa may be slow or away: then the rest of the page is there already, and this says so. */

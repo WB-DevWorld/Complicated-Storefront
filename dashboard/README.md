@@ -19,6 +19,7 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Addresses, countries, payments, sign-in, connections, taking reviews or counting visits at all | No | No | Yes |
 | See the day totals, from visits to orders | Own shops | Own shops | All |
 | Answer [customers' questions](../docs/architecture/CUSTOMER-SUPPORT.md) | With the permission `support.answer` | Same | All |
+| Say how far buying [what customers ask for](../docs/architecture/ASKED-FOR.md) is | With the permission `wants.manage` | Same | All |
 | Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 | Put in, replace or remove a shop's keys | No | No | Yes |

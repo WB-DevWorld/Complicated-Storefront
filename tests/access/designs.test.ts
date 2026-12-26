@@ -11,7 +11,7 @@ process.env.SESSION_SECRET = "test-only" // The same as the shop's in start.ts.
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1000, height: 800 }, { width: 1440, height: 900 }]
-const PAGES = ["", "/categories", "/categories/paint", "/products/paint", "/products/tray", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/help?product=paint", "/basket", "/basket/shared?p=1.2", "/quote?p=1.2", ...["", "/return"].map((x) => `/order/${sealOrder({ id: "north" }, "order_designs")}${x}`)]
+const PAGES = ["", "/categories", "/categories/paint", "/products/paint", "/products/tray", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/help?product=paint", "/wanted", "/products/bucket", "/basket", "/basket/shared?p=1.2", "/quote?p=1.2", ...["", "/return"].map((x) => `/order/${sealOrder({ id: "north" }, "order_designs")}${x}`)]
 let browser: Browser
 
 beforeAll(async () => {
@@ -21,11 +21,11 @@ beforeAll(async () => {
 afterAll(() => browser?.close())
 
 it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fitted on every screen", async (design) => {
-  const shop = await startShop({ design, content: await someTexts(), record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4 }, quoteRequests: true, buyerDetails: true, orderEmails: { host: "localhost", from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: "test-only" }, support: "help@north.test" }), found: string[] = []
+  const shop = await startShop({ design, content: await someTexts(), record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4, list: true, wanted: true }, quoteRequests: true, buyerDetails: true, orderEmails: { host: "localhost", from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, env: { SETTINGS_URL: "http://127.0.0.1:9", SETTINGS_KEY: "test-only", MAIL_PASSWORD: "test-only" }, support: "help@north.test" }), found: string[] = []
   try {
     shop.back.state.orders.set("order_designs", { id: "order_designs", display_id: 90, created_at: new Date().toISOString(), currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [{ id: "l1", variant_id: "variant_1", product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: 2, unit_price: 120, total: 240 }] })
     shop.back.state.categories = [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 }]
-    shop.back.state.more = [{ id: "prod_b", title: "Bucket", handle: "bucket", description: "", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [{ id: "c_1", name: "Paint", handle: "paint" }], metadata: { cetech_brand: "Odd" }, options: [], variants: [{ id: "v_b", title: "One", sku: "B", manage_inventory: true, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } }] },
+    shop.back.state.more = [{ id: "prod_b", title: "Bucket", handle: "bucket", description: "", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [{ id: "c_1", name: "Paint", handle: "paint" }], metadata: { cetech_brand: "Odd" }, options: [], variants: [{ id: "variant_b", title: "One", sku: "B", manage_inventory: true, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], calculated_price: { calculated_amount: 40, currency_code: "ghs" } }] },
       { id: "prod_t", title: "Tray", handle: "tray", description: "", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [], metadata: {}, options: [], variants: [{ id: "variant_t", title: "One", sku: "T", manage_inventory: true, allow_backorder: false, inventory_quantity: 400, options: [], metadata: { cetech_wholesale_from: 31 }, prices: [[1200, null], [1100, 5], [1000, 10]].map(([amount, min_quantity]) => ({ amount, min_quantity, currency_code: "ghs", max_quantity: null, price_list_id: null, rules_count: 0 })), calculated_price: { calculated_amount: 1200, currency_code: "ghs" } }] }]
     for (const viewport of SCREENS) {
       const context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }), page = await context.newPage()
@@ -42,6 +42,8 @@ it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fit
         expect(await page.getAttribute("html", "data-design")).toBe(design)
         if (path.endsWith("/return")) expect(await page.locator(".returning").count(), where).toBe(1)
         if (path.startsWith("/products/")) expect(await page.locator('main a[href*="/quote?p="]').count(), `${where}: one way to ask for a price`).toBe(path.endsWith("tray") ? 2 : 1)
+        // What is sold out can be asked for as well.
+        if (path === "/products/bucket") expect(await page.locator('main a[href*="/wanted?product=bucket&v="]').count(), `${where}: one way to hear when it is back`).toBe(1)
         await look(where)
       }
       await page.goto(`${site}/shop/gh/en/basket/shared?p=1.2`); await page.click(".sizes > button"); await page.waitForURL("**/basket")

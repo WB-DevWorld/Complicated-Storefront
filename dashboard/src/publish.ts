@@ -205,6 +205,12 @@ export function previewLink(key: string, tail = "") {
 
 /** The draft of a shop, or of one of its pages, as a customer would see it: in one country and in the language of the form. */
 type Where = { key?: string | null; selling?: { defaultLanguage?: string | null; languages?: string[] | null; priceCountry?: string | null; checkoutCountries?: string[] | null; indexedCountries?: string[] | null; excludedCountries?: string[] | null; countryLanguages?: { country?: string | null; languages?: string[] | null }[] | null } | null }
+/** The countries a shop's own record names, those where it sells first. */
+export function shopCountries({ selling: s }: Pick<Where, "selling">) {
+  const as = { excludedCountries: s?.excludedCountries ?? [] } as unknown as Storefront
+  const open = (list: unknown[]) => [...new Set(list)].filter((c): c is string => typeof c === "string" && countryOpen(as, c)), named = open([...(s?.checkoutCountries ?? []), s?.priceCountry, ...(s?.indexedCountries ?? [])])
+  return named.length ? named : open(["gh", "us", "fr"]).slice(0, 1)
+}
 export function draftLink(shop: Where, locale: string | undefined, tail = "") {
   if (!shop.key) return null
   const { selling: s } = shop, languages = (s?.languages ?? []) as Storefront["languages"]
