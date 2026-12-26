@@ -4,6 +4,7 @@ import type { Language } from "@/lib/config"
 const en = {
   offlineTitle: "No connection", offlineBody: "Check your mobile data or Wi-Fi, then try again.", tryAgain: "Try again",
   busyTitle: "Please wait a minute", busyBody: "The shop got very many searches from your connection just now. Try again in a minute.",
+  crowdTitle: "One moment, please", crowdBody: "Very many visitors are here right now. This page opens by itself in a few seconds.",
   keptList: "Pages you can still read",
   offlineBar: "You have no connection. You can order again when it is back.",
   searchWaits: "You have no connection. Your search starts when it is back.",
@@ -15,6 +16,7 @@ const en = {
 const fr: Record<keyof typeof en, string> = {
   offlineTitle: "Pas de connexion", offlineBody: "Vérifiez vos données mobiles ou le Wi-Fi, puis réessayez.", tryAgain: "Réessayer",
   busyTitle: "Patientez une minute", busyBody: "La boutique vient de recevoir un très grand nombre de recherches depuis votre connexion. Réessayez dans une minute.",
+  crowdTitle: "Un instant, s’il vous plaît", crowdBody: "Il y a énormément de visiteurs en ce moment. Cette page s’ouvrira d’elle-même dans quelques secondes.",
   keptList: "Pages que vous pouvez encore lire",
   offlineBar: "Vous n’avez pas de connexion. Vous pourrez commander à son retour.",
   searchWaits: "Vous n’avez pas de connexion. Votre recherche démarrera à son retour.",
