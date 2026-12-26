@@ -76,13 +76,21 @@ export const drafts = async (payload: Payload) => new Map((await records({ paylo
 
 const plainly = (error: unknown) => {
   if (!(error instanceof z.ZodError)) return (error as Error).message
-  return error.issues.slice(0, 5).map((i) => [placeOf(i.path.slice(1)), plainWords(i.message)].filter(Boolean).join(": ")).join(". ")
+  return [...new Set(error.issues.map((i) => [placeOf(i.path.slice(1)), plainWords(i.message)].filter(Boolean).join(": ")))].slice(0, 5).join(". ")
 }
 /** Before a change: what is public now, for `check` to compare with. */
 export async function remember(req: PayloadRequest, shop: unknown) {
+  if (req.context.later) return
   const now = shop ? (await records({ payload: req.payload, req, draft: false, shop }))[0] : undefined
   req.context.wasPublic = now?.record
   req.context.wasAt = typedHosts(now?.address)
+}
+/** Several changes that become public as one: a menu may link to a page that comes out with it. What was public is remembered once, and everything is read together at the end. */
+export async function inOne(req: PayloadRequest, shop: unknown, work: () => Promise<void>) {
+  await remember(req, shop)
+  req.context.later = true
+  try { await work() } finally { delete req.context.later }
+  await check(req, shop)
 }
 /**
  * After a change and before it is final: reads what is about to be public the way the shop will.
@@ -90,6 +98,7 @@ export async function remember(req: PayloadRequest, shop: unknown) {
  * `moves`: only for the buttons of a domain (domains.ts). The brand's owner may then change the address, and still nothing else.
  */
 export async function check(req: PayloadRequest, shop: unknown, moves = false) {
+  if (req.context.later) return
   const all = await records({ payload: req.payload, req, draft: false })
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return

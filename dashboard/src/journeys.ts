@@ -7,7 +7,7 @@ import type { Kind, Stage, State, Step as Bought } from "@/settings/support"
  * How it is meant: docs/architecture/STAFF-WORKFLOW.md.
  */
 export type Mark = "done" | "now" | "left"
-export type Journey = { steps: { name: string; mark: Mark }[]; /** What to do now, as a sentence. */ say: string; /** In a list, in a few words. */ short: string; help?: string; /** Whose turn it is. "you": whoever may do this in the shop. */ turn: "you" | "other" | "none"; who: string }
+export type Journey = { steps: { name: string; mark: Mark; /** Where that step is, when it can be opened by itself. */ to?: string }[]; /** What to do now, as a sentence. */ say: string; /** In a list, in a few words. */ short: string; help?: string; /** Whose turn it is. "you": whoever may do this in the shop. */ turn: "you" | "other" | "none"; who: string }
 const along = (names: string[], now: number) => names.map((name, i) => ({ name, mark: i < now ? "done" as const : i === now ? "now" as const : "left" as const }))
 const YOU = { turn: "you", who: "Your turn" } as const, OVER = { turn: "none", who: "Nobody has to do anything" } as const
 const CUSTOMER = { turn: "other", who: "The customer’s turn" } as const

@@ -23,6 +23,7 @@ export function Ready() {
   const { standing, lines } = found, missing = lines.filter((l) => l.state === "missing").length, unknown = lines.filter((l) => l.state === "not checked").length
   return <section className="ready" aria-label="Is this shop ready?">
     <p role="status"><span className="desk-state" data-state={standing.state === "open" ? "on" : standing.state === "draft" ? "off" : "part"}>{standing.name}</span> {standing.say}</p>
+    {id && <p><a className="desk-act" href={`/admin/setup?shop=${id}`}>{standing.state === "draft" ? "Set it up step by step" : "Publish it with its pages, articles and menus"}</a></p>}
     <details className="desk-steps">
       <summary>Ready to open? <small>{missing ? `${missing} missing` : "Nothing missing"}{unknown ? `, ${unknown} not checked` : ""}</small></summary>
       <ul>{lines.map((l) => <li key={l.id}>

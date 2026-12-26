@@ -69,6 +69,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Customer support](docs/architecture/CUSTOMER-SUPPORT.md) | A shop's help page, the dashboard's list of customers' questions and returns, answering them, who owns support and returns across the teams, and switching it on |
+| [Setting up a shop](docs/architecture/SETTING-UP-A-SHOP.md) | The page that leads a new brand from a name to a public shop: its five steps, who does which, and publishing a shop with its texts at once |
 | [Leading staff through the work](docs/architecture/STAFF-WORKFLOW.md) | "Your work", the steps of a question, a return, a wish and an order, whose turn it is, and what comes after |
 | [Asking for what a shop doesn't have](docs/architecture/ASKED-FOR.md) | A sold-out, missing or new product: how a customer asks, how equal wishes become one line for whoever buys, "back in stock" emails, and switching it on |
 | [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
