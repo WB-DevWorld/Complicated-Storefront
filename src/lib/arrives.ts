@@ -1,4 +1,5 @@
 import type { Day } from "@/settings/signals"
+import type { Language } from "./config"
 
 /**
  * What to say about a delivery now, by the clock where the goods are. The server writes every
@@ -14,10 +15,18 @@ export type Terms = {
   /** Dates without delivery, such as "2026-12-25". */
   closed?: string[]
   /**
-   * `rule` is true at any time. `today` before the hour, `late` after it, `shut` on a day without delivery. `lateNext`
-   * is `late` for a delivery on the next working day: only when tomorrow is one. On a Saturday it comes on Monday either way.
+   * `rule` is true at any time. `today` before the hour, `late` after it, `shut` on a day without delivery.
    */
-  say: { rule: string; today?: string; late?: string; lateNext?: string; shut?: string }
+  say: { rule: string; today?: string; late?: string; shut?: string }
+  /** For a delivery on the next working day: the day it comes, in place of `{date}`. `before` the hour, and `after` it or when the hour makes no difference. */
+  dated?: { before: string; after: string; lang: Language }
+}
+/** The most days without a delivery in a row. More than that is a mistake in a list. */
+const MOST = 30, DAY = 86_400_000
+/** "Friday 1 January", and "vendredi 1er janvier". */
+export function dateName(date: string, lang: Language) {
+  const said = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(date)).replace(",", "")
+  return lang === "fr" ? said.replace(" 1 ", " 1er ") : said
 }
 const WEEK: Day[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
@@ -33,13 +42,36 @@ export function zoneOf(country: string | undefined): string | undefined {
   return zones.length === 1 ? zones[0] : undefined
 }
 
-export function arrives({ before, zone, days, closed, say }: Terms, now: number): string {
+/** Where the goods are: the date, the time, and whether anything is delivered so many days from now. */
+export function dayAt({ zone, days, closed }: Pick<Terms, "zone" | "days" | "closed">, now: number) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]))
-  /** Whether anything is delivered today, or tomorrow (1). */
-  const goes = (ahead: number) => { const d = new Date(Date.parse(`${p.year}-${p.month}-${p.day}T00:00Z`) + ahead * 86_400_000); return !closed?.includes(d.toISOString().slice(0, 10)) && (!days || days.includes(WEEK[(d.getUTCDay() + 6) % 7]!)) }
+  const on = (ahead: number) => new Date(Date.parse(`${p.year}-${p.month}-${p.day}T00:00Z`) + ahead * DAY)
+  const goes = (ahead: number) => { const d = on(ahead); return !closed?.includes(d.toISOString().slice(0, 10)) && (!days || days.includes(WEEK[(d.getUTCDay() + 6) % 7]!)) }
+  return { time: `${p.hour}:${p.minute}`, goes, /** The first day with a delivery, this many days from now or later. */ from: (ahead: number) => { for (let i = ahead; i < ahead + MOST; i++) if (goes(i)) return on(i).toISOString().slice(0, 10); return undefined } }
+}
+/** The day a delivery on the next working day comes, as ERPNext counts it (the Bridge's medusa/promise.py): a day after the payment, two after the hour, and then the first day with a delivery. */
+function dayOf({ before, zone, days, closed, dated }: Terms, now: number) {
+  if (!dated || !days) return undefined
+  const { time, from } = dayAt({ zone, days, closed }, now), soon = from(1), late = from(2)
+  if (!soon || !late) return undefined
+  // `tight`: the hour still decides, so the sentence names it.
+  const tight = time < before && soon !== late, date = time < before ? soon : late
+  return { date, tight, say: (tight ? dated.before : dated.after).replace("{date}", dateName(date, dated.lang)) }
+}
+/** The day a delivery would come if it were paid now, such as 2026-12-28. Undefined where nobody can tell. */
+export function dayPromised(terms: Terms, now: number): string | undefined {
+  if (!terms.days) return undefined
+  if (terms.dated || !terms.say.today) return dayOf(terms, now)?.date
+  const { time, goes, from } = dayAt(terms, now)
+  return from(goes(0) && time < terms.before ? 0 : 1)
+}
+export function arrives(terms: Terms, now: number): string {
+  const { before, days, say } = terms, dated = dayOf(terms, now)
+  if (dated) return dated.say
+  const { time, goes } = dayAt(terms, now)
   if (!goes(0)) return say.shut ?? say.rule
-  if (`${p.hour}:${p.minute}` < before) return (days && say.today) ?? say.rule
-  return say.late ?? (days && goes(1) ? say.lateNext : undefined) ?? say.rule
+  if (time < before) return (days && say.today) ?? say.rule
+  return say.late ?? say.rule
 }
 
 /**
@@ -55,6 +87,12 @@ export const ahead = (had: Ahead, now: number, steady: number, wall: number): Ah
 export const times = (a: Ahead, steady: number, wall: number): number[] => [a.steady + steady, a.wall + wall, wall]
 /** The sentence for the first of these times. The others can only make it more careful: they never bring back "today". */
 export function arrivesBy(terms: Terms, [first, ...others]: number[]): string {
+  const dated = dayOf(terms, first!)
+  if (dated) {
+    const later = others.flatMap((x) => dayOf(terms, x) ?? []).reduce((had, x) => (x.date > had.date || (x.date === had.date && x.tight) ? x : had), dated)
+    // A clock that is days ahead is wrong, or the page is that old. Then no day is safe to name.
+    return Date.parse(later.date) - Date.parse(dated.date) > 7 * DAY ? terms.say.rule : later.say
+  }
   const { today, rule } = terms.say, careful = (s: string) => (s === today ? 0 : s === rule ? 1 : 2)
   return others.map((t) => arrives(terms, t)).reduce((had, s) => (careful(s) > careful(had) ? s : had), arrives(terms, first!))
 }

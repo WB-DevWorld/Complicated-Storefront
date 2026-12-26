@@ -84,6 +84,14 @@ export async function startShop({ real, news, design, content, record, second, s
 }
 
 /** A browser's cookies, and nothing else of a browser. */
+/** The shop's clock starts at this time and goes on from there: pass it as `env`. */
+export function clockAt(time: string) {
+  const file = join(mkdtempSync(join(tmpdir(), "clock-")), "clock.mjs")
+  writeFileSync(file, `const now = Date.now, ahead = Date.parse(${JSON.stringify(time)}) - now()
+Date.now = () => now() + ahead
+globalThis.Date = new Proxy(Date, { construct: (Real, a, made) => Reflect.construct(Real, a.length ? a : [now() + ahead], made), apply: () => new Date().toString() })`)
+  return { NODE_OPTIONS: `--import=${file}` }
+}
 export function visitor() {
   const jar = new Map<string, string>()
   const go = async (path: string, form?: Record<string, string> | string[][] | FormData, more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string; /** As a router or a visitor would add them. */ headers?: Record<string, string> } = {}) => {

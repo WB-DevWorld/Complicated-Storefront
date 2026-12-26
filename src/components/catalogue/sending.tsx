@@ -34,7 +34,7 @@ export function SendingBasket({ w, list, currency, goods, sellers }: { w: Where;
 function Choices({ w, list, currency, sellers }: { w: Where; list: Delivery[]; currency: string; sellers: string[] }) {
   const { shop, lang, t } = w, days = daysLine(w, list)
   return <><ul>{list.map((o) => {
-    const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang)
+    const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang, list)
     const line = <><strong>{name}</strong><span className="price">{byRider(o) ? t.toRider : amount === 0 ? t.free : money(amount, currency, lang)}</span></>, small = note && <span className="soft note">{clock ? <Arrives terms={clock} now={Date.now()} /> : note}</span>
     // Medusa's words are long. What counts now is in sight, and the rest opens one by one.
     return <li key={o.id}>{more ? <details><summary>{line}<Icon name="next" />{small}</summary><p className="soft">{more}</p></details> : <div>{line}{small}</div>}</li>

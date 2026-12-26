@@ -490,16 +490,16 @@ it("makes an older copy of a page more careful by the clock, and never brings ba
   shop.back.state.told = true
   const context = await browser.newContext({ viewport: SCREENS.phone, timezoneId: "Asia/Tokyo" }), tab = await context.newPage()
   try {
-    const at = async (time: string) => { const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10); await tab.clock.setFixedTime(new Date(`${day}T${time}:00Z`)); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow"))) }
-    const note = tab.locator(".sending .note").filter({ hasText: /5:00 PM|working day:/ }).first()
+    const at = async (days: number) => { await tab.clock.setFixedTime(new Date(Date.now() + days * 86_400_000)); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow"))) }
+    const note = tab.locator(".sending .note").filter({ hasText: "it arrives on" }).first()
+    /** The day it names. It names no year. */
+    const named = async () => { const [, said = ""] = (await note.innerText()).match(/arrives on \w+ (\d+ \w+)\.$/) ?? [], year = new Date().getUTCFullYear(), day = Date.parse(`${said} ${year} UTC`); return day < Date.now() - 86_400_000 ? Date.parse(`${said} ${year + 1} UTC`) : day }
     await tab.goto(`${home}/products/paint`)
     await tab.evaluate(() => fetch("/shop/gh/en/basket/add", { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ variant: "variant_1", handle: "paint", quantity: "1" }) }).then((r) => r.json()))
     await tab.goto(`${home}/basket`)
-    // A page made on one day and looked at on the next, on a phone that keeps another country's time. An earlier hour changes nothing the shop said.
-    const said = await note.innerText(), hour = new Date().getUTCHours()
-    if (hour !== 16) expect(said).toBe(hour < 17 ? "Pay before 5:00 PM, or it goes one working day later." : "Too late for the next working day: it goes one working day later.")
-    await at("16:59"); await tab.waitForTimeout(200); expect(await note.innerText()).toBe(said)
-    await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes one working day later.")
+    // A page made on one day and looked at two days later, on a phone that keeps another country's time. Going back to an earlier day changes nothing.
+    const said = await named(); expect(said).toBeGreaterThan(Date.now() - 86_400_000)
+    await at(3); await expect.poll(named).toBeGreaterThan(said)
     // A phone whose clock is behind the shop's changes nothing. It is behind before the page is made: afterwards, a quick machine would already have read the clock of 17:00.
     await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.reload(); const made = await note.innerText(); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
     await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)
