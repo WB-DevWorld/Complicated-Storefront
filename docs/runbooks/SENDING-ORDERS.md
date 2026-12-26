@@ -30,7 +30,7 @@ Search the Sales Orders in ERPNext for the shop's order number (the field **Stor
 | Medusa already shows a fulfilment on the order | Somebody has packed it. Don't pack it again, and don't submit a Delivery Note. Only mark it, as below |
 | The order is in ERPNext | **A.** This is the normal way |
 | Not there, and the ERPNext team has said that reading orders is **on** | Wait: it can take an hour. Still not there after two hours: ask the ERPNext team. Don't pack yet |
-| Not there, and the ERPNext team has said that reading orders is **off** | **B** |
+| Not there, and the ERPNext team has said that reading orders is **off**, or the order was placed before reading was switched on. Such an order doesn't come by itself | **B** |
 
 The ERPNext team says before the opening, in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285), whether reading is on. On 25 December it was **off** on production. If nobody can tell you, ask before you pack.
 
@@ -45,7 +45,8 @@ The ERPNext team says before the opening, in [issue 285](https://github.com/WB-D
 
 1. **Medusa Admin:** open the order, **Fulfill items**, choose the store, **Create Fulfillment**.
 2. Hand over and mark it, as below.
-3. **Write down the order number and give the list to the ERPNext team the same day.** ERPNext doesn't know yet that these pieces are gone, so the shop could sell them again. The order must not get a second fulfilment later either. Don't make a Delivery Note for it unless that team asks for one.
+3. **As soon as it is packed, not at the end of the day,** send the order number and the items to the person who looks after ERPNext. That person makes the Sales Order and submits its Delivery Note by hand. Until then ERPNext still counts the pieces, and the shop can sell them again. This Delivery Note makes no second fulfilment in Medusa.
+4. Keep the list of these orders. When reading is switched on, the ERPNext team marks them "Dealt With by Hand", and nobody makes a draft of them.
 
 ## By the customer's choice
 
@@ -88,6 +89,6 @@ The buttons are in Medusa Admin and are the same for both ways.
 | The customer changed their mind | Within 14 days, unused and in the original packaging. The cost of sending it back is taken off the refund |
 | Wrong, damaged or faulty goods | Not decided for this shop yet. Take photos, don't refuse, and ask the owner |
 
-**To undo a packing.** Way A: cancel the Delivery Note in ERPNext, **and** cancel the fulfilment in Medusa, because the system never cancels anything there. Way B: cancel the fulfilment in Medusa.
+**To undo a packing.** Way A: cancel the Delivery Note in ERPNext, **and** cancel the fulfilment in Medusa, because the system never cancels anything there. Way B: cancel the fulfilment in Medusa, and tell the person who looks after ERPNext, who corrects the papers made by hand.
 
 **Cancelling a paid order refunds it.** Don't refund it a second time. For Mobile Money that staff confirmed by hand, Medusa only writes the refund down: send the money yourself. Correct ERPNext too, because the Bridge doesn't do that: a submitted Sales Order goes on keeping the pieces aside until somebody cancels it.
