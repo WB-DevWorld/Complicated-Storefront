@@ -2,11 +2,57 @@
 
 **Checked 25 December 2026, 22:46 to 22:52 Ghana time (UTC).** Read in the code, tests and newest status pages of 14 other repositories, and in our own documents for this one. We ran no other team's tests and saw no production server, so what is said about production comes from each team's own page. What changes from hour to hour is in [the status](LAUNCH-STATUS.md).
 
-**The answer today: not ready.** The software for a first, simple opening is mostly built. What is missing is goods to sell, a server for our shop, the last updates, and one order proven from end to end on production.
+**The answer today: not ready.** [The shortest safe way to the first sale](#the-shortest-safe-way-to-the-first-sale) is sorted below. The software for a first, simple opening is mostly built. What is missing is goods to sell, a server for our shop, the last updates, and one order proven from end to end on production.
 
 **The opening is not on Monday 28 December any more,** by the ERPNext team's note of 26 December, 15:24 ([Medusa issue 95](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)): the owner decided that both shops open together with ERPNext's live system. The new date is not set. Where this list says "Monday", read "the opening day".
 
 **The words.** Not started; In progress; Implemented (code and tests exist); Integrated (works together with the next system on staging); Testing; Passed; Blocked; Deferred (after the opening, on purpose). "Launch-ready" is only what says Passed. A part that is built and switched off counts as Implemented.
+
+## The shortest safe way to the first sale
+
+**Sorted on 26 December 2026, 18:55,** because the owner asked that day (18:36) that selling comes first and nothing optional holds it up. This part is about the CETECH shop only. The ERPNext, PIM and Bridge team does the same for its systems and for the existing WooCommerce shop at `cetechbpa.com/gh`. Read in our code, on our staging and in the other teams' newest pages.
+
+**The verdict: NOT READY.** The software is no longer what holds the shop up. It becomes "ready for a controlled soft launch" when the ten lines under "must" are done. Nobody has yet paid in our shop, on staging or anywhere else.
+
+**Must work before the first customer pays**
+
+| # | What | Who | State | Proof, or what was never tried |
+|---|---|---|---|---|
+| M1 | One order in our shop on staging, paid to the end with Paystack's test card, arriving in ERPNext's staging for the right company and with the same total; then its refund and credit note | A person who pays; then "Assess and plan the CETECH storefront", Medusa and ERPNext | **Can be done now** | Proven up to Paystack's page. Never tried by us: the payment, the way back, the order in ERPNext, the refund |
+| M2 | The right seller on each product | ERPNext and Medusa | Asked on 26 December | On staging six products that ERPNext lists as CETECH Ghana's show "Sold by Consolidated Businesses". A wrong seller puts the money in the wrong books |
+| M3 | Goods: real cost, counted stock, checked by a second person. **A few products are enough to begin** | The owner and the shop's staff | Not done | ERPNext's page: on production no launch product is approved and no stock is booked |
+| M4 | ERPNext, PIM and Bridge on production, reading the shops' orders | ERPNext team; the owner sets the day | On staging, not on production | 3,443 tests passed, by that team |
+| M5 | A production server for our shop | The owner, then "Put the CETECH shop online" | Not chosen | Our releases, going back and closing payment were all done on staging. Never on production |
+| M6 | The contact, delivery and privacy pages | The owner approves the words | Drafts since 24 December | Our live record holds only the returns page, and our check before opening refuses a shop without the other three |
+| M7 | Products, prices, stock and tax at production Medusa, then our check of every product | Bridge, Medusa, then us | After M3 and M4 | The check is built and reads price, seller, picture and delivery for each product |
+| M8 | Named people: who packs, who answers customers, who refunds, who is called when something breaks | The owner | No names | Assumed until now that the shop's staff can do it |
+| M9 | One member of staff takes the order of M1 through [the written steps](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/docs/runbooks/SENDING-ORDERS.md): check, pack, send, mark | The owner names them; "Guide staff through every step" helps | Not tried | The steps are written; no member of staff has used them |
+| M10 | On production: a practice order with the test key, then the live key, one small real order and its refund | The owner, Medusa, ERPNext, us | Last | [The opening day](../plan/OPENING-DAY.md), steps 12 to 16. Nobody has moved real money |
+
+**Should work, but a first sale does not stop on it**
+
+| What | Without it |
+|---|---|
+| Customer sign-in on production. Works on staging. The owner asked for it at the opening, so it stays in the plan | Customers order as guests |
+| Quantity prices. Tested on one machine only. Asked for by the owner too | Single prices |
+| An email after an order. Built, off | The order page shows the number, and staff call or write to each customer |
+| An alarm from outside. Built, off | Somebody opens the shop and looks at the orders several times a day |
+| The newest release (`2fae794`, same-day only while it can be kept) | `dbd9a1d` can open; staff call when same-day can't be kept |
+| A walk on a real phone, and a load test | A quiet start with few visitors, not advertised |
+
+**After the first sales:** trade prices and quotations, support and return forms, referrals and loyalty, memberships, more designs, other brands and domains, customers' requests for missing products, riders and tracking, hours and closed days set per shop in ERPNext, reviews, newsletter, articles, counting visits, sales outside Ghana. All of it is built or planned, and off.
+
+**Done by hand at the start, and by whom.** No names are given yet (M8).
+
+| Step | By hand | Automatic later |
+|---|---|---|
+| Telling the customer that the order is received, sent or ready | The person who answers customers | Our order email; messages from Medusa |
+| Submitting the draft order and the Delivery Note in ERPNext before packing | The person who packs | Stays with staff |
+| Giving the parcel to a rider or a bus, and marking it sent and delivered in Medusa | The person who packs | The Delivery Engine |
+| Refund in Medusa, credit note in ERPNext | The person who refunds, and the bookkeeper | Not planned |
+| A payment without an order (the last piece bought twice): give the money back in Paystack | The person who refunds, after Medusa's alert | Not planned |
+
+**The order of the work.** M1, M2, M3, M5, M6 and M8 can all start now, beside each other. M9 follows M1. M7 follows M3 and M4. M10 is last. By our estimate M5 takes one to two hours of the owner's time and two to four of ours; the others' times depend on people, so there is no date here.
 
 ## P0: what stops Monday
 
