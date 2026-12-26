@@ -14,7 +14,7 @@ import { stepLink, stepsOf } from "./todo"
  * page by page and product by product; this asks before that, from the settings and Medusa.
  */
 type Doc = Record<string, any>
-export type Line = { id: string; say: string; state: "ok" | "missing" | "not checked"; what?: string; who?: "The brand's staff" | "The platform owner" | "Medusa's team"; to?: string }
+export type Line = { id: string; say: string; state: "ok" | "missing" | "not checked"; /** Nobody has to do anything about it: the shop opens without it, or this dashboard just can't see it. */ fine?: boolean; what?: string; who?: "The brand's staff" | "The platform owner" | "Medusa's team"; to?: string }
 export type Ready = { standing: Standing; lines: Line[] }
 const STAFF = "The brand's staff", OWNER = "The platform owner", MEDUSA = "Medusa's team"
 /** With a basket for each, Medusa is asked about no more than these. */
@@ -52,7 +52,7 @@ export async function medusaLines(record: Doc, store: Store | string): Promise<L
   ]
   const none = (why: string) => [key, ...lines.map((l) => ({ ...l, what: why }))]
   if (!record.medusa?.publishableKeyEnv) { Object.assign(key, { state: "missing", what: "Make a sales channel and a publishable key for this shop in Medusa, and put the key in under Keys.", who: OWNER, to: "/admin/collections/keys/create" }); return none("The shop has no key yet.") }
-  if (typeof store === "string") { Object.assign(key, { state: "not checked", what: store }); return none(store) }
+  if (typeof store === "string") { Object.assign(key, { state: "not checked", fine: true, what: store }); return none("Only the shop's server can ask Medusa about this shop.").map((l) => ({ ...l, fine: true })) }
   let regions
   try { regions = await regionsIn(store) } catch (error) {
     if (error instanceof KeyRefused) { Object.assign(key, { state: "missing", what: "Medusa doesn't take this key. Copy it again from Medusa and replace it under Keys.", who: OWNER, to: "/admin/collections/keys" }); return none("Medusa doesn't take the key.") }
@@ -94,8 +94,8 @@ export function settingLines(record: Doc, shop: number, texts: string[], stands:
   return [...opening,
     ...(countriesOf(record).length ? [] : [{ id: "countries", say: "Customers may pay in at least one country", state: "missing" as const, what: "Choose the countries where customers may pay. Until then people can only look.", who: OWNER as Line["who"], to: stepLink(shop, { tab: "selling", field: "selling__checkoutCountries" }) }]),
     { id: "server", say: "The shop's server has taken the shop", state: stands.state === "open" || stands.state === "closed" ? "ok" : waits ? "not checked" : "missing", ...(stands.state === "open" ? {} : { what: stands.state === "draft" ? "Publish the shop." : stands.say, ...(waits ? {} : { who: OWNER }) }) },
-    record.orderEmails ? { id: "orderEmails", say: "Customers get an email for their order", state: "ok" } : { id: "orderEmails", say: "Customers get an email for their order", state: "missing", what: "Not set here. The shop sends none, unless its server's own file says so. Read the warning at Order emails first.", who: OWNER, to: connections("connection__orderEmails__host") },
-    record.signIn ? { id: "signIn", say: "Customers can sign in", state: "ok", ...(record.medusa?.customerKeyEnv ? {} : { what: "Their account shows no orders or addresses yet: that needs a customer key, under Keys." }) } : { id: "signIn", say: "Customers can sign in", state: "missing", what: "Not needed to open: without it customers order as guests.", who: OWNER, to: connections("connection__signIn__clientId") },
+    record.orderEmails ? { id: "orderEmails", say: "Customers get an email for their order", state: "ok" } : { id: "orderEmails", say: "Customers get an email for their order", state: "missing", fine: true, what: "Not set here. The shop sends none, unless its server's own file says so. Read the warning at Order emails first.", who: OWNER, to: connections("connection__orderEmails__host") },
+    record.signIn ? { id: "signIn", say: "Customers can sign in", state: "ok", ...(record.medusa?.customerKeyEnv ? {} : { what: "Their account shows no orders or addresses yet: that needs a customer key, under Keys." }) } : { id: "signIn", say: "Customers can sign in", state: "missing", fine: true, what: "Not needed to open: without it customers order as guests.", who: OWNER, to: connections("connection__signIn__clientId") },
   ]
 }
 

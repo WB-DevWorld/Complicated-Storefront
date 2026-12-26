@@ -35,11 +35,12 @@ export function requestJourney({ kind, state, stage, told }: Asked): Journey {
 }
 
 // ---- What customers ask for that the shop doesn't have ----
-export type Wish = { step: Bought; /** The shop can find it again in Medusa by itself. */ known: boolean; /** ERPNext gets it by itself, so nobody makes a Material Request by hand. */ auto: boolean; /** Customers who haven't heard yet. */ untold: number; /** Who heard, but only by a note to call them. */ toCall: number }
+export type Wish = { step: Bought; /** The shop can find it again in Medusa by itself. */ known: boolean; /** ERPNext gets it by itself, so nobody makes a Material Request by hand. */ auto: boolean; /** It stands there already. */ sent?: boolean; /** Customers who haven't heard yet. */ untold: number; /** Who heard, but only by a note to call them. */ toCall: number }
 const people = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "customer" : "customers"}`
-export function wantJourney({ step, known, auto, untold, toCall }: Wish): Journey {
+export function wantJourney({ step, known, auto, sent, untold, toCall }: Wish): Journey {
   const no = step === "declined", names = no ? ["Customers ask", "We decide", "We tell them"] : ["Customers ask", "We decide", "We buy it", "On its way to us", "In the shop"], at = (i: number) => ({ steps: along(names, i) })
   if (no) return untold ? { ...at(2), ...YOU, say: `Tell ${people(untold)} that we can’t get it`, short: "Tell the customers", help: "Nobody has told them yet, and nothing goes out by itself." } : { ...at(3), ...OVER, say: "We can’t get it, and everybody knows", short: "Finished" }
+  if (step === "asked" && auto && sent) return { ...at(1), turn: "other", who: "A buyer in ERPNext", say: "ERPNext has it, and a buyer decides there", short: "ERPNext has it", help: "Where each line stands is under “In ERPNext” on this page. Don’t make another Material Request by hand." }
   if (step === "asked") return auto ? { ...at(1), turn: "other", who: "A buyer in ERPNext", say: "ERPNext gets this by itself", short: "Goes to ERPNext", help: "Within a few minutes it stands there on a draft Material Request, which a buyer checks and submits. Don’t make another one by hand." } : { ...at(1), ...YOU, say: "Decide whether to buy it", short: "Decide whether to buy it" }
   if (step === "buying") return { ...at(2), turn: auto ? "other" : "you", who: auto ? "A buyer in ERPNext" : "Your turn, when the supplier has sent it", say: "Say when it is on its way", short: "Being bought", help: "Customers see “We are buying it”, and the expected day." }
   if (step === "coming" && !known) return { ...at(3), ...YOU, say: "Write down the item number ERPNext gave it", short: "Write the item number", help: "Without that number the shop can’t see that it is here, and nobody hears of it." }

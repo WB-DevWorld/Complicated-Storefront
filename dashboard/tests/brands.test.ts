@@ -138,7 +138,7 @@ describe("each role, over the API", () => {
     expect(home).toContain("You look after the orders of"); expect(home).not.toContain("?preview="); expect(home).not.toContain("South Garden")
     expect(await (await who.orders.go("/admin/totals?shop=north")).text()).toContain("You don&#x27;t see the numbers of any shop")
     const owner = await (await who.owner.go("/admin")).text()
-    expect(owner).toContain("/north?preview="); expect(owner).not.toMatch(/\/south[/?]/)
+    expect(owner).toMatch(/\/north\/[a-z]{2}\/[a-z]{2}\?preview=/); expect(owner).not.toMatch(/\/south[/?]/)
   })
   it("a search can't tell where a colleague works elsewhere, their email or their number", async () => {
     const both = await add("Works Twice", [{ shop: north, role: "publisher" }, { shop: south, role: "editor" }])

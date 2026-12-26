@@ -212,7 +212,7 @@ export function previewLink(key: string, tail = "") {
   return origin && process.env.SETTINGS_KEY ? `${origin}/${key}${tail}?preview=${passFor(key)}` : null
 }
 
-/** The draft of a shop, or of one of its pages, as a customer would see it: in one country and in the language of the form. */
+/** The draft of a shop, or of one of its pages, as a customer would see it: in one country, first one where it sells, and in the language of the form. */
 type Where = { key?: string | null; selling?: { defaultLanguage?: string | null; languages?: string[] | null; priceCountry?: string | null; checkoutCountries?: string[] | null; indexedCountries?: string[] | null; excludedCountries?: string[] | null; countryLanguages?: { country?: string | null; languages?: string[] | null }[] | null } | null }
 /** The countries a shop's own record names, those where it sells first. */
 export function shopCountries({ selling: s }: Pick<Where, "selling">) {
@@ -224,7 +224,7 @@ export function draftLink(shop: Where, locale: string | undefined, tail = "") {
   if (!shop.key) return null
   const { selling: s } = shop, languages = (s?.languages ?? []) as Storefront["languages"]
   const as = { languages, defaultLanguage: (s?.defaultLanguage ?? "en") as Storefront["defaultLanguage"], excludedCountries: s?.excludedCountries ?? [], countryLanguages: Object.fromEntries((s?.countryLanguages ?? []).map((c) => [c.country, c.languages])) } as unknown as Storefront
-  const open = [s?.priceCountry, ...(s?.checkoutCountries ?? []), ...(s?.indexedCountries ?? []), "gh", "us", "fr"].filter((c): c is string => typeof c === "string" && countryOpen(as, c))
+  const open = [...(s?.checkoutCountries ?? []), s?.priceCountry, ...(s?.indexedCountries ?? []), "gh", "us", "fr"].filter((c): c is string => typeof c === "string" && countryOpen(as, c))
   const country = open.find((c) => languagesFor(as, c).some((l) => l === locale)) ?? open[0]
   if (!country) return previewLink(shop.key)
   const spoken = languagesFor(as, country)
