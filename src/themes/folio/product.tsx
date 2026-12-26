@@ -40,7 +40,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const extra = extrasOf(x.product, country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang), author = authorsOf(x.product)
   const facts = known(x, extra, words)
   const links = (list: typeof x.files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
-  const nearby = Nearby({ w, buy: !!x.buy })
+  const nearby = Nearby({ w, buy: !!x.buy && !x.collect })
   const parts = [
     x.description && { id: "description", title: t.description, inside: <Description source={x.description} /> },
     facts.length > 0 && { id: "specs", title: words.more, inside: facts.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}

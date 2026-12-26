@@ -68,7 +68,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
     {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
     {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
   </>
-  const place = <><Nearby w={w} buy={!!x.buy} /><Customers w={w} /></>
+  const place = <><Nearby w={w} buy={!!x.buy && !x.collect} /><Customers w={w} /></>
   const beside = x.buy && extra.needs.length > 0 ? besides(x, extra.needs) : undefined
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
@@ -122,7 +122,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
     <div className="further">
       {about && <div>{about}{few && place}</div>}
       <div>
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
         <PageLinks w={w} of={["delivery", "returns"]} />
       </div>
       {!(about && few) && <div>{place}</div>}

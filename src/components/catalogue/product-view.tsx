@@ -55,7 +55,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const tucked = look.tucked ? facts.filter((_, i) => ["features", "description"].includes(parts[i]!.id) || (parts[i]!.id === "specs" && specs.reduce((n, g) => n + g.specs.length, 0) <= FEW)) : []
   const under = facts.filter((f) => !tucked.includes(f))
   const after = <>
-    <Nearby w={w} buy={!!x.buy} />
+    <Nearby w={w} buy={!!x.buy && !x.collect} />
     <Customers w={w} />
     {look.promises && <ShopPromises w={w} />}
   </>
@@ -102,7 +102,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
             <tbody>{x.several.map((kind) => <tr key={kind.id}><td>{kind.title}</td><td>{kind.price}</td>
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
         <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}

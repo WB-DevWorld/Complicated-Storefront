@@ -45,7 +45,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const beside = settings.points && Boolean(about.trim()) && (alone || (!points.length && !glance.length))
   const summary = !settings.summary ? "" : extra.summary ?? (beside ? "" : openingOf(x.description ?? "", SHORT))
   // It stands on the side that has less to say.
-  const nearby = <Nearby w={w} buy={!!x.buy} />
+  const nearby = <Nearby w={w} buy={!!x.buy && !x.collect} />
   const scenes = settings.scenes && shown.length > SCENES ? shown.slice(1, SCENES + 1) : []
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const panels = [
@@ -99,7 +99,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
         <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
