@@ -17,7 +17,8 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Baskets and orders again | `src/lib/shared-basket.ts`, `src/components/basket/share.tsx`, `basket/shared`, `src/components/again.tsx`, `src/components/catalogue/today.ts`, `src/lib/returns.ts`, `src/components/returns.tsx`, `src/text/again.ts` ([how it works](BASKETS-AND-ORDERS-AGAIN.md)) | `today()`: a list of goods from another day or person, as it can be ordered now |
 | Customer support | `src/lib/help.ts`, `src/lib/requests.ts`, `src/components/help.tsx`, `src/settings/support.ts`, `src/text/help.ts`, `help/`, `dashboard/src/requests.ts` ([how it works](CUSTOMER-SUPPORT.md)) | The help page and its form. `questionsOf()`: every question the shop's own texts answer. `begin()`: puts anything a customer asks into the dashboard's list |
 | What customers ask for that a shop doesn't have | `src/lib/wanted.ts`, `src/lib/back.ts`, `src/components/wanted.tsx`, `src/text/wanted.ts`, `wanted/`, `dashboard/src/wants.ts` ([how it works](ASKED-FOR.md)) | `<WhenBack>` for a design's product page: the button for a sold-out product. Buying is ERPNext's |
-| Referrals | `src/lib/referral.ts`, `src/settings/referrals.ts` ([how it works](REFERRALS.md)) | `referralMarks()`: which link brought this customer, for the basket |
+| Referrals | `src/lib/referral.ts`, `src/settings/referrals.ts` ([how it works](REFERRALS.md)) | `referralMarks()`: which link brought this customer |
+| Campaigns | `src/lib/campaign.ts`, `src/settings/campaigns.ts` ([how it works](CAMPAIGNS.md)) | `marksOf()`: the campaign and the referral link, for the basket |
 | Asking for a price | `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/components/catalogue/ask-price.tsx`, `quote`, `src/text/quote.ts` ([how it works](BUYING-AS-A-BUSINESS.md#asking-for-a-price)) | `quoteLink()`: the way to the form for a list of goods |
 | The business on an order | `src/lib/buyer.ts`, `src/text/buyer.ts` ([how it works](BUYING-AS-A-BUSINESS.md#the-business-on-an-order)) | `buyerOf()`: the business a basket or order names, `buyerNote()`: what a basket keeps |
 | Mobile Money sent by hand | `src/lib/momo.ts`, `src/components/momo.tsx`, `src/text/momo.ts`, the page `order/[link]/pay` ([how it works](MOBILE-MONEY-BY-HAND.md)) | `unpaidMomo()` and `stateOf()`: whether such an order is paid |
@@ -64,4 +65,5 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Who gets the newsletter | Our list software (listmonk) | | Asks people to confirm. Keeps no address |
 | How many visits, baskets and orders the shop saw in a day | The operator dashboard | | Counts them. Paid and refunded are Medusa's and ERPNext's |
 | Which referral link brought an order | The order in Medusa | | Writes it on the basket. Knows no rate and no reward |
+| Which campaign brought an order | The order in Medusa | | Writes it on the basket. Knows no cost and no profit |
 | Exchange rates for "about" amounts | The rate source in the shop's record | | Never used for a payment |

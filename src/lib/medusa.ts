@@ -204,7 +204,7 @@ export async function productsOf(s: Storefront, ids: string[]): Promise<Map<stri
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
-/** The language comes along, for the messages about the order (`metadata.locale`), and so does who sent the customer (`marks`, src/lib/referral.ts). */
+/** The language comes along, for the messages about the order (`metadata.locale`), and so does who sent the customer (`marks`, src/lib/campaign.ts). */
 export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer, marks: Record<string, string> = {}) =>
   post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { ...marks, storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })
 /** The basket as it is with this code. Medusa counts the whole basket again. */
