@@ -48,11 +48,13 @@ it("shows number, state, seller and products, and asks Medusa for nothing about 
   expect((await follow(placed({ status: "pending", fulfillment_status: "canceled" }))).body).not.toContain("Cancelled")
   for (const fulfillment_status of ["not_fulfilled", "canceled"]) expect((await follow(placed({ status: "canceled", fulfillment_status }))).body).toContain("Cancelled")
   // Somebody who picks up reads when to come.
-  const pick = (fulfillment_status: string) => follow(placed({ fulfillment_status, shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }))
+  const pick = (fulfillment_status: string, said: object | null = { cetech_ready_to_collect: "pickup-ready:1" }, canceled_at: string | null = null) => follow(placed({ fulfillment_status, fulfillments: [{ canceled_at, metadata: said }], shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }))
   expect((await pick("fulfilled")).body).toContain("Ready to collect"); expect((await pick("delivered")).body).toContain("Collected"); expect((await pick("shipped")).body).toContain("On its way")
+  // Medusa alone knows only that somebody packed it. "Ready" is said when staff said it, and not when they took it back.
+  for (const early of [await pick("fulfilled", null), await pick("fulfilled", undefined, "2026-12-26T09:00:00Z")]) { expect(early.body).toContain("Packed"); expect(early.body).not.toContain("Ready to collect") }
   // The last day comes from ERPNext, with the goods that were set aside. One that was undone counts for nothing.
   const kept = (parcels: object[], fulfillment_status = "fulfilled", at = "gh/en") => follow(placed({ fulfillment_status, fulfillments: parcels, shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }), "north", `/shop/${at}`).then((r) => r.body)
-  const until = (day: unknown, canceled_at: string | null = null) => ({ canceled_at, metadata: { cetech_collect_by: day } })
+  const until = (day: unknown, canceled_at: string | null = null) => ({ canceled_at, metadata: { cetech_ready_to_collect: "pickup-ready:1", cetech_collect_by: day } })
   expect(await kept([until("2027-01-01", "2026-12-26T09:00:00Z"), until("2027-01-08")])).toContain("We keep it for you until Friday 8 January.")
   expect(await kept([until("2027-01-01")], "fulfilled", "tg/fr")).toContain("Nous la gardons pour vous jusqu’au vendredi 1er janvier.")
   for (const [parcels, status] of [[[until("2027-01-08")], "delivered"], [[until("soon")], "fulfilled"], [[], "fulfilled"]] as const) expect(await kept([...parcels], status)).not.toContain("We keep it")
