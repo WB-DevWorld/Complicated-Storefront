@@ -3,7 +3,7 @@ import type { AdminViewServerProps } from "payload"
 import { isOwner, isStopped, may } from "../access"
 import { forStaff, staffName } from "../called"
 import { PUBLISHES } from "../permissions"
-import { openRecords, previewLink, recordOf, standing } from "../publish"
+import { draftLink, openRecords, recordOf, standing } from "../publish"
 import { leftIn, nextOf, type Part, PARTS, partsOf, setupJourney, setupLink, type Task } from "../setup"
 import { askedFor, settingUp, waitingIn } from "../setup-steps"
 import { AskToOpen, BeginIt, PublishAll, Remember, StartShop } from "./setup-actions"
@@ -52,7 +52,7 @@ export async function SetupPage(props: AdminViewServerProps) {
     return may(user, shop!.id, at === "pages" ? "content.edit" : "shop.edit")
   }
   async function Publishing() {
-    const s = shop!, all = texts, stands = standing(now.find((r) => r.id === s.key)), look = previewLink(s.key), changed = s._status !== "published", mayShop = PUBLISHES.some((p) => p !== "content.publish" && may(user, s.id, p))
+    const s = shop!, all = texts, stands = standing(now.find((r) => r.id === s.key)), look = draftLink(s, undefined), changed = s._status !== "published", mayShop = PUBLISHES.some((p) => p !== "content.publish" && may(user, s.id, p))
     const at = changed && (owner || (open && mayShop)) ? String(s.updatedAt) : null, address = record!.publicOrigin ? `${record!.publicOrigin}${record!.publicPath ?? ""}` : null, some = at !== null || all.some((w) => w.may && !w.unfinished)
     const seen = look && <p><a className="btn btn--style-secondary btn--size-small" href={look} target="_blank" rel="noopener">Look at the draft as a customer<span className="hide">, in a new tab</span></a></p>
     if (finished) return <><p role="status" className="receipt">{staffName(s)} is public. {address && <a href={address} target="_blank" rel="noopener">Open the shop</a>}</p><Stands say={stands.say} state={stands.state} /></>

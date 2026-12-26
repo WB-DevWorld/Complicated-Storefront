@@ -88,6 +88,8 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 [data-lexical-editor="true"], .editor-container { font-family: var(--font-body); font-size: 15.5px; line-height: 1.65; }
 .tabs-field__tab-button { opacity: 1; color: var(--theme-elevation-500); font-weight: 600; font-size: 14.5px; padding-bottom: 14px; }
 .tabs-field__tab-button--active { color: var(--theme-text); } .tabs-field__tab-button::after { background: var(--brand); height: 3px; border-radius: 3px 3px 0 0; } .tabs-field__tab-button--active::after { opacity: 1; }
+/* No part of the form is hidden behind an edge: they go on in a second row. */
+.tabs-field__tabs { flex-wrap: wrap; row-gap: 6px; padding-inline: var(--gutter-h); } .tabs-field__tabs::before, .tabs-field__tabs::after { display: none; }
 .tabs-field__description { max-width: 76ch; color: var(--theme-elevation-500); }
 .document-fields__sidebar-wrap { background: var(--paper); }
 .said-parts { display: none; }

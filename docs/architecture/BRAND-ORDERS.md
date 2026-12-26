@@ -59,6 +59,8 @@ This part only reads, and says on each order what comes next and where to press 
 
 ## Switching it on
 
+Until it is done, the platform owner reads these steps on the pages themselves, and everybody else that they have nothing to do.
+
 1. In Medusa's admin, make a user only for the dashboard, and with it a **secret API key** under Settings. Not the Bridge's user or key: Medusa here holds those to the Bridge's own calls.
 2. On the dashboard's server, type `MEDUSA_URL` (an address that this server can reach) and `MEDUSA_ADMIN_KEY`. Only the owner types that key. Start the dashboard again.
 3. Check that each public shop has its sales channel under Connections.
