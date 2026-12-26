@@ -31,8 +31,8 @@ export const leaving: Endpoint = {
     const [shop] = (await payload.find({ ...all, collection: "shops", draft: true, where: { id: { equals: id } } })).docs
     if (!shop) return new Response(null, { status: 404 })
     const texts = { ...mine, draft: true, locale: "all", sort: "name" } as const
-    const [records, pages, articles, topics, menus, pictures, reviews, history, staff, shut] = [await published(payload), await payload.find({ ...texts, collection: "pages" }), await payload.find({ ...texts, collection: "articles" }), await payload.find({ ...mine, collection: "topics", locale: "all", sort: "name" }), await payload.find({ ...texts, collection: "menus" }),
-      await payload.find({ ...mine, collection: "pictures", locale: "all", sort: "id" }), await payload.find({ ...mine, collection: "reviews", sort: "said" }), await payload.find({ ...mine, collection: "history", sort: "createdAt" }), await worksIn(payload, id), await shutShops(payload)]
+    const [records, pages, articles, topics, menus, pictures, reviews, history, referrers, staff, shut] = [await published(payload), await payload.find({ ...texts, collection: "pages" }), await payload.find({ ...texts, collection: "articles" }), await payload.find({ ...mine, collection: "topics", locale: "all", sort: "name" }), await payload.find({ ...texts, collection: "menus" }),
+      await payload.find({ ...mine, collection: "pictures", locale: "all", sort: "id" }), await payload.find({ ...mine, collection: "reviews", sort: "said" }), await payload.find({ ...mine, collection: "history", sort: "createdAt" }), await payload.find({ ...mine, collection: "referrers", sort: "code" }), await worksIn(payload, id), await shutShops(payload)]
     // Searches that few people made stay out, as on the page with the numbers: one could be a person's name.
     const { rows: totals } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select day, country, kind, name, count::float8 count from total_rows t where shop_id = ${id}
       and (kind <> 'words' or (select sum(count) from total_rows w where w.shop_id = t.shop_id and w.kind = 'words' and w.name = t.name) >= ${SEEN}) order by day, country, kind, name`)
@@ -48,6 +48,7 @@ export const leaving: Endpoint = {
       menus: menus.docs.map(({ name, place, screens, order, title, items, _status }) => ({ name, place, screens, order, title, items, public: _status === "published" })),
       pictures: pictures.docs.map((p) => ({ title: p.title, width: p.width, height: p.height, address: `${process.env.DASHBOARD_ORIGIN}/api/pictures/file/${p.filename}` })),
       reviews: reviews.docs.map((r) => ({ product: r.product, title: r.title, stars: r.stars, words: r.words, name: r.name, language: r.lang, sent: r.said, state: r.state, reason: r.reason ?? null, answer: r.answer ?? null })),
+      referralPartners: referrers.docs.map((r) => ({ code: r.code, name: r.name, email: r.email ?? null, until: r.until ?? null, note: r.note ?? null, made: r.createdAt })),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),
       staff: staff.map((p) => ({ name: p.name, roles: rowsIn(p, id).map((r) => (r.role === "custom" ? roleIn(made, id, r.role, r.custom)?.name ?? r.role : r.role)), until: lastEnd(rowsIn(p, id)) })),
     }
