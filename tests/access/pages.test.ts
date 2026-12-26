@@ -223,6 +223,12 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       // Opening the answer scrolled the page, and a bar that stays at the top then lies over half a button. That is no fault of the page.
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
       expect(await faults("told product")).toEqual([])
+      // On a tablet the words follow the picture. They don't wait for the end of everything beside it.
+      if (process.env.DESIGN === "market") {
+        const size = page.viewportSize()!; await page.setViewportSize({ width: 820, height: 1100 })
+        const room = await page.evaluate(() => document.querySelector(".tucked > .told")!.getBoundingClientRect().top - document.querySelector(".tucked > .gallery")!.getBoundingClientRect().bottom)
+        await page.setViewportSize(size); expect(room).toBeLessThan(80)
+      }
     } finally { shop.back.state.facts = {} }
   })
 
