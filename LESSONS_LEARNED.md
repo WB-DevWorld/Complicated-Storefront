@@ -20,6 +20,9 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
+- [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
+- [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
 - [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
 - [A test that fails now and then had found a real fault](#a-test-that-fails-now-and-then-had-found-a-real-fault)
 - [A saved key in the test environment took away another key](#a-saved-key-in-the-test-environment-took-away-another-key)
@@ -34,6 +37,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
+- [A short class name that seven designs already used](#a-short-class-name-that-seven-designs-already-used)
 - [A test that failed once had found a page that moves under the finger](#a-test-that-failed-once-had-found-a-page-that-moves-under-the-finger)
 - [Every screen worked, and staff still didn't know what to press](#every-screen-worked-and-staff-still-didnt-know-what-to-press)
 - [A hidden box that would have been in plain sight](#a-hidden-box-that-would-have-been-in-plain-sight)
