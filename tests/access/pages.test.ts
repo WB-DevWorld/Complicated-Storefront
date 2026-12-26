@@ -484,8 +484,8 @@ it("makes an older copy of a page more careful by the clock, and never brings ba
     if (hour !== 16) expect(said).toBe(hour < 17 ? "Pay before 5:00 PM, or it goes one working day later." : "Too late for the next working day: it goes one working day later.")
     await at("16:59"); await tab.waitForTimeout(200); expect(await note.innerText()).toBe(said)
     await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes one working day later.")
-    // A phone whose clock is behind the shop's changes nothing.
-    await tab.reload(); const made = await note.innerText(); await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
+    // A phone whose clock is behind the shop's changes nothing. It is behind before the page is made: afterwards, a quick machine would already have read the clock of 17:00.
+    await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.reload(); const made = await note.innerText(); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
     await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)
   } finally { shop.back.state.told = false; await context.close() }
 }, 60_000)
