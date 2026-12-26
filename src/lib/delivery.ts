@@ -61,7 +61,7 @@ export function wordsFor(o: Delivery, t: ReturnType<typeof text>, lang: string) 
   const code = o.type?.code ?? "", pickup = code.endsWith("-pickup")
   const own = { name: o.name, description: pickup ? t.pickupBody : o.type?.description }
   if (lang === "en") return own
-  if (code.endsWith("-delivery-same-day")) return { name: t.sameDay, description: t.sameDayBody }
+  if (code.endsWith("-delivery-same-day")) return { name: t.sameDayName, description: t.sameDayBody }
   if (code.endsWith("-delivery-next-day")) return { name: t.nextDay, description: t.nextDayBody }
   if (byRider(o)) { const region = o.name.match(/^Delivery in (.+?) from /)?.[1]; return { name: region ? `${t.byRider} (${region})` : t.byRider, description: t.byRiderBody } }
   if (byBus(o)) return { name: t.byBus, description: t.byBusBody }

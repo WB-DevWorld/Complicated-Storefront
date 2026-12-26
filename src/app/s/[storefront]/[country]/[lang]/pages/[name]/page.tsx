@@ -29,18 +29,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return writtenMeta(w, { tail: `/pages/${name}`, title: page.title, description: page.description ?? page.opening, languages: page.languages, hidden: page.hidden, searchTitle: page.searchTitle, share: page.share, image: outside(w.shop, first?.src) })
 }
 export default async function ShopPage({ params, searchParams }: Props) {
-  const { w, name, page } = await read(params), landing = page.parts.length > 0, contact = name === nameOf(w, "contact"), { Written } = partsOf(w.shop)
+  const { w, name, page } = await read(params), landing = page.parts.length > 0, contact = name === nameOf(w, "contact"), { Written } = partsOf(w.shop), theme = await themeOf(w.shop)
   await countRead(w, `/pages/${name}`, await searchParams)
-  const theme = await themeOf(w.shop)
-  // A theme that draws these pages itself. What staff put under the text stays the usual parts.
-  if (theme?.Written) return <>
-    <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
-    <theme.Written facts={{ w, name, page }} settings={theme.values} />
-    {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
-  </>
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
-    <WithBeside w={w}>{Written ? <Written w={w} page={page} contact={contact} /> : <article className="written" lang={page.foreign}><h1>{page.title}</h1><LongText w={w} blocks={page.body} name={contentText(w.lang).inPage} />{contact && <ContactList w={w} />}</article>}</WithBeside>
+    {theme?.Written ? <theme.Written facts={{ w, name, page }} settings={theme.values} /> : <WithBeside w={w}>{Written ? <Written w={w} page={page} contact={contact} /> : <article className="written" lang={page.foreign}><h1>{page.title}</h1><LongText w={w} blocks={page.body} name={contentText(w.lang).inPage} />{contact && <ContactList w={w} />}</article>}</WithBeside>}
     {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
   </>
 }

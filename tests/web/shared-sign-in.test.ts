@@ -117,7 +117,7 @@ it("a shop that keeps to itself takes no sign-in from another shop, and works wi
 
 it("a shop that keeps to itself says what to do when AccessLobby knows somebody else in this browser", async () => {
   const b = browser()
-  expect(await page(b, "alone", "account/sign-in")).toContain("Is somebody else signed in to AccessLobby"); expect(await page(b, "open", "account/sign-in")).not.toContain("Is somebody else signed in to AccessLobby")
+  expect(await page(b, "alone", "account/sign-in")).toContain("somebody else’s name, press “Not you?”"); expect(await page(b, "open", "account/sign-in")).not.toContain("somebody else’s name, press “Not you?”")
 })
 
 it("doesn't believe an answer without the proof, even when somebody takes the question out of the address", async () => {
@@ -203,6 +203,8 @@ it("lists only the shops that chose to be found, are open and serve the country"
   expect(list).toContain("careful shop"); expect(list).toContain("shut shop"); expect(list).toContain("noindex")
   for (const no of ["alone shop", "plain shop", "resting shop"]) expect(list).not.toContain(no)
   expect(list).toContain(`${site}/careful/gh/en`); expect(list).toContain("/careful/account/sign-in?returnTo=")
+  // Some of what they sell, on their own pages.
+  expect(list).toContain(`${site}/careful/gh/en/products/paint`); expect(list).not.toContain("/alone/gh/en/products")
   expect(await page(b, "open", "products/paint")).toContain('href="/open/gh/en/shops"'); expect((await b.go("/alone/gh/en/shops")).status).toBe(404)
 })
 

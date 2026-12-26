@@ -1,0 +1,54 @@
+# The whole life of a product: what works, who owns it, and what is not proven
+
+One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
+
+**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. Two things are missing at the start: a customer can't ask for a product yet (being built), and a request doesn't become a purchase by itself. **Nothing here proves production.** Staging and production run older versions, and nobody has walked the cycle there.
+
+## The words used here
+
+| Word | Means |
+|---|---|
+| **Walked** | Our test went through it, on real code of every system, and looked at the result |
+| **Built** | The code is there. We read it, and did not walk it |
+| **Missing** | We found no code for it |
+
+"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
+
+## Stage by stage
+
+| Stage | Owner | State | What we saw, or what is missing |
+|---|---|---|---|
+| A customer asks for a product the shop doesn't have | This shop | **Being built** | Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Off, and not merged. Until then: WhatsApp and email |
+| The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request. Missing: the link from a customer's request to it, and the answer back |
+| Buying: request for quotation, offers, order | ERPNext | **Walked** | One request, two suppliers, the cheaper offer, a purchase order that names the request |
+| Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, refuses a second product of the same name, and refuses a new code |
+| Receiving in parts, with inspection | ERPNext | **Walked** | Uninspected goods refused. 96 good and 4 broken kept apart, the rest came later |
+| Freight, cost and price | ERPNext, PIM | **Walked** | Freight moved the cost to 11.00 and the price to 17.16 by itself |
+| Till, before the web words are ready | ERPNext | **Walked in part** | The item is found with its price and stock. No sale at a till was made |
+| Words, pictures, approval | PIM | **Walked in part** | An editor writes, a second person checks, a third approves. Not in the shop before. The AI steps were not run: they need a key |
+| Words for another country and language | PIM, Bridge, this shop | **Walked in part** | French title for Togo beside English for Ghana. The shop sells nothing in Togo, so its page there shows no price and no description |
+| Publishing, stock and quantity prices | Bridge, Medusa | **Walked** | 140 on the shelf, 2 kept back, 138 on offer. Three price steps |
+| Finding it | This shop | **Walked** | By its words, by its code, and by the number under the bars on its box (typed into Medusa by the test) |
+| Buying and paying | This shop, Medusa | **Walked** | A guest bought six. Paystack told of the payment three times: one order |
+| The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
+| Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself. "Sent" and "delivered" were pressed in Medusa: its main version refuses the Bridge's message for both |
+| The customer follows it | This shop | **Walked** | The private page said "Paid", later "Delivered" |
+| Collecting in a shop | Nobody yet | **Missing** | No "ready to collect" moment, and no last day |
+| One basket, two companies | This shop, Medusa, Bridge | **Walked** | Goods of Consolidated Businesses and CETECH Ghana, one payment: an order in each company's books, together what was paid. A person divides the payment. Not walked: a company that sells another's goods, where the Bridge has [a fault](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143) |
+| Cancelled after paying | This shop, Medusa, ERPNext | **Walked** | Staff cancel in Medusa: the money is given back there, the piece is on offer again, and a person in ERPNext is told while the order is still a draft. **Was a fault, repaired:** the customer's page didn't say that the order was cancelled, and showed a total of 0.00 |
+| Return and refund | ERPNext, Medusa | **Walked in part** | A credit note, and the refund is shown to a person. A customer's own request for a return is off in every shop |
+| Buying again when the shelf is low | ERPNext | **Walked** | One request by itself, not a second one |
+
+## Not proven
+
+- Staging and production, real suppliers, real money, a real phone, and people instead of a script.
+- Several sellers of the same product, versions of a product, cartons, perishable or serial-numbered goods, a business customer, and a dollar order, **in one walk from end to end**. Parts of these have tests of their own.
+- A product turned away at any stage, and a system that is away in the middle. The ERPNext team's own checks have a shop that doesn't answer and the last piece, without our shop in front. In the shop itself: [when something goes wrong](JOURNEYS.md#when-something-goes-wrong).
+
+## Walking it again
+
+`tests/cycle/run.sh <folder>`, where the folder holds checkouts of `CETECH-ERPNext`, `cetech_pim`, `cetech_commerce_bridge` and `CETECH_Medusa`. It needs Docker. The first start takes about six minutes, the walk a minute and a half. It is not part of the checks on GitHub.
+
+- `tests/cycle/books.py` does what staff do in ERPNext and the PIM. It refuses a site that isn't a test site.
+- `tests/cycle/cycle.test.ts` is the customer, and calls it between the steps.
+- The practice system is the ERPNext team's own (`sites/journeys` in their repository). Their 64 checks passed on it too, on 26 December.

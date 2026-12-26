@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import { numbersOf, shownCode } from "@/lib/catalogue"
 import type { Variant } from "@/lib/medusa"
+import { find, wordsOf } from "@/lib/find"
 import { nameIn, nameParts } from "@/lib/person"
 import { soldLine } from "@/lib/seller"
 import { text } from "@/lib/text"
@@ -10,6 +11,14 @@ it("shows a buyer the shop's own number, and never the PIM's count", () => {
   for (const [sku, item, shown] of [["PIM-000016", "4711-WEB", "4711"], ["PIM-000016", undefined, undefined], ["PIM-000016", "PIM-000016", undefined], ["GRV-9", "PIM-000016", "GRV-9"], ["GRV-9", undefined, "GRV-9"], [null, undefined, undefined], ["PIM-000016-50", undefined, undefined], ["PIMENT-1", undefined, "PIMENT-1"]] as const) expect(shownCode(v(sku, item)), `${sku} ${item}`).toBe(shown)
   // Staff and links still have it, so typing it finds the product.
   expect(numbersOf(v("PIM-000016", "4711-WEB"))).toEqual(["PIM-000016", "4711-WEB", "4711"]); expect(numbersOf(v("PIM-000016"))).toEqual(["PIM-000016"])
+})
+it("finds a product by the number under its bars, with 12, 13 or 14 digits", () => {
+  const v = (more: object) => ({ sku: "A-1", metadata: null, ...more })
+  expect(numbersOf(v({ barcode: "6034000123455" }))).toEqual(["A-1", "6034000123455"])
+  for (const written of ["036000291452", "0036000291452", "00036000291452"]) for (const typed of ["036000291452", "0036000291452"]) expect(numbersOf(v({ upc: written })), written).toContain(typed)
+  expect(numbersOf(v({ barcode: " ", ean: null }))).toEqual(["A-1"])
+  const box = { words: wordsOf({ name: ["Comb"], more: [], codes: numbersOf(v({ barcode: "6034000123455" })) }) }
+  expect(find([box], "6034 0001 23455").list).toEqual([box]); expect(find([box], "6034000123456").list).toEqual([])
 })
 it("says who sells through whose shop, and nothing twice", () => {
   const say = (sellers: string[], lang: "en" | "fr" = "en") => soldLine({ shop: { name: "North" }, t: text(lang) }, sellers)
