@@ -2,7 +2,7 @@
 
 Where marketing, affiliates, advertising, loyalty, content income and profit figures are built, and the rules that keep them apart. Why it exists: [the decision](../decisions/nestjs-for-growth.md).
 
-**State, 26 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`) and the first area (`sales`). **Not deployed, and nothing uses it.** Tested with a real Postgres and a pretend Medusa, never with the real one. Every other area below is planned.
+**State, 26 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, spending in `marketing`, and the calculation of profit in `insight`. **Not deployed, and nothing uses it.** Tested with a real Postgres and a pretend Medusa, never with the real one. Every other area below is planned.
 
 ## The whole picture
 
@@ -39,16 +39,16 @@ flowchart LR
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in and history |
 | `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built |
-| `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `sales` | Planned |
+| `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `sales` | Spending is built, the rest planned |
 | `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `sales` | Planned |
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
-| `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | Planned, first after the opening |
+| `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The calculation is built. It waits for costs |
 
 They were agreed with the thread that plans growth. An area is made when its first feature is built, never empty in advance.
 
-**Three figures that are never mixed.** Generated: what customers paid, less refunds. Attributed: the part of it that a campaign or partner is credited with, by a named rule. An order can carry both a referral code and a campaign. The profit report credits it once, to the newer of the two, so attributed revenue never exceeds generated. Profit: generated, less the costs that are known, with the unknown ones named. An area can say what it knows; only `insight` puts them side by side.
+**Three figures that are never mixed.** Generated: what customers paid, less refunds. Attributed: the part of it that a campaign or partner is credited with, by a named rule. An order can carry both a referral code and a campaign. The profit report credits it once, to the newer of the two, so attributed revenue never exceeds generated. Profit: generated, less every cost. While one cost isn't known there is no profit figure, and the report names what is missing. A missing cost never counts as nothing. An area can say what it knows; only `insight` puts them side by side.
 
 ## Rules, and what enforces them
 
@@ -66,6 +66,26 @@ They were agreed with the thread that plans growth. An area is made when its fir
 | A database step that has run is never changed | `growth/src/migrate.ts` compares a fingerprint |
 
 **Limits of the roles.** They catch mistakes, not an attacker inside the program: the program's login may take on every area's role.
+
+## How the profit report counts
+
+`insight` works a report out anew each time (`growth/src/insight/profit.ts`), for one sales channel, the days asked for and one currency.
+
+| Figure | How |
+|---|---|
+| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back |
+| Attributed | The generated amount of orders credited to a campaign's or partner's link opened in the 30 days before the order. The newer link counts, so an order is credited once |
+| Before marketing | Generated, less the cost of goods, payment fees, packing, delivery and commission |
+| Spent | What staff wrote down for a campaign. An entry for several days is spread evenly over them. Orders of a campaign without an entry have an unknown cost, not none: write 0 for a free one |
+| Profit | Before marketing, less spent. Rent and wages are not in it: operating profit comes from ERPNext |
+
+- **Orders count on the day they were placed.** A later refund changes that earlier day.
+- **Unpaid and cancelled orders wait outside**, counted but without money. So does cash that the rider collects, until Medusa has it as paid. An order that was paid back keeps its costs.
+- **Test money is left out where it is known.** Until [M18](../plan/REQUESTS-TO-TEAMS.md), every order is reported as one that may be a test.
+- **A wrong entry of spending is taken back, never changed**, and it stays on record who wrote it.
+- **It is for deciding, not for the books.** ERPNext has the last word.
+
+**Today it gives no profit**, because nobody tells it the costs: [E9](../plan/REQUESTS-TO-TEAMS.md) asks ERPNext. There is no screen yet, and no way to write spending from outside the program: that waits for the sign-in of staff.
 
 ## How an order arrives
 
