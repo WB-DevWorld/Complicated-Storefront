@@ -55,3 +55,6 @@ export async function seed(call) {
     await stock(product.id, "/location-levels", { location_id: store.id })
   }
 }
+
+/** A phone number of one's own: Medusa allows one unpaid Mobile Money order for each. */
+export const aPhone = () => `+233 2${Math.floor(Math.random() * 10)} ${String(Math.floor(Math.random() * 1e7)).padStart(7, "0").replace(/^(...)/, "$1 ")}`

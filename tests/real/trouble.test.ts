@@ -5,7 +5,7 @@ import http from "node:http"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { site, startShop, visitor } from "../web/start"
 import { paystack } from "./paystack.mjs"
-import { admin, seed } from "./seed.mjs"
+import { aPhone, admin, seed } from "./seed.mjs"
 
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000", page = "/shop/gh/en", south = "http://south.localhost:3100", WAY = 9930
 const MOMO = "pp_momo_momo", provider = "pp_matlao-paystack_paystack"
@@ -68,7 +68,7 @@ const count = async (go: Go) => JSON.parse((await go(`${page}/basket/count`)).bo
 const add = (go: Go, quantity = 1, variant = ownVariant) => go(`${page}/basket/add`, { variant, handle: "angle-grinder", quantity: String(quantity) })
 async function toPay(go: Go, email: string, variant?: string) {
   await add(go, 1, variant)
-  await go(`${page}/checkout/save-address`, { email, first_name: "Kofi", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
+  await go(`${page}/checkout/save-address`, { email, first_name: "Kofi", last_name: "Test", phone: aPhone(), address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const { body } = await go(`${page}/checkout/delivery`)
   const option = body.split('name="option"').slice(1).find((part) => part.includes("Pick up"))!.match(/value="([^"]+)"/)![1]!
   await go(`${page}/checkout/save-delivery`, { option })
@@ -102,14 +102,32 @@ it("makes the order when a card was refused first and the customer then paid on 
   expect(await back(go)).toBe(ORDER); expect(await ordersOf(email)).toMatchObject([{ total: Number(total) }])
 })
 
-it("never tells somebody that nothing was paid, when they came back between the refused card and the good one", async () => {
+it.each(["comes back", "is told of by Paystack only", "changed the basket meanwhile"])("makes one paid order when the customer came to the shop between the refused card and the good one, and then %s", async (then) => {
   const go = visitor(), email = someone(), total = await toPay(go, email), ref = refOf((await start(go, total)).to)
-  bank.fail(ref); expect(await back(go)).toBe(WAITING)
-  bank.pay(ref); await bank.tell(ref); await new Promise((r) => setTimeout(r, 6000))
-  // Medusa gives such a basket no order any more (CETECH_Medusa issue 98), until it takes "failed" for a payment that may still come. Then this is the order.
-  const to = await back(go), orders = await ordersOf(email); expect(to).toBe(orders.length ? ORDER : WAITING); expect(orders.length).toBeLessThan(2)
-  if (!orders.length) { const { body } = await go(`${page}/waiting`); expect(body).toContain("do not pay again"); expect(body).toContain("Contact us with the reference on your payment receipt") }
+  bank.fail(ref)
+  if (then.startsWith("changed")) await add(go)
+  else for (let i = 0; i < 2; i++) expect(await back(go)).toBe(WAITING)
+  expect(await ordersOf(email)).toHaveLength(0)
+  bank.pay(ref)
+  if (!then.startsWith("comes")) await bank.tell(ref)
+  if (!then.startsWith("is told")) expect(await back(go)).toBe(ORDER)
+  await expect.poll(async () => (await ordersOf(email)).length, { timeout: 30_000, interval: 1000 }).toBe(1)
+  await bank.tell(ref); expect(await back(go)).toBe(ORDER)
+  expect(await ordersOf(email)).toMatchObject([{ total: Number(total), payment_status: "captured" }])
 }, 60_000)
+
+it("takes a Paystack that doesn't answer for unknown: no order, nothing changed, no second payment, and the order when it answers", async () => {
+  const go = visitor(), email = someone(), total = await toPay(go, email), ref = refOf((await start(go, total)).to)
+  bank.pay(ref); bank.silence(true)
+  try {
+    expect(await back(go)).toBe(WAITING)
+    expect((await go(`${page}/waiting`)).body).toContain("do not pay again")
+    // The basket may be paid, so it isn't copied for a second payment.
+    await add(go); expect(await count(go)).toBe(1)
+  } finally { bank.silence(false) }
+  await expect.poll(() => back(go), { timeout: 40_000, interval: 2000 }).toBe(ORDER)
+  expect(await ordersOf(email)).toMatchObject([{ total: Number(total), payment_status: "captured" }])
+}, 120_000)
 
 it("gives the order to somebody who comes back from paying in another browser, by Paystack's own message", async () => {
   const go = visitor(), email = someone(), total = await toPay(go, email), ref = refOf((await start(go, total)).to), other = visitor()
