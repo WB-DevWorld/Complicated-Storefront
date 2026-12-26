@@ -300,6 +300,9 @@
   /* Product: a white sheet across the page for the pictures and the buying, and white panels under it. */
   main:has(> .product) > .breadcrumbs { background: var(--card); margin-inline: var(--bleed); padding: 0.75rem max(1rem, 50vw - 685px) 0.5rem; }
   .breadcrumbs ol { margin-bottom: 0.5rem; }
+  /* A long name ends in dots, and the way back stays in sight. */
+  .breadcrumbs li:not(:last-child) { flex: none; }
+  .breadcrumbs li:last-child { min-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
   main:has(> .product) > .breadcrumbs ol { margin-bottom: 0; }
   /* Above what follows, because the buying buttons fixed to the bottom of a phone are in it. Below the header, which is 20. */
   .product { position: relative; z-index: 19; }
