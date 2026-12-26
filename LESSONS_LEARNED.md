@@ -78,6 +78,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [A framework with modules doesn't keep modules apart](#a-framework-with-modules-doesnt-keep-modules-apart)
 - [Nine teams wrote lessons, and hardly anybody read them](#nine-teams-wrote-lessons-and-hardly-anybody-read-them)
 - [An answer to one team that the others needed too](#an-answer-to-one-team-that-the-others-needed-too)
 - [A guess that was written as the plan](#a-guess-that-was-written-as-the-plan)
@@ -530,6 +531,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### A framework with modules doesn't keep modules apart
+
+1. **Context.** On 26 December 2026 the owner asked whether a NestJS modular monolith would keep our business areas apart for years.
+2. **Challenge.** NestJS modules hide classes from each other. They don't hide tables. In a sister project on NestJS with 20 modules, 79 of 127 tables are written by more than one folder.
+3. **Root cause.** All modules share one database login, and one line of SQL is quicker than asking the other module.
+4. **Action.** In `growth/` each area has a schema and a database role of its own, and a test holds the list of who may use whom.
+5. **Outcome.** In the tests, Postgres refuses an area that reads another's table, whatever its code tries. Whether people keep to it over months is **UNKNOWN**.
+6. **What we learned.** A boundary that nothing enforces is a wish. Count what an existing system really does before you copy its shape.
+7. **Do.** Choose the wall first and the framework second. It costs a few lines on the first day, and months later on.
 
 ### Nine teams wrote lessons, and hardly anybody read them
 
