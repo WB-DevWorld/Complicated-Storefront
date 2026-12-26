@@ -60,7 +60,8 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
   } catch (error) {
     throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
   }
-  if (answer.status >= 500) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
+  // 429 is "not now", never "sold out" or "not found".
+  if (answer.status >= 500 || answer.status === 429) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
   const body = text ? readAnswer(text) : {}
   if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "")
   // For /healthz/shops: a shop whose Medusa stopped answering shows there.
