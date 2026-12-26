@@ -1,6 +1,6 @@
 # Launch status: storefront, for 28 December 2026
 
-**Last updated: 26 Dec 2026, 01:55 Ghana time (UTC).** Other teams' repositories last read: 26 Dec, 01:54.
+**Last updated: 26 Dec 2026, 01:56 Ghana time (UTC).** Other teams' repositories last read: 26 Dec, 01:54.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -384,6 +384,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 26 Dec 01:56 | **A real sign-in on our staging shop passed at 01:56,** all 13 steps, after AccessLobby's newest install; told to AccessLobby on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367) |
 | 26 Dec 01:55 | PRs 253 and 232 merged: menus and the electronics design. **One new product was walked through ERPNext's practice system with our shop in front,** from the purchase to the credit note (PR 255); staff steps were pressed by a script and Paystack was pretend. **It found that with several sellers an order can be booked in the wrong company;** the Bridge's team confirms it, and the two switches it needs are off on production ([issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)). **All teams read.** Matlao's release 3 is on the shared server; ours starts at about 02:05. We answered AccessLobby: we don't use the username. Staging runs `e0ed6d3` |
 | 26 Dec 01:39 | PR 238 of the Delivery Engine team merged after we read it against the three teams' agreement: [the steps for sending an order on Monday](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/docs/runbooks/SENDING-ORDERS.md). No member of staff has tried them yet. **Six teams wrote to the ERPNext team about the product's whole life** ([issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) and 200 to 205); none of it is for Monday. AccessLobby's install on the shared server is done; Matlao builds there until about 02:05, then it can be our turn. Staging runs `e0ed6d3` |
 | 26 Dec 01:23 | **The owner asked at 01:21 that one product's whole life be proven,** from a customer who asks for something we don't have to its delivery; two threads started on it, together with the ERPNext, PIM and Bridge team. PRs 239, 251 and 243 merged: furniture design, first design, and asking a price for a large quantity (off). **All teams read:** the shared server has 30.4 GB free; AccessLobby installs there now, then Matlao. PIM 0.36.0 and Bridge 0.30.0 are released for staging after the opening version. Staging runs `e0ed6d3` |
