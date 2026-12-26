@@ -65,7 +65,7 @@ The buttons are in Medusa Admin and are the same for both ways.
 
 1. Submit the Sales Order, pack, and set the goods aside.
 2. On the store order in ERPNext, press **Ready to Collect**. The customer's page then says "Ready to collect". **Don't submit the Delivery Note yet:** it moves to step 4.
-3. Tell the customer that it is ready **and exactly where to come**, also when the email is on. The email names the store, not its address, and the French one names no store.
+3. Tell the customer that it is ready **and exactly where to come**. Once the email is on, it does this with the shop's store address and opening hours. If the goods wait anywhere else, such as in a warehouse, call the customer: the email doesn't know that.
 4. At the counter, when the customer has the goods, submit the **Delivery Note**. Until Medusa accepts the Bridge's message for this, press **Mark as picked up** in Medusa Admin too.
 
 ## Paid to the rider
