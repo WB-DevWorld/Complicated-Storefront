@@ -18,7 +18,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 
 | Stage | Owner | State | What we saw, or what is missing |
 |---|---|---|---|
-| A customer asks for a product the shop doesn't have | This shop | **Being built** | Off until tested. Until then: WhatsApp and email |
+| A customer asks for a product the shop doesn't have | This shop | **Being built** | Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Off, and not merged. Until then: WhatsApp and email |
 | The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request. Missing: the link from a customer's request to it, and the answer back |
 | Buying: request for quotation, offers, order | ERPNext | **Walked** | One request, two suppliers, the cheaper offer, a purchase order that names the request |
 | Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, refuses a second product of the same name, and refuses a new code |

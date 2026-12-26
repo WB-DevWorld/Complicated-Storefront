@@ -76,7 +76,7 @@ def wanted(say):
     from cetech_pim.services import simple
 
     as_("editor")
-    title = f"Cycle toothbrush {frappe.generate_hash(length=5)}"
+    title = say.get("asked") or f"Cycle toothbrush {frappe.generate_hash(length=5)}"
     name = simple.add_product(title, "j_tool")["name"]
     made = simple.add_versions(name, [{"values": {}, "erp_item": ""}], "1 piece", "Nos")
     as_(None)
