@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { tree } from "@/components/catalogue/tree"
-import { navOf, WayBar } from "@/components/ways"
+import { navOf, type Way, WayBar, withOthers } from "@/components/ways"
 import { place } from "@/lib/page"
 import { contentSettings } from "@/settings/content"
 import { menuItems, type ShopMenu } from "@/settings/menus"
@@ -88,6 +88,14 @@ describe("what a design draws", () => {
       pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [{ kind: "paragraph", text: [{ text: "Words" }] }] }, until: "2020-01-01T00:00:00Z" }] }) }
     const { bar, foot } = navOf(place({ ...base, content } as typeof base, "gh", "en"), categories)
     expect({ bar, foot }).toEqual({ bar: null, foot: null })
+  })
+  it("leads to other shops from the shop's own bottom too, once on each screen", () => {
+    const way = (href: string, children: Way[] = []): Way => ({ id: href, name: href, href, children }), others = way("/shop/shops")
+    const ends = (foot: Parameters<typeof withOthers>[0]) => withOthers(foot, others).map((f) => f.ways.filter((x) => x === others).length)
+    expect(ends([{ id: "a", on: undefined, ways: [way("/x")] }, { id: "b", on: undefined, ways: [way("/y")] }])).toEqual([0, 1])
+    expect(ends([{ id: "a", on: "computer", ways: [way("/x")] }, { id: "b", on: "phone", ways: [way("/y")] }])).toEqual([1, 1])
+    expect(ends([{ id: "a", on: "computer", ways: [way("/x")] }])).toEqual([1])
+    expect(ends([{ id: "a", on: undefined, ways: [way("/x", [way("/shop/shops")])] }, { id: "b", on: undefined, ways: [way("/y")] }])).toEqual([0, 0])
   })
   it("draws the bottom of the page from up to four menus", () => {
     const { foot } = nav([{ place: "footer", title: { en: "Help" }, items: [link("a", "/x")] }, { place: "footer", on: "phone", items: [link("b", "/x")] }])

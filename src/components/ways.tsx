@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { leads, today } from "@/lib/leads"
+import { neighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
 import { flat, type MenuItem, type MenuPlace, type ShopMenu } from "@/settings/menus"
 import { contentText } from "@/text/content"
@@ -47,6 +48,16 @@ const everyScreen = <T,>(of: (on: "computer" | "phone") => { key: unknown; value
   return [{ on: "computer" as const, ...computer }, { on: "phone" as const, ...phone }].flatMap(({ on, value }) => (value === null ? [] : [{ on, value }]))
 }
 
+/** Where the shop names other shops, its own columns at the bottom lead there too, unless staff put that link in one of them. */
+export function withOthers(foot: Foot[], others: Way): Foot[] {
+  const has = (ways: Way[]): boolean => ways.some((x) => x.href === others.href || has(x.children))
+  const missing = (["computer", "phone"] as const).flatMap((on) => {
+    const seen = foot.filter((f) => !f.on || f.on === on)
+    return seen.length && !seen.some((f) => has(f.ways)) ? [seen.at(-1)!.id] : []
+  })
+  return foot.map((f) => (missing.includes(f.id) ? { ...f, ways: [...f.ways, others] } : f))
+}
+
 export function navOf(w: Where, categories: Branch[]) {
   const menus = w.shop.content.menus, usual = ofCategories(w, categories)
   const waysOf = (m: ShopMenu) => ofItems(w, m.items, categories, `${m.place}${menus.indexOf(m)}`)
@@ -73,7 +84,7 @@ export function navOf(w: Where, categories: Branch[]) {
     /** Whether there is anything to open. */
     opens: side.some((s) => s.ways.length > 0),
     /** The columns at the bottom. Null: the design's own. */
-    foot: foot.length ? foot : null,
+    foot: !foot.length ? null : neighbours(w).length ? withOthers(foot, { id: "others", name: w.t.otherShops, href: `${w.path}/shops`, children: [] }) : foot,
   }
 }
 

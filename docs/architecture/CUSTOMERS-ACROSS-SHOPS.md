@@ -17,7 +17,7 @@ A customer has one AccessLobby account for every shop. That says who they are, a
 | Setting | When on | When left out |
 |---|---|---|
 | `found` | Other shops may name this one on their page of shops | No |
-| `showsOthers` | This shop has that page, `…/shops`, with a link in the footer | No |
+| `showsOthers` | This shop has that page, `…/shops`, with a link in the footer. A shop with its own footer menus gets it below the last one, unless staff put it in a menu | No |
 | `sharedSignIn` | Somebody signed in at AccessLobby comes in without typing a password again | No: whoever is new here signs in here once |
 | `visitors.join` | Customers of other shops may use their account here | Yes |
 | `visitors.buy`, `visitors.review`, `visitors.trade` | They may order while signed in, write reviews, ask for trade prices | Yes |
