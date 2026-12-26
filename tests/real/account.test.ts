@@ -189,5 +189,5 @@ it("says in the account that an order paid by hand waits for its money, and lead
   await go(`${pay}/sent`, form)
   expect((await go(pay)).body).toContain("We are checking your payment")
   await call(`/admin/momo/${all.find((p: { order_id: string }) => p.order_id === id).id}/confirm`, "POST", {})
-  const last = await mine(); expect(last).toContain("Payment: Paid"); expect(last).not.toContain("Not confirmed yet"); expect(last).not.toContain(pay)
+  const last = await mine(); expect(last).toContain("Payment: </span>Paid<"); expect(last).not.toContain("Not confirmed yet"); expect(last).not.toContain(pay)
 }, 60_000)
