@@ -176,6 +176,10 @@ export interface Shop {
    */
   name: string;
   /**
+   * Only staff see it: in lists, choices and at the top of this form. Empty: the name customers see.
+   */
+  called?: string | null;
+  /**
    * Small letters, such as cetech. It can't be changed once the shop has been public.
    */
   key: string;
@@ -3551,6 +3555,7 @@ export interface PayloadMigration {
  */
 export interface ShopsSelect<T extends boolean = true> {
   name?: T;
+  called?: T;
   key?: T;
   brand?: T;
   changedBy?: T;

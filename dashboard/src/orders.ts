@@ -1,3 +1,4 @@
+import { forStaff } from "./called"
 import type { Endpoint, Payload, PayloadRequest } from "payload"
 import { idOf, isOwner, may, sees, shopsWith } from "./access"
 import { note } from "./history"
@@ -56,7 +57,7 @@ export type Shop = { id: number; key: string; name: string; channel: string; /**
 export async function shopsWithOrders(payload: Payload, user: unknown, asked: Permission = "orders.see") {
   const ids = shopsWith(user, asked)
   if (!isOwner(user) && !ids.length) return []
-  return (await payload.find({ collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, sort: "name", draft: true, depth: 0, pagination: false, overrideAccess: true, select: { key: true, name: true } })).docs
+  return forStaff((await payload.find({ collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, draft: true, depth: 0, pagination: false, overrideAccess: true, select: { key: true, name: true, called: true } })).docs)
 }
 const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }) => s.connection?.salesChannelId?.trim() || null
 /** Throws unless this person may see this of the shop. The channel is the public one, which only the platform owner can set. */

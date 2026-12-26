@@ -21,6 +21,7 @@ import * as migration_20261226_014357_referral_partners from './20261226_014357_
 import * as migration_20261226_024331_requests from './20261226_024331_requests';
 import * as migration_20261226_035212_asked_for from './20261226_035212_asked_for';
 import * as migration_20261226_073413_sent_to_erpnext from './20261226_073413_sent_to_erpnext';
+import * as migration_20261226_160703_name_for_staff from './20261226_160703_name_for_staff';
 
 export const migrations = [
   {
@@ -136,6 +137,11 @@ export const migrations = [
   {
     up: migration_20261226_073413_sent_to_erpnext.up,
     down: migration_20261226_073413_sent_to_erpnext.down,
-    name: '20261226_073413_sent_to_erpnext'
+    name: '20261226_073413_sent_to_erpnext',
+  },
+  {
+    up: migration_20261226_160703_name_for_staff.up,
+    down: migration_20261226_160703_name_for_staff.down,
+    name: '20261226_160703_name_for_staff'
   },
 ];

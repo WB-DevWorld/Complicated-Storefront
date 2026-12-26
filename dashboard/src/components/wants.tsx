@@ -1,3 +1,4 @@
+import { forStaff } from "../called"
 import type { AdminViewServerProps } from "payload"
 import { redirect } from "next/navigation"
 import { isOwner, may, shopsWith } from "../access"
@@ -20,7 +21,7 @@ const people = (x: number) => `${n(x)} ${x === 1 ? "customer" : "customers"}`
 
 export async function WantsPage(props: AdminViewServerProps) {
   const { req } = props.initPageResult, { payload, user } = req, asked = (k: string) => { const v = props.searchParams?.[k]; return typeof v === "string" ? v : undefined }
-  const ids = shopsWith(user, SEEING), shops = !isOwner(user) && !ids.length ? [] : (await payload.find({ collection: "shops", overrideAccess: true, depth: 0, draft: false, pagination: false, sort: "name", where: isOwner(user) ? {} : { id: { in: ids } }, select: { key: true, name: true, support: true, selling: true } })).docs
+  const ids = shopsWith(user, SEEING), shops = !isOwner(user) && !ids.length ? [] : forStaff((await payload.find({ collection: "shops", overrideAccess: true, depth: 0, draft: false, pagination: false, where: isOwner(user) ? {} : { id: { in: ids } }, select: { key: true, name: true, called: true, support: true, selling: true } })).docs)
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return <Work props={props} title="Asked for"><p>You don't look after what customers of a shop ask for. The owner of a shop can give you that.</p></Work>
   const link = (more: Record<string, string | number | undefined> = {}) => `/admin/wants?${new URLSearchParams(Object.entries({ shop: shop.key, ...more }).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`
