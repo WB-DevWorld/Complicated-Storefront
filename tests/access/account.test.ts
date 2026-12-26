@@ -188,3 +188,28 @@ it.each(designNames.filter((d) => d !== "market"))("has no fault in the %s desig
   } finally { await context.close(); await shop.stop() }
   expect(found).toEqual([])
 }, 60_000)
+
+it.each(designNames)("has no fault where a guest keeps an order in an account, in the %s design", async (design) => {
+  const shop = await withAccounts(design, { keepOrders: true, buyAgain: true }), found: string[] = [], context = await visitor(SCREENS.phone), { country_code: _, address_2: __, ...typed } = place
+  const send = (path: string, form: Record<string, string>) => page.evaluate(async ([to, body]) => void (await fetch(to, { method: "POST", body: new URLSearchParams(body), redirect: "manual" })), [home + path, form] as const)
+  const both = async (path: string, title: string, where: string) => { for (const viewport of Object.values(SCREENS)) { await page.setViewportSize(viewport); found.push(...await look(path, title, `${design}, ${viewport.width}px, ${where}`)) } }
+  try {
+    // Each shop starts with an empty Medusa and counts its baskets from one again.
+    shop.back.state.paid = true; buyers.state.carts.clear()
+    // Too long ago for the browser alone to be the proof, so the form asks for the phone number.
+    shop.back.state.made = new Date(Date.now() - 7_200_000).toISOString()
+    await page.goto(home); await send("/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+    await send("/checkout/save-address", { ...typed, address_2: "", email: lobby.state.person.email }); await send("/checkout/save-delivery", { option: "so_1" })
+    await send("/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "170" }); await page.goto(`${site}/shop/payment/return`)
+    await both("/order", "Order placed", "a guest's thanks")
+    const here = (await page.getAttribute('main a[href*="/order/"]', "href"))!.replace(/^https:\/\/[^/]+/, "").replace("/shop/gh/en", "")
+    await both(here, "Your order", "a guest's link")
+    await page.goto(home + here); await press('main a.button[href*="create=1"]', "**/realms/one/**")
+    await tabTo('[name="username"]'); await page.keyboard.type("me"); await Promise.all([page.waitForURL("**/order/**"), page.keyboard.press("Enter")])
+    await both(here, "Your order", "asked for the phone")
+    await tabTo('[name="phone"]'); await page.keyboard.type("020 111 1111"); await page.keyboard.press("Enter"); await page.waitForURL("**?keep=no"); found.push(...await faults(`${design}, refused`))
+    await tabTo('[name="phone"]'); await page.keyboard.type("020 000 0000"); await page.keyboard.press("Enter"); await page.waitForURL("**/account/orders/order_*")
+    await both(here, "Your order", "kept")
+  } finally { await context.close(); await shop.stop() }
+  expect(found).toEqual([])
+}, 90_000)
