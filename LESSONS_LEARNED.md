@@ -34,6 +34,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A test that failed once had found a page that moves under the finger](#a-test-that-failed-once-had-found-a-page-that-moves-under-the-finger)
 - [Every screen worked, and staff still didn't know what to press](#every-screen-worked-and-staff-still-didnt-know-what-to-press)
 - [A hidden box that would have been in plain sight](#a-hidden-box-that-would-have-been-in-plain-sight)
 - [A name for a colour that was also a number](#a-name-for-a-colour-that-was-also-a-number)
@@ -248,6 +249,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### A test that failed once had found a page that moves under the finger
+
+1. **Context.** On 26 December 2026 a dashboard test failed once on main. The same code had passed in its pull request.
+2. **Challenge.** A filter was pressed and nothing happened. It looked like a slow machine.
+3. **Root cause.** While a page loads, Payload 3.97.0 hides its menu, draws it open and closes it, and on a computer our own code opens it again. Each time the page jumps aside. A press in that moment lands on the menu, and is lost.
+4. **Action.** The styles hold the page where it will end up until the menu has settled. A test presses as early as it can on a slowed-down browser, at three widths, and counts how often the page moves.
+5. **Outcome.** The new test fails with the old styles and passes with the new ones. Every page of the dashboard had this.
+6. **What we learned.** Repeating the same test on a slowed-down browser failed 11 times out of 11, where a fast one failed now and then.
+7. **Do.** Slow the browser down before calling a failure a race in the test, and log what the press really landed on.
 
 ### Every screen worked, and staff still didn't know what to press
 
