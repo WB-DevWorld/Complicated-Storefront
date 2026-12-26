@@ -2,7 +2,7 @@
 // published in ERPNext's practice system, and each hears of it once. Start that system first: tests/cycle/run.sh in the shop's folder.
 import { type ChildProcess, execFile, spawn } from "node:child_process"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
-import { request } from "node:http"
+import { createServer, request, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, beforeAll, expect, it } from "vitest"
@@ -10,7 +10,8 @@ import { mailbox } from "../../../tests/web/mail.mjs"
 import { KEY, ORIGIN, startDashboard } from "../start"
 
 const SHOP = 3392, MAIL = 9477, FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", MEDUSA = "http://localhost:9000", site = "http://company.localhost:4000"
-let begin: () => ChildProcess, board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, mail: ReturnType<typeof mailbox>, staff: Awaited<ReturnType<typeof board.signIn>>, id = 0
+const extra: Record<string, string> = {}
+let erpnext: Server | undefined, begin: () => ChildProcess, board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, mail: ReturnType<typeof mailbox>, staff: Awaited<ReturnType<typeof board.signIn>>, id = 0
 let known: Record<string, string> = {}
 
 const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/\s/g, " ").replaceAll("&#x27;", "'")
@@ -40,7 +41,7 @@ beforeAll(async () => {
   expect((await docker("cp", "-q", "../tests/cycle/books.py", "journeys-bench:/tmp/books.py")).failed, "the practice system is not running").toBe(false)
   await docker("exec", "journeys-bench", "rm", "-f", "/tmp/cycle.json")
   const keys = JSON.parse(readFileSync(process.env.CYCLE_KEYS ?? "/tmp/journeys/journeys.json", "utf8")) as { cetech: string }
-  mail = mailbox(MAIL, FROM, PASSWORD); board = await startDashboard(); staff = await board.signIn(board.owner)
+  mail = mailbox(MAIL, FROM, PASSWORD); board = await startDashboard(extra); staff = await board.signIn(board.owner)
   const { token } = await (await fetch(`${MEDUSA}/auth/user/emailpass`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "ci@example.test", password: "ci-only-password-0001" }) })).json()
   const { sales_channels: [channel] } = await (await fetch(`${MEDUSA}/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`, { headers: { authorization: `Bearer ${token}` } })).json()
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"), shops = JSON.parse(readFileSync("../config/test.json", "utf8"))
@@ -54,7 +55,7 @@ beforeAll(async () => {
   for (let i = 0; i < 100; i++) { if ((await go("/shop/gh/en/wanted").catch(() => null))?.status === 200) return; await wait(300) }
   throw new Error("The shop did not start, or has no page to ask on")
 }, 120_000)
-afterAll(async () => { shop?.kill(); mail?.server.close(); await board?.stop() })
+afterAll(async () => { shop?.kill(); mail?.server.close(); erpnext?.close(); await board?.stop() })
 
 it("asked for in the shop, bought in ERPNext, and heard of once by everybody who asked", async () => {
   const asked = `Cycle toothbrush ${Math.random().toString(36).slice(2, 7)}`, wants = `/shops/${id}/wants`
@@ -80,4 +81,50 @@ it("asked for in the shop, bought in ERPNext, and heard of once by everybody who
   const seen = await go(mailsTo("esi@")[0]!.match(/http:\/\/company\.localhost:4000(\/shop\/gh\/en\/products\/\S+)/)![1]!)
   expect(seen.status).toBe(200); for (const word of [asked, "In stock"]) expect(seen.body.includes(word), word).toBe(true)
   expect(await list("over")).toMatchObject([{ step: "here" }])
+}, 280_000)
+
+type Line = { ref: string; status: string; quantity: number; material: string | null; problem: string | null }
+it("goes to ERPNext by itself, from the wish to the day everybody was told", async () => {
+  const wants = `/shops/${id}/wants`, asked = `Cycle flask ${Math.random().toString(36).slice(2, 7)}`
+  await books("door")
+  // ERPNext's practice system is in a container without a door to this computer, and it knows its site by name.
+  const { out } = await docker("inspect", "journeys-bench", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}")
+  erpnext = createServer((req, res) => { req.pipe(request({ host: out.trim(), port: 8000, path: req.url, method: req.method, headers: { ...req.headers, host: "journeys.localhost" } }, (answer) => { res.writeHead(answer.statusCode!, answer.headers); answer.pipe(res) }).on("error", () => res.destroy())) })
+  await new Promise<void>((done) => erpnext!.listen(9478, "127.0.0.1", done))
+  Object.assign(extra, { ERPNEXT_URL: "http://127.0.0.1:9478", ERPNEXT_LOGINS: `north=${known.door}`, ERPNEXT_SECONDS: "1" }); await board.nextDay(); staff = await board.signIn(board.owner)
+  const one = async (want: number) => (await staff.call("GET", `${wants}/${want}`)).body as { step: string; material: string | null; lines: Line[] }
+  const now = async (want: number) => (await one(want)).lines.map((l) => `${l.status} ${l.quantity}${l.problem ? ` ${l.problem}` : ""}`), soon = { timeout: 20_000 }
+  const find = async (title: string) => (await staff.call("GET", `${wants}?view=open`)).body.list.find((w: { title: string }) => w.title === title).id as number
+  const ask = async (who: string, quantity: string, what: object) => { const { to } = await go("/shop/gh/en/wanted/send", { quantity, name: who, email: `${who}@example.test`, ...what }); expect(to).toContain("/help/talk/"); return to.split("?")[0]! }
+  const fresh = { missing: "new", what: asked }
+
+  // Something new, in words. Then it has an item, and staff write its number on the wish.
+  await ask("yaa", "30", fresh); const want = await find(asked)
+  expect((await staff.call("POST", wants, { into: want, quantity: 100, channel: "phone", name: "Clinic", email: "clinic@example.test" })).status).toBe(200)
+  await expect.poll(() => now(want), soon).toEqual(["waiting 130"])
+  await books("known", { asked }); expect((await staff.call("POST", `${wants}/${want}`, { do: "set", step: "asked", code: known.code })).status).toBe(200)
+  await expect.poll(() => now(want), soon).toEqual(["closed 0", "on_order 130"])
+  await books("drafted"); expect(await one(want)).toMatchObject({ step: "buying", material: known.request })
+  expect(plain(await (await staff.go(`/admin/wants?shop=north&want=${want}`)).text())).toContain(known.request)
+
+  // One more customer after it was submitted, who then needs it no longer.
+  const third = await ask("kofi", "20", fresh)
+  const { list } = (await staff.call("GET", `${wants}?view=open`)).body, other = list.find((w: { title: string; id: number }) => w.title === asked && w.id !== want)
+  if (other) expect((await staff.call("POST", `${wants}/${other.id}`, { do: "join", into: want })).status).toBe(200)
+  const exact = async () => (await now(want)).filter((x) => !x.startsWith("closed"))
+  await expect.poll(exact, soon).toEqual(["on_order 130", "on_order 20"]); await books("joined")
+  await go(`${third}/leave`, { x: "" }); await expect.poll(exact, soon).toEqual(["on_order 130"]); await books("left")
+
+  for (const part of ["bought", "received", "arrived"]) await books(part)
+  await expect.poll(exact, soon).toEqual(["arrived 130"]); expect([...mailsTo("yaa@"), ...mailsTo("clinic@")]).toEqual([])
+  await books("prepared"); shop.kill(); await wait(1000); shop = begin()
+  await expect.poll(() => [mailsTo("yaa@").length, mailsTo("clinic@").length, mailsTo("kofi@").length], { timeout: 60_000 }).toEqual([1, 1, 0])
+  await expect.poll(exact, soon).toEqual(["told 130"]); await books("told")
+
+  // Sold out, in one colour of two: the shop's code leads to that colour's item.
+  await books("versions"); const red = { missing: "back", product: known.glove!, variant: known.red! }
+  const both = [await ask("adwoa", "2", red), await ask("kwame", "3", red)], glove = (await staff.call("GET", `${wants}?view=open`)).body.list.find((w: { title: string }) => w.title.includes(known.glove_title!)).id
+  await expect.poll(() => now(glove), soon).toEqual(["on_order 5"]); await books("glove_asked")
+  for (const talk of both) await go(`${talk}/leave`, { x: "" })
+  await expect.poll(async () => (await now(glove)).every((x) => x.startsWith("closed")), soon).toBe(true)
 }, 280_000)
