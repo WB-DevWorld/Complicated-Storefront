@@ -15,6 +15,6 @@ export default async function Checking({ params }: { params: Promise<{ storefron
   const t = text(shop.defaultLanguage)
   return <div className="panel">
     <h1>{t.waiting}</h1><p>{t.checkingBody}</p>
-    <p>{t.waitingLong}</p><AskUs shop={shop} />
+    <p>{t.checkingLong}</p><AskUs shop={shop} />
   </div>
 }
