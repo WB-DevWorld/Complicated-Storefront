@@ -1,3 +1,4 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { type CSSProperties, type ReactNode, Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -76,6 +77,7 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
         <Buy key={x.variant} steps={x.steps} form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
           bar={price && { title, price: price.now, picture: shown[0] }} keep={<Keep small shop={shop.id} path={path} id={x.id} name={title} words={kept} />}
           under={<Keep shop={shop.id} path={path} id={x.id} name={title} words={kept} />} words={{ bulk: t.bulk, ...x.stepWords }} />
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         <AskPrice w={w} variant={x.variant} />

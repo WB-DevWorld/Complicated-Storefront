@@ -57,13 +57,18 @@ def supplies(say):
         policy.update({"company": SHOP, "enabled": 1, "margin_basis": engine.ON_TOP, "retail_margin": 30, "tax_template": tax, "apply_floor": engine.APPLY_AND_FOLLOW})
         policy.append("price_lists", {"price_list": PRICES, "kind": "Retail", "prices_include_vat": 1})
         policy.insert()
+    else:
+        # The practice system makes one that only shows the price.
+        policy = frappe.get_doc("Pricing Policy", {"company": SHOP})
+        policy.apply_floor = engine.APPLY_AND_FOLLOW
+        policy.save()
     frappe.db.set_single_value("ItemProduct Pricing Settings", "cost_source", engine.PURCHASE_COST)
     line = frappe.get_doc("Bridge Store Connection", STORE)
     for row in line.medusa_channels:
         if row.sales_surface:
             row.quantity_prices = 1
-    # Left by a walk before this one: see two_sellers.
-    line.several_sellers = 0
+    # Left by a walk before this one: see two_sellers and wished.
+    line.several_sellers = line.hold_until_delivery = 0
     line.save()
     keep()
     frappe.clear_cache()
@@ -86,9 +91,9 @@ def wanted(say):
     code = sku.erp_item
     keep()  # what is refused below is rolled back
     as_("editor")
-    again = refused(lambda: simple.add_product(title, "j_tool"))
+    again = simple.add_product(title.upper(), "j_tool")
     as_(None)
-    check(again, "the same product a second time is refused", again[:90])
+    check(not again["name"] and again["twins"], "the same product a second time is not made: the PIM shows the first one", again)
     told = refused(lambda: frappe.rename_doc("Item", code, "OTHER-CODE"))
     check(told, "the item code can't be changed by hand", told[:90])
     item = frappe.get_doc("Item", code)
@@ -415,6 +420,24 @@ def shared_order(say):
     goods = {row.order_company: [line["title"] for line in frappe.parse_json(row.store_record)["items"]] for row in rows}
     check(goods == {SHOP: [say["title"]], OWNER: ["Journeys cement"]}, "and each has its own goods", goods)
     check(all(row.payment_problem for row in rows), "the one payment for both waits for a person")
+
+
+@stage
+def wished(say):
+    """The seller writes down how one product may go: a wish for this shop. Without one it goes the usual way again."""
+    from journeys import medusa
+
+    # The Bridge tells a shop of wishes only with this box. It also holds products the shop doesn't have yet, so it is off again at the end.
+    frappe.db.set_value("Bridge Store Connection", STORE, "hold_until_delivery", 1 if say["wish"] else 0)
+    for old in frappe.get_all("Bridge Product Delivery", {"product": say["product"]}, pluck="name"):
+        frappe.delete_doc("Bridge Product Delivery", old)
+    if say["wish"]:
+        make("Bridge Product Delivery", product=say["product"], external_instance=STORE, wish=say["wish"])
+    keep()
+    frappe.clear_cache()
+    send_products()
+    told = medusa.staff(f"products/{medusa.variant(say['sku'])['product_id']}", fields="metadata")["product"]["metadata"].get("cetech_delivery_wish")
+    check(told == say["code_wished"], "the shop is told", (say["wish"], told))
 
 
 @stage

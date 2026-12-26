@@ -6,7 +6,7 @@ import { STAGE, WAY_BACK } from "./request-words"
 import { send } from "./send"
 
 /** What staff press on the page of one request. The server decides about each (requests.ts). */
-function useDo(path: string) {
+export function useDo(path: string) {
   const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
   const go = async (body: object, to?: string) => {
     setBusy(true); setBad("")

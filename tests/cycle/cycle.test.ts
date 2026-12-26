@@ -109,6 +109,21 @@ it("is bought together with another company's goods", async () => {
   await books("shared_order", { shared, shared_paid })
 }, 120_000)
 
+it("is only collected, or asked about first, when the seller wishes so", async () => {
+  const at = `${page}/products/${known.handle}`, seen = async () => plain((await go(at)).body), soon = { timeout: 15_000 }
+  await books("wished", { wish: "Pick-up only", code_wished: "pick_up_only" })
+  await expect.poll(seen, soon).toContain("This product is not delivered. You collect it at the store.")
+  const guest = visitor(); await guest(`${page}/basket/add`, { variant: field((await guest(at)).body, "variant"), handle: String(known.handle), quantity: "1" })
+  await guest(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
+  const { body } = await guest(`${page}/checkout/delivery`), option = body.match(/name="option"[^>]*value="([^"]+)"|value="([^"]+)"[^>]*name="option"/)
+  says(body, "so you collect this order at the store", "Pick up"); expect(body.split('name="option"')).toHaveLength(2)
+  expect((await guest(`${page}/checkout/save-delivery`, { option: option?.[1] ?? option?.[2] ?? "" })).to).toContain("/checkout/pay")
+  await books("wished", { wish: "Ask the customer service first", code_wished: "ask_first" })
+  await expect.poll(seen, soon).toContain("Please ask us before you order"); expect((await go(at)).body.includes('id="buy"')).toBe(false)
+  await books("wished", { wish: null, code_wished: null })
+  await expect.poll(seen, soon).toContain('id="buy"'); expect((await seen()).includes("not delivered")).toBe(false)
+}, 120_000)
+
 it("comes in two colours, and only the one on the shelf can be bought", async () => {
   await books("versions")
   const at = `${page}/products/${known.glove}`, blue = (await go(`${at}?v=${known.blue}`)).body, red = (await go(`${at}?v=${known.red}`)).body

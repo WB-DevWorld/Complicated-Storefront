@@ -38,7 +38,7 @@ The customer's words are marked line by line in the email, so they can't pass fo
 
 ## The list in the dashboard
 
-With `support.list`, what customers write goes to the dashboard, under "Customers' questions". Requests to return goods and [requests for a price](BUYING-AS-A-BUSINESS.md#asking-for-a-price) stand in the same list, from the shops that take them.
+With `support.list`, what customers write goes to the dashboard, under "Customers' questions". Requests to return goods and [requests for a price](BUYING-AS-A-BUSINESS.md#asking-for-a-price) stand in the same list, from the shops that take them. So do requests for [what the shop doesn't have](ASKED-FOR.md), which also have a page of their own.
 
 | | |
 |---|---|

@@ -1,12 +1,13 @@
 import { randomInt } from "node:crypto"
 import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest, Where } from "payload"
-import { type AskRequest, KINDS, type Mail, MESSAGE, type NewRequest, REF, STAGES, type Stage, STATES, type State, type Talk, TOPICS, WAYS_BACK } from "@/settings/support"
+import { type AskRequest, type Sought, BUYERS, type Channel, CHANNELS, KINDS, type Mail, MESSAGE, MISSING, type NewRequest, REF, STAGES, type Stage, STATES, type State, type Talk, TOPICS, WAYS_BACK } from "@/settings/support"
 import { idOf, isOwner, may, nobody, owns, refuse, sees, shopsWith } from "./access"
 import { note } from "./history"
 import { worksIn } from "./people"
 import { madeRoles, roleIn, works } from "./rights"
 import { atOnce, sent } from "./together"
+import { attach, awaited, leave, tellBack, wantedOf } from "./wants"
 
 /**
  * What customers ask a shop: questions before and after buying, requests to return, and prices for many
@@ -37,6 +38,10 @@ export const Requests: CollectionConfig = {
     /** Since when the customer waits for us. Empty while nobody does. */
     { name: "waits", type: "date", index: true }, { name: "firstAnswer", type: "date" }, { name: "closedAt", type: "date" },
     { name: "helped", type: "checkbox", defaultValue: null as never },
+    // Only for something the shop doesn't have (wants.ts). `told`: they heard that it is back. `gone`: they don't need it any more.
+    { name: "want", type: "relationship", relationTo: "wants", index: true }, { name: "missing", type: "select", options: choice(MISSING) },
+    { name: "quantity", type: "number" }, { name: "buyer", type: "select", options: choice(BUYERS) }, { name: "place", type: "text" }, { name: "neededBy", type: "text" }, { name: "channel", type: "select", options: choice(CHANNELS) },
+    { name: "told", type: "date" }, { name: "gone", type: "checkbox", defaultValue: false },
   ],
 }
 export const FROM = ["customer", "staff", "note"] as const
@@ -95,27 +100,29 @@ const MOST_WAITING = 1000, MOST_MESSAGES = 100
 /** Published shops that keep their messages here, by number. */
 async function openShops(payload: Payload) {
   const { docs } = await payload.find({ ...all, collection: "shops", draft: false, where: { and: [{ _status: { equals: "published" } }, { "support.on": { equals: true } }, { "support.list": { equals: true } }] }, pagination: false })
-  return new Map(docs.map((s) => [s.key, s.id]))
+  return new Map(docs.map((s) => [s.key, { id: s.id, wanted: Boolean(s.support?.wanted) }]))
 }
 type Found = Awaited<ReturnType<typeof byRef>>
 const byRef = async (payload: Payload, shop: number, ref: unknown, req?: Partial<PayloadRequest>) => (typeof ref === "string" && REF.test(ref) ? (await payload.find({ ...all, collection: "requests", where: { and: [{ shop: { equals: shop } }, { ref: { equals: ref } }] }, limit: 1, req })).docs[0] : undefined)
-const messagesOf = async (payload: Payload, request: number, req?: Partial<PayloadRequest>) => (await payload.find({ ...all, collection: "request-messages", where: { request: { equals: request } }, sort: "id", pagination: false, req })).docs
+export const messagesOf = async (payload: Payload, request: number, req?: Partial<PayloadRequest>) => (await payload.find({ ...all, collection: "request-messages", where: { request: { equals: request } }, sort: "id", pagination: false, req })).docs
 
 async function talkOf(payload: Payload, r: NonNullable<Found>): Promise<Talk> {
   const list = await messagesOf(payload, r.id)
-  return { ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, order: r.order ?? null, product: r.productTitle ?? null, helped: r.helped ?? null, full: list.length >= MOST_MESSAGES,
+  return { ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, order: r.order ?? null, product: r.productTitle ?? null, helped: r.helped ?? null, full: list.length >= MOST_MESSAGES, wanted: await wantedOf(payload, r),
     list: list.filter((m) => m.from !== "note").map((m) => ({ from: m.from === "staff" ? "shop" as const : "customer" as const, words: m.words, at: new Date(m.createdAt).toISOString() })) }
 }
 const had = async (payload: Payload, shop: number, same: string) => (await payload.find({ ...all, collection: "request-messages", where: { and: [{ shop: { equals: shop } }, { same: { equals: same } }] }, limit: 1 })).docs[0]
 
 /** One thing the shop's server says about a request. A request of another shop is no request at all. */
 export async function told(payload: Payload, ask: AskRequest): Promise<{ talk: Talk | null; yes?: boolean }> {
-  const shop = (await openShops(payload)).get(ask.shop)
-  if (shop === undefined) throw new NotTaken(404, "This shop keeps no requests here")
+  const open = (await openShops(payload)).get(ask.shop), shop = open?.id
+  if (shop === undefined || (ask.do === "new" && ask.wanted && !open?.wanted)) throw new NotTaken(404, "This shop keeps no such requests here")
   if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await mailed(payload, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed") }
-  if (ask.do === "new") return { talk: await begin(payload, shop, ask) }
+  if (ask.do === "new") return begin(payload, shop, ask)
+  if (ask.do === "back") { await tellBack(payload, shop, ask); return { talk: null, yes: true } }
   const r = await byRef(payload, shop, ask.ref)
   if (!r) return { talk: null }
+  if (ask.do === "leave") await leave(payload, shop, r.id)
   if (ask.do === "rate") await payload.update({ ...all, collection: "requests", id: r.id, data: { helped: ask.helped } })
   if (ask.do === "write" && !(await had(payload, shop, ask.same))) {
     if ((await messagesOf(payload, r.id)).length >= MOST_MESSAGES) throw new NotTaken(429, "This conversation is full")
@@ -129,21 +136,26 @@ export async function told(payload: Payload, ask: AskRequest): Promise<{ talk: T
   }
   return { talk: await talkOf(payload, (await byRef(payload, shop, ask.ref))!) }
 }
-async function begin(payload: Payload, shop: number, ask: NewRequest): Promise<Talk> {
+/** `into`: staff say which wish of others it is. `yes`: nobody had this wish before. */
+export async function begin(payload: Payload, shop: number, ask: NewRequest, { channel = "web", into, req }: { channel?: Channel; into?: number; req?: PayloadRequest } = {}): Promise<{ talk: Talk; yes: boolean }> {
   const before = async () => { const m = await had(payload, shop, ask.same); return m && talkOf(payload, await payload.findByID({ ...all, collection: "requests", id: idOf(m.request) as number })) }
   const known = await before()
-  if (known) return known
+  if (known) return { talk: known, yes: false }
+  let first = false
   if ((await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { state: { equals: "waiting" } }] } })).totalDocs >= MOST_WAITING) throw new NotTaken(429, "Too many requests are waiting in this shop")
   try {
-    return talkOf(payload, await atOnce(payload, async (req) => {
-      const r = await payload.create({ ...all, collection: "requests", data: { shop, ref: newRef(), kind: ask.kind, topic: ask.topic, state: "waiting", stage: ask.kind === "return" ? "asked" : null, name: ask.name, email: ask.email?.toLowerCase(), phone: ask.phone, lang: ask.lang, country: ask.country, product: ask.product?.handle, productTitle: ask.product?.title, order: ask.order?.number, orderOwn: ask.order?.own ?? false, waits: now() }, req })
+    const made = await atOnce(payload, async (req) => {
+      const { yes, ...wish } = ask.wanted ? await attach(payload, req, shop, ask.wanted, channel, into) : { yes: false }
+      first = yes
+      const r = await payload.create({ ...all, collection: "requests", data: { shop, ref: newRef(), kind: ask.kind, topic: ask.topic, state: "waiting", stage: ask.kind === "return" ? "asked" : null, name: ask.name, email: ask.email?.toLowerCase(), phone: ask.phone, lang: ask.lang, country: ask.country, product: ask.product?.handle, productTitle: ask.product?.title, order: ask.order?.number, orderOwn: ask.order?.own ?? false, waits: now(), ...wish }, req })
       await payload.create({ ...all, collection: "request-messages", data: { shop, request: r.id, from: "customer", words: ask.words, same: ask.same }, req })
       return r
-    }))
+    }, req, ask.wanted && `wants|${shop}`)
+    return { talk: await talkOf(payload, made), yes: first }
   } catch (error) {
     // The same message at the same moment, through another copy of the shop: that one is kept.
     const other = await before()
-    if (other) return other
+    if (other) return { talk: other, yes: false }
     throw error
   }
 }
@@ -156,11 +168,11 @@ async function mailed(payload: Payload, shop: number, message: number, to: "send
   return rows.length === 1
 }
 /** Answers that wait to go out by email, oldest first, of every shop that keeps its requests here. */
-export async function mails(payload: Payload): Promise<{ mails: Mail[] }> {
-  const shops = new Map([...(await openShops(payload))].map(([key, id]) => [id, key]))
-  if (!shops.size) return { mails: [] }
+export async function mails(payload: Payload): Promise<{ mails: Mail[]; awaited: Sought[] }> {
+  const shops = new Map([...(await openShops(payload))].map(([key, { id }]) => [id, key]))
+  if (!shops.size) return { mails: [], awaited: [] }
   const { docs } = await payload.find({ collection: "request-messages", overrideAccess: true, depth: 1, where: { and: [{ mail: { equals: "waiting" } }, { shop: { in: [...shops.keys()] } }] }, sort: "id", limit: 50 })
-  return { mails: docs.flatMap((m) => { const r = m.request; return typeof r === "object" && r.email ? [{ message: m.id, shop: shops.get(idOf(m.shop) as number)!, ref: r.ref, to: r.email, name: r.name, lang: r.lang as Mail["lang"], country: r.country, words: m.words }] : [] }) }
+  return { mails: docs.flatMap((m) => { const r = m.request; return typeof r === "object" && r.email ? [{ message: m.id, shop: shops.get(idOf(m.shop) as number)!, ref: r.ref, to: r.email, name: r.name, lang: r.lang as Mail["lang"], country: r.country, words: m.words }] : [] }), awaited: await awaited(payload, shops) }
 }
 
 // ---- For staff ----
@@ -179,7 +191,7 @@ export async function listOf(payload: Payload, user: { id?: unknown } | null, sh
   mustSee(user, shop)
   const own: Where = { shop: { equals: shop } }, wanted = find?.trim().replace(/^#/, "")
   const fits: Where = wanted ? { or: [{ ref: { equals: wanted.toUpperCase().replace(/[\s-]/g, "") } }, { order: { equals: wanted } }, { email: { equals: wanted.toLowerCase() } }, { phone: { equals: wanted } }] }
-    : view === "mine" ? { and: [{ assigned: { equals: user?.id } }, { state: { not_equals: "closed" } }] } : { state: { equals: view } }
+    : view === "mine" ? { and: [{ assigned: { equals: user?.id } }, { state: { not_equals: "closed" } }] } : view === "answered" ? { and: [{ state: { equals: view } }, { or: [{ kind: { not_equals: "wanted" } }, { firstAnswer: { exists: true } }] }] } : { state: { equals: view } } // Whoever only waits for something to come back asked nothing: they stand under "Asked for".
   const { docs, hasNextPage } = await payload.find({ ...all, depth: 1, collection: "requests", where: { and: [own, fits] }, sort: view === "waiting" && !wanted ? ["-urgent", "waits"] : ["-updatedAt"], limit: PAGE, page })
   return { list: docs.map((r) => ({ ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, urgent: Boolean(r.urgent), order: r.order ?? null, product: r.productTitle ?? null, waits: r.waits ?? null, at: r.createdAt, who: typeof r.assigned === "object" ? r.assigned?.name ?? null : null })), more: hasNextPage }
 }
@@ -210,7 +222,8 @@ export async function requestOf(req: PayloadRequest, shop: number, ref: string) 
   await note(req, { shop, what: "saw request", words: `Looked at request ${r.ref}` })
   const [list, staff, ready] = [await messagesOf(payload, r.id), await colleagues(payload, shop), (await payload.find({ ...all, collection: "ready-answers", where: { shop: { equals: shop } }, sort: "name", limit: 200 })).docs]
   const others = await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { id: { not_equals: r.id } }, { or: [...(r.email ? [{ email: { equals: r.email } }] : []), ...(r.phone ? [{ phone: { equals: r.phone } }] : [])] }] } })
-  return { ...r, assigned: idOf(r.assigned) as number | undefined, others: others.totalDocs, staff, ready: ready.map((a) => ({ id: a.id, name: a.name, words: a.words })), may: may(req.user, shop, "support.answer"), remove: owns(req.user, shop),
+  const wish = r.want ? await payload.findByID({ ...all, collection: "wants", id: idOf(r.want) as number, disableErrors: true }) : null
+  return { ...r, wish: wish && { id: wish.id, step: wish.step }, assigned: idOf(r.assigned) as number | undefined, others: others.totalDocs, staff, ready: ready.map((a) => ({ id: a.id, name: a.name, words: a.words })), may: may(req.user, shop, "support.answer"), remove: owns(req.user, shop),
     list: list.map((m) => ({ id: m.id, from: m.from, words: m.words, who: m.who ?? null, at: m.createdAt, mail: m.mail === "sending" && Date.now() - Date.parse(m.updatedAt) > 10 * 60_000 ? "unsure" as const : m.mail ?? null })) }
 }
 export type Request = NonNullable<Awaited<ReturnType<typeof requestOf>>>
@@ -291,6 +304,6 @@ export const requestEndpoints: Endpoint[] = [
 /** For the shop's own copy of its data: the whole conversations, oldest first. */
 export async function conversations(payload: Payload, shop: number) {
   const mine = { ...all, where: { shop: { equals: shop } }, sort: "id", pagination: false } as const, [list, said] = [(await payload.find({ ...mine, collection: "requests" })).docs, Map.groupBy((await payload.find({ ...mine, collection: "request-messages" })).docs, (m) => idOf(m.request))]
-  return list.map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage ?? null, agreed: r.agreedAt ?? null, goodsComeBack: r.wayBack ?? null, name: r.name, email: r.email ?? null, phone: r.phone ?? null, language: r.lang, country: r.country, product: r.productTitle ?? null, order: r.order ?? null, sent: r.createdAt, firstAnswer: r.firstAnswer ?? null, closed: r.closedAt ?? null, helped: r.helped ?? null,
+  return list.map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage ?? null, agreed: r.agreedAt ?? null, goodsComeBack: r.wayBack ?? null, name: r.name, email: r.email ?? null, phone: r.phone ?? null, language: r.lang, country: r.country, product: r.productTitle ?? null, order: r.order ?? null, wanted: r.kind === "wanted" ? { missing: r.missing, pieces: r.quantity, for: r.buyer, place: r.place ?? null, neededBy: r.neededBy ?? null, asked: r.channel, told: r.told ?? null, noLongerNeeded: Boolean(r.gone) } : null, sent: r.createdAt, firstAnswer: r.firstAnswer ?? null, closed: r.closedAt ?? null, helped: r.helped ?? null,
     messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who ?? null, at: m.createdAt, words: m.words })) }))
 }

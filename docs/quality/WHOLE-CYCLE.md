@@ -2,7 +2,7 @@
 
 One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
 
-**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. Two things are missing at the start: a customer can't ask for a product yet (being built), and a request doesn't become a purchase by itself. **Nothing here proves production.** Staging and production run older versions, and nobody has walked the cycle there.
+**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. Two things at the start don't work by themselves yet: asking for a product is built and switched off in every shop, and a request doesn't become a purchase by itself. **Nothing here proves production.** Staging and production run older versions, and nobody has walked the cycle there.
 
 ## The words used here
 
@@ -12,16 +12,16 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
+"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143, and at 04:32 UTC with the mains of the PIM (`db1671e`) and the Bridge (`2ad394e`) that hold the first half of the ERPNext team's work for this cycle. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
 
 ## Stage by stage
 
 | Stage | Owner | State | What we saw, or what is missing |
 |---|---|---|---|
-| A customer asks for a product the shop doesn't have | This shop | **Being built** | Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Off, and not merged. Until then: WhatsApp and email |
-| The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request. Missing: the link from a customer's request to it, and the answer back |
+| A customer asks for a product the shop doesn't have | This shop | **Built** | Off in every shop ([how it works](../architecture/ASKED-FOR.md)). Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Until it is on: WhatsApp and email |
+| The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request and note its number beside the customers' request. The form for doing it by program is agreed, and the ERPNext team builds its side first ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
 | Buying: request for quotation, offers, order | ERPNext | **Walked** | One request, two suppliers, the cheaper offer, a purchase order that names the request |
-| Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, refuses a second product of the same name, and refuses a new code |
+| Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, shows the first product instead of making a second one of the same name, and refuses a new code |
 | Receiving in parts, with inspection | ERPNext | **Walked** | Uninspected goods refused. 96 good and 4 broken kept apart, the rest came later |
 | Freight, cost and price | ERPNext, PIM | **Walked** | Freight moved the cost to 11.00 and the price to 17.16 by itself |
 | Till, before the web words are ready | ERPNext | **Walked in part** | The item is found with its price and stock. No sale at a till was made |
@@ -30,7 +30,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | Publishing, stock and quantity prices | Bridge, Medusa | **Walked** | 140 on the shelf, 2 kept back, 138 on offer. Three price steps |
 | Finding it | This shop | **Walked** | By its words, by its code, and by the number under the bars on its box (typed into Medusa by the test) |
 | Where wholesale begins | ERPNext, this shop | **Walked in part** | The last price step ends at 30, and "31 or more" leads to asking for a price. ERPNext doesn't send the number yet: the test typed it into Medusa. Asking for a price is off in every shop |
-| A product that is collected only, or needs a question first | Bridge, this shop | **Built** | The shop's half, tried with a pretend Medusa ([how](../architecture/DELIVERY-CHOICES.md#a-product-that-is-not-delivered)). The Bridge's half is in an open pull request |
+| A product that is collected only, or needs a question first | Bridge, this shop | **Walked** | Staff write down the wish, and the shop follows: only picking up is offered up to the payment page, or the product can't be bought online, or all is as usual again ([how](../architecture/DELIVERY-CHOICES.md#a-product-that-is-not-delivered)). The Bridge tells a shop of it only while its box "Hold New Products Until Delivery Is Set Up" is ticked |
 | Buying and paying | This shop, Medusa | **Walked** | A guest bought six. Paystack told of the payment three times: one order |
 | The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
 | Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself, with the Bridge's switch "Tell the Store When an Order Is Delivered". "Sent" and "delivered" were pressed in Medusa. They belong to another switch, "Tell the Store When an Order Ships and Arrives", which is off, and Medusa's main version refuses its message |
@@ -45,14 +45,14 @@ One product, from a customer who asks for it to the parcel and back, through eve
 
 ## Agreed between the teams
 
-The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)). Their pieces are in open pull requests, switched off, on no server.
+The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)). Their first pieces are on their mains, switched off, on no server; the others are being built.
 
 | What | Agreed | Next |
 |---|---|---|
 | A customer's request becomes a purchase | The shop sends each line to one address of the Bridge, without names, and asks there how it stands | They write on the issue when all of it can be used. Nobody here builds against it before |
 | Where wholesale begins | `cetech_wholesale_from` on the variant; the last price step then comes without an end | Theirs. Ours is ready |
 | Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's answer, then ours: the words and the last day on the customer's page |
-| Delivery of one product | `cetech_delivery_wish` on the product | Theirs. Ours is ready |
+| Delivery of one product | `cetech_delivery_wish` on the product | Walked. We asked whether it can differ for two shops on one Medusa |
 | A code for each company | `sku` in `cetech_sellers` | Theirs and Medusa's. The shop shows the shared code |
 
 Two rules are the owner's to give, and that team has asked: whether broken goods are paid for, and whether a part return gives back a part of the delivery.
