@@ -18,7 +18,8 @@ This page is public, so it describes protections and not the state of any runnin
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
 | Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
-| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. Everything else can be read without a limit, also by search engines | `src/lib/limit.ts` |
+| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/limit.ts` |
+| Floods of pages from very many addresses | When there isn't time for everybody, baskets, checkouts and customers come first, and visitors without a cookie wait a few seconds | `src/lib/pressure.ts`, [what was measured](../runbooks/HOSTING.md#too-many-requests) |
 | A brand's key read from the dashboard's database or a copy of the settings | Kept locked, for one shop and one name. The shop opens it in memory only | `src/lib/vault.ts` |
 | One brand's record that names another brand's key | Refused | `src/lib/published.ts` |
 | The picture resizer used by others, or to reach inside | Signed addresses, only for sites named in the record | `src/media/address.ts` |
@@ -46,7 +47,7 @@ Only an address that the visitor can't write counts (`src/lib/visitor-address.ts
 
 - `deploy/compose.yml` sets `ADDRESS_FROM`. Set it only where every request comes through a router that adds the caller to `x-forwarded-for`, and no port of the shop is open beside it.
 - **The limits are high on purpose.** Phone networks in Ghana put very many customers behind one address, so a limit made for one person would stop them all. The numbers and their reasons are in `src/lib/limit.ts`.
-- **Each copy counts for itself,** in memory. Two copies can let through twice as much, and a restart starts again. It is a brake on a flood and not a wall: the website in front should limit too. A shared count would need a store that every copy asks; we have none, and it isn't worth one for two copies.
+- **Each copy counts for itself,** in memory. Two copies can let through twice as much, and a restart starts again. It is a brake on a flood and not a wall. A shared count would need a store that every copy asks; we have none, and it isn't worth one for two copies.
 - Cloudflare's networks are written in the code. Compare them with [its list](https://www.cloudflare.com/ips/) at each review of the documents.
 - An edge key is the stronger proof. A shop behind a Worker needs one.
 
@@ -77,6 +78,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Stars, words and the name a customer chose for a review (off) | To show it to other customers | The dashboard's database, and the shop's memory and copy file once approved. No email, phone, address or order number | Until the customer or the owner deletes it |
 | Email address for the newsletter (off) | To send it, after the person confirmed | Our list software, with the country, language and day | Passes through; encrypted in the link for 3 days |
 | Visitor's internet address, or the network of an IPv6 one | To limit floods of forms and searches | Memory | A minute or somewhat more |
+| That somebody was asked to wait a moment, when too many came at once. Only the figure 1, the same for everybody | To let them in next time | Cookie in their own browser | 30 minutes |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | A page view (off): page, country, region, city, device, language, the website somebody came from | To know what people look at and where they come from | The company's own Umami, without a name, cookie or internet address ([what exactly](../architecture/VISITORS.md#what-umami-is-told)) | 25 months; the visitor's number changes every day |
 | Which referral link brought a customer, and when it was opened (off) | So that whoever sent them can be rewarded | Signed cookie in their own browser; then on the basket and order in Medusa | As many days as the shop says, 90 at most ([how](../architecture/REFERRALS.md)) |

@@ -5,6 +5,7 @@ import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
+import { askerOf, roomFor } from "./lib/pressure"
 import { previewGate } from "./lib/preview"
 import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
@@ -107,6 +108,10 @@ export async function proxy(request: NextRequest) {
     // Speed reports, page views, open pages and Medusa's notices have their own counts, so they never use up somebody's forms.
     const kind = /\/(vitals|visits|viewing|order-placed)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+  }
+  if (request.method === "GET" || request.method === "HEAD") {
+    const asker = askerOf(found.storefront.id, found.path, request.nextUrl.searchParams, request.cookies.getAll().map((c) => c.name))
+    if (asker && !roomFor(found.storefront.id, asker)) return busy(found.storefront, found.path, "crowd", `frame-ancestors ${framers(found.storefront)}`)
   }
   const read = costly(found.path, request.nextUrl.searchParams)
   if (read) {
