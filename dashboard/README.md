@@ -82,7 +82,10 @@ Each shop on the first screen links to its numbers: visits and what brought them
 
 ## Pages, articles and topics
 
-- **In a text**, besides words and pictures: questions with answers, tables (copied from a spreadsheet, or typed), quotes, buttons and rows of products. Products are found by a word, or by pasting their address.
+- **In a text**, besides words and pictures: questions with answers, tables (copied from a spreadsheet, or typed), quotes, buttons, rows of products, the answer “In short”, hints and warnings, and sources. Products are found by a word, or by pasting their address.
+- **A new text can begin with its parts**: a guide, a buying guide, a comparison, one question answered, news, a brand story, questions and answers, a rule such as delivery, or a landing page. Each part has a line that says what to write there and begins with ✎. A text with such a line can be saved and looked at, but not published. The kinds stand in `src/starts.ts`, in both languages.
+- **All texts** (`/admin/texts`) is one page for a shop: what customers see, what appears or disappears by itself and when, what waits to be checked, how many places lead to each text, what could be better, how often it was opened, and what search engines are offered. The rules are in `src/overview.ts`.
+- **While writing**, the form shows how the text looks in a search result and in a shared link, and names places of the shop that the text speaks of and could link to.
 - **A landing page** is a page with parts, the same ones as the home page: banners, promises, rows of products, texts.
 - **Topics** group articles. Each has a page of its own. Who may publish makes them; there is no draft.
 - **From and until** let a text appear and disappear by itself.
@@ -91,7 +94,7 @@ Each shop on the first screen links to its numbers: visits and what brought them
 - **Search results and sharing** holds another title for search engines, and the words and picture for a shared link. Beside the form stands what would help readers and search engines. It never stops a publish.
 - **How often each text is read**, what brought the readers and who went on to a product: under From visits to orders, for a shop that counts.
 
-Two shops never see each other's texts, topics or numbers, and may use the same names (`tests/texts.test.ts`).
+Two shops never see each other's texts, topics or numbers, and may use the same names (`tests/texts.test.ts`, `tests/overview.test.ts`).
 
 ## Menus
 

@@ -5,7 +5,7 @@ import { finished } from "./menu-items"
 import { wordsIn } from "@/settings/search"
 import type { Area } from "./permissions"
 import type { Own } from "./sealed"
-import { cellsOf, handleOf } from "./writing"
+import { cellsOf, handleOf, pointsOf } from "./writing"
 
 /**
  * Turns what staff typed into the record the shop reads (storefrontSchema in ../src/lib/config.ts),
@@ -76,6 +76,9 @@ function madeBlock({ blockType: kind, ...b }: Doc, book: Book): Block[] {
   }
   if (kind === "products") { const products = productsIn(b.products); return products.length ? [tidy({ kind, title, products })] : [] }
   if (kind === "button") { const label = typed(b.label), to = typed(b.to); return label && to ? [{ kind, label, to }] : [] }
+  if (kind === "short") { const points = pointsOf(b.points); return points.length ? [tidy({ kind, title, points })] : [] }
+  if (kind === "note") { const text = typed(b.text); return text ? [{ kind, tone: b.tone === "care" ? "care" : "tip", text }] : [] }
+  if (kind === "sources") { const sources = list(b.sources, (x) => ({ name: typed(x.name) ?? "", to: typed(x.to) })).filter((x) => x.name); return sources.length ? [tidy({ kind, sources })] : [] }
   if (kind === "quote") { const text = typed(b.text); return text ? [tidy({ kind, text, by: typed(b.by) })] : [] }
   return []
 }
