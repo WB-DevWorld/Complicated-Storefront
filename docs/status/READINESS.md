@@ -27,7 +27,7 @@
 
 One rare fault stays open: if Medusa is stopped at one exact moment, an unpaid second order can stay behind ([issue 93](https://github.com/WB-DevWorld/CETECH_Medusa/issues/93)).
 
-**Must stay switched off on Monday:** "Several Companies May Sell the Same Product" and the signed order messages at the Bridge. Together they book an order in the wrong company ([Bridge issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)). By its team both are off on production. A repair is written, not merged ([144](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/144)). It happens only when a company sells goods that lie at another company's place.
+**Must stay switched off on Monday:** "Several Companies May Sell the Same Product" and the signed order messages at the Bridge. Together they book an order in the wrong company ([Bridge issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)). By its team both are off on production. The repair is merged ([144](https://github.com/WB-DevWorld/cetech_commerce_bridge/pull/144)) and comes with Bridge 0.31.0, on no server yet; Sunday's production update stays on 0.28.1 without it, so both stay off there. It happens only when a company sells goods that lie at another company's place.
 
 **Never tried by our own team:** a payment at the real Paystack, our order in ERPNext on staging, a refund at Paystack, real phones, a screen reader.
 
