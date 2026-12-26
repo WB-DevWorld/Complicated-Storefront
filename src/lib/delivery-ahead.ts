@@ -53,9 +53,9 @@ export async function deliveryAhead(s: Storefront, regionId: string, country: st
 export function deliveryInBasket(s: Storefront, country: string, c: Cart): Promise<Delivery[]> {
   const region = c.shipping_address?.province
   return soon((async () => {
-    const [{ stop, companies }, own, ahead] = await Promise.all([looked(s, country, c), deliveries(s, c.id), region ? [] : deliveryAhead(s, c.region_id, country)])
+    const [{ stop, collect, companies }, own, ahead] = await Promise.all([looked(s, country, c), deliveries(s, c.id), region ? [] : deliveryAhead(s, c.region_id, country)])
     if (stop) return []
-    return offeredFor(s, { companies, region }, [...own, ...ahead.filter((o) => byRider(o) && !own.some((x) => x.id === o.id))], region ? "address" : "any")
+    return offeredFor(s, { companies, collect, region }, [...own, ...ahead.filter((o) => byRider(o) && !own.some((x) => x.id === o.id))], region ? "address" : "any")
   })().catch((error) => {
     // A basket that Medusa no longer has is not a fault.
     if (!(error instanceof Refused)) console.error(JSON.stringify({ event: "delivery_ahead_failed", shop: s.id, basket: true, reason: String((error as Error).message) }))

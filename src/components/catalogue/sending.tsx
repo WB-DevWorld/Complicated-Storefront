@@ -10,12 +10,13 @@ import { Icon } from "../icons"
 type Where = Pick<ReturnType<typeof place>, "shop" | "country" | "lang" | "t">
 
 /** What delivery costs and when it comes, from Medusa, before anything is in the basket. Nothing when Medusa offers no choice. */
-export async function Sending({ w, region, company, seller }: { w: ReturnType<typeof place>; region: Region; /** Who sells the product, as Medusa writes it. */ company?: string | null; /** Their name, when the page says it elsewhere: then no choice repeats it. */ seller?: string }) {
-  const list = offeredFor(w.shop, { companies: company ? [company] : [] }, await deliveryAhead(w.shop, region.id, w.country), "any")
-  return list.length > 0 && <section className="panel sending" aria-labelledby="sending">
+export async function Sending({ w, region, company, collect, seller }: { w: ReturnType<typeof place>; region: Region; /** Who sells the product, as Medusa writes it. */ company?: string | null; /** The customer has to come for it. */ collect: boolean; /** Their name, when the page says it elsewhere: then no choice repeats it. */ seller?: string }) {
+  const list = offeredFor(w.shop, { companies: company ? [company] : [], collect }, await deliveryAhead(w.shop, region.id, w.country), "any")
+  return (collect || list.length > 0) && <section className="panel sending" aria-labelledby="sending">
     <h2 id="sending">{w.t.delivery}</h2>
+    {collect && <p>{w.t.collectOnly}</p>}
     <Choices w={w} list={list} currency={region.currency_code} sellers={seller ? [seller] : []} />
-    <p className="soft">{w.t.deliveryAhead}</p>
+    {!collect && <p className="soft">{w.t.deliveryAhead}</p>}
   </section>
 }
 

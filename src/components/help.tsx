@@ -78,6 +78,7 @@ export function TalkPage({ w, talk, here, fresh, error }: { w: Where; talk: Talk
     <div className="panel" role={fresh ? "status" : undefined}>
       <p>{t.talkNumber} <strong>{talk.ref}</strong>{talk.order && <>. {t.orderNo} {talk.order}</>}{talk.product && <>. {talk.product}</>}</p>
       <p>{{ waiting: t.talkWaiting, answered: t.talkAnswered, closed: t.talkClosed }[talk.state]}</p>
+      {talk.kind === "quote" && <p>{t.talkQuoteOnly}</p>}
       {talk.stage && <p>{t.talkStage} <strong>{t[`stage_${talk.stage}`]}</strong></p>}<p className="soft">{t.talkKeep}</p>
     </div>
     <ol className="talks">{talk.list.map((m, i) => <li key={i} className="panel" data-from={m.from}><p className="soft">{m.from === "shop" ? t.talkUs : t.talkYou}, <time dateTime={m.at}>{time.format(new Date(m.at))} UTC</time></p><p className="talks__words">{m.words}</p></li>)}</ol>

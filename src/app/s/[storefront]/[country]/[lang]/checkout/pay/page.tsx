@@ -23,10 +23,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 export default async function Pay({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
-  const { shop, lang, t, path, url, c, sellers, companies } = w
+  const { shop, lang, t, path, url, c, sellers } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   if (!c.shipping_methods.length) redirect(`${url}/checkout/delivery`)
-  const [tax, choices] = await Promise.all([taxes(shop, c.id), choicesFor(shop, c, companies)])
+  const [tax, choices] = await Promise.all([taxes(shop, c.id), choicesFor(shop, c, w)])
   const chosen = choices.find((o) => o.id === c.shipping_methods[0]!.shipping_option_id)
   // A setting, the region or the basket changed after it was chosen.
   if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)

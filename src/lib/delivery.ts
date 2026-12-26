@@ -18,15 +18,17 @@ export const offered = (list: Delivery[]) => list.filter((o) => !o.type?.code.en
  * several together. The shop's settings leave out a way to pay for delivery that is switched off,
  * and regions where the rider isn't paid. A delivery inside one region isn't offered to an address in
  * another, which Medusa doesn't check. Before there is an address, ask for "any" region.
+ * With goods that have to be collected (`collect`), only picking up is left.
  */
-export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies: string[]; region?: string | null }, list: Delivery[], where: "address" | "any" = "address") {
+export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies: string[]; region?: string | null; collect?: boolean }, list: Delivery[], where: "address" | "any" = "address") {
   const { ways, riderRegions, mixedBy } = s.delivery, by = basket.companies.length > 1 ? mixedBy : basket.companies[0]
   const all = offered(list), own = all.filter((o) => o.type?.code.startsWith(`${by}-`))
   // A seller without choices of its own sends its goods with another's.
   return (own.length ? own : all).filter((o) => {
+    if (basket.collect && !byPickup(o)) return false
     if (where === "address" && basket.region && (onlyIn(o) ?? basket.region) !== basket.region) return false
     if (byRider(o)) return ways.includes("rider") && (!riderRegions || where === "any" || riderRegions.includes(basket.region ?? ""))
-    return ways.includes("order") || Boolean(o.type?.code.endsWith("-pickup"))
+    return ways.includes("order") || byPickup(o)
   })
 }
 export const priceOf = (o: Delivery) => o.amount ?? o.calculated_price?.calculated_amount
@@ -46,6 +48,7 @@ function onlyIn(o: Delivery) {
   if (province) return inside ? province : undefined
   return /-delivery-(same|next)-day$/.test(o.type?.code ?? "") ? o.name.match(/ delivery in (.+?)(?: from |$)/i)?.[1] : undefined
 }
+export const byPickup = (o: Delivery) => Boolean(o.type?.code.endsWith("-pickup"))
 export const byBus = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-station"))
 /** Nothing on the order, and not free: the customer pays the rider. */
 export const byRider = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-rider"))
