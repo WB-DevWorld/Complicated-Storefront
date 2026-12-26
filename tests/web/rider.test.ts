@@ -86,7 +86,7 @@ it("sends nobody in another region a delivery that stays inside Greater Accra, n
 it("brings nobody a product that has to be collected, and says so from its page to the payment", async () => {
   const only = "This product is not delivered. You collect it at the store."
   try {
-    for (const wish of ["pick_up_only", "not_delivered"]) {
+    for (const wish of ["pick_up_only", "not_delivered", { sc_north: "pick_up_only", sc_other: "ask_first" }]) {
       await shop.stop(); shop = await startShop(); Object.assign(shop.back.state, { pickup: true, facts: { cetech_delivery_wish: wish } })
       const go = visitor(); await go(`${page}/products/paint`)
       const seen = plain((await go(`${page}/products/paint`)).body)
@@ -99,8 +99,8 @@ it("brings nobody a product that has to be collected, and says so from its page 
       shop.back.state.facts = {}; await go(`${page}/checkout/save-delivery`, { option: "so_1" }); shop.back.state.facts = { cetech_delivery_wish: wish }
       expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "170" })).to).toContain("/checkout/delivery?error=delivery_again")
     }
-    // Nothing, or a word the shop doesn't know: the shop's usual way.
-    for (const wish of [null, "by_drone"]) { shop.back.state.facts = { cetech_delivery_wish: wish }; const go = visitor(); await start(go); expect((await go(`${page}/checkout/delivery`)).body).toContain('value="so_1"') }
+    // Nothing, a word the shop doesn't know, or a wish for another shop: the shop's usual way.
+    for (const wish of [null, "by_drone", {}, { sc_other: "pick_up_only" }]) { shop.back.state.facts = { cetech_delivery_wish: wish }; const go = visitor(); await start(go); expect((await go(`${page}/checkout/delivery`)).body).toContain('value="so_1"') }
   } finally { Object.assign(shop.back.state, { pickup: false, facts: {} }) }
 })
 

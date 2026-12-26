@@ -110,7 +110,7 @@ export async function productFacts(params: Params, search: Search) {
     /** Who sells it, as Medusa writes it: the delivery panel shows only what that company offers. */
     company: seller.code,
     /** Nobody brings it: the customer comes for it. */
-    collect: collected(p),
+    collect: collected(shop, p),
     stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: seller.name ?? undefined },
     choices: choices(p, v).map((g) => ({ title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
     /** The form that puts it in the basket: `variant`, `handle` and `quantity`, and `now` = 1 to go straight to checkout. Undefined when it can't be bought. */
