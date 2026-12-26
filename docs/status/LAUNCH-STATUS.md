@@ -8,7 +8,7 @@ Status words: planned, built, merged, deployed, tested, accepted, production-rea
 
 ## Readiness
 
-**New, 26 December, 18:55: [the shortest safe way to the first sale](READINESS.md#the-shortest-safe-way-to-the-first-sale).** Verdict: **not ready.** Ten things must work before a customer pays; everything else waits until after them.
+**New, 26 December, 18:41: [the shortest safe way to the first sale](READINESS.md#the-shortest-safe-way-to-the-first-sale).** Verdict: **not ready.** Ten things must work before a customer pays; everything else waits until after them.
 
 **New, 25 December, 22:52: [one readiness list for every repository](READINESS.md),** asked for by the owner at 22:45. It covers tills, bookings, trade customers and memberships too.
 
@@ -388,6 +388,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 26 Dec 18:41 | Two times in the entry of 18:41 and in our two notes were written a quarter of an hour too late; corrected here and there. The parts of the list are handed to the threads that own them |
 | 26 Dec 18:41 | **Selling comes first, by the owner's word of 18:36.** Everything open for our shop is sorted into must, should and after the first sales, with proof ([the list](READINESS.md#the-shortest-safe-way-to-the-first-sale)); the verdict is **not ready**, with ten musts. The ERPNext team asked what we still need: answered on [issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206), with the question which shop sells first. Found: six products on staging show another seller than ERPNext's list, asked on [issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116). All teams read at 18:38. Tool Tracker is done on the shared staging server; our release is next, and main's checks are green |
 | 26 Dec 18:26 | **ERPNext told the WooCommerce staging shop how a delivery goes, from processing to delivered,** at the first try (18:11 to 18:24, by both teams; [Bridge 96](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/96)). The walk with a pickup order comes next. ERPNext's half of company delivery hours for each shop is built, off and not released; we named one gap for our shop, a single open day on a closed weekday ([285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285)). Tool Tracker has the shared server; our release waits for its "done" and for the checks of `2fae794`, which run. New: 297, dashboard pages that stay still while they load. Our staging stays on `dbd9a1d` and answers |
 | 26 Dec 18:10 | **All teams read. The owner has signed in to our operator dashboard on staging,** by AccessLobby's page. PRs 295 (17:59) and 296 (18:02) merged, the second repairs what a first look at the dashboard showed; none is open. One of our own checks failed before the next release, so we gave our turn on the shared server to Tool Tracker and come after it, not before about 18:30 ([367](https://github.com/WB-DevWorld/AccessLobby/issues/367)). ERPNext's staging is joined to the WooCommerce staging shop for a delivery trial tonight, not our matter. Our staging stays on `dbd9a1d` and answers |

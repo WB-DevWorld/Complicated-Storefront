@@ -10,7 +10,7 @@
 
 ## The shortest safe way to the first sale
 
-**Sorted on 26 December 2026, 18:55,** because the owner asked that day (18:36) that selling comes first and nothing optional holds it up. This part is about the CETECH shop only. The ERPNext, PIM and Bridge team does the same for its systems and for the existing WooCommerce shop at `cetechbpa.com/gh`. Read in our code, on our staging and in the other teams' newest pages.
+**Sorted on 26 December 2026, 18:41,** because the owner asked that day (18:36) that selling comes first and nothing optional holds it up. This part is about the CETECH shop only. The ERPNext, PIM and Bridge team does the same for its systems and for the existing WooCommerce shop at `cetechbpa.com/gh`. Read in our code, on our staging and in the other teams' newest pages.
 
 **The verdict: NOT READY.** The software is no longer what holds the shop up. It becomes "ready for a controlled soft launch" when the ten lines under "must" are done. Nobody has yet paid in our shop, on staging or anywhere else.
 
