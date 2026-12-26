@@ -84,6 +84,11 @@ it("asked for in the shop, bought in ERPNext, and heard of once by everybody who
 }, 280_000)
 
 type Line = { ref: string; status: string; quantity: number; material: string | null; problem: string | null }
+const soon = { timeout: 20_000 }
+const one = async (want: number) => (await staff.call("GET", `/shops/${id}/wants/${want}`)).body as { step: string; material: string | null; lines: Line[] }
+const now = async (want: number) => (await one(want)).lines.map((l) => `${l.status} ${l.quantity}${l.problem ? ` ${l.problem}` : ""}`)
+const find = async (title: string) => (await staff.call("GET", `/shops/${id}/wants?view=open`)).body.list.find((w: { title: string }) => w.title.includes(title)).id as number
+const ask = async (who: string, quantity: string, what: object) => { const { to } = await go("/shop/gh/en/wanted/send", { quantity, name: who, email: `${who}@example.test`, ...what }); expect(to).toContain("/help/talk/"); return to.split("?")[0]! }
 it("goes to ERPNext by itself, from the wish to the day everybody was told", async () => {
   const wants = `/shops/${id}/wants`, asked = `Cycle flask ${Math.random().toString(36).slice(2, 7)}`
   await books("door")
@@ -92,10 +97,6 @@ it("goes to ERPNext by itself, from the wish to the day everybody was told", asy
   erpnext = createServer((req, res) => { req.pipe(request({ host: out.trim(), port: 8000, path: req.url, method: req.method, headers: { ...req.headers, host: "journeys.localhost" } }, (answer) => { res.writeHead(answer.statusCode!, answer.headers); answer.pipe(res) }).on("error", () => res.destroy())) })
   await new Promise<void>((done) => erpnext!.listen(9478, "127.0.0.1", done))
   Object.assign(extra, { ERPNEXT_URL: "http://127.0.0.1:9478", ERPNEXT_LOGINS: `north=${known.door}`, ERPNEXT_SECONDS: "1" }); await board.nextDay(); staff = await board.signIn(board.owner)
-  const one = async (want: number) => (await staff.call("GET", `${wants}/${want}`)).body as { step: string; material: string | null; lines: Line[] }
-  const now = async (want: number) => (await one(want)).lines.map((l) => `${l.status} ${l.quantity}${l.problem ? ` ${l.problem}` : ""}`), soon = { timeout: 20_000 }
-  const find = async (title: string) => (await staff.call("GET", `${wants}?view=open`)).body.list.find((w: { title: string }) => w.title === title).id as number
-  const ask = async (who: string, quantity: string, what: object) => { const { to } = await go("/shop/gh/en/wanted/send", { quantity, name: who, email: `${who}@example.test`, ...what }); expect(to).toContain("/help/talk/"); return to.split("?")[0]! }
   const fresh = { missing: "new", what: asked }
 
   // Something new, in words. Then it has an item, and staff write its number on the wish.
@@ -128,3 +129,26 @@ it("goes to ERPNext by itself, from the wish to the day everybody was told", asy
   for (const talk of both) await go(`${talk}/leave`, { x: "" })
   await expect.poll(async () => (await now(glove)).every((x) => x.startsWith("closed")), soon).toBe(true)
 }, 280_000)
+
+it("is finished in ERPNext too when some ordered pieces came broken, and left to a person when none came", async () => {
+  const wants = `/shops/${id}/wants`, asked = `Cycle lamp ${Math.random().toString(36).slice(2, 7)}`, exact = async (want: number) => (await now(want)).filter((x) => !x.startsWith("closed"))
+  // 144 for two customers. Four of them come broken, and nobody sends others.
+  await ask("abena", "44", { missing: "new", what: asked }); const want = await find(asked)
+  expect((await staff.call("POST", wants, { into: want, quantity: 100, channel: "phone", name: "Hostel", email: "hostel@example.test" })).status).toBe(200)
+  await books("known", { asked }); expect((await staff.call("POST", `${wants}/${want}`, { do: "set", step: "asked", code: known.code })).status).toBe(200)
+  await expect.poll(() => exact(want), soon).toEqual(["on_order 144"]); await books("submitted_as_asked", { item: known.code, pieces: 144 })
+  for (const part of ["bought", "received", "short", "prepared"]) await books(part)
+  expect(await exact(want)).toEqual(["on_order 144"])
+  shop.kill(); await wait(1000); shop = begin()
+  await expect.poll(() => [mailsTo("abena@").length, mailsTo("hostel@").length], { timeout: 60_000 }).toEqual([1, 1])
+  await expect.poll(() => exact(want), soon).toEqual(["told 144"]); await books("told")
+
+  // The red glove again. Staff found it elsewhere and wrote to the customer, and nothing of the order came.
+  await ask("serwaa", "3", { missing: "back", product: known.glove!, variant: known.red! })
+  const glove = await find(known.glove_title!)
+  await expect.poll(() => exact(glove), soon).toEqual(["on_order 3"]); await books("submitted_as_asked", { item: known.red_item, pieces: 3 })
+  expect((await staff.call("POST", `${wants}/${glove}`, { do: "set", step: "here" })).status).toBe(200)
+  expect((await staff.call("POST", `${wants}/${glove}`, { do: "tell", words: "We found one for you.", seen: Number.MAX_SAFE_INTEGER })).status).toBe(200)
+  await expect.poll(() => exact(glove), soon).toEqual([expect.stringMatching(/^on_order 3 ./)]); console.log(await now(glove)); await books("not_told")
+  expect(plain(await (await staff.go(`/admin/wants?shop=north&want=${glove}`)).text())).toContain("none of this order has come in there")
+}, 200_000)
