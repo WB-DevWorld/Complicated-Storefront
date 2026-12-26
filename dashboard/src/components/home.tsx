@@ -8,7 +8,7 @@ import { shutShops } from "../brands"
 import { EDITS, type Permission, PUBLISHES, READS } from "../permissions"
 import { ON_PEOPLE } from "./people"
 import { connected as readsMedusa, glanceOf, Say, shopOf } from "../orders"
-import { drafts as latest, heard, openRecords, previewLink, standing } from "../publish"
+import { draftLink, drafts as latest, heard, openRecords, standing } from "../publish"
 import { setupLink } from "../setup"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
@@ -82,7 +82,7 @@ export async function Home({ payload, user }: ServerProps) {
     <ul className="desk-shops">
       {shops.docs.map((s) => {
         const open = main.docs.find((m) => m.id === s.id)?._status === "published", state = !open ? "new" : s._status === "published" ? "same" : "changed"
-        const stands = standing(now.find((r) => r.id === s.key)), link = previewLink(s.key), record = records.get(s.id) as Doc | undefined
+        const stands = standing(now.find((r) => r.id === s.key)), link = draftLink(s, undefined), record = records.get(s.id) as Doc | undefined
         const address = record?.publicOrigin ? record.publicOrigin + (record.publicPath ?? "") : null
         const steps = record ? stepsOf(record, owner) : [], open_ = steps.filter((x) => !x.done), done = steps.length - open_.length
         const notYet = new Intl.ListFormat("en").format([begun(pages.docs, s.id) && count(begun(pages.docs, s.id), "page", "pages"), begun(articles.docs, s.id) && count(begun(articles.docs, s.id), "article", "articles"), begun(menus.docs, s.id) && count(begun(menus.docs, s.id), "menu", "menus")].filter((x) => typeof x === "string"))
@@ -107,7 +107,7 @@ export async function Home({ payload, user }: ServerProps) {
             {notYet && <p className="desk-shop__note">{notYet} not public yet.{!may(user, s.id, "content.publish") && " Somebody who may publish has to look at them."}</p>}
             {(!open || state === "changed" || notYet) && may(user, s.id, [...EDITS, ...PUBLISHES]) && <p><Link className="btn btn--style-primary btn--size-small" href={setupLink(s.key, open ? "publish" : undefined)}>{open ? "Look at the changes and publish" : "Set up and publish"}<span className="hide">: {staffName(s)}</span></Link></p>}
             {open && open_.length > 0 && <details className="desk-steps" open={shops.docs.length < 4}>
-              <summary><span>{open_.length === 1 ? "One thing" : `${open_.length} things`} left to set up</span> <meter min={0} max={steps.length} value={done} aria-label="Set up">{done} of {steps.length}</meter> <small>{done} of {steps.length} done</small></summary>
+              <summary><span>{open_.length === 1 ? "One more thing" : `${open_.length} more things`} you can fill in</span> <meter min={0} max={steps.length} value={done} aria-label="Filled in">{done} of {steps.length}</meter> <small>{done} of {steps.length} done</small></summary>
               <ul>{open_.map((x) => <li key={x.say}><Link href={stepLink(s.id, x)}>{x.say}</Link></li>)}</ul>
             </details>}
             <Advice found={record ? weakIn(record) : []} />

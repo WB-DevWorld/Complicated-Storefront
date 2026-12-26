@@ -12,7 +12,7 @@ export type Store = <T>(path: string, body?: object) => Promise<T>
 export function storeOf(record: Doc): Store | string {
   const { urlEnv, publishableKeyEnv: name } = record.medusa ?? {}, sealed = record.keys?.[name]
   if (!name) return "The shop has no Medusa key yet."
-  if (!sealed) return "The key is on the shop's server, so this dashboard can't try it."
+  if (!sealed) return "The key is on the shop's server, where it belongs. Only that server can try it, so there is nothing to do here."
   const url = /^([A-Z0-9_]+_)?MEDUSA_URL$/.test(urlEnv ?? "") ? process.env[urlEnv] : undefined
   if (!url) return `This dashboard doesn't know Medusa's address. ${urlEnv ?? "MEDUSA_URL"} is not set on its server.`
   if (!vaultOn()) return "This dashboard has no VAULT_KEY, so it can't use the key."

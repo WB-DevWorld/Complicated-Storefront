@@ -7,6 +7,7 @@ import { countryName } from "@/lib/countries"
 import { shopCountries } from "../publish"
 import { SEEING, type Want, nextWant, WANT_VIEWS, wantOf, wantsOf, wantView, wishNow } from "../wants"
 import { Button } from "./request-actions"
+import { stepLink } from "../todo"
 import { erpnextOf } from "../want-lines"
 import { BUYER, CHANNEL, LINE_WORDS, MISSING_WORDS, STEP_WORDS } from "./request-words"
 import { Far, Join, Next, TellAll, WriteDown } from "./want-actions"
@@ -35,7 +36,7 @@ export async function WantsPage(props: AdminViewServerProps) {
   const { list, more } = await wantsOf(payload, user, shop.id, { view, find, page })
   return <Work props={props} title={`Asked for in ${shop.name}`}>
     {shops.length > 1 && <div className="work-picks"><PickShop shops={shops} now={shop.key} page="/admin/wants" link={(key) => link({ shop: key })} /></div>}
-    {!on && <p role="note">Customers of this shop can't ask for missing products yet. Switch it on under Shops, in the part Help.</p>}
+    {!on && <p role="note">Customers of this shop can't ask for missing products yet. {may(user, shop.id, "shop.edit") ? <a href={stepLink(shop.id, { tab: "help" })}>Switch it on under Help, in the shop’s settings</a> : "Whoever changes this shop’s settings can switch it on, under Help"}.</p>}
     <div className="work-bar">
       <Pick label="Which" list={Object.entries(WANT_VIEWS).map(([to, name]) => ({ name, to: link({ view: to === "open" ? "" : to, find }), now: to === view }))} />
       <form className="ask" action="/admin/wants" role="search"><input type="hidden" name="shop" value={shop.key} />{view !== "open" && <input type="hidden" name="view" value={view} />}<label>Name, item or Material Request<input name="find" defaultValue={find} size={18} maxLength={100} /></label><button>Find</button></form>
@@ -53,7 +54,8 @@ export async function WantsPage(props: AdminViewServerProps) {
     if (!w) return <p role="alert">There is no such wish in this shop.</p>
     const at = `${path}/${w.id}`, places = [...Map.groupBy(w.list.filter((r) => r.place && !r.gone), (r) => r.place!.toLowerCase()).values()].map((l) => `${l[0]!.place} (${l.length})`), waits = w.list.filter((r) => !r.gone && !r.told), needed = waits.flatMap((r) => r.by ?? []).sort()[0], open = w.step !== "here" && w.step !== "declined", left = (l: Want["lines"][number]) => w.step === "here" && w.people > 0 && waits.length === 0 && l.status === "on_order" && Boolean(l.problem), byHand = !erpnextOf(shop!.key) || (Boolean(w.material) && w.lines.every((l) => l.status === "new"))
     const known = Boolean(w.variant || w.code), next = link({ ...list_, after: w.id }), toCall = w.list.filter((r) => r.told && !r.gone && !r.email && r.state === "waiting"), was = after && after !== w.id ? await wishNow(payload, user, shop!.id, after) : null
-    const plain = wantJourney({ step: w.step, known, auto: !byHand, untold: waits.length, toCall: toCall.length }), telling = w.step === "declined" || w.step === "here", mine = telling ? w.answers : w.may
+    const sent = !byHand && w.lines.some((l) => l.status !== "new" && l.status !== "lost")
+    const plain = wantJourney({ step: w.step, known, auto: !byHand, sent, untold: waits.length, toCall: toCall.length }), telling = w.step === "declined" || w.step === "here", mine = telling ? w.answers : w.may
     // The step is right for everybody. Whose turn it is depends on what this person may do.
     const way: Journey = plain.turn === "you" && !mine ? { ...plain, turn: "other", who: telling ? "Whoever answers customers" : "Whoever buys for this shop" } : plain, decide = w.step === "asked" && byHand && w.may, need = needed ? `, needed by ${day(needed)}` : ""
     const buying = !open ? null : byHand ? <p className="soft">{w.variant || w.code ? "When it can be bought in the shop, customers are told automatically." : "Once ERPNext has an item for it, write its number here. When it can be bought in the shop, customers are told automatically."}</p>
@@ -61,7 +63,7 @@ export async function WantsPage(props: AdminViewServerProps) {
     return <>
       {was && was.step !== "asked" && <Receipt to={link({ ...list_, want: was.id })} back={`Go back to “${was.title}”`}><b>“{was.title}”: {STEP_WORDS[was.step]}.</b> This is the next one.</Receipt>}
       {after === w.id && w.step !== "asked" && <Receipt to={link(list_)} back="Back to the list"><b>Saved: {STEP_WORDS[w.step]}.</b> No other wish waits for a decision{view === "tell" ? ", and every customer knows" : ""}.</Receipt>}
-      <header className="work-head"><h2>{w.title}</h2><Far_ of={w.step} /></header>
+      <header className="work-head"><h2>{w.title}</h2>{w.step === "asked" && sent ? <Badge tone="part">ERPNext has it</Badge> : <Far_ of={w.step} />}</header>
       <Way of={way} at={`${w.id}|${way.say}`} arrived={Boolean(after)} label="Where this stands">
         {decide && <><ol className="steps"><li>Look in ERPNext whether another store or warehouse has it.</li><li>If not, make a Material Request there{w.code ? <> for item <b>{w.code}</b></> : ""}, for {n(w.pieces)} {w.pieces === 1 ? "piece" : "pieces"}{need}. Write its number here, so that nobody buys it twice.</li><li>Say here what you decided.</li></ol>
           <Next path={at} ask={["material", "expected"]} next={next} ways={[{ to: "buying", label: "We are buying it" }, { to: "coming", label: "Another store has it, it is on its way", stay: !known }, { to: "declined", label: "We can’t get it", stay: w.answers && waits.length > 0 }]} /></>}
