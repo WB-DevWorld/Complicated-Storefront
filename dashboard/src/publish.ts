@@ -236,7 +236,7 @@ export async function menuLink(req: PayloadRequest, doc: { id?: unknown; shop?: 
 }
 
 /** The names of the shop's categories, collections and brands. They are Medusa's, so the shop's server knows them, not this one. */
-const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString }>>>)
+const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string(), under: z.boolean().optional() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString; under: z.ZodOptional<z.ZodBoolean> }>>>)
 export const listsOf = (key: string) => fromPreview(key, "/lists", listsSchema)
 /** Null when the shop's server gives no answer. */
 export const productsIn = async (key: string, q: string) => (await fromPreview(key, `/lists?${new URLSearchParams({ products: q })}`, z.object({ products: z.array(z.object({ handle: z.string(), name: z.string() })).max(50) })))?.products ?? null

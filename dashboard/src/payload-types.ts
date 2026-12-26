@@ -3184,9 +3184,6 @@ export interface ShopAccess {
 export interface Menu {
   id: number;
   name: string;
-  /**
-   * The header's links also stand in the menu that opens, because a phone has no other room for them.
-   */
   place: 'header' | 'side' | 'top' | 'beside' | 'footer';
   /**
    * A menu for one kind of screen comes before one for both.

@@ -65,7 +65,7 @@ const [tried] = JSON.parse(readFileSync(`${root}config/cetech-staging.json`, "ut
 const brand = { ...shop, id: "brand", hosts: ["shop.brand.example"], publicOrigin: "https://shop.brand.example", publicPath: "", edgeKeyEnv: undefined }
 const open = `RUN echo ${Buffer.from(JSON.stringify([opened(shop, tried, "front", "payment"), brand])).toString("base64")} | base64 -d > config/cetech.json`
 // First with the compose file of an environment that hasn't joined the parts for many brands, then with one that has.
-let copies = {}, brands = false
+let copies = {}, brands = false, busy = false
 /** What the router knows, by its own account. */
 const routes = async () => (await (await fetch(`http://127.0.0.1:${ROUTER}/api/http/routers?per_page=100`)).json()).filter((r) => r.provider === "docker")
 /** Straight to the router, as Cloudflare does for any domain that points to us. */
@@ -115,7 +115,7 @@ try {
   assert.equal((await get(`${base}/gh/en/basket/add`, { ...form, headers: { ...form.headers, origin: "https://elsewhere.invalid" } })).status, 403)
 
   step("A new release while customers read")
-  put("two"); let busy = true, asked = 0; const wrong = []
+  put("two"); busy = true; let asked = 0; const wrong = []
   const customers = Array.from({ length: 6 }, async () => { while (busy) { const r = await get(`${base}/gh/en/basket`, { headers: { cookie } }); const t = await r.text(); asked++; if (r.status !== 200 || !t.includes("Paint")) wrong.push(r.status); await new Promise((d) => setTimeout(d, 40)) } })
   const child = await import("node:child_process"), up = (args) => new Promise((done) => child.execFile("docker", ["compose", "-p", "shop-rehearsal", "--env-file", `${dir}/.env`, "-f", `${dir}/compose.yml`, ...args], (error, _, err) => done(error ? err || error.message : "")))
   began = Date.now(); assert.equal(await up(["up", "-d", "--remove-orphans"]), ""); console.log(`replaced in ${Math.round((Date.now() - began) / 1000)} s`)
@@ -251,6 +251,7 @@ try {
   console.error(error); console.error(quiet("compose", "-p", "shop-rehearsal", "logs", "--tail", "40")); console.error(quiet("logs", "--tail", "20", "shop-rehearsal-router"))
   process.exitCode = 1
 } finally {
+  busy = false // or the readers go on for ever after a failure, and GitHub shows a time limit instead of the reason
   quiet("compose", "-p", "shop-rehearsal", "down", "-v", "-t", "1"); quiet("rm", "-f", "shop-rehearsal-router", "shop-rehearsal-neighbour"); if (made) quiet("network", "rm", "dokploy-network")
   await edge.dispose(); back.server.closeAllConnections(); back.server.close()
 }
