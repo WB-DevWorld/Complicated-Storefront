@@ -51,7 +51,7 @@ The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-E
 |---|---|---|
 | A customer's request becomes a purchase | The shop sends each line to one address of the Bridge, without names, and asks there how it stands | Walked on 26 December |
 | Where wholesale begins | `cetech_wholesale_from` on the variant; the last price step then comes without an end | Walked |
-| Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's: let the Bridge's key say "delivered". Ours: an email when the order is ready |
+| Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's: let the Bridge's key say "delivered". Ours: an email when the order is ready, once Medusa tells the shop ([asked as part of M9](../plan/REQUESTS-TO-TEAMS.md)) |
 | Delivery of one product | `cetech_delivery_wish` on the product | Walked: one word for all shops of a Medusa, or a word by sales channel |
 | A code for each company | `sku` in `cetech_sellers` | Theirs and Medusa's. The shop shows the shared code |
 
