@@ -19,7 +19,7 @@
 | # | What | Who | State | Proof, or what was never tried |
 |---|---|---|---|---|
 | M1 | One order in our shop on staging, paid to the end with Paystack's test card, arriving in ERPNext's staging for the right company and with the same total; then its refund and credit note | A person who pays; then "Assess and plan the CETECH storefront", Medusa and ERPNext | **Can be done now** | Proven up to Paystack's page. Never tried by us: the payment, the way back, the order in ERPNext, the refund |
-| M2 | The right seller on each product | ERPNext and Medusa | Asked on 26 December | On staging six products that ERPNext lists as CETECH Ghana's show "Sold by Consolidated Businesses". A wrong seller puts the money in the wrong books |
+| M2 | The right seller on each product | ERPNext and Medusa | **Settled for the start,** 26 December, 19:03 | Six products on staging show "Sold by Consolidated Businesses". That is right: ERPNext sends that seller and books the order there ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116)), and its earlier list had named the owner of the goods. Medusa holds one seller for each product, the same in every shop. So a product that Matlao sells too stays with Consolidated Businesses |
 | M3 | Goods: real cost, counted stock, checked by a second person. **A few products are enough to begin** | The owner and the shop's staff | Not done | ERPNext's page: on production no launch product is approved and no stock is booked |
 | M4 | ERPNext, PIM and Bridge on production, reading the shops' orders | ERPNext team; the owner sets the day | On staging, not on production | 3,443 tests passed, by that team |
 | M5 | A production server for our shop | The owner, then "Put the CETECH shop online" | Not chosen | Our releases, going back and closing payment were all done on staging. Never on production |
@@ -51,7 +51,7 @@
 | Refund in Medusa, credit note in ERPNext | The person who refunds, and the bookkeeper | Not planned |
 | A payment without an order (the last piece bought twice): give the money back in Paystack | The person who refunds, after Medusa's alert | Not planned |
 
-**The order of the work.** M1, M2, M3, M5, M6 and M8 can all start now, beside each other. M9 follows M1. M7 follows M3 and M4. M10 is last. By our estimate M5 takes one to two hours of the owner's time and two to four of ours; the others' times depend on people, so there is no date here.
+**The order of the work.** M1, M3, M5, M6 and M8 can all start now, beside each other. M9 follows M1. M7 follows M3 and M4. M10 is last. By our estimate M5 takes one to two hours of the owner's time and two to four of ours; the others' times depend on people, so there is no date here.
 
 ## P0: what stops Monday
 
