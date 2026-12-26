@@ -39,6 +39,8 @@ The ERPNext team says before the opening, in [issue 285](https://github.com/WB-D
 
 **Way A: start in ERPNext**
 
+For a shop's order, newer versions of ERPNext show a line of steps over the form, with one main button. It reads **Submit the Sales Order** on the Sales Order, and **Send it out** on the Delivery Note, or **Hand it over** when the customer collects. ERPNext's own **Submit** does the same. Use either, once.
+
 1. **ERPNext:** submit the **Sales Order**, if it is still a draft. This keeps the pieces aside for the customer.
 2. **Pack the goods.** Do **not** press **Fulfill items** in Medusa Admin.
 3. **ERPNext:** submit the **Delivery Note** when the goods leave. For a pickup: when they are packed and set aside.
