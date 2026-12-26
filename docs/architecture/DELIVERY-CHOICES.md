@@ -82,14 +82,14 @@ Medusa offers "Next-day delivery in Greater Accra" to every address and doesn't 
 
 ## A product that is not delivered
 
-The seller can say for one product that it goes another way than the shop's other goods. The Bridge will send it as `cetech_delivery_wish` on the product. Without the field, or with a word we don't know, nothing changes.
+The seller can say for one product that it goes another way than the shop's other goods. The Bridge sends it as `cetech_delivery_wish` on the product, once that is switched on for a shop. Without the field, or with a word we don't know, nothing changes.
 
 | Word | What the shop does |
 |---|---|
 | `pick_up_only`, `not_delivered` | The product can be bought. Its page says that it isn't delivered, and shows only picking up. A basket that holds one can only be picked up, on the page and when a choice or a payment is sent, and the delivery step says why |
 | `ask_first` | The product can't be bought online. Its page says "Please ask us before you order", like goods that need a question before they go abroad |
 
-One word on a product counts for every shop that sells it from the same Medusa. If two shops are to differ, the field needs an entry for each sales channel; we asked for that on CETECH-ERPNext issue 206. The rules are `sendTo` and `collected` in `src/lib/seller.ts`, and `collect` in `offeredFor`. Tried with a stand-in for Medusa only.
+One word on a product counts for every shop that sells it from the same Medusa. If two shops are to differ, the field needs an entry for each sales channel; we asked for that on CETECH-ERPNext issue 206. The rules are `sendTo` and `collected` in `src/lib/seller.ts`, and `collect` in `offeredFor`. Tested in `tests/web/rider.test.ts`, and from ERPNext to the payment page in [the walk of the whole cycle](../quality/WHOLE-CYCLE.md).
 
 ## Goods of two companies
 
