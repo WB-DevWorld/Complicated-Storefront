@@ -6,7 +6,7 @@ import type { Delivery } from "./medusa"
 /** How many days before it customers hear of a day without delivery. */
 const AHEAD = 7
 const DAY = 86_400_000
-const real = (date: unknown): date is string => typeof date === "string" && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(`${date}T00:00Z`).toJSON()?.slice(0, 10) === date
+export const real = (date: unknown): date is string => typeof date === "string" && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(`${date}T00:00Z`).toJSON()?.slice(0, 10) === date
 
 /** What Medusa sends with a choice about its days. */
 const factsOf = (o: Delivery) => (o.metadata?.cetech_delivery ?? {}) as { closed?: unknown; closed_weekdays?: unknown; timezone?: unknown }

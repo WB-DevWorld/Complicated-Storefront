@@ -69,6 +69,9 @@ def supplies(say):
             row.quantity_prices = 1
     # Left by a walk before this one: see two_sellers and wished.
     line.several_sellers = line.hold_until_delivery = 0
+    # Where wholesale begins, the "ready to collect" press, and how long goods are kept for whoever collects them.
+    line.say_wholesale_from = line.tell_store_ready_to_collect = 1
+    line.days_kept_for_collection = 7
     line.save()
     keep()
     frappe.clear_cache()
@@ -236,8 +239,9 @@ def prepared(say):
         problems.append(simple.pass_product(name)["problems"])
     as_(None)
     check(not any(problems), "an editor wrote it, a second person checked it, a third approved it", [p for p in problems if p] or "")
-    for quantity, less in ((6, 5), (13, 10)):
-        rule = {"apply_on": "Item Code", "items": [{"item_code": code}], "selling": 1, "min_qty": quantity, "company": SHOP, "currency": "GHS"}
+    # The last price ends at 30: from 31 a price is asked for. The one before must end too, or it would hold again from 31.
+    for quantity, end, less in ((6, 12, 5), (13, 30, 10)):
+        rule = {"max_qty": end, "apply_on": "Item Code", "items": [{"item_code": code}], "selling": 1, "min_qty": quantity, "company": SHOP, "currency": "GHS"}
         make("Pricing Rule", title=f"Cycle from {quantity} {code}", price_or_product_discount="Price", rate_or_discount="Discount Percentage", discount_percentage=less, priority=str(quantity), **rule)
     keep()
     send_products()
@@ -438,6 +442,56 @@ def wished(say):
     send_products()
     told = medusa.staff(f"products/{medusa.variant(say['sku'])['product_id']}", fields="metadata")["product"]["metadata"].get("cetech_delivery_wish")
     check(told == say["code_wished"], "the shop is told", (say["wish"], told))
+
+
+@stage
+def ready(say):
+    """A customer comes for the goods. Staff read the shop's delivery choices once, set the goods aside, and press Ready to Collect."""
+    from cetech_commerce_bridge import collection, delivery_setup
+    from cetech_commerce_bridge.medusa import delivery_choices
+    from journeys import medusa
+
+    if not frappe.db.exists("Bridge Delivery Set-up", {"external_instance": STORE}):
+        setup = make("Bridge Delivery Set-up", title="Cycle, Ghana", external_instance=STORE, country="Ghana", managed_by="The shop's own delivery choices (Medusa)", enabled=1)
+        read = delivery_choices.read_choices(setup.name)
+        setup.reload()
+        kinds = sorted({row.kind for row in setup.choices})
+        if check(kinds == ["Delivery", "Pick-up"], "the shop's delivery choices are read from it", (kinds, read["message"][:200])):
+            delivery_setup.confirm(setup.name)
+        keep()
+    read_orders()
+    sale = draft(say["collected"])
+    (row,) = store_orders(say["collected"])
+    why = refused(lambda: collection.ready_to_collect(row.name))
+    check(why, "nothing is promised while the order is a draft", why[:90])
+    sale = draft(say["collected"])
+    sale.submit()
+    keep()
+    told = collection.ready_to_collect(row.name)
+    keep()
+    send()
+    parcels = medusa.staff(f"orders/{say['collected']}", fields="id,fulfillment_status,*fulfillments")["order"]
+    seen = [(p["metadata"] or {}).get("cetech_collect_by") for p in parcels["fulfillments"]]
+    check(seen == [str(add_days(today(), 7))] == [told["collect_by"]], "the shop has the goods set aside, and the last day", (seen, parcels["fulfillment_status"]))
+    say["collect_by"] = told["collect_by"]
+
+
+@stage
+def collected(say):
+    """The customer took the goods at the counter."""
+    from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
+    from journeys import medusa
+
+    submitted(make_delivery_note(draft(say["collected"]).name))
+    send()
+    order = medusa.staff(f"orders/{say['collected']}", fields="id,fulfillment_status,*fulfillments")["order"]
+    check(len(order["fulfillments"]) == 1, "nothing is sent twice", len(order["fulfillments"]))
+    change = frappe.get_all("Bridge Outgoing Change", {"operation": "order.pickup.collected"}, ["status", "last_error"], order_by="creation desc", limit=1)
+    # Medusa's main refuses the Bridge's key here (CETECH-ERPNext issue 204). Staff press it in the shop's administration.
+    say["marked"] = order["fulfillment_status"] == "delivered"
+    print(f"  note  marked as collected by itself: {say['marked']}   {change}")
+    if not say["marked"]:
+        medusa.staff(f"orders/{order['id']}/fulfillments/{order['fulfillments'][0]['id']}/mark-as-delivered", "POST")
 
 
 @stage

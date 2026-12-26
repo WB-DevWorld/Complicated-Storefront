@@ -12,7 +12,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143, and at 04:32 UTC with the mains of the PIM (`db1671e`) and the Bridge (`2ad394e`) that hold the first half of the ERPNext team's work for this cycle. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
+"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143, and at 04:32 UTC with the mains of the PIM (`db1671e`) and the Bridge (`2ad394e`) that hold the first half of the ERPNext team's work for this cycle. At 06:03 UTC it passed twice, with their second half (`180170f` and `66ab850`), in twelve parts. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
 
 ## Stage by stage
 
@@ -29,13 +29,13 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | Words for another country and language | PIM, Bridge, this shop | **Walked in part** | French title for Togo beside English for Ghana. The shop sells nothing in Togo, so its page there shows no price and no description |
 | Publishing, stock and quantity prices | Bridge, Medusa | **Walked** | 140 on the shelf, 2 kept back, 138 on offer. Three price steps |
 | Finding it | This shop | **Walked** | By its words, by its code, and by the number under the bars on its box (typed into Medusa by the test) |
-| Where wholesale begins | ERPNext, this shop | **Walked in part** | The last price step ends at 30, and "31 or more" leads to asking for a price. ERPNext doesn't send the number yet: the test typed it into Medusa. Asking for a price is off in every shop |
+| Where wholesale begins | ERPNext, this shop | **Walked** | The last price in ERPNext ends at 30. The shop shows "31 or more", which leads to asking for a price. The price step before must have an end too: one without an end holds again from 31, and then no wholesale begins. ERPNext sends this behind a switch, off. Asking for a price is off in every shop |
 | A product that is collected only, or needs a question first | Bridge, this shop | **Walked** | Staff write down the wish, and the shop follows: only picking up is offered up to the payment page, or the product can't be bought online, or all is as usual again ([how](../architecture/DELIVERY-CHOICES.md#a-product-that-is-not-delivered)). The Bridge tells a shop of it only while its box "Hold New Products Until Delivery Is Set Up" is ticked; that team is changing this |
 | Buying and paying | This shop, Medusa | **Walked** | A guest bought six. Paystack told of the payment three times: one order |
 | The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
 | Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself, with the Bridge's switch "Tell the Store When an Order Is Delivered". "Sent" and "delivered" were pressed in Medusa. They belong to another switch, "Tell the Store When an Order Ships and Arrives", which is off, and Medusa's main version refuses its message |
 | The customer follows it | This shop | **Walked** | The private page said "Paid", later "Delivered" |
-| Collecting in a shop | Nobody yet | **Missing** | No "ready to collect" moment, and no last day. Staff tell the customer themselves |
+| Collecting in a shop | ERPNext, Medusa, this shop | **Walked in part** | Staff press "Ready to Collect" in ERPNext, and the customer's order page says "Ready to collect" and until when the goods are kept. All behind switches, off. Two things are missing. Medusa's main version refuses the Bridge's message that the goods were taken, so our test pressed that in Medusa. And **nobody writes to the customer when the order is ready**: they see it on the page, or staff tell them |
 | One basket, two companies | This shop, Medusa, Bridge | **Walked** | Goods of Consolidated Businesses and CETECH Ghana, one payment: an order in each company's books, together what was paid. A person divides the payment. Not walked: a company that sells another's goods, where the Bridge had [a fault](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143): repaired on its main, on no server yet |
 | One product, two versions | PIM, Bridge, this shop | **Walked** | A glove in two colours, each with its own code, price and stock. The colour that is sold out can't be bought, and the books get the colour that was chosen |
 | Cancelled after paying | This shop, Medusa, ERPNext | **Walked** | Staff cancel in Medusa: the money is given back there, the piece is on offer again, and a person in ERPNext is told while the order is still a draft. **Was a fault, repaired:** the customer's page didn't say that the order was cancelled, and showed a total of 0.00 |
@@ -50,8 +50,8 @@ The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-E
 | What | Agreed | Next |
 |---|---|---|
 | A customer's request becomes a purchase | The shop sends each line to one address of the Bridge, without names, and asks there how it stands | They write on the issue when all of it can be used. Nobody here builds against it before |
-| Where wholesale begins | `cetech_wholesale_from` on the variant; the last price step then comes without an end | Theirs. Ours is ready |
-| Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's answer, then ours: the words and the last day on the customer's page |
+| Where wholesale begins | `cetech_wholesale_from` on the variant; the last price step then comes without an end | Walked |
+| Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's: let the Bridge's key say "delivered". Ours: an email when the order is ready |
 | Delivery of one product | `cetech_delivery_wish` on the product | Walked with one word. For two shops on one Medusa that differ, an object by sales channel: ours is ready, theirs is being built |
 | A code for each company | `sku` in `cetech_sellers` | Theirs and Medusa's. The shop shows the shared code |
 

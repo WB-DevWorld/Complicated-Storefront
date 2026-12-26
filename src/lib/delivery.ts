@@ -1,7 +1,7 @@
 import { type Terms, zoneOf } from "./arrives"
 import type { Language, Storefront } from "./config"
-import { closedDates, daysOf, zoneSaid } from "./days-off"
-import type { Delivery } from "./medusa"
+import { closedDates, daysOf, real, zoneSaid } from "./days-off"
+import type { Delivery, PastOrder } from "./medusa"
 import { clock } from "./signals"
 import type { text } from "./text"
 import { fill } from "@/text/seo"
@@ -57,6 +57,11 @@ export const riderPaid = (c: { shipping_methods?: { name: string; amount: number
   Boolean(c.shipping_methods?.some((m) => !Number(m.amount) && /paid to the rider/i.test(m.name)))
 /** The customer comes for it. Its name begins with "Pick up" in Medusa, which has no other word for it on an order. */
 export const pickedUp = (c: { shipping_methods?: { name: string }[] }) => Boolean(c.shipping_methods?.length && c.shipping_methods.every((m) => /^pick up\b/i.test(m.name)))
+/** The last day to come for an order that is ready, as 2027-01-31. ERPNext says it when staff set the goods aside (`cetech_collect_by`), and only for a shop that keeps goods for a number of days. */
+export function collectBy(o: Pick<PastOrder, "fulfillment_status" | "fulfillments" | "shipping_methods">) {
+  if (o.fulfillment_status !== "fulfilled" || !pickedUp(o)) return undefined
+  return o.fulfillments?.filter((f) => !f.canceled_at).map((f) => f.metadata?.cetech_collect_by).filter(real).sort()[0]
+}
 
 /**
  * Medusa's words are English only. Other languages use ours, or Medusa's for a choice we don't know.
