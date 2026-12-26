@@ -1,3 +1,4 @@
+import { WhenBack } from "../wanted"
 import { soldLine } from "@/lib/seller"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -102,6 +103,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
         {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}

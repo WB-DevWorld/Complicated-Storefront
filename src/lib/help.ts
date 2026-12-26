@@ -55,14 +55,19 @@ export type Message = { topic: Topic; product?: string; order?: { number: string
 const EMAIL = /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[^\s@<>,;:"()[\]\\]{2,}$/, PHONE = /^\+?[\d\s().-]{7,24}$/
 /** One line, whatever was sent. */
 const line = (form: FormData, name: string) => String(form.get(name) ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim()
+/** Who writes, and how to answer them. Null without a name, or without one right email or number. */
+export function readContacts(form: FormData): { name: string; email?: string; phone?: string } | null {
+  const name = line(form, "name"), email = line(form, "email"), phone = line(form, "phone")
+  if (!name || (!email && !phone) || [name, email, phone].some((x) => x.length > SHORT) || (email && !EMAIL.test(email)) || (phone && !(PHONE.test(phone) && phone.replace(/\D/g, "").length >= 7))) return null
+  return { name, ...(email ? { email } : {}), ...(phone ? { phone } : {}) }
+}
 /** Null unless every part is right. */
 export function readMessage(shop: Storefront, form: FormData): Message | null {
-  const topic = TOPICS.find((x) => x === form.get("topic")), name = line(form, "name"), email = line(form, "email"), phone = line(form, "phone"), typed = line(form, "number").replace(/^#/, "")
+  const topic = TOPICS.find((x) => x === form.get("topic")), who = readContacts(form), typed = line(form, "number").replace(/^#/, "")
   const words = String(form.get("message") ?? "").replace(/\r\n?/g, "\n").trim(), product = line(form, "product"), own = helpOrder(shop, line(form, "o"))
-  if (!topic || !name || !words || words.length > MESSAGE || (!email && !phone)) return null
-  if ([name, email, phone].some((x) => x.length > SHORT) || typed.length > 40 || (email && !EMAIL.test(email)) || (phone && !(PHONE.test(phone) && phone.replace(/\D/g, "").length >= 7))) return null
+  if (!topic || !who || !words || words.length > MESSAGE || typed.length > 40) return null
   const order = own ? { number: String(own.number), own: true } : typed ? { number: typed, own: false } : undefined
-  return { topic, name, words, ...(email ? { email } : {}), ...(phone ? { phone } : {}), ...(order ? { order } : {}), ...(/^[^\s/?#]{1,200}$/.test(product) ? { product } : {}) }
+  return { topic, ...who, words, ...(order ? { order } : {}), ...(/^[^\s/?#]{1,200}$/.test(product) ? { product } : {}) }
 }
 /** The email to staff, in the shop's own language. `title` is the product's, when the shop still has it. */
 export function helpLetter(w: Pick<Where, "shop" | "lang" | "url">, m: Message, title?: string) {

@@ -2,7 +2,7 @@
 
 One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
 
-**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. Two things are missing at the start: a customer can't ask for a product yet (being built), and a request doesn't become a purchase by itself. **Nothing here proves production.** Staging and production run older versions, and nobody has walked the cycle there.
+**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. Two things at the start don't work by themselves yet: asking for a product is built and switched off in every shop, and a request doesn't become a purchase by itself. **Nothing here proves production.** Staging and production run older versions, and nobody has walked the cycle there.
 
 ## The words used here
 
@@ -18,8 +18,8 @@ One product, from a customer who asks for it to the parcel and back, through eve
 
 | Stage | Owner | State | What we saw, or what is missing |
 |---|---|---|---|
-| A customer asks for a product the shop doesn't have | This shop | **Being built** | Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Off, and not merged. Until then: WhatsApp and email |
-| The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request. Missing: the link from a customer's request to it, and the answer back |
+| A customer asks for a product the shop doesn't have | This shop | **Built** | Off in every shop ([how it works](../architecture/ASKED-FOR.md)). Tried on 26 December with the unfinished branch, on the practice system: two people asked, the product was bought and published, and each got one email. Until it is on: WhatsApp and email |
+| The request becomes a purchase | ERPNext | **By hand** | Staff make a Material Request and note its number beside the customers' request. The form for doing it by program is agreed, and the ERPNext team builds its side first ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
 | Buying: request for quotation, offers, order | ERPNext | **Walked** | One request, two suppliers, the cheaper offer, a purchase order that names the request |
 | Item code before buying | PIM | **Walked** | The PIM gives the code at the first save, refuses a second product of the same name, and refuses a new code |
 | Receiving in parts, with inspection | ERPNext | **Walked** | Uninspected goods refused. 96 good and 4 broken kept apart, the rest came later |

@@ -38,7 +38,7 @@ The customer's words are marked line by line in the email, so they can't pass fo
 
 ## The list in the dashboard
 
-With `support.list`, what customers write goes to the dashboard, under "Customers' questions". Requests to return goods stand in the same list, and a request for a price can (`kind: "quote"`; the shop doesn't send any yet).
+With `support.list`, what customers write goes to the dashboard, under "Customers' questions". Requests to return goods stand in the same list, and a request for a price can (`kind: "quote"`; the shop doesn't send any yet). So do requests for [what the shop doesn't have](ASKED-FOR.md), which also have a page of their own.
 
 | | |
 |---|---|

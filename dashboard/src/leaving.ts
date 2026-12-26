@@ -8,6 +8,7 @@ import { published } from "./publish"
 import { conversations } from "./requests"
 import { lastEnd, madeRoles, roleIn } from "./rights"
 import { SEEN } from "./totals"
+import { SEEING, wantsOf } from "./wants"
 
 /**
  * One shop's own data in one file, for a brand that leaves or wants its own copy. Orders and customers
@@ -52,6 +53,7 @@ export const leaving: Endpoint = {
       // Only for somebody who may read them on the page too.
       ...(sees(user, id, "support.answer") ? { requests: await conversations(payload, id), readyAnswers: (await payload.find({ ...mine, collection: "ready-answers", sort: "name" })).docs.map((a) => ({ name: a.name, words: a.words })) } : {}),
       referralPartners: referrers.docs.map((r) => ({ code: r.code, name: r.name, email: r.email ?? null, until: r.until ?? null, note: r.note ?? null, made: r.createdAt })),
+      ...(sees(user, id, SEEING) ? { askedFor: (await Promise.all((["open", "over"] as const).map((view) => wantsOf(payload, user, id, { view, most: 10_000 })))).flatMap((x) => x.list.map(({ id: _, ...w }) => w)) } : {}),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),
       staff: staff.map((p) => ({ name: p.name, roles: rowsIn(p, id).map((r) => (r.role === "custom" ? roleIn(made, id, r.role, r.custom)?.name ?? r.role : r.role)), until: lastEnd(rowsIn(p, id)) })),
     }

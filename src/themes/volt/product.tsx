@@ -1,3 +1,4 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -113,6 +114,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
         {settings.delivery === "bottom" && sending}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {!beside && goes}
