@@ -71,6 +71,8 @@ export function navOf(w: Where, categories: Branch[]) {
     const own = chosen(w, "side", on), above = own ? undefined : chosen(w, "header", on)
     return { key: own ?? above, value: own ? { ways: waysOf(own), own: true, links: false } : above ? { ways: withHeader(above), own: false, links: false } : { ways: usual, own: false, links: true } }
   }).map(({ on, value }): Side => ({ on, ...value }))
+  /** Without a menu of its own a shop says what it always said. */
+  const holds = (s: Side) => s.links || (usual.length > 0 && !s.own)
   const foot = menus.flatMap((m, i): Foot[] => {
     const title = words(w, m.title), ways = m.place === "footer" ? waysOf(m) : []
     // One whose links all lead nowhere now would be a title over nothing.
@@ -81,12 +83,17 @@ export function navOf(w: Where, categories: Branch[]) {
     bar: bar.length ? bar : null,
     /** In the menu that opens: one list, or one for computers and one for phones. */
     side,
+    /** What the menu that opens is called: the design's word for categories, or "Menu" where it holds only links of staff. `on`: for a button that only one kind of screen shows. */
+    called: (categories: string, on?: "computer" | "phone") => (side.filter((s) => !on || !s.on || s.on === on).every(holds) ? categories : w.t.menu),
     /** Whether there is anything to open. */
     opens: side.some((s) => s.ways.length > 0),
     /** The columns at the bottom. Null: the design's own. */
     foot: !foot.length ? null : neighbours(w).length ? withOthers(foot, { id: "others", name: w.t.otherShops, href: `${w.path}/shops`, children: [] }) : foot,
   }
 }
+
+/** The same for the bar at the thumb, which doesn't know the categories. */
+export const calledAtThumb = (w: Where, categories: string) => (chosen(w, "side", "phone") ?? chosen(w, "header", "phone") ? w.t.menu : categories)
 
 /** The words of a link, with its mark. */
 export const Named = ({ way: { name, mark } }: { way: Way }) => mark ? <>{name} <small className="waymark">{mark}</small></> : name

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { tree } from "@/components/catalogue/tree"
-import { navOf, type Way, WayBar, withOthers } from "@/components/ways"
+import { calledAtThumb, navOf, WayBar } from "@/components/ways"
 import { place } from "@/lib/page"
 import { contentSettings } from "@/settings/content"
 import { menuItems, type ShopMenu } from "@/settings/menus"
@@ -83,19 +83,21 @@ describe("what a design draws", () => {
     expect(navOf(place({ ...base, content } as typeof base, "gh", "fr"), categories).bar!.map((b) => b.mark)).toEqual(["New", undefined])
     expect(() => contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "Thirteen word" } }] }] })).toThrow()
   })
+  it("calls what opens a menu, not categories, where it holds only links of staff", () => {
+    const header = { place: "header", items: [link("a", "/x")] }, side = { place: "side", on: "phone", items: [link("b", "/x")] }
+    const without = (menus: object[]) => navOf(place({ ...base, content: { ...base.content, menus: contentSettings.parse({ menus }).menus as ShopMenu[] } }, "gh", "en"), [])
+    expect([nav([]), without([]), nav([header])].map((n) => n.called("Categories"))).toEqual(["Categories", "Categories", "Categories"])
+    expect([without([header]), nav([side])].map((n) => n.called("Categories"))).toEqual(["Menu", "Menu"])
+    // The button that only a computer shows opens the categories there still.
+    expect(nav([side]).called("Categories", "computer")).toBe("Categories")
+    const thumb = (menus: object[]) => calledAtThumb(place({ ...base, content: { ...base.content, menus: contentSettings.parse({ menus }).menus as ShopMenu[] } }, "gh", "en"), "Categories")
+    expect([thumb([]), thumb([{ ...header, on: "computer" }]), thumb([header]), thumb([side])]).toEqual(["Categories", "Categories", "Menu", "Menu"])
+  })
   it("is as without a menu when all its links have ended", () => {
     const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [link("Sale", "/pages/sale")] }, { place: "footer", title: { en: "Sales" }, items: [link("Sale", "/pages/sale")] }],
       pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [{ kind: "paragraph", text: [{ text: "Words" }] }] }, until: "2020-01-01T00:00:00Z" }] }) }
     const { bar, foot } = navOf(place({ ...base, content } as typeof base, "gh", "en"), categories)
     expect({ bar, foot }).toEqual({ bar: null, foot: null })
-  })
-  it("leads to other shops from the shop's own bottom too, once on each screen", () => {
-    const way = (href: string, children: Way[] = []): Way => ({ id: href, name: href, href, children }), others = way("/shop/shops")
-    const ends = (foot: Parameters<typeof withOthers>[0]) => withOthers(foot, others).map((f) => f.ways.filter((x) => x === others).length)
-    expect(ends([{ id: "a", on: undefined, ways: [way("/x")] }, { id: "b", on: undefined, ways: [way("/y")] }])).toEqual([0, 1])
-    expect(ends([{ id: "a", on: "computer", ways: [way("/x")] }, { id: "b", on: "phone", ways: [way("/y")] }])).toEqual([1, 1])
-    expect(ends([{ id: "a", on: "computer", ways: [way("/x")] }])).toEqual([1])
-    expect(ends([{ id: "a", on: undefined, ways: [way("/x", [way("/shop/shops")])] }, { id: "b", on: undefined, ways: [way("/y")] }])).toEqual([0, 0])
   })
   it("draws the bottom of the page from up to four menus", () => {
     const { foot } = nav([{ place: "footer", title: { en: "Help" }, items: [link("a", "/x")] }, { place: "footer", on: "phone", items: [link("b", "/x")] }])
