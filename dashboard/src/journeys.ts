@@ -76,5 +76,5 @@ export function orderJourney(o: Sold & { pickup: boolean; /** Staff pressed "Rea
   if (todo === "pack") return { steps, short, ...YOU, say: o.delivery === "partially_fulfilled" ? "Pack the rest of this order" : "Pack this order" }
   if (todo === "way") return { steps, short, turn: "other", who: o.pickup ? "The customer’s turn" : "The rider", say: "On its way to the customer", help: "When the customer has it, press “Mark as delivered” in Medusa." }
   if (!o.pickup) return { steps, short, ...YOU, say: "Give this parcel to the rider" }
-  return o.ready ? { steps, short, ...CUSTOMER, say: "The customer comes for it", help: "At the counter, check the order number and the name before you hand it over." } : { steps, short, ...YOU, say: "Tell the customer that it is ready, and where to come" }
+  return o.ready ? { steps, short, ...CUSTOMER, say: "The customer comes for it", help: "Did somebody tell them that it is ready, and exactly where to come? If you don’t know, call them: the message may not go out by itself." } : { steps, short, ...YOU, say: "Tell the customer that it is ready, and where to come" }
 }
