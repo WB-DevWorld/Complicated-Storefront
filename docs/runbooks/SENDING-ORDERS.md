@@ -2,7 +2,7 @@
 
 For the people who pack, send and hand over orders of the CETECH shop. Written by the Delivery Engine team on 25 December 2026 from the owner's delivery terms and Medusa's staff guides ([orders](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STAFF-GUIDE-ORDERS.md), [Mobile Money and delivery](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STAFF-GUIDE-MOMO-AND-DELIVERY.md)). The button order was tried on a test copy of Medusa. Way A follows [the ERPNext team's answer of 25 December](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285#issuecomment-8078977034); we haven't tried it. **No member of staff has tried either way yet.**
 
-**The customer gets no automatic message.** Wherever a step says "tell", call or write on WhatsApp.
+**The customer gets no automatic message.** Wherever a step says "tell", call or write on WhatsApp. An email for "ready to collect" is built and [off in every shop](../architecture/ORDER-EMAILS.md#ready-to-collect).
 
 ## Every order
 
@@ -58,6 +58,15 @@ The buttons are in Medusa Admin and are the same for both ways.
 | **Same day, next day** | Give the rider the parcel, name, phone and address. Press **Mark as shipped** when the rider leaves. Press **Mark as delivered** when the rider confirms |
 | **Outside Greater Accra, by bus** | 1. Take the parcel to the station named in the address. 2. The station calls the customer with its own fare, which the customer pays the station. 3. Press **Mark as shipped** only **after the customer agrees** the fare: from then on the packing can't be undone. 4. Press **Mark as delivered** when the customer has it |
 | **Pickup** | 1. When it is packed, tell the customer that it is ready and exactly where. 2. At the counter, check the order number and the name. A customer's own rider needs the order number too. 3. Press **Mark as picked up**. Closed on Sundays. Kept for 14 days, with a reminder |
+
+### Pickup, once "Ready to Collect" is switched on
+
+**Off. Not for the opening.** The ERPNext team says in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285) when it is on for this shop. From then on, for an order that ERPNext has:
+
+1. Submit the Sales Order, pack, and set the goods aside.
+2. On the store order in ERPNext, press **Ready to Collect**. The customer's page then says "Ready to collect". **Don't submit the Delivery Note yet:** it moves to step 4.
+3. Tell the customer that it is ready **and exactly where to come**, also when the email is on. The email names the store, not its address, and the French one names no store.
+4. At the counter, when the customer has the goods, submit the **Delivery Note**. Until Medusa accepts the Bridge's message for this, press **Mark as picked up** in Medusa Admin too.
 
 ## Paid to the rider
 
