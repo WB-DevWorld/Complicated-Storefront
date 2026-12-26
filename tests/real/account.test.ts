@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { accessLobby } from "../web/accesslobby.mjs"
 import { edge } from "../web/edge.mjs"
 import { mailbox } from "../web/mail.mjs"
-import { admin, seed } from "./seed.mjs"
+import { aPhone, admin, seed } from "./seed.mjs"
 
 const APP = 3130, FRONT = 4030, LOBBY = 4930, site = "https://company.localhost:4030", page = "/shop/gh/en"
 const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", mail = mailbox(9466, FROM, PASSWORD)
@@ -52,7 +52,7 @@ async function signIn(go: Go, person: ReturnType<typeof someone>, returnTo = `${
   return go(lobby.approve((await go(`/shop/account/sign-in?returnTo=${encodeURIComponent(returnTo)}`)).to))
 }
 const typed = `typed${mark}@example.test`
-const address = { first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" }
+const address = { first_name: "Ama", last_name: "Test", phone: aPhone(), address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" }
 async function toPay(go: Go, more: Record<string, string> = {}) {
   await go(`${page}/basket/add`, { variant: field((await go(`${page}/products/emulsion-paint`)).body, "variant"), handle: "emulsion-paint", quantity: "1" })
   await go(`${page}/checkout/save-address`, { email: typed, ...address, ...more })

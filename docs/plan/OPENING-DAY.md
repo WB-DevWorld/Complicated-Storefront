@@ -51,7 +51,7 @@ One order of steps for the CETECH shop, across all teams, from the choice of a s
 
 If somebody pays while the last piece sells out, there is no order and no automatic refund. Medusa compares Paystack with its orders every 15 minutes and alerts staff, who refund in Paystack.
 
-The same happens when a card is refused, the customer comes back to the shop, and then pays on the Paystack page that is still open (CETECH_Medusa issue 98, tried on 26 December with Medusa's code and a pretend Paystack). Our page then says "do not pay again" and asks them to contact us. Medusa has to repair it before the first real payment; a card that works after a refusal without coming back in between already gives an order.
+A card that is refused first and works on the second try gives one paid order, also when the customer came back to the shop in between (Medusa's CM-061, on its staging and production since 26 December, as its team wrote on issue 98; our `tests/real/trouble.test.ts`). A person should try it once on staging: Paystack's declined test card first, then the good one on the same page.
 
 ## Not settled
 
