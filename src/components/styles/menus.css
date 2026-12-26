@@ -28,6 +28,8 @@
 .topline .waybar { justify-content: center; }
 /* Without the 0, a wide table in the text would make the whole page wider than a phone. */
 .withside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+/* On a landing page the parts follow, and the menu may be the taller of the two. */
+.withside:has(~ :not(script, .ways-on)) { margin-bottom: 2rem; }
 .beside-page { align-self: start; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .beside-page h2 { font-size: 1.125rem; margin: 0 0 0.5rem; }
 .beside-page ul { list-style: none; margin: 0; padding: 0; }
