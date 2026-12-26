@@ -296,5 +296,12 @@ export async function savedAddresses(s: Storefront, customer: string) {
   }
   return all.filter((a) => (a.metadata?.storefront ? a.metadata.storefront === s.id : unmarked))
 }
+/** What Medusa calls this customer. AccessLobby holds the true name, so a change there is written here. */
+export const customerName = async (s: Storefront, customer: string) => {
+  const { first_name, last_name } = (await call<{ customer: { first_name?: string | null; last_name?: string | null } }>(s, "/store/customers/me?fields=id,first_name,last_name", { customer })).customer
+  return `${first_name ?? ""} ${last_name ?? ""}`.trim().replace(/\s+/g, " ")
+}
+export const renameCustomer = (s: Storefront, customer: string, body: { first_name: string; last_name: string }) => call(s, "/store/customers/me", { method: "POST", body, customer })
 export const saveAddress = (s: Storefront, customer: string, body: Address) => call(s, "/store/customers/me/addresses", { method: "POST", body: { ...body, metadata: { storefront: s.id } }, customer })
+export const changeAddress = (s: Storefront, customer: string, id: string, body: Address) => call(s, `/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "POST", body: { ...body, metadata: { storefront: s.id } }, customer })
 export const dropAddress = (s: Storefront, customer: string, id: string) => call(s, `/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE", customer })
