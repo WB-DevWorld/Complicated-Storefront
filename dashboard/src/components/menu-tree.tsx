@@ -32,7 +32,8 @@ export function MenuTree({ path }: { path: string }) {
   const where = (all: Row[], at: number) => { const above = parentOf(all, at), beside = all.filter((_, i) => parentOf(all, i) === above); return `${wordsOf(all[at]!)}: number ${beside.indexOf(all[at]!) + 1} of ${beside.length}${above < 0 ? "" : ` under ${wordsOf(all[above]!)}`}` }
   const put = (next: Row[] | null, key: string) => { if (next) { redo(next); setSaid(where(next, next.findIndex((r) => r.key === key))) } }
   const step = (name: StepName, at: number) => put(STEPS[name](rows, at), rows[at]!.key)
-  const focus = (key: string | undefined, what: string) => requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-key="${key}"] ${what}`)?.focus())
+  // Whoever is typing in that row already keeps their place: what they type must not land in another field.
+  const focus = (key: string | undefined, what: string) => requestAnimationFrame(() => { const row = list.current?.querySelector(`[data-key="${key}"]`); if (!row?.querySelector("input:focus")) row?.querySelector<HTMLElement>(what)?.focus() })
   const add = (at: number, level: number, has?: Partial<Row>) => { const row = newRow(level, has); redo([...rows.slice(0, at), row, ...rows.slice(at)]); setOpen(row.key); focus(row.key, "input"); setSaid("A new link. Write its words and choose where it goes.") }
   const remove = (at: number) => { const end = endOf(rows, at), under = end - at - 1; redo([...rows.slice(0, at), ...rows.slice(end)]); setSaid(`Removed ${wordsOf(rows[at]!)}${under ? ` and ${under} under it` : ""}`); focus((rows[end] ?? rows[at - 1])?.key, ".tree-grip") }
 

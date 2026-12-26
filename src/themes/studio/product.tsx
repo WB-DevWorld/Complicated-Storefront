@@ -133,14 +133,17 @@ function Offer({ facts: { w, price, steps, stepWords }, ends }: { facts: Product
 function Details({ facts: x, extra }: { facts: ProductFacts; extra: ReturnType<typeof extrasOf> }) {
   const { t, path, lang } = x.w, words = studioText(lang), kind = x.way.at(-1)
   const listed = new Set(x.specs.flatMap((g) => g.specs.map((s) => s.name.toLowerCase())))
+  const uses = extra.applications.join(", "), said = x.specs.some((g) => g.specs.some((s) => s.value.toLowerCase() === uses.toLowerCase()))
   const first: { name: string; value: ReactNode }[] = [
     { name: words.brand, value: x.brand && (x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : x.brand.name) },
     { name: words.model, value: extra.model },
     { name: t.code, value: x.code },
     { name: words.category, value: kind && <Link href={`${path}/categories/${encodeURIComponent(kind.handle)}`} prefetch={false}>{kind.name}</Link> },
-    { name: words.uses, value: extra.applications.join(", ") },
+    { name: words.uses, value: !said && uses },
   ].filter((s) => s.value && !listed.has(s.name.toLowerCase()))
-  return <>{[...(first.length ? [{ group: "", specs: first }] : []), ...x.specs].map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
+  // What the PIM lists without a heading goes on in the same table.
+  const plain = x.specs.filter((g) => !g.group).flatMap((g) => g.specs), named = x.specs.filter((g) => g.group)
+  return <>{[...(first.length + plain.length ? [{ group: "", specs: [...first, ...plain] }] : []), ...named].map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
     <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</>
 }
 

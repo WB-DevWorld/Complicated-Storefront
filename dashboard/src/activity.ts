@@ -10,7 +10,7 @@ export const KINDS = {
   people: ["People, roles and invitations", ["staff", "role", "invited", "withdrawn"]],
   customers: ["Looking at orders and customers", ["saw order", "saw customers", "saw download"]],
   reviews: ["Reviews", ["review"]],
-  shop: ["The shop, its domains and its data", ["closed", "opened", "domain", "access", "brand", "export", "activity"]],
+  shop: ["The shop, its domains and its data", ["closed", "opened", "domain", "access", "referrals", "brand", "export", "activity"]],
 } as const satisfies Record<string, readonly [name: string, what: readonly string[]]>
 export type Kind = keyof typeof KINDS
 export const DAYS = { 7: "7 days", 30: "30 days", 90: "90 days", 365: "A year", 0: "All time" } as const

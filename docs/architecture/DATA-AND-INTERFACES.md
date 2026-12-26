@@ -48,6 +48,7 @@ The shop has no database.
 | `quoteRequests` | Whether the basket, the quick order and product pages lead to a form that asks staff, by email, for a price ([how](BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Off when left out, and without `orderEmails` or `brand.email` | same |
 | `buyerDetails` | Whether the checkout takes the name and tax number of the business an order is for, as `metadata.cetech_buyer` on the order ([how](BUYING-AS-A-BUSINESS.md#the-business-on-an-order)). Off when left out | same |
 | `keepOrders` | Whether a guest's order page offers an account with the order in it ([how](SIGN-IN.md#a-guests-order-in-a-later-account)). Off by default; only the server's file sets it | same |
+| `referrals` | `days`: how long after opening a referral link an order still says so ([how](REFERRALS.md)). Off when left out | `src/settings/referrals.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -77,6 +78,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
 | `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 10 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
+| `sf_<shop>_ref` | The code of the last referral link and when it was opened, for as many days as the shop says. Only in a shop with `referrals` | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/referral.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
 The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.
@@ -107,6 +109,7 @@ erDiagram
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
+| `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop

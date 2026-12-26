@@ -143,10 +143,10 @@ export const joined = (items: { variant_id: string; quantity: number }[]) =>
   [...items.reduce((all, i) => all.set(i.variant_id, (all.get(i.variant_id) ?? 0) + i.quantity), new Map<string, number>())].map(([variant_id, quantity]) => ({ variant_id, quantity }))
 export const doubled = (c: Pick<Cart, "items">) => joined(c.items).length < c.items.length
 /** The same basket again, with these pieces in it: country, address, email and delivery come along. */
-export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, pieces: { variant_id: string; quantity: number }[]) {
+export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, pieces: { variant_id: string; quantity: number }[], marks: Record<string, string> = {}) {
   const items = joined(pieces)
   const address = addressOf(c, country)
-  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id, locale: lang, ...(buyerOf(c) ? buyerNote(s, buyerOf(c)) : {}) } })).cart
+  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { ...marks, storefront: s.id, locale: lang, ...(buyerOf(c) ? buyerNote(s, buyerOf(c)) : {}) } })).cart
   let leftOut = false
   const made = await make(items).catch(async (error) => {
     // One product that left the shop or sold out makes Medusa refuse them all. The others still come along.
@@ -177,9 +177,9 @@ export async function productsOf(s: Storefront, ids: string[]): Promise<Map<stri
 export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
-/** The language comes along, for the messages about the order (`metadata.locale`). */
-export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer) =>
-  post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })
+/** The language comes along, for the messages about the order (`metadata.locale`), and so does who sent the customer (`marks`, src/lib/referral.ts). */
+export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer, marks: Record<string, string> = {}) =>
+  post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { ...marks, storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })
 /** The basket as it is with this code. Medusa counts the whole basket again. */
 export const useCode = async (s: Storefront, id: string, code: string) => (await post<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}/promotions?fields=${CART}`, { promo_codes: [code] })).cart
 export const dropCodes = (s: Storefront, id: string, codes: string[]) => call(s, `/store/carts/${encodeURIComponent(id)}/promotions`, { method: "DELETE", body: { promo_codes: codes } })
