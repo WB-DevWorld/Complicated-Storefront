@@ -8,6 +8,7 @@ What the shop has for somebody who buys a lot or buys for a business, who decide
 |---|---|---|
 | Quantity prices for everybody | Built. Shown and charged where Medusa has them | ERPNext |
 | Many products at once: [quick order](DESIGNS.md), sizes in one table | Built, on | |
+| [Where wholesale begins](#where-wholesale-begins), as the last row of the price steps | Built. Shows nothing until ERPNext sends the number (T14) | ERPNext |
 | Asking for a trade account | Built, off. [How](SIGN-IN.md#asking-for-trade-prices). Waits for the Bridge's side on staging | CETECH's sales team, in ERPNext |
 | Trade prices for an approved business | Built, off. Waits for Medusa's addresses, after the opening ([T1 to T8](../plan/REQUESTS-TO-TEAMS.md#8-trade-prices-for-business-customers)). A table of the business's own quantity prices waits for T6 | ERPNext; Medusa works it out |
 | [Asking for a price](#asking-for-a-price) | Built, off | The shop's sales team |
@@ -48,6 +49,17 @@ The platform owner ticks "Customers may ask for a price for many" in the dashboa
 2. The shop's privacy page says that these requests are sent to the shop by email. The form links to that page.
 
 In the code: `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/components/catalogue/ask-price.tsx` for the product's page, `src/text/quote.ts`. Tests: `tests/web/quotes.test.ts`, `tests/access/pages.test.ts`.
+
+## Where wholesale begins
+
+ERPNext may say from how many pieces the sales team would rather name a price. The table of price steps then ends with a row of its own, for example "10 – 30: GH₵110.00" and "31 or more: GH₵110.00, or ask for a wholesale price".
+
+- **The price stays in that row.** Anybody may still buy as many at the last step's price, and the basket charges exactly that.
+- The link leads to `/quote` with that quantity. Where the shop takes no such requests, it leads to the form for trade prices. Where it takes neither, the table is as it was.
+- The number counts pieces. On a pack it becomes the first number of packs that holds as many.
+- A number inside an earlier step moves the row to the last step: a lower price that anybody gets is never hidden behind a question. Without price steps, or where the last one ends, there is no row.
+
+The field is `cetech_wholesale_from`, on the variant. **The name is our proposal** ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206), part B); it stands once in the code, in `src/commerce/wholesale.ts`. Tests: `tests/unit/wholesale.test.ts`, `tests/web/quotes.test.ts`, `tests/access/designs.test.ts`.
 
 ## The business on an order
 
