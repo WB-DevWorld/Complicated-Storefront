@@ -46,19 +46,33 @@ export type Tax = { code: string; name: string; rate: number; amount: number }
 /** Whether a variant can be bought now, by what Medusa says. */
 export const isAvailable = (v: Variant) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0
 
+/** The longest a customer waits when Medusa asks for patience, in seconds. */
+const PATIENCE = 4
+/** How long Medusa asks us to wait (its 429 with Retry-After), in seconds. A date is allowed there too. */
+function waitFor(answer: Response) {
+  const said = answer.headers.get("retry-after") ?? "", seconds = /^\d+$/.test(said) ? Number(said) : (Date.parse(said) - Date.now()) / 1000
+  return Number.isFinite(seconds) ? Math.max(seconds, 1) : 1
+}
 /** The only way out to Medusa. Used by the files in src/lib. */
 export async function call<T>(s: Storefront, path: string, init: { method?: string; body?: unknown; customer?: string } = {}): Promise<T> {
   let answer: Response
   let text: string
-  try {
-    answer = await fetch(secret(s.medusa.urlEnv) + path, {
-      method: init.method ?? "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
-      headers: { "x-publishable-api-key": secret(s.medusa.publishableKeyEnv, s), ...(init.body ? { "content-type": "application/json" } : {}), ...(init.customer ? { authorization: `Bearer ${init.customer}` } : {}) },
-      body: init.body ? JSON.stringify(init.body) : undefined,
-    })
-    text = await answer.text()
-  } catch (error) {
-    throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
+  for (let waited = 0; ; ) {
+    try {
+      answer = await fetch(secret(s.medusa.urlEnv) + path, {
+        method: init.method ?? "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
+        headers: { "x-publishable-api-key": secret(s.medusa.publishableKeyEnv, s), ...(init.body ? { "content-type": "application/json" } : {}), ...(init.customer ? { authorization: `Bearer ${init.customer}` } : {}) },
+        body: init.body ? JSON.stringify(init.body) : undefined,
+      })
+      text = await answer.text()
+    } catch (error) {
+      throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
+    }
+    // Too many questions at once: nothing was done, so the same one may be asked again. Never a refusal, which would read as "sold out" or "not found".
+    if (answer.status !== 429) break
+    const wait = waitFor(answer)
+    if ((waited += wait) > PATIENCE) throw new NoAnswer(`Medusa is too busy for ${path.split("?")[0]}`)
+    await new Promise((go) => setTimeout(go, wait * 1000))
   }
   // 429 is "not now", never "sold out" or "not found".
   if (answer.status >= 500 || answer.status === 429) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
