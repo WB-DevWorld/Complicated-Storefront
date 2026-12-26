@@ -31,6 +31,7 @@ import { PictureCell as PictureCell_b016ae6d863a576591047f8f1dd3aee4 } from '../
 import { StarsCell as StarsCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
 import { Said as Said_0f8f53d7b797901486268e7c054e6c99 } from '../../../components/said'
 import { RoleCell as RoleCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
+import { PlaceSketch as PlaceSketch_a3b9bd28660729ea9020e1a9991e7c32 } from '../../../components/place-sketch'
 import { MenuTree as MenuTree_dc28ea93ab31984b0f38d1085717d84c } from '../../../components/menu-tree'
 import { SignOut as SignOut_17673832b0ddccc974c32d32e366d082 } from '../../../components/sign-out'
 import { Icon as Icon_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
@@ -42,6 +43,7 @@ import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../compon
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
 import { PeoplePage as PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d } from '../../../components/people'
+import { MinePage as MinePage_3a1f41e744183daec9158ea56fc09479 } from '../../../components/mine'
 import { RequestsPage as RequestsPage_ce9b253eb42bf11b582505433e4250cd } from '../../../components/requests'
 import { OrdersPage as OrdersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { CustomersPage as CustomersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
@@ -83,6 +85,7 @@ export const importMap = {
   "/components/cells#StarsCell": StarsCell_b016ae6d863a576591047f8f1dd3aee4,
   "/components/said#Said": Said_0f8f53d7b797901486268e7c054e6c99,
   "/components/cells#RoleCell": RoleCell_b016ae6d863a576591047f8f1dd3aee4,
+  "/components/place-sketch#PlaceSketch": PlaceSketch_a3b9bd28660729ea9020e1a9991e7c32,
   "/components/menu-tree#MenuTree": MenuTree_dc28ea93ab31984b0f38d1085717d84c,
   "/components/sign-out#SignOut": SignOut_17673832b0ddccc974c32d32e366d082,
   "/components/login#Icon": Icon_cb279351fc49d14b3b2ca4d3a0df9fee,
@@ -94,6 +97,7 @@ export const importMap = {
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
   "/components/people#PeoplePage": PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d,
+  "/components/mine#MinePage": MinePage_3a1f41e744183daec9158ea56fc09479,
   "/components/requests#RequestsPage": RequestsPage_ce9b253eb42bf11b582505433e4250cd,
   "/components/orders#OrdersPage": OrdersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#CustomersPage": CustomersPage_bf2b2e935659bdf44b639949954913f2,

@@ -18,7 +18,7 @@ const order = (channel: string, shop: string, n: number): FakeOrder => ({ id: `o
   total: 77.25, item_total: 70, shipping_total: 7.25, discount_total: 5, tax_total: 0, shipping_address: { first_name: `Buyer${shop}`, last_name: "Person", phone: "+233200000000", address_1: "1 Street", city: "Accra", country_code: "gh" },
   items: [{ product_title: "Hammer", quantity: 1, unit_price: 70, total: 70, detail: { fulfilled_quantity: 0 } }], shipping_methods: [{ name: "Next day", total: 7.25 }], payment_collections: [{ captured_amount: 77.25, refunded_amount: 0, payments: [{ provider_id: "pp_system_default" }] }], promotions: [{ code: "SAVE5" }] })
 
-type Row = { shop: number; role: string; custom?: number; off?: boolean }
+type Row = { shop: number; role: string; custom?: number; off?: boolean; until?: string }
 async function add(name: string, shops: Row[]) {
   const person = board.lobby.person(name), made = await platform.call("POST", "/staff", { name, person: person.id, shops })
   expect(made.status, JSON.stringify(made.body)).toBe(201); id[name] = made.body.doc.id
@@ -99,7 +99,7 @@ describe("the ready-made roles", () => {
     }
   }, 120_000)
   it("the first page and the menu open for every role, and name no other shop", async () => {
-    for (const r of ROLES) for (const path of ["", "/people?shop=south", "/totals?shop=south", "/orders?shop=south", "/customers?shop=south", "/shop-products?shop=south", "/collections/history", "/collections/shops", "/collections/pages"]) {
+    for (const r of ROLES) for (const path of ["", "/access", "/people?shop=south", "/people?shop=south&see=roles", "/people?shop=south&see=activity", `/people?shop=south&person=${id["South owner"]}`, "/totals?shop=south", "/orders?shop=south", "/customers?shop=south", "/shop-products?shop=south", "/collections/history", "/collections/shops", "/collections/pages"]) {
       const answer = await who[r].go(`/admin${path}`), page = await answer.text()
       expect(answer.status, `${r} ${path}`).toBeLessThan(500); expect(page, `${r} ${path}`).not.toMatch(/South Garden|Southern spade|Buyersouth/)
     }
@@ -162,7 +162,7 @@ describe("roles that a shop made itself", () => {
     const { caller, id: staff } = await add("Mixed Up", [{ shop: north, role: "content" }]); board.sql(`update staff_shops set role = 'custom', custom_id = ${theirs} where _parent_id = ${staff}`)
     for (const s of [north, south]) expect((await caller.call("GET", `/shops/${s}?draft=true`)).status).toBeGreaterThanOrEqual(403)
     for (const c of [who.owner, who.administrator, southOwner]) { expect((await c.call("GET", "/roles")).status).toBe(403); expect((await c.call("POST", "/roles", { shop: north, name: "By hand", permissions: ALL })).status).toBe(403); expect((await c.call("PATCH", `/roles/${mine}`, { permissions: ALL })).status).toBe(403); expect((await c.call("DELETE", `/roles/${mine}`)).status).toBe(403) }
-    expect(await html(who.owner, "/people?shop=north")).toContain("Weekend team"); expect(await lines(south)).not.toContainEqual(expect.stringContaining("North owner"))
+    expect(await html(who.owner, "/people?shop=north&see=roles")).toContain("Weekend team"); expect(await lines(south)).not.toContainEqual(expect.stringContaining("North owner"))
   })
   it("change what their people may do at the very next click, and can be deleted once nobody has them", async () => {
     const made = await role(who.owner, north, "Helper", ["orders.see"]), helper = await add("Helping Hand", [{ shop: north, role: "custom", custom: made }])
@@ -285,6 +285,80 @@ describe("invitations to a role", () => {
   })
 })
 
+describe("a role that builds on another", () => {
+  const build = async (c: Caller, name: string, on: string, permissions: string[] = [], more = {}) => post(c, "/roles/save", { shop: north, name, on, permissions, ...more })
+  it("may what that one may and more, and follows it at the very next click, through every step", async () => {
+    const base = await role(who.owner, north, "Counter", ["orders.see"]), one = (await build(who.owner, "Counter lead", `custom:${base}`, ["content.edit"])).body.id, two = (await build(who.owner, "Counter head", `custom:${one}`, ["products.see"])).body.id
+    const { caller } = await add("Head Person", [{ shop: north, role: "custom", custom: two }]), can = async () => { const list: Permission[] = []; for (const p of ["content.edit", "products.see", "orders.see", "customers.see", "shop.edit"] as const) if (await DOES[p](caller, north)) list.push(p); return list }
+    expect(await can()).toEqual(["content.edit", "products.see", "orders.see"])
+    await post(who.owner, "/roles/save", { shop: north, id: base, name: "Counter", permissions: ["customers.see"] }); expect(await can()).toEqual(["content.edit", "products.see", "customers.see"])
+    expect(await lines(north)).toContainEqual(expect.stringMatching(/Changed the role “Counter”.*The same goes for what builds on it: “Counter lead”, “Counter head”/))
+    // No circles, no deleting what others stand on, and no building on the owner, another shop's role or one that isn't there.
+    expect((await post(who.owner, "/roles/save", { shop: north, id: base, name: "Counter", permissions: ["orders.see"], on: `custom:${two}` })).status).toBe(400); expect((await post(who.owner, "/roles/save", { shop: north, id: base, name: "Counter", permissions: ["orders.see"], on: `custom:${base}` })).status).toBe(400)
+    expect((await post(who.owner, "/roles/delete", { shop: north, id: base })).status).toBe(409)
+    const theirs = await role(southOwner, south, "Elsewhere", ["orders.see"]); for (const on of ["owner", `custom:${theirs}`, "custom:999999", "nothing", "constructor", "custom:0"]) expect((await build(who.owner, `Bad ${++n}`, on, ["orders.see"])).status, on).toBe(400)
+    expect((await post(who.owner, "/roles/save", { shop: north, base: "support", on: "manager", name: "Customer support", permissions: ["orders.see"] })).status).toBe(400)
+    // A circle or another shop's role in the database itself gives nothing and stops nothing.
+    board.sql(`update roles set follows = 'custom:${two}' where id = ${base}`); expect(await can()).toEqual(["content.edit", "products.see", "customers.see"]); expect((await who.owner.go("/admin/people?shop=north&see=roles")).status).toBe(200)
+    board.sql(`update roles set follows = null, shop_id = ${south} where id = ${base}`); expect(await can()).toEqual(["content.edit", "products.see"]); board.sql(`update roles set shop_id = ${north} where id = ${base}`)
+  })
+  it("follows the shop's own version of a ready-made role, and lets nobody reach beyond what they have", async () => {
+    const id = (await build(who.owner, "Support night", "support", [])).body.id, { caller } = await add("Night Person", [{ shop: north, role: "custom", custom: id }]); expect(await DOES["money.see"](caller, north)).toBe(true)
+    await post(who.owner, "/roles/save", { shop: north, base: "support", name: "Customer support", permissions: ["orders.see"] }); expect(await DOES["money.see"](caller, north)).toBe(false); expect(await DOES["orders.see"](caller, north)).toBe(true)
+    const [own] = board.sql(`select id from roles where shop_id = ${north} and base = 'support'`).map(Number); await post(who.owner, "/roles/delete", { shop: north, id: own }); expect(await DOES["money.see"](caller, north)).toBe(true)
+    const small = await worker("Small Desk", north, ["roles.manage", "content.edit"])
+    expect((await build(small.caller, "Reach", "manager")).status).toBe(403); expect((await build(small.caller, "Support night", "content", [], { id })).status).toBe(403); expect((await build(small.caller, "Writers", "content")).status).toBe(200)
+  })
+})
+
+describe("work that ends on a day", () => {
+  const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10), past = (staff: number) => board.sql(`update staff_shops set until = now() - interval '1 day' where _parent_id = ${staff}`)
+  it("ends by itself in that shop alone, and goes on with a later day", async () => {
+    const { id: staff, caller } = await add("Holiday Help", [{ shop: north, role: "manager" }, { shop: south, role: "content" }])
+    expect(ok(await post(who.administrator, "/people/role", { staff, shop: north, roles: [{ role: "manager" }], until: day(0) }))).toBe(true); expect(await DOES["shop.edit"](caller, north)).toBe(true) // the whole last day
+    board.sql(`update staff_shops set until = now() - interval '1 day' where _parent_id = ${staff} and shop_id = ${north}`)
+    for (const p of ALL) expect(await DOES[p](caller, north), p).toBe(false)
+    expect(await DOES["content.edit"](caller, south)).toBe(true); expect(await html(who.owner, "/people?shop=north")).toContain("Ended"); expect(await html(caller, "/access")).toContain("Your last day has passed")
+    // Another role alone doesn't bring somebody back whose time is over. A later day does, and so does none.
+    await post(who.owner, "/people/role", { staff, shop: north, roles: [{ role: "publisher" }] }); expect(await DOES["shop.edit"](caller, north)).toBe(false)
+    await post(who.owner, "/people/role", { staff, shop: north, roles: [{ role: "publisher" }], until: null }); expect(await DOES["shop.edit"](caller, north)).toBe(true)
+    expect(await lines(north)).toContainEqual(expect.stringMatching(/^North administrator: Holiday Help works here until /)); expect((await lines(south)).join()).not.toContain("works here until")
+    for (const until of [day(-1), day(2000), "2026-02-31", "tomorrow", 5]) expect((await post(who.owner, "/people/role", { staff, shop: north, roles: [{ role: "content" }], until })).status, String(until)).toBe(400)
+    expect((await post(who.owner, "/people/role", { staff, shop: north, roles: [{ role: "owner" }], until: day(3) })).status).toBe(400)
+  })
+  it("an invitation carries it, and never shortens what somebody has", async () => {
+    const link = async (role: string, until?: string) => (await post(who.owner, "/people/invite", { role, shops: [north], until })).body.link.split("#")[1], caller = await board.signIn(board.lobby.person("Temp Guest"))
+    const token = await link("content", day(5)); expect((await post(caller, "/invitation/look", { token })).body.until).toContain(day(5)); expect(ok(await post(caller, "/invitation/accept", { token }))).toBe(true)
+    const lasting = await add("Lasting Hand", [{ shop: north, role: "content" }]); expect((await post(lasting.caller, "/invitation/accept", { token: await link("content", day(5)) })).status).toBe(409)
+    expect(ok(await post(lasting.caller, "/invitation/accept", { token: await link("publisher", day(5)) }))).toBe(true); expect(await DOES["shop.edit"](lasting.caller, north)).toBe(true)
+    board.sql(`update staff_shops set until = now() - interval '1 day' where _parent_id = ${lasting.id} and until is not null`); expect(await DOES["shop.edit"](lasting.caller, north)).toBe(false); expect(await DOES["content.edit"](lasting.caller, north)).toBe(true)
+    expect(ok(await post(lasting.caller, "/invitation/accept", { token: await link("publisher") }))).toBe(true); expect(await DOES["shop.edit"](lasting.caller, north)).toBe(true)
+  })
+  it("nobody gives longer than they have, and an owner whose time is over isn't one who is left", async () => {
+    const boss = await add("Passing Boss", [{ shop: north, role: "administrator", until: `${day(10)}T00:00:00.000Z` } as Row])
+    for (const until of [undefined, day(11)]) { expect((await post(boss.caller, "/people/invite", { role: "content", shops: [north], until })).status).toBe(403); expect((await post(boss.caller, "/people/role", { staff: id["North content"], shop: north, roles: [{ role: "support" }], until })).status).toBe(403) }
+    const token = (await post(boss.caller, "/people/invite", { role: "content", shops: [north], until: day(10) })).body.link.split("#")[1]; past(boss.id)
+    expect((await post(await board.signIn(board.lobby.person("Too Late")), "/invitation/accept", { token })).status).toBe(410)
+    const refused = await platform.call("PATCH", `/staff/${boss.id}`, { shops: [{ shop: north, role: "owner", until: `${day(10)}T00:00:00.000Z` }] }); expect(refused.status).toBe(400)
+    const second = await add("Ended owner", [{ shop: north, role: "owner" }]); past(second.id); expect((await post(who.owner, "/people/remove", { staff: id["North owner"], shop: north })).status).toBe(409); await post(platform, "/people/remove", { staff: second.id, shop: north })
+  })
+})
+
+describe("who did what", () => {
+  it("is found by kind, person, time and words, on the page and in the file, and only of that shop", async () => {
+    const guide = await add("Findable Person", [{ shop: north, role: "marketing" }]); await DOES["content.publish"](guide.caller, north); await DOES["reviews.decide"](guide.caller, north); await platform.call("PATCH", `/reviews/${review[north]}`, { state: "waiting" }); await DOES["reviews.decide"](guide.caller, north)
+    const sheet = async (c: Caller, shop: number, ask = "") => { const a = await c.go(`/api/shops/${shop}/activity.csv?${ask}`); return { status: a.status, text: await a.text() } }
+    const theirs = await sheet(who.owner, north, `by=${guide.id}`); expect(theirs.status).toBe(200); expect(theirs.text).toContain("Published the page"); expect(theirs.text).toContain("Showed a review of Hammer with 4 of 5 stars"); expect(theirs.text).not.toContain("North owner"); expect(theirs.text).not.toContain("Ama")
+    expect((await sheet(who.owner, north, `by=${guide.id}&kind=reviews`)).text).not.toContain("Published the page"); expect((await sheet(who.owner, north, "words=Findable")).text).toContain("Findable Person now works here as marketing manager")
+    expect(await html(who.owner, `/people?shop=north&see=activity&by=${guide.id}&kind=reviews`)).toContain("Showed a review of Hammer"); expect(await html(who.owner, `/people?shop=north&person=${guide.id}`)).toContain("Published the page")
+    for (const [c, shop] of [[who.owner, south], [southOwner, north], [who.marketing, north], [who.orders, north]] as const) expect((await sheet(c, shop)).status).toBe(404)
+    expect((await sheet(southOwner, south)).text).not.toContain("Findable")
+    // The number of a person can't be read, nor used to ask about their other shops.
+    const [line] = (await who.owner.call("GET", `/history?where[shop][equals]=${north}&limit=1`)).body.docs; expect(line).not.toHaveProperty("staff"); for (const ask of ["staff.shops.shop", "staff.email", "staff"]) expect((await who.owner.call("GET", `/history?where[${ask}][equals]=${south}`)).body.docs ?? [], ask).toEqual([])
+    for (const odd of ["by=x", "kind=__proto__", "days=-1", "page=0", "words=%25", "days=5&page=99999999999"]) expect((await who.owner.go(`/admin/people?shop=north&see=activity&${odd}`)).status, odd).toBe(200)
+  })
+})
+
 describe("in a browser", () => {
   let browser: Browser
   beforeAll(async () => { browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] }) })
@@ -294,19 +368,22 @@ describe("in a browser", () => {
     const boss = await add("Browser Boss", [{ shop: north, role: "owner" }]), maker = await add("Kofi Maker", [{ shop: north, role: "content" }])
     await page.goto(`${ORIGIN}/admin`); board.lobby.state.person = boss.person; await page.getByRole("link", { name: "Sign in with AccessLobby" }).click(); await page.waitForURL(`http://127.0.0.1:${LOBBY}/**`); await page.goto(board.lobby.approve(page.url()))
     await page.goto(`${ORIGIN}/admin/people?shop=north`)
-    await page.getByRole("button", { name: "Make a new role" }).click(); await page.getByLabel("Name of the role").fill("Shop window")
+    await page.getByRole("link", { name: "Roles", exact: true }).click(); await page.getByRole("link", { name: "Make a new role" }).click(); await page.getByLabel("Name of the role").fill("Shop window")
     const box = (name: string) => page.locator(".role-form").getByRole("checkbox", { name })
-    await box("Make its look and words public").check()
-    expect(await box("Change its look, words and trust marks, as a draft").isChecked()).toBe(true); expect(await box("Change its look, words and trust marks, as a draft").isDisabled()).toBe(true)
+    await box("Make the shop's look and words public").check()
+    expect(await box("Change the shop's look, words and trust marks, as a draft").isChecked()).toBe(true); expect(await box("Change the shop's look, words and trust marks, as a draft").isDisabled()).toBe(true)
     if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/role-form.png`, fullPage: true })
     await page.getByRole("button", { name: "Save the role" }).click(); await page.locator(".roles").getByText("Shop window").waitFor()
-    const row = page.getByRole("row", { name: /^Kofi Maker/ })
-    await row.getByRole("button", { name: "Change role" }).click(); await row.getByRole("checkbox", { name: "Shop window" }).check(); await row.getByRole("checkbox", { name: "Content editor" }).uncheck(); await row.getByRole("button", { name: "Save" }).click()
-    await row.getByRole("cell", { name: "Shop window", exact: true }).waitFor(); expect(await DOES["shop.publish"](maker.caller, north)).toBe(true); expect(await DOES["content.edit"](maker.caller, north)).toBe(false)
-    await row.getByRole("button", { name: "Switch off" }).click(); await row.getByText("Switched off").waitFor(); expect(await DOES["shop.edit"](maker.caller, north)).toBe(false)
+    await page.getByRole("link", { name: "Who works here" }).click(); await page.getByRole("link", { name: "Change Kofi Maker" }).click()
+    await page.getByRole("checkbox", { name: /^Shop window/ }).check(); await page.getByRole("checkbox", { name: /^Content editor/ }).uncheck()
+    await page.locator(".gains").getByText("Make the shop's look and words public").waitFor(); await page.locator(".loses").getByText("Write pages and articles, as drafts").waitFor()
+    await page.getByRole("button", { name: "Save" }).click(); await page.locator('.may li[data-may="true"]', { hasText: "Make the shop's look and words public" }).waitFor()
+    expect(await DOES["shop.publish"](maker.caller, north)).toBe(true); expect(await DOES["content.edit"](maker.caller, north)).toBe(false)
+    await page.getByRole("button", { name: "Switch off" }).click(); await page.getByRole("button", { name: "Switch on" }).waitFor(); expect(await DOES["shop.edit"](maker.caller, north)).toBe(false)
     if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/roles.png`, fullPage: true })
-    await row.getByRole("button", { name: "Switch on" }).click(); await row.getByRole("button", { name: "Switch off" }).waitFor(); expect(await DOES["shop.edit"](maker.caller, north)).toBe(true)
-    await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await page.getByRole("button", { name: "Switch on" }).click(); await page.getByRole("button", { name: "Switch off" }).waitFor(); expect(await DOES["shop.edit"](maker.caller, north)).toBe(true)
+    await page.getByRole("link", { name: "Who did what", exact: true }).click(); await page.getByLabel("Words in it").fill("Kofi Maker"); await page.getByRole("button", { name: "Find" }).click(); await page.getByText("Switched Kofi Maker on again here").waitFor(); expect(await page.getByText("Made the role").count()).toBe(0)
+    await page.setViewportSize({ width: 390, height: 844 }); for (const more of ["", "&see=roles", "&see=roles&as=table", "&role=new", "&see=activity", "&see=shop", `&person=${maker.id}`]) { await page.goto(`${ORIGIN}/admin/people?shop=north${more}`); expect(await page.evaluate(() => document.documentElement.scrollWidth), more).toBeLessThanOrEqual(390) }
     if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/roles-phone.png`, fullPage: true })
     expect(errors).toEqual([])
   }, 60_000)

@@ -6,7 +6,7 @@ import { note } from "./history"
 import { rowsIn, worksIn } from "./people"
 import { published } from "./publish"
 import { conversations } from "./requests"
-import { madeRoles, roleIn } from "./rights"
+import { lastEnd, madeRoles, roleIn } from "./rights"
 import { SEEN } from "./totals"
 
 /**
@@ -52,7 +52,7 @@ export const leaving: Endpoint = {
       // Only for somebody who may read them on the page too.
       ...(sees(user, id, "support.answer") ? { requests: await conversations(payload, id), readyAnswers: (await payload.find({ ...mine, collection: "ready-answers", sort: "name" })).docs.map((a) => ({ name: a.name, words: a.words })) } : {}),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),
-      staff: staff.map((p) => ({ name: p.name, roles: rowsIn(p, id).map((r) => (r.role === "custom" ? roleIn(made, id, r.role, r.custom)?.name ?? r.role : r.role)) })),
+      staff: staff.map((p) => ({ name: p.name, roles: rowsIn(p, id).map((r) => (r.role === "custom" ? roleIn(made, id, r.role, r.custom)?.name ?? r.role : r.role)), until: lastEnd(rowsIn(p, id)) })),
     }
     await note(req, { shop: id, what: "export", words: "Downloaded the shop's own data" })
     return new Response(JSON.stringify(file, null, 1), { headers: { "content-type": "application/json", "content-disposition": `attachment; filename="${shop.key}-${file.made.slice(0, 10)}.json"`, "cache-control": "no-store" } })

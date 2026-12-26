@@ -176,3 +176,14 @@ html:has(.phases) { --bottom-bar: 0px; }
 .returning label.many { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.5rem; border-bottom: 1px solid var(--line); }
 .returning .many > span { min-width: 0; overflow-wrap: anywhere; }
 .returning .many input { flex: none; width: 5.5rem; }
+
+/* Mobile Money sent by hand: the page that says how, how long, and where it stands. */
+/* While the time runs, the phone's lower bar doesn't cover the form. Help stands below it. */
+body:has(.momo[data-state="pay"]) > .dock { display: none !important; }
+html:has(.momo[data-state="pay"]) { --bottom-bar: 0px; }
+.momo-note { display: block; margin-top: 0.25rem; }
+.momo > .panel h2 { margin: 0; }
+.momo-to { display: grid; gap: 0.75rem; margin: 1rem 0; padding: 1rem; border: 2px solid var(--primary); border-radius: var(--radius); }
+.momo-to dt { color: var(--soft); font-size: 0.9375rem; }
+.momo-to dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin: 0; overflow-wrap: anywhere; }
+.momo-to .price { font-size: 1.375rem; font-variant-numeric: tabular-nums; }

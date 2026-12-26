@@ -26,6 +26,8 @@ Two limits to know:
 - **An email can be missing.** Medusa tries three times within seconds and then stops, and without its notice somebody who closes the browser gets none. The order page therefore still asks people to write down their number.
 - **An email is lost when a copy of the shop stops in the middle of sending it.** Nobody can know whether it went out, so it is not sent again.
 
+**Mobile Money sent by hand.** That order isn't paid when it is made, so its one email says so and leads to [the page that shows how to pay](MOBILE-MONEY-BY-HAND.md). No second email follows when staff confirm.
+
 ## Where the marks are
 
 In a folder on the server, a volume that both copies share. It outlives a restart and a release, and only one copy can make a mark. `deploy/render.mjs` adds the volume and `ORDER_EMAIL_MARKS` as soon as a shop's record has `orderEmails`; until then nothing about it is on the server. When the folder can't be written, no email goes out and the log says why. Without the setting, as in development, the marks are in memory and a restart forgets them.

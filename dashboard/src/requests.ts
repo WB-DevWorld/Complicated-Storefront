@@ -5,7 +5,7 @@ import { type AskRequest, KINDS, type Mail, MESSAGE, type NewRequest, REF, STAGE
 import { idOf, isOwner, may, nobody, owns, refuse, sees, shopsWith } from "./access"
 import { note } from "./history"
 import { worksIn } from "./people"
-import { madeRoles, roleIn } from "./rights"
+import { madeRoles, roleIn, works } from "./rights"
 import { atOnce, sent } from "./together"
 
 /**
@@ -198,7 +198,7 @@ export async function waitingFor(payload: Payload, user: unknown) {
 /** The people who may answer in this shop, to give a request to. */
 async function colleagues(payload: Payload, shop: number) {
   const made = await madeRoles(payload, [shop])
-  return (await worksIn(payload, shop)).filter((p) => (p.shops ?? []).some((r) => !r.off && idOf(r.shop) === shop && roleIn(made, shop, r.role, r.custom)?.may.includes("support.answer"))).map((p) => ({ id: p.id, name: p.name }))
+  return (await worksIn(payload, shop)).filter((p) => (p.shops ?? []).some((r) => works(r) && idOf(r.shop) === shop && roleIn(made, shop, r.role, r.custom)?.may.includes("support.answer"))).map((p) => ({ id: p.id, name: p.name }))
 }
 /** Everything about one request. Called only for somebody who is about to see it, so it writes that down first. */
 export async function requestOf(req: PayloadRequest, shop: number, ref: string) {

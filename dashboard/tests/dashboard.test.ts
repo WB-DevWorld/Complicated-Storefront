@@ -558,6 +558,8 @@ describe("the places a link can go", () => {
   it("are a shop's own, for its own staff", async () => {
     const mine = await editor.call("GET", `/shops/${north}/places`)
     expect(mine.status).toBe(200); expect(mine.body.pages.map((p: { name: string }) => p.name)).toContain("sizes")
+    // With each title in its languages, and the links a new menu can start from.
+    expect(Object.keys(mine.body.pages[0].titles).length).toBeGreaterThan(0); expect(mine.body.now).toEqual({ menu: expect.any(Array), footer: expect.any(Array) })
     expect((await editor.call("GET", `/shops/${south}/places`)).status).toBe(404)
     expect((await stranger.call("GET", `/shops/${north}/places`)).status).toBeGreaterThanOrEqual(401)
     expect((await fetch(`${ORIGIN}/api/shops/${north}/places`)).status).toBe(401)

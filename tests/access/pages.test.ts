@@ -1,10 +1,11 @@
 // The pages a customer meets on the way to an order, checked against WCAG 2.2 AA by axe-core in a real browser, and a
 // whole order made with the keyboard alone. Build first, as for tests/web. CHROME names the browser's file.
 // A machine finds only some faults: a person with a screen reader still has to try the shop.
-import { cpSync } from "node:fs"
+import { cpSync, readFileSync } from "node:fs"
 import http from "node:http"
 import axe from "axe-core"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
+import sharp from "sharp"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { sealOrder } from "@/lib/order-link"
 import { mailbox } from "../web/mail.mjs"
@@ -27,7 +28,7 @@ beforeAll(async () => {
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
   mail = mailbox(9465, FROM, PASSWORD)
   const texts = await someTexts()
-  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4 }, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
+  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { payments: [...JSON.parse(readFileSync("config/test.json", "utf8"))[0].payments, { provider: "pp_momo_momo", label: { en: "Mobile Money from your phone", fr: "Mobile Money depuis votre téléphone" } }], discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4 }, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -488,3 +489,49 @@ it("makes an older copy of a page more careful by the clock, and never brings ba
     await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)
   } finally { shop.back.state.told = false; await context.close() }
 }, 60_000)
+
+it("leads somebody on a phone through Mobile Money sent by hand, with and without scripts", async () => {
+  const found: string[] = []
+  for (const javaScriptEnabled of [true, false]) {
+    context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce", javaScriptEnabled, permissions: ["clipboard-read", "clipboard-write"] }); page = await context.newPage()
+    page.setDefaultTimeout(10_000)
+    const id = `order_hand_${javaScriptEnabled}`, here = `${home}/order/${sealOrder({ id: "north" }, id)}/pay`, state = shop.back.state
+    state.orders.set(id, { id, display_id: 91, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 170, shipping_total: 50, payment_status: "authorized", items: [{ id: "l1", variant_id: "variant_1", product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: 1, unit_price: 120, total: 120 }] })
+    const money = { status: "awaiting_payment", ends: Date.now() + 303_000, extended: false, account: { name: "Test Account", number: "0200000000", network: "Test Network" } } as Record<string, unknown> & { ends: number; proof?: string }
+    state.momo.set(id, money)
+    const shot = async (name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-momo-${name}.png`, fullPage: true }) }, title = page.locator(".momo h1")
+    await open(here); expect(await title.innerText()).toBe("Now send the money"); if (javaScriptEnabled) await shot("send")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth).catch(() => 0)).toBeLessThanOrEqual(SCREENS.phone.width)
+    if (javaScriptEnabled) {
+      expect(await page.locator('[role="timer"]').innerText()).toMatch(/^\s*\([45]:\d\d left\)$/); found.push(...await faults("the number to pay"))
+      await page.getByRole("button", { name: "Copy the number" }).click(); await page.getByText("Copied").waitFor(); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("0200000000")
+      // The last five minutes begin while the page is open. What is typed stays.
+      await page.fill('[name="transaction_id"]', "HAND123456"); await page.waitForSelector('form[action$="/longer"]'); expect(await page.inputValue('[name="transaction_id"]')).toBe("HAND123456"); await shot("longer")
+    } else { money.ends = Date.now() + 200_000; await page.reload() }
+    await Promise.all([page.waitForURL("**/pay"), page.locator('form[action$="/longer"] button').click()]); await page.locator('form[action$="/longer"]').waitFor({ state: "detached" })
+    await page.fill('[name="transaction_id"]', `HAND${id}`.replaceAll("_", ""))
+    // A screenshot of 5 MB: a browser with scripts makes it smaller, and without them the page says that it is too large.
+    const noise = Buffer.alloc(1300 * 1300 * 3); for (let i = 0, x = 1; i < noise.length; i++) { x = (x * 48271) % 2147483647; noise[i] = x }
+    const large = await sharp(noise, { raw: { width: 1300, height: 1300, channels: 3 } }).png().toBuffer(); expect(large.length).toBeGreaterThan(4_000_000)
+    await page.setInputFiles('[name="screenshot"]', { name: "shot.png", mimeType: "image/png", buffer: large })
+    if (javaScriptEnabled) await page.waitForFunction(() => (document.querySelector<HTMLInputElement>('[name="screenshot"]')?.files?.[0]?.size ?? 9e9) < 3_000_000)
+    await page.locator('form[action$="/sent"] button').click()
+    if (!javaScriptEnabled) {
+      await page.waitForURL("**/pay?error=momo_large"); expect(await page.locator('.momo [role="alert"]').innerText()).toContain("larger than 3 MB")
+      await page.fill('[name="transaction_id"]', "NOSCRIPT1234"); await page.setInputFiles('[name="screenshot"]', { name: "shot.png", mimeType: "image/png", buffer: await sharp({ create: { width: 90, height: 200, channels: 3, background: "#fff" } }).png().toBuffer() }); await page.locator('form[action$="/sent"] button').click()
+    }
+    await page.locator('.momo[data-state="checking"]').waitFor(); expect(await title.innerText()).toBe("We are checking your payment")
+    expect(Buffer.from(money.proof!, "base64").subarray(0, 3).toString("hex")).toBe(javaScriptEnabled ? "ffd8ff" : "89504e")
+    if (javaScriptEnabled) {
+      found.push(...await faults("being checked")); await shot("checking")
+      for (const [status, payment, words] of [["confirmed", "captured", "Your payment is confirmed"], ["rejected", "canceled", "We could not confirm your payment"], ["expired", "canceled", "This order was cancelled"]] as const) {
+        Object.assign(money, { status, reason: status === "rejected" ? "No money came with this ID" : null }); state.orders.get(id).payment_status = payment
+        // The page finds out by itself when somebody comes back to it.
+        if (status === "confirmed") await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); else await open(here)
+        await page.locator(".momo h1", { hasText: words }).waitFor(); found.push(...await faults(status)); await shot(status)
+      }
+    }
+    await context.close()
+  }
+  expect(found).toEqual([])
+}, 90_000)

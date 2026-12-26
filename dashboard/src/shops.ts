@@ -14,6 +14,7 @@ import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
 import { requestEndpoints } from "./requests"
 import { notePublic } from "./history"
+import { activitySheet } from "./activity"
 import { leaving } from "./leaving"
 import { findProducts, linkProducts, places } from "./places"
 import { check, draftLink, remember, rememberAddress } from "./publish"
@@ -119,7 +120,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, readiness, ...orderEndpoints, ...requestEndpoints],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },

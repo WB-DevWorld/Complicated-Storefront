@@ -97,8 +97,10 @@ Two shops never see each other's texts, topics or numbers, and may use the same 
 
 - Under Menus: each menu belongs to one shop and never moves to another. It has a place (header, the menu that opens, a line above the header, beside pages, the bottom), and is for computers, phones or both.
 - **Links** are rows. Drag one by its handle: up or down for its place, sideways for its level, three at most. What is under a link goes with it. The arrow keys on the handle and the buttons in the row do the same (`src/menu-items.ts` has the steps, `src/components/menu-tree.tsx` the form).
-- A link goes to a page, an article, a list of products, a product found by its name, or an https address. Without a place to go it is a heading. A category can show the ones below it by itself.
-- A draft may be unfinished. Publishing names each link that isn't. Drafts show beside the form, without the unfinished links; of two for one place, the one changed last shows.
+- A link goes to a page, an article, a list of products, a product found by its name, or an https address. Without a place to go it is a heading. A category can show the ones below it by itself. A word of up to 12 letters, such as New, can stand after it.
+- An empty menu offers beginnings from what the shop has: its categories, the links in its own form, its public pages (`starts` in `src/menu-items.ts`). "Add several at once" has ticks for all pages, lists and articles (`src/where-to.ts`). Undo takes back the last 50 steps, not letters.
+- A row says when its link leads to a draft, or to something the shop doesn't have.
+- A draft may be unfinished. Publishing names each link that isn't. Drafts show beside the form as on a computer, or on a phone for a menu that is only for phones, without the unfinished links; of two for one place, the one changed last shows.
 - Only one public menu fits a place and kind of screen, and four at the bottom. Publishing a second says which to unpublish first.
 - `menus.edit` saves drafts. `menus.publish` publishes, takes back, brings back an old version and deletes. Each of those leaves a line under Who did what.
 - A shop without menus keeps the links under Words and links. A product search needs the shop's preview address (`PREVIEW_ORIGIN`).

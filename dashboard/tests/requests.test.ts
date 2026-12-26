@@ -86,6 +86,10 @@ describe("what customers ask", () => {
     await act(helper, a.ref, { do: "urgent", on: true }); expect((await list(helper))[0]).toMatchObject({ ref: a.ref, urgent: true, who: "Kofi Helper" })
     expect((await look(a.ref))!.stage).toBe("agreed")
     const q = await ask("No stage here"); expect((await act(helper, q.ref, { do: "stage", to: "agreed" })).status).toBe(400)
+    // Somebody whose access has ended is no longer there to be given anything.
+    board.sql(`update staff_shops set until = now() - interval '1 day' where _parent_id = ${helperId}`)
+    expect((await act(owner, q.ref, { do: "give", to: helperId })).status).toBe(400); expect((await act(helper, q.ref, { do: "urgent", on: true })).status).not.toBe(200)
+    board.sql(`update staff_shops set until = null where _parent_id = ${helperId}`); expect((await act(owner, q.ref, { do: "give", to: helperId })).status).toBe(200)
   })
   it("the history says who looked and what they did, and never names the customer", async () => {
     const all = await lines(north)
