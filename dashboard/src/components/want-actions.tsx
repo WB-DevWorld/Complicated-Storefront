@@ -1,7 +1,8 @@
 "use client"
+import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
 import { BUYERS, CHANNELS, MESSAGE, MOST_WANTED, SHORT, type Step, STEPS } from "@/settings/support"
-import { useDo } from "./request-actions"
+import { useDo, useDraft } from "./request-actions"
 import { BUYER, CHANNEL, STEP_WORDS } from "./request-words"
 
 /** What staff press under "Asked for". The server decides about each (wants.ts). */
@@ -19,10 +20,25 @@ export function Far({ path, now }: { path: string; now: { step: Step; title: str
     <p className="soft">Customers see how far it is, and the day while it is being bought, on their own page. They don't see the numbers.</p>
   </form>
 }
-export function TellAll({ path, seen, people }: { path: string; /** The last message this page counts on. */ seen: number; people: number }) {
-  const { go, busy, bad } = useDo(path), [words, setWords] = useState("")
+type Part = "material" | "expected" | "code"
+const ASK: Record<Part, React.ReactNode> = {
+  material: <label key="m">Material Request in ERPNext, if you made one <input name="material" maxLength={SHORT} placeholder="MAT-MR-2026-00001" /></label>,
+  expected: <label key="e">Expected on, if you know it <input name="expected" type="date" /></label>,
+  code: <label key="c">Item number in ERPNext <input name="code" maxLength={SHORT} required /></label>,
+}
+/** The one step that comes now: only its own questions, and its answers as buttons. Each says where it leads: on to the next wish, or on with this one. */
+export function Next({ path, ask, ways, next }: { path: string; ask: Part[]; ways: { to: Step; label: string; /** Something more follows here. */ stay?: boolean }[]; next: string }) {
+  const { go, busy, bad } = useDo(path), router = useRouter()
+  return <form className="people-form" onSubmit={(e) => {
+    const to = ways[Number(((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 0)] ?? ways[0]!
+    void go({ do: "set", ...Object.fromEntries(Object.entries(valuesOf(e)).filter(([, v]) => v.trim())), step: to.to }).then((ok) => { if (ok && !to.stay) router.push(next) })
+  }}>{ask.map((a) => ASK[a])}
+    <span className="people-do">{ways.map((w, i) => <button key={w.label} value={i} className={`btn btn--style-${i ? "secondary" : "primary"} btn--size-medium`} disabled={busy}>{w.label}</button>)}</span>{bad}</form>
+}
+export function TellAll({ path, seen, people, me, next }: { path: string; me: number; next: string; /** The last message this page counts on. */ seen: number; people: number }) {
+  const { go, busy, bad } = useDo(path), [words, setWords] = useDraft(`tell|${me}|${path}`)
   return <div className="people-form talk__answer"><label>Your words, the same for everybody <textarea rows={5} maxLength={MESSAGE} value={words} onChange={(e) => setWords(e.target.value)} /></label>
-    <span className="people-do"><button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy || !words.trim()} onClick={() => { if (confirm(`Write this to ${people === 1 ? "1 customer" : `${people} customers`}? An email can't be taken back.`)) void go({ do: "tell", words, seen }).then((ok) => { if (ok) setWords("") }) }}>Write to everybody who waits</button></span>{bad}
+    <span className="people-do"><button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy || !words.trim()} onClick={() => { if (confirm(`Write this to ${people === 1 ? "1 customer" : `${people} customers`}? An email can't be taken back.`)) void go({ do: "tell", words, seen }, next).then((ok) => { if (ok) setWords("") }) }}>Write to everybody who waits</button></span>{bad}
     <p className="soft">Each gets it by email and on their private page. Whoever gave only a phone number has to be called.</p></div>
 }
 export function Join({ path, others, to }: { path: string; others: { id: number; title: string }[]; /** The page of a wish, without its number. */ to: string }) {

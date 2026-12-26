@@ -48,7 +48,7 @@ One question looks at the newest 2,000 orders at most. The list goes on from the
 
 ## What stays in Medusa, and why
 
-This part only reads. Sending, cancelling, paying back and changing an order are done in Medusa, by the people who run the platform. They move money, stock and the books in ERPNext, and Medusa would write each of them down under the dashboard's key instead of the person's name. A brand asks the platform for them.
+This part only reads, and says on each order what comes next and where to press it: [leading staff through the work](STAFF-WORKFLOW.md#orders). Sending, cancelling, paying back and changing an order are done in Medusa, by the people who run the platform. They move money, stock and the books in ERPNext, and Medusa would write each of them down under the dashboard's key instead of the person's name. A brand asks the platform for them.
 
 ## Personal data
 
