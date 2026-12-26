@@ -12,7 +12,9 @@ import { ReturnLink } from "@/components/returns"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
+import { unpaidMomo } from "@/lib/momo"
 import { money } from "@/lib/money"
+import { orderLink } from "@/lib/order-link"
 import { where } from "@/lib/page"
 import { mayWrite } from "@/lib/reviews"
 
@@ -36,14 +38,16 @@ export default async function PastOrder({ params }: Props) {
   const here = `${path}/account/orders/${id}`
   const s = await signedIn(w, here)
   if (s.state !== "active") return <CantCheck w={w} path={here} />
-  return customerPart(w, () => found(shop, s.person, id), (o) => {
-    if (!o) notFound()
+  return customerPart(w, async () => { const o = await found(shop, s.person, id); return o && { o, momo: await unpaidMomo(shop, o) } }, (got) => {
+    if (!got) notFound()
+    const { o, momo } = got
     const m = (n: number) => money(n, o.currency_code, lang)
     const a = o.shipping_address, { off, codes, delivery } = sums(o, true)
     return <Area w={w} title={`${t.orderNo} ${o.display_id}`} at="/orders">
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
-      <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{dayOf(o.created_at, lang, "long")}</strong></p><Marks w={w} o={o} /></header>
+      <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{dayOf(o.created_at, lang, "long")}</strong></p><Marks w={w} o={o} owing={Boolean(momo)} /></header>
         <Steps w={w} o={o} />{o.fulfillment_status !== "delivered" && o.fulfillment_status !== "canceled" && <p className="soft">{t.stepsNote}</p>}
+        {momo && <p><a className="button" href={`${orderLink(path, shop, o.id)}/pay`}>{t.momoOpen}</a></p>}
       </section>
       <div className="me-beside">
         <section className="panel me-bought"><h2>{t.ordered}</h2>
@@ -60,7 +64,7 @@ export default async function PastOrder({ params }: Props) {
         </section>
         <div>
           {a?.address_1 && <section className="panel"><h2>{t.deliverTo}</h2><address>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</address></section>}
-          <div className="panel me-then"><BuyAgain w={w} items={o.items} /><ReturnLink w={w} o={o} here={here} /></div>
+          <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={here} />}</div>
         </div>
       </div>
     </Area>

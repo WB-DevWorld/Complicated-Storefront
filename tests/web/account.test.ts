@@ -255,6 +255,18 @@ it("shows a person their own orders, and nobody else's", async () => {
   expect((await browser().go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(307)
 })
 
+it("says of an order that waits for Mobile Money how to pay it, and offers no return yet", async () => {
+  const ama = browser(); await signIn(ama); await order(ama)
+  const placed = [...back.state.orders.values()].at(-1), was = buyers.state.more
+  buyers.state.more = { ...was, email: placed.email, payment_status: "authorized" }
+  back.state.momo.set(placed.id, { status: "awaiting_payment", ends: Date.now() + 900_000, extended: false, account: null })
+  try {
+    const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
+    expect(one).toContain("Not confirmed yet"); expect(one).not.toContain(">Paid<"); expect(one).not.toContain("/return")
+    expect(one).toMatch(/href="\/shop\/gh\/en\/order\/[\w-]+\/pay"[^>]*>See how to pay/)
+  } finally { buyers.state.more = was; back.state.momo.delete(placed.id) }
+})
+
 it("lets the owner of an order buy it again and ask to return it, and nobody else", async () => {
   const ama = browser(), form = { reason: "faulty", note: "It stopped." }
   await signIn(ama); await order(ama)

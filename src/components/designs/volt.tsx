@@ -24,7 +24,7 @@ import { Slides } from "./slides"
 import { Tabs } from "./tabs"
 import { Fold, HoverMenu } from "./volt-parts"
 import { Email } from "../email"
-import { FootWays, navOf, WayBar, WayLink } from "../ways"
+import { FootWays, Named, navOf, WayBar, WayLink } from "../ways"
 
 /** "Volt": a shop for machines and electronics. Grey header, rounded panels, and a start with everything at hand. */
 type Where = ReturnType<typeof place>
@@ -99,7 +99,7 @@ function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, t, path } = w, { phone, whatsapp } = shop.brand, { side, opens } = navOf(w, categories)
   return <HoverMenu label={t.mainMenu} sides={opens ? [t.categories, designText(w.lang).menu] : undefined} close={t.close} search={<SearchForm w={w} />}>
     {opens && side.map((s) => <ul key={s.on ?? "all"} className="first" data-on={s.on}>{s.ways.map((c) => { const own = c.handle && pictureFor(shop, w.lang, "category", c.handle); return <li key={c.id}>
-      <WayLink way={c}>{own && <Picture picture={own} alt="" sizes="2rem" />}<span>{c.name}</span>{c.children.length > 0 && <Icon name="next" />}</WayLink>
+      <WayLink way={c}>{own && <Picture picture={own} alt="" sizes="2rem" />}<span><Named way={c} /></span>{c.children.length > 0 && <Icon name="next" />}</WayLink>
       <div className="below">
         <WayLink className="title" way={c} />
         {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} />
