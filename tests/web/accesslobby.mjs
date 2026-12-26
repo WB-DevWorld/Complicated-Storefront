@@ -8,9 +8,10 @@ export async function accessLobby(port, clientId) {
   const base = `http://127.0.0.1:${port}`, issuer = `${base}/realms/one`, keys = generateKeyPairSync("rsa", { modulusLength: 2048 })
   const jwks = { keys: [{ ...(await exportJWK(keys.publicKey)), kid: "k", alg: "RS256", use: "sig" }] }
   const person = (name, more = {}) => ({ id: randomUUID(), name, email: `${name.split(" ")[0].toLowerCase()}@example.test`, verified: true, ...more })
+  // `ago`: how many seconds before now somebody who isn't asked typed their password. Typing it now takes a second.
   // `proves`: whether the person types a password. Left out, only when the app asks for it, as with a sign-in shared by several shops.
-  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, grace: number, people?: Record<string, any>, proves?: boolean }} */
-  const state = { down: false, person: person("Ama Test"), refuse: null, organization: null, ended: new Set(), codes: new Map(), receipts: new Map(), life: 900, grace: 90 }
+  /** @type {{ down: boolean, person: ReturnType<typeof person>, refuse: string | null, organization: object | null, ended: Set<string>, codes: Map<string, any>, receipts: Map<string, string>, life: number, grace: number, ago: number, people?: Record<string, any>, proves?: boolean }} */
+  const state = { down: false, person: person("Ama Test"), refuse: null, organization: null, ended: new Set(), codes: new Map(), receipts: new Map(), life: 900, grace: 90, ago: 3600 }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const url = new URL(req.url, base), form = new URLSearchParams(raw)
@@ -22,7 +23,7 @@ export async function accessLobby(port, clientId) {
       const flow = state.codes.get(form.get("code")); state.codes.delete(form.get("code"))
       if (!flow || flow.redirect !== form.get("redirect_uri")) return send({ error: "invalid_grant" }, 400)
       const p = flow.person, at = Math.floor(Date.now() / 1000)
-      const token = (o) => new SignJWT({ sub: `s-${p.id}`, sid: "sid", azp: flow.client, auth_time: flow.proved ? at : at - 3600, ...o }).setProtectedHeader({ alg: "RS256", kid: "k" }).setIssuer(issuer).setIssuedAt(at).setExpirationTime(at + state.life).sign(keys.privateKey)
+      const token = (o) => new SignJWT({ sub: `s-${p.id}`, sid: "sid", azp: flow.client, auth_time: flow.proved ? at + 1 : at - state.ago, ...o }).setProtectedHeader({ alg: "RS256", kid: "k" }).setIssuer(issuer).setIssuedAt(at).setExpirationTime(at + state.life).sign(keys.privateKey)
       return send({ id_token: await token({ aud: flow.client, nonce: flow.nonce, email: p.email, email_verified: p.verified, name: p.name }), access_token: await token({ aud: "accesslobby-api", p: p.id }) })
     }
     // Its own pages, for the live tests to be rehearsed on. `state.people` names who has which email.

@@ -693,3 +693,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The walk checks the product, the store and the last day in the email that was really sent.
 6. **What we learned.** A pretend answer written from the documentation proves only that we agree with ourselves.
 7. **Do.** Look at one real answer before writing the pretend one, and let one test read the final result from the real system.
+
+### Five seconds for the clocks, and a question nobody was asked
+
+1. **Context.** On 26 December 2026 AccessLobby registered two more test shops, so one real account could go from shop to shop for the first time.
+2. **Challenge.** The second shop took the person in without its question "Use my account here?". With pretend shops every test of that question had passed.
+3. **Root cause.** The shop tells its own sign-ins from others by the time the password was typed, and allowed 5 seconds for clocks that differ. Whoever changed shop within 5 seconds counted as signed in there. The pretend AccessLobby always answered "an hour ago".
+4. **Action.** The 5 seconds now count only when the shop itself asked for the password. The pretend AccessLobby can say "2 seconds ago", and a test does.
+5. **Outcome.** `tests/live/shared.mjs` passes against the real AccessLobby, with two people and three shops.
+6. **What we learned.** An allowance made for one case was also given to the case it didn't belong to, and there it opened the door.
+7. **Do.** Test a time limit just before and just after it, not only far away from it.
