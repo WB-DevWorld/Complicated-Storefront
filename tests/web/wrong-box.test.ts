@@ -32,6 +32,12 @@ it("keeps every other box when one is wrong, names it and says what it wants", a
   expect((await send(go, {})).to).toBe(`${site}${page}/checkout/delivery`); expect(kept()).toBeUndefined()
   expect([...shop.back.state.carts.values()].some((c) => c.shipping_address?.first_name === "Ama Serwaa" && c.shipping_address.last_name === "Mensah")).toBe(true)
 })
+it("doesn't take a business for the invoice while that is switched off", async () => {
+  const go = await start(); expect((await send(go, { business: "Test Ltd", tin: "C0001234567" })).to).toBe(`${site}${page}/checkout/delivery`)
+  expect([...shop.back.state.carts.values()].at(-1).metadata).toEqual({ storefront: "north", locale: "en" })
+  // Not even a wrong one stands in the way.
+  expect((await send(go, { business: "", tin: "x".repeat(300) })).to).toBe(`${site}${page}/checkout/delivery`)
+})
 it("names every wrong box, and puts the cursor in the first", async () => {
   const go = await start(); await send(go, { email: "ama@", city: " ", province: "Atlantis", address_1: "x".repeat(300) })
   const { body } = await go(`${page}/checkout?error=details`)

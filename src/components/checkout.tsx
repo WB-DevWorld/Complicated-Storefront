@@ -3,6 +3,7 @@ import { Brand } from "@/components"
 import { Icon } from "@/components/icons"
 import Link from "next/link"
 import type { ReactNode } from "react"
+import type { Buyer } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { type Cart, kindOf, type Line } from "@/lib/medusa"
@@ -51,8 +52,8 @@ export function Parts({ w, at, done = [], children }: { w: Where; at: 1 | 2 | 3;
 export const LinePicture = ({ w, line, sizes = "5rem" }: { w: Where; line: Pick<Line, "thumbnail">; sizes?: string }) =>
   <Picture picture={picturesOf({ thumbnail: line.thumbnail }, null, w.shop)[0]} alt="" sizes={sizes} />
 
-export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null) =>
-  <p>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
+export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null, buyer?: Buyer) =>
+  <p>{buyer && <>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}<br /></>}{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
 
 /**
  * The order in short, beside the forms. `children` come below the total. While the customer still fills
