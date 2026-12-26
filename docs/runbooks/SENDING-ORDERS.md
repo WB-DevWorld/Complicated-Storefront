@@ -95,6 +95,8 @@ Before the first customer, one member of staff who has never done it takes one p
 
 **Before they start,** somebody else checks: the order is on staging and paid with a test card; its number; the person can sign in to staging's ERPNext and Medusa, and to the [dashboard](https://staging-shops.cetechbpa.com) with a role that sees orders; the goods are test goods or an empty box. **Nothing here is a real sale.**
 
+**On staging two things differ from a real shop.** A paid order can already be submitted in ERPNext, because staging may do that by itself; in the real shop staff submit it. And nobody has yet seen on staging that the Delivery Note makes Medusa say "Packed". If it doesn't within fifteen minutes, stop there and write it down: it is a fault of the systems, not of the person. Don't press "Fulfill items" to get past it.
+
 **What the person gets,** and nothing more:
 
 > 1. Open `https://staging-shops.cetechbpa.com` and sign in.
