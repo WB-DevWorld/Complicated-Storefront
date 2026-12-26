@@ -6,7 +6,7 @@ import type { Storefront } from "./config"
  * pictures. They may be on the payment page while the shop closes. robots.txt stays too, because
  * search engines take a missing one as "stay away from the whole host name".
  */
-const STILL = /^\/(payment\/return|checking|order-placed|robots|(icons|media)\/.+|[a-z]{2}\/[a-z]{2}\/(waiting|order(\/[^/]+(\/return(\/send)?|\/pay(\/(sent|longer))?)?)?))$/
+const STILL = /^\/(payment\/return|checking|order-placed|robots|(icons|media)\/.+|[a-z]{2}\/[a-z]{2}\/(waiting|help(\/(send|talk\/[^/]+(\/(write|rate))?))?|order(\/[^/]+(\/return(\/send)?|\/pay(\/(sent|longer))?)?)?))$/
 /** `path` is the page's own, as resolve() gives it. */
 export const stillOpen = (shop: Storefront, path: string) => STILL.test(path.slice(`/s/${shop.id}`.length))
 

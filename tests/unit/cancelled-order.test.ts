@@ -9,4 +9,6 @@ it("says that a cancelled order is cancelled, with the total that was ordered", 
   expect(asPlaced({ status: "canceled", total: 67.16, fulfillment_status: "not_fulfilled" })).toMatchObject({ fulfillment_status: "canceled", total: 67.16 })
   const open = { status: "pending", total: 67.16, credit_line_total: 0, fulfillment_status: "shipped" }
   expect(asPlaced(open)).toBe(open)
+  // Staff undid a packing to pack again. The order stands: nothing is packed yet.
+  expect(asPlaced({ ...open, fulfillment_status: "canceled" })).toMatchObject({ fulfillment_status: "not_fulfilled", total: 67.16 })
 })

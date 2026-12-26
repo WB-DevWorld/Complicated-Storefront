@@ -74,6 +74,6 @@ To switch it off, remove the part.
 
 ## Taking it out
 
-The [request to return something](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something) and [asking for a price](BUYING-AS-A-BUSINESS.md#asking-for-a-price) use `post.ts`, `once.ts` and the settings here. Keep those, or take them out too.
+The [request to return something](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something), the [help page](CUSTOMER-SUPPORT.md) and [asking for a price](BUYING-AS-A-BUSINESS.md#asking-for-a-price) use `post.ts`, `once.ts` and the settings here. Keep those, or take them out too.
 
 Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, the lines about the marks in `deploy/render.mjs`, `deploy/compose.yml` and the `Dockerfile`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.

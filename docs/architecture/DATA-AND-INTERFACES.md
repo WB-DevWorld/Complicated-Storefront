@@ -11,6 +11,7 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
 | An address with a wrong box, to give it back to the person who typed it | An encrypted cookie in their own browser (`src/lib/typed.ts`), gone once the address is right | 10 minutes |
 | A request to return goods that didn't go out | An encrypted cookie in the browser of whoever typed it (`src/lib/returns.ts`), gone once it is sent | 15 minutes |
+| A message to the shop that didn't go out | An encrypted cookie, `sf_<shop>_help`, in the browser of whoever typed it (`src/lib/help.ts`), gone once it is sent | 15 minutes |
 | Sign-in | An encrypted cookie | About 15 minutes |
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
@@ -45,6 +46,7 @@ The shop has no database.
 | `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out | same |
 | `buyAgain` | Whether an order's page has a button that puts its goods in the basket ([how](BASKETS-AND-ORDERS-AGAIN.md#buying-an-order-again)). Off when left out | same |
 | `returnRequests` | Whether an order's page has a form that asks staff, by email, to take goods back ([how](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something)). Off when left out, and without `orderEmails` or `brand.email` | same |
+| `support` | The shop's [help page](CUSTOMER-SUPPORT.md): `answerHours`, within how many hours staff answer; `list`, whether messages are kept in the dashboard. No page when left out. The form also needs `orderEmails` and `brand.email` | `src/settings/support.ts` |
 | `quoteRequests` | Whether the basket, the quick order and product pages lead to a form that asks staff, by email, for a price ([how](BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Off when left out, and without `orderEmails` or `brand.email` | same |
 | `buyerDetails` | Whether the checkout takes the name and tax number of the business an order is for, as `metadata.cetech_buyer` on the order ([how](BUYING-AS-A-BUSINESS.md#the-business-on-an-order)). Off when left out | same |
 | `keepOrders` | Whether a guest's order page offers an account with the order in it ([how](SIGN-IN.md#a-guests-order-in-a-later-account)). Off by default; only the server's file sets it | same |
@@ -107,6 +109,8 @@ erDiagram
 | `topics` | What a shop's articles are about. No draft: a change shows at once | `dashboard/src/topics.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
+| `requests`, `request-messages` | [What customers ask](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard), with their name and contacts, and the answers and notes. Closed to the ordinary API: only the page and its own addresses give them | `dashboard/src/requests.ts` |
+| `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
@@ -135,6 +139,8 @@ erDiagram
 | `…/order/keep` | Puts a guest's order in the signed-in person's account. 404 while `keepOrders` is off |
 | `…/order/<link>/pay`, with `/sent` and `/longer` | Mobile Money sent by hand: how to pay and where it stands, the proof, more time ([how](MOBILE-MONEY-BY-HAND.md)) |
 | `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |
+| `…/help`, `…/help/send` | The [help page](CUSTOMER-SUPPORT.md), and where its form goes. `?product=<handle>` and `?o=<locked order number>` say what it is about. 404 while `support` is left out |
+| `…/help/talk/<link>`, with `/write` and `/rate` | One customer's conversation, for whoever has its locked link. 404 without `support.list` |
 | `…/quote?p=<goods>`, `…/quote/send` | The form that asks for a price, with goods written as for `basket/shared`, and where it goes. 404 while `quoteRequests` is off |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
@@ -211,6 +217,8 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
+| `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
+| `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -272,6 +280,9 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
+| `help_message_sent`, `help_message_failed` | A customer's message went to staff, or did not. The topic or the mail service's code, never who wrote or what |
+| `request_not_kept`, `requests_unavailable`, `answer_not_sent` | The dashboard did not take a customer's message, can't be asked for answers, or an answer's email didn't go out. Never who or what |
+| `request_failed` | In the dashboard: a request of a shop's server could not be saved |
 | `quote_request_sent`, `quote_request_failed` | A request for a price went to staff, or did not. Its number and the mail service's code only |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |

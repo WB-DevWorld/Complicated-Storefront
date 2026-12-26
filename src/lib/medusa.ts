@@ -238,11 +238,14 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
  * What a cancelled order says. Medusa keeps the cancelling in `status` alone, and takes the whole amount off its
  * total: the page would say only "refunded", and a total of nothing under goods with a price. So its state is
  * "cancelled", and its total is what was ordered.
+ * The other way round, Medusa calls the delivery cancelled when staff undo a packing to pack again, while the order
+ * stands and is paid. Then nothing is packed yet, and that is all it says.
  */
 type Ended = { status?: string; credit_line_total?: number }
 const ENDED = "status,credit_line_total"
 export const asPlaced = <T extends { total: number; fulfillment_status?: string }>(o: T & Ended): T =>
-  o.status === "canceled" ? { ...o, fulfillment_status: "canceled", total: Math.round((o.total + (o.credit_line_total ?? 0)) * 100) / 100 } : o
+  o.status === "canceled" ? { ...o, fulfillment_status: "canceled", total: Math.round((o.total + (o.credit_line_total ?? 0)) * 100) / 100 }
+    : o.status && o.fulfillment_status === "canceled" ? { ...o, fulfillment_status: "not_fulfilled" } : o
 
 /** One order without anything about the person: Medusa is not even asked for the email, address or phone number, nor for a discount code, which may be meant for one person. */
 export const followedOrder = async (s: Storefront, id: string) => {
@@ -281,7 +284,10 @@ export const customerOrders = async (s: Storefront, customer: string, o: { id?: 
   return { ...got, orders: got.orders.map(asPlaced) }
 }
 /** One order with what a review needs to know: what was bought, when, and whether it was paid and delivered. */
-export const boughtIn = async (s: Storefront, id: string) => (await orNull(call<{ order: Bought }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,created_at,payment_status,fulfillment_status,*items`)))?.order ?? null
+export const boughtIn = async (s: Storefront, id: string) => {
+  const o = (await orNull(call<{ order: Bought & Ended & { total: number } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,created_at,total,payment_status,fulfillment_status,${ENDED},*items`)))?.order
+  return o ? asPlaced(o) : null
+}
 export type Bought = Pick<PastOrder, "id" | "created_at" | "payment_status" | "fulfillment_status" | "items">
 const ADDRESSES = 100
 /**

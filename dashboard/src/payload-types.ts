@@ -87,6 +87,9 @@ export interface Config {
     'shop-access': ShopAccess;
     menus: Menu;
     referrers: Referrer;
+    requests: Request;
+    'request-messages': RequestMessage;
+    'ready-answers': ReadyAnswer;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -114,6 +117,9 @@ export interface Config {
     'shop-access': ShopAccessSelect<false> | ShopAccessSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     referrers: ReferrersSelect<false> | ReferrersSelect<true>;
+    requests: RequestsSelect<false> | RequestsSelect<true>;
+    'request-messages': RequestMessagesSelect<false> | RequestMessagesSelect<true>;
+    'ready-answers': ReadyAnswersSelect<false> | ReadyAnswersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -473,6 +479,20 @@ export interface Shop {
      * Shows the invitation and its form once the shop's server knows where to send the requests and customers can sign in. Until then nothing shows.
      */
     business?: boolean | null;
+  };
+  support?: {
+    /**
+     * The form shows only when the shop has an email address under Look and contact, and the platform owner has connected its order emails. Somebody has to read what comes in every working day.
+     */
+    on?: boolean | null;
+    /**
+     * Customers read this as a promise. Count nights and days off too: 24 is one day, 72 a long weekend. Empty: nothing is promised.
+     */
+    answerHours?: number | null;
+    /**
+     * Messages and requests to return then stand under Customers' questions, where you answer them. The shop's mailbox still gets a notice. They hold names and contacts, so say so on the shop's privacy page first. Unticked, they are only an email.
+     */
+    list?: boolean | null;
   };
   search?: {
     /**
@@ -3265,6 +3285,71 @@ export interface Referrer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "requests".
+ */
+export interface Request {
+  id: number;
+  shop: number | Shop;
+  ref: string;
+  kind: 'question' | 'return' | 'quote';
+  topic: 'product' | 'order' | 'delivery' | 'payment' | 'return' | 'other';
+  state: 'waiting' | 'answered' | 'closed';
+  stage?: ('asked' | 'agreed' | 'refused' | 'arrived' | 'refunded') | null;
+  agreedAt?: string | null;
+  wayBack?: ('brought' | 'collected') | null;
+  urgent?: boolean | null;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  lang: string;
+  country: string;
+  product?: string | null;
+  productTitle?: string | null;
+  order?: string | null;
+  orderOwn?: boolean | null;
+  assigned?: (number | null) | Staff;
+  waits?: string | null;
+  firstAnswer?: string | null;
+  closedAt?: string | null;
+  helped?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "request-messages".
+ */
+export interface RequestMessage {
+  id: number;
+  shop: number | Shop;
+  request: number | Request;
+  from: 'customer' | 'staff' | 'note';
+  words: string;
+  who?: string | null;
+  mail?: ('waiting' | 'sending' | 'sent' | 'failed') | null;
+  same?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Answers you give often. Choose one while you answer a customer, change what is needed, and send it. Nothing is sent by itself. For what every customer should know, write a part with questions on a page: the shop's help page shows it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ready-answers".
+ */
+export interface ReadyAnswer {
+  id: number;
+  name: string;
+  /**
+   * In the language of the customers it is for. Promise only what holds for everybody.
+   */
+  words: string;
+  shop: number | Shop;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -3350,6 +3435,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'referrers';
         value: number | Referrer;
+      } | null)
+    | ({
+        relationTo: 'ready-answers';
+        value: number | ReadyAnswer;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3612,6 +3701,13 @@ export interface ShopsSelect<T extends boolean = true> {
                   };
             };
         business?: T;
+      };
+  support?:
+    | T
+    | {
+        on?: T;
+        answerHours?: T;
+        list?: T;
       };
   search?:
     | T
@@ -4221,6 +4317,63 @@ export interface ReferrersSelect<T extends boolean = true> {
   until?: T;
   note?: T;
   changedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "requests_select".
+ */
+export interface RequestsSelect<T extends boolean = true> {
+  shop?: T;
+  ref?: T;
+  kind?: T;
+  topic?: T;
+  state?: T;
+  stage?: T;
+  agreedAt?: T;
+  wayBack?: T;
+  urgent?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  lang?: T;
+  country?: T;
+  product?: T;
+  productTitle?: T;
+  order?: T;
+  orderOwn?: T;
+  assigned?: T;
+  waits?: T;
+  firstAnswer?: T;
+  closedAt?: T;
+  helped?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "request-messages_select".
+ */
+export interface RequestMessagesSelect<T extends boolean = true> {
+  shop?: T;
+  request?: T;
+  from?: T;
+  words?: T;
+  who?: T;
+  mail?: T;
+  same?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ready-answers_select".
+ */
+export interface ReadyAnswersSelect<T extends boolean = true> {
+  name?: T;
+  words?: T;
+  shop?: T;
   updatedAt?: T;
   createdAt?: T;
 }
