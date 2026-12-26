@@ -1,6 +1,6 @@
 # One account, many shops
 
-**Built and tested with six pretend shops on 25 December 2026. The rules are on in staging's test shops, and off in the live shop.** Two real shops that share a sign-in are not tested yet: only one staging shop is registered at AccessLobby ([the request](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Each shop's owner sets the rules in the dashboard, under "Customers of other shops". The dashboard is not online yet, so today the shop's record holds them.
+**Built and tested with six pretend shops on 25 December 2026. The rules are on in staging's test shops, and off in the live shop.** AccessLobby knows three staging shops since 26 December ([the request](https://github.com/WB-DevWorld/AccessLobby/issues/397)): `/intl`, `/atlas`, which takes a shared sign-in, and `/furniture`, which keeps to itself. One account went between the three on the real AccessLobby that day, with the app on a developer's computer and a pretend Medusa (**VERIFIED**, `tests/live/shared.mjs`). The same on staging itself follows the next release. Each shop's owner sets the rules in the dashboard, under "Customers of other shops". The dashboard is not online yet, so today the shop's record holds them.
 
 A customer has one AccessLobby account for every shop. That says who they are, and nothing more. Each shop decides whether they may come in, and the customer decides whether they want to.
 
@@ -31,10 +31,10 @@ The page of shops names only those that chose to be found, are open and serve th
 ## What happens at sign-in
 
 1. **The shop takes part.** AccessLobby recognises the browser. A customer of this shop is in. Anybody else sees who they are signed in as, and what this shop keeps, what stays theirs, and "Use my account here" or "Not now". Until they agree, Medusa is asked nothing but whether they are already a customer, and nothing is saved.
-2. **The shop keeps to itself.** Whoever is new in this browser is sent with `prompt=login` and `max_age=0`. On return, `auth_time` in the token must be later than the moment they left. If it isn't, or is missing, they are asked once more and then refused. A person who changes the address by hand gets no further.
+2. **The shop keeps to itself.** Whoever is new in this browser is sent with `prompt=login` and `max_age=0`. On return, `auth_time` in the token must be later than the moment they left; 5 seconds are allowed for clocks that differ. If it isn't, or is missing, they are asked once more and then refused. A person who changes the address by hand gets no further.
 3. **`visitors.join` is off.** Somebody who came with a shared sign-in is asked to sign in at this shop itself. Then they are its own customer, with the same account and password.
 
-Whoever proved who they are at the shop itself is its own customer: the rules for visitors don't apply to them. So a shop that stops taking part never shuts out people who use it directly.
+Whoever proved who they are at the shop itself is its own customer: the rules for visitors don't apply to them. So a shop that stops taking part never shuts out people who use it directly. Without being asked for the password, `auth_time` counts to the second: somebody who typed it in another shop a moment ago is still asked first.
 
 ## Where it is kept
 
@@ -56,7 +56,7 @@ Every page and form asks `mayDo` or `hold` in `src/auth/customer.ts`. Hiding a b
 - A shop without `medusa.customerKeyEnv` has no customer records, so it can't remember who agreed. It shows no orders or addresses either.
 - Leaving counts at once on the copy of the app that took it, and within a minute on the others.
 - AccessLobby lists the shop among the person's connected apps as soon as they sign in, before our question. If they say no, it stays there until they remove it. The page says so.
-- Asked for a password again, AccessLobby shows the name it knows in this browser, with a link "Not you?" for another person. The first person doesn't have to sign out, and stays signed in in their own shop. Their team tried this on a local copy on 25 December 2026; nobody has tried it on staging. The sign-in page of a shop that keeps to itself says what to press.
+- Asked for a password again, AccessLobby shows the name it knows in this browser, with a link "Not you?" for another person. The first person doesn't have to sign out, and stays signed in in their own shop. Tried with two people on AccessLobby staging on 26 December 2026. The sign-in page of a shop that keeps to itself says what to press.
 - "Sign out everywhere" in one shop ends the sign-in for all of them.
 - AccessLobby has no setting for "never use a shared sign-in", so our server enforces it.
 

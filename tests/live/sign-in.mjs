@@ -22,58 +22,23 @@
 // ORDER=yes also saves and removes an address there and places one pickup order, marked as a test,
 // with manual Mobile Money: no money moves, and Medusa cancels it by itself after about 15 minutes.
 // Only on an address with "staging" in it, or on this computer.
-import { execFileSync, spawn } from "node:child_process"
-import { createHash, generateKeyPairSync, X509Certificate } from "node:crypto"
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import https from "node:https"
-import http from "node:http"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { chromium } from "playwright-core"
-import { customers } from "../web/customers.mjs"
-import { medusa } from "../web/medusa.mjs"
+import { shopsHere } from "./here.mjs"
 
-const APP = 3120, FRONT = 4020, BACK = 4921, CUSTOMERS = 4922
 const { id = "east", publicOrigin, publicPath, signIn, medusa: real, hosted } = JSON.parse(readFileSync(process.argv[2], "utf8"))
 const { TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2, TEST_PASSWORD_2, CUSTOMER_KEY_FILE, ORDER, CHROME, HTTPS_PROXY } = process.env
 const host = new URL(publicOrigin).hostname, account = `${publicOrigin}${publicPath}/gh/en/account`
-const dir = mkdtempSync(join(tmpdir(), "live-sign-in-")), file = (name) => join(dir, name)
+const dir = mkdtempSync(join(tmpdir(), "live-sign-in-"))
 if (ORDER && !/^(localhost|127\.0\.0\.1)$|staging/.test(new URL((hosted ? publicOrigin : real?.url) ?? "http://none").hostname)) throw new Error("ORDER=yes needs a test Medusa or a hosted test shop in the settings")
 const running = []
 let bad = 0
 const check = (what, ok) => { console.log(`${ok ? "pass" : "FAIL"}  ${what}`); if (!ok) bad++; return ok }
 
-/** The built app, a pretend Medusa and the website in front, all on this computer. Gives the browser what it needs to find them. */
-async function shopHere() {
-  // A certificate for this run. The browser trusts this one key only, and checks AccessLobby's as usual.
-  execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "1", "-subj", `/CN=${host}`, "-addext", `subjectAltName=DNS:${host}`, "-keyout", file("key.pem"), "-out", file("cert.pem")], { stdio: "ignore" })
-  const cert = readFileSync(file("cert.pem"))
-  const spki = createHash("sha256").update(new X509Certificate(cert).publicKey.export({ type: "spki", format: "der" })).digest("base64")
-
-  const shop = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))[0]
-  writeFileSync(file("shops.json"), JSON.stringify([{ ...shop, id, publicOrigin, publicPath, hosts: [`shop.localhost:${APP}`], signIn, ...(real ? { payments: [{ provider: "pp_momo_momo", label: { en: "Test", fr: "Test" } }] } : {}) }]))
-  const key = generateKeyPairSync("ec", { namedCurve: "P-256" })
-  const back = medusa(BACK, "http://pay.localhost:9922"), buyers = customers(CUSTOMERS, BACK, key.publicKey)
-  running.push(() => back.server.close(), () => buyers.server.close())
-
-  const front = https.createServer({ key: readFileSync(file("key.pem")), cert }, (req, res) => {
-    const out = http.request({ port: APP, host: "127.0.0.1", method: req.method, path: req.url, headers: { ...req.headers, host: `shop.localhost:${APP}`, "x-edge-key": "test-only-edge-key" } }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res) })
-    out.on("error", () => { res.writeHead(502); res.end() })
-    req.pipe(out)
-  }).listen(FRONT)
-  running.push(() => front.close())
-
-  cpSync(".next/static", ".next/standalone/.next/static", { recursive: true })
-  const app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", ...(HTTPS_PROXY ? { NODE_USE_ENV_PROXY: "1" } : {}), PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file("shops.json"),
-    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: real?.publishableKey ?? "pk_east", EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", EAST_CUSTOMER_KEY: real ? readFileSync(CUSTOMER_KEY_FILE, "utf8") : key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
-  running.push(() => app.kill())
-  for (let i = 0; ; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
-
-  return [`--host-resolver-rules=MAP ${host}:443 127.0.0.1:${FRONT}`, `--ignore-certificate-errors-spki-list=${spki}`]
-}
-
 async function run() {
-  const args = hosted ? [] : await shopHere()
+  const args = hosted ? [] : await shopsHere({ shops: [{ id, publicOrigin, publicPath, signIn }], real, keyFile: CUSTOMER_KEY_FILE, running, dir })
   const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: hosted ? "127.0.0.1" : `${host},127.0.0.1` } } : {}), args: ["--no-sandbox", ...args] })
   running.push(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage()

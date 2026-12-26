@@ -90,9 +90,13 @@ test("staging's other shops only show another design each, and ask the server fo
     expect(shop.seo.indexedCountries, shop.id).toEqual([]); expect(shop.content.notice.text.en, shop.id).toMatch(/test shop/)
     // A name the server doesn't know would stop the whole release, the first shop's too.
     expect([...names(shop)].filter((n) => !names(first).has(n)), shop.id).toEqual([])
-    // Paystack and AccessLobby send people back to one address only, the first shop's. So nobody pays in the others.
+    // Paystack sends people back to one address only, the first shop's. So nobody pays in the others.
     expect([shop.payments, shop.tryCheckout], shop.id).toEqual([[], true])
-    expect([shop.signIn, shop.visitors], shop.id).toEqual([undefined, undefined])
+    expect(shop.visitors, shop.id).toBeUndefined()
+    // AccessLobby knows two of them by a registration of their own, for one account in several shops. Another shop's would send people to that shop.
+    const registered = ["cetech-atlas", "cetech-studio"].includes(shop.id)
+    expect(shop.signIn, shop.id).toEqual(registered ? { ...first.signIn, clientId: `${shop.id}-staging` } : undefined)
+    expect(shop.medusa.customerKeyEnv, shop.id).toBe(registered ? first.medusa.customerKeyEnv : undefined)
   }
 })
 

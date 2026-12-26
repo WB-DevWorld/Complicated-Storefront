@@ -147,8 +147,9 @@ export async function callback(shop: Storefront, auth: SignIn, request: Request)
   const who = mark(shop, session.person.id), has = cookiesOf(request), before = has.get(whoCookie(shop))
   const cookies = [...(before && before !== who ? personal(shop, request) : []), setCookie(shop, whoCookie(shop), who, 30 * 86400)]
   if (!shop.access) return fromKit(shop, answer, cookies)
-  // AccessLobby's clock and ours may differ by some seconds.
-  const start = beganAt(shop, has.get(beganCookie(shop))), proved = Boolean(start && heard.provedAt && heard.provedAt >= start.at / 1000 - 5)
+  // AccessLobby's clock and ours may differ by some seconds. That counts only for somebody who was asked for the proof.
+  // Anybody else may have given their password in another shop a moment ago, and at worst answers one question more.
+  const start = beganAt(shop, has.get(beganCookie(shop))), proved = Boolean(start && heard.provedAt && heard.provedAt >= start.at / 1000 - (start.asked ? 5 : 0))
   if (!shop.access.sharedSignIn && !proved && before !== who) {
     // Signed in somewhere else, and new here. Once more, with the proof. Never twice, so nobody goes round in a circle.
     if (start?.asked) return goTo(problemUrl(shop, toKit(shop, request, ""), "ended"))

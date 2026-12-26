@@ -842,12 +842,14 @@
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/atlas",
     "access": {"found": true, "showsOthers": true, "sharedSignIn": true},
+    "signIn": {"issuer": "https://stagingiam.accesslobby.com/realms/accesslobby-first-party", "api": "https://stagingapi.accesslobby.com", "website": "https://staging.accesslobby.com", "clientId": "cetech-atlas-staging"},
     "hosts": [
       "staging-intl.cetechbpa.com"
     ],
     "medusa": {
       "urlEnv": "MEDUSA_URL",
       "publishableKeyEnv": "CETECH_MEDUSA_KEY",
+      "customerKeyEnv": "CETECH_CUSTOMER_KEY",
       "salesChannelId": "sc_01MA4T47TBH1ZVXBK5QG0C9VM8",
       "shipsFrom": "gh"
     },
@@ -2232,8 +2234,9 @@
     "publicOrigin": "https://staging-intl.cetechbpa.com",
     "publicPath": "/furniture",
     "access": {"found": true, "showsOthers": true, "sharedSignIn": false},
+    "signIn": {"issuer": "https://stagingiam.accesslobby.com/realms/accesslobby-first-party", "api": "https://stagingapi.accesslobby.com", "website": "https://staging.accesslobby.com", "clientId": "cetech-studio-staging"},
     "hosts": ["staging-intl.cetechbpa.com"],
-    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
+    "medusa": {"urlEnv":"MEDUSA_URL","publishableKeyEnv":"CETECH_MEDUSA_KEY","customerKeyEnv":"CETECH_CUSTOMER_KEY","salesChannelId":"sc_01MA4T47TBH1ZVXBK5QG0C9VM8","shipsFrom":"gh"},
     "delivery": {"ways":["order","rider"],"riderRegions":["Greater Accra"],"mixedBy":"cb","days":["mon","tue","wed","thu","fri","sat"],"closed":["2027-01-01"]},
     "defaultLanguage": "en",
     "languages": ["en","fr"],
