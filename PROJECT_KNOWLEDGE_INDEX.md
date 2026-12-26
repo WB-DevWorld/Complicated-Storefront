@@ -89,6 +89,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
+| [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
@@ -105,6 +106,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |
 | [Delivery answers](docs/plan/DELIVERY-ANSWERS.md) | Delivery prices, other countries, goods that can't travel |
+| [Delivery state](docs/plan/DELIVERY-STATE.md) | What works after payment: sending, pickup, messages, returns; owner, proof and gaps |
 | [Medusa customer sign-in](docs/plan/MEDUSA-CUSTOMER-SIGN-IN.md) | What Medusa needed for order history |
 
 ## Lessons
@@ -152,6 +154,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
 | Put a copy of the dashboard's database back | [Hosting](docs/runbooks/HOSTING.md#the-operator-dashboard) |
+| Pack, send, hand over and take back an order | [Sending an order](docs/runbooks/SENDING-ORDERS.md) |
 | Handle an incident | [Operations](docs/operations/OPERATIONS.md#when-there-is-an-incident) |
 | Switch sign-in on for a shop | [Sign-in](docs/architecture/SIGN-IN.md#switching-it-on-for-a-shop) |
 | Add a shop | [Dashboard](dashboard/README.md#adding-a-shop) |
