@@ -53,6 +53,10 @@ services:
       # Brands don't see their orders until both are set. The address alone lets the dashboard check a shop before it opens: docs/architecture/BRAND-ORDERS.md.
       MEDUSA_URL: ${MEDUSA_URL:-}
       MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      # What customers ask for goes to ERPNext by itself, for the shops with a login here: docs/architecture/ASKED-FOR.md. Secret.
+      ERPNEXT_URL: ${ERPNEXT_URL:-}
+      ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
+      ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
 

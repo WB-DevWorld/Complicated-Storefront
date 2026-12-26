@@ -111,7 +111,8 @@ erDiagram
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
 | `requests`, `request-messages` | [What customers ask](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard), with their name and contacts, and the answers and notes. Closed to the ordinary API: only the page and its own addresses give them | `dashboard/src/requests.ts` |
-| `wants` | [What customers ask for that a shop doesn't have](ASKED-FOR.md), one line for each thing, without names. The number of ERPNext's Material Request, typed by staff. Closed to the ordinary API | `dashboard/src/wants.ts` |
+| `wants` | [What customers ask for that a shop doesn't have](ASKED-FOR.md), one line for each thing, without names. The number of ERPNext's Material Request, typed by staff or [sent back by ERPNext](ASKED-FOR.md#sent-to-erpnext-by-itself). Closed to the ordinary API | `dashboard/src/wants.ts` |
+| `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
 | `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
@@ -267,6 +268,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
+| `ERPNEXT_URL`, `ERPNEXT_LOGINS`, `ERPNEXT_SECONDS` | ERPNext's address with https, each shop's own login to send [what customers ask for](ASKED-FOR.md#sent-to-erpnext-by-itself), and the seconds between rounds, 300 when left out. Off without the first two |
 | `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their texts and menus, and without pictures |
 

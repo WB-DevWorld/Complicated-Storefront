@@ -1,6 +1,6 @@
 import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest } from "payload"
-import { type AskRequest, type Sought, CHANNELS, type Channel, MESSAGE, MISSING, newSchema, SHORT, type Step, STEPS, type Talk, type Wanted } from "@/settings/support"
+import { type AskRequest, type Sought, CHANNELS, type Channel, MESSAGE, MISSING, newSchema, SHORT, OPEN_STEPS, type Step, STEPS, type Talk, type Wanted } from "@/settings/support"
 import { idOf, may, nobody, refuse, sees, shopsWith, isOwner } from "./access"
 import { note } from "./history"
 import { STEP_WORDS } from "./components/request-words"
@@ -8,6 +8,7 @@ import { cell } from "./orders"
 import { begin, messagesOf, NotTaken } from "./requests"
 import { shopCountries } from "./publish"
 import { atOnce, inLine, sent } from "./together"
+import { linesOf } from "./want-lines"
 
 /**
  * What customers ask for that a shop doesn't have. Each request stands in the list of customers' requests
@@ -29,6 +30,8 @@ export const Wants: CollectionConfig = {
     { name: "handle", type: "text" }, { name: "product", type: "text" }, { name: "variant", type: "text" },
     /** ERPNext's number of the goods. For something new, staff write it down once ERPNext has it. */
     { name: "code", type: "text" },
+    /** Medusa's own code of the sold-out kind. ERPNext finds the goods by it, as it does for an order. */
+    { name: "sku", type: "text" },
     { name: "step", type: "select", required: true, index: true, options: choice(STEPS), defaultValue: "asked" }, { name: "expected", type: "text" },
     /** The number of ERPNext's Material Request. */
     { name: "material", type: "text" },
@@ -38,7 +41,7 @@ export const Wants: CollectionConfig = {
 const all = { overrideAccess: true, depth: 0 } as const
 const now = () => new Date().toISOString()
 type Tx = Partial<PayloadRequest>
-const OPEN: Step[] = ["asked", "buying", "coming"]
+const OPEN: readonly Step[] = OPEN_STEPS
 const line = (shop: number) => `wants|${shop}`
 /** Many more than a shop's staff could look at: beyond it somebody is filling the list on purpose. */
 const MOST_OPEN = 5000
@@ -50,7 +53,7 @@ export async function attach(payload: Payload, req: Tx, shop: number, x: Wanted,
     : x.variant ? await payload.find({ ...all, collection: "wants", where: { and: [{ shop: { equals: shop } }, { key: { equals: x.variant } }] }, limit: 1, req }) : { docs: [] }
   if (into && !had) refuse("This shop has no such wish.", 404)
   if (!had && (await payload.count({ collection: "wants", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { step: { in: OPEN } }] }, req })).totalDocs >= MOST_OPEN) throw new NotTaken(429, "Too many wishes are open in this shop")
-  const want = had ?? await payload.create({ ...all, collection: "wants", data: { shop, key: x.variant ?? null, title: x.title, missing: x.missing, handle: x.handle, product: x.product, variant: x.variant, code: x.code, step: "asked" }, req })
+  const want = had ?? await payload.create({ ...all, collection: "wants", data: { shop, key: x.variant ?? null, title: x.title, missing: x.missing, handle: x.handle, product: x.product, variant: x.variant, code: x.code, sku: x.sku, step: "asked" }, req })
   return { yes: !had, want: want.id, missing: x.missing, quantity: x.quantity, buyer: x.buyer, place: x.place, neededBy: x.by, channel, ...(x.quiet ? { state: "answered" as const, waits: null } : {}) }
 }
 type Row = { kind: string; want?: unknown; missing?: string | null; quantity?: number | null; gone?: boolean | null }
@@ -134,6 +137,7 @@ export async function wantOf(payload: Payload, user: unknown, shop: number, id: 
   const { rows: [last] } = await db(payload).execute(sql`select coalesce(max(m.id), 0)::int as id from request_messages m join requests r on r.id = m.request_id where r.want_id = ${want.id}`)
   return { ...want, people: most.size, pieces: [...most.values()].reduce((a, b) => a + b, 0), seen: (last as { id: number }).id,
     others: (await wantsOf(payload, user, shop, { most: 200 })).list.filter((x) => x.id !== want.id).map(({ id, title }) => ({ id, title })),
+    lines: (await linesOf(payload, { want: want.id })).map(({ line: l }) => ({ ref: l.ref, quantity: l.quantity, customers: l.customers, status: l.status, material: l.material, due: l.due, problem: l.problem })),
     may: may(user, shop, "wants.manage"), answers: may(user, shop, "support.answer"),
     list: list.map((r) => ({ ref: r.ref, quantity: r.quantity ?? 1, buyer: r.buyer!, place: r.place ?? null, by: r.neededBy ?? null, channel: r.channel!, country: r.country, at: r.createdAt, state: r.state, told: Boolean(r.told), gone: Boolean(r.gone), email: Boolean(r.email) })) }
 }
@@ -180,10 +184,12 @@ const DO: Record<string, { need: "wants.manage" | "support.answer"; run: (x: Doi
     if (want.variant && into.variant && want.variant !== into.variant) refuse("These are two different products in the shop, so each is bought by itself.", 409)
     if (!OPEN.includes(into.step)) refuse("That one is finished already. Open it again first.", 409)
     for (const r of await requestsOf(payload, want.id, req)) await payload.update({ ...all, collection: "requests", id: r.id, data: { want: into.id }, req })
+    // What ERPNext has of both. The next round makes one line of it there.
+    const { docs: sent } = await payload.update({ ...all, collection: "want-lines", where: { want: { equals: want.id } }, data: { want: into.id }, req })
     await payload.delete({ ...all, collection: "wants", id: want.id, req })
-    const from = !into.variant && want.variant ? { variant: want.variant, product: want.product, handle: want.handle, key: want.key ?? want.variant } : {}
+    const from = !into.variant && want.variant ? { sku: want.sku, variant: want.variant, product: want.product, handle: want.handle, key: want.key ?? want.variant } : {}
     // One of them may stand in an order to a supplier already, and nobody must lose sight of it.
-    if (into.material && want.material && into.material !== want.material) refuse(`Both have a Material Request, ${into.material} and ${want.material}. Settle that in ERPNext first.`, 409)
+    if (!sent.length && into.material && want.material && into.material !== want.material) refuse(`Both have a Material Request, ${into.material} and ${want.material}. Settle that in ERPNext first.`, 409)
     await payload.update({ ...all, collection: "wants", id: into.id, data: { ...from, code: into.code ?? want.code, material: into.material ?? want.material, expected: into.expected ?? want.expected }, req })
     await line(`Asked for: “${want.title}” is the same as “${into.title}”`)
   } },
@@ -193,7 +199,7 @@ const DO: Record<string, { need: "wants.manage" | "support.answer"; run: (x: Doi
     if (!r || list.length < 2) refuse("There is nothing to take out.", 400)
     const own = await payload.create({ ...all, collection: "wants", data: { shop, title: short(body.title, 300) ?? r.productTitle ?? want.title, missing: r.missing!, handle: r.product, step: "asked",
       // Whoever waits for the same sold-out product still hears when it is back.
-      ...(r.missing === "back" && r.product && r.product === want.handle ? { product: want.product, variant: want.variant, code: want.code } : {}) }, req })
+      ...(r.missing === "back" && r.product && r.product === want.handle ? { product: want.product, variant: want.variant, code: want.code, sku: want.sku } : {}) }, req })
     await payload.update({ ...all, collection: "requests", id: r.id, data: { want: own.id }, req }); await line(`Asked for: took request ${r.ref} out of “${want.title}”`)
   } },
 }

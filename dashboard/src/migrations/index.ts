@@ -20,6 +20,7 @@ import * as migration_20261226_010548_buying_as_a_business from './20261226_0105
 import * as migration_20261226_014357_referral_partners from './20261226_014357_referral_partners';
 import * as migration_20261226_024331_requests from './20261226_024331_requests';
 import * as migration_20261226_035212_asked_for from './20261226_035212_asked_for';
+import * as migration_20261226_073413_sent_to_erpnext from './20261226_073413_sent_to_erpnext';
 
 export const migrations = [
   {
@@ -130,6 +131,11 @@ export const migrations = [
   {
     up: migration_20261226_035212_asked_for.up,
     down: migration_20261226_035212_asked_for.down,
-    name: '20261226_035212_asked_for'
+    name: '20261226_035212_asked_for',
+  },
+  {
+    up: migration_20261226_073413_sent_to_erpnext.up,
+    down: migration_20261226_073413_sent_to_erpnext.down,
+    name: '20261226_073413_sent_to_erpnext'
   },
 ];
