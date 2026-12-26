@@ -53,5 +53,5 @@ export async function startGrowth() {
 
 /** An order as Medusa's admin sends it: two pieces of 50.00 with a tenth off, tax inside, and delivery. */
 export const orderOf = (id: string, more: Record<string, unknown> = {}) => ({ id, sales_channel_id: "sc_one", created_at: "2026-12-20T10:00:00.000Z", status: "pending", currency_code: "ghs",
-  metadata: { storefront: "north", referral_code: "AMA12345", referral_at: "2026-12-19T08:00:00.000Z" }, email: "somebody@example.com", item_total: 90, item_tax_total: 15, shipping_total: 24.6, shipping_tax_total: 4.1, tax_total: 19.1, discount_total: 10, total: 114.6,
+  metadata: { storefront: "north", referral_code: "AMA12345", referral_at: "2026-12-19T08:00:00.000Z", campaign_source: "facebook", campaign_medium: "", campaign_name: "paint week", campaign_at: "2026-12-20T09:00:00.000Z" }, email: "somebody@example.com", item_total: 90, item_tax_total: 15, shipping_total: 24.6, shipping_tax_total: 4.1, tax_total: 19.1, discount_total: 10, total: 114.6,
   payment_collections: [{ captured_amount: 114.6, refunded_amount: 0 }], ...more })

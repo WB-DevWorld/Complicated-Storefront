@@ -3,10 +3,11 @@ import { Database, Events, type Tx } from "../platform/index.js"
 import { orderChanged, orderNoticed } from "./events.js"
 import { Medusa, type OrderFacts } from "./medusa.js"
 
-type Row = { id: string; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null }
+type Row = { id: string; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null; campaign_source: string | null; campaign_medium: string | null; campaign_name: string | null; campaign_at: Date | null }
 const factsIn = (r: Row): OrderFacts => ({ id: r.id, channel: r.channel, shop: r.shop, placedAt: r.placed_at.toISOString(), currency: r.currency, cancelled: r.cancelled,
   goods: Number(r.goods), delivery: Number(r.delivery), tax: Number(r.tax), discount: Number(r.discount), total: Number(r.total), paid: Number(r.paid), refunded: Number(r.refunded),
-  referral: r.referral_code ? { code: r.referral_code, at: r.referral_at?.toISOString() ?? null } : null })
+  referral: r.referral_code ? { code: r.referral_code, at: r.referral_at?.toISOString() ?? null } : null,
+  campaign: r.campaign_source ? { source: r.campaign_source, medium: r.campaign_medium, name: r.campaign_name, at: r.campaign_at?.toISOString() ?? null } : null })
 
 /** What was sold, for every other area. They ask here and never read our tables. */
 @Injectable()
@@ -29,11 +30,12 @@ export class Sales implements OnModuleInit {
     await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`sales.order ${id}`])
     const o = await this.medusa.order(id)
     if (!o) return
-    await tx.query(`insert into sales.orders (id, channel, shop, placed_at, currency, cancelled, goods, delivery, tax, discount, total, paid, refunded, referral_code, referral_at, read_at)
-      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, now())
+    await tx.query(`insert into sales.orders (id, channel, shop, placed_at, currency, cancelled, goods, delivery, tax, discount, total, paid, refunded, referral_code, referral_at, campaign_source, campaign_medium, campaign_name, campaign_at, read_at)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
       on conflict (id) do update set channel = excluded.channel, shop = excluded.shop, currency = excluded.currency, cancelled = excluded.cancelled, goods = excluded.goods, delivery = excluded.delivery, tax = excluded.tax,
-        discount = excluded.discount, total = excluded.total, paid = excluded.paid, refunded = excluded.refunded, referral_code = excluded.referral_code, referral_at = excluded.referral_at, read_at = excluded.read_at`,
-      [o.id, o.channel, o.shop, o.placedAt, o.currency, o.cancelled, o.goods, o.delivery, o.tax, o.discount, o.total, o.paid, o.refunded, o.referral?.code ?? null, o.referral?.at ?? null])
+        discount = excluded.discount, total = excluded.total, paid = excluded.paid, refunded = excluded.refunded, referral_code = excluded.referral_code, referral_at = excluded.referral_at,
+        campaign_source = excluded.campaign_source, campaign_medium = excluded.campaign_medium, campaign_name = excluded.campaign_name, campaign_at = excluded.campaign_at, read_at = excluded.read_at`,
+      [o.id, o.channel, o.shop, o.placedAt, o.currency, o.cancelled, o.goods, o.delivery, o.tax, o.discount, o.total, o.paid, o.refunded, o.referral?.code ?? null, o.referral?.at ?? null, o.campaign?.source ?? null, o.campaign?.medium ?? null, o.campaign?.name ?? null, o.campaign?.at ?? null])
     await this.events.say(tx, orderChanged, { order: id })
   }
 

@@ -7,6 +7,8 @@ export type OrderFacts = {
   id: string; channel: string; shop: string | null; placedAt: string; currency: string; cancelled: boolean
   goods: number; delivery: number; tax: number; discount: number; total: number; paid: number; refunded: number
   referral: { code: string; at: string | null } | null
+  /** The link of a campaign that brought the customer (docs/architecture/CAMPAIGNS.md). */
+  campaign: { source: string; medium: string | null; name: string | null; at: string | null } | null
 }
 
 const amount = z.union([z.number(), z.string()])
@@ -18,16 +20,18 @@ const answer = z.object({
 // Nothing about the customer is asked for, so nothing can be kept by mistake.
 const FIELDS = "id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,payment_collections.captured_amount,payment_collections.refunded_amount"
 const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null)
+const time = (x: unknown) => { const t = text(x); return t && !Number.isNaN(Date.parse(t)) ? t : null }
 
 export function factsOf(sent: unknown): OrderFacts {
   const o = answer.parse(sent), currency = o.currency_code.toUpperCase(), minor = (x: unknown) => minorOf(x, currency)
   const sum = (of: "captured_amount" | "refunded_amount") => (o.payment_collections ?? []).reduce((all, c) => all + minor(c[of] ?? 0), 0)
   // The tax is put together from its two parts, so that goods, delivery and tax add up to what was sold, to the last unit.
   const taxes = { goods: minor(o.item_tax_total), delivery: minor(o.shipping_tax_total) }
-  const code = text(o.metadata?.referral_code), at = text(o.metadata?.referral_at)
+  const m = o.metadata, code = text(m?.referral_code), source = text(m?.campaign_source)
   return { id: o.id, channel: o.sales_channel_id, shop: text(o.metadata?.storefront), placedAt: o.created_at, currency, cancelled: o.status === "canceled",
     goods: minor(o.item_total) - taxes.goods, delivery: minor(o.shipping_total) - taxes.delivery, tax: taxes.goods + taxes.delivery, discount: minor(o.discount_total), total: minor(o.total),
-    paid: sum("captured_amount"), refunded: sum("refunded_amount"), referral: code ? { code, at: at && !Number.isNaN(Date.parse(at)) ? at : null } : null }
+    paid: sum("captured_amount"), refunded: sum("refunded_amount"), referral: code ? { code, at: time(m?.referral_at) } : null,
+    campaign: source ? { source, medium: text(m?.campaign_medium), name: text(m?.campaign_name), at: time(m?.campaign_at) } : null }
 }
 
 /** The only call to Medusa, and it only reads. */

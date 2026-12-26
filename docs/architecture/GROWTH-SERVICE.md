@@ -48,7 +48,7 @@ flowchart LR
 
 They were agreed with the thread that plans growth. An area is made when its first feature is built, never empty in advance.
 
-**Three figures that are never mixed.** Generated: what customers paid, less refunds. Attributed: the part of it that a campaign or partner is credited with, by a named rule; two rules may credit the same sale, so attributed sums are never added to generated ones. Profit: generated, less the costs that are known, with the unknown ones named. An area can say what it knows; only `insight` puts them side by side.
+**Three figures that are never mixed.** Generated: what customers paid, less refunds. Attributed: the part of it that a campaign or partner is credited with, by a named rule. An order can carry both a referral code and a campaign. The profit report credits it once, to the newer of the two, so attributed revenue never exceeds generated. Profit: generated, less the costs that are known, with the unknown ones named. An area can say what it knows; only `insight` puts them side by side.
 
 ## Rules, and what enforces them
 

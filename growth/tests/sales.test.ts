@@ -16,7 +16,8 @@ it("takes a signed notice, reads the order from Medusa and keeps the facts witho
   expect((await on.notice("order.placed", "order_1")).status).toBe(204)
   await work()
   expect(await sales.order("order_1")).toEqual({ id: "order_1", channel: "sc_one", shop: "north", placedAt: "2026-12-20T10:00:00.000Z", currency: "GHS", cancelled: false,
-    goods: 7500, delivery: 2050, tax: 1910, discount: 1000, total: 11460, paid: 11460, refunded: 0, referral: { code: "AMA12345", at: "2026-12-19T08:00:00.000Z" } })
+    goods: 7500, delivery: 2050, tax: 1910, discount: 1000, total: 11460, paid: 11460, refunded: 0, referral: { code: "AMA12345", at: "2026-12-19T08:00:00.000Z" },
+    campaign: { source: "facebook", medium: null, name: "paint week", at: "2026-12-20T09:00:00.000Z" } })
   expect(told).toEqual(["order_1"])
   const all = JSON.stringify((await db.pool.query("select * from sales.orders")).rows)
   expect(all).not.toContain("somebody@example.com"); expect(on.medusa.asked.join()).not.toMatch(/email|address|phone|customer/)
@@ -56,7 +57,7 @@ it("loses nothing while Medusa is away", async () => {
   on.medusa.away = false
   await db.pool.query("update platform.jobs set run_after = now() where done_at is null")
   await work()
-  expect(await sales.order("order_3")).toMatchObject({ shop: null, referral: null })
+  expect(await sales.order("order_3")).toMatchObject({ shop: null, referral: null, campaign: null })
   expect((await sales.ordersIn("sc_one", new Date("2026-12-20"), new Date("2026-12-21"))).map((o) => o.id)).toEqual(["order_1", "order_3"])
   expect(await sales.ordersIn("sc_two", new Date("2026-12-20"), new Date("2026-12-21"))).toEqual([])
 })
