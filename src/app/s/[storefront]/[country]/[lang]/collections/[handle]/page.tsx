@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { ReadAbout } from "@/components/articles"
 import { AboutList, factsFor } from "@/components/catalogue/about-list"
 import { ListPage } from "@/components/catalogue/list-page"
 import { Listing } from "@/components/catalogue/listing"
@@ -33,5 +34,6 @@ export default async function CollectionPage(props: Props) {
     <ListPage w={w} name={collection.title} intro={first && own.intro && <div className="intro"><p>{own.intro}</p></div>} about={first && <AboutList w={w} scope={scope} />}>
       <Listing w={w} tail={tail} title={collection.title} heading={collection.title} query={query} scope={scope} />
     </ListPage>
+    {first && <ReadAbout w={w} to={`/collections/${collection.handle}`} />}
   </>
 }

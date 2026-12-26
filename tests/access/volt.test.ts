@@ -191,7 +191,7 @@ it("puts the ways to reach the shop on cards, and the parts of a long page on pa
     await page.locator(".onpage").waitFor()
     expect(await page.locator(".contacts").count()).toBe(0); expect(await page.locator(".written > header").textContent()).toBe("ReturnsYou have 14 days.")
     await page.locator(".onpage").getByRole("link", { name: "Your refund" }).click()
-    expect(new URL(page.url()).hash).toBe("#part-3"); expect(await page.locator("#part-3 h2").textContent()).toBe("Your refund")
+    expect(new URL(page.url()).hash).toBe("#part-your-refund"); expect(await page.locator("h2#part-your-refund").isVisible()).toBe(true)
     expect(await wrong(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     await page.context().close()
   }

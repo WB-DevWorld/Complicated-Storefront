@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
-import { Blocks, pageOf } from "@/components/content"
+import { LongText, pageOf } from "@/components/content"
 import { partsOf } from "@/components/designs"
 import { ContactList, nameOf } from "@/components/page-links"
 import { PageParts } from "@/components/parts"
@@ -12,6 +12,7 @@ import { countRead } from "@/measure/tally"
 import { outside } from "@/media/address"
 import { writtenMeta } from "@/seo/metadata"
 import { Breadcrumbs, PageData } from "@/seo/structured"
+import { contentText } from "@/text/content"
 
 /** A page the shop's staff wrote, such as delivery or returns. */
 type Props = { params: Promise<Awaited<Params> & { name: string }>; searchParams: Search }
@@ -31,7 +32,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
   await countRead(w, `/pages/${name}`, await searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
-    <WithBeside w={w}>{Written ? <Written w={w} page={page} contact={contact} /> : <article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{contact && <ContactList w={w} />}</article>}</WithBeside>
+    <WithBeside w={w}>{Written ? <Written w={w} page={page} contact={contact} /> : <article className="written" lang={page.foreign}><h1>{page.title}</h1><LongText w={w} blocks={page.body} name={contentText(w.lang).inPage} />{contact && <ContactList w={w} />}</article>}</WithBeside>
     {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
   </>
 }

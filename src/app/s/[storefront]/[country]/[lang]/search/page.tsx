@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { FoundTexts } from "@/components/articles"
 import { ListPage } from "@/components/catalogue/list-page"
 import { Listing } from "@/components/catalogue/listing"
 import { NewRow } from "@/components/catalogue/new-row"
@@ -31,6 +32,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
       {meant.length > 0 && <p className="row meant"><span>{t.didYouMean}</span>{meant.map((q) => <Link key={q} className="button" rel="nofollow" href={`${path}/search?${new URLSearchParams({ q })}`} prefetch={false}>{q}</Link>)}</p>}
       <p>{t.tryThis}</p><Kinds /><Ask q={query.q!} />
     </div><NewRow w={w} /></>} />
+    {query.page === 1 && <FoundTexts w={w} q={query.q} />}
   </ListPage>
 
   async function Kinds() {
