@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { ownPrices } from "@/auth/trade"
 import { Notice } from "@/components"
 import { Away } from "@/components/away"
@@ -6,8 +7,9 @@ import { type Meant, MOST_LINES, understand } from "@/components/catalogue/lines
 import { offered } from "@/components/catalogue/offer"
 import { Once } from "@/components/catalogue/once"
 import { OrderRows } from "@/components/catalogue/order-rows"
-import { market } from "@/lib/medusa"
+import { joined, market } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
+import { quoteLink } from "@/lib/quotes"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   return { title: (await where(params)).t.quickOrder, robots: { index: false } }
@@ -28,6 +30,8 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
   const open = lines.filter((l) => !l.exact).map((l) => ({ ...l, kinds: l.kinds.filter(({ v }) => able.has(v.id) && !shown.has(v.id) && shown.add(v.id)) }))
   const choices = open.filter((l) => l.kinds.length > 0)
   const missing = [...lines.filter((l) => l.exact && !able.has(l.kinds[0]!.v.id)).map((l) => ({ text: l.text, why: t.cannotOrder })), ...open.filter((l) => !l.kinds.length).map((l) => ({ text: l.text, why: t.notFound }))]
+  // Also what is sold out: a large buyer may ask for it all the same.
+  const quote = quoteLink(w, joined(lines.filter((l) => l.exact).map((l) => ({ variant_id: l.kinds[0]!.v.id, quantity: l.quantity ?? 1 }))))
 
   return <>
     <h1>{t.quickOrder}</h1><Notice t={t} code={one(s.error)} />
@@ -43,5 +47,6 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
       {choices.map((l, i) => <section className="panel" key={i}><h2>{t.whichOne} “{l.text}”{l.quantity ? ` (${l.quantity})` : ""}</h2><OrderRows w={w} currency={currency} list={l.kinds} /></section>)}
       <button>{t.addAll}</button>
     </Once>}
+    {quote && <p className="send-on"><Link href={quote} prefetch={false}>{t.quoteOrder}</Link></p>}
   </>
 }

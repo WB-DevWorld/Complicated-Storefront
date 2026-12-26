@@ -34,6 +34,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `help_message_failed` | Yes, for that customer | They were told so and saw the other ways to reach the shop. Look at the mail service |
 | `request_not_kept`, `requests_unavailable` | No, unless it lasts | Messages go to the shop's mailbox meanwhile; answers wait. Look at the dashboard |
 | `answer_not_sent` | Yes, for that customer | Staff see it beside the answer and can send it again. Look at the mail service |
+| `quote_request_failed` | Yes, for that customer | The same as for a return |
 | `customer_not_made` | At once | Medusa refused to make a customer, and not because the email is taken. The order pages show an error, and guests are not touched. 401: the customer's token did not reach Medusa, or Medusa no longer takes it |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |

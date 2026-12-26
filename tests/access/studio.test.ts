@@ -3,14 +3,17 @@ import { cpSync } from "node:fs"
 import axe from "axe-core"
 import { type Browser, chromium } from "playwright-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { site, startShop } from "../web/start"
+import { site, someArticles, startShop } from "../web/start"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 let shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
 
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
-  shop = await startShop({ design: "studio" })
+  const { articles } = await someArticles(), [picture, plain, ...rest] = articles
+  // One with a product in its text, and none with a picture of its own but the first.
+  const about = { ...plain!, products: ["chair-one"], body: { en: [...plain!.body.en, { kind: "products", title: "To sit on", products: ["chair-one"] }] } }
+  shop = await startShop({ design: "studio", content: { articles: [picture, about, ...rest] } })
   const chair = (n: string, was: number | null, more: object) => ({
     id: `chair_${n}`, title: `Chair ${n}`, handle: `chair-${n}`, description: null, subtitle: null, thumbnail: null, images: [], categories: [], created_at: "2026-12-01T00:00:00Z", metadata: more,
     variants: [{ id: `v_${n}`, title: "Default", sku: `C-${n}`, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, calculated_price: { calculated_amount: 80, original_amount: was ?? 80, currency_code: "ghs", ...(was ? { calculated_price: { price_list_type: "sale" } } : {}) }, prices: [] }],
@@ -45,25 +48,6 @@ it("says in the header what the basket comes to, and keeps it right without a ne
   await page.close()
 })
 
-it("brings out the buying button of a card on the home page for a mouse and for the keyboard, and always shows it to a finger", async () => {
-  const seen = (page: import("playwright-core").Page, n: number) => page.locator(".bykind .card .act").nth(n).evaluate((e) => getComputedStyle(e).opacity)
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  await page.goto(`${site}/shop/gh/en`)
-  const card = page.locator(".bykind .card:has(.act)").first()
-  expect(await seen(page, 0)).toBe("0")
-  await card.hover()
-  await expect.poll(() => seen(page, 0)).toBe("1")
-  await page.mouse.move(0, 0)
-  await expect.poll(() => seen(page, 0)).toBe("0")
-  await card.locator("a").first().focus()
-  await expect.poll(() => seen(page, 0)).toBe("1")
-  await page.close()
-  const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
-  await phone.goto(`${site}/shop/gh/en`)
-  expect(await seen(phone, 0)).toBe("1")
-  await phone.close()
-})
-
 it.each([320, 820, 1280])("tells what is known about a product, and nothing that isn't, %i wide", async (width) => {
   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" })
   await page.goto(`${site}/shop/gh/en/products/chair-one`, { waitUntil: "networkidle" })
@@ -92,4 +76,47 @@ it("keeps the filters beside a long list in sight", async () => {
   const box = (await page.locator("#filters").boundingBox())!
   expect(box.y).toBeGreaterThan(0); expect(box.y + box.height).toBeLessThanOrEqual(700)
   await page.close()
+})
+it("gives every article a picture, and shows a product that stands in its text only there", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await page.goto(`${site}/shop/gh/en/articles`, { waitUntil: "networkidle" })
+  const cards = page.locator(".story")
+  expect(await cards.count()).toBeGreaterThan(1)
+  for (let i = 0; i < await cards.count(); i++) expect(await cards.nth(i).locator("> img, > .stage").count()).toBe(1)
+  await page.goto(`${site}/shop/gh/en/articles/store-paint`, { waitUntil: "networkidle" })
+  expect(await page.locator('main .card:has(a[href$="/products/chair-one"])').count()).toBe(1)
+  await page.close()
+})
+it.each([390, 1280])("fills the home page of a shop with few products and no categories, %i wide", async (width) => {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" })
+  await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
+  // No row of tabs with one tab in it, and no brand without a picture.
+  expect(await page.locator("main [role=tab]").count()).toBe(0)
+  expect(await page.locator(".talls li:not(:has(img))").count()).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values } }), RULES)
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual([])
+  await page.close()
+})
+it("brings out the buying button of a card on the home page for a mouse and for the keyboard, and always shows it to a finger", async () => {
+  // A shop with a category has two rows of the newest products here, and the app reads the categories once.
+  await shop.stop(); shop = await startShop({ design: "studio" })
+  shop.back.state.categories = [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
+  const seen = (page: import("playwright-core").Page, n: number) => page.locator(".bykind .card .act").nth(n).evaluate((e) => getComputedStyle(e).opacity)
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await page.goto(`${site}/shop/gh/en`)
+  const card = page.locator(".bykind .card:has(.act)").first()
+  expect(await seen(page, 0)).toBe("0")
+  await card.hover()
+  await expect.poll(() => seen(page, 0)).toBe("1")
+  await page.mouse.move(0, 0)
+  await expect.poll(() => seen(page, 0)).toBe("0")
+  await card.locator("a").first().focus()
+  await expect.poll(() => seen(page, 0)).toBe("1")
+  await page.close()
+  const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+  await phone.goto(`${site}/shop/gh/en`)
+  expect(await seen(phone, 0)).toBe("1")
+  await phone.close()
 })
