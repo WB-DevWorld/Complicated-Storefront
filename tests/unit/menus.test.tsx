@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { tree } from "@/components/catalogue/tree"
-import { navOf, WayBar } from "@/components/ways"
+import { calledAtThumb, navOf, WayBar } from "@/components/ways"
 import { place } from "@/lib/page"
 import { contentSettings } from "@/settings/content"
 import { menuItems, type ShopMenu } from "@/settings/menus"
@@ -82,6 +82,16 @@ describe("what a design draws", () => {
     const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "New" } }, link("Tools", "/y")] }] }) }
     expect(navOf(place({ ...base, content } as typeof base, "gh", "fr"), categories).bar!.map((b) => b.mark)).toEqual(["New", undefined])
     expect(() => contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "Thirteen word" } }] }] })).toThrow()
+  })
+  it("calls what opens a menu, not categories, where it holds only links of staff", () => {
+    const header = { place: "header", items: [link("a", "/x")] }, side = { place: "side", on: "phone", items: [link("b", "/x")] }
+    const without = (menus: object[]) => navOf(place({ ...base, content: { ...base.content, menus: contentSettings.parse({ menus }).menus as ShopMenu[] } }, "gh", "en"), [])
+    expect([nav([]), without([]), nav([header])].map((n) => n.called("Categories"))).toEqual(["Categories", "Categories", "Categories"])
+    expect([without([header]), nav([side])].map((n) => n.called("Categories"))).toEqual(["Menu", "Menu"])
+    // The button that only a computer shows opens the categories there still.
+    expect(nav([side]).called("Categories", "computer")).toBe("Categories")
+    const thumb = (menus: object[]) => calledAtThumb(place({ ...base, content: { ...base.content, menus: contentSettings.parse({ menus }).menus as ShopMenu[] } }, "gh", "en"), "Categories")
+    expect([thumb([]), thumb([{ ...header, on: "computer" }]), thumb([header]), thumb([side])]).toEqual(["Categories", "Categories", "Menu", "Menu"])
   })
   it("is as without a menu when all its links have ended", () => {
     const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [link("Sale", "/pages/sale")] }, { place: "footer", title: { en: "Sales" }, items: [link("Sale", "/pages/sale")] }],
