@@ -81,6 +81,8 @@ export type Need = { step: Step; title: string; /** ERPNext's or Medusa's code f
 type Numbers = Pick<Line, "quantity" | "customers" | "needed" | "buying">
 export type Todo = { do: "tell" | "back"; line: Line } | { do: "send"; line?: Line; numbers: Numbers }
 const over = (l: Line) => ["told", "closed", "lost"].includes(l.status), here = (l: Line) => l.status === "in_stock" || l.status === "arrived"
+/** Ordered, and not all of it came, such as when some pieces were broken. ERPNext takes "told" for it once some came, and refuses while none did. */
+const partly = (l: Line) => l.fixed && l.status === "on_order"
 /** The most the other side takes in one line. */
 const MOST = 100_000
 
@@ -92,7 +94,7 @@ export function todoFor(w: Need, lines: Line[]): Todo[] {
   const before = lines.filter((l) => fits(l) && l.quantity > 0 && (l.fixed || over(l))), left = (k: "quantity" | "customers", heard: number) => Math.max(0, before.reduce((n, l) => n + l[k], 0) - heard)
   const short = open ? Math.min(MOST, w.pieces - left("quantity", w.told)) : 0
   const list: Todo[] = []
-  if (w.step === "here" && !w.people) for (const line of lines) if (here(line)) list.push({ do: "tell", line })
+  if (w.step === "here" && !w.people) for (const line of lines) if (here(line) || partly(line)) list.push({ do: "tell", line })
   const keep = short > 0 ? going.find(fits) : undefined
   for (const line of going) if (line !== keep && !list.some((x) => x.line === line)) list.push({ do: "back", line })
   if (short > 0) {
