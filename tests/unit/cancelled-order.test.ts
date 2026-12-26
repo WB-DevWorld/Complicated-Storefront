@@ -1,0 +1,12 @@
+import { expect, it } from "vitest"
+import { asPlaced } from "@/lib/medusa"
+
+it("says that a cancelled order is cancelled, with the total that was ordered", () => {
+  // As Medusa 2.24 answers for an order that was paid and then cancelled by staff.
+  const cancelled = { status: "canceled", total: 0, credit_line_total: 67.16, payment_status: "refunded", fulfillment_status: "not_fulfilled" }
+  expect(asPlaced(cancelled)).toMatchObject({ fulfillment_status: "canceled", total: 67.16, payment_status: "refunded" })
+  // Never paid: Medusa takes nothing off.
+  expect(asPlaced({ status: "canceled", total: 67.16, fulfillment_status: "not_fulfilled" })).toMatchObject({ fulfillment_status: "canceled", total: 67.16 })
+  const open = { status: "pending", total: 67.16, credit_line_total: 0, fulfillment_status: "shipped" }
+  expect(asPlaced(open)).toBe(open)
+})

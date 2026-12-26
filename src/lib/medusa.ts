@@ -234,8 +234,21 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
   return new Map(products.flatMap((p) => p.variants.flatMap((v) => (realPrice(v.calculated_price) ? [[v.id, v.calculated_price!] as const] : []))))
 }
 
+/**
+ * What a cancelled order says. Medusa keeps the cancelling in `status` alone, and takes the whole amount off its
+ * total: the page would say only "refunded", and a total of nothing under goods with a price. So its state is
+ * "cancelled", and its total is what was ordered.
+ */
+type Ended = { status?: string; credit_line_total?: number }
+const ENDED = "status,credit_line_total"
+export const asPlaced = <T extends { total: number; fulfillment_status?: string }>(o: T & Ended): T =>
+  o.status === "canceled" ? { ...o, fulfillment_status: "canceled", total: Math.round((o.total + (o.credit_line_total ?? 0)) * 100) / 100 } : o
+
 /** One order without anything about the person: Medusa is not even asked for the email, address or phone number, nor for a discount code, which may be meant for one person. */
-export const followedOrder = async (s: Storefront, id: string) => (await orNull(call<{ order: Followed }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,display_id,created_at,currency_code,total,shipping_total,original_shipping_total,discount_total,payment_status,fulfillment_status,*items,*shipping_methods`)))?.order ?? null
+export const followedOrder = async (s: Storefront, id: string) => {
+  const o = (await orNull(call<{ order: Followed & Ended }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,display_id,created_at,currency_code,total,shipping_total,original_shipping_total,discount_total,payment_status,fulfillment_status,${ENDED},*items,*shipping_methods`)))?.order
+  return o ? asPlaced(o) : null
+}
 export type Followed = Omit<PastOrder, "email" | "metadata" | "shipping_address" | "promotions">
 
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
@@ -261,8 +274,10 @@ export async function customerPlace(s: Storefront, customer: string): Promise<Cu
 }
 export const noteCustomerPlace = (s: Storefront, customer: string, place: CustomerPlace) => call(s, "/store/customers/me", { method: "POST", body: { metadata: { [placeKey(s)]: place } }, customer })
 export const cartToCustomer = (s: Storefront, customer: string, id: string) => call(s, `/store/carts/${encodeURIComponent(id)}/customer`, { method: "POST", body: {}, customer })
-export const customerOrders = (s: Storefront, customer: string, o: { id?: string; limit: number; offset: number }) =>
-  call<{ orders: PastOrder[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: "id,display_id,email,created_at,total,shipping_total,original_shipping_total,discount_total,currency_code,metadata,payment_status,fulfillment_status,promotions.code,promotions.is_automatic,*items,*shipping_address,*shipping_methods", ...(o.id ? { id: o.id } : {}) })}`, { customer })
+export const customerOrders = async (s: Storefront, customer: string, o: { id?: string; limit: number; offset: number }) => {
+  const got = await call<{ orders: (PastOrder & Ended)[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: `id,display_id,email,created_at,total,shipping_total,original_shipping_total,discount_total,currency_code,metadata,payment_status,fulfillment_status,promotions.code,promotions.is_automatic,*items,*shipping_address,*shipping_methods,${ENDED}`, ...(o.id ? { id: o.id } : {}) })}`, { customer })
+  return { ...got, orders: got.orders.map(asPlaced) }
+}
 /** One order with what a review needs to know: what was bought, when, and whether it was paid and delivered. */
 export const boughtIn = async (s: Storefront, id: string) => (await orNull(call<{ order: Bought }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,created_at,payment_status,fulfillment_status,*items`)))?.order ?? null
 export type Bought = Pick<PastOrder, "id" | "created_at" | "payment_status" | "fulfillment_status" | "items">
