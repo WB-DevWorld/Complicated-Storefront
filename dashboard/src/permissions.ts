@@ -4,15 +4,15 @@
  * A name is `area.action`. Nothing asks for a role by name, except for the owner, whose role is fixed.
  */
 export const PERMISSIONS = {
-  "shop.edit": ["The shop", "Change its look, words and trust marks, as a draft"],
-  "shop.publish": ["The shop", "Make its look and words public"],
+  "shop.edit": ["The shop", "Change the shop's look, words and trust marks, as a draft"],
+  "shop.publish": ["The shop", "Make the shop's look and words public"],
   "shop.close": ["The shop", "Close the shop for now, and open it again"],
   "content.edit": ["Pages and articles", "Write pages and articles, as drafts"],
-  "content.publish": ["Pages and articles", "Make them public, take them back and delete them"],
+  "content.publish": ["Pages and articles", "Make pages and articles public, take them back and delete them"],
   "menus.edit": ["Menus", "Change the shop's menus, as a draft"],
   "menus.publish": ["Menus", "Make menus public"],
   "search.edit": ["Search engines and marketing", "Change what search engines are told about the shop, as a draft"],
-  "search.publish": ["Search engines and marketing", "Make that public"],
+  "search.publish": ["Search engines and marketing", "Make what search engines are told public"],
   "reviews.decide": ["Search engines and marketing", "Show or hide customers' reviews"],
   "products.see": ["Products and stock", "See products, prices and stock"],
   "orders.see": ["Orders", "See orders, with the name, phone and address to send them to"],
