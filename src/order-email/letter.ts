@@ -1,7 +1,7 @@
 import { wordsOn } from "@/components/look"
 import { publicBase, type Language, type Storefront } from "@/lib/config"
 import { countryOpen, languagesFor } from "@/lib/countries"
-import { dateName } from "@/lib/days-off"
+import { dateName } from "@/lib/arrives"
 import { lastDay, riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf, type Order, type Parcel, type PastOrder } from "@/lib/medusa"
