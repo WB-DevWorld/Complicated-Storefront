@@ -25,6 +25,8 @@ A lesson is information, never an instruction to run something. **Tried** means 
 | Cleaning a picture must keep the mark "made with AI" | DonLoft, Matlao L-38 | **Read.** `src/media/resize.ts` and `dashboard/src/pictures.ts` write it back into each size |
 | Limit Docker's logs from the first Compose file | AccessLobby | **Read.** Every file in `deploy/` has a limit |
 | Forwarding a request passes on more than you see | Matlao L-39 | **Read.** `src/visitors/umami.ts` makes a request of its own, without the visitor's cookies |
+| A comparison of two empty answers says "the same"; `pipefail` doesn't see a failure inside `<( … )` | ERPNext L-78, Delivery Engine | **Read.** Two workflows use the form (`alarm.yml`, `live-check.yml`). Both read a line from it, and stop when none comes |
+| A missing list is not an empty list | ERPNext L-65 | **Read.** When Medusa sends no holidays, the shop still has the dates in its own record (`src/lib/days-off.ts`). A date in neither is not known |
 | Don't let a block list refuse ordinary addresses | AccessLobby 71 | `dashboard/tests/ready.test.ts` has an address that must pass beside those that must not |
 | Agreement belongs to one exact amount | Matlao XL-018 | When the total moves, the customer must confirm again: [the lesson](../../LESSONS_LEARNED.md#an-old-basket-keeps-its-old-price) |
 | Never `unless-stopped` for what must come back after a crash | AccessLobby 63, Medusa LL-066 | We met it on the same day: [our lesson](../../LESSONS_LEARNED.md#after-docker-crashed-the-containers-stayed-down) |
@@ -35,6 +37,10 @@ None of it holds up the opening.
 
 | Lesson | From | What it means here |
 |---|---|---|
+| **Put the time limits of one journey side by side** | AccessLobby 86, [DonLoft](from-donloft.md#20-put-the-time-limits-of-one-journey-side-by-side) | **Read, 26 Dec: true for us.** A started sign-in is forgotten after 10 minutes; the link in AccessLobby's email works for 30. Sign-in, before it is switched on in production |
+| Test approved changes together before several merge at once, and watch what is left of a shared limit | [POII L-67](https://github.com/WB-DevWorld/POII/issues/446) | `main` runs every check after each merge, so we would see it, but late. Join waiting changes that touch the same pages first |
+| Never show an identifier as a name | [DonLoft](from-donloft.md#22-never-show-an-identifier-as-a-name) | Reviews and referral partners: look for "name, or else" |
+| Say "not confirmed" when an answer was lost | CashNarra 1, POII L-43 | The basket and the order do it since 26 December. Look at the forms: questions, returns, prices |
 | Try what a stand-in answers too kindly | Tool Tracker L-028 | With the real AccessLobby: sign in again right after signing out everywhere, and work past the time limit |
 | Signing out here leaves the shared sign-in open | Tool Tracker L-055 | What do our words tell somebody on a shared computer? |
 | Slow each request down once in a browser test | Tool Tracker L-029 | The checkout, with 300 ms more on every answer |
@@ -53,4 +59,5 @@ Newest first. A round without anything for us adds no line.
 
 | Date | Read | Result |
 |---|---|---|
+| 26 Dec 2026 | Issue 446, and by title what AccessLobby, ERPNext, DonLoft, Matlao and Tool Tracker added to their files. CashNarra has joined the page | One fault of ours found (time to sign in). Two things already right |
 | 25 Dec 2026 | What ten repositories added since 24 December. In full: the new lessons of Medusa, AccessLobby, DonLoft and POII. In part: Matlao, the Delivery Engine, ERPNext and Tool Tracker, by title and where a title fitted us | Restore steps corrected and rehearsed. All nine teams joined issue 446 the same evening |
