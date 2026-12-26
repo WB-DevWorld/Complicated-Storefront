@@ -13,6 +13,7 @@ import { ShopPromises } from "../content"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
+import { AskPrice } from "./ask-price"
 import { Buy } from "./buy"
 import { Description } from "./description"
 import { Fold } from "./fold"
@@ -93,6 +94,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />}
           words={{ bulk: t.bulk, ...x.stepWords }} />
         <Keep shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />
+        <AskPrice w={w} variant={x.variant} />
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>

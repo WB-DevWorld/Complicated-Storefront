@@ -22,7 +22,7 @@ What the shop has for somebody who buys a lot or buys for a business, who decide
 
 ## Asking for a price
 
-The basket and the quick order get a link to `/quote`. The customer changes the quantities, says who they are, and sends the list. Staff get an email at the shop's own address, the `email` of the record's `brand`.
+The basket, the quick order and each product's page get a link to `/quote`; the product's page in every design, also for a kind that is sold out. In Atlas its box about wholesale prices leads there, unless the shop has the form for trade accounts, which comes first. The customer changes the quantities, says who they are, and sends the list. Staff get an email at the shop's own address, the `email` of the record's `brand`.
 
 **It is a question, and the page says so.** Nothing is ordered, paid, kept aside or promised, and nothing changes in Medusa.
 
@@ -47,7 +47,7 @@ In the shop's record, in the server's file: `"quoteRequests": true`. It also nee
 1. Somebody reads that mailbox every working day and may quote prices.
 2. The shop's privacy page says that these requests are sent to the shop by email. The form links to that page.
 
-In the code: `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/text/quote.ts`. Tests: `tests/web/quotes.test.ts`, `tests/access/pages.test.ts`.
+In the code: `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/components/catalogue/ask-price.tsx` for the product's page, `src/text/quote.ts`. Tests: `tests/web/quotes.test.ts`, `tests/access/pages.test.ts`.
 
 ## The business on an order
 

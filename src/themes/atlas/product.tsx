@@ -106,7 +106,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {!x.buy && x.ask && <p className="go"><a className="button" href={x.ask} rel="nofollow noopener" target="_blank"><Mark name="whatsapp" />{t.askWhatsApp}</a></p>}
-        <Wholesale w={w} />
+        <Wholesale w={w} variant={x.variant} />
       </div>
 
       <div className="terms">
