@@ -10,9 +10,9 @@ const MOST = 100
  * One button that puts the goods of an order in the basket again, as many of them as there are now, at
  * today's prices. What can't be bought any more is named beside it. Never a reason to lose the order's page.
  */
-export async function BuyAgain({ w, items }: { w: ReturnType<typeof place>; items: Line[] }) {
+export async function BuyAgain({ w, items, always }: { w: ReturnType<typeof place>; items: Line[]; /** Also in a shop that doesn't offer it with every order. */ always?: boolean }) {
   const { shop, country, t, path } = w
-  if (!shop.buyAgain || shop.closed || !items.length) return null
+  if (!(shop.buyAgain || always) || shop.closed || !items.length) return null
   const bought = new Map<string, { variant_id: string; product_id: string; quantity: number; name: string }>()
   for (const i of items) bought.set(i.variant_id ?? i.id, { variant_id: i.variant_id, product_id: i.product_id, quantity: i.quantity + (bought.get(i.variant_id)?.quantity ?? 0), name: [i.product_title, kindOf(i)].filter(Boolean).join(", ") })
   let found: Today
