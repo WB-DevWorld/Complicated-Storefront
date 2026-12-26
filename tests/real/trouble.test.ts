@@ -96,6 +96,21 @@ it("makes one order, and holds the stock once, when Paystack tells three times w
   expect(await stock()).toBe(before + 1)
 }, 60_000)
 
+it("makes the order when a card was refused first and the customer then paid on the same page", async () => {
+  const go = visitor(), email = someone(), total = await toPay(go, email), ref = refOf((await start(go, total)).to)
+  bank.fail(ref); bank.pay(ref)
+  expect(await back(go)).toBe(ORDER); expect(await ordersOf(email)).toMatchObject([{ total: Number(total) }])
+})
+
+it("never tells somebody that nothing was paid, when they came back between the refused card and the good one", async () => {
+  const go = visitor(), email = someone(), total = await toPay(go, email), ref = refOf((await start(go, total)).to)
+  bank.fail(ref); expect(await back(go)).toBe(WAITING)
+  bank.pay(ref); await bank.tell(ref); await new Promise((r) => setTimeout(r, 6000))
+  // Medusa gives such a basket no order any more (CETECH_Medusa issue 98), until it takes "failed" for a payment that may still come. Then this is the order.
+  const to = await back(go), orders = await ordersOf(email); expect(to).toBe(orders.length ? ORDER : WAITING); expect(orders.length).toBeLessThan(2)
+  if (!orders.length) { const { body } = await go(`${page}/waiting`); expect(body).toContain("do not pay again"); expect(body).toContain("Contact us with the reference on your payment receipt") }
+}, 60_000)
+
 it("gives the order to somebody who comes back from paying in another browser, by Paystack's own message", async () => {
   const go = visitor(), email = someone(), total = await toPay(go, email), ref = refOf((await start(go, total)).to), other = visitor()
   bank.pay(ref); await bank.tell(ref)

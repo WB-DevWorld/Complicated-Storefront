@@ -6,6 +6,7 @@
 
 - `src/auth/kit/` is AccessLobby's own kit, unchanged. `src/auth/service.ts` fits it to a shop: it gives the cookies the shop's name and keeps them to the shop's path.
 - **Why:** the shop shares its host name with another website. The kit's cookies would reach that website too. The path is not a wall, because a browser treats both as one site. So nothing sensitive, such as a password or an email change, happens in the shop: that is on AccessLobby's website.
+- A sign-in may take 30 minutes, as long as the link in AccessLobby's confirmation email works, because a new customer leaves to open that email. The shop's own note of the start lasts as long. The dashboard uses the same kit.
 - The browser holds one encrypted cookie. AccessLobby is asked again when the person does something and 30 seconds have passed. When it can't be reached, the session holds for less than 90 seconds after the last good answer, then the page says "we can't check", never "signed out".
 - A session lasts about 15 minutes. After that, a page of the account sends the person to AccessLobby and back, normally without a password. The basket stays.
 - When a different person signs in on the same browser, or somebody signs out, the basket and the last order are removed from it.
