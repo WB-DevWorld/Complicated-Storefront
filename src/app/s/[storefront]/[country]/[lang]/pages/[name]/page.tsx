@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
-import { Blocks, pageOf } from "@/components/content"
+import { LongText, pageOf } from "@/components/content"
 import { ContactList, nameOf } from "@/components/page-links"
 import { PageParts } from "@/components/parts"
 import { WithBeside } from "@/components/ways"
@@ -11,6 +11,7 @@ import { countRead } from "@/measure/tally"
 import { outside } from "@/media/address"
 import { writtenMeta } from "@/seo/metadata"
 import { Breadcrumbs, PageData } from "@/seo/structured"
+import { contentText } from "@/text/content"
 import { themeOf } from "@/themes/registry"
 
 /** A page the shop's staff wrote, such as delivery or returns. */
@@ -32,7 +33,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
     {theme?.Written ? <theme.Written facts={{ w, name, page }} settings={theme.values} />
-      : <WithBeside w={w}><article className="written" lang={page.foreign}><h1>{page.title}</h1><Blocks w={w} blocks={page.body} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article></WithBeside>}
+      : <WithBeside w={w}><article className="written" lang={page.foreign}><h1>{page.title}</h1><LongText w={w} blocks={page.body} name={contentText(w.lang).inPage} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article></WithBeside>}
     {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
   </>
 }

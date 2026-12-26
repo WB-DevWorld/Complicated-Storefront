@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { type Article, articlesOf, articleTail, changedOn, type Topic, topicsOf, topicTail } from "@/lib/articles"
 import type { Language } from "@/lib/config"
 import type { place } from "@/lib/page"
+import { findTexts, leadingTo, minutesOf } from "@/lib/reading"
 import type { Section } from "@/settings/content"
 import { contentText } from "@/text/content"
 import { pageNumbers } from "./catalogue/query"
@@ -16,24 +17,26 @@ type Where = ReturnType<typeof place>
 export function wordsOf(w: Where, a: Article) {
   const title = said(w.shop, a.title, w.lang), body = said(w.shop, a.body, w.lang)
   if (!title || !body) return null
-  return { title: a.title[body.lang] ?? title.words, description: a.description[body.lang] ?? openingOf(body.words), body: body.words, foreign: foreign(w, body.lang), searchTitle: a.searchTitle?.[body.lang], share: sharing(w, a, body.lang) }
+  return { title: a.title[body.lang] ?? title.words, /** What staff wrote as a summary, if they did. */ summary: a.description[body.lang], minutes: minutesOf(body.words), lang: body.lang, description: a.description[body.lang] ?? openingOf(body.words), body: body.words, foreign: foreign(w, body.lang), searchTitle: a.searchTitle?.[body.lang], share: sharing(w, a, body.lang) }
 }
 export function Day({ date, lang }: { date: string; lang: Language }) {
   return <time dateTime={date}>{new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(date))}</time>
 }
+/** How long it takes to read. */
+export const Takes = ({ w, minutes }: { w: Where; minutes: number }) => <span className="takes">{minutes} {contentText(w.lang).read}</span>
 /** When and by whom. "Updated" only when that was on another day. */
-export function Byline({ w, article: a }: { w: Where; article: Article }) {
+export function Byline({ w, article: a, minutes }: { w: Where; article: Article; minutes: number }) {
   const t = contentText(w.lang), changed = changedOn(a)
   return <p className="byline"><Day date={a.date} lang={w.lang} />{a.author && <span>{t.by} {a.author}</span>}
-    {changed.slice(0, 10) !== a.date.slice(0, 10) && <span>{t.updated} <Day date={changed} lang={w.lang} /></span>}</p>
+    {changed.slice(0, 10) !== a.date.slice(0, 10) && <span>{t.updated} <Day date={changed} lang={w.lang} /></span>}<Takes w={w} minutes={minutes} /></p>
 }
 export function ArticleCards({ w, list, first, level: Title = "h2" }: { w: Where; list: Article[]; first?: boolean; level?: "h2" | "h3" }) {
-  return <ul className="stories">{list.map((a, i) => {
+  return <ul className={first ? "stories lead" : "stories"}>{list.map((a, i) => {
     const words = wordsOf(w, a)
     return words && <li key={a.name}><article className="story" lang={words.foreign}>
       {a.picture && <OwnPicture w={w} picture={a.picture} sizes="(min-width: 1240px) 390px, (min-width: 860px) 32vw, (min-width: 560px) 48vw, 100vw" main={first && i === 0} beside />}
       <div><Title><Link href={w.path + articleTail(a)} prefetch={false}>{words.title}<Pending /></Link></Title>
-        <p className="when" lang={words.foreign && w.lang}><Day date={a.date} lang={w.lang} /></p>
+        <p className="when" lang={words.foreign && w.lang}><Day date={a.date} lang={w.lang} /></p>{words.minutes > 1 && <p className="long" lang={words.foreign && w.lang}><Takes w={w} minutes={words.minutes} /></p>}
         {words.description && <p className="about">{words.description}</p>}</div>
     </article></li>
   })}</ul>
@@ -72,4 +75,23 @@ export function HomeArticles({ w, part, most = 3, Heading, Cards = ArticleCards 
       : <h2 id="articles" lang={title ? foreign(w, title.lang) : undefined}>{title?.words ?? t.articles}</h2>}<Link href={`${w.path}/articles`} prefetch={false}>{w.t.seeAll}<span className="unseen">: {t.articles}</span><Pending /></Link></header>
     <Cards w={w} list={list} level="h3" />
   </section>
+}
+
+/** Under a list of products: the articles that lead to it. Nothing while there are none. */
+export function ReadAbout({ w, to }: { w: Where; to: string }) {
+  const list = leadingTo(w.shop, to, 3)
+  return list.length > 0 && <section className="section" aria-labelledby="written"><header><h2 id="written">{contentText(w.lang).about}</h2></header><ArticleCards w={w} list={list} level="h3" /></section>
+}
+/** Under the products of a search: the shop's own texts about the same words. */
+export function FoundTexts({ w, q }: { w: Where; q: string }) {
+  const list = findTexts(w.shop, w.lang, q)
+  return list.length > 0 && <section className="section found" aria-labelledby="found"><header><h2 id="found">{contentText(w.lang).found}</h2></header>
+    <ul>{list.map((x) => <li key={`${x.kind} ${x.name}`}><Link href={`${w.path}/${x.kind}s/${x.name}`} prefetch={false}>{x.title}<Pending /></Link>{x.about && <p>{x.about}</p>}</li>)}</ul></section>
+}
+/** Ways to send an article to somebody. Plain links: nothing is loaded from those places, and they learn nothing before somebody presses one. */
+export function ShareLinks({ w, title, tail }: { w: Where; title: string; tail: string }) {
+  const url = w.url + tail, t = contentText(w.lang), to = (base: string, ask: Record<string, string>) => `${base}?${new URLSearchParams(ask).toString().replaceAll("+", "%20")}`
+  return <div className="sharing"><p id="sharing">{t.share}</p><ul aria-labelledby="sharing">{[
+    ["WhatsApp", to("https://wa.me/", { text: `${title} ${url}` })], ["Facebook", to("https://www.facebook.com/sharer/sharer.php", { u: url })], ["LinkedIn", to("https://www.linkedin.com/sharing/share-offsite/", { url })], ["X", to("https://x.com/intent/post", { text: title, url })], [t.email, to("mailto:", { subject: title, body: url })],
+  ].map(([name, href]) => <li key={name}><a href={href} rel="nofollow noopener">{name}</a></li>)}</ul></div>
 }
