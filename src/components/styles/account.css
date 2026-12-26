@@ -100,6 +100,12 @@
 .me-wares .price { font-size: 0.9375rem; }
 .me-wares .was { font-weight: 400; color: var(--soft); }
 
+/* On the page of a guest's order: keeping it in an account. */
+.me-keep { margin-bottom: 1.25rem; }
+.me-keep form { display: grid; justify-items: start; gap: 0.875rem; }
+.me-keep form :is(p, label) { margin: 0; }
+.me-keep label { width: min(100%, 22rem); }
+
 @media (min-width: 700px) { .me-agree { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 900px) {
   .me { grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: start; }

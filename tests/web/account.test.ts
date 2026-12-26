@@ -24,7 +24,7 @@ let mail: ReturnType<typeof mailbox>
 const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 function shops() {
   const list = JSON.parse(readFileSync("config/test-accounts.json", "utf8")), file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
-  Object.assign(list[0], { buyAgain: true, returnRequests: true, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" } }); list[0].brand.email ??= "help@east.test"
+  Object.assign(list[0], { buyAgain: true, returnRequests: true, keepOrders: true, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" } }); list[0].brand.email ??= "help@east.test"
   writeFileSync(file, JSON.stringify(list)); return file
 }
 /** The pretend ERPNext: what reached it, and what it answers. */
@@ -271,6 +271,49 @@ it("says of an order that waits for Mobile Money how to pay it, and offers no re
     expect(one).toContain("Not confirmed yet"); expect(one).not.toContain(">Paid<"); expect(one).not.toContain("/return")
     expect(one).toMatch(/href="\/shop\/gh\/en\/order\/[\w-]+\/pay"[^>]*>See how to pay/)
   } finally { buyers.state.more = was; back.state.momo.delete(placed.id) }
+})
+
+it("offers a guest an account, and puts the order in it that this browser has just made", async () => {
+  const b = browser(); await order(b)
+  const thanks = (await b.go("/shop/gh/en/order")).body, placed = [...back.state.orders.values()].at(-1)
+  expect(thanks).toContain("Keep this order in an account"); expect(thanks).toContain("this order is in it")
+  const ask = thanks.match(/href="([^"]*sign-in\?returnTo=[^"]*create=1)"/)![1]!.replaceAll("&amp;", "&"), here = new URLSearchParams(ask.split("?")[1]).get("returnTo")!
+  expect(ask).not.toContain(placed.id)
+  expect((await signIn(b, here)).to).toBe(site + here)
+  const page = (await b.go(here)).body, link = page.match(/name="link" value="([^"]+)"/)![1]!
+  expect(page).toContain("Put this order in my account"); expect(page).not.toContain('name="phone"')
+  expect((await b.go("/shop/gh/en/order/keep", { link })).to).toBe(`${site}/shop/gh/en/account/orders/${placed.id}`)
+  expect((await b.go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(200)
+  // The shop's word goes without an email here, because the browser is the proof.
+  expect(buyers.state.claims.at(-1)).toMatchObject({ order: placed.id, sub: lobby.state.person.id }); expect(buyers.state.claims.at(-1)).not.toHaveProperty("email")
+  expect((await b.go(here)).body).toContain("This order is in your account")
+})
+
+it("gives an order to somebody with its link only with its confirmed email and its phone number, and says the same to all others", async () => {
+  const guest = browser(); await order(guest)
+  const placed = [...back.state.orders.values()].at(-1), here = (await guest.go("/shop/gh/en/order")).body.match(/href="[^"]*(\/shop\/gh\/en\/order\/[\w-]{40,})"/)![1]!, link = here.split("/").at(-1)!, sent = buyers.state.claims.length
+  const send = async (b: Browser, phone: string) => (await b.go("/shop/gh/en/order/keep", { link, phone })).to
+  // Somebody who was sent the link, with an account of their own.
+  const other = browser(); await signIn(other, here)
+  expect((await other.go(here)).body).toContain('name="phone"')
+  expect(await send(other, address.phone)).toBe(`${site}${here}?keep=no`)
+  expect((await other.go(`${here}?keep=no`)).body).toContain("We can’t put this order in your account")
+  // The right email, first not confirmed, then with a wrong number.
+  const right = lobby.person("Ama Right", { email: "Typed@example.test" })
+  lobby.state.person = { ...right, verified: false }
+  const early = browser(); await signIn(early, here)
+  expect(await send(early, address.phone)).toBe(`${site}${here}?keep=no`)
+  lobby.state.person = right
+  const ama = browser(); await signIn(ama, here)
+  expect(await send(ama, "020 000 0001")).toBe(`${site}${here}?keep=no`); expect(await send(ama, "")).toBe(`${site}${here}?keep=no`)
+  expect(buyers.state.claims).toHaveLength(sent)
+  expect(await send(ama, "020 000 0000")).toBe(`${site}/shop/gh/en/account/orders/${placed.id}`)
+  expect(buyers.state.claims.at(-1).email).toBe("Typed@example.test")
+  // Now it is hers. Even the browser that made it can't take it for somebody else, and a link of the shop's own making is needed.
+  lobby.state.person = lobby.person("Esi Late Test"); await signIn(guest, here)
+  expect(await send(guest, address.phone)).toBe(`${site}${here}?keep=no`)
+  expect((await guest.go("/shop/gh/en/order/keep", { link: placed.id })).to).toBe(`${site}/shop/gh/en/account/orders`)
+  expect((await browser().go("/shop/gh/en/order/keep", { link })).to).toContain("/account/sign-in?returnTo=")
 })
 
 it("lets the owner of an order buy it again and ask to return it, and nobody else", async () => {
