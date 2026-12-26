@@ -1,15 +1,17 @@
 import account from "@/text/account"
 import again from "@/text/again"
+import buyer from "@/text/buyer"
 import catalogue from "@/text/catalogue"
 import commerce from "@/text/commerce"
 import momo from "@/text/momo"
+import quote from "@/text/quote"
 import reviews from "@/text/reviews"
 import type { Language, Storefront } from "./config"
 
 // Each area keeps its own words, so two people can add some at the same time.
 const all = {
-  en: { ...commerce.en, ...catalogue.en, ...account.en, ...reviews.en, ...again.en, ...momo.en },
-  fr: { ...commerce.fr, ...catalogue.fr, ...account.fr, ...reviews.fr, ...again.fr, ...momo.fr },
+  en: { ...commerce.en, ...catalogue.en, ...account.en, ...reviews.en, ...again.en, ...momo.en, ...quote.en, ...buyer.en },
+  fr: { ...commerce.fr, ...catalogue.fr, ...account.fr, ...reviews.fr, ...again.fr, ...momo.fr, ...quote.fr, ...buyer.fr },
 } satisfies Record<Language, unknown>
 type Text = { [K in keyof typeof all.en]: string }
 /** The same English words for a shop that says cart and wishlist. */

@@ -65,6 +65,8 @@ Staff sign in the same way. Signing in gives no access by itself.
 | The same, shown in the dashboard to the shop's own order staff and owner (off) | To look after an order | Medusa. The brand's owner can download a file, and is then responsible for it | Passes through, never cached |
 | Fingerprint of an order's id, once an order email went out (off) | So that nobody gets two | A folder on the shop's server | A day |
 | Which goods somebody wants to return, why, and their note (off) | So that staff can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day |
+| Name, business, tax number, email, phone, town and note of somebody who asks for a price, and the goods (off) | So that the sales team can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day |
+| Name and tax number of the business an order is for (off) | So that the invoice names it | Medusa, on the basket and order | As long as the order |
 | Card and Mobile Money details | To pay | Paystack only. The shop never sees them | Never |
 | Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
 | In which way and when a customer started or stopped using their account in a shop | To respect their choice and the shop's rules | Their customer record in Medusa, one entry for each shop | Passes through; up to a minute in memory |

@@ -15,7 +15,8 @@ const need = line.min(1)
 const details = z.object({
   email: z.email().max(200), name: need, phone: need.regex(/^[+\d][\d\s().-]{6,24}$/),
   address_1: need, address_2: line.default(""), city: need, province: need, postal_code: line.default(""),
-})
+  business: line.default(""), tin: line.default(""),
+}).refine((d) => d.business || !d.tin, { path: ["business"] })
 const valueOf = (form: FormData, box: Box) => box === "name" ? nameIn(form) : String(form.get(box) ?? "").trim()
 /** Which boxes are wrong, and how. */
 function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean) {
@@ -30,6 +31,7 @@ function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean) {
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
   const form = await request.formData()
+  if (!w.shop.buyerDetails) { form.delete("business"); form.delete("tin") }
   const found = details.safeParse({ ...Object.fromEntries(form), name: nameIn(form) })
   const province = regionIn(w.country, String(form.get("province") ?? ""))
   if (!found.success || !province) {
@@ -37,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     await keepTyped(w.shop, w.country, { values, wrong: faults(form, found.error?.issues ?? [], Boolean(province)), keep: form.get("keep") === "1" })
     return goTo(`${w.url}/checkout?error=details`)
   }
-  const { email, name, ...typed } = found.data, address = { ...typed, ...nameParts(name), province }
+  const { email, name, business, tin, ...typed } = found.data, address = { ...typed, ...nameParts(name), province }
   try {
     const c = await ownCart(w)
     if (!c) return goTo(`${w.url}/basket`)
@@ -48,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
     // The country is the page's, never the form's: it decides the prices.
     // A bus station chosen earlier stays with the order.
     const address_2 = withStation(stationOf(address.address_2).rest, stationOf(c.shipping_address?.address_2).station)
-    await setAddress(w.shop, id, email, { ...address, address_2, country_code: w.country }, w.lang, await referralMarks(w.shop))
+    await setAddress(w.shop, id, email, { ...address, address_2, country_code: w.country }, w.lang, business ? { business_name: business, tin } : undefined, await referralMarks(w.shop))
     await forgetTyped(w.shop, w.country)
     if (form.get("keep") === "1") await keepAddress(w, { ...address, address_2: stationOf(address.address_2).rest, country_code: w.country })
     // Medusa takes a delivery off that isn't offered at the new address.
