@@ -1,6 +1,6 @@
 # Launch status: storefront, opening day not set
 
-**Last updated: 26 Dec 2026, 20:36 Ghana time (UTC).** Other teams' repositories last read: 26 Dec, 20:21.
+**Last updated: 26 Dec 2026, 20:38 Ghana time (UTC).** Other teams' repositories last read: 26 Dec, 20:21.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -388,6 +388,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 26 Dec 20:38 | **The owner answered "not yet" to the production server and a first closed release** (20:38). Nothing is rented and nothing is released there. Our shop can't open before that yes; the test order, the first products, the pages' words and the names don't wait for it |
 | 26 Dec 20:36 | Nothing new for our shop since 20:21. Staging answers with `2fae794`. By the Delivery Engine team's note ([Medusa issue 52](https://github.com/WB-DevWorld/CETECH_Medusa/issues/52)) the owner leaves the returns rule as it is for now: 14 days, and no fixed rule yet for wrong, damaged or faulty goods, so staff ask the owner before refusing one. No paid test order yet |
 | 26 Dec 20:21 | Medusa's repair for a declined payment is its [pull request 99](https://github.com/WB-DevWorld/CETECH_Medusa/pull/99), ahead of its other work; it waits for the owner's yes for staging, and must be on production before the live key. Merged here: [300](https://github.com/WB-DevWorld/Complicated-Storefront/pull/300), our tests for it, at 20:18 (`531eff3`), and [302](https://github.com/WB-DevWorld/Complicated-Storefront/pull/302), 30 minutes for a new customer to confirm the email; 302 is not on staging. The WooCommerce staging shop is emptied on Sunday 27 December, 20:00 to 22:00; this does not touch our shop. No paid test order yet. All teams read at 20:21 |
 | 26 Dec 20:05 | Our dashboard on staging runs `8142563` since 19:50 (hosting thread, [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367)); the shop stays on `2fae794`. [301](https://github.com/WB-DevWorld/Complicated-Storefront/pull/301), lessons, merged 20:02 (`d50d421`). In review: [300](https://github.com/WB-DevWorld/Complicated-Storefront/pull/300), tests for a declined card, and [302](https://github.com/WB-DevWorld/Complicated-Storefront/pull/302), so that a new customer has the 30 minutes that AccessLobby's email promises instead of our 10. ERPNext's PIM release 0.39.0 merged at 20:03, not on staging yet as far as we read. No paid test order, no answer from the owner yet |
