@@ -26,6 +26,8 @@ import { ListPlaces as ListPlaces_74b57700750eef665bedc367142e333d } from '../..
 import { ShopAdvice as ShopAdvice_7abcffa8228da1a72f36c11b7c04ac32 } from '../../../components/advice'
 import { DomainSteps as DomainSteps_b237b2e5516151962375dd0cbdd7f3d2 } from '../../../components/domain'
 import { MainCell as MainCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
+import { Starts as Starts_762395455602b0d87ee400cd473481e0 } from '../../../components/starts'
+import { SeenInSearch as SeenInSearch_82cb646246c24678e91ba70de994b2be } from '../../../components/seen-in-search'
 import { PageAdvice as PageAdvice_7abcffa8228da1a72f36c11b7c04ac32 } from '../../../components/advice'
 import { PictureCell as PictureCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
 import { StarsCell as StarsCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
@@ -42,6 +44,7 @@ import { MenuTop as MenuTop_e63ff62df4b8f082dbf4c191f7a5c844 } from '../../../co
 import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../components/names'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
+import { OverviewPage as OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9 } from '../../../components/overview'
 import { PeoplePage as PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d } from '../../../components/people'
 import { MinePage as MinePage_3a1f41e744183daec9158ea56fc09479 } from '../../../components/mine'
 import { OrdersPage as OrdersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
@@ -80,6 +83,8 @@ export const importMap = {
   "/components/advice#ShopAdvice": ShopAdvice_7abcffa8228da1a72f36c11b7c04ac32,
   "/components/domain#DomainSteps": DomainSteps_b237b2e5516151962375dd0cbdd7f3d2,
   "/components/cells#MainCell": MainCell_b016ae6d863a576591047f8f1dd3aee4,
+  "/components/starts#Starts": Starts_762395455602b0d87ee400cd473481e0,
+  "/components/seen-in-search#SeenInSearch": SeenInSearch_82cb646246c24678e91ba70de994b2be,
   "/components/advice#PageAdvice": PageAdvice_7abcffa8228da1a72f36c11b7c04ac32,
   "/components/cells#PictureCell": PictureCell_b016ae6d863a576591047f8f1dd3aee4,
   "/components/cells#StarsCell": StarsCell_b016ae6d863a576591047f8f1dd3aee4,
@@ -96,6 +101,7 @@ export const importMap = {
   "/components/names#Names": Names_3c657cfb548fdcb882edb767d6c274de,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
+  "/components/overview#OverviewPage": OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9,
   "/components/people#PeoplePage": PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d,
   "/components/mine#MinePage": MinePage_3a1f41e744183daec9158ea56fc09479,
   "/components/orders#OrdersPage": OrdersPage_bf2b2e935659bdf44b639949954913f2,

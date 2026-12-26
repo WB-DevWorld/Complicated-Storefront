@@ -34,6 +34,11 @@ const handles: TextFieldManyValidation = (v, { required }) => {
 export const productsField = (label: string, required = false): Field => ({ name: "products", label, type: "text", hasMany: true, maxRows: MOST_PRODUCTS, required, validate: handles, admin: { description: "Search for them below, or paste a product's address. Prices and stock are always today's. One that a country doesn't sell is left out there.", components: { afterInput: ["/components/product-choice#ProductChoice"] } } })
 const title = (label = "Title"): Field => ({ name: "title", label, type: "text", maxLength: 80 })
 
+/** One point for each line that isn't empty. */
+export const pointsOf = (typed: unknown) => (typeof typed === "string" ? typed : "").split(/\r?\n/).map((l) => l.replace(/^\s*[-•*]\s+/, "").trim()).filter(Boolean)
+const POINTS = 8, POINT = 300
+const points: TextareaFieldValidation = (v) => { const all = pointsOf(v); return !all.length ? "Write at least one line" : all.length > POINTS ? `At most ${POINTS} lines` : all.every((x) => x.length <= POINT) || `At most ${POINT} letters in one line` }
+
 /** What a text can have besides words and pictures. Each slug is a `kind` of block in src/settings/content.ts. A function, because the forms' files name each other. */
 const blocks = (): Block[] => [
   { slug: "questions", labels: { singular: "Questions and answers", plural: "Questions and answers" }, fields: [{ ...title(), maxLength: 120 } as Field, { name: "questions", label: false, type: "array", required: true, minRows: 1, maxRows: 30, labels: { singular: "Question", plural: "Questions" }, admin: { description: "Ask as customers ask. Give the answer in the first sentence: search engines and AI assistants quote that one." }, fields: [
@@ -41,6 +46,10 @@ const blocks = (): Block[] => [
   { slug: "table", labels: { singular: "Table", plural: "Tables" }, fields: [{ ...title("What the table shows"), maxLength: 120 } as Field, { name: "rows", label: "Rows", type: "textarea", required: true, validate: table, admin: { rows: 6, placeholder: "Size | Weight | For\nSmall | 2 kg | Home\nLarge | 5 kg | Workshop", description: "Copy it from a spreadsheet, or write a line for each row with | between the cells. The first line has the headings." } }] },
   { slug: "products", labels: { singular: "Products", plural: "Products" }, fields: [title(), productsField("Products", true)] },
   { slug: "button", labels: { singular: "Button", plural: "Buttons" }, fields: [{ type: "row", fields: [{ name: "label", label: "Words", type: "text", required: true, maxLength: 60 }, { name: "to", label: "Goes to", type: "text", required: true, maxLength: 500, validate: target, admin: goes }] }] },
+  { slug: "short", labels: { singular: "In short", plural: "In short" }, fields: [{ ...title("Title, if not “In short”") } as Field, { name: "points", label: "The answer, a line for each point", type: "textarea", required: true, maxLength: 2000, validate: points, admin: { rows: 4, description: "Near the top of a longer text. Readers in a hurry stop here, and AI assistants quote it. Whole sentences that are true without the rest." } }] },
+  { slug: "note", labels: { singular: "Hint or warning", plural: "Hints and warnings" }, fields: [{ name: "tone", label: "It is", type: "radio", required: true, defaultValue: "tip", options: [{ value: "tip", label: "Good to know" }, { value: "care", label: "Take care" }], admin: { layout: "horizontal" } }, { name: "text", type: "textarea", required: true, maxLength: 600 }] },
+  { slug: "sources", labels: { singular: "Sources", plural: "Sources" }, fields: [{ name: "sources", label: false, type: "array", required: true, minRows: 1, maxRows: 20, labels: { singular: "Source", plural: "Sources" }, admin: { description: "Where the facts and figures come from, such as the maker’s data sheet. People and search engines trust a text more that says so." }, fields: [
+    { type: "row", fields: [{ name: "name", label: "What it is", type: "text", required: true, maxLength: 200 }, { name: "to", label: "Address, if it has one", type: "text", maxLength: 500, validate: target, admin: { placeholder: "https://" } }] }] }] },
   { slug: "quote", labels: { singular: "Quote", plural: "Quotes" }, fields: [{ name: "text", type: "textarea", required: true, maxLength: 600, admin: { description: "Only what somebody really said or wrote, and with their yes." } }, { name: "by", label: "Who said it", type: "text", maxLength: 120 }] },
 ].map((b) => ({ ...b, admin: { disableBlockName: true } }) as Block)
 

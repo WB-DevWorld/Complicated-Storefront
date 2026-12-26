@@ -15,6 +15,7 @@ const PATHS = {
   history: "M4 12a8 8 0 1 0 2.6-5.9M4 4.5v4h4M12 8v4.3l3 1.7",
   pages: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
   articles: "M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2h-2M7 9h6M7 12.5h6M7 16h4",
+  texts: "M4 5h16v14H4zM4 9.5h16M9 9.5V19M12 13h5M12 16h5",
   topics: "M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5zM8 8h.01",
   menus: "M4 5h16M8 10.5h12M8 16h12M4 5v11h4M4 10.5h4",
   pictures: "M4 5h16v14H4zM4 16l4.5-4.5 4 4L15 13l5 4.5M15.5 9.5h.01",

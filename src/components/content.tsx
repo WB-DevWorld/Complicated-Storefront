@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { articlesOf } from "@/lib/articles"
 import { leads, today } from "@/lib/leads"
+import { type Contents, contentsOf } from "@/lib/reading"
 import { pageLanguages, pagesOf } from "@/lib/pages"
 import type { Language, Storefront } from "@/lib/config"
 import { neighbours } from "@/lib/neighbours"
@@ -120,12 +121,27 @@ function Words({ w, text }: { w: Where; text: Run[] }) {
     return r.to ? <Go key={i} w={w} to={r.to}>{part}</Go> : <span key={i}>{part}</span>
   })
 }
-export function Blocks({ w, blocks }: { w: Where; blocks: Block[] }) {
+/** From so many parts a list of them helps more than it takes room. */
+const PARTS = 3
+/** A whole text: its parts can be linked to, and a longer one begins with a list of them. Beside the text where there is room. */
+export function LongText({ w, blocks, name }: { w: Where; blocks: Block[]; /** What the list is called. */ name: string }) {
+  const parts = contentsOf(blocks)
+  if (parts.length < PARTS) return <Blocks w={w} blocks={blocks} parts={parts} />
+  return <div className="longread">
+    <nav className="contents" aria-labelledby="contents"><p id="contents" lang={w.lang}>{name}</p><ol>{parts.map((x) => <li key={x.id}><a href={`#${x.id}`}>{x.name}</a></li>)}</ol></nav>
+    <div><Blocks w={w} blocks={blocks} parts={parts} /></div>
+  </div>
+}
+export function Blocks({ w, blocks, parts }: { w: Where; blocks: Block[]; /** The ones that can be linked to. */ parts?: Contents }) {
+  const idOf = (b: Block) => parts?.find((x) => x.block === b)?.id, t = contentText(w.lang)
   return blocks.map((b, i) => {
     if (b.kind === "list") { const items = b.items.map((x, n) => <li key={n}><Words w={w} text={x} /></li>); return b.numbered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul> }
     if (b.kind === "picture") return <OwnPicture key={i} w={w} picture={b} sizes="(min-width: 760px) 44rem, 100vw" />
     if (b.kind === "button") return leads(w.shop, b.to) && <p key={i}><Go w={w} to={b.to} className="button">{b.label}</Go></p>
     if (b.kind === "quote") return <figure key={i} className="quote"><blockquote><p>{b.text}</p></blockquote>{b.by && <figcaption>{b.by}</figcaption>}</figure>
+    if (b.kind === "short") return <section key={i} className="inbrief"><p className="label">{b.title ?? <span lang={w.lang}>{t.short}</span>}</p><ul>{b.points.map((x, n) => <li key={n}><WithEmail>{x}</WithEmail></li>)}</ul></section>
+    if (b.kind === "note") return <aside key={i} className="aside" data-tone={b.tone}><p className="label" lang={w.lang}>{t[b.tone]}</p><p><WithEmail>{b.text}</WithEmail></p></aside>
+    if (b.kind === "sources") return <section key={i} className="sources"><p className="label" lang={w.lang}>{t.sources}</p><ol>{b.sources.map((x, n) => <li key={n}>{x.to ? <Go w={w} to={x.to}>{x.name}</Go> : x.name}</li>)}</ol></section>
     if (b.kind === "products") return <ChosenProducts key={i} w={w} handles={b.products} title={b.title} />
     // It can be wider than a phone. Then it scrolls by itself, also from a keyboard, and the page doesn't.
     if (b.kind === "table") return <div key={i} className="table" role="region" tabIndex={0} aria-label={b.title ?? b.head.filter(Boolean).join(", ")}><table>{b.title && <caption>{b.title}</caption>}
@@ -134,10 +150,10 @@ export function Blocks({ w, blocks }: { w: Where; blocks: Block[] }) {
     if (b.kind === "questions") {
       // Without a heading above them, the questions are the page's own headings.
       const Ask = b.title || blocks.slice(0, i).some((x) => x.kind === "heading") ? "h3" : "h2"
-      return <section key={i} className="asked">{b.title && <h2>{b.title}</h2>}{b.questions.map((q, n) => <div key={n}><Ask>{q.ask}</Ask><Blocks w={w} blocks={q.answer} /></div>)}</section>
+      return <section key={i} className="asked">{b.title && <h2 id={idOf(b)}>{b.title}</h2>}{b.questions.map((q, n) => <div key={n}><Ask>{q.ask}</Ask><Blocks w={w} blocks={q.answer} /></div>)}</section>
     }
     const text = <Words w={w} text={b.text} />
     if (b.kind === "paragraph") return <p key={i}>{text}</p>
-    return b.level === 2 ? <h2 key={i}>{text}</h2> : <h3 key={i}>{text}</h3>
+    return b.level === 2 ? <h2 key={i} id={idOf(b)}>{text}</h2> : <h3 key={i}>{text}</h3>
   })
 }
