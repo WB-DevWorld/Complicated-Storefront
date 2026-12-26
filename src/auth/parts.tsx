@@ -4,7 +4,6 @@ import type { place } from "@/lib/page"
 import type { OrganizationState } from "./kit/index.mjs"
 import { NoCustomer, type Stranger } from "./customer"
 import type { Person } from "./kit/index.mjs"
-import { pickedUp } from "@/lib/delivery"
 import { signInPath } from "./session"
 import { Email, WithEmail } from "@/components/email"
 
@@ -15,16 +14,6 @@ type Words = Where["t"]
 export const word = (t: Words, group: "p" | "pay" | "ship" | "role", code: string | undefined) => {
   const key = `${group}_${code}`
   return key in t ? t[key as keyof Words] : undefined
-}
-/**
- * How far an order is. Medusa calls the delivery cancelled when staff undo a packing to pack again, while the order
- * stands and is paid. So only an order that is cancelled itself says so. Somebody who picks up reads what they can do.
- */
-export function progress(t: Words, o: { status?: string; fulfillment_status?: string; shipping_methods?: { name: string }[] }) {
-  if (o.status === "canceled") return t.ship_canceled
-  if (o.fulfillment_status === "canceled") return undefined
-  if (pickedUp(o)) { if (o.fulfillment_status === "not_fulfilled") return t.pick_waiting; if (o.fulfillment_status === "fulfilled") return t.pick_ready; if (o.fulfillment_status === "delivered") return t.pick_done }
-  return word(t, "ship", o.fulfillment_status)
 }
 export function CantCheck({ w, path }: { w: Where; path: string }) {
   return <div className="panel" role="alert"><h1>{w.t.cantCheck}</h1><p>{w.t.cantCheckBody}</p><p><a className="button" href={path}>{w.t.checkAgain}</a></p></div>

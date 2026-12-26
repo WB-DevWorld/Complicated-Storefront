@@ -22,7 +22,7 @@ export type Buyer =
 const delivered = ["delivered", "partially_delivered"], paid = ["captured", "partially_refunded"]
 /** What the orders with this product say together: the best answer wins. */
 export function judge(orders: Bought[], product: string, now = Date.now()): { state: "may"; order: string } | { state: "early"; from: Date } | { state: "unpaid" } | null {
-  const found = orders.filter((o) => o.status !== "canceled" && o.payment_status !== "canceled" && o.items.some((i) => i.product_id === product))
+  const found = orders.filter((o) => o.fulfillment_status !== "canceled" && o.payment_status !== "canceled" && o.items.some((i) => i.product_id === product))
   const ready = (o: Bought) => Date.parse(o.created_at) + DAYS * DAY
   const good = found.find((o) => delivered.includes(o.fulfillment_status ?? "") || (paid.includes(o.payment_status ?? "") && ready(o) <= now))
   if (good) return { state: "may", order: good.id }

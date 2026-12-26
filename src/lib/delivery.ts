@@ -52,8 +52,6 @@ export const byRider = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery
 /** The same on a basket or an order, which keep only the name of the choice. Medusa's guide promises these words in it. */
 export const riderPaid = (c: { shipping_methods?: { name: string; amount: number }[] }) =>
   Boolean(c.shipping_methods?.some((m) => !Number(m.amount) && /paid to the rider/i.test(m.name)))
-/** The customer comes for it. Its name begins with "Pick up" in Medusa, which has no other word for it on an order. */
-export const pickedUp = (c: { shipping_methods?: { name: string }[] }) => Boolean(c.shipping_methods?.length && c.shipping_methods.every((m) => /^pick up\b/i.test(m.name)))
 
 /**
  * Medusa's words are English only. Other languages use ours, or Medusa's for a choice we don't know.

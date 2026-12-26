@@ -1,7 +1,7 @@
 import { Email } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { progress, word } from "@/auth/parts"
+import { word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
@@ -32,7 +32,7 @@ export default async function Follow({ params }: { params: Promise<{ storefront:
   const whole = /^(authorized|canceled)$/.test(o.payment_status ?? "") ? await order(shop, o.id) : null, momo = whole && (await unpaidMomo(shop, whole))
   const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status)
   // "Not sent yet" is left out: nobody tells the shop yet when an order leaves, so it could be untrue.
-  const ship = (o.status === "canceled" || o.fulfillment_status !== "not_fulfilled") && progress(t, o)
+  const ship = o.fulfillment_status !== "not_fulfilled" && word(t, "ship", o.fulfillment_status)
   const sellers = await soldBy(shop, o)
   return <div className="till">
     <div className="panel"><h1>{t.orderNo} {o.display_id}</h1>

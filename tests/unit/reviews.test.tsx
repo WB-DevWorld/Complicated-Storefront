@@ -23,9 +23,7 @@ describe("who may review", () => {
   it("is nobody without the product, the payment or the time", () => {
     expect(verdict()).toBeNull(); expect(verdict(order("a", 9, "captured", "delivered", "p2"))).toBeNull()
     expect(verdict(order("a", 9, "authorized"))?.state).toBe("unpaid"); expect(verdict(order("a", 9, "refunded"))?.state).toBe("unpaid")
-    expect(verdict(order("a", 9, "canceled"))).toBeNull(); expect(verdict({ ...order("a", 9, "captured", "canceled"), status: "canceled" })).toBeNull()
-    // Only its packing was undone: the order stands, and was paid long enough ago.
-    expect(verdict({ ...order("a", 9, "captured", "canceled"), status: "pending" })?.state).toBe("may")
+    expect(verdict(order("a", 9, "canceled"))).toBeNull(); expect(verdict(order("a", 9, "captured", "canceled"))).toBeNull()
     expect(verdict(order("a", 1, "captured"), order("b", 2, "captured"))).toEqual({ state: "early", from: new Date(NOW + 3 * 86_400_000) })
   })
   it("needs a shop that takes reviews, and a dashboard to keep them", () => {

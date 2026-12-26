@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { hasCustomers, ordersOf } from "@/auth/customer"
-import { Back, CantCheck, customerPart, EarlierOrders, progress, word } from "@/auth/parts"
+import { Back, CantCheck, customerPart, EarlierOrders, word } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -27,7 +27,7 @@ export default async function Orders({ params, searchParams }: { params: Params;
       {orders.map((o) => <article className="panel" key={o.id}>
         <h2><Link href={`${here}/${o.id}`} prefetch={false}>{t.orderNo} {o.display_id}</Link></h2>
         <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "medium", timeZone: "UTC" })} · <strong>{money(o.total, o.currency_code, lang)}</strong></p>
-        <p className="soft">{[word(t, "pay", o.payment_status), progress(t, o)].filter(Boolean).join(" · ")}</p>
+        <p className="soft">{[word(t, "pay", o.payment_status), word(t, "ship", o.fulfillment_status)].filter(Boolean).join(" · ")}</p>
       </article>)}
       {(page > 1 || more) && <p className="row">{page > 1 && <Link href={`${here}?page=${page - 1}`} prefetch={false}>{t.prev}</Link>}{more && <Link href={`${here}?page=${page + 1}`} prefetch={false}>{t.nextPage}</Link>}</p>}
     </>)}

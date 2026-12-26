@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 import { hasCustomers, orderOf } from "@/auth/customer"
-import { Back, CantCheck, customerPart, progress, word } from "@/auth/parts"
+import { Back, CantCheck, customerPart, word } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
 import { HelpWithOrder } from "@/components/help"
@@ -42,7 +42,7 @@ export default async function PastOrder({ params }: Props) {
     const { o, momo } = got
     const m = (n: number) => money(n, o.currency_code, lang)
     const a = o.shipping_address, buyer = buyerOf(o), { off, codes, delivery } = sums(o, true)
-    const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status), ship = progress(t, o)
+    const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status), ship = word(t, "ship", o.fulfillment_status)
     return <>
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
       <h1>{t.orderNo} {o.display_id}</h1>

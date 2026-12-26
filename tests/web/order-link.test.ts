@@ -44,12 +44,6 @@ it("shows number, state, seller and products, and asks Medusa for nothing about 
   expect(said).not.toContain("Not sent yet")
   expect((await follow(placed({ fulfillment_status: "shipped" }))).body).toContain("On its way")
   expect((await follow(placed({ payment_status: "canceled" }))).body).toContain("Cancelled")
-  // Staff undid a packing to pack again: the order stands, so nothing says "Cancelled". An order that is cancelled itself does, sent or not.
-  expect((await follow(placed({ status: "pending", fulfillment_status: "canceled" }))).body).not.toContain("Cancelled")
-  for (const fulfillment_status of ["not_fulfilled", "canceled"]) expect((await follow(placed({ status: "canceled", fulfillment_status }))).body).toContain("Cancelled")
-  // Somebody who picks up reads when to come.
-  const pick = (fulfillment_status: string) => follow(placed({ fulfillment_status, shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }))
-  expect((await pick("fulfilled")).body).toContain("Ready to collect"); expect((await pick("delivered")).body).toContain("Collected"); expect((await pick("shipped")).body).toContain("On its way")
   expect((await follow(placed(), "north", "/shop/gh/fr")).status).toBe(404) // Ghana's shop has no French.
   expect((await follow(placed(), "north", "/shop/tg/fr")).body).toContain("Numéro de commande")
 })
