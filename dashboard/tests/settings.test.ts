@@ -19,6 +19,7 @@ import { Topics } from "../src/topics"
 // ---- The differences we want, each with its reason. A line that is no longer needed fails too. ----
 /** The shop knows it, and the form doesn't. A name stands for everything under it. */
 const ONLY_IN_THE_SHOP: Record<string, string> = {
+  keepOrders: "Waits for a call that Medusa doesn't have on staging yet. Only the server's file may",
   tryCheckout: "Opens the checkout of a test shop. Only the server's file may",
   "delivery.mixedBy": "A word agreed with Medusa's team. Only the server's file may",
   "delivery.days": "Staff can't promise other days than Medusa and the drivers keep. Only the server's file may",

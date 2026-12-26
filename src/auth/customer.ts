@@ -13,9 +13,10 @@ import { session, signedInHere } from "./session"
 /** The key as a PEM, or on one line for a server's settings page: the same key in base64, without the PEM's first and last line. */
 const privateKey = (text: string) => text.includes("BEGIN") ? createPrivateKey(text) : createPrivateKey({ key: Buffer.from(text.trim(), "base64"), format: "der", type: "pkcs8" })
 const part = (x: unknown) => Buffer.from(JSON.stringify(x)).toString("base64url")
-export function note(shop: Storefront, personId: string, keyText: string, now = Date.now()) {
+/** With `take`, the note asks for one order instead of a sign-in. Medusa takes neither in the other's place. */
+export function note(shop: Storefront, personId: string, keyText: string, now = Date.now(), take?: { order: string; email?: string }) {
   const at = Math.floor(now / 1000)
-  const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud: "medusa-customer", sub: personId, iat: at, exp: at + 60, jti: randomUUID() })}`
+  const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud: take ? "medusa-order-claim" : "medusa-customer", sub: personId, iat: at, exp: at + 60, jti: randomUUID(), ...take })}`
   return `${text}.${sign("sha256", Buffer.from(text), { key: privateKey(keyText), dsaEncoding: "ieee-p1363" }).toString("base64url")}`
 }
 const claims = (token: string) => JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as { actor_id?: string; exp?: number }
@@ -180,6 +181,13 @@ export const glanceOf = (shop: Storefront, person: Person, most: number) => asKn
 /** Asked from this customer's own orders, so another person's order number finds nothing. */
 export const orderOf = (shop: Storefront, person: Person, id: string) => asCustomer(shop, person, async (token) =>
   (await customerOrders(shop, token, { id, limit: 1, offset: 0 })).orders.filter(ours(shop))[0] ?? null)
+
+/** Whether an order is in this person's account. Asking makes nobody a customer. */
+export const hasOrder = (shop: Storefront, person: Person, id: string) => asKnownCustomer(shop, person, async (token) =>
+  Boolean(token && (await customerOrders(shop, token, { id, limit: 1, offset: 0 })).orders.length))
+/** The shop's word that this person may have this order (keep-order.tsx). They become a customer first, because Medusa gives it to nobody else. */
+export const orderNote = (shop: Storefront, person: Person, id: string, email: string | undefined) => asCustomer(shop, person, async () =>
+  note(shop, person.id, secret(shop.medusa.customerKeyEnv!, shop), Date.now(), { order: id, ...(email ? { email } : {}) }))
 
 /**
  * Puts a signed-in customer on the basket, so the order shows in their account. Call it before the
