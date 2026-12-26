@@ -71,7 +71,7 @@ beforeAll(async () => {
   throw new Error(`The app did not start: ${log}`)
 })
 afterAll(() => { app?.kill(); back?.server.close(); buyers?.server.close(); lobby?.server.close(); rmSync(dir, { recursive: true }) })
-beforeEach(() => { Object.assign(lobby.state, { proves: undefined, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.more = {} })
+beforeEach(() => { Object.assign(lobby.state, { proves: undefined, ago: 3600, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.more = {} })
 
 it("lets somebody from another shop in without a password, and makes them a customer only after their yes", async () => {
   const b = browser(), { asked, back } = await signIn(b, "open")
@@ -85,6 +85,16 @@ it("lets somebody from another shop in without a password, and makes them a cust
   expect((await b.go("/open/gh/en/account/join", { returnTo: "/open/gh/en/account/orders" })).to).toBe(`${site}/open/gh/en/account/orders`)
   expect(mine().metadata.shop_open).toMatchObject({ how: "shared" })
   expect(await page(b, "open", "account/orders")).toContain("No orders yet"); expect(await page(b, "open")).toContain(LEAVE)
+})
+
+it("asks somebody too who typed their password in another shop only a moment ago", async () => {
+  // Seen on the real AccessLobby: whoever was quick counted as signed in here, because some seconds were allowed for clocks that differ.
+  const b = browser(); lobby.state.ago = 2
+  await signIn(b, "open")
+  expect(await page(b, "open", "account/orders")).toContain(JOIN); expect(mine()).toBeUndefined()
+  // Asked for the password, the same difference between the clocks doesn't matter.
+  lobby.state.proves = false; await signIn(b, "alone")
+  expect(await page(b, "alone", "account/orders")).toContain("No orders yet")
 })
 
 it("never tells one shop about another, and a yes in one counts for that one", async () => {
