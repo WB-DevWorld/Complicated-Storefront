@@ -78,6 +78,11 @@ describe("what a design draws", () => {
     }) }, shop = place({ ...base, content } as typeof base, "gh", "en")
     expect(navOf(shop, categories).bar!.map((b) => [b.name, b.href, names(b.children as never)])).toEqual([["Returns", `${shop.path}/pages/returns`, []], ["Sale", undefined, ["Under"]]])
   })
+  it("puts a word such as New after a link, in the customer's language or the shop's", () => {
+    const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "New" } }, link("Tools", "/y")] }] }) }
+    expect(navOf(place({ ...base, content } as typeof base, "gh", "fr"), categories).bar!.map((b) => b.mark)).toEqual(["New", undefined])
+    expect(() => contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "Thirteen word" } }] }] })).toThrow()
+  })
   it("is as without a menu when all its links have ended", () => {
     const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [link("Sale", "/pages/sale")] }, { place: "footer", title: { en: "Sales" }, items: [link("Sale", "/pages/sale")] }],
       pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [{ kind: "paragraph", text: [{ text: "Words" }] }] }, until: "2020-01-01T00:00:00Z" }] }) }

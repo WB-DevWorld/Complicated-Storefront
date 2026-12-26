@@ -14,6 +14,8 @@ type Member = { platform?: boolean | null
   can?: Record<string, readonly Permission[]>
   /** The shops they own. */
   owns?: Id[]
+  /** Shops where their own work ends on a day, and when. */
+  ends?: Record<string, string>
   /** Shops of a brand that is suspended or closed: only to look at. */
   stopped?: Id[] }
 type Asked = Permission | readonly Permission[]
@@ -31,6 +33,8 @@ export const sees = (user: unknown, shop: unknown, asked: Asked) => isOwner(user
 export const may = (user: unknown, shop: unknown, asked: Asked) => isOwner(user) || (!isStopped(user, shop) && any(rightsIn(user, idOf(shop)), asked))
 /** Whether this person may do all that is on the list there. So nobody gives, or takes away, more than they have. */
 export const covers = (user: unknown, shop: unknown, list: readonly Permission[]) => isOwner(user) || (!isStopped(user, shop) && list.every((p) => rightsIn(user, idOf(shop)).includes(p)))
+/** When this person's own work in this shop ends. Null: it doesn't. */
+export const endsIn = (user: unknown, shop: unknown): string | null => { const ends = isOwner(user) ? undefined : (user as Member | null)?.ends, id = idOf(shop); return id !== undefined && ends && Object.hasOwn(ends, id) ? ends[id]! : null }
 /** Owns this shop, or the whole platform. Asked only where a permission is not enough: owners and what belongs to the company. */
 export const owns = (user: unknown, shop: unknown) => isOwner(user) || ((user as Member | null)?.owns ?? []).includes(idOf(shop)!)
 /** The numbers of the shops where this person has one of these, for a list or a first choice. Empty for the platform owner, who needs no list. */
