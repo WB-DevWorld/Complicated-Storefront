@@ -381,6 +381,9 @@ describe("in a browser", () => {
     if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/roles.png`, fullPage: true })
     await page.getByRole("button", { name: "Switch on" }).click(); await page.getByRole("button", { name: "Switch off" }).waitFor(); expect(await DOES["shop.edit"](maker.caller, north)).toBe(true)
     await page.getByRole("link", { name: "Who did what", exact: true }).click(); await page.getByLabel("Words in it").fill("Kofi Maker"); await page.getByRole("button", { name: "Find" }).click(); await page.getByText("Switched Kofi Maker on again here").waitFor(); expect(await page.getByText("Made the role").count()).toBe(0)
+    // Before the page's script is there, a button would do nothing and a form would put its words in the address. So none can be pressed yet.
+    const still = await (await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() })).newPage()
+    for (const [more, name] of [["&see=shop", "Close this shop for now"], ["", "Make an invitation link"], ["&role=new", "Save the role"], [`&person=${maker.id}`, "Save"], [`&person=${maker.id}`, "Remove"]] as const) { await still.goto(`${ORIGIN}/admin/people?shop=north${more}`); expect(await still.getByRole("button", { name, exact: true }).isDisabled(), name).toBe(true) }
     await page.setViewportSize({ width: 390, height: 844 }); for (const more of ["", "&see=roles", "&see=roles&as=table", "&role=new", "&see=activity", "&see=shop", `&person=${maker.id}`]) { await page.goto(`${ORIGIN}/admin/people?shop=north${more}`); expect(await page.evaluate(() => document.documentElement.scrollWidth), more).toBeLessThanOrEqual(390) }
     if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/roles-phone.png`, fullPage: true })
     expect(errors).toEqual([])

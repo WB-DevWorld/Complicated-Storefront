@@ -19,10 +19,11 @@ import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
 import { soldLine } from "@/lib/seller"
+import { placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain } from "@/seo/words"
-import { glanceOf } from "./glance"
+import { glanceOf, saysNothing } from "./glance"
 import { Mark, markOf } from "./marks"
 import type { VoltSettings } from "./settings"
 import { voltText } from "./text"
@@ -38,10 +39,11 @@ function shapeOf(text: string, told: string) {
 }
 /** The product page: everything needed to buy in one box, and what there is to read in wide boxes under it. */
 export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; settings: VoltSettings }) {
-  const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = voltText(lang)
+  const { w, price, stock, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = voltText(lang)
   const extra = extrasOf(x.product, w.country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
   // What people who know the product say goes with it. Never the product itself, and not again among the others like it.
   const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
+  const specs = x.specs.map((g) => ({ ...g, specs: g.specs.filter((s) => !saysNothing(s)) })).filter((g) => g.specs.length > 0)
   // A tile that says "no" tells nobody why to buy it. The full table still says so.
   const glance = glanceOf(specs.map((g) => ({ ...g, specs: g.specs.filter((s) => s.value !== t.no) })), settings.glance), spare = settings.beside ? shown.slice(1) : []
   // The product's own points come first. The first list in its text stands in for them, and then isn't said again there.
@@ -62,6 +64,9 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
   ].filter((part) => !!part)
   const jumps = [{ id: "product", title: words.overview }, ...parts, ...(x.rating || x.review ? [{ id: "reviews", title: t.reviews }] : [])]
+
+  // Opening hours or price steps make the buying column long. Then there is room under the pictures.
+  const beside = placeOf(w) !== null || x.steps.length > 0, goes = extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>
 
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
@@ -110,7 +115,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
         {settings.delivery === "bottom" && sending}
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
-        {extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>}
+        {!beside && goes}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <PageLinks w={w} of={["delivery", "returns"]} />
         <Nearby w={w} buy={!!x.buy} />
@@ -121,6 +126,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
         <dl>{glance.map((s, i) => <div key={i}><dt><Mark name={markOf(s.name)} />{s.name}</dt><dd>{s.value}</dd></div>)}</dl>
       </section>}
       {!panel && ticks && <section className="glance" aria-labelledby="features"><header><h2 id="features">{words.features}</h2></header>{ticks}</section>}
+      {beside && goes}
     </article>
     {parts.length > 0 && <div className="under">{parts.map((part) => <section className="facts" id={part.id} key={part.id}><h2>{part.title}</h2>{part.inside}</section>)}</div>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />

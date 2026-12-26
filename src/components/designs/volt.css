@@ -216,7 +216,7 @@
   .banner img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto; min-height: 0; }
   .banner h2, .banner p { margin: 0; }
   .banner h2 { font-size: 1.75rem; }
-  .banner p { color: #505050; font-weight: 600; }
+  .banner p { color: #505050; font-weight: 500; }
   .banner .button { background: var(--primary); color: var(--on-primary); }
   .stage .banner { margin: 0; height: 100%; }
   .stand { position: relative; display: grid; }
@@ -458,6 +458,60 @@
   main > .section:has(> .stories) { position: relative; isolation: isolate; padding-block: 3.75rem; }
   main > .section:has(> .stories)::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--surface); }
   .section:has(> .stories) .story:not(:has(img)), .section:has(> .stories) > header > a { background: #fff; }
+  /* Many products at once: what to write on the left, the room for it on the right. */
+  .panel.lines { padding: 1.25rem; background: var(--surface); border: 0; }
+  .lines textarea { background: #fff; }
+  .lines label { font: 700 1.125rem/1.4 var(--heading); }
+  @media (min-width: 900px) {
+    .panel.lines { grid-template: auto auto 1fr / 22rem minmax(0, 1fr); gap: 0.625rem 3.75rem; padding: 1.875rem; }
+    .lines textarea { grid-area: 1 / 2 / -1 / 3; }
+    .lines button { align-self: end; }
+  }
+  /* A page staff wrote: how to reach the shop on cards, and each part of the text on a panel of its own. */
+  .written.sheets { max-width: none; }
+  .written.sheets > header { max-width: 52rem; margin-bottom: 1.875rem; }
+  .written.sheets > header h1 { margin-bottom: 0.625rem; }
+  .written.sheets > header p { color: #5f5f5f; font-size: 1.0625rem; }
+  .written.sheets > header p:last-child { margin-bottom: 0; }
+  .sheet { padding: 1.25rem; background: var(--surface); border-radius: var(--radius); }
+  .sheet h2 { scroll-margin-top: 9rem; }
+  .sheet h2 { margin: 0 0 0.625rem; font-size: 1.375rem; }
+  .sheet > :last-child { margin-bottom: 0; }
+  .sheet :is(ul, ol) { padding-left: 1.25rem; }
+  .sheet li::marker { color: var(--link); font-weight: 600; }
+  .sheet > div:only-child { max-width: 75ch; }
+  .sheet :is(.table, .card, .inbrief, .aside) { background: #fff; }
+  .sheet .asked :is(p, li) { max-width: 75ch; }
+  .sheetrows { display: grid; gap: 1.25rem; }
+  .contacts { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); list-style: none; margin: 0 0 1.25rem; padding: 0; }
+  .contacts li { position: relative; display: flex; align-items: center; gap: 0.9375rem; margin: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); }
+  .contacts li:hover { border-color: var(--link); }
+  .contacts .spot { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+  .contacts .spot .icon { width: 24px; height: 24px; }
+  .contacts small { display: block; color: #5f5f5f; font-size: 0.875rem; }
+  .contacts a { color: var(--ink); font: 700 1.125rem/1.3 var(--heading); text-decoration: none; overflow-wrap: anywhere; }
+  .contacts a::after { content: ""; position: absolute; inset: 0; }
+  .contacts a:focus-visible { outline: 0; }
+  .contacts a:focus-visible::after { outline: 3px solid var(--link); outline-offset: 2px; border-radius: var(--radius); }
+  .contacts li:hover a { color: var(--link); }
+  /* A line that is nothing but a link, such as the one to the map. */
+  .sheet p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1.25rem; border-radius: var(--pill); background: #fff; color: var(--ink); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+  .sheet p > a:only-child:hover { background: var(--primary); color: var(--on-primary); }
+  .onpage { margin-bottom: 1.25rem; }
+  .onpage ul { display: flex; gap: 0.5rem; overflow-x: auto; margin: -3px; padding: 3px; list-style: none; scrollbar-width: none; }
+  .onpage li { flex: none; margin: 0; }
+  .onpage a { display: block; padding: 0.625rem 1.125rem; border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.4; text-decoration: none; }
+  .onpage a:hover { color: var(--link); }
+  @media (min-width: 640px) { .sheet { padding: 1.875rem; } }
+  @media (min-width: 900px) {
+    .contacts + .sheetrows { grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
+    .sheets > .beside { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+    .onpage { position: sticky; top: 7.5rem; margin: 0; padding: 0.9375rem; background: var(--surface); border-radius: var(--radius); }
+    .onpage ul { display: block; margin: 0; padding: 0; }
+    .onpage a { padding-inline: 0.9375rem; }
+    .onpage a:hover { background: #fff; }
+    .sheet > :is(p, ul, ol) { max-width: 75ch; }
+  }
   main > .section.written { max-width: none; color: #5f5f5f; }
   main > .section.written :is(h2, h3) { font-size: 1.5rem; color: var(--ink); }
 
@@ -467,8 +521,10 @@
   .namelist a { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; height: 100%; min-height: 56px; padding: 0.5rem 1.125rem; border-radius: 14px; background: var(--surface); color: var(--ink); font-weight: 600; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
   .namelist a:hover { color: var(--link); }
   .namelist small { flex: none; color: #5f5f5f; font-weight: 400; }
-  .brandlist a, .letters a { background: var(--surface); border: 0; border-radius: 14px; }
   .brandlist a { padding-inline: 1.125rem; }
+  .brandlist a, .letters a { background: var(--surface); border: 0; border-radius: 14px; }
+  main > .brandlist a { min-height: 80px; padding-inline: 1.25rem; font: 700 1.0625rem/1.3 var(--heading); }
+  main > .brandlist small { font: 400 0.875rem/1.4 var(--body); }
   .brandlist small, .kinds h2 small { color: #5f5f5f; }
   .kinds h2 .pic { border-radius: 12px; mix-blend-mode: multiply; }
   .grid.kinds .panel { background: var(--surface); border: 0; padding: 1.25rem; }
@@ -520,7 +576,8 @@
   .asked [open] > summary .icon { rotate: -90deg; }
   .asked p { max-width: 75ch; margin: 0 0 0.9375rem; color: #505050; }
   /* What goes with it, small rows in a grey box. */
-  .needs { margin-block: 1.25rem; padding: 1.25rem; background: var(--surface); border-radius: var(--radius); }
+  .needs { min-width: 0; margin-block: 1.25rem; padding: 1.25rem; background: var(--surface); border-radius: var(--radius); }
+  article.product > .needs { margin: 0; }
   .needs h2 { margin: 0 0 0.9375rem; font-size: 1.125rem; }
   .needs .grid { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
   .needs .card { background: #fff; }
@@ -623,9 +680,9 @@
   @media (min-width: 900px) { .points.pictured { gap: 3.75rem; } .points > .pic { aspect-ratio: 5 / 4; } }
   :is(.product, .till, .nothing) ~ .section > h2, .recent > h2 { margin-bottom: 1.25rem; }
   @media (min-width: 640px) {
-    article.product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
-    .deal { grid-column: 2; grid-row: 1 / span 2; }
-    .glance { grid-column: 1; }
+    article.product { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+    .deal { grid-column: 2; grid-row: 1 / span 3; }
+    article.product > :is(.glance, .needs) { grid-column: 1; align-self: start; }
     article.product h1, .big .price { font-size: 2rem; }
   }
   @media (min-width: 900px) {

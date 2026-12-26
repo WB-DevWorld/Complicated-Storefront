@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
 import { LongText, pageOf } from "@/components/content"
+import { partsOf } from "@/components/designs"
 import { ContactList, nameOf } from "@/components/page-links"
 import { PageParts } from "@/components/parts"
 import { WithBeside } from "@/components/ways"
@@ -27,11 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return writtenMeta(w, { tail: `/pages/${name}`, title: page.title, description: page.description ?? page.opening, languages: page.languages, hidden: page.hidden, searchTitle: page.searchTitle, share: page.share, image: outside(w.shop, first?.src) })
 }
 export default async function ShopPage({ params, searchParams }: Props) {
-  const { w, name, page } = await read(params), landing = page.parts.length > 0
+  const { w, name, page } = await read(params), landing = page.parts.length > 0, contact = name === nameOf(w, "contact"), { Written } = partsOf(w.shop)
   await countRead(w, `/pages/${name}`, await searchParams)
   return <>
     <Breadcrumbs where={w} items={[{ name: page.title, tail: `/pages/${name}` }]} />
-    <WithBeside w={w}><article className="written" lang={page.foreign}><h1>{page.title}</h1><LongText w={w} blocks={page.body} name={contentText(w.lang).inPage} />{name === nameOf(w, "contact") && <ContactList w={w} />}</article></WithBeside>
+    <WithBeside w={w}>{Written ? <Written w={w} page={page} contact={contact} /> : <article className="written" lang={page.foreign}><h1>{page.title}</h1><LongText w={w} blocks={page.body} name={contentText(w.lang).inPage} />{contact && <ContactList w={w} />}</article>}</WithBeside>
     {landing && <><PageData where={w} tail={`/pages/${name}`} title={page.title} lang={page.foreign ?? w.lang} /><PageParts w={w} parts={page.parts} first={!page.body.some((b) => b.kind === "picture")} /></>}
   </>
 }
