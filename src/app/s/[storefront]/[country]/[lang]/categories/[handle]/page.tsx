@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { ReadAbout } from "@/components/articles"
 import { Description } from "@/components/catalogue/description"
 import { AboutList, ByBrand, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
 import { ListPage } from "@/components/catalogue/list-page"
@@ -45,5 +46,6 @@ export default async function CategoryPage(props: Props) {
       intro={own.intro && query.page === 1 ? <div className="intro"><p>{own.intro}</p></div> : category.description && query.page === 1 && <div className="intro"><Description source={category.description} /></div>}>
       <Listing w={w} tail={tail} title={category.name} heading={category.name} query={query} scope={scope} near={await kindsNear(w, category.handle)} />
     </ListPage>
+    {first && <ReadAbout w={w} to={`/categories/${category.handle}`} />}
   </>
 }
