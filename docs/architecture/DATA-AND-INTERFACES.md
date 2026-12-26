@@ -196,7 +196,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
-| `cetech_delivery_wish` | What the seller wants for the [delivery of this product](DELIVERY-CHOICES.md#a-product-that-is-not-delivered): `pick_up_only`, `not_delivered` or `ask_first`; absent is the usual way. Agreed on CETECH-ERPNext issue 206. Read already, **not sent yet** |
+| `cetech_delivery_wish` | What the seller wants for the [delivery of this product](DELIVERY-CHOICES.md#a-product-that-is-not-delivered): `pick_up_only`, `not_delivered` or `ask_first`, as one word or for each sales channel; absent is the usual way. Agreed on CETECH-ERPNext issue 206. Read already, **not sent yet** |
 | `cetech_units_in_pack` | Pieces in a pack |
 | `cetech_wholesale_from`, on a variant | From how many pieces [wholesale begins](BUYING-AS-A-BUSINESS.md#where-wholesale-begins). Read already, **not sent yet**; name agreed on 26 December 2026. The last step then comes without an end |
 | `cetech_rate` | The day's rate, on the region |

@@ -278,19 +278,40 @@ it("says of an order that waits for Mobile Money how to pay it, and offers no re
 })
 
 it("offers a guest an account, and puts the order in it that this browser has just made", async () => {
-  const b = browser(); await order(b)
+  // The account's email is the order's, however it is written.
+  const b = browser(); lobby.state.person = lobby.person("Ama Typed", { email: "typed@example.test" }); await order(b)
   const thanks = (await b.go("/shop/gh/en/order")).body, placed = [...back.state.orders.values()].at(-1)
   expect(thanks).toContain("Keep this order in an account"); expect(thanks).toContain("this order is in it")
   const ask = thanks.match(/href="([^"]*sign-in\?returnTo=[^"]*create=1)"/)![1]!.replaceAll("&amp;", "&"), here = new URLSearchParams(ask.split("?")[1]).get("returnTo")!
   expect(ask).not.toContain(placed.id)
   expect((await signIn(b, here)).to).toBe(site + here)
   const page = (await b.go(here)).body, link = page.match(/name="link" value="([^"]+)"/)![1]!
-  expect(page).toContain("Put this order in my account"); expect(page).not.toContain('name="phone"')
+  expect(page).toContain("Put this order in the account of typed@example.test"); expect(page).not.toContain('name="phone"')
   expect((await b.go("/shop/gh/en/order/keep", { link })).to).toBe(`${site}/shop/gh/en/account/orders/${placed.id}`)
   expect((await b.go(`/shop/gh/en/account/orders/${placed.id}`)).status).toBe(200)
   // The shop's word goes without an email here, because the browser is the proof.
   expect(buyers.state.claims.at(-1)).toMatchObject({ order: placed.id, sub: lobby.state.person.id }); expect(buyers.state.claims.at(-1)).not.toHaveProperty("email")
   expect((await b.go(here)).body).toContain("This order is in your account")
+})
+
+it("asks for the phone number on a shared device, where somebody else signs in after the guest, and stops the guessing", async () => {
+  const shared = browser(); await order(shared)
+  const placed = [...back.state.orders.values()].at(-1), here = (await shared.go("/shop/gh/en/order")).body.match(/href="[^"]*(\/shop\/gh\/en\/order\/[\w-]{40,})"/)![1]!, link = here.split("/").at(-1)!, sent = buyers.state.claims.length
+  const send = async (b: Browser, phone?: string) => (await b.go("/shop/gh/en/order/keep", { link, ...(phone === undefined ? {} : { phone }) })).to
+  lobby.state.person = lobby.person("Kojo Shared"); await signIn(shared, here)
+  const page = (await shared.go(here)).body
+  expect(page).toContain('name="phone"'); expect(page).toContain(`in the account of ${lobby.state.person.email}`)
+  expect(await send(shared)).toBe(`${site}${here}?keep=no`)
+  // A stranger with the link alone uses up nobody's tries.
+  const stranger = browser(); lobby.state.person = lobby.person("Yaw Stranger"); await signIn(stranger, here)
+  for (let i = 0; i < 6; i++) expect(await send(stranger, address.phone)).toBe(`${site}${here}?keep=no`)
+  for (let i = 0; i < 3; i++) expect(await send(shared, `020 000 000${i + 1}`)).toBe(`${site}${here}?keep=no`)
+  expect(buyers.state.claims).toHaveLength(sent)
+  // The fifth try is the last. A buyer who has another email in their account knows the number.
+  expect(await send(shared, address.phone)).toBe(`${site}/shop/gh/en/account/orders/${placed.id}`); expect(buyers.state.claims.at(-1)).not.toHaveProperty("email")
+  const next = browser(); await order(next); const other = (await next.go("/shop/gh/en/order")).body.match(/href="[^"]*\/shop\/gh\/en\/order\/([\w-]{40,})"/)![1]!
+  await signIn(next); for (let i = 0; i < 5; i++) await next.go("/shop/gh/en/order/keep", { link: other, phone: "020 999 9999" })
+  expect((await next.go("/shop/gh/en/order/keep", { link: other, phone: address.phone })).to).toContain("?keep=no")
 })
 
 it("gives an order to somebody with its link only with its confirmed email and its phone number, and says the same to all others", async () => {

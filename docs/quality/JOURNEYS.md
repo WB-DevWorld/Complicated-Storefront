@@ -8,10 +8,10 @@ Whole journeys, from the owner's list of 25 December 2026. "Tried" means that so
 
 | Step | Tried | Not tried |
 |---|---|---|
-| Find a product | Staging, 25 December, release `75f3502`: country, home, search with a typing mistake, no result, filters, sorting, brands, product page. No fault | The opening's own products, which aren't there yet |
-| Basket | Staging, same day: add, press twice, more than the stock, remove, quick order, Buy Now. Own machine: quantity prices, packs, a sale, two sellers | |
-| Checkout | Staging, same day: empty and wrong boxes, each delivery choice, the bus without a station, the rider, a move to another region | A person with a screen reader |
-| Payment | Staging: up to the payment step. Pay was not pressed on 25 December; on 24 December the way to Paystack's page was. Own machine: paid, not paid, another amount, two tabs, the last piece sold | **A payment at the real Paystack, in test mode or with real money.** Needs a person with the test card |
+| Find a product | Staging, 25 December (release `75f3502`) and again 26 December (`3989acb`): country, home, search with a typing mistake, no result, filters, sorting, brands, product page. No fault | The opening's own products, which aren't there yet |
+| Basket | Staging, both days: add, press twice, more than the stock, remove, quick order, Buy Now. Own machine: quantity prices, packs, a sale, two sellers | |
+| Checkout | Staging, both days: empty and wrong boxes, each delivery choice, the bus without a station, the rider, a move to another region | A person with a screen reader |
+| Payment | Staging: up to the payment step. Pay was not pressed on 25 or 26 December; on 24 December the way to Paystack's page was. Own machine: paid, not paid, another amount, two tabs, the last piece sold | **A payment at the real Paystack, in test mode or with real money.** Needs a person with the test card |
 | Confirmation | Own machine: the order page after paying, also when the answer was lost or the customer came back in another browser | Coming back from the real Paystack. The order email with a real mail server: it is off |
 | Follow the order | Own machine: the private link in another browser, and its refusal in another shop | "Sent" and "delivered": they need ERPNext to send them back |
 | The order in ERPNext | [Practice system](WHOLE-CYCLE.md), 26 December: company, total and stock | On staging, and the tax. With the Bridge's team, after the test payment |
