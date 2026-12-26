@@ -277,9 +277,9 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 
 GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
-## The growth service
+## The back end
 
-On no server yet. Its settings are in `growth/.env.example`, its tables in `growth/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](GROWTH-SERVICE.md#how-an-order-arrives)). Its log events: `database_lost`, `job_failed`, `job_gave_up`, `worker_failed`.
+On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). Its log events: `database_lost`, `job_failed`, `job_gave_up`, `worker_failed`.
 
 ## Log events
 

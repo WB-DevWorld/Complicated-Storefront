@@ -4,10 +4,10 @@ import { Reports } from "../src/insight/index.js"
 import { type Entry, Spending } from "../src/marketing/index.js"
 import { shareOf } from "../src/marketing/days.js"
 import { Database, Events } from "../src/platform/index.js"
-import { orderOf, startGrowth } from "./start.js"
+import { orderOf, startBackend } from "./start.js"
 
-let on: Awaited<ReturnType<typeof startGrowth>>, spending: Spending, reports: Reports
-beforeAll(async () => { on = await startGrowth(); spending = on.app.get(Spending); reports = on.app.get(Reports) })
+let on: Awaited<ReturnType<typeof startBackend>>, spending: Spending, reports: Reports
+beforeAll(async () => { on = await startBackend(); spending = on.app.get(Spending); reports = on.app.get(Reports) })
 afterAll(() => on.stop())
 const entry = (more: Partial<Entry> = {}): Entry => ({ id: randomUUID(), channel: "sc_one", source: "Facebook", medium: null, name: "Paint Week", firstDay: "2026-12-01", lastDay: "2026-12-31", currency: "GHS", amount: 31000, by: "staff_7", ...more })
 const december = (channel = "sc_one") => spending.spentIn(channel, "2026-12-01", "2027-01-01")

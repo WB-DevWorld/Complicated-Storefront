@@ -12,7 +12,7 @@ export const NOTICE_KEY = "test-only-test-only-test-only-test-only", ADMIN_KEY =
 
 /** An empty database of this test file's own, brought up to date by a login that is no superuser, as on a server. */
 export async function freshDatabase() {
-  const name = `growth_test_${process.pid}_${randomUUID().slice(0, 8)}`, root = new pg.Client(server)
+  const name = `backend_test_${process.pid}_${randomUUID().slice(0, 8)}`, root = new pg.Client(server)
   await root.connect()
   await root.query(`create role ${name} login createrole password 'test-only'`)
   await root.query(`create database ${name} owner ${name}`)
@@ -28,7 +28,7 @@ export async function freshDatabase() {
 }
 
 /** The whole service with a pretend Medusa, whose orders a test may change. */
-export async function startGrowth() {
+export async function startBackend() {
   const database = await freshDatabase()
   const medusa = { orders: new Map<string, Record<string, unknown>>(), away: false, asked: [] as string[] }
   const pretend = createServer((request, response) => {

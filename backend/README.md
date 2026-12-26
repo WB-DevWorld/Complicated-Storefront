@@ -1,6 +1,6 @@
-# The growth service
+# The back end
 
-Where marketing, affiliates, advertising, loyalty, content income and profit figures are built: a NestJS modular monolith with its own Postgres. **Built and tested, on no server, used by nothing yet.** What it is for, its areas and its rules: [the growth service](../docs/architecture/GROWTH-SERVICE.md).
+Where marketing, affiliates, advertising, loyalty, content income and profit figures are built: a NestJS modular monolith with its own Postgres. **Built and tested, on no server, used by nothing yet.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
 
 ## Start it
 
@@ -14,7 +14,7 @@ node --env-file=.env dist/main.js      # answers requests, port 3300
 node --env-file=.env dist/worker.js    # does the work that can wait
 ```
 
-The login in `DATABASE_URL` must own the database and may create roles (`createrole`). Give it a Postgres of its own: roles belong to the whole server, and a second growth database there needs its login to be given the roles by hand.
+The login in `DATABASE_URL` must own the database and may create roles (`createrole`). Give it a Postgres of its own: roles belong to the whole server, and a second one there needs its login to be given the roles by hand.
 
 ## Test it
 

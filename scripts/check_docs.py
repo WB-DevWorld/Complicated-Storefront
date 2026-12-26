@@ -21,7 +21,7 @@ OTHERS = (
 	"docs/plan/REQUESTS-TO-TEAMS.md", "docs/plan/DELIVERY-ANSWERS.md", "docs/plan/MEDUSA-CUSTOMER-SIGN-IN.md",
 )
 # A name in backticks is taken for a file of ours when it starts with one of these.
-OURS = ("src/", "dashboard/", "deploy/", "edge/", "growth/", "config/", "scripts/", "tests/", "docs/", ".github/")
+OURS = ("src/", "dashboard/", "deploy/", "edge/", "backend/", "config/", "scripts/", "tests/", "docs/", ".github/")
 LINK = re.compile(r"!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 NAME = re.compile(r"`([^`\s]+)`")
 HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*$")

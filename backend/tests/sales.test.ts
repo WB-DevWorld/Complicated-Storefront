@@ -2,10 +2,10 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { Database, Events } from "../src/platform/index.js"
 import { orderChanged, Sales } from "../src/sales/index.js"
 import { factsOf } from "../src/sales/medusa.js"
-import { NOTICE_KEY, orderOf, startGrowth } from "./start.js"
+import { NOTICE_KEY, orderOf, startBackend } from "./start.js"
 
-let on: Awaited<ReturnType<typeof startGrowth>>, events: Events, sales: Sales, db: Database
-beforeAll(async () => { on = await startGrowth(); events = on.app.get(Events); sales = on.app.get(Sales); db = on.app.get(Database) })
+let on: Awaited<ReturnType<typeof startBackend>>, events: Events, sales: Sales, db: Database
+beforeAll(async () => { on = await startBackend(); events = on.app.get(Events); sales = on.app.get(Sales); db = on.app.get(Database) })
 afterAll(() => on.stop())
 const work = async () => { while (await events.runOne()); }
 
