@@ -2,9 +2,10 @@ import { Email } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { KeepOrder } from "@/auth/keep-order"
-import { word } from "@/auth/parts"
+import { progress, word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
+import { HelpWithOrder } from "@/components/help"
 import { ReturnLink } from "@/components/returns"
 import { followedOrder, order } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
@@ -31,14 +32,13 @@ export default async function Follow({ params, searchParams }: { params: Promise
   // Only for an order that isn't paid is Medusa asked for the email, which opens its Mobile Money. The page never shows it.
   const whole = /^(authorized|canceled)$/.test(o.payment_status ?? "") ? await order(shop, o.id) : null, momo = whole && (await unpaidMomo(shop, whole))
   const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status)
-  // "Not sent yet" is left out: nobody tells the shop yet when an order leaves, so it could be untrue.
-  const ship = o.fulfillment_status !== "not_fulfilled" && word(t, "ship", o.fulfillment_status)
+  const ship = progress(t, o)
   const sellers = await soldBy(shop, o), keep = one((await searchParams).keep)
   return <div className="till">
     <div className="panel">{keep === "later" && <p className="notice" role="alert">{t.keepOrderLater}</p>}<h1>{t.orderNo} {o.display_id}</h1>
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
       {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{momo && <p><Link className="button" href={`${w.path}/order/${link}/pay`} prefetch={false}>{t.momoOpen}</Link></p>}{ship && <p>{t.status}: <strong>{ship}</strong></p>}
-      <p className="soft">{t.linkPrivate}</p>{contact}<KeepOrder w={w} o={o} refused={keep === "no"} /><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} />}</div>
+      <p className="soft">{t.linkPrivate}</p>{contact}<KeepOrder w={w} o={o} refused={keep === "no"} /><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} />}<HelpWithOrder w={w} o={o} /></div>
     <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
   </div>
 }

@@ -84,7 +84,7 @@ The buttons are in Medusa Admin and are the same for both ways.
 |---|---|
 | The customer refuses the station's fare | Bring the goods back. **Not marked as shipped:** undo the packing (below), then cancel the order in Medusa. That refunds everything, the GHS 30 included. **Already marked as shipped:** use the next row |
 | Goods come back after being marked as shipped | The packing can't be undone. Open a **return** in Medusa and receive it, then refund under **Payments**. Way A: ERPNext needs a return against the Delivery Note too |
-| Packed by mistake, or the wrong items | Undo the packing and pack again at once. Until you do, the customer's page may say "Cancelled" |
+| Packed by mistake, or the wrong items | Undo the packing and pack again at once. Until you do, the page of a shop on this platform shows no delivery status (until its next release it may say "Cancelled") |
 | Nobody at the address | The rider calls, then the shop calls. Agree a new day. Don't press **Mark as delivered**. Whether a second trip costs anything is not decided: ask the owner |
 | Pickup not collected after 14 days | Undo the packing (below), then cancel the order in Medusa. That refunds it in full |
 | The customer changed their mind | Within 14 days, unused and in the original packaging. The cost of sending it back is taken off the refund |

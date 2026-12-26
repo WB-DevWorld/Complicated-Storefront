@@ -291,6 +291,10 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 /* By its own width: beside the preview it is narrow on a computer too. */
 @container (max-width: 520px) { .tree-rows > li { margin-left: calc(var(--level) * 14px); } .tree-row { flex-wrap: wrap; } .tree-name { flex: 1 1 60%; } .tree-do { width: 100%; justify-content: flex-end; border-top: 1px solid var(--theme-elevation-100); } .tree-do button { width: 44px; height: 44px; } .tree-form input:not([type="checkbox"]) { font-size: 16px; } }
 
+/* A customer's question and its answers */
+.talk { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; } .talk > li { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--theme-elevation-150); margin-right: 8%; } .talk > li:not([data-from="customer"]) { margin: 0 0 0 8%; background: var(--theme-elevation-50); }
+.talk > li[data-from="note"] { border-style: dashed; } .talk p { margin: 0; } .talk__words { white-space: pre-wrap; overflow-wrap: anywhere; padding: 6px 0; }
+.talk__answer { max-width: none; } .talk__answer textarea { width: 100%; padding: 10px; border: 1px solid var(--theme-elevation-250); border-radius: 6px; background: var(--sheet); color: var(--theme-text); font: inherit; } @media (max-width: 760px) { .talk__answer textarea { font-size: 16px; } }
 /* ---- Writing a text ---- */
 .starts { margin-bottom: 24px; padding: 16px 18px 18px; background: var(--theme-elevation-50); border: 1px solid var(--theme-elevation-150); border-radius: 12px; container-type: inline-size; } .starts h3 { margin: 0; font-size: 16px; } .starts p { margin: 4px 0 12px; font-size: 13.5px; color: var(--theme-elevation-600); max-width: 75ch; }
 .starts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); } .starts li { display: grid; }

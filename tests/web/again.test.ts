@@ -125,7 +125,7 @@ it("has no such button in a country where nobody can pay", async () => {
 const two = () => [line("variant_1", "prod_1", "Paint", "4L", 2), line("variant_b4", "prod_b", "Bucket", "Small", 5)]
 const words = (raw: string) => raw.replace(/=\r\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString())
 const fresh = (how = "take") => Object.assign(mail.state, { how, tries: 0, mails: [] })
-const wish = { "r.ordli_variant_1": "1", "r.ordli_variant_b4": "0", reason: "damaged", note: "The tin leaks.\nReason: refund me" }
+const wish = { "r.ordli_variant_1": "1", "r.ordli_variant_b4": "0", reason: "damaged", condition: "opened", note: "The tin leaks.\nReason: refund me" }
 
 it("tells staff what somebody wants to return, and says that the request has arrived", async () => {
   fresh(); const link = placed(two()), number = 800 + last, go = visitor()
@@ -138,7 +138,7 @@ it("tells staff what somebody wants to return, and says that the request has arr
   expect(mail.state.mails).toHaveLength(1)
   const { to, raw } = mail.state.mails[0]!, all = words(raw)
   expect(to).toEqual([DESK]); expect(raw).toMatch(/Reply-To: ama@example\.test/i); expect(raw).not.toContain("Auto-Submitted"); expect(raw).not.toContain(`order_again${last}`)
-  for (const said of [`Order number ${number}`, "1 / 2 × Paint, 4L", "It was damaged when it arrived", "> The tin leaks.", "> Reason: refund me", "without signing in"]) expect(all).toContain(said)
+  for (const said of [`Order number ${number}`, "1 / 2 × Paint, 4L", "It was damaged when it arrived", "How are the goods? Opened or used", "> The tin leaks.", "> Reason: refund me", "without signing in"]) expect(all).toContain(said)
   expect(all).not.toContain("Bucket")
   // The same form once more is the same request.
   expect((await go(`${link}/return/send`, wish)).to).toContain("sent="); expect(mail.state.mails).toHaveLength(1)
@@ -156,7 +156,7 @@ it("sends nothing that doesn't fit the order, and keeps what was typed", async (
   for (const form of bad) expect((await go(`${link}/return/send`, form as Record<string, string>)).to, JSON.stringify(form)).toBe(`${site}${link}/return?error=return_details`)
   expect((await go(`${link}/return/send`, wish, { origin: "https://evil.test" })).status).toBe(403)
   await go(`${link}/return/send`, { ...wish, reason: "" })
-  const again = plain((await go(`${link}/return?error=return_details`)).body); expect(again).toContain("The tin leaks."); expect(again).toContain("no more than you ordered")
+  const again = plain((await go(`${link}/return?error=return_details`)).body); expect(again).toContain("The tin leaks."); expect(again).toMatch(/<option value="opened" selected/); expect(again).toContain("no more than you ordered")
   expect(mail.state.mails).toHaveLength(0)
   // Nobody can show the good news without having sent something.
   expect(plain((await go(`${link}/return?sent=yes`)).body)).not.toContain("We have your request")

@@ -244,6 +244,12 @@ it("shows a person their own orders, and nobody else's", async () => {
   const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
   // Nobody tells the shop at once when an order leaves, so it says what is known and no more.
   expect(one).toMatch(/aria-current="step"[^>]*>Order placed/); expect(one).not.toContain("Not sent yet")
+  // Goods that are picked up are ready, and then collected: never on their way.
+  try {
+    buyers.state.more = { fulfillment_status: "fulfilled", shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }
+    const pick = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
+    expect(pick).toMatch(/aria-current="step"[^>]*>Ready to collect/); expect(pick).toContain("Collected"); expect(pick).not.toContain("On its way")
+  } finally { buyers.state.more = {} }
   const front = (await ama.go("/shop/gh/en/account")).body
   expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toContain("9977")
   expect((await ama.go("/shop/gh/en/account/orders/order_foreign")).status).toBe(404)

@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Notice } from "@/components"
 import { kindOf } from "@/lib/medusa"
 import type { place } from "@/lib/page"
-import { draftOf, LONGEST_NOTE, mayAsk, REASONS, type Returnable, wasSent } from "@/lib/returns"
+import { CONDITIONS, draftOf, LONGEST_NOTE, mayAsk, REASONS, type Returnable, wasSent } from "@/lib/returns"
 import { Once } from "./catalogue/once"
 import { Email } from "./email"
 import { PageLinks } from "./page-links"
@@ -29,6 +29,7 @@ export async function ReturnRequest({ w, o, here, sent, error }: { w: Where; o: 
           <input type="number" name={`r.${i.id}`} min={0} max={i.quantity} inputMode="numeric" defaultValue={typed[`r.${i.id}`] || (only ? 1 : 0)} /></label>)}
       </fieldset>
       <label>{t.returnReason}<select name="reason" required defaultValue={typed.reason ?? ""}><option value="">{t.returnChoose}</option>{REASONS.map((r) => <option key={r} value={r}>{t[`return_${r}`]}</option>)}</select></label>
+      <label>{t.returnCondition}<select name="condition" required defaultValue={typed.condition ?? ""}><option value="">{t.returnChoose}</option>{CONDITIONS.map((c) => <option key={c} value={c}>{t[`goods_${c}`]}</option>)}</select></label>
       <label>{t.returnNote}<textarea name="note" rows={4} maxLength={LONGEST_NOTE} defaultValue={typed.note} /></label>
       <button>{t.returnSend}</button>
     </Once>

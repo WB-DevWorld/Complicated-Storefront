@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { elsewhere, findProduct, productFacts } from "@/commerce/product"
 import { Away } from "@/components/away"
 import { ArticleCards } from "@/components/articles"
+import { AskAbout } from "@/components/help"
 import { ProductView } from "@/components/catalogue/product-view"
 import { aboutProduct } from "@/lib/articles"
 import type { Search } from "@/lib/page"
@@ -28,6 +29,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   return <>
     <ProductData where={facts.w} product={facts.publicProduct} canPay={facts.canBuy} rating={facts.rating} kinds={facts.way.map((c) => c.name)} />
     {theme?.Product ? <theme.Product facts={facts} settings={theme.values} /> : <ProductView facts={facts} />}
+    <AskAbout w={facts.w} handle={facts.handle} />
     {written.length > 0 && <section className="section" aria-labelledby="written"><header><h2 id="written">{contentText(facts.w.lang).about}</h2></header><ArticleCards w={facts.w} list={written} level="h3" /></section>}
   </>
 }
