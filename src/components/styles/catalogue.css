@@ -460,6 +460,8 @@ details.facts[open] { padding-bottom: 1rem; }
 .kinds li a { position: relative; display: block; padding: 0.55rem 0; color: var(--ink); }
 .maker { margin: 0; font-weight: 600; }
 .ask { margin-top: 1rem; }
+.ask-price { margin: 0.5rem 0 0; }
+.ask-price a { min-height: 44px; display: inline-flex; align-items: center; }
 .sizes { margin-top: 1rem; }
 .sizes summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }
 .sizes summary::-webkit-details-marker { display: none; }

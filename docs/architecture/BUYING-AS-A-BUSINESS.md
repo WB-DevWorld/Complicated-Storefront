@@ -22,7 +22,7 @@ What the shop has for somebody who buys a lot or buys for a business, who decide
 
 ## Asking for a price
 
-The basket and the quick order get a link to `/quote`. The customer changes the quantities, says who they are, and sends the list. Staff get an email at the shop's own address, the `email` of the record's `brand`.
+The basket, the quick order and each product's page get a link to `/quote`; the product's page in every design, also for a kind that is sold out. In Atlas its box about wholesale prices leads there, unless the shop has the form for trade accounts, which comes first. The customer changes the quantities, says who they are, and sends the list. Staff get an email at the shop's own address, the `email` of the record's `brand`.
 
 **It is a question, and the page says so.** Nothing is ordered, paid, kept aside or promised, and nothing changes in Medusa.
 
@@ -42,12 +42,12 @@ The basket and the quick order get a link to `/quote`. The customer changes the 
 
 ### Switching it on
 
-In the shop's record, in the server's file: `"quoteRequests": true`. It also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) and `brand.email`; without them the page answers 404 and no link shows. The dashboard has no box for it yet. Before it is switched on:
+The platform owner ticks "Customers may ask for a price for many" in the dashboard, under Countries and payment, for a shop named in [`SETTINGS_MAY_SELL`](PUBLISHED-SETTINGS.md). Or `"quoteRequests": true` in the shop's record in the server's file. It also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) and `brand.email`; without them the page answers 404 and no link shows. Before it is switched on:
 
 1. Somebody reads that mailbox every working day and may quote prices.
 2. The shop's privacy page says that these requests are sent to the shop by email. The form links to that page.
 
-In the code: `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/text/quote.ts`. Tests: `tests/web/quotes.test.ts`, `tests/access/pages.test.ts`.
+In the code: `src/lib/quotes.ts`, `src/components/quote.tsx`, `src/components/catalogue/ask-price.tsx` for the product's page, `src/text/quote.ts`. Tests: `tests/web/quotes.test.ts`, `tests/access/pages.test.ts`.
 
 ## The business on an order
 
@@ -61,6 +61,6 @@ With `"buyerDetails": true` in the shop's record, the checkout's address form ha
 | Where the customer sees it | In the next steps of the checkout, on the page after the order, and on the order in their account. Not on the page with the private link and not in the order's email: others may read those |
 | Taking it out again | Empty both boxes. The shop then sends an empty text, which makes Medusa drop the note |
 
-**Switch it on only when the Bridge reads the field**, tried on staging with one order. The page promises that the business stands on the invoice. The dashboard has no box for it yet.
+**Switch it on only when the Bridge reads the field**, tried on staging with one order. The page promises that the business stands on the invoice. The dashboard's box, "Customers may name the business they buy for", is beside the one for price requests.
 
 In the code: `src/lib/buyer.ts`, `src/text/buyer.ts`, the address form in `checkout/page.tsx`. Tests: `tests/web/buyer.test.ts`, `tests/web/wrong-box.test.ts` (switched off), `tests/real/account.test.ts` (Medusa's real code).

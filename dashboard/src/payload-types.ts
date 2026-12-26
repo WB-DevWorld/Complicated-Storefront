@@ -2181,6 +2181,14 @@ export interface Shop {
      */
     returnRequests?: boolean | null;
     /**
+     * The basket, the quick order and each product lead to a form that staff receive as an email, with the goods, today's prices and the stock. It promises nothing and orders nothing. It needs order emails that work, the shop's email address under Look and contact, somebody who reads that mailbox every working day and may quote prices, and a line about it on the privacy page. Without the first two the form doesn't show. Not ticked: the shop server's own file decides.
+     */
+    quoteRequests?: boolean | null;
+    /**
+     * The checkout takes a business name and tax number for the invoice. Switch it on only once an order tried on staging shows them on its invoice in ERPNext: the page promises that. Not ticked: the shop server's own file decides.
+     */
+    buyerDetails?: boolean | null;
+    /**
      * A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing.
      */
     returns?: {
@@ -3702,6 +3710,8 @@ export interface ShopsSelect<T extends boolean = true> {
         shareBasket?: T;
         buyAgain?: T;
         returnRequests?: T;
+        quoteRequests?: T;
+        buyerDetails?: T;
         returns?:
           | T
           | {

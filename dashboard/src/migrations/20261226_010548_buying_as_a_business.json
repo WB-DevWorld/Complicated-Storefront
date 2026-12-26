@@ -4716,20 +4716,6 @@
           "notNull": false,
           "default": false
         },
-        "selling_referrals_on": {
-          "name": "selling_referrals_on",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "selling_referrals_days": {
-          "name": "selling_referrals_days",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 30
-        },
         "selling_discount_codes": {
           "name": "selling_discount_codes",
           "type": "boolean",
@@ -4753,6 +4739,20 @@
         },
         "selling_return_requests": {
           "name": "selling_return_requests",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_quote_requests": {
+          "name": "selling_quote_requests",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "selling_buyer_details": {
+          "name": "selling_buyer_details",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -10129,20 +10129,6 @@
           "notNull": false,
           "default": false
         },
-        "version_selling_referrals_on": {
-          "name": "version_selling_referrals_on",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_selling_referrals_days": {
-          "name": "version_selling_referrals_days",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 30
-        },
         "version_selling_discount_codes": {
           "name": "version_selling_discount_codes",
           "type": "boolean",
@@ -10166,6 +10152,20 @@
         },
         "version_selling_return_requests": {
           "name": "version_selling_return_requests",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_quote_requests": {
+          "name": "version_selling_quote_requests",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_selling_buyer_details": {
+          "name": "version_selling_buyer_details",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -21206,190 +21206,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.referrers": {
-      "name": "referrers",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "shop_id": {
-          "name": "shop_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "until": {
-          "name": "until",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "changed_by_id": {
-          "name": "changed_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "referrers_shop_idx": {
-          "name": "referrers_shop_idx",
-          "columns": [
-            {
-              "expression": "shop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "referrers_changed_by_idx": {
-          "name": "referrers_changed_by_idx",
-          "columns": [
-            {
-              "expression": "changed_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "referrers_updated_at_idx": {
-          "name": "referrers_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "referrers_created_at_idx": {
-          "name": "referrers_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "shop_code_idx": {
-          "name": "shop_code_idx",
-          "columns": [
-            {
-              "expression": "shop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "referrers_shop_id_shops_id_fk": {
-          "name": "referrers_shop_id_shops_id_fk",
-          "tableFrom": "referrers",
-          "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "referrers_changed_by_id_staff_id_fk": {
-          "name": "referrers_changed_by_id_staff_id_fk",
-          "tableFrom": "referrers",
-          "tableTo": "staff",
-          "columnsFrom": [
-            "changed_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payload_kv": {
       "name": "payload_kv",
       "schema": "",
@@ -21636,12 +21452,6 @@
         },
         "menus_id": {
           "name": "menus_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "referrers_id": {
-          "name": "referrers_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -21917,21 +21727,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "payload_locked_documents_rels_referrers_id_idx": {
-          "name": "payload_locked_documents_rels_referrers_id_idx",
-          "columns": [
-            {
-              "expression": "referrers_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -22136,19 +21931,6 @@
           "tableTo": "menus",
           "columnsFrom": [
             "menus_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_referrers_fk": {
-          "name": "payload_locked_documents_rels_referrers_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "referrers",
-          "columnsFrom": [
-            "referrers_id"
           ],
           "columnsTo": [
             "id"
@@ -26720,6 +26502,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "41f7913a-f0c7-4516-8467-63e6fc31b039",
+  "id": "0a07dfb4-b72f-4589-ba0e-d50991877316",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
