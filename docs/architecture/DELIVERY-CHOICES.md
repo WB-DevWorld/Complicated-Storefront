@@ -80,6 +80,17 @@ The product page and the basket show the same choices, with the same rules (`src
 
 Medusa offers "Next-day delivery in Greater Accra" to every address and doesn't check it. The shop leaves it out once the address is in another region, on the page and when a choice is sent. It reads the region from `cetech_delivery.area` when Medusa sends that, else from the name of a same-day or next-day choice (`onlyIn` in `src/lib/delivery.ts`). An address without a region still gets them.
 
+## A product that is not delivered
+
+The seller can say for one product that it goes another way than the shop's other goods. The Bridge will send it as `cetech_delivery_wish` on the product. Without the field, or with a word we don't know, nothing changes.
+
+| Word | What the shop does |
+|---|---|
+| `pick_up_only`, `not_delivered` | The product can be bought. Its page says that it isn't delivered, and shows only picking up. A basket that holds one can only be picked up, on the page and when a choice or a payment is sent, and the delivery step says why |
+| `ask_first` | The product can't be bought online. Its page says "Please ask us before you order", like goods that need a question before they go abroad |
+
+One word on a product counts for every shop that sells it from the same Medusa. If two shops are to differ, the field needs an entry for each sales channel; we asked for that on CETECH-ERPNext issue 206. The rules are `sendTo` and `collected` in `src/lib/seller.ts`, and `collect` in `offeredFor`. Tried with a stand-in for Medusa only.
+
 ## Goods of two companies
 
 Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices. The words under picking up are always the shop's own (`pickupBody` in `src/text/commerce.ts`), because the customer must wait for our message.

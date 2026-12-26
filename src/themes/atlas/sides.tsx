@@ -8,7 +8,7 @@ import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
 import type { ProductFacts } from "@/commerce/product"
 import { quoteLink } from "@/lib/quotes"
-import { offeredFor, byBus, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
+import { offeredFor, byBus, byPickup, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -46,20 +46,20 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** What goes for people near the shop, for those farther away, and for those who come. The list to choose from works without scripts (product.css). */
-export async function Sending({ w, region, company, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
+export async function Sending({ w, region, company, collect, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; collect: boolean; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
   const { shop, country, lang, t } = w, words = atlasText(lang)
-  const list = offeredFor(shop, { companies: company ? [company] : [] }, await deliveryAhead(shop, region.id, country), "any"), day = sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), nearby = clockNearby(shop, t, lang), sent = daysLine(w, list)
-  const pickup = (o: (typeof list)[number]) => Boolean(o.type?.code.endsWith("-pickup"))
+  const list = offeredFor(shop, { companies: company ? [company] : [], collect }, await deliveryAhead(shop, region.id, country), "any"), day = collect ? undefined : sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), nearby = clockNearby(shop, t, lang), sent = daysLine(w, list)
   // Medusa names the region once it sends it. Until then staff do.
   const area = list.map((o) => termsOf(o).province).find(Boolean) ?? (shop.signals.area && said(shop, shop.signals.area, lang)?.words)
-  const rows = list.map((o) => ({ id: o.id, to: pickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), clock: clockOf(shop, o, t, lang), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
+  const rows = list.map((o) => ({ id: o.id, to: byPickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), clock: clockOf(shop, o, t, lang), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))
   // The region stands in the list above the lines, so a line needn't say it again. What happens after the hour stands behind the tap, with all of Medusa's words.
   const lines = rows.map((r) => ({ ...r, name: area && r.to === "near" ? r.name.replace(new RegExp(`(?:,| in) ${area.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "") : r.name, note: r.more ? r.note?.split(", ")[0] : r.note }))
   const ways = [["near", area], ["far", area && words.outside(area)], ["collect", words.collect]].filter(([to, name]) => name && rows.some((r) => r.to === to))
   const choose = area && ways.length > 1
-  if (!rows.length && !areas) return null
+  if (!rows.length && !areas && !collect) return null
   return <section className="atlas-side gets" aria-labelledby="sending">
     <div className="titled"><h2 id="sending"><Icon name="delivery" />{words.sending}</h2>{rows.length > 0 && <Info label={words.about(words.sending)}><p>{t.deliveryAhead}</p></Info>}</div>
+    {collect && <p>{t.collectOnly}</p>}
     {choose && <label>{words.whereTo}<select defaultValue={ways[0]![0]}>{ways.map(([to, name]) => <option key={to} value={to}>{name}</option>)}</select></label>}
     <ul className="ticks">
       {day && areas && <li data-to={choose ? "near" : undefined}><Mark name="check" /><div><span lang={foreign(w, areas.lang)}>{words.sameDayIn} {areas.words}</span><p>{nearby ? <><Arrives terms={nearby} now={Date.now()} /> {day.days}</> : `${words.before} ${day.before}, ${day.days}`}</p></div></li>}

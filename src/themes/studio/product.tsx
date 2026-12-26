@@ -42,7 +42,7 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
   // A description without a short first sentence stands whole further down, and isn't cut here.
   const opening = openingOf(x.description ?? "", SHORT), summary = extra.summary ?? (opening.endsWith("…") ? "" : opening), own = brand?.handle && pictureFor(shop, lang, "brand", brand.handle)
   const plate = brand && (own ? <Picture picture={own} alt={brand.name} sizes="7rem" /> : brand.name)
-  const delivery = x.canBuy && stock && price ? await Sending({ w, region: x.region, company: x.company, seller: stock.seller }) : null, pages = PageLinks({ w, of: ["delivery", "returns"] }), nearby = Nearby({ w, buy: !!x.buy })
+  const delivery = x.canBuy && stock && price ? await Sending({ w, region: x.region, company: x.company, collect: x.collect, seller: stock.seller }) : null, pages = PageLinks({ w, of: ["delivery", "returns"] }), nearby = Nearby({ w, buy: !!x.buy && !x.collect })
   const crumbs = [...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail: `/products/${encodeURIComponent(x.handle)}` }]
   const right = x.description || x.files.length > 0 || x.videos.length > 0 || extra.questions.length > 0
   return <>

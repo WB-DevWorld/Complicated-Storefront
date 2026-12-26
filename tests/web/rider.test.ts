@@ -83,6 +83,37 @@ it("sends nobody in another region a delivery that stays inside Greater Accra, n
   } finally { shop.back.state.near = false }
 })
 
+it("brings nobody a product that has to be collected, and says so from its page to the payment", async () => {
+  const only = "This product is not delivered. You collect it at the store."
+  try {
+    for (const wish of ["pick_up_only", "not_delivered"]) {
+      await shop.stop(); shop = await startShop(); Object.assign(shop.back.state, { pickup: true, facts: { cetech_delivery_wish: wish } })
+      const go = visitor(); await go(`${page}/products/paint`)
+      const seen = plain((await go(`${page}/products/paint`)).body)
+      expect(seen).toContain(only); expect(seen).toContain("Pick up at the store"); expect(seen).not.toContain("Next day")
+      await start(go); const { body } = await go(`${page}/checkout/delivery`)
+      expect(plain(body)).toContain("so you collect this order at the store"); expect(body).toContain('value="so_pickup"'); expect(body).not.toContain('value="so_1"'); expect(body).not.toContain('value="so_bus"')
+      expect((await go(`${page}/checkout/save-delivery`, { option: "so_1" })).to).toContain("error=details")
+      expect((await go(`${page}/checkout/save-delivery`, { option: "so_pickup" })).to).toBe(`${site}${page}/checkout/pay`)
+      // Next-day delivery was chosen before the seller wished this.
+      shop.back.state.facts = {}; await go(`${page}/checkout/save-delivery`, { option: "so_1" }); shop.back.state.facts = { cetech_delivery_wish: wish }
+      expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "170" })).to).toContain("/checkout/delivery?error=delivery_again")
+    }
+    // Nothing, or a word the shop doesn't know: the shop's usual way.
+    for (const wish of [null, "by_drone"]) { shop.back.state.facts = { cetech_delivery_wish: wish }; const go = visitor(); await start(go); expect((await go(`${page}/checkout/delivery`)).body).toContain('value="so_1"') }
+  } finally { Object.assign(shop.back.state, { pickup: false, facts: {} }) }
+})
+
+it("sells nothing the seller wants to be asked about first", async () => {
+  shop.back.state.facts = { cetech_delivery_wish: "ask_first" }
+  try {
+    const go = visitor(), { body } = await go(`${page}/products/paint`)
+    expect(plain(body)).toContain("Please ask us before you order"); expect(body).not.toContain("/basket/add")
+    await go(`${page}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "1" })
+    expect((await go(`${page}/checkout`)).to).toBe(`${site}${page}/basket?error=not_sent`)
+  } finally { shop.back.state.facts = {} }
+})
+
 it("names each delivery in a few words from the product page to the payment, with its condition in sight and the seller said once", async () => {
   const list = (html: string) => html.replaceAll("<!-- -->", "").match(/<section class="(?:panel )?sending".*?<\/section>/s)?.[0] ?? ""
   // What is seen while everything is folded.
