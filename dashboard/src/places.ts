@@ -5,8 +5,9 @@ import { listsOf, productsIn, productsOf } from "./publish"
 import { spokenIn } from "./record"
 
 /** Where a link in a shop can go: its pages, its articles and their topics, and its lists of products. For the menus beside the link fields. */
-export type Places = { /** Those its customers read. */ languages: ("en" | "fr")[]; pages: Place[]; articles: Place[]; topics: Place[]; lists: Record<"category" | "collection" | "brand", { handle: string; name: string }[]> | null }
-type Place = { name: string; title: string; open: boolean }
+export type Places = { /** Those its customers read. */ languages: ("en" | "fr")[]; pages: Place[]; articles: Place[]; topics: Place[]; lists: Record<"category" | "collection" | "brand", { handle: string; name: string; /** A category below another one. */ under?: boolean }[]> | null; /** The links in the shop's own form, which a menu takes the place of. */ now: Record<"menu" | "footer", { label: Said; to: string }[]> }
+type Said = Partial<Record<"en" | "fr", string>>
+type Place = { name: string; title: string; /** In each language it has. */ titles: Said; open: boolean }
 export const places: Endpoint = {
   path: "/:id/places", method: "get",
   handler: async (req) => {
@@ -15,14 +16,15 @@ export const places: Endpoint = {
     const id = Number(req.routeParams?.id)
     if (!Number.isSafeInteger(id) || !(await inShopsWith("id", READS)({ req }))) return none(404)
     const mine = { depth: 0, overrideAccess: false, req } as const
-    const [shop] = (await req.payload.find({ ...mine, collection: "shops", where: { id: { equals: id } }, limit: 1, draft: true, select: { key: true, selling: { languages: true, countryLanguages: true } } })).docs
+    const [shop] = (await req.payload.find({ ...mine, collection: "shops", where: { id: { equals: id } }, limit: 1, draft: true, locale: "all", select: { key: true, selling: { languages: true, countryLanguages: true }, content: { menu: true, footer: true } } })).docs
     if (!shop) return none(404)
     const texts = { ...mine, where: { shop: { equals: id } }, draft: true, limit: 500, sort: "name", locale: "all" as const, select: { name: true, title: true, _status: true } as const }
     const pages = await req.payload.find({ ...texts, collection: "pages" }), articles = await req.payload.find({ ...texts, collection: "articles" })
     const topics = await req.payload.find({ ...mine, collection: "topics", where: { shop: { equals: id } }, limit: 100, sort: "name", locale: "all", select: { name: true, title: true } })
-    const plain = (docs: { name?: string | null; title?: unknown; _status?: string | null }[]): Place[] => docs.flatMap((d) => (d.name ? [{ name: d.name, title: Object.values((d.title ?? {}) as Record<string, string>).find(Boolean) ?? d.name, open: d._status === "published" }] : []))
+    const plain = (docs: { name?: string | null; title?: unknown; _status?: string | null }[]): Place[] => docs.flatMap((d) => (d.name ? [{ name: d.name, title: Object.values((d.title ?? {}) as Said).find(Boolean) ?? d.name, titles: (d.title ?? {}) as Said, open: d._status === "published" }] : []))
+    const old = (list: unknown) => ((list ?? []) as { label?: Said | null; to?: string | null }[]).flatMap((l) => (l.to ? [{ label: l.label ?? {}, to: l.to }] : [])), { menu, footer } = (shop.content ?? {}) as { menu?: unknown; footer?: unknown }
     const languages = (["en", "fr"] as const).filter((l) => spokenIn((shop.selling ?? {}) as never).includes(l))
-    return Response.json({ languages: languages.length ? languages : ["en"], pages: plain(pages.docs), articles: plain(articles.docs), topics: plain(topics.docs).map((t) => ({ ...t, open: true })), lists: await listsOf(shop.key!) } satisfies Places, { headers: { "cache-control": "no-store" } })
+    return Response.json({ languages: languages.length ? languages : ["en"], pages: plain(pages.docs), articles: plain(articles.docs), topics: plain(topics.docs).map((t) => ({ ...t, open: true })), lists: await listsOf(shop.key!), now: { menu: old(menu), footer: old(footer) } } satisfies Places, { headers: { "cache-control": "no-store" } })
   },
 }
 

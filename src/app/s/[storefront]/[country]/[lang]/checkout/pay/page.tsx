@@ -8,7 +8,9 @@ import { PageLinks } from "@/components/page-links"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { codesOf } from "@/lib/discount"
 import { riderPaid, shortFor } from "@/lib/delivery"
+import { MOMO } from "@/lib/config"
 import { taxes } from "@/lib/medusa"
+import { waysToPay } from "@/lib/momo"
 import { money } from "@/lib/money"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { soldLine } from "@/lib/seller"
@@ -30,6 +32,7 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   countBasket(w, "pay", c.id)
   const delivery = shortFor(chosen, t, lang, sellers).name
   const error = one((await searchParams).error), price = c.original_shipping_total ?? c.shipping_total
+  const pays = waysToPay(shop, c.currency_code)
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
     <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
@@ -43,9 +46,9 @@ export default async function Pay({ params, searchParams }: { params: Params; se
         {/* Here and not in the order in short, which is folded on a phone: who sells is said where the customer pays. */}
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
-        {!shop.payments.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
+        {!pays.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
           <input type="hidden" name="total" value={c.total} />
-          {shop.payments.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}</span></label>)}
+          {pays.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}{p.provider === MOMO && <small className="soft momo-note">{t.momoNote}</small>}</span></label>)}
           <button>{t.payNow} {m(c.total)}</button>
         </form>}
         <PageLinks w={w} of={["returns", "privacy", "contact"]} />

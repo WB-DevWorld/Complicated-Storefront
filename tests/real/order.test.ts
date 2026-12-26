@@ -1,4 +1,5 @@
 // Whole orders through CETECH Medusa's real code. Only Paystack is pretend. Start Medusa with tests/real/medusa.sh first.
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { judge } from "@/auth/bought"
@@ -13,6 +14,7 @@ let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof
 /** Medusa's signed notices, which it sends to the Bridge for now, come to the shop here (BRIDGE_WEBHOOK_URL). */
 const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", DESK = "help@shop.test", mail = mailbox(9465, FROM, PASSWORD)
 const mailsTo = (email: string) => mail.state.mails.filter((m) => m.to.includes(email))
+const MOMO = "pp_momo_momo"
 const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
 
 let channelId = ""
@@ -25,7 +27,7 @@ beforeAll(async () => {
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url, key: process.env.MEDUSA_KEY! },
-    record: { medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, brand: { ...north.brand, email: DESK } },
+    record: { payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }], medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, brand: { ...north.brand, email: DESK } },
     env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.BRIDGE_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
   })
 }, 60_000)
@@ -332,3 +334,62 @@ it("lets the customer pay the rider in Greater Accra, and asks again when the ad
   await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(1)
   expect(mailsTo(email)[0]!.raw.replace(/=\r?\n/g, "")).toContain("Paid to the rider")
 })
+
+// Only a throwaway database lets a test move the clock of a payment.
+const sql = (words: string) => execFileSync("psql", [process.env.DATABASE_URL ?? "postgres://medusa:test-only-medusa-password-000001@127.0.0.1:5432/matlao_commerce", "-qc", words])
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+function proof(id: string) {
+  const form = new FormData(); form.set("transaction_id", id); form.set("screenshot", new File([Buffer.from(PNG, "base64")], "shot.png", { type: "image/png" }))
+  return form
+}
+async function byHand() {
+  const go = visitor(), email = someone()
+  await add(go, "work-gloves", 2); await toPay(go, email)
+  expect((await go(`${page}/checkout/start`, { provider: MOMO, total: "60" })).to).toBe(`${site}${page}/order`)
+  const here = (await go(`${page}/order`)).to!, [order] = await ordersOf(email)
+  expect(here).toMatch(/\/order\/[\w-]+\/pay$/)
+  const says = async () => words((await go(here)).body), status = async () => (await call(`/admin/orders/${order!.id}?fields=id,status,payment_status`)).order as { status: string; payment_status: string }
+  return { go, email, here, id: order!.id, says, status }
+}
+const UNPAID = /Paid|Thank you|is confirmed/
+
+it("makes an order that waits for Mobile Money sent by hand, and calls it paid only when staff confirm", async () => {
+  const { go, email, here, id, says, status } = await byHand(), ID = `T${Date.now()}`
+  const first = await says()
+  for (const said of ["Now send the money", "it is not paid yet", "GH₵60.00", "0200000000", "CI Test Shop"]) expect(first).toContain(said)
+  expect(first).not.toMatch(UNPAID); expect((await status()).payment_status).toBe("authorized")
+  const link = here.replace(/\/pay$/, ""), order = async () => words((await visitor()(link)).body)
+  expect(await order()).toContain("Not confirmed yet"); expect(await order()).not.toMatch(UNPAID)
+  // One email, and it does not thank for money.
+  await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(1)
+  expect(mailsTo(email)[0]!.raw).toContain("It is not paid yet")
+  // Too early for more time, then once, then no more.
+  await go(`${here}/longer`, {}); expect((await go(here)).body).not.toContain("/pay/longer")
+  sql(`update momo_payment set expires_at = now() + interval '4 minutes' where order_id = '${id}'`)
+  expect((await go(here)).body).toContain("/pay/longer"); await go(`${here}/longer`, {}); expect((await go(here)).body).not.toMatch(/\/pay\/longer|In the last 5 minutes/)
+  expect((await go(`${here}/sent`, proof(ID))).to).toBe(here)
+  const checking = await says(); expect(checking).toContain("We are checking your payment"); expect(checking).toContain(ID.slice(-4)); expect(checking).not.toContain(ID); expect(checking).not.toMatch(UNPAID)
+  // The same ID for another order.
+  const other = await byHand()
+  expect((await other.go(`${other.here}/sent`, proof(ID))).to).toBe(`${other.here}?error=momo_used`)
+  const { momo_payments: payments } = await call("/admin/momo") as { momo_payments: { id: string; order_id: string }[] }
+  await call(`/admin/momo/${payments.find((p) => p.order_id === id)!.id}/confirm`, "POST", {})
+  expect(await says()).toContain("Your payment is confirmed"); expect(await order()).toContain("Payment: Paid"); expect((await status()).payment_status).toBe("captured")
+  expect((await go(`${page}/order`)).body).toContain("Thank you. We have your order.")
+  expect(mailsTo(email)).toHaveLength(1)
+})
+
+it("says when staff could not confirm the money, and when the time is over, and asks for no more", async () => {
+  const no = await byHand(); await no.go(`${no.here}/sent`, proof(`R${Date.now()}`))
+  const { momo_payments: payments } = await call("/admin/momo") as { momo_payments: { id: string; order_id: string }[] }
+  await call(`/admin/momo/${payments.find((p) => p.order_id === no.id)!.id}/reject`, "POST", { reason: "No money came with this ID" })
+  const said = await no.says(); expect(said).toContain("We could not confirm your payment"); expect(said).toContain("No money came with this ID"); expect(said).not.toMatch(UNPAID)
+  expect((await no.status()).status).toBe("canceled")
+  const late = await byHand()
+  sql(`update momo_payment set expires_at = now() - interval '1 second' where order_id = '${late.id}'`)
+  // At once, before Medusa's own clock has cancelled it, and after.
+  for (const moment of ["before", "after"]) {
+    const over = await late.says(); expect(over, moment).toContain("This order was cancelled"); expect(over).not.toContain("0200000000"); expect(over).not.toMatch(UNPAID)
+    if (moment === "before") await expect.poll(async () => (await late.status()).status, { timeout: 90_000, interval: 2000 }).toBe("canceled")
+  }
+}, 120_000)
