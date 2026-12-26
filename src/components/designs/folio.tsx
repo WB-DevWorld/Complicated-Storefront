@@ -56,8 +56,8 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
   const rest = (links: boolean) => <ul className="ways">
     {way("/products", t.allProducts)}{way("/quick-order", t.quickOrder)}{links && <ShopLinks w={w} from="menu" />}{way("/compare", t.compare)}
   </ul>
-  /** The categories and, behind a second tab, the shop's other pages. A menu that staff made for this place stands alone. */
-  const chart = ({ ways, own, links }: Side) => own ? kinds(ways) : ways.length > 0 ? <Tabs label={t.mainMenu} tabs={[{ name: t.categories, href: `${path}/categories` }, { name: t.menu, href: path }]}>{[kinds(ways), rest(links)]}</Tabs> : rest(links)
+  /** The categories and, behind a second tab, the shop's other pages. A menu that staff made for this place stands alone, and without categories all of it is one list. */
+  const chart = ({ ways, own, links }: Side) => own ? kinds(ways) : !ways.some((x) => x.handle) ? <>{ways.length > 0 && kinds(ways)}{rest(links)}</> : <Tabs label={t.mainMenu} tabs={[{ name: t.categories, href: `${path}/categories` }, { name: t.menu, href: path }]}>{[kinds(ways), rest(links)]}</Tabs>
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -112,7 +112,7 @@ async function MenuNewest({ w }: { w: Where }) {
 export function FolioDock({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
-    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
+    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.menu}</button>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
     <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
     {shop.signIn ? <Account w={w} /> : <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>}
