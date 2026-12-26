@@ -1,3 +1,4 @@
+import { forStaff } from "../called"
 import Link from "next/link"
 import type { AdminViewServerProps, CollectionSlug } from "payload"
 import { isOwner, may, sees, shopsWith } from "../access"
@@ -21,7 +22,7 @@ const LANGUAGES: Record<string, string> = { en: "English", fr: "French" }
 export async function OverviewPage(props: AdminViewServerProps) {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req, mine = shopsWith(user, EDITS)
   const frame = (inside: React.ReactNode, of = "") => <Work props={props} title={`All texts${of}`}>{inside}</Work>
-  const { docs: shops } = isOwner(user) || mine.length ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", overrideAccess: true, select: { name: true, key: true }, where: isOwner(user) ? {} : { id: { in: mine } } }) : { docs: [] }
+  const shops = isOwner(user) || mine.length ? forStaff((await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, overrideAccess: true, select: { name: true, called: true, key: true }, where: isOwner(user) ? {} : { id: { in: mine } } })).docs) : []
   const asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? ""), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return frame(<p>You don’t work on the texts of any shop. Ask the person who runs yours.</p>)
   const show = FILTERS.find(([k]) => k === asked("show")) ?? FILTERS[0]!, link = (more: Record<string, string>) => `/admin/texts?${new URLSearchParams({ shop: shop.key!, ...(show[0] === "all" ? {} : { show: show[0] }), ...more })}`

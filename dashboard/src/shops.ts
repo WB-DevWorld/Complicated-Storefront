@@ -1,3 +1,4 @@
+import { calledNow } from "./called"
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, FieldAccess, GroupField } from "payload"
 import { type Design, DESIGNS, FONTS, WORDS } from "@/settings/brand"
@@ -116,7 +117,7 @@ export const Shops: CollectionConfig = {
   slug: "shops",
   labels: { singular: "Shop", plural: "Shops" },
   admin: {
-    useAsTitle: "name", defaultColumns: ["name", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
+    useAsTitle: "called", listSearchableFields: ["called", "name", "key"], defaultColumns: ["called", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
     description: "Save a draft, look at it, then publish. Customers see what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.",
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
@@ -156,16 +157,17 @@ export const Shops: CollectionConfig = {
       }
       // Which brand a shop belongs to is a fact of today. An old version never brings an old brand back.
       const brand = originalDoc && req.context.isRestoringVersion ? { brand: originalDoc.brand } : {}
-      return { ...data, ...kept, ...brand, address, key, changedBy: req.user?.id ?? null }
+      return { ...data, ...kept, ...brand, address, key, called: await calledNow(req, { ...data, key }, originalDoc), changedBy: req.user?.id ?? null }
     }],
     afterChange: [async ({ req, doc }) => { await reseal(req, doc); if (!req.context.draftOnly || doc._status === "published") await check(req, doc.id); await notePublic(req, doc, "shop", doc.id) }],
   },
   fields: [
     { type: "row", fields: [
-      { ...by("shop"), name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "30%", description: "The name customers see." } },
-      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { width: "30%", description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
+      { ...by("shop"), name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "22%", description: "The name customers see." } },
+      { ...by("shop"), name: "called", label: "Name for staff", type: "text", maxLength: 200, hooks: { beforeDuplicate: [() => null] }, admin: { width: "22%", description: "Only staff see it: in lists, choices and at the top of this form. Empty: the name customers see." } },
+      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { width: "22%", description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
         validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes") },
-      { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "30%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
+      { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "22%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
     ] },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { hidden: true } },
     { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },

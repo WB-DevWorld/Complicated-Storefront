@@ -1,3 +1,4 @@
+import { forStaff } from "./called"
 import { createHash, randomBytes } from "node:crypto"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest, Where } from "payload"
 import { lastDid } from "./activity"
@@ -144,10 +145,10 @@ const role = changing("/people/role", async ({ asked: { roles, until: day }, row
 /** What the link offers, for the page to show. Whoever has the link may read this much. */
 const look: Endpoint = { path: "/invitation/look", method: "post", handler: async (req) => {
   const found = await invitationOf(req, (await sent(req)).token), session = await sessionOf(req.headers)
-  const { docs } = await req.payload.find({ collection: "shops", where: { id: { in: found.shops } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true }, overrideAccess: true })
+  const { docs } = await req.payload.find({ collection: "shops", where: { id: { in: found.shops } }, draft: true, depth: 0, pagination: false, select: { name: true, called: true }, overrideAccess: true })
   // The words of the ready-made role, or the list when a shop has its own version.
   const ready = found.role !== "custom" && found.roles.every((r) => !r.changed), may = [...new Set(found.roles.flatMap((r) => r.may))] as Permission[]
-  return answer({ role: found.roles[0]!.name, may: ready ? [READY[found.role as Role].say] : may.map((p) => PERMISSIONS[p][1]), by: found.by, until: found.until, shops: docs.map((s) => s.name), session: session.state, person: session.state === "active" ? session.person.name ?? session.person.email ?? session.person.id : null })
+  return answer({ role: found.roles[0]!.name, may: ready ? [READY[found.role as Role].say] : may.map((p) => PERMISSIONS[p][1]), by: found.by, until: found.until, shops: forStaff(docs).map((s) => s.name), session: session.state, person: session.state === "active" ? session.person.name ?? session.person.email ?? session.person.id : null })
 } }
 
 /**

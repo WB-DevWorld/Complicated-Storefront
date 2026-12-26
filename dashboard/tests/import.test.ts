@@ -36,3 +36,7 @@ it("each text can be published as it came, by the form's own rules", async () =>
   }
   expect(refused).toEqual([])
 })
+it("gives every shop a name of its own for staff, also when customers see the same one", async () => {
+  const called = ((await (await board.signIn(board.owner)).call("GET", "/shops?draft=true&depth=0&limit=100")).body.docs as { called: string }[]).map((s) => s.called)
+  expect(called.length).toBe(shops.length); expect(new Set(called).size).toBe(shops.length)
+})
