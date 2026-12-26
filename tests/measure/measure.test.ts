@@ -62,7 +62,8 @@ it("counts exactly one of each step for one order, however often its pages are o
   for (const b of desk.state.batches) expect(totalsSchema.safeParse(b).success).toBe(true)
   // The pieces of that one order, once.
   expect((desk.state.batches as Totals[]).flatMap((b) => b.totals).flatMap((r) => (r.sold ? [r.sold] : []))).toEqual([{ prod_1: 2 }])
-  expect(JSON.stringify(desk.state.batches)).not.toMatch(/example\.test|Ama|Test Street|233|cart_|order_|Mozilla/)
+  // Without the batch's own random number, which can hold "233" by chance. The schema above has checked its form.
+  expect(JSON.stringify((desk.state.batches as Totals[]).map(({ batch: _, ...kept }) => kept))).not.toMatch(/example\.test|Ama|Test Street|233|cart_|order_|Mozilla/)
 }, 180_000)
 
 it("shows what was sold, and how many look at a product while two people do", async () => {
