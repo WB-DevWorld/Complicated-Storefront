@@ -173,7 +173,7 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 | Drafts, each behind a signed link | `https://staging-shops-preview.cetechbpa.com`, served by the shops |
 | AccessLobby's name for it | `storefront-dashboard-staging` |
 
-**Neither address answers until a real staff sign-in was tested.** That needs no server: `node tests/live/sign-in.mjs` in `dashboard/` runs the dashboard and a browser on one computer against the real AccessLobby. When it passes and the DNS records exist, change `open` to `true` in `deploy/render.mjs`, and release the dashboard and the shop. To close both addresses, change it back.
+**Neither address answers until a real staff sign-in was tested.** That needs no server: `node tests/live/sign-in.mjs` in `dashboard/` runs the dashboard and a browser on one computer against the real AccessLobby. When it passes and the DNS records exist, change `open` to `true` in `deploy/render.mjs`, and release the dashboard and the shop. To close both addresses, change it back. Staging's passed all 13 steps on 26 December 2026, with two test accounts and AccessLobby's staging, and are open since the release after that. Production has its own registration and needs its own test.
 
 **Set-up on the staging server, by the owner, in one sitting:**
 
