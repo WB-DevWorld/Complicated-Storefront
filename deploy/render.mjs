@@ -11,12 +11,13 @@ export const environments = { staging: "config/cetech-staging.json", production:
 const manyBrands = ["staging"]
 /**
  * The operator dashboard beside an environment's shops. The shops ask it at `inside`, on the server's own network, once
- * SETTINGS_KEY is typed on both sides. `open` gives it and the drafts their public addresses. It stays false until a
- * real staff sign-in was tested (dashboard/tests/live/sign-in.mjs) and the DNS records exist. `subnet` is its own
+ * SETTINGS_KEY is typed on both sides. `open` gives it and the drafts their public addresses. Another environment's
+ * stays false until a real staff sign-in was tested (dashboard/tests/live/sign-in.mjs) and the DNS records exist; staging's
+ * passed all 13 steps on 26 December 2026. `subnet` is its own
  * network's range, which must be free on that server.
  */
 export const dashboards = {
-  staging: { open: false, host: "staging-shops.cetechbpa.com", preview: "staging-shops-preview.cetechbpa.com", inside: "http://storefront-dashboard:3000", subnet: "10.213.48.0/28",
+  staging: { open: true, host: "staging-shops.cetechbpa.com", preview: "staging-shops-preview.cetechbpa.com", inside: "http://storefront-dashboard:3000", subnet: "10.213.48.0/28",
     signIn: { issuer: "https://stagingiam.accesslobby.com/realms/accesslobby-first-party", api: "https://stagingapi.accesslobby.com", clientId: "storefront-dashboard-staging" } },
 }
 const root = new URL("..", import.meta.url)
