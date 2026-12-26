@@ -59,6 +59,8 @@ const id = z.string().regex(/^[\w-]{1,100}$/), day = z.iso.date()
 export const wantedSchema = z.object({
   missing: z.enum(MISSING), title: z.string().trim().min(1).max(300), handle: z.string().min(1).max(200).optional(), product: id.optional(), variant: id.optional(), code: short.optional(),
   quantity: z.int().min(1).max(MOST_WANTED), buyer: z.enum(BUYERS), place: short.optional(), by: day.optional(),
+  /** The customer only wants to hear when it is back, and asks nothing that somebody has to answer. */
+  quiet: z.boolean().optional(),
 })
 export type Wanted = z.infer<typeof wantedSchema>
 const same = z.string().regex(/^[\w-]{43}$/), words = z.string().trim().min(1).max(2 * MESSAGE)
@@ -96,4 +98,4 @@ export const mailsSchema = z.object({ mails: z.array(z.object({ message: z.int()
   /** What customers wait for, once for each country they asked from. The shop looks whether it can be bought there. */
   awaited: z.array(z.object({ want: z.int().positive(), shop, country: z.string(), product: z.string().nullable(), variant: z.string().nullable(), code: z.string().nullable() })).default([]) })
 export type Mail = z.infer<typeof mailsSchema>["mails"][number]
-export type Awaited = z.infer<typeof mailsSchema>["awaited"][number]
+export type Sought = z.infer<typeof mailsSchema>["awaited"][number]

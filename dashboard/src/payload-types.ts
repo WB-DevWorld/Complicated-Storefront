@@ -89,6 +89,7 @@ export interface Config {
     requests: Request;
     'request-messages': RequestMessage;
     'ready-answers': ReadyAnswer;
+    wants: Want;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -118,6 +119,7 @@ export interface Config {
     requests: RequestsSelect<false> | RequestsSelect<true>;
     'request-messages': RequestMessagesSelect<false> | RequestMessagesSelect<true>;
     'ready-answers': ReadyAnswersSelect<false> | ReadyAnswersSelect<true>;
+    wants: WantsSelect<false> | WantsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -491,6 +493,10 @@ export interface Shop {
      * Messages and requests to return then stand under Customers' questions, where you answer them. The shop's mailbox still gets a notice. They hold names and contacts, so say so on the shop's privacy page first. Unticked, they are only an email.
      */
     list?: boolean | null;
+    /**
+     * A product that is sold out, another size or kind, or something you don't sell yet. The same wish of many people is one line under Asked for, with how many want it. When a sold-out product can be bought again, each of them hears it by email, once. It takes no money and keeps nothing aside.
+     */
+    wanted?: boolean | null;
   };
   search?: {
     /**
@@ -3244,7 +3250,7 @@ export interface Request {
   id: number;
   shop: number | Shop;
   ref: string;
-  kind: 'question' | 'return' | 'quote';
+  kind: 'question' | 'return' | 'quote' | 'wanted';
   topic: 'product' | 'order' | 'delivery' | 'payment' | 'return' | 'other';
   state: 'waiting' | 'answered' | 'closed';
   stage?: ('asked' | 'agreed' | 'refused' | 'arrived' | 'refunded') | null;
@@ -3265,6 +3271,35 @@ export interface Request {
   firstAnswer?: string | null;
   closedAt?: string | null;
   helped?: boolean | null;
+  want?: (number | null) | Want;
+  missing?: ('back' | 'version' | 'new') | null;
+  quantity?: number | null;
+  buyer?: ('retail' | 'bulk' | 'wholesale') | null;
+  place?: string | null;
+  neededBy?: string | null;
+  channel?: ('web' | 'store' | 'phone' | 'chat') | null;
+  told?: string | null;
+  gone?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wants".
+ */
+export interface Want {
+  id: number;
+  shop: number | Shop;
+  key?: string | null;
+  title: string;
+  missing: 'back' | 'version' | 'new';
+  handle?: string | null;
+  product?: string | null;
+  variant?: string | null;
+  code?: string | null;
+  step: 'asked' | 'buying' | 'coming' | 'here' | 'declined';
+  expected?: string | null;
+  material?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3657,6 +3692,7 @@ export interface ShopsSelect<T extends boolean = true> {
         on?: T;
         answerHours?: T;
         list?: T;
+        wanted?: T;
       };
   search?:
     | T
@@ -4274,6 +4310,15 @@ export interface RequestsSelect<T extends boolean = true> {
   firstAnswer?: T;
   closedAt?: T;
   helped?: T;
+  want?: T;
+  missing?: T;
+  quantity?: T;
+  buyer?: T;
+  place?: T;
+  neededBy?: T;
+  channel?: T;
+  told?: T;
+  gone?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4300,6 +4345,25 @@ export interface ReadyAnswersSelect<T extends boolean = true> {
   name?: T;
   words?: T;
   shop?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wants_select".
+ */
+export interface WantsSelect<T extends boolean = true> {
+  shop?: T;
+  key?: T;
+  title?: T;
+  missing?: T;
+  handle?: T;
+  product?: T;
+  variant?: T;
+  code?: T;
+  step?: T;
+  expected?: T;
+  material?: T;
   updatedAt?: T;
   createdAt?: T;
 }

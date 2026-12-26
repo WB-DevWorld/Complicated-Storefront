@@ -31,6 +31,10 @@ export async function together<T>(req: PayloadRequest, work: (user: unknown) => 
   } catch (error) { await db.rollbackTransaction(id); throw error } finally { delete req.transactionID }
 }
 
+/** Whoever names the same words waits until this step of the database is done. Only inside `atOnce` or `together`. */
+export const inLine = (payload: Payload, req: Partial<PayloadRequest>, words: string) =>
+  (payload.db as unknown as { sessions: Record<string, { db: Db }> }).sessions[String(req.transactionID)]!.db.execute(sql`select pg_advisory_xact_lock(hashtext(${words}))`)
+
 /**
  * All of it or nothing. With `req`, the same request's other work (such as its line in the history) is
  * part of it. `alone`: whoever names the same words waits until this is done.
@@ -40,7 +44,7 @@ export async function atOnce<T>(payload: Payload, work: (req: Partial<PayloadReq
   if (!id) throw new Error("The database gave no transaction")
   req.transactionID = id
   try {
-    if (alone) await (payload.db as unknown as { sessions: Record<string, { db: Db }> }).sessions[String(id)]!.db.execute(sql`select pg_advisory_xact_lock(hashtext(${alone}))`)
+    if (alone) await inLine(payload, req, alone)
     const done = await work(req)
     await payload.db.commitTransaction(id)
     return done

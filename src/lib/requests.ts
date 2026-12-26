@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { notSent, post } from "@/order-email/post"
-import { type AskRequest, type Awaited, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
+import { type AskRequest, type Sought, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { backIn } from "./back"
 import { live, publicBase, storefronts, type Storefront } from "./config"
@@ -68,7 +68,7 @@ const tell = (reason?: string) => { if (reason && reason !== said) console.error
 const LOOK = Number(process.env.BACK_SECONDS || 300) * 1000
 let looked = 0
 /** The dashboard writes to each customer once, however many servers of the shop find it. */
-async function tellBack(awaited: Awaited[]) {
+async function tellBack(awaited: Sought[]) {
   if (!awaited.length || Date.now() - looked < LOOK) return
   looked = Date.now()
   for (const list of Map.groupBy(awaited, (a) => `${a.shop}|${a.country}`).values()) {

@@ -17,6 +17,7 @@ import * as migration_20261225_212002_shop_search_and_baskets from './20261225_2
 import * as migration_20261225_220618_shop_parts from './20261225_220618_shop_parts';
 import * as migration_20261225_223801_people_and_roles from './20261225_223801_people_and_roles';
 import * as migration_20261226_010927_requests from './20261226_010927_requests';
+import * as migration_20261226_013157_asked_for from './20261226_013157_asked_for';
 
 export const migrations = [
   {
@@ -112,6 +113,11 @@ export const migrations = [
   {
     up: migration_20261226_010927_requests.up,
     down: migration_20261226_010927_requests.down,
-    name: '20261226_010927_requests'
+    name: '20261226_010927_requests',
+  },
+  {
+    up: migration_20261226_013157_asked_for.up,
+    down: migration_20261226_013157_asked_for.down,
+    name: '20261226_013157_asked_for'
   },
 ];

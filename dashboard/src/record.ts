@@ -187,7 +187,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     media: { hosts: list(connection.media?.hosts, (h) => h.host), fieldPrefix: connection.media?.fieldPrefix, salesChannelId: connection.media?.salesChannelId, offline: connection.media?.offline ?? true },
     signals: signalsRecord(s.signals ?? {}),
     // Left out while it was never on, so that the server's file stays in charge.
-    support: s.support?.on ? { answerHours: s.support.answerHours ?? undefined, list: s.support.list ? true : undefined } : undefined,
+    support: s.support?.on ? { answerHours: s.support.answerHours ?? undefined, list: s.support.list ? true : undefined, wanted: s.support.list && s.support.wanted ? true : undefined } : undefined,
     // Left out while there are none, so that the server's file stays in charge.
     search: content.synonyms?.length ? { synonyms: list(content.synonyms, (g) => wordsIn(g.words ?? "")) } : undefined,
     signIn: connection.signIn?.clientId ? { ...connection.signIn, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
@@ -247,7 +247,7 @@ export function fromRecord(r: Doc, lang: "en" | "fr") {
     address: { publicOrigin: r.publicOrigin, publicPath: r.publicPath, hosts: hosts(r.hosts), former: hosts(r.formerHosts), edgeKeyEnv: r.edgeKeyEnv },
     selling: { defaultLanguage: r.defaultLanguage, languages: r.languages, catalogueLanguage: r.seo.catalogueLanguage, excludedCountries: r.excludedCountries, indexedCountries: r.seo.indexedCountries, priceCountry: r.priceCountry, shipsFrom: r.medusa.shipsFrom, checkoutCountries: r.checkoutCountries,
       countryLanguages: Object.entries(r.countryLanguages ?? {}).map(([country, languages]) => ({ country, languages })), payments: (r.payments ?? []).map((p: Doc) => ({ provider: p.provider, label: p.label[lang], hosts: hosts(p.hosts) })), ratesUrl: r.ratesUrl, returns: r.seo.returns, delivery: { order: r.delivery?.ways?.includes("order") ?? true, rider: r.delivery?.ways?.includes("rider") ?? true, riderRegions: r.delivery?.riderRegions }, reviews: r.reviews, measure: r.measure, discountCodes: r.discountCodes, shareBasket: r.shareBasket, buyAgain: r.buyAgain, returnRequests: r.returnRequests },
-    support: { on: Boolean(r.support), answerHours: r.support?.answerHours, list: r.support?.list ?? false }, signals: signalsDraft(r.signals, lang),
+    support: { on: Boolean(r.support), answerHours: r.support?.answerHours, list: r.support?.list ?? false, wanted: r.support?.wanted ?? false }, signals: signalsDraft(r.signals, lang),
     connection: { ...r.medusa, indexNowKey: r.seo.indexNowKey, media: { ...r.media, hosts: hosts(r.media?.hosts) }, signIn: r.signIn, newsletter: r.newsletter, orderEmails: r.orderEmails, visitors: r.visitors },
   }
 }

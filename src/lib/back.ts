@@ -1,6 +1,6 @@
 import { offered, sellable } from "@/components/catalogue/offer"
 import { productWords } from "@/seo/words"
-import type { Awaited } from "@/settings/support"
+import type { Sought } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { listing, numbersOf, productsById } from "./catalogue"
 import { publicBase, type Storefront } from "./config"
@@ -21,7 +21,7 @@ async function byNumber(shop: Storefront, region: Region, code: string): Promise
   return null
 }
 /** Those of one shop and one country that are here again. Whatever Medusa doesn't answer now is asked again next time. */
-export async function backIn(shop: Storefront, country: string, list: Awaited[]): Promise<Back[]> {
+export async function backIn(shop: Storefront, country: string, list: Sought[]): Promise<Back[]> {
   const m = await market(shop, country)
   if (!m) return []
   const { region, canPay } = m, ids = [...new Set(list.flatMap((a) => (a.product && a.variant ? [a.product] : [])))], known = new Map<string, Product>()
