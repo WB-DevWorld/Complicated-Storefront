@@ -17,7 +17,7 @@ A customer has one AccessLobby account for every shop. That says who they are, a
 | Setting | When on | When left out |
 |---|---|---|
 | `found` | Other shops may name this one on their page of shops | No |
-| `showsOthers` | This shop has that page, `…/shops`, with a link in the footer | No |
+| `showsOthers` | This shop has that page, `…/shops`, with a link in the footer. A shop with its own footer menus gets it below the last one, unless staff put it in a menu | No |
 | `sharedSignIn` | Somebody signed in at AccessLobby comes in without typing a password again | No: whoever is new here signs in here once |
 | `visitors.join` | Customers of other shops may use their account here | Yes |
 | `visitors.buy`, `visitors.review`, `visitors.trade` | They may order while signed in, write reviews, ask for trade prices | Yes |
@@ -26,11 +26,11 @@ A customer has one AccessLobby account for every shop. That says who they are, a
 
 **A record without `access` works as before these rules existed:** everybody who signs in is a customer, and nothing is asked. The live shop is such a record. Browsing needs no account in any shop.
 
-The page of shops names only those that chose to be found, are open and serve the visitor's country. The link "go there with my account" needs `sharedSignIn` in both shops.
+The page of shops names only those that chose to be found, are open and serve the visitor's country. Each stands there in its own colours, with its logo and up to three of its newest products at its own prices, so `found` also means that other shops may show these. A shop whose products can't be read is still named. The link "go there with my account" needs `sharedSignIn` in both shops.
 
 ## What happens at sign-in
 
-1. **The shop takes part.** AccessLobby recognises the browser. A customer of this shop is in. Anybody else sees who they are signed in as, and "Use my account here" or "Not now". Until they agree, Medusa is asked nothing but whether they are already a customer, and nothing is saved.
+1. **The shop takes part.** AccessLobby recognises the browser. A customer of this shop is in. Anybody else sees who they are signed in as, and what this shop keeps, what stays theirs, and "Use my account here" or "Not now". Until they agree, Medusa is asked nothing but whether they are already a customer, and nothing is saved.
 2. **The shop keeps to itself.** Whoever is new in this browser is sent with `prompt=login` and `max_age=0`. On return, `auth_time` in the token must be later than the moment they left. If it isn't, or is missing, they are asked once more and then refused. A person who changes the address by hand gets no further.
 3. **`visitors.join` is off.** Somebody who came with a shared sign-in is asked to sign in at this shop itself. Then they are its own customer, with the same account and password.
 
@@ -43,7 +43,8 @@ On Medusa's customer record, one entry for each shop: `shop_<id>` with `how` (`d
 - The entry is there to remember, never to prove: Medusa lets a customer's own token change it. That token never leaves the shop's server. No price, discount or trade right may depend on it; those are Medusa's customer groups ([the agreement](https://github.com/WB-DevWorld/CETECH_Medusa/issues/89)).
 - Medusa gives the whole customer record to every shop that signs this person in. The app reads only the shop's own entry. Before a shop of another company joins the same Medusa, the owner must decide about that.
 - A customer who has ordered in the shop before counts as its own, without an entry.
-- "Stop using my account in this shop", on the account page, writes `left`. The shop then shows no orders or addresses until they agree again. The seller keeps the orders.
+- The account page says since when the person has used their account here, and whether they came from another shop.
+- "Stop using my account in this shop", on the same page, writes `left`. The shop then shows no orders or addresses until they agree again. The seller keeps the orders.
 - `customer_joined` and `customer_left` go to the log, with the shop and how, never with who.
 
 Every page and form asks `mayDo` or `hold` in `src/auth/customer.ts`. Hiding a button is never the protection.
@@ -55,7 +56,7 @@ Every page and form asks `mayDo` or `hold` in `src/auth/customer.ts`. Hiding a b
 - A shop without `medusa.customerKeyEnv` has no customer records, so it can't remember who agreed. It shows no orders or addresses either.
 - Leaving counts at once on the copy of the app that took it, and within a minute on the others.
 - AccessLobby lists the shop among the person's connected apps as soon as they sign in, before our question. If they say no, it stays there until they remove it. The page says so.
-- AccessLobby keeps one person for each browser. Asked for a password again, it refuses another person until the first has signed out there. That is their team's reading of the code, not a test. The sign-in page of a shop that keeps to itself says what to do.
+- Asked for a password again, AccessLobby shows the name it knows in this browser, with a link "Not you?" for another person. The first person doesn't have to sign out, and stays signed in in their own shop. Their team tried this on a local copy on 25 December 2026; nobody has tried it on staging. The sign-in page of a shop that keeps to itself says what to press.
 - "Sign out everywhere" in one shop ends the sign-in for all of them.
 - AccessLobby has no setting for "never use a shared sign-in", so our server enforces it.
 

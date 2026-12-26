@@ -20,7 +20,7 @@ beforeAll(async () => {
   })
   const goods = shop.back.state.more
   goods.push(...[
-    chair("one", 100, { cetech_brand: "Row", cetech_model: "R-1", cetech_key_features: { en: ["Folds flat"] }, cetech_questions: [{ question: "Is it heavy?", answer: "No." }], cetech_specifications: [{ code: "material", name: "Material", value: "Oak" }] }),
+    chair("one", 100, { cetech_brand: "Row", cetech_model: "R-1", cetech_applications: ["Home", "Office"], cetech_key_features: { en: ["Folds flat"] }, cetech_questions: [{ question: "Is it heavy?", answer: "No." }], cetech_specifications: [{ code: "material", name: "Material", value: "Oak" }, { name: "Application", value: "Home, Office" }] }),
     chair("two", null, {}),
   ] as unknown as typeof goods)
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
@@ -54,6 +54,9 @@ it.each([320, 820, 1280])("tells what is known about a product, and nothing that
   expect(await page.locator(".plate").innerText()).toBe("Row")
   expect(await page.locator(".offer").innerText()).toMatch(/100/)
   for (const fact of ["Row", "R-1", "C-one", "Oak", "Folds flat"]) expect(await page.locator(".particulars").innerText()).toContain(fact)
+  // One list, and what it is for stands there once, whichever name it has.
+  expect(await page.locator("section:has(> #specs) table").count()).toBe(1)
+  expect((await page.locator("section:has(> #specs)").innerText()).match(/Home, Office/g)).toHaveLength(1)
   expect(await page.locator(".fold-row[open] .sending").isVisible()).toBe(true)
   await page.locator(".particulars .fold-row summary").click()
   expect(await page.locator(".particulars").innerText()).toContain("No.")

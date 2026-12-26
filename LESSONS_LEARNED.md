@@ -19,6 +19,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
 - [A test that fails now and then had found a real fault](#a-test-that-fails-now-and-then-had-found-a-real-fault)
 - [A saved key in the test environment took away another key](#a-saved-key-in-the-test-environment-took-away-another-key)
 - [The pretend Medusa was kinder than the real one](#the-pretend-medusa-was-kinder-than-the-real-one)
@@ -141,6 +142,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### Every part was tested, and the walk through all of them still found a wrong company
+
+1. **Context.** On 26 December 2026 we walked one product through ERPNext, the PIM, the Bridge, Medusa and this shop on one machine. Each system had hundreds of green tests of its own.
+2. **Challenge.** Reading the code for the walk showed that the Bridge takes in an order in two ways: by Medusa's message at once, and by an hourly reading. With several sellers, only the second one asked who the seller is.
+3. **Root cause.** The rule for sellers was added to one of the two ways. Its tests used that way only, and the tests of the other way had one seller.
+4. **Action.** We tried both ways with the Bridge's own test set-up, saw the wrong company, and told its team with the repair ([their issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)).
+5. **Outcome.** It only happens when one company sells goods that another one holds; a basket of two companies with their own goods was right. Whether their team has repaired it is in the issue.
+6. **What we learned.** Tests of the parts don't show what lies between them. The walk also showed smaller things nobody had written down, such as four broken pieces that can't be recorded when the order was in cartons.
+7. **Do.** When one thing can arrive in two ways, run the same test through both.
 
 ### A test that fails now and then had found a real fault
 
@@ -609,3 +620,23 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The joined branch went through the checks once, instead of four pull requests one after another.
 6. **What we learned.** A join without conflicts says nothing about whether the parts agree.
 7. **Do.** After joining, ask of each new thing what the other new thing may do to it, and write that as a test.
+
+### A short class name that seven designs already used
+
+1. **Context.** On 25 December 2026 the account pages got a menu, order cards and progress, styled once for all seven designs.
+2. **Challenge.** In five designs a picture vanished, words flew to the bottom of the page or a paragraph ran out of its box. Every automatic check was green.
+3. **Root cause.** The new parts were called `names`, `pics` and `part`. Designs style those names without saying where they stand.
+4. **Action.** All of the new names begin with `me`. Screenshots of nine pages in every design, phone and desktop, were compared again.
+5. **Outcome.** One set of styles fits all seven designs.
+6. **What we learned.** Accessibility checks don't see a layout that is merely wrong.
+7. **Do.** Give shared parts names of their own, and look at every design before merging.
+
+### A new word that changed the price table
+
+1. **Context.** On 25 December 2026 the account pages got new words in `src/text/account.ts`.
+2. **Challenge.** The price table on product pages said "100 more" instead of "100 or more". Only the check with a real Medusa saw it, before the merge.
+3. **Root cause.** `src/lib/text.ts` joins the words of five areas, and the last one wins without a word. `andMore` was already used in `catalogue.ts`. The same had long hidden the French name of same-day delivery at the checkout.
+4. **Action.** The names were made different, and `tests/unit/words.test.ts` fails when two areas use the same name.
+5. **Outcome.** The table is right again, and French customers read where same-day delivery goes.
+6. **What we learned.** Types don't notice two texts under one name, because both are text.
+7. **Do.** Where parts are joined into one list, test that no name stands in two of them.

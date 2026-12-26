@@ -49,11 +49,13 @@ export function specificationLines(p: Pick<Product, "metadata">, t: { yes: strin
 const PAGE = 200, AT_ONCE = 4
 
 /**
- * What a customer may call a kind of a product: Medusa's code, and the shop's own number that ERPNext gave it.
+ * What a customer may call a kind of a product: Medusa's code, the shop's own number that ERPNext gave it, and the number under the bars on its box.
  * Where another product had that number first, ERPNext's ends in -WEB. The number without it then means both.
  */
-export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
-  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v)].flatMap((x) => x || []))]
+export function numbersOf(v: Pick<Variant, "sku" | "metadata"> & Partial<Pick<Variant, "barcode" | "ean" | "upc">>): string[] {
+  // American boxes show 12 digits. Written with 13 or 14, the same number begins with noughts.
+  const bars = [v.barcode, v.ean, v.upc].flatMap((n) => { const own = words(n), short = own?.replace(/^0+(?=\d{12}$)/, ""); return own ? [own, short!, ...(/^\d{12}$/.test(short!) ? [`0${short}`] : [])] : [] })
+  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v), ...bars].flatMap((x) => x || []))]
 }
 /** The number the PIM gives by itself to each thing it knows. It stands on no box and in no list a customer has. */
 const COUNTED = /^PIM-\d+/i

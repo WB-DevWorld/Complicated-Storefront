@@ -13,6 +13,16 @@
 - Orders and addresses come from Medusa, as that customer: see [what Medusa needs](../plan/MEDUSA-CUSTOMER-SIGN-IN.md). `attachCustomer()` puts the customer on the basket, when the address is saved and again just before paying, and never stops an order.
 - At checkout a guest is offered sign-in and can carry on without it. A signed-in customer gets their saved address filled in, can pick another, and can keep a new one. If any of that fails, checkout goes on without it.
 
+## The account's pages
+
+`src/auth/area.tsx` draws the frame of every page: a menu beside the page, or a row above it on a phone. `src/components/styles/account.css` styles all of it for every design, with class names that begin with `me`, because short names such as `part` and `names` already mean something in the designs. A design changes colours and spacing there through its tokens; `--me-now` is the colour of the menu's own page.
+
+- **Overview.** The three latest orders, what was bought and can be bought again (with `buyAgain`), an address, and the ways to AccessLobby. Looking at it makes nobody a customer. Without Medusa it still opens and says what is missing.
+- **An order's progress** has four steps, from Medusa's `fulfillment_status`. The shop never says "not sent yet": nobody tells it at once when an order leaves, so that could be untrue.
+- **Addresses** can be added, changed and removed. The server checks that an address is this shop's own before it changes one.
+- **Name, email, password and two-step sign-in** are changed at AccessLobby. A new name is written to Medusa's customer at the next use of the account (`keepName` in `src/auth/customer.ts`). A new email isn't yet: Medusa agreed to take it from the signed note after the opening.
+- **A forgotten password** is AccessLobby's too: the sign-in page links to its `/recovery` page.
+
 ## Saved addresses belong to one brand
 
 One person can be a customer of several shops on the same Medusa, with one customer record there. Medusa then holds all their addresses together. So the shop marks each address it saves with `metadata.storefront`, as it does orders, and `savedAddresses` in `src/lib/medusa.ts` reads all of them and gives back only this shop's. The account, the checkout and the form that removes one all go through it, so another brand's address can't be seen, picked or removed.

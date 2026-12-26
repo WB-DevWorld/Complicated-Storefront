@@ -226,7 +226,7 @@
   @media (min-width: 900px) { .asked { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; align-items: start; } .asked > div { display: contents; } .asked > h2, .asked > div > p { grid-column: 1 / -1; } }
   .asked > div > p { margin: 0.5rem 0 0; }
   .asked details { border-top: 1px solid var(--line); }
-  .asked summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; }
+  .asked summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding-block: 0.625rem; font-weight: 600; cursor: pointer; list-style: none; }
   .asked summary .icon { width: 15px; height: 15px; }
   .asked [open] > summary .icon { rotate: 90deg; }
   @media (max-width: 479px) { .need .grid { display: flex; overflow-x: auto; margin-inline: -1.125rem; padding-inline: 1.125rem; } .need .card { flex: 0 0 9.5rem; } }

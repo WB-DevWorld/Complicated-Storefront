@@ -5,6 +5,7 @@ import type { OrganizationState } from "./kit/index.mjs"
 import { NoCustomer, type Stranger } from "./customer"
 import type { Person } from "./kit/index.mjs"
 import { signInPath } from "./session"
+import { Icon } from "@/components/icons"
 import { Email, WithEmail } from "@/components/email"
 
 type Where = ReturnType<typeof place>
@@ -43,8 +44,13 @@ export function Stranger({ w, why, person, to = `${w.path}/account` }: { w: Wher
   return <form className="panel" method="post" action={`${path}/account/join`}>
     <h2>{t.joinTitle} {shop.name}?</h2>
     {person && <p>{t.joinAs}{person.name && <> <strong>{person.name}</strong></>}{person.email && <> <span className="soft"><WithEmail>{person.email}</WithEmail></span></>}</p>}
-    <p>{t.joinBody}</p><input type="hidden" name="returnTo" value={to} />
+    <div className="me-agree">
+      <div><h3>{t.joinKeeps}</h3><Points of={[t.joinKeep1, t.joinKeep2, t.joinKeep3]} icon="file" /></div>
+      <div><h3>{t.joinPromises}</h3><Points of={[t.joinPromise1, t.joinPromise2, t.joinPromise3]} icon="quality" /></div>
+    </div>
+    <input type="hidden" name="returnTo" value={to} />
     <p className="row"><button>{t.joinYes}</button><Link href={path} prefetch={false}>{t.joinNo}</Link></p>
+    <p className="soft">{t.joinNote}</p>
   </form>
 }
 
@@ -66,4 +72,5 @@ export function EarlierOrders({ w }: { w: Where }) {
     <p className="row"><a href={old.account}>{t.earlierOrdersGo}</a>{old.track && <a href={old.track}>{t.earlierTrack}</a>}</p>
   </section>
 }
+export const Points = ({ of, icon }: { of: string[]; icon: Parameters<typeof Icon>[0]["name"] }) => <ul className="me-points">{of.map((x) => <li key={x}><Icon name={icon} />{x}</li>)}</ul>
 export const Back = ({ href, children }: { href: string; children: ReactNode }) => <p><Link href={href} prefetch={false}>{children}</Link></p>

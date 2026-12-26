@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import type { Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
-import type { Section } from "@/settings/content"
+import { contentSettings, type Section } from "@/settings/content"
 
 process.env.SESSION_SECRET = "test-only"
 vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, IBM_Plex_Sans: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
@@ -133,4 +133,13 @@ it("lets its own words and its brands pass by in a shop without categories", asy
   const drawn = async (region?: object) => new Response((await prerender(<FolioShelves rows={[]} region={region as never} selling={{ w: said, currency: "ghs", rates: null }} />)).prelude).text()
   expect(await drawn({ id: "r", currency_code: "ghs" })).toMatch(/class="band".*Books by the sea/)
   expect(await drawn()).not.toContain("band")
+})
+it("names a tab after the categories only where the menu has some", () => {
+  const menus = contentSettings.parse({ menus: [{ place: "header", items: [{ label: { en: "Quick order" }, to: "/quick-order" }] }] }).menus
+  const staffs = { ...w, shop: { ...w.shop, content: { ...w.shop.content, menus } } }, some = [{ id: "c1", name: "Fiction", handle: "fiction", children: [] }]
+  const header = (at: typeof w, list: typeof some) => renderToStaticMarkup(<FolioHeader w={at} categories={list as unknown as Parameters<typeof FolioHeader>[0]["categories"]} />)
+  expect(count(header(w, some), /role="tab"/g)).toBe(2)
+  const plain = header(staffs as typeof w, [])
+  expect(count(plain, /role="tab"/g)).toBe(0)
+  expect(plain).toMatch(/class="chart".*Quick order.*Compare/)
 })
