@@ -70,10 +70,18 @@ On 24 December 2026 at 20:01 UTC another team ran `docker buildx history ls` on 
 
 **Planned, not in place yet:** a guard that refuses the commands above, a helper that starts apps again after a crash, and alerts. A newer Docker is decided on 5 January 2027.
 
+## Going back, practised
+
+| When | From, to | Seconds | Did the server download the image? |
+|---|---|---|---|
+| 25 December 2026, 07:18 UTC | `bbc58f8` to `324816c`, the release before | 19 | No, it still ran as the second copy |
+| 26 December 2026, 00:16 UTC | `75f3502` to `8888153`, an older one | 21 | **Very probably.** The nightly clean-up removes images nobody uses, and nobody used this one. Free space went from 17.4 to 30.4 GB that night and the build cache was empty, so it very probably ran. Nobody counted it on the server |
+
+Both were read from outside, and the newest release was on again afterwards. The shop has no database of its own, so an old image is enough. To do it again: "Practise going back on staging" ([hosting](../runbooks/HOSTING.md)). Once more before production starts, if the server is a new one.
+
 ## What we still owe
 
-By 9 January 2027, after the opening unless noted:
+By 9 January 2027, after the opening:
 
 1. **Packages in a layer of their own,** so a release adds about 8 MB instead of 63 MB.
 2. **A mark on each healthy release** in the registry, with its commit and digest.
-3. **Going back to an older release that the server must download again.** Before production starts. Going back one release is practised: 19 seconds, 25 December 2026. "Practise going back on staging" does both ([hosting](../runbooks/HOSTING.md)).
