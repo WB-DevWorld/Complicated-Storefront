@@ -12,7 +12,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143, and at 04:40 UTC with the mains of the PIM (`db1671e`) and the Bridge (`2ad394e`) that hold the first half of the ERPNext team's work for this cycle. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
+"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143, and at 04:32 UTC with the mains of the PIM (`db1671e`) and the Bridge (`2ad394e`) that hold the first half of the ERPNext team's work for this cycle. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
 
 ## Stage by stage
 
