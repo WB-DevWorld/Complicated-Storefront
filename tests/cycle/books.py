@@ -177,6 +177,33 @@ def drafted(say):
 
 
 @stage
+def submitted_as_asked(say):
+    """The buyer submits what the shop's line asks for, as it stands."""
+    line = asked(say, item=say["item"])[-1]
+    request = frappe.get_doc("Material Request", line.material_request)
+    check(asks_for(request.name) == (True, [(say["item"], say["pieces"])]), "on a draft: what the customers want, and nothing else", asks_for(request.name))
+    request.submit()
+    say["request"] = request.name
+
+
+@stage
+def short(say):
+    """Four of 144 were broken and no others come. ERPNext still waits for them."""
+    from cetech_commerce_bridge import customer_requests
+
+    customer_requests.look_at_arrivals()
+    line = asked(say, item=say["code"])[-1]
+    check(line.status == "On a Material Request" and line.quantity == PIECES, "140 of 144 are here, so the line isn't marked as arrived", (line.status, line.quantity))
+
+
+@stage
+def not_told(say):
+    """None of the goods came, so ERPNext doesn't take it that the customers were told."""
+    line = asked(say, item=say["item"])[-1]
+    check(line.status == "On a Material Request", "the line stays, for a person to finish", line.status)
+
+
+@stage
 def joined(say):
     """A third customer wants 20 after the order was made: 150 are wanted, 144 are coming."""
     line = asked(say, item=say["code"])[-1]
