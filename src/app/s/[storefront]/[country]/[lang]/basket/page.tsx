@@ -16,6 +16,7 @@ import { sums } from "@/lib/discount"
 import { type Cart, cart, kindOf, market } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
+import { quoteLink } from "@/lib/quotes"
 import { ratesFor } from "@/lib/rates"
 import { soldLine } from "@/lib/seller"
 import { read } from "@/lib/session"
@@ -39,6 +40,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
   // Chosen in the checkout before, and still on offer. Without an answer about what is on offer, the basket's own word counts.
   const method = c.shipping_methods[0], way = sending.find((o) => o.id === method?.shipping_option_id), chosen = Boolean(method && (way || !sending.length))
   const m = (n: number) => money(n, c.currency_code, lang), s = sums(c, chosen), local = about(rates, s.total, c.currency_code, country, lang)
+  const quote = quoteLink(w, c.items)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
     <Way w={w} at={0} />
@@ -56,6 +58,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         </li>)}</ul>
         <Code w={w} codes={s.codes} at="basket" />
         <ShareBasket w={w} c={c} />
+        {quote && <p className="send-on"><Link href={quote} prefetch={false}>{t.quoteBasket}</Link></p>}
       </section>
       <section className="panel sum"><h2>{t.basketTotal}</h2>
         <dl><div><dt>{t.subtotal}</dt><dd>{m(s.goods)}</dd></div>
