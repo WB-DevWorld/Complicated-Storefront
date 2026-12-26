@@ -66,6 +66,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
+| [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
 | [Mobile Money sent by hand](docs/architecture/MOBILE-MONEY-BY-HAND.md) | Orders that are made first and paid after, what the customer sees until staff confirm, and what must be decided before it is switched on |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
@@ -87,6 +88,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
+| [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
@@ -103,6 +105,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |
 | [Delivery answers](docs/plan/DELIVERY-ANSWERS.md) | Delivery prices, other countries, goods that can't travel |
+| [Delivery state](docs/plan/DELIVERY-STATE.md) | What works after payment: sending, pickup, messages, returns; owner, proof and gaps |
 | [Medusa customer sign-in](docs/plan/MEDUSA-CUSTOMER-SIGN-IN.md) | What Medusa needed for order history |
 
 ## Lessons
@@ -150,6 +153,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
 | Put a copy of the dashboard's database back | [Hosting](docs/runbooks/HOSTING.md#the-operator-dashboard) |
+| Pack, send, hand over and take back an order | [Sending an order](docs/runbooks/SENDING-ORDERS.md) |
 | Handle an incident | [Operations](docs/operations/OPERATIONS.md#when-there-is-an-incident) |
 | Switch sign-in on for a shop | [Sign-in](docs/architecture/SIGN-IN.md#switching-it-on-for-a-shop) |
 | Add a shop | [Dashboard](dashboard/README.md#adding-a-shop) |

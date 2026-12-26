@@ -23,7 +23,7 @@ beforeAll(async () => {
   front = edge({ port: FRONT, to: APP, host: `east-host.localhost:${APP}`, path: "/shop", key: "test-only-edge-key" })
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
   const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
-    buyAgain: true, returnRequests: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
+    buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
     payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }, { provider: "pp_momo_momo", label: { en: "Send it yourself", fr: "Envoyer soi-même" } }] }
   // Beside it a second shop, with rules for customers of other shops.
   writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
@@ -126,6 +126,14 @@ it("gives an approved business customer their own prices, nobody else, and only 
     // The public steps are not hers, and what search engines read stays the public price.
     expect(hers).not.toContain("GH₵420.00"); expect(hers).toMatch(/"price":450/); expect(hers).not.toMatch(/"price":390/)
     expect((await ama(`${page}/search?q=grinder`)).body).toContain("GH₵390.00")
+    // A request for a price for many: staff see her own price and that the sign-in knows the address, and nobody else gets either.
+    const ask = `${page}/quote?p=${variant.replace("variant_", "")}.500`, form = { [`q.${variant}`]: "500", name: "Akua", business: "Akua Ltd", tin: "", phone: "+233 20 000 0000", town: "Tema", note: "" }
+    expect((await ama(ask)).body).toContain("GH₵390.00"); expect((await kofi(ask)).body).not.toContain("GH₵390.00")
+    expect((await ama((await ama(`${page}/quote/send`, { ...form, email: shopper.email })).to)).body).toContain("We have your request")
+    expect((await guest(`${page}/quote/send`, { ...form, email: `guest${mark}@example.test` })).to).toContain("sent=")
+    const [hersTold, guestTold] = mail.state.mails.filter((m) => m.raw.includes("asks for a price")).map((m) => m.raw.replace(/=\r\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString()))
+    expect(hersTold).toContain("has a business price. For one: GH₵390.00"); expect(hersTold).toContain("the email address is confirmed"); expect(hersTold).toContain("500 × ")
+    expect(guestTold).toContain("for this many, each: GH₵420.00"); expect(guestTold).toContain("Nobody has checked")
     // Asked right after her, so an answer kept from her visit would show here.
     for (const other of [kofi, guest]) for (const path of [at, `${page}/search?q=grinder`, page]) {
       const { body } = await other(path)
@@ -134,7 +142,7 @@ it("gives an approved business customer their own prices, nobody else, and only 
     }
     await ama(`${page}/basket/add`, { variant, handle: "angle-grinder", quantity: "5" })
     expect((await ama(`${page}/basket`)).body).toContain("GH₵1,850.00")
-    await ama(`${page}/checkout/save-address`, { email: typed, ...address })
+    await ama(`${page}/checkout/save-address`, { email: typed, ...address, business: "Akua Ltd", tin: "C0001234567" })
     await ama(`${page}/checkout/save-delivery`, { option: field((await ama(`${page}/checkout/delivery`)).body, "option") })
     const before = Number(field((await ama(`${page}/checkout/pay`)).body, "total"))
     // A long list goes in all at once, at her prices too.
@@ -148,6 +156,10 @@ it("gives an approved business customer their own prices, nobody else, and only 
     expect((await pay(ama)).to).toBe(`${site}${page}/checkout/pay?error=total`)
     expect(Number(field((await ama(`${page}/checkout/pay`)).body, "total"))).toBe(before + 5 * (420 - 370))
     expect((await pay(ama)).to).toBe(`${site}${page}/order`)
+    // The business for the invoice is on the order itself, where the Commerce Bridge reads it. Medusa kept the other notes.
+    expect((await ama(`${page}/order`)).body.replaceAll("<!-- -->", "")).toContain("Akua Ltd (TIN C0001234567)")
+    const [made] = await orders(ama)
+    expect((await call(`/admin/orders/${made}?fields=metadata`)).order.metadata).toMatchObject({ storefront: "east", locale: "en", cetech_buyer: { business_name: "Akua Ltd", tin: "C0001234567" } })
   } finally {
     await call(`/admin/price-lists/${list.id}`, "DELETE"); await call(`/admin/customer-groups/${group.id}`, "DELETE")
   }
