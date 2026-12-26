@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:d99e0360961d513cd93cbf9f46c4007bbfe7c56ecc2f71f2767ab5948df29409
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:9614ffc70f616ae9f19ec3dbfa58bca9a736154323336e3f813c5b0bd2dc51d8
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -45,6 +45,10 @@ services:
       # Brands don't see their orders until both are set. The address alone lets the dashboard check a shop before it opens: docs/architecture/BRAND-ORDERS.md.
       MEDUSA_URL: ${MEDUSA_URL:-}
       MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      # What customers ask for goes to ERPNext by itself, for the shops with a login here: docs/architecture/ASKED-FOR.md. Secret.
+      ERPNEXT_URL: ${ERPNEXT_URL:-}
+      ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
+      ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
 
@@ -76,7 +80,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "3989acbd4bb3980f59c5a5cb924288a43dc98f9b"
+      RELEASE: "b66c4afcb09b02f6c808138427bf8bf838a21e0f"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
