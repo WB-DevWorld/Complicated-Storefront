@@ -365,7 +365,7 @@ html[lang^="en"] .missing [lang="fr"], html[lang^="fr"] .missing [lang="en"] { d
 .steps tr:last-child td { border-bottom: 0; }
 .steps tr[data-now] { background: var(--tint); }
 .steps td a { display: block; padding-block: 0.625rem; }
-.steps td:first-child { white-space: nowrap; }
+@media (min-width: 380px) { .steps td:first-child { white-space: nowrap; } }
 .steps tr[data-now] td { font-weight: 700; }
 .steps button.plain { padding: 0; color: inherit; font-weight: inherit; min-height: 32px; }
 .count { display: flex; }

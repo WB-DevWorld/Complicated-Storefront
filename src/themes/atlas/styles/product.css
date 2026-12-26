@@ -90,6 +90,7 @@
   .steps h2 { font: 500 0.875rem var(--body); margin-bottom: 0.4375rem; letter-spacing: 0; }
   .steps table { border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
   .steps :is(th, td) { height: 28px; padding: 0 0.75rem; vertical-align: middle; border: 0; border-top: 1px solid var(--line); text-align: left; font-size: 0.8125rem; line-height: 1.2; }
+  @media (max-width: 359px) { .steps :is(th, td) { padding: 0 0.375rem; } }
   .steps thead th { border-top: 0; }
   .steps :is(th, td) + :is(th, td) { border-left: 1px solid var(--line); }
   .steps tr:last-child td { border-bottom: 0; }
