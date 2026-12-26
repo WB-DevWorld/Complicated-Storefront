@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
-import { Byline, Topics, topicsIn, wordsOf } from "@/components/articles"
+import { Byline, ShareLinks, Topics, topicsIn, wordsOf } from "@/components/articles"
 import { ChosenProducts } from "@/components/chosen-products"
-import { Blocks, OwnPicture } from "@/components/content"
+import { LongText, OwnPicture } from "@/components/content"
 import { partsOf } from "@/components/designs"
 import { WithBeside } from "@/components/ways"
 import { articlesOf, articleTail, readNext, renamed } from "@/lib/articles"
@@ -37,10 +37,12 @@ export default async function ArticlePage({ params, searchParams }: Props) {
     <ArticleData where={w} article={article} words={words} topics={topics} products={products} />
     <WithBeside w={w}><article className="reading">
       <h1 lang={words.foreign}>{words.title}</h1>
-      <Byline w={w} article={article} />
+      {words.summary && <p className="lede" lang={words.foreign}>{words.summary}</p>}
+      <Byline w={w} article={article} minutes={words.minutes} />
       {article.picture && <OwnPicture w={w} picture={article.picture} sizes="(min-width: 760px) 44rem, 100vw" main />}
-      <div className="written" lang={words.foreign}><Blocks w={w} blocks={words.body} /></div>
+      <div className="written" lang={words.foreign}><LongText w={w} blocks={words.body} name={t.inside} /></div>
       <Topics w={w} list={topics} />
+      <ShareLinks w={w} title={words.title} tail={articleTail(article)} />
     </article></WithBeside>
     {products.length > 0 && <ChosenProducts w={w} handles={article.products} title={t.products} />}
     {more.length > 0 && <section className="section" aria-labelledby="more"><header><h2 id="more">{article.related.length || topics.length ? t.next : t.more}</h2></header><Stories w={w} list={more} level="h3" /></section>}

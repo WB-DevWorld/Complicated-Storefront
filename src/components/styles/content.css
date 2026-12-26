@@ -54,6 +54,30 @@
 /* A text is narrower than a page, so fewer cards fit beside each other than a design counts on. The class is said three times to outweigh the designs' own rows. */
 @media (min-width: 640px) { .written .chosen .grid.rail.rail.rail { --row: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); } .written .chosen .grid.rail.rail.rail > li { --seen: 3; } }
 .chosen { margin-top: 2rem; }
+/* The parts of a long text. It asks how wide the text is, not the screen: a menu can stand beside it, and some designs keep it narrow. */
+.written:has(> .longread) { container-type: inline-size; max-width: 63rem; }
+.reading:has(.longread) { max-width: 63rem; }
+.reading:has(.longread) > :is(h1, .lede) { max-width: 44rem; }
+.written h2[id] { scroll-margin-top: 7rem; }
+.contents { margin-block: 0.5rem 1.75rem; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.9375rem; }
+.contents p, .written .label { margin: 0 0 0.375rem; font-weight: 700; }
+.contents ol { margin: 0; padding-left: 1.25rem; }
+.contents li { margin: 0; }
+.contents a { display: inline-block; padding-block: 0.25rem; line-height: 1.4; }
+@container (min-width: 58rem) {
+  .longread { display: grid; grid-template-columns: minmax(0, 44rem) minmax(0, 1fr); gap: 0 3rem; align-items: start; }
+  .longread > .contents { grid-column: 2; grid-row: 1; position: sticky; top: 7rem; max-height: calc(100vh - 9rem); overflow-y: auto; margin-top: 0; }
+  .longread > div { grid-column: 1; grid-row: 1; }
+  .longread > div > :first-child { margin-top: 0; }
+}
+.written .inbrief { margin-block: 1rem 1.75rem; padding: 1.25rem 1.5rem; background: color-mix(in srgb, var(--primary) 7%, var(--card)); border-radius: var(--radius); }
+.written .inbrief ul { margin: 0; padding-left: 1.25rem; }
+.written .inbrief li:last-child { margin: 0; }
+.written .aside { margin-block: 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: var(--radius); background: var(--card); }
+.written .aside[data-tone="care"] { border-left-color: #b45309; }
+.written .aside p:last-child { margin: 0; }
+.written .sources { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.9375rem; color: var(--soft); }
+.written .sources ol { margin: 0; padding-left: 1.25rem; }
 
 /* The help page */
 .helping form { margin-bottom: 1rem; }
