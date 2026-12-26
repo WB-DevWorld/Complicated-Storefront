@@ -30,7 +30,8 @@ Search the Sales Orders in ERPNext for the shop's order number (the field **Stor
 | Medusa already shows a fulfilment on the order | Somebody has packed it. Don't pack it again, and don't submit a Delivery Note. Only mark it, as below |
 | The order is in ERPNext | **A.** This is the normal way |
 | Not there, and the ERPNext team has said that reading orders is **on** | Wait: it can take an hour. Still not there after two hours: ask the ERPNext team. Don't pack yet |
-| Not there, and the ERPNext team has said that reading orders is **off**, or the order was placed before reading was switched on. Such an order doesn't come by itself | **B** |
+| Not there, and the order was placed **before** reading was switched on | Don't pack it. Send its number to the person who looks after ERPNext. If the store app there shows the order, that person presses **Make its draft Sales Order**, and it goes on by way **A**. If the store app doesn't show it: **B** |
+| Not there, and the ERPNext team has said that reading orders is **off** | **B** |
 
 The ERPNext team says before the opening, in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285), whether reading is on. On 25 December it was **off** on production. If nobody can tell you, ask before you pack.
 
