@@ -4,16 +4,19 @@
  * A name is `area.action`. Nothing asks for a role by name, except for the owner, whose role is fixed.
  */
 export const PERMISSIONS = {
-  "shop.edit": ["The shop", "Change its look, words and trust marks, as a draft"],
-  "shop.publish": ["The shop", "Make its look and words public"],
+  "shop.edit": ["The shop", "Change the shop's look, words and trust marks, as a draft"],
+  "shop.publish": ["The shop", "Make the shop's look and words public"],
   "shop.close": ["The shop", "Close the shop for now, and open it again"],
   "content.edit": ["Pages and articles", "Write pages and articles, as drafts"],
-  "content.publish": ["Pages and articles", "Make them public, take them back and delete them"],
+  "content.publish": ["Pages and articles", "Make pages and articles public, take them back and delete them"],
   "menus.edit": ["Menus", "Change the shop's menus, as a draft"],
   "menus.publish": ["Menus", "Make menus public"],
   "search.edit": ["Search engines and marketing", "Change what search engines are told about the shop, as a draft"],
-  "search.publish": ["Search engines and marketing", "Make that public"],
+  "search.publish": ["Search engines and marketing", "Make what search engines are told public"],
   "reviews.decide": ["Search engines and marketing", "Show or hide customers' reviews"],
+  "support.answer": ["Customers' questions", "Read what customers write, with their names and contacts, and answer them"],
+  "referrals.manage": ["Search engines and marketing", "Make and stop the referral codes of partners, and see how many orders each brought"],
+  "wants.manage": ["Products and stock", "See what customers ask for that the shop doesn't have, without their names, and say how far buying it is"],
   "products.see": ["Products and stock", "See products, prices and stock"],
   "orders.see": ["Orders", "See orders, with the name, phone and address to send them to"],
   "orders.download": ["Orders", "Download orders as a file"],
@@ -38,7 +41,7 @@ export const AREAS: Record<Area, string> = { shop: "the shop's look and words", 
 export const EDITS = ["shop.edit", "content.edit", "menus.edit", "search.edit"] as const satisfies Permission[]
 export const PUBLISHES = ["shop.publish", "content.publish", "menus.publish", "search.publish"] as const satisfies Permission[]
 /** Whoever has one of these can look at the shop's settings, which they need for their part. */
-export const READS = [...EDITS, "domains.manage", "access.manage"] as const satisfies Permission[]
+export const READS = [...EDITS, "domains.manage", "access.manage", "referrals.manage"] as const satisfies Permission[]
 // Add a permission only together with what asks for it: a box that does nothing misleads whoever ticks it.
 export const ALL = Object.keys(PERMISSIONS) as Permission[]
 export const isPermission = (x: unknown): x is Permission => typeof x === "string" && Object.hasOwn(PERMISSIONS, x)
@@ -68,12 +71,12 @@ export function whole(list: readonly unknown[]): Permission[] {
 export const READY = {
   owner: { name: "Store owner", say: "Everything in this shop. Only an owner makes another owner, and this role can't be changed.", may: ALL },
   administrator: { name: "Store administrator", say: "Everything, except over the owners.", may: ALL },
-  manager: { name: "Store manager", say: "Runs the shop day by day: look, content, menus, orders and numbers. Not people, domains or roles.", may: whole([...PUBLISHES, "reviews.decide", "shop.close", "products.see", "orders.download", "reports.see", "history.see"]) },
-  products: { name: "Product manager", say: "Sees products and stock, writes about them and looks after reviews. Products themselves are changed in the PIM and ERPNext.", may: whole(["products.see", "content.edit", "reviews.decide", "reports.see"]) },
-  orders: { name: "Order manager", say: "Sees orders, customers, products and amounts.", may: whole(["orders.see", "customers.see", "products.see", "money.see"]) },
+  manager: { name: "Store manager", say: "Runs the shop day by day: look, content, menus, orders, customers' questions and numbers. Not people, domains or roles.", may: whole([...PUBLISHES, "reviews.decide", "support.answer", "wants.manage", "referrals.manage", "shop.close", "products.see", "orders.download", "reports.see", "history.see"]) },
+  products: { name: "Product manager", say: "Sees products and stock and what customers ask for, writes about products and looks after reviews. Products themselves are changed in the PIM and ERPNext.", may: whole(["wants.manage", "products.see", "content.edit", "reviews.decide", "reports.see"]) },
+  orders: { name: "Order manager", say: "Sees orders, customers, products and amounts, and answers customers.", may: whole(["support.answer", "wants.manage", "orders.see", "customers.see", "products.see", "money.see"]) },
   content: { name: "Content editor", say: "Writes pages and articles as drafts. Somebody else makes them public.", may: whole(["content.edit"]) },
-  marketing: { name: "Marketing manager", say: "Publishes content, menus and search words, and sees the numbers.", may: whole(["content.publish", "menus.publish", "search.publish", "reviews.decide", "reports.see"]) },
-  support: { name: "Customer support", say: "Sees orders, customers, products and amounts, to answer questions.", may: whole(["orders.see", "customers.see", "products.see", "money.see"]) },
+  marketing: { name: "Marketing manager", say: "Publishes content, menus and search words, looks after referral partners, and sees the numbers.", may: whole(["content.publish", "menus.publish", "search.publish", "reviews.decide", "referrals.manage", "reports.see"]) },
+  support: { name: "Customer support", say: "Answers customers, and sees orders, customers, products and amounts for it.", may: whole(["support.answer", "orders.see", "customers.see", "products.see", "money.see"]) },
   fulfilment: { name: "Fulfilment staff", say: "Sees orders and stock, to pack and send. No amounts, and no list of customers.", may: whole(["orders.see", "products.see"]) },
   publisher: { name: "Publisher", say: "Changes and publishes everything customers read.", may: whole([...PUBLISHES, "reviews.decide", "reports.see"]) },
   editor: { name: "Draft editor", say: "Changes everything customers read, as drafts only.", may: whole([...EDITS, "reports.see"]) },

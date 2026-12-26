@@ -39,6 +39,27 @@ it("shows what the PIM says about a product, and nothing twice", async () => {
   expect(await page.locator(":is(.together, #features, #questions, #specs)").count()).toBe(0)
   await page.close()
 })
+it("says no fact twice, and leaves out a size that says nothing", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }), bowl = shop.back.state.more.find((p: { id: string }) => p.id === "bowl"), before = bowl.metadata
+  bowl.metadata = { ...before, cetech_applications: ["Soup", "Rice"], cetech_specifications: [{ name: "Size", value: "One" }, { name: "Application", value: "Soup, Rice" }, { name: "Material", value: "Clay" }] }
+  await page.goto(`${site}/shop/gh/en/products/bowl?again`)
+  await expect.poll(async () => { await page.reload(); return page.locator("#specs th").allInnerTexts() }, { timeout: 15_000 }).toEqual(["Model", "Application", "Material"])
+  bowl.metadata = before
+  await page.close()
+})
+it.each([390, 820, 1280])("puts the long facts and the delivery under the product, beside each other where there is room, %i wide", async (width) => {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  await page.goto(`${site}/shop/gh/en/products/bowl`)
+  const box = async (name: string) => (await page.locator(name).first().boundingBox())!
+  const specs = await box("#specs"), sending = await box(".further .sending"), told = await box(".told")
+  expect(specs.y).toBeGreaterThanOrEqual(told.y + told.height)
+  if (width < 700) expect(sending.y).toBeGreaterThan(specs.y + specs.height - 1)
+  else expect([sending.x > specs.x + specs.width - 1, Math.abs(sending.y - specs.y) < 2]).toEqual([true, true])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  await page.evaluate(axe.source)
+  expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(".further")).violations.map((v) => v.id))).toEqual([])
+  await page.close()
+})
 it.each([390, 1280])("puts what goes together in the basket at once, without what was left out, %i wide", async (width) => {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
   await page.goto(`${site}/shop/gh/en/products/bowl`)

@@ -4,6 +4,7 @@ import { articlesAbout, articlesOf, articleTail, changedOn, topicLanguages, topi
 import { pageLanguages, pagesOf } from "@/lib/pages"
 import { priceLists } from "@/lib/price-lists"
 import { market } from "@/lib/medusa"
+import { outside } from "@/media/address"
 import type { Version } from "./addresses"
 import type { Tail } from "./files"
 import { listWords, priceListHidden } from "./lists"
@@ -18,7 +19,7 @@ export async function listTails(shop: Storefront, v: Version): Promise<Tail[]> {
   const articles = articlesOf(shop).filter((a) => a.body[v.lang])
   const last = (list: typeof articles) => list.map(changedOn).sort().at(-1)!
   const topics = topicsOf(shop).filter((t) => topicLanguages(shop, t).includes(v.lang)).map((t) => ({ tail: topicTail(t), changed: last(articlesAbout(shop, t).filter((a) => !a.hidden && a.body[v.lang])) }))
-  const written: Tail[] = [...own, ...(articles.length ? [{ tail: "/articles", changed: last(articles) }] : []), ...topics, ...articles.filter((a) => !a.hidden).map((a) => ({ tail: articleTail(a), changed: changedOn(a) }))]
+  const written: Tail[] = [...own, ...(articles.length ? [{ tail: "/articles", changed: last(articles) }] : []), ...topics, ...articles.filter((a) => !a.hidden).map((a) => ({ tail: articleTail(a), changed: changedOn(a), image: outside(shop, a.picture?.src) }))]
   const m = await market(shop, v.country)
   if (!m) return ["", ...written]
   const [used, tree, sets, made, prices] = await Promise.all([inUse(shop, m.region), categories(shop), collections(shop), brands(shop, m.region), priceLists(shop, m.region)])

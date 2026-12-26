@@ -6,14 +6,12 @@ export default function Spots({ label, spots }: { label: string; spots: { id: st
   const [at, setAt] = useState(spots[0]?.id)
   const ids = spots.map((s) => s.id).join(" ")
   useEffect(() => {
-    const parts = ids.split(" ").flatMap((id) => document.getElementById(id) ?? []), seen = new Set<Element>()
-    // Only the band under the line counts, so there is one answer however tall the parts are.
-    const watch = new IntersectionObserver((all) => {
-      for (const x of all) if (x.isIntersecting) seen.add(x.target); else seen.delete(x.target)
-      const now = parts.find((p) => seen.has(p))
-      if (now) setAt(now.id)
-      else if (parts[0] && parts[0].getBoundingClientRect().top > 0) setAt(parts[0].id)
-    }, { rootMargin: "-25% 0px -65% 0px" })
+    const all = ids.split(" ").flatMap((id) => document.getElementById(id) ?? []), parts = all.filter((p) => !all.some((q) => q !== p && q.contains(p))), passed = new Set<Element>()
+    // Everything above the line counts too, so a jump over the whole page, to its top or its end, changes something and is noticed.
+    const watch = new IntersectionObserver((found) => {
+      for (const x of found) if (x.isIntersecting) passed.add(x.target); else passed.delete(x.target)
+      setAt((parts.findLast((p) => passed.has(p)) ?? parts[0])?.id)
+    }, { rootMargin: "100000px 0px -65% 0px" })
     parts.forEach((p) => watch.observe(p))
     return () => watch.disconnect()
   }, [ids])

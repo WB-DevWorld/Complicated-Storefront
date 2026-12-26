@@ -1,3 +1,4 @@
+import { calledNow } from "./called"
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, FieldAccess, GroupField } from "payload"
 import { type Design, DESIGNS, FONTS, WORDS } from "@/settings/brand"
@@ -12,7 +13,11 @@ import { closing } from "./brands"
 import { freeName, untilPublic, wasPublic } from "./copies"
 import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
+import { requestEndpoints } from "./requests"
+import { setupEndpoints } from "./setup-steps"
+import { wantEndpoints } from "./wants"
 import { notePublic } from "./history"
+import { activitySheet } from "./activity"
 import { leaving } from "./leaving"
 import { findProducts, linkProducts, places } from "./places"
 import { check, draftLink, remember, rememberAddress } from "./publish"
@@ -113,12 +118,12 @@ export const Shops: CollectionConfig = {
   slug: "shops",
   labels: { singular: "Shop", plural: "Shops" },
   admin: {
-    useAsTitle: "name", defaultColumns: ["name", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
+    useAsTitle: "called", listSearchableFields: ["called", "name", "key"], defaultColumns: ["called", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
     description: "Save a draft, look at it, then publish. Customers see what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.",
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, readiness, ...orderEndpoints],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },
@@ -153,19 +158,20 @@ export const Shops: CollectionConfig = {
       }
       // Which brand a shop belongs to is a fact of today. An old version never brings an old brand back.
       const brand = originalDoc && req.context.isRestoringVersion ? { brand: originalDoc.brand } : {}
-      return { ...data, ...kept, ...brand, address, key, changedBy: req.user?.id ?? null }
+      return { ...data, ...kept, ...brand, address, key, called: await calledNow(req, { ...data, key }, originalDoc), changedBy: req.user?.id ?? null }
     }],
     afterChange: [async ({ req, doc }) => { await reseal(req, doc); if (!req.context.draftOnly || doc._status === "published") await check(req, doc.id); await notePublic(req, doc, "shop", doc.id) }],
   },
   fields: [
     { type: "row", fields: [
-      { ...by("shop"), name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "30%", description: "The name customers see." } },
-      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { width: "30%", description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
+      { ...by("shop"), name: "name", type: "text", required: true, hooks: { beforeDuplicate: [({ value }) => (value ? `${value} (copy)` : value)] }, admin: { width: "22%", description: "The name customers see." } },
+      { ...by("shop"), name: "called", label: "Name for staff", type: "text", maxLength: 200, hooks: { beforeDuplicate: [() => null] }, admin: { width: "22%", description: "Only staff see it: in lists, choices and at the top of this form. Empty: the name customers see." } },
+      { name: "key", label: "Short name", type: "text", required: true, unique: true, index: true, access: { update: untilPublic }, hooks: { beforeDuplicate: [freeName("shops", 40)] }, admin: { width: "22%", description: "Small letters, such as cetech. It can't be changed once the shop has been public." },
         validate: fits(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and single dashes") },
-      { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "30%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
+      { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "22%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
     ] },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { hidden: true } },
-    { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
+    { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "New here? Set up and publish, in the menu, leads you step by step. Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
     unstick,
     { name: "ready", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "update", components: { Field: "/components/ready#Ready" } } },
     { name: "jump", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/jump#Jump" } } },
@@ -202,6 +208,12 @@ export const Shops: CollectionConfig = {
           { name: "words", label: "Words, with a comma between them", type: "text", required: true, maxLength: 750, admin: { placeholder: "spanner, wrench" }, validate: (v: unknown, { required }: { required?: boolean }) => (!v ? (required ? "Please fill this in" : true) : (typeof v === "string" && v.length <= 750 && searchSettings.safeParse({ synonyms: [wordsIn(v)] }).success) || "Two to twelve words or short phrases, with commas between them, such as spanner, wrench") }] },
       ] }] },
       { label: "Trust and service", description: "What customers see beside a product. Each part is off until you switch it on. Reviews are under Countries and payment.", fields: [{ ...by("shop"), ...ownOnly, name: "signals", label: false, type: "group", fields: signals }] },
+      { label: "Help", description: "The shop's help page: how to reach you, the questions your own pages answer, and a form. Customers find it at the bottom of every page, below each product and on the page of an order.", fields: [{ ...by("shop"), ...ownOnly, name: "support", label: false, type: "group", fields: [
+        { name: "on", label: "The shop has a help page", type: "checkbox", defaultValue: false, admin: { description: "The form shows only when the shop has an email address under Look and contact, and the platform owner has connected its order emails. Somebody has to read what comes in every working day." } },
+        { name: "answerHours", label: "We answer within, in hours", type: "number", min: 1, max: 168, admin: { condition: (_, x) => Boolean(x?.on), description: "Customers read this as a promise. Count nights and days off too: 24 is one day, 72 a long weekend. Empty: nothing is promised." }, validate: (v: unknown) => v === null || v === undefined || (Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 168) || "A whole number from 1 to 168" },
+        { name: "list", label: "Keep what customers write in this dashboard", type: "checkbox", defaultValue: false, admin: { condition: (_, x) => Boolean(x?.on), description: "Messages and requests to return then stand under Customers' questions, where you answer them. The shop's mailbox still gets a notice. They hold names and contacts, so say so on the shop's privacy page first. Unticked, they are only an email." } },
+        { name: "wanted", label: "Customers can ask for what the shop doesn't have", type: "checkbox", defaultValue: false, validate: (v: unknown, { siblingData }: { siblingData?: { list?: boolean | null } }) => !v || Boolean(siblingData?.list) || "Tick “Keep what customers write in this dashboard” too: that is where the requests are kept", admin: { condition: (_, x) => Boolean(x?.on), description: "Goes together with the box above, where the requests are kept. A product that is sold out, another size or kind, or something you don't sell yet. The same wish of many people is one line under Asked for, with how many want it. When a sold-out product can be bought again, each of them hears it by email, once. It takes no money and keeps nothing aside." } },
+      ] }] },
       { label: "Search engines", fields: [{ ...by("search"), ...ownOnly, name: "search", label: false, type: "group", fields: [
         { name: "advice", type: "ui", admin: { components: { Field: "/components/advice#ShopAdvice" } } },
         { name: "homeTitle", label: "Title of the home page", type: "text", localized: true, admin: { description: "{shop} and {country} are filled in." } },
@@ -255,11 +267,17 @@ export const Shops: CollectionConfig = {
         ] }]),
         part("Reviews", [{ ...ownOnly, name: "reviews", label: "Customers may review what they bought", type: "checkbox", defaultValue: false, admin: { description: "Every review waits under Reviews until somebody here approves it. Switched off, nobody can write one and none show." } }], true),
         part("Counting visits", [{ ...ownOnly, name: "measure", label: "Count visits, baskets and orders", type: "checkbox", defaultValue: false, admin: { description: "Totals of each day, without cookies and without anything about a person. They show under From visits to orders. The shop's privacy page should say so." } }], true),
+        part("Referral links", [{ ...ownOnly, name: "referrals", label: false, type: "group", fields: [
+          { name: "on", label: "Follow the links of referral partners", type: "checkbox", defaultValue: false, admin: { description: "A visitor who comes with a partner's link gets a cookie with its code, and their orders carry it. The shop's page named privacy must say so first: without that page nothing is followed. The codes are made under Referral partners. Not ticked: the shop server's own file decides." } },
+          { name: "days", label: "For how many days after the visit", type: "number", min: 1, max: 90, defaultValue: 30, validate: (v: unknown) => v === null || v === undefined || (Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 90) || "A whole number from 1 to 90", admin: { condition: (_, own) => Boolean(own?.on), description: "The newest link counts." } },
+        ] }]),
         part("Discount codes", [{ ...ownOnly, name: "discountCodes", label: "Customers may type a discount code", type: "checkbox", defaultValue: false, admin: { description: "Staff make the codes in Medusa. Give each promotion the rule Sales channel with this shop's channel, or it counts in every shop on that Medusa. Until Medusa's team says that their repair is live, make none with an end date or a limit: somebody who pays while it ends has paid and has no order. Not ticked: the shop server's own file decides." } }]),
         part("Baskets and orders again", [
           { ...ownOnly, name: "shareBasket", label: "Customers may send their basket to somebody", type: "checkbox", defaultValue: false, admin: { description: "The basket gets a link that puts the same products in another person's own basket, at that day's prices. Not ticked: the shop server's own file decides." } },
           { ...ownOnly, name: "buyAgain", label: "Customers may buy an order again", type: "checkbox", defaultValue: false, admin: { description: "The page of an order gets a button that puts its products in the basket, at today's prices. Not ticked: the shop server's own file decides." } },
           { ...ownOnly, name: "returnRequests", label: "Customers may ask to return something", type: "checkbox", defaultValue: false, admin: { description: "The page of an order gets a form that staff receive as an email. It promises nothing. It needs order emails that work, the shop's email address under Look and contact, and somebody who reads that mailbox every working day. Without the first two the form doesn't show. Not ticked: the shop server's own file decides." } },
+          { ...ownOnly, name: "quoteRequests", label: "Customers may ask for a price for many", type: "checkbox", defaultValue: false, admin: { description: "The basket, the quick order and each product lead to a form that staff receive as an email, with the goods, today's prices and the stock. It promises nothing and orders nothing. It needs order emails that work, the shop's email address under Look and contact, somebody who reads that mailbox every working day and may quote prices, and a line about it on the privacy page. Without the first two the form doesn't show. Not ticked: the shop server's own file decides." } },
+          { ...ownOnly, name: "buyerDetails", label: "Customers may name the business they buy for", type: "checkbox", defaultValue: false, admin: { description: "The checkout takes a business name and tax number for the invoice. Switch it on only once an order tried on staging shows them on its invoice in ERPNext: the page promises that. Not ticked: the shop server's own file decides." } },
         ]),
         part("Returns, for search engines", [{ ...ownOnly, name: "returns", label: false, type: "group", admin: { description: "A promise to customers. It must say the same as the shop's page about returns. Without countries, search engines are told nothing." }, fields: [
           { name: "countries", label: "Countries it holds for", type: "select", hasMany: true, options: countries },

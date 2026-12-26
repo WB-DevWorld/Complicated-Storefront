@@ -68,7 +68,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.fill("#field-look__tagline", "Seeds and tools for every garden")
   await look("4-shop-look")
   await page.getByRole("button", { name: "Words and links" }).click()
@@ -104,7 +104,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Words and links" }).click()
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "Banner", exact: true }).click()
@@ -142,7 +142,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
 
 it("shows a draft and its new design on the preview address, and to customers once it is published", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.fill("#field-look__tagline", "Only a draft")
   await page.getByRole("radio", { name: /^Market/ }).check()
@@ -167,7 +167,7 @@ it("shows a draft and its new design on the preview address, and to customers on
   expect(before).not.toContain("Only a draft"); expect(before).toContain('data-design="studio"')
   expect((await customer("/south/gh/en", `localhost:${SHOP}`)).status).toBe(403)
 
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
   let after = ""
@@ -178,7 +178,7 @@ it("shows a draft and its new design on the preview address, and to customers on
 it("shows the draft beside its form, new at every save, and offers the shop's own places for a link", async () => {
   back.state.categories = [{ id: "c1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.locator("#live-preview-toggler").click()
   const beside = page.frameLocator("iframe")
   await beside.getByText("Only a draft").first().waitFor()
@@ -205,9 +205,18 @@ it("makes a menu by mouse and keyboard, shows it before it is public, and gives 
   await page.waitForURL("**/collections/menus**"); await page.goto(`${ORIGIN}/admin/collections/menus/create`)
   await page.fill("#field-name", "Main menu")
   await page.locator("#field-shop input").first().click(); await page.getByRole("option", { name: "South Garden" }).click()
-  const add = page.getByRole("button", { name: "Add a link", exact: true }), rows = page.locator(".tree-rows > li"), names = () => page.locator(".tree-name b").allTextContents(), levels = () => rows.evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--level"))))
+  const add = page.getByRole("button", { name: "Add a link", exact: true }), rows = page.locator(".tree-rows > li"), names = () => page.locator(".tree-name b").evaluateAll((all) => all.map((b) => b.firstChild?.textContent ?? "")), levels = () => rows.evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--level"))))
   const write = async (words: string, to?: string) => { await add.click(); await page.getByLabel(/^Words( in English)?$/).fill(words); if (to) await page.getByLabel("Goes to").fill(to) }
-  await write("Garden", "/products"); await write("Seeds", "/search?q=seeds"); await write("Help")
+  // A beginning from what the shop has, and back. Then several at once, and back.
+  const undo = page.getByRole("button", { name: "Undo" })
+  await page.locator(".tree-none .tree-add").first().waitFor(); await look("18-menu-start"); await page.locator(".tree-none .tree-add").first().click()
+  expect((await names())[0]).toBe("Shop"); await undo.click(); expect(await names()).toEqual([])
+  await page.getByText("Add several at once").click()
+  for (const name of ["Returns and refunds", "All brands"]) await page.locator(".tree-several").getByLabel(name).check()
+  await look("19-menu-several"); await page.getByRole("button", { name: "Add 2 links" }).click(); expect(await names()).toEqual(["Returns and refunds", "All brands"])
+  await page.getByRole("button", { name: "Remove All brands" }).click(); await undo.click(); expect(await names()).toEqual(["Returns and refunds", "All brands"]); await undo.click(); expect(await names()).toEqual([])
+
+  await write("Garden", "/products"); await page.getByLabel(/^A word after it(, in English)?$/).fill("New"); await write("Seeds", "/search?q=seeds"); await write("Help")
   // A link with no words takes them from the place that was chosen.
   await add.click(); await page.getByRole("combobox", { name: "Choose where it goes" }).selectOption({ label: "Returns and refunds" })
   await add.click(); await page.getByLabel("Or find a product").fill("paint"); await page.locator(".tree-find li button").first().click()
@@ -235,27 +244,37 @@ it("makes a menu by mouse and keyboard, shows it before it is public, and gives 
   expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe(`Move ${product}`)
   await page.getByText(`${product}: number 1 of 1 under Seeds`).waitFor({ state: "attached" })
 
+  // By a finger too: Help goes up over Garden with what is under it, and Undo brings it back.
+  const touch = await page.context().newCDPSession(page), finger = (type: string, x?: number, y?: number) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] } as never)
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true }); await grip("Garden").evaluate((el) => el.scrollIntoView({ block: "center" }))
+  const a = (await grip("Help").boundingBox())!, b = (await rows.filter({ has: grip("Garden") }).boundingBox())!, x = a.x + a.width / 2
+  await finger("touchStart", x, a.y + 20); for (const y of [a.y + 5, (a.y + b.y) / 2, b.y + 6, b.y + 4]) await finger("touchMove", x, y); await finger("touchEnd")
+  await expect.poll(names).toEqual(["Shop", "Help", "Returns and refunds", "Garden", "Seeds", product]); await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false })
+  await undo.click(); expect(await names()).toEqual(["Shop", "Garden", "Seeds", product, "Help", "Returns and refunds"])
+
   await page.getByRole("button", { name: "Save draft" }).click()
   await page.getByText(/successfully/i).first().waitFor()
   expect(await levels()).toEqual([0, 0, 1, 2, 0, 1])
   await page.locator("#live-preview-toggler").click()
   const beside = page.frameLocator("iframe")
-  await beside.getByText("Garden", { exact: true }).first().waitFor({ state: "attached" }); await look("22-menu-beside")
-  expect((await customer("/gh/en")).body).not.toContain(">Garden<")
+  await beside.getByText(/^Garden/).first().waitFor({ state: "attached" })
+  // As a computer shows it, though the room beside the form is narrow.
+  await beside.locator(".wayline").getByText("Garden").waitFor().catch(async (e) => { await look("22-menu-beside"); throw e }); await page.waitForTimeout(400); await look("22-menu-beside")
+  expect((await customer("/gh/en")).body).not.toContain(">Garden")
   await page.locator("#live-preview-toggler").click(); await page.locator("iframe").waitFor({ state: "hidden" })
   await page.setViewportSize({ width: 390, height: 844 }); await look("23-menu-phone"); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).nth(0).waitFor()
   let body = ""
-  for (let i = 0; i < 150 && !body.includes(">Garden<"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
-  expect(body).toContain(">Garden<"); expect(body).toContain('/gh/en/categories"'); expect(body).toMatch(/href="[^"]*\/gh\/en\/search\?q=seeds"/)
+  for (let i = 0; i < 150 && !body.includes(">Garden"); i++) { await new Promise((r) => setTimeout(r, 200)); body = (await customer("/gh/en")).body }
+  expect(body).toContain(">Garden"); expect(body).toContain('/gh/en/categories"'); expect(body).toMatch(/Garden[^"]{0,20}<small class="waymark">New</); expect(body).toMatch(/href="[^"]*\/gh\/en\/search\?q=seeds"/)
   const { storefronts } = (await published()).body; expect(storefronts.filter((s: { content?: { menus?: unknown } }) => s.content?.menus).map((s: { id: string }) => s.id)).toEqual(["south"])
   expect(errors).toEqual([])
 }, 90_000)
 
 it("fills a part that was added while an answer was on its way", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "North Tools" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "North Tools" }).first().click()
   await page.getByRole("button", { name: "Words and links" }).click()
   await page.locator("form[data-form-ready=true]").first().waitFor()
   // Holds the answer to the first part until the second one has just been added.
@@ -278,7 +297,7 @@ it("fills a part that was added while an answer was on its way", async () => {
 
 it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await page.getByLabel("Customers may review what they bought").check()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
@@ -312,7 +331,7 @@ it("takes a customer's review to staff, and to the product's page once somebody 
 
 it("shows staff the visits and baskets the shop counted", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await page.getByLabel("Count visits, baskets and orders").check()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
@@ -338,7 +357,7 @@ it("shows staff the visits and baskets the shop counted", async () => {
 it("takes a theme's own setting from its form to the customer's page", async () => {
   back.state.facts = { cetech_specifications: Array.from({ length: 14 }, (_, n) => ({ name: `Detail ${n + 1}`, value: `Value ${n + 1}` })) }
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.getByRole("radio", { name: /^Atlas/ }).check()
   const publish = async () => { await page.getByRole("button", { name: "Publish", exact: true }).click(); await page.getByText(/successfully/i).first().waitFor() }

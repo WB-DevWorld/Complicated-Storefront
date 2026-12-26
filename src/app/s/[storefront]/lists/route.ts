@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ stor
     const [region] = await regions(shop), q = new URL(request.url).searchParams.get("products")?.trim().slice(0, 100)
     if (q) return Response.json({ products: region ? plain((await listing(shop, region, { q, sort: "relevance", limit: 20, offset: 0 })).products.map((p) => ({ handle: p.handle, title: plainText(p.title) }))) : [] }, { headers: { "cache-control": "no-store" } })
     const [inUse, sets, makers] = await Promise.all([categories(shop), collections(shop), region ? brands(shop, region) : null])
-    return Response.json({ category: plain(inUse), collection: plain(sets), brand: plain(makers?.brands ?? []) }, { headers: { "cache-control": "no-store" } })
+    return Response.json({ category: inUse.map((c) => ({ handle: c.handle, name: c.name, /** Below another one. */ under: Boolean(c.parent_category_id) })), collection: plain(sets), brand: plain(makers?.brands ?? []) }, { headers: { "cache-control": "no-store" } })
   } catch (error) {
     if (error instanceof NoAnswer) return new Response(null, { status: 503, headers: { "cache-control": "no-store" } })
     throw error

@@ -1,10 +1,11 @@
 // The pages a customer meets on the way to an order, checked against WCAG 2.2 AA by axe-core in a real browser, and a
 // whole order made with the keyboard alone. Build first, as for tests/web. CHROME names the browser's file.
 // A machine finds only some faults: a person with a screen reader still has to try the shop.
-import { cpSync } from "node:fs"
+import { cpSync, readFileSync } from "node:fs"
 import http from "node:http"
 import axe from "axe-core"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
+import sharp from "sharp"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { sealOrder } from "@/lib/order-link"
 import { mailbox } from "../web/mail.mjs"
@@ -27,7 +28,7 @@ beforeAll(async () => {
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
   mail = mailbox(9465, FROM, PASSWORD)
   const texts = await someTexts()
-  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
+  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { payments: [...JSON.parse(readFileSync("config/test.json", "utf8"))[0].payments, { provider: "pp_momo_momo", label: { en: "Mobile Money from your phone", fr: "Mobile Money depuis votre téléphone" } }], discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4, list: true, wanted: true }, quoteRequests: true, buyerDetails: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { SETTINGS_URL: "http://127.0.0.1:9", SETTINGS_KEY: "test-only", MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -97,8 +98,10 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/basket", "/basket/shared?p=1.2-9.1", "/basket/shared?p=0", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/help", "/help?product=paint&error=help_details", "/basket", "/basket/shared?p=1.2-9.1", "/basket/shared?p=0", "/quote", "/quote?p=1.2&error=quote_failed", "/wanted", "/wanted?product=paint&missing=version", "/wanted?product=bucket&error=want_details", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
+      // The box for programs that fill in forms: a customer who sees it and fills it in would lose the message.
+      if (/^\/(help|wanted)/.test(path)) expect(await page.locator(".trap").evaluateAll((all) => all.length > 0 && all.every((x) => Math.max(x.clientWidth, x.clientHeight) <= 1)), path).toBe(true)
       if (!path && process.env.DESIGN) expect(await page.locator(".promises").innerText()).toContain("How this shop sends goods")
     }
     await open("/products/none", 404); found.push(...await faults("not found"))
@@ -111,7 +114,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.orders.set(id, { id, display_id: 90, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [line("variant_1", "prod_1", "Paint", "4L", 2), line("b20", "prod_b", "Bucket", "20L", 5), line("b4", "prod_b", "Bucket", "4L", 1)] })
     await open(link); expect(await page.locator(".again li").allInnerTexts()).toEqual(["Bucket, 4L: can't be ordered now", "Bucket, 20L: only 3 (you ordered 5)"]); found.push(...await faults("an order"))
     await press('a[href$="/return"]', "**/return"); found.push(...await faults("the form for a return"))
-    await tabTo('[name="r.l_b20"]'); await page.keyboard.type("2"); await tabTo('[name="reason"]'); await page.keyboard.type("It does")
+    await tabTo('[name="r.l_b20"]'); await page.keyboard.type("2"); await tabTo('[name="reason"]'); await page.keyboard.type("It does"); await tabTo('[name="condition"]'); await page.keyboard.type("Opened")
     await tabTo('[name="note"]'); await page.keyboard.type("No handle.")
     await press(".returning button", "**/return?sent=*"); expect(await page.locator('main [role="status"] h1').innerText()).toBe("We have your request"); found.push(...await faults("a sent request"))
     await open(`${link.slice(home.length)}/return?error=return_failed`); found.push(...await faults("a request that was not sent"))
@@ -120,6 +123,10 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await context.clearCookies(); await openWithHelper("/products/paint"); await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter"); await page.waitForSelector("dialog.tray li")
     await open("/basket"); await tabTo(".send-on summary"); await page.keyboard.press("Enter")
     expect(await page.locator(".send-on input").inputValue()).toMatch(/\/basket\/shared\?p=/); found.push(...await faults("the link to a basket"))
+    // From that basket to a request for a price.
+    await press('a[href*="/quote?p="]', "**/quote?p=*"); found.push(...await faults("asking for a price"))
+    for (const [box, words] of [["name", "Ama"], ["email", `${screen}@example.test`], ["phone", "+233 20 000 0000"], ["town", "Kumasi"]] as const) { await tabTo(`[name="${box}"]`); await page.keyboard.type(words) }
+    await press(".returning button", "**/quote?sent=*"); expect(await page.locator('main [role="status"] h1').innerText()).toBe("We have your request"); found.push(...await faults("a sent request for a price"))
     expect(found).toEqual([])
   })
 
@@ -158,6 +165,10 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
+    // For a business: the part opens with the keyboard, and its boxes come next.
+    await tabTo(".for-business summary"); await page.keyboard.press("Enter")
+    await tabTo('[name="business"]'); await page.keyboard.type("Ama Ltd"); await tabTo('[name="tin"]'); await page.keyboard.type("C0001234567")
+    found.push(...await faults("checkout for a business"))
     await press('form[action$="/checkout/save-address"] button', "**/checkout/delivery")
     found.push(...await faults("delivery"))
     await tabTo('[name="option"]'); await page.keyboard.press("Space")
@@ -211,13 +222,23 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.facts = { cetech_model: "WP-4", cetech_key_features: { en: ["Dries in an hour", "No smell"] }, cetech_applications: ["Walls"], cetech_questions: [{ question: "One coat?", answer: "Two are better." }] }
     try {
       await open("/products/paint")
-      // A design with a page of its own has its own headings, and may fold an answer behind its question.
+      // A design with a page of its own has its own headings, and may fold an answer behind its question, or all of them behind one heading or in a panel.
+      const fold = page.locator("details:not([open])", { has: page.locator("dt", { hasText: "One coat?" }) }).locator("> summary")
+      if (await fold.count()) await fold.first().press("Enter")
+      const panel = page.locator("#questions button")
+      if (await panel.count()) await panel.first().press("Enter")
       const question = page.locator("summary", { hasText: "One coat?" }), shared = ["market", undefined].includes(process.env.DESIGN)
       if (await question.count()) await question.first().press("Enter")
       for (const words of [...(shared ? ["Key features", "WP-4", "Walls"] : []), "Dries in an hour", "Two are better."]) expect(await page.getByText(words, { exact: true }).first().isVisible(), words).toBe(true)
       // Opening the answer scrolled the page, and a bar that stays at the top then lies over half a button. That is no fault of the page.
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
       expect(await faults("told product")).toEqual([])
+      // On a tablet the words follow the picture. They don't wait for the end of everything beside it.
+      if (process.env.DESIGN === "market") {
+        const size = page.viewportSize()!; await page.setViewportSize({ width: 820, height: 1100 })
+        const room = await page.evaluate(() => document.querySelector(".tucked > .told")!.getBoundingClientRect().top - document.querySelector(".tucked > .gallery")!.getBoundingClientRect().bottom)
+        await page.setViewportSize(size); expect(room).toBeLessThan(80)
+      }
     } finally { shop.back.state.facts = {} }
   })
 
@@ -347,7 +368,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   const wide: string[] = []
   await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
   const order = `/order/${sealOrder({ id: "north" }, "order_access_phone")}`
-  for (const path of [`${site}/shop`, "", order, `${order}/return`, `${site}/shop/tg/fr${order}/return`, "/basket/shared?p=1.2", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", order, `${order}/return`, `${site}/shop/tg/fr${order}/return`, "/basket/shared?p=1.2", "/quote?p=1.2", "/wanted", "/wanted?product=paint&missing=version", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/help?product=paint", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)
@@ -469,18 +490,64 @@ it("makes an older copy of a page more careful by the clock, and never brings ba
   shop.back.state.told = true
   const context = await browser.newContext({ viewport: SCREENS.phone, timezoneId: "Asia/Tokyo" }), tab = await context.newPage()
   try {
-    const at = async (time: string) => { const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10); await tab.clock.setFixedTime(new Date(`${day}T${time}:00Z`)); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow"))) }
-    const note = tab.locator(".sending .note").filter({ hasText: /5:00 PM|working day:/ }).first()
+    const at = async (days: number) => { await tab.clock.setFixedTime(new Date(Date.now() + days * 86_400_000)); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow"))) }
+    const note = tab.locator(".sending .note").filter({ hasText: "it arrives on" }).first()
+    /** The day it names. It names no year. */
+    const named = async () => { const [, said = ""] = (await note.innerText()).match(/arrives on \w+ (\d+ \w+)\.$/) ?? [], year = new Date().getUTCFullYear(), day = Date.parse(`${said} ${year} UTC`); return day < Date.now() - 86_400_000 ? Date.parse(`${said} ${year + 1} UTC`) : day }
     await tab.goto(`${home}/products/paint`)
     await tab.evaluate(() => fetch("/shop/gh/en/basket/add", { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ variant: "variant_1", handle: "paint", quantity: "1" }) }).then((r) => r.json()))
     await tab.goto(`${home}/basket`)
-    // A page made on one day and looked at on the next, on a phone that keeps another country's time. An earlier hour changes nothing the shop said.
-    const said = await note.innerText(), hour = new Date().getUTCHours()
-    if (hour !== 16) expect(said).toBe(hour < 17 ? "Pay before 5:00 PM, or it goes one working day later." : "Too late for the next working day: it goes one working day later.")
-    await at("16:59"); await tab.waitForTimeout(200); expect(await note.innerText()).toBe(said)
-    await at("17:00"); await expect.poll(() => note.innerText()).toBe("Too late for the next working day: it goes one working day later.")
-    // A phone whose clock is behind the shop's changes nothing.
-    await tab.reload(); const made = await note.innerText(); await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
+    // A page made on one day and looked at two days later, on a phone that keeps another country's time. Going back to an earlier day changes nothing.
+    const said = await named(); expect(said).toBeGreaterThan(Date.now() - 86_400_000)
+    await at(3); await expect.poll(named).toBeGreaterThan(said)
+    // A phone whose clock is behind the shop's changes nothing. It is behind before the page is made: afterwards, a quick machine would already have read the clock of 17:00.
+    await tab.clock.setFixedTime(new Date("2020-01-01T09:00:00Z")); await tab.reload(); const made = await note.innerText(); await tab.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")))
     await tab.waitForTimeout(200); expect(await note.innerText()).toBe(made)
   } finally { shop.back.state.told = false; await context.close() }
 }, 60_000)
+
+it("leads somebody on a phone through Mobile Money sent by hand, with and without scripts", async () => {
+  const found: string[] = []
+  for (const javaScriptEnabled of [true, false]) {
+    context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce", javaScriptEnabled, permissions: ["clipboard-read", "clipboard-write"] }); page = await context.newPage()
+    page.setDefaultTimeout(10_000)
+    const id = `order_hand_${javaScriptEnabled}`, here = `${home}/order/${sealOrder({ id: "north" }, id)}/pay`, state = shop.back.state
+    state.orders.set(id, { id, display_id: 91, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 170, shipping_total: 50, payment_status: "authorized", items: [{ id: "l1", variant_id: "variant_1", product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: 1, unit_price: 120, total: 120 }] })
+    const money = { status: "awaiting_payment", ends: Date.now() + 303_000, extended: false, account: { name: "Test Account", number: "0200000000", network: "Test Network" } } as Record<string, unknown> & { ends: number; proof?: string }
+    state.momo.set(id, money)
+    const shot = async (name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-momo-${name}.png`, fullPage: true }) }, title = page.locator(".momo h1")
+    await open(here); expect(await title.innerText()).toBe("Now send the money"); if (javaScriptEnabled) await shot("send")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth).catch(() => 0)).toBeLessThanOrEqual(SCREENS.phone.width)
+    if (javaScriptEnabled) {
+      expect(await page.locator('[role="timer"]').innerText()).toMatch(/^\s*\([45]:\d\d left\)$/); found.push(...await faults("the number to pay"))
+      await page.getByRole("button", { name: "Copy the number" }).click(); await page.getByText("Copied").waitFor(); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("0200000000")
+      // The last five minutes begin while the page is open. What is typed stays.
+      await page.fill('[name="transaction_id"]', "HAND123456"); await page.waitForSelector('form[action$="/longer"]'); expect(await page.inputValue('[name="transaction_id"]')).toBe("HAND123456"); await shot("longer")
+    } else { money.ends = Date.now() + 200_000; await page.reload() }
+    await Promise.all([page.waitForURL("**/pay"), page.locator('form[action$="/longer"] button').click()]); await page.locator('form[action$="/longer"]').waitFor({ state: "detached" })
+    await page.fill('[name="transaction_id"]', `HAND${id}`.replaceAll("_", ""))
+    // A screenshot of 5 MB: a browser with scripts makes it smaller, and without them the page says that it is too large.
+    const noise = Buffer.alloc(1300 * 1300 * 3); for (let i = 0, x = 1; i < noise.length; i++) { x = (x * 48271) % 2147483647; noise[i] = x }
+    const large = await sharp(noise, { raw: { width: 1300, height: 1300, channels: 3 } }).png().toBuffer(); expect(large.length).toBeGreaterThan(4_000_000)
+    await page.setInputFiles('[name="screenshot"]', { name: "shot.png", mimeType: "image/png", buffer: large })
+    if (javaScriptEnabled) await page.waitForFunction(() => (document.querySelector<HTMLInputElement>('[name="screenshot"]')?.files?.[0]?.size ?? 9e9) < 3_000_000)
+    await page.locator('form[action$="/sent"] button').click()
+    if (!javaScriptEnabled) {
+      await page.waitForURL("**/pay?error=momo_large"); expect(await page.locator('.momo [role="alert"]').innerText()).toContain("larger than 3 MB")
+      await page.fill('[name="transaction_id"]', "NOSCRIPT1234"); await page.setInputFiles('[name="screenshot"]', { name: "shot.png", mimeType: "image/png", buffer: await sharp({ create: { width: 90, height: 200, channels: 3, background: "#fff" } }).png().toBuffer() }); await page.locator('form[action$="/sent"] button').click()
+    }
+    await page.locator('.momo[data-state="checking"]').waitFor(); expect(await title.innerText()).toBe("We are checking your payment")
+    expect(Buffer.from(money.proof!, "base64").subarray(0, 3).toString("hex")).toBe(javaScriptEnabled ? "ffd8ff" : "89504e")
+    if (javaScriptEnabled) {
+      found.push(...await faults("being checked")); await shot("checking")
+      for (const [status, payment, words] of [["confirmed", "captured", "Your payment is confirmed"], ["rejected", "canceled", "We could not confirm your payment"], ["expired", "canceled", "This order was cancelled"]] as const) {
+        Object.assign(money, { status, reason: status === "rejected" ? "No money came with this ID" : null }); state.orders.get(id).payment_status = payment
+        // The page finds out by itself when somebody comes back to it.
+        if (status === "confirmed") await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); else await open(here)
+        await page.locator(".momo h1", { hasText: words }).waitFor(); found.push(...await faults(status)); await shot(status)
+      }
+    }
+    await context.close()
+  }
+  expect(found).toEqual([])
+}, 90_000)

@@ -23,8 +23,8 @@ beforeAll(async () => {
   front = edge({ port: FRONT, to: APP, host: `east-host.localhost:${APP}`, path: "/shop", key: "test-only-edge-key" })
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
   const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
-    buyAgain: true, returnRequests: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
-    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }
+    buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
+    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }, { provider: "pp_momo_momo", label: { en: "Send it yourself", fr: "Envoyer soi-même" } }] }
   // Beside it a second shop, with rules for customers of other shops.
   writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
   app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: records, MEDUSA_URL: url,
@@ -36,9 +36,9 @@ afterAll(() => { app?.kill(); front?.close(); lobby?.server.close(); mail.server
 
 function browser() {
   const jar = new Map<string, string>()
-  return async (path: string, form?: Record<string, string>) => {
+  return async (path: string, form?: Record<string, string> | FormData) => {
     const to = new URL(path, site)
-    const r = await fetch(`http://127.0.0.1:${FRONT}${to.pathname}${to.search}`, { redirect: "manual", method: form ? "POST" : "GET", body: form && new URLSearchParams(form), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(form ? { origin: site } : {}) } })
+    const r = await fetch(`http://127.0.0.1:${FRONT}${to.pathname}${to.search}`, { redirect: "manual", method: form ? "POST" : "GET", body: form instanceof FormData ? form : form && new URLSearchParams(form), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(form ? { origin: site } : {}) } })
     for (const c of r.headers.getSetCookie()) { const [pair = ""] = c.split(";"), cut = pair.indexOf("="); if (/max-age=0/i.test(c)) jar.delete(pair.slice(0, cut)); else jar.set(pair.slice(0, cut), pair.slice(cut + 1)) }
     return { status: r.status, to: r.headers.get("location") ?? "", body: (await r.text()).replaceAll("<!-- -->", "") }
   }
@@ -98,6 +98,13 @@ it("keeps each brand's saved addresses to itself, and reads them all", async () 
   expect(body).toContain("1 Test Street"); expect(body).toContain("5 Old Road"); expect(body).not.toContain("West Lane")
   expect((await go(`${at}/remove`, { id: named("3 West Lane").id })).to).toContain("error=")
   expect((await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id`)).addresses).toHaveLength(103)
+  // Changed in its place, and still this shop's own.
+  const mine = named("1 Test Street").id
+  expect((await go(`${at}/save`, { ...address, id: mine, address_1: "2 New Street" })).to).not.toContain("error=")
+  expect((await call(`/admin/customers/${customer.id}/addresses?limit=200&fields=id,address_1,metadata`)).addresses.find((a: { id: string }) => a.id === mine)).toMatchObject({ address_1: "2 New Street", metadata: { storefront: "east" } })
+  // A name changed at AccessLobby, at the next sign-in.
+  await signIn(go, { ...person, name: "Adwoa Serwaa Mensah" }); await go(at)
+  expect((await call(`/admin/customers/${customer.id}`)).customer).toMatchObject({ first_name: "Adwoa Serwaa", last_name: "Mensah", email: person.email })
   await go(`${at}/remove`, { id: named("5 Old Road").id }); expect((await go(at)).body).not.toContain("5 Old Road")
 }, 120_000)
 
@@ -126,6 +133,14 @@ it("gives an approved business customer their own prices, nobody else, and only 
     // The public steps are not hers, and what search engines read stays the public price.
     expect(hers).not.toContain("GH₵420.00"); expect(hers).toMatch(/"price":450/); expect(hers).not.toMatch(/"price":390/)
     expect((await ama(`${page}/search?q=grinder`)).body).toContain("GH₵390.00")
+    // A request for a price for many: staff see her own price and that the sign-in knows the address, and nobody else gets either.
+    const ask = `${page}/quote?p=${variant.replace("variant_", "")}.500`, form = { [`q.${variant}`]: "500", name: "Akua", business: "Akua Ltd", tin: "", phone: "+233 20 000 0000", town: "Tema", note: "" }
+    expect((await ama(ask)).body).toContain("GH₵390.00"); expect((await kofi(ask)).body).not.toContain("GH₵390.00")
+    expect((await ama((await ama(`${page}/quote/send`, { ...form, email: shopper.email })).to)).body).toContain("We have your request")
+    expect((await guest(`${page}/quote/send`, { ...form, email: `guest${mark}@example.test` })).to).toContain("sent=")
+    const [hersTold, guestTold] = mail.state.mails.filter((m) => m.raw.includes("asks for a price")).map((m) => m.raw.replace(/=\r\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString()))
+    expect(hersTold).toContain("has a business price. For one: GH₵390.00"); expect(hersTold).toContain("the email address is confirmed"); expect(hersTold).toContain("500 × ")
+    expect(guestTold).toContain("for this many, each: GH₵420.00"); expect(guestTold).toContain("Nobody has checked")
     // Asked right after her, so an answer kept from her visit would show here.
     for (const other of [kofi, guest]) for (const path of [at, `${page}/search?q=grinder`, page]) {
       const { body } = await other(path)
@@ -134,7 +149,7 @@ it("gives an approved business customer their own prices, nobody else, and only 
     }
     await ama(`${page}/basket/add`, { variant, handle: "angle-grinder", quantity: "5" })
     expect((await ama(`${page}/basket`)).body).toContain("GH₵1,850.00")
-    await ama(`${page}/checkout/save-address`, { email: typed, ...address })
+    await ama(`${page}/checkout/save-address`, { email: typed, ...address, business: "Akua Ltd", tin: "C0001234567" })
     await ama(`${page}/checkout/save-delivery`, { option: field((await ama(`${page}/checkout/delivery`)).body, "option") })
     const before = Number(field((await ama(`${page}/checkout/pay`)).body, "total"))
     // A long list goes in all at once, at her prices too.
@@ -148,6 +163,10 @@ it("gives an approved business customer their own prices, nobody else, and only 
     expect((await pay(ama)).to).toBe(`${site}${page}/checkout/pay?error=total`)
     expect(Number(field((await ama(`${page}/checkout/pay`)).body, "total"))).toBe(before + 5 * (420 - 370))
     expect((await pay(ama)).to).toBe(`${site}${page}/order`)
+    // The business for the invoice is on the order itself, where the Commerce Bridge reads it. Medusa kept the other notes.
+    expect((await ama(`${page}/order`)).body.replaceAll("<!-- -->", "")).toContain("Akua Ltd (TIN C0001234567)")
+    const [made] = await orders(ama)
+    expect((await call(`/admin/orders/${made}?fields=metadata`)).order.metadata).toMatchObject({ storefront: "east", locale: "en", cetech_buyer: { business_name: "Akua Ltd", tin: "C0001234567" } })
   } finally {
     await call(`/admin/price-lists/${list.id}`, "DELETE"); await call(`/admin/customer-groups/${group.id}`, "DELETE")
   }
@@ -166,4 +185,21 @@ it("keeps a customer's place in each shop on Medusa's own record, and nothing el
   await go(`${at}/leave`, {}); expect((await go(`${at}/orders`)).body).toContain("Use my account here")
   expect((await customer()).metadata.shop_open.left).toBeTruthy()
   expect((await go(`${page}/account/orders`)).body).toContain("No orders yet")
+}, 60_000)
+
+it("says in the account that an order paid by hand waits for its money, and leads to where it is paid", async () => {
+  const go = browser(), other = browser()
+  await signIn(go, someone("Efua Test")); await signIn(other, someone("Kojo Test"))
+  await toPay(go)
+  expect((await go(`${page}/checkout/start`, { provider: "pp_momo_momo", total: field((await go(`${page}/checkout/pay`)).body, "total") })).to).toBe(`${site}${page}/order`)
+  const [id, ...more] = await orders(go), mine = async () => (await go(`${page}/account/orders/${id}`)).body; expect(more).toEqual([])
+  const list = (await go(`${page}/account/orders`)).body, first = await mine(), pay = first.match(/href="([^"]+\/order\/[\w-]+\/pay)"/)![1]!
+  expect(list).not.toMatch(/>Paid</); expect(first).toContain("Not confirmed yet"); expect(first).not.toContain("/return")
+  expect((await go(pay)).body).toContain("Now send the money"); expect((await other(`${page}/account/orders/${id}`)).status).toBe(404)
+  // Staff take the money: the account says paid, and doesn't ask for money any more.
+  const { momo_payments: all } = await call("/admin/momo"), form = new FormData(); form.set("transaction_id", `A${mark}`); form.set("screenshot", new File([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")], "a.png", { type: "image/png" }))
+  await go(`${pay}/sent`, form)
+  expect((await go(pay)).body).toContain("We are checking your payment")
+  await call(`/admin/momo/${all.find((p: { order_id: string }) => p.order_id === id).id}/confirm`, "POST", {})
+  const last = await mine(); expect(last).toContain("Payment: </span>Paid<"); expect(last).not.toContain("Not confirmed yet"); expect(last).not.toContain(pay)
 }, 60_000)

@@ -93,7 +93,7 @@ So M4 needs no new delivery set-up, whichever of these two companies is chosen i
 
 ### A note on manual Mobile Money
 
-**Not a decision that this shop will take it.** The shop's record lists no payment methods yet. If manual Mobile Money is ever added here, the shop needs a waiting screen like Matlao's: the 15-minute hold with a countdown, one extension, then the transaction ID and a screenshot. An order paid this way is **not paid** until staff confirm it. The calls are in CETECH Medusa's [MANUAL-MOMO.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/MANUAL-MOMO.md).
+**Not a decision that this shop will take it.** It is built and off in every shop ([how it works](../architecture/MOBILE-MONEY-BY-HAND.md)). An order paid this way is **not paid** until staff confirm it. The calls are in CETECH Medusa's [MANUAL-MOMO.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/MANUAL-MOMO.md).
 
 ## D2. Delivery outside Ghana: a proposal
 

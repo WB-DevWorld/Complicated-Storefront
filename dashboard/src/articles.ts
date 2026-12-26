@@ -4,7 +4,7 @@ import { freeName } from "./copies"
 import { changedBy, NAME, ofShop, seen, shopField } from "./pages"
 import { plainName } from "./pictures"
 import { unstick } from "./shops"
-import { checking, former, sharing, until } from "./texts"
+import { checking, former, seenInSearch, sharing, starts, until } from "./texts"
 import { productsField, written } from "./writing"
 
 /** Only what belongs to the same shop is offered, and nothing else is taken. */
@@ -22,11 +22,12 @@ export const Articles: CollectionConfig = {
       hooks: { beforeDuplicate: [freeName("articles", 60)], beforeValidate: [({ value, data }) => value || (typeof data?.title === "string" && data.title.trim() ? plainName(data.title) : value)] } },
     { name: "description", label: "Summary, in one or two sentences", type: "textarea", localized: true, maxLength: 300, admin: { description: "Shown under the title in lists, and by search engines. Empty: the first words of the text." } },
     { name: "picture", type: "upload", relationTo: "pictures", filterOptions: ({ data }) => { const shop = idOf(data?.shop); return shop ? { shop: { equals: shop } } : false }, admin: { description: "At the top of the article and on its card. Wide pictures fit best." } },
+    starts,
     { name: "body", label: "Text", type: "richText", localized: true, required: true, editor: written() },
     { name: "topics", type: "relationship", relationTo: "topics", hasMany: true, maxRows: 5, filterOptions: sameShop, admin: { description: "What it is about. Readers find the others about the same there." } },
     productsField("Products it is about"),
     { name: "related", label: "Read next", type: "relationship", relationTo: "articles", hasMany: true, maxRows: 3, filterOptions: ({ data, id }) => { const shop = idOf(data?.shop); return shop ? { shop: { equals: shop }, ...(id ? { id: { not_equals: id } } : {}) } : false }, admin: { allowCreate: false, description: "Up to three other articles. Empty: the shop chooses those about the same topics, then the newest." } },
-    sharing, unstick,
+    seenInSearch, sharing, unstick,
     shopField,
     { name: "date", label: "Customers see it from", type: "date", required: true, index: true, defaultValue: () => new Date().toISOString(), admin: { position: "sidebar", date: { pickerAppearance: "dayAndTime" }, description: "Publish it with a later time, and it stays hidden until then." } },
     { name: "updated", label: "Updated on", type: "date", admin: { position: "sidebar", description: "Set this only when you change what the article says. Readers and search engines see it." } },

@@ -3,7 +3,7 @@ import type { Storefront } from "./config"
 import { find, meant, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sizesOf } from "./sizes"
-import { call, type Category, type Collection, inOrder, isAvailable, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
+import { call, type Category, type Collection, inOrder, isAvailable, ownWords, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
 /**
  * Lists with sorting and filters. Medusa's store address can't sort by price or filter by brand or
@@ -49,11 +49,13 @@ export function specificationLines(p: Pick<Product, "metadata">, t: { yes: strin
 const PAGE = 200, AT_ONCE = 4
 
 /**
- * What a customer may call a kind of a product: Medusa's code, and the shop's own number that ERPNext gave it.
+ * What a customer may call a kind of a product: Medusa's code, the shop's own number that ERPNext gave it, and the number under the bars on its box.
  * Where another product had that number first, ERPNext's ends in -WEB. The number without it then means both.
  */
-export function numbersOf(v: Pick<Variant, "sku" | "metadata">): string[] {
-  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v)].flatMap((x) => x || []))]
+export function numbersOf(v: Pick<Variant, "sku" | "metadata"> & Partial<Pick<Variant, "barcode" | "ean" | "upc">>): string[] {
+  // American boxes show 12 digits. Written with 13 or 14, the same number begins with noughts.
+  const bars = [v.barcode, v.ean, v.upc].flatMap((n) => { const own = words(n), short = own?.replace(/^0+(?=\d{12}$)/, ""); return own ? [own, short!, ...(/^\d{12}$/.test(short!) ? [`0${short}`] : [])] : [] })
+  return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v), ...bars].flatMap((x) => x || []))]
 }
 /** The number the PIM gives by itself to each thing it knows. It stands on no box and in no list a customer has. */
 const COUNTED = /^PIM-\d+/i
@@ -79,8 +81,8 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
   // Each page is read as it arrives: all of them at once would keep everybody else waiting, with many products.
-  const found = start.products.map(entryOf)
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(entryOf)) }))
+  const own = ownWords(s), found = start.products.map(own).map(entryOf)
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(own).map(entryOf)) }))
   return [...new Map(found.map((e) => [e.id, e])).values()]
 }
 
@@ -234,7 +236,7 @@ async function readProducts(s: Storefront, region: Region, ids: string[]) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(ids.length), fields: productFields })
   ids.forEach((id) => query.append("id[]", id))
   const { products } = await call<{ products: Product[] }>(s, `/store/products?${query}`)
-  return products.map(inOrder)
+  return products.map(inOrder).map(ownWords(s))
 }
 
 /** The products at these addresses that are sold here, in this order. For a row inside a text, so never a reason to lose a page. */

@@ -1,9 +1,11 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
-import { openingOf, pointsOf } from "@/commerce/points"
+import { openingOf, pointsOf, repeats } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
+import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Fold } from "@/components/catalogue/fold"
@@ -34,18 +36,20 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const { w, price, stock, files, videos, pictures: shown, title } = x, { shop, country, lang, t, path } = w, words = bloomText(lang)
   const extra = extrasOf(x.product, country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
   const specs = specsOf(x, extra, words)
-  const points = !settings.points ? [] : extra.features.length ? extra.features : pointsOf(x.description).points
+  const listed = pointsOf(x.description), points = !settings.points ? [] : extra.features.length ? extra.features : listed.points
+  // A list that stands as key points already isn't said again in the description.
+  const about = points.length > 0 && repeats(points, listed.points) ? listed.rest : x.description ?? ""
   const short = specs.flatMap((g) => g.specs).filter((s) => s.name.length + s.value.length <= BRIEF).slice(0, LINES), glance = settings.points && !points.length && short.length >= LEAST ? short : []
   // The description stands under the picture where there are no key points, or where it would be the only text in a panel.
   const alone = specs.length + files.length + videos.length + extra.questions.length === 0
-  const beside = settings.points && Boolean(x.description) && (alone || (!points.length && !glance.length))
+  const beside = settings.points && Boolean(about.trim()) && (alone || (!points.length && !glance.length))
   const summary = !settings.summary ? "" : extra.summary ?? (beside ? "" : openingOf(x.description ?? "", SHORT))
   // It stands on the side that has less to say.
-  const nearby = <Nearby w={w} buy={!!x.buy} />
+  const nearby = <Nearby w={w} buy={!!x.buy && !x.collect} />
   const scenes = settings.scenes && shown.length > SCENES ? shown.slice(1, SCENES + 1) : []
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const panels = [
-    x.description && !beside && { id: "description", title: t.description, inside: <Description source={x.description} /> },
+    about.trim() && !beside && { id: "description", title: t.description, inside: <Description source={about} /> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
       <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>) },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
@@ -88,13 +92,15 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={title} words={keepWords(t)} />}
           words={{ bulk: t.bulk, ...x.stepWords }} />
         <Keep shop={shop.id} path={path} id={x.id} name={title} words={keepWords(t)} />
+        <AskPrice w={w} variant={x.variant} />
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
@@ -106,7 +112,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
       <div className="beneath">
         {points.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><ul>{points.map((p, i) => <li key={i}>{p}</li>)}</ul></section>}
         {glance.length > 0 && <section className="points" aria-labelledby="points"><h2 id="points">{words.points}</h2><dl>{glance.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl></section>}
-        {beside && <section className="points" id="description"><h2>{t.description}</h2><Description source={x.description!} more={t.readAll} /></section>}
+        {beside && <section className="points" id="description"><h2>{t.description}</h2><Description source={about} more={t.readAll} /></section>}
         {!beside && nearby}
       </div>
     </article>

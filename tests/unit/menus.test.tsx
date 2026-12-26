@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { tree } from "@/components/catalogue/tree"
-import { navOf, WayBar } from "@/components/ways"
+import { calledAtThumb, navOf, WayBar } from "@/components/ways"
 import { place } from "@/lib/page"
 import { contentSettings } from "@/settings/content"
 import { menuItems, type ShopMenu } from "@/settings/menus"
@@ -77,6 +77,27 @@ describe("what a design draws", () => {
       menus: [{ place: "header", items: [link("Returns", "/pages/old-returns"), link("Sale", "/pages/sale"), link("Topic", "/articles/topics/empty"), link("Sale", "/pages/sale", [link("Under", "/x")])] }],
     }) }, shop = place({ ...base, content } as typeof base, "gh", "en")
     expect(navOf(shop, categories).bar!.map((b) => [b.name, b.href, names(b.children as never)])).toEqual([["Returns", `${shop.path}/pages/returns`, []], ["Sale", undefined, ["Under"]]])
+  })
+  it("puts a word such as New after a link, in the customer's language or the shop's", () => {
+    const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "New" } }, link("Tools", "/y")] }] }) }
+    expect(navOf(place({ ...base, content } as typeof base, "gh", "fr"), categories).bar!.map((b) => b.mark)).toEqual(["New", undefined])
+    expect(() => contentSettings.parse({ menus: [{ place: "header", items: [{ ...link("Paint", "/x"), mark: { en: "Thirteen word" } }] }] })).toThrow()
+  })
+  it("calls what opens a menu, not categories, where it holds only links of staff", () => {
+    const header = { place: "header", items: [link("a", "/x")] }, side = { place: "side", on: "phone", items: [link("b", "/x")] }
+    const without = (menus: object[]) => navOf(place({ ...base, content: { ...base.content, menus: contentSettings.parse({ menus }).menus as ShopMenu[] } }, "gh", "en"), [])
+    expect([nav([]), without([]), nav([header])].map((n) => n.called("Categories"))).toEqual(["Categories", "Categories", "Categories"])
+    expect([without([header]), nav([side])].map((n) => n.called("Categories"))).toEqual(["Menu", "Menu"])
+    // The button that only a computer shows opens the categories there still.
+    expect(nav([side]).called("Categories", "computer")).toBe("Categories")
+    const thumb = (menus: object[]) => calledAtThumb(place({ ...base, content: { ...base.content, menus: contentSettings.parse({ menus }).menus as ShopMenu[] } }, "gh", "en"), "Categories")
+    expect([thumb([]), thumb([{ ...header, on: "computer" }]), thumb([header]), thumb([side])]).toEqual(["Categories", "Categories", "Menu", "Menu"])
+  })
+  it("is as without a menu when all its links have ended", () => {
+    const content = { ...base.content, ...contentSettings.parse({ menus: [{ place: "header", items: [link("Sale", "/pages/sale")] }, { place: "footer", title: { en: "Sales" }, items: [link("Sale", "/pages/sale")] }],
+      pages: [{ name: "sale", title: { en: "Sale" }, body: { en: [{ kind: "paragraph", text: [{ text: "Words" }] }] }, until: "2020-01-01T00:00:00Z" }] }) }
+    const { bar, foot } = navOf(place({ ...base, content } as typeof base, "gh", "en"), categories)
+    expect({ bar, foot }).toEqual({ bar: null, foot: null })
   })
   it("draws the bottom of the page from up to four menus", () => {
     const { foot } = nav([{ place: "footer", title: { en: "Help" }, items: [link("a", "/x")] }, { place: "footer", on: "phone", items: [link("b", "/x")] }])

@@ -62,7 +62,7 @@ const SAYS: [RegExp, MarkName][] = [
 export const markIn = (line: string) => SAYS.find(([words]) => words.test(line))?.[1]
 /** The drawing beside a link in the bar, by where it leads. */
 const LEADS: [RegExp, MarkName][] = [
-  [/deliver|shipping|payment|livraison|paiement/i, "truck"], [/promo|offer|sale|deal/i, "tag"], [/service|repair|install/i, "tools"], [/help|faq|question|contact|support|aide/i, "ask"],
+  [/deliver|shipping|payment|livraison|paiement/i, "truck"], [/promo|offer|sale|deal/i, "tag"], [/service|repair|install/i, "tools"], [/help|faq|question|support|aide/i, "ask"], [/contact/i, "chat"], [/about|propos/i, "building"],
   [/article|blog|guide|news/i, "read"], [/brand/i, "tag"],
 ]
 export const markOfLink = (to: string): MarkName => LEADS.find(([words]) => words.test(to))?.[1] ?? "box"

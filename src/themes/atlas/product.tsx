@@ -1,3 +1,4 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -103,15 +104,16 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {!x.buy && x.ask && <p className="go"><a className="button" href={x.ask} rel="nofollow noopener" target="_blank"><Mark name="whatsapp" />{t.askWhatsApp}</a></p>}
-        <Wholesale w={w} />
+        <Wholesale w={w} variant={x.variant} />
       </div>
 
       <div className="terms">
         <Seller w={w} seller={stock?.yes ? stock.seller : undefined} />
-        {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} seller={stock?.seller} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
+        {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock?.seller} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
         <Confidence w={w} ask={x.ask} policies={policies} />
         <Pays w={w} />
       </div>
@@ -142,7 +144,9 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
 const halves = (all: { name: string; value: string }[]) => { const half = Math.ceil(all.length / 2); return [all.slice(0, half), all.slice(half)].map((specs, i) => ({ group: "", key: i, specs })) }
 /** Brand, model and kind first, then what the product's record lists. Nothing twice. */
 function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: ReturnType<typeof atlasText>, told: { name: string; value: string }[]) {
-  const listed = [...x.specs.flatMap((g) => g.specs), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
+  // Who gives a warranty belongs to how long it is.
+  const named = (code: string) => specificationsOf(x.product).find((s) => s.code === code)?.name, giver = named("warranty_by"), term = named("warranty"), lines = x.specs.flatMap((g) => g.specs), by = giver && term && lines.find((s) => s.name === giver)?.value
+  const listed = [...(by ? lines.flatMap((s) => (s.name === giver ? [] : [s.name === term ? { ...s, value: `${s.value} (${by})` } : s])) : lines), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
   const own = [{ name: x.w.t.brand, value: x.brand?.name }, { name: words.model, value: extra.model }].flatMap((s) => (s.value && !has(s.name) ? [{ name: s.name, value: s.value }] : []))
   const uses = extra.applications.length > 0 && !has(words.suits) ? [{ name: words.suits, value: extra.applications.join(", ") }] : []
   const first = [/^(brand|marque)$/i, /^(model|mod.le)$/i, /^type$/i], all = [...own, ...listed, ...uses]

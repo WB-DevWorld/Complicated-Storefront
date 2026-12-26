@@ -1,9 +1,11 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import { pointsOf, repeats } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
+import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
@@ -18,10 +20,11 @@ import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
 import { soldLine } from "@/lib/seller"
+import { placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain } from "@/seo/words"
-import { glanceOf } from "./glance"
+import { glanceOf, saysNothing } from "./glance"
 import { Mark, markOf } from "./marks"
 import type { VoltSettings } from "./settings"
 import { voltText } from "./text"
@@ -37,10 +40,11 @@ function shapeOf(text: string, told: string) {
 }
 /** The product page: everything needed to buy in one box, and what there is to read in wide boxes under it. */
 export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; settings: VoltSettings }) {
-  const { w, price, stock, specs, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = voltText(lang)
+  const { w, price, stock, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = voltText(lang)
   const extra = extrasOf(x.product, w.country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
   // What people who know the product say goes with it. Never the product itself, and not again among the others like it.
   const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
+  const specs = x.specs.map((g) => ({ ...g, specs: g.specs.filter((s) => !saysNothing(s)) })).filter((g) => g.specs.length > 0)
   // A tile that says "no" tells nobody why to buy it. The full table still says so.
   const glance = glanceOf(specs.map((g) => ({ ...g, specs: g.specs.filter((s) => s.value !== t.no) })), settings.glance), spare = settings.beside ? shown.slice(1) : []
   // The product's own points come first. The first list in its text stands in for them, and then isn't said again there.
@@ -48,7 +52,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
   // Without tiles the points fill the room under the pictures. With them they get a panel of their own, with a picture.
   const ticks = points.length > 0 && <ul className="ticks">{points.map((f, i) => <li key={i}>{f}</li>)}</ul>, panel = glance.length > 0 && ticks, seen = panel ? spare[0] : undefined, second = panel ? spare[1] : spare[0]
   const uses = extra.applications.length > 0 && <div className="uses"><h3>{words.uses}</h3><ul>{extra.applications.map((use, i) => <li key={i}>{use}</li>)}</ul></div>, told = plain(text), read = told !== "", form = shapeOf(text, told)
-  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />
+  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     panel && { id: "features", title: words.features, inside: <div className={seen ? "points pictured" : "points"}>{seen && <Picture picture={seen} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}<div>{panel}{uses}</div></div> },
@@ -61,6 +65,9 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
   ].filter((part) => !!part)
   const jumps = [{ id: "product", title: words.overview }, ...parts, ...(x.rating || x.review ? [{ id: "reviews", title: t.reviews }] : [])]
+
+  // Opening hours or price steps make the buying column long. Then there is room under the pictures.
+  const beside = placeOf(w) !== null || x.steps.length > 0, goes = extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>
 
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
@@ -99,6 +106,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />}
           words={{ bulk: t.bulk, ...x.stepWords }} />
         <Keep shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />
+        <AskPrice w={w} variant={x.variant} />
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
@@ -106,12 +114,13 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
         {settings.delivery === "bottom" && sending}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
-        {extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>}
+        {!beside && goes}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <PageLinks w={w} of={["delivery", "returns"]} />
-        <Nearby w={w} buy={!!x.buy} />
+        <Nearby w={w} buy={!!x.buy && !x.collect} />
         <Customers w={w} />
       </div>
       {glance.length > 0 && <section className="glance" aria-labelledby="glance">
@@ -119,6 +128,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
         <dl>{glance.map((s, i) => <div key={i}><dt><Mark name={markOf(s.name)} />{s.name}</dt><dd>{s.value}</dd></div>)}</dl>
       </section>}
       {!panel && ticks && <section className="glance" aria-labelledby="features"><header><h2 id="features">{words.features}</h2></header>{ticks}</section>}
+      {beside && goes}
     </article>
     {parts.length > 0 && <div className="under">{parts.map((part) => <section className="facts" id={part.id} key={part.id}><h2>{part.title}</h2>{part.inside}</section>)}</div>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />

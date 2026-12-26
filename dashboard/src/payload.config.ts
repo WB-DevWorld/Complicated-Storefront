@@ -14,8 +14,13 @@ import { migrations } from "./migrations"
 import { Pages } from "./pages"
 import { Invitations, peopleEndpoints } from "./people"
 import { PictureFiles, Pictures } from "./pictures"
+import { Referrers } from "./referrers"
 import { Reviews } from "./reviews"
 import { importFile } from "./seed"
+import { startShop } from "./setup-steps"
+import { ReadyAnswers, RequestMessages, Requests } from "./requests"
+import { WantLines } from "./want-lines"
+import { Wants } from "./wants"
 import { Roles } from "./roles"
 import { Shops } from "./shops"
 import { Staff } from "./staff"
@@ -28,8 +33,8 @@ export default buildConfig({
   secret: process.env.DASHBOARD_SECRET ?? "",
   serverURL: process.env.DASHBOARD_ORIGIN ?? "",
   // New ones go last: the database numbers its indexes in this order.
-  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus],
-  endpoints: [...peopleEndpoints],
+  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus, Referrers, Requests, RequestMessages, ReadyAnswers, Wants, WantLines],
+  endpoints: [...peopleEndpoints, startShop],
   upload: { limits: { fileSize: 15_000_000 }, abortOnLimit: true, responseOnLimit: "This picture is larger than 15 MB. Make it smaller first." },
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },
   editor: lexicalEditor(),
@@ -49,7 +54,7 @@ export default buildConfig({
     avatar: "default", // Payload's own choice asks gravatar.com about every person
     importMap: { baseDir: here, importMapFile: resolve(here, "app/(payload)/admin/importMap.js") },
     meta: { titleSuffix: " | Storefronts", robots: "noindex, nofollow" },
-    components: { providers: ["/components/names#Names"], views: { dashboard: { Component: "/components/home#Home" }, totals: { path: "/totals", exact: true, Component: "/components/totals#TotalsPage", meta: { title: "From visits to orders" } }, people: { path: "/people", exact: true, Component: "/components/people#PeoplePage", meta: { title: "People and shops" } },
-      orders: { path: "/orders", exact: true, Component: "/components/orders#OrdersPage", meta: { title: "Orders" } }, customers: { path: "/customers", exact: true, Component: "/components/orders#CustomersPage", meta: { title: "Customers" } }, products: { path: "/shop-products", exact: true, Component: "/components/orders#ProductsPage", meta: { title: "Products" } } }, beforeNavLinks: ["/components/menu#MenuTop"], beforeLogin: ["/components/login#SignIn"], logout: { Button: "/components/sign-out#SignOut" }, actions: ["/components/renew#Renew"], graphics: { Logo: "/components/login#Logo", Icon: "/components/login#Icon" } },
+    components: { providers: ["/components/names#Names"], views: { dashboard: { Component: "/components/home#Home" }, totals: { path: "/totals", exact: true, Component: "/components/totals#TotalsPage", meta: { title: "From visits to orders" } }, texts: { path: "/texts", exact: true, Component: "/components/overview#OverviewPage", meta: { title: "All texts" } }, setup: { path: "/setup", exact: true, Component: "/components/setup#SetupPage", meta: { title: "Set up and publish" } }, people: { path: "/people", exact: true, Component: "/components/people#PeoplePage", meta: { title: "People and shops" } }, access: { path: "/access", exact: true, Component: "/components/mine#MinePage", meta: { title: "What you may do" } },
+      requests: { path: "/requests", exact: true, Component: "/components/requests#RequestsPage", meta: { title: "Customers' questions" } }, wants: { path: "/wants", exact: true, Component: "/components/wants#WantsPage", meta: { title: "Asked for" } }, orders: { path: "/orders", exact: true, Component: "/components/orders#OrdersPage", meta: { title: "Orders" } }, customers: { path: "/customers", exact: true, Component: "/components/orders#CustomersPage", meta: { title: "Customers" } }, products: { path: "/shop-products", exact: true, Component: "/components/orders#ProductsPage", meta: { title: "Products" } }, referrals: { path: "/referrals", exact: true, Component: "/components/referrals#ReferralsPage", meta: { title: "Referral partners" } } }, beforeNavLinks: ["/components/menu#MenuTop"], beforeLogin: ["/components/login#SignIn"], logout: { Button: "/components/sign-out#SignOut" }, actions: ["/components/renew#Renew", "/components/way-back#WayBack"], graphics: { Logo: "/components/login#Logo", Icon: "/components/login#Icon" } },
   },
 }).then(ownLocks)

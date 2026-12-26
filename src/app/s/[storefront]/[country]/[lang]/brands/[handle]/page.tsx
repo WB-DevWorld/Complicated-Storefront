@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { ReadAbout } from "@/components/articles"
 import { Pending } from "@/components"
 import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
 import { ListPage } from "@/components/catalogue/list-page"
@@ -38,5 +39,6 @@ export default async function BrandPage(props: Props) {
       below={kinds.length > 0 && <ul className="subs">{kinds.map((c) => <li key={c.id}><Link href={`${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}`} prefetch={false}>{c.name}<Pending /></Link></li>)}</ul>}>
       <Listing w={w} tail={tail} title={brand.name} heading={brand.name} query={query} scope={scope} />
     </ListPage>
+    {first && <ReadAbout w={w} to={`/brands/${brand.handle}`} />}
   </>
 }

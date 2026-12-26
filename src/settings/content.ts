@@ -29,6 +29,12 @@ const block = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("table"), title: line(120).optional(), head: z.array(z.string().max(200)).min(2).max(8), rows: z.array(z.array(z.string().max(500)).min(2).max(8)).min(1).max(60) }),
   z.object({ kind: z.literal("button"), label: line(60), to: target }),
   z.object({ kind: z.literal("quote"), text: line(600), by: line(120).optional() }),
+  /** The answer first: what a reader in a hurry, a search result or an AI assistant takes from the text. */
+  z.object({ kind: z.literal("short"), title: line(120).optional(), points: z.array(line(300)).min(1).max(8) }),
+  /** Something to take care of, or a useful hint, set apart from the text around it. */
+  z.object({ kind: z.literal("note"), tone: z.enum(["tip", "care"]), text: line(600) }),
+  /** Where the facts in the text come from. */
+  z.object({ kind: z.literal("sources"), sources: z.array(z.object({ name: line(200), to: target.optional() })).min(1).max(20) }),
   /** A row of the shop's products, by the last part of their addresses. One that isn't sold in a country is left out there. */
   z.object({ kind: z.literal("products"), title: line(80).optional(), products: products.min(1) }),
 ])
@@ -137,10 +143,11 @@ export const contentSettings = z.object({
   }
 })
 /** Where the links in a text go. */
-function linksOf(b: Block): (string | undefined)[] {
+export function linksOf(b: Block): (string | undefined)[] {
   if (b.kind === "questions") return b.questions.flatMap((q) => q.answer.flatMap(linksOf))
   if (b.kind === "button") return [b.to]
   if (b.kind === "list") return b.items.flat().map((r) => r.to)
+  if (b.kind === "sources") return b.sources.map((s) => s.to)
   return b.kind === "heading" || b.kind === "paragraph" ? b.text.map((r) => r.to) : []
 }
 function linksIn(x: Section): (string | undefined)[] {

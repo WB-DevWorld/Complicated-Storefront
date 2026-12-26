@@ -53,9 +53,12 @@ export async function someTexts() {
       { name: "gone-by", title: { en: "An offer that ended" }, date: "2026-01-01T09:00:00.000Z", until: "2026-02-01T09:00:00.000Z", topics: ["storing"], body: { en: [words("Over.")] } },
       { name: "paint-sizes", title: { en: "Which size of tin do I need?" }, date: "2025-12-01T09:00:00.000Z", description: { en: "How many square metres each size of tin covers, with a table and the questions customers ask most." }, body: { en: [
         words("One litre covers about ten square metres."),
+        { kind: "short", points: ["One litre covers ten square metres, once.", "Most walls need two coats."] },
+        { kind: "heading", level: 2, text: [{ text: "Measure the wall" }] }, words("Multiply its width by its height, and take the windows and the doors off."), { kind: "note", tone: "tip", text: "Write the size of each wall down. You need it again for the next coat." },
+        { kind: "heading", level: 2, text: [{ text: "Choose the tin" }] }, { kind: "paragraph", text: [{ text: "Bigger tins cost less for each litre. See all " }, { text: "tools", to: "/categories/tools" }, { text: "." }] }, { kind: "note", tone: "care", text: "Paint can burn. Keep it away from fire." },
         { kind: "table", title: "What a tin covers", head: ["Tin", "One coat", "Two coats"], rows: [["4 litres", "40 m²", "20 m²"], ["20 litres", "200 m²", ""]] },
         { kind: "questions", title: "Questions about sizes", questions: [{ ask: "Is one coat enough?", answer: [words("Mostly not. Plan for two.")] }, { ask: "What if some is left?", answer: [{ kind: "paragraph", text: [{ text: "Keep it", to: "/articles/leftover-paint" }, { text: "." }] }, { kind: "list", numbered: false, items: [[{ text: "Close the tin" }]] }] }] },
-        { kind: "quote", text: "Buy the tin once, not twice.", by: "A painter" }, { kind: "products", title: "Paint we sell", products: ["paint"] }, { kind: "button", label: "See the spring offers", to: "/pages/spring" }] } },
+        { kind: "quote", text: "Buy the tin once, not twice.", by: "A painter" }, { kind: "products", title: "Paint we sell", products: ["paint"] }, { kind: "button", label: "See the spring offers", to: "/pages/spring" }, { kind: "sources", sources: [{ name: "The label on the tin" }, { name: "A guide to paint", to: "https://example.com/paint" }] }] } },
     ],
     pages: [
       { name: "spring", title: { en: "Spring at the shop" }, description: { en: "Everything for the first warm weeks: paint for the walls outside, and what goes with it." }, former: ["spring-2025"], parts: [
@@ -81,9 +84,17 @@ export async function startShop({ real, news, design, content, record, second, s
 }
 
 /** A browser's cookies, and nothing else of a browser. */
+/** The shop's clock starts at this time and goes on from there: pass it as `env`. */
+export function clockAt(time: string) {
+  const file = join(mkdtempSync(join(tmpdir(), "clock-")), "clock.mjs")
+  writeFileSync(file, `const now = Date.now, ahead = Date.parse(${JSON.stringify(time)}) - now()
+Date.now = () => now() + ahead
+globalThis.Date = new Proxy(Date, { construct: (Real, a, made) => Reflect.construct(Real, a.length ? a : [now() + ahead], made), apply: () => new Date().toString() })`)
+  return { NODE_OPTIONS: `--import=${file}` }
+}
 export function visitor() {
   const jar = new Map<string, string>()
-  const go = async (path: string, form?: Record<string, string> | string[][], more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string; /** As a router or a visitor would add them. */ headers?: Record<string, string> } = {}) => {
+  const go = async (path: string, form?: Record<string, string> | string[][] | FormData, more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string; /** As a router or a visitor would add them. */ headers?: Record<string, string> } = {}) => {
     const url = new URL(path, site)
     // Next.js puts the title and the other metadata in the head only for a visitor that says what it is, as every browser and crawler does.
     const headers: Record<string, string> = { "user-agent": "storefront-test", cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }
@@ -92,9 +103,11 @@ export function visitor() {
     if (more.accept) headers.accept = more.accept
     Object.assign(headers, more.headers)
     if (form) headers.origin = more.origin ?? site
+    // A form with a file, the way a browser packs it.
+    const packed = form instanceof FormData ? new Response(form) : undefined, bytes = packed && Buffer.from(await packed.arrayBuffer())
     return new Promise<{ status: number; to?: string; body: string; headers: IncomingHttpHeaders }>((done, fail) => {
-      const data = form && new URLSearchParams(form).toString()
-      const r = request({ host: "127.0.0.1", port: more.port ?? FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { ...headers, ...(data ? { "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
+      const data = bytes ?? (form && new URLSearchParams(form as Record<string, string>).toString())
+      const r = request({ host: "127.0.0.1", port: more.port ?? FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { ...headers, ...(data ? { "content-type": packed?.headers.get("content-type") ?? "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
         for (const c of res.headers["set-cookie"] ?? []) { const [pair = ""] = c.split(";"); const cut = pair.indexOf("="); if (/max-age=0/i.test(c)) jar.delete(pair.slice(0, cut)); else jar.set(pair.slice(0, cut), pair.slice(cut + 1)); expect(c).toMatch(/Path=\/shop/) }
         let body = ""; res.on("data", (x) => (body += x)); res.on("end", () => done({ status: res.statusCode!, to: res.headers.location, body, headers: res.headers }))
       })

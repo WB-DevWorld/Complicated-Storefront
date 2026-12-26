@@ -2,7 +2,12 @@ import type { ReactNode } from "react"
 import type { z } from "zod"
 import type { HomeFacts } from "@/commerce/home"
 import type { ProductFacts } from "@/commerce/product"
+import type { pageOf } from "@/components/content"
+import type { place } from "@/lib/page"
 import type { Settings } from "./settings"
+
+/** A page the shop's staff wrote, by its name in the address. */
+export type WrittenFacts = { w: ReturnType<typeof place>; name: string; page: NonNullable<ReturnType<typeof pageOf>> }
 
 /**
  * What a theme gives the shop. The foundation hands each page its facts and the addresses of its
@@ -15,6 +20,8 @@ export type Theme<S extends Settings = Settings> = {
   settings: S
   Home?: (p: { facts: HomeFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
   Product?: (p: { facts: ProductFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
+  /** Delivery, returns, help and the like. What staff put under the text (`page.parts`) follows by itself. */
+  Written?: (p: { facts: WrittenFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 }
 /** So that a theme's pages know the types of its own settings. */
 export const theme = <S extends Settings>(t: Theme<S>) => t

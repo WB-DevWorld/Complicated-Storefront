@@ -1,7 +1,9 @@
+import { forStaff } from "./called"
 import type { Endpoint, Payload, PayloadRequest } from "payload"
 import { idOf, isOwner, may, sees, shopsWith } from "./access"
 import { note } from "./history"
-import { FACT_FIELDS, type Found, factsOf } from "./page-facts"
+import { FACT_FIELDS, FACTS, factsOf } from "./page-facts"
+import { pickedUp, type Todo, todoOf } from "./journeys"
 import type { Permission } from "./permissions"
 
 /**
@@ -55,14 +57,14 @@ export type Shop = { id: number; key: string; name: string; channel: string; /**
 export async function shopsWithOrders(payload: Payload, user: unknown, asked: Permission = "orders.see") {
   const ids = shopsWith(user, asked)
   if (!isOwner(user) && !ids.length) return []
-  return (await payload.find({ collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, sort: "name", draft: true, depth: 0, pagination: false, overrideAccess: true, select: { key: true, name: true } })).docs
+  return forStaff((await payload.find({ collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, draft: true, depth: 0, pagination: false, overrideAccess: true, select: { key: true, name: true, called: true } })).docs)
 }
 const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }) => s.connection?.salesChannelId?.trim() || null
 /** Throws unless this person may see this of the shop. The channel is the public one, which only the platform owner can set. */
 export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission = "orders.see"): Promise<Shop> {
   if (!user) throw new Say(401, "Sign in first.")
   // The same words for a shop that doesn't exist: nobody learns which numbers are taken.
-  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : "orders"} of this shop.`)
+  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : "orders"} of this shop.`)
   const all = { collection: "shops", depth: 0, pagination: false, overrideAccess: true } as const
   const open = (await payload.find({ ...all, draft: false })).docs, shop = open.find((s) => s.id === id)
   if (!shop) throw new Say(404, "There is no such shop.")
@@ -125,7 +127,7 @@ export async function ordersOf(shop: Shop, o: { status?: string; number?: number
 
 const ITEMS = "items.product_title,items.title,items.variant_title,items.variant_sku,items.quantity,items.unit_price,items.total,items.detail.fulfilled_quantity"
 const AMOUNTS = "item_total,shipping_total,discount_total,tax_total"
-const FULL = `${SHORT},${AMOUNTS},${ITEMS},shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code`
+const FULL = `${SHORT},${AMOUNTS},${ITEMS},shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code,fulfillments.canceled_at,fulfillments.metadata`
 const itemOf = (i: Doc) => ({ name: text(i.product_title) ?? text(i.title) ?? "Product", kind: text(i.variant_title), code: text(i.variant_sku), quantity: number(i.quantity), each: number(i.unit_price), total: number(i.total), packed: number(i.detail?.fulfilled_quantity) })
 /** Null when there is no such order, and just the same when it is another brand's. */
 export async function orderOf(shop: Shop, id: string) {
@@ -134,9 +136,12 @@ export async function orderOf(shop: Shop, id: string) {
   if (!o || o.id !== id || !isMine(shop, o)) return null
   const a: Doc = o.shipping_address ?? {}, sums = (of: string) => (o.payment_collections ?? []).reduce((sum: number, c: Doc) => sum + (number(c[of]) ?? 0), 0) as number
   const providers = [...new Set((o.payment_collections ?? []).flatMap((c: Doc) => (c.payments ?? []).map((p: Doc) => String(p.provider_id))))] as string[]
-  return { ...short(shop)(o), marked: Boolean(o.metadata?.storefront), items: ((o.items ?? []) as Doc[]).map(itemOf).map((i) => (shop.money ? i : { ...i, each: null, total: null })),
+  const choices = ((o.shipping_methods ?? []) as Doc[]).map((m) => ({ name: text(m.name) ?? "Delivery", amount: shop.money ? number(m.total) : null }))
+  return { ...short(shop)(o), pickup: pickedUp(choices),
+    /** Staff pressed "Ready to Collect" in ERPNext, as the shop reads it too (src/lib/delivery.ts). */
+    ready: ((o.fulfillments ?? []) as Doc[]).some((f) => !f.canceled_at && Boolean(f.metadata?.cetech_ready_to_collect)), marked: Boolean(o.metadata?.storefront), items: ((o.items ?? []) as Doc[]).map(itemOf).map((i) => (shop.money ? i : { ...i, each: null, total: null })),
     amounts: !shop.money ? null : { items: number(o.item_total), delivery: number(o.shipping_total), discount: number(o.discount_total), tax: number(o.tax_total), total: number(o.total), paid: sums("captured_amount"), refunded: sums("refunded_amount") },
-    choices: ((o.shipping_methods ?? []) as Doc[]).map((m) => ({ name: text(m.name) ?? "Delivery", amount: shop.money ? number(m.total) : null })), ways: providers.map((p) => shop.pays[p] ?? p), codes: !shop.money ? [] : ((o.promotions ?? []) as Doc[]).flatMap((p) => text(p.code) ?? []),
+    choices, ways: providers.map((p) => shop.pays[p] ?? p), codes: !shop.money ? [] : ((o.promotions ?? []) as Doc[]).flatMap((p) => text(p.code) ?? []),
     phone: text(a.phone), address: [a.company, a.address_1, a.address_2, a.city, a.province, a.postal_code].flatMap((x) => text(x) ?? []), country: text(a.country_code)?.toLowerCase() ?? null }
 }
 
@@ -148,6 +153,31 @@ export async function customersOf(shop: Shop) {
     if (known) { known.orders++; known.name ??= o.name } else if (email) people.set(email, { name: o.name, email, orders: 1, last: o.at })
   }
   return { customers: [...people.values()], all: !on, orders: orders.length }
+}
+
+/** What became of an order that a code brought. Only a paid one can count for a reward. "look": partly paid back, or something a person must judge. */
+export type Fate = "own" | "lost" | "look" | "paid" | "waiting"
+type Partner = { code: string; email?: string | null; createdAt: string; until?: string | null }
+/**
+ * The orders of these days that came by a referral link, for each code. A code counts from the day it was made until its
+ * last day, so that nobody inherits the orders of somebody who had the same code before. The shop writes any code that
+ * looks like one, so whatever is on no partner's list is only counted (`unknown`). Goods: after discounts, without tax and delivery.
+ */
+export async function referredOf(shop: Shop, partners: Partner[], days: number) {
+  const { orders, on } = await walk(shop, { fields: `${SHORT},item_total,item_tax_total,payment_collections.refunded_amount`, from: since(days) }), known = new Map(partners.map((p) => [p.code, p]))
+  let unknown = 0
+  const found = orders.flatMap((o) => {
+    const code = text(o.metadata?.referral_code), s = short(shop)(o)
+    if (!code) return []
+    const p = known.get(code), day = s.at.slice(0, 10)
+    if (!p || Date.parse(s.at) < Date.parse(p.createdAt) || (p.until && day > p.until.slice(0, 10))) { unknown++; return [] }
+    const back = (o.payment_collections ?? []).some((c: Doc) => (number(c.refunded_amount) ?? 0) > 0), all = number(o.item_total), tax = number(o.item_tax_total)
+    const fate: Fate = p.email && s.email?.toLowerCase() === p.email.trim().toLowerCase() ? "own" : s.status === "canceled" || ["refunded", "canceled"].includes(s.payment) ? "lost"
+      : back || s.status === "requires_action" || ["partially_refunded", "requires_action"].includes(s.payment) ? "look" : s.payment === "captured" ? "paid" : "waiting"
+    // Without the tax nobody knows what the goods alone cost, and a guess here would end up in somebody's reward.
+    return [{ id: s.id, number: s.number, at: s.at, code, status: s.status, payment: s.payment, fate, currency: s.currency, goods: shop.money && all !== null && tax !== null ? Math.round((all - tax) * 1000) / 1000 : null }]
+  })
+  return { orders: found, unknown, all: !on }
 }
 
 /** What was ordered each day, in each currency. Cancelled orders are counted apart and bring no money. */
@@ -185,7 +215,7 @@ export async function sheetOf(shop: Shop, days: number) {
   // The mark in front tells Excel that the letters are UTF-8.
   return `\uFEFF${[HEAD, ...lines].map((l) => l.map(cell).join(",")).join("\r\n")}\r\n`
 }
-export const PAID: Record<string, string> = { not_paid: "Not paid", awaiting: "Waiting for payment", authorized: "Agreed, money not taken yet", partially_authorized: "Partly agreed", captured: "Paid", partially_captured: "Partly paid", refunded: "Paid back", partially_refunded: "Partly paid back", canceled: "Payment cancelled", requires_action: "Payment needs a look" }
+export const PAID: Record<string, string> = { not_paid: "Not paid", awaiting: "Waiting for payment", authorized: "Money not confirmed yet", partially_authorized: "Partly agreed", captured: "Paid", partially_captured: "Partly paid", refunded: "Paid back", partially_refunded: "Partly paid back", canceled: "Payment cancelled", requires_action: "Payment needs a look" }
 export const SENT: Record<string, string> = { not_fulfilled: "Not packed", partially_fulfilled: "Partly packed", fulfilled: "Packed", partially_shipped: "Partly sent", shipped: "Sent", partially_delivered: "Partly delivered", delivered: "Delivered", canceled: "Sending cancelled" }
 
 // ---- Products ----
@@ -223,16 +253,22 @@ export async function productOf(shop: Shop, id: string) {
 }
 /** The products looked at to say what their pages lack: the newest, because those are being worked on. */
 const LOOKED_AT = 300, KEPT = 5 * 60_000
-const kept = new Map<number, { at: number; channel: string; found: { all: Record<string, Found>[]; count: number } }>()
+type Looked = Pick<Goods, "id" | "title" | "code" | "pictures" | "facts">
+const kept = new Map<number, { at: number; channel: string; found: { all: Looked[]; count: number } }>()
+/** What is still to do on the product pages, a line for each part of each product, so that a team can sort it by its own name. */
+export async function pageWorkOf(shop: Shop) {
+  const { all } = await pageFactsOf(shop), line = (x: (string | null)[]) => x.map(cell).join(",")
+  return `\uFEFF${[line(["Number", "Product", "Part of its page", "State", "Needed", "What to do", "Who", "Where"]), ...all.flatMap((p) => FACTS.flatMap((f) => { const x = p.facts[f.id]!; return x.state === "there" ? [] : [line([p.code, p.title, f.name, x.state === "thin" ? "Could be better" : "Missing", f.needed ? "Yes" : "Good to have", x.say ?? null, f.who, f.from])] }))].join("\r\n")}\r\n`
+}
 export async function pageFactsOf(shop: Shop) {
   const had = kept.get(shop.id)
   if (had && had.channel === shop.channel && Date.now() - had.at < KEPT) return had.found
-  const places = await placesOf(shop), all: Record<string, Found>[] = [], end = Date.now() + LONGEST
+  const places = await placesOf(shop), all: Looked[] = [], end = Date.now() + LONGEST
   let count = 0
   for (let offset = 0; offset < LOOKED_AT && Date.now() < end; offset += PRODUCTS) {
     const answer = await ask("products", { "sales_channel_id[]": shop.channel, "status[]": "published", order: "-created_at", limit: String(PRODUCTS), offset: String(offset), fields: GOODS }), rows = listOf(answer, "products")
     count = number(answer?.count) ?? rows.length
-    all.push(...rows.filter(inShop(shop)).filter((p) => p.status === "published").map((p) => goodsOf(p, places).facts))
+    all.push(...rows.filter(inShop(shop)).filter((p) => p.status === "published").map((p) => goodsOf(p, places)).map(({ id, title, code, pictures, facts }) => ({ id, title, code, pictures: pictures.slice(0, 1), facts })))
     if (rows.length < PRODUCTS) break
   }
   const found = { all, count }
@@ -241,16 +277,29 @@ export async function pageFactsOf(shop: Shop) {
 }
 
 // ---- At a glance ----
-const DAYS_BACK = 30, WEEK = 7
-/** What somebody wants to know first thing in the morning: what has to be packed, and how this week went beside the last one. */
+const WEEK = 7
+/** Everything of the last days that somebody has to do something with, by what that is, and whoever has waited longest first. `all`: every order of these days was looked at. */
+export const QUEUE_DAYS = 90
+export const QUEUES = ["pack", "money", "send", "look", "way"] as const satisfies Todo[]
+export type Queue = (typeof QUEUES)[number]
+export async function queuesOf(shop: Shop) {
+  const { orders, on } = await walk(shop, { fields: `${SHORT},shipping_methods.name`, from: since(QUEUE_DAYS) }), found = Object.fromEntries(QUEUES.map((q) => [q, []])) as unknown as Record<Queue, (Short & { choices: string[] })[]>
+  for (const o of orders) { const s = short(shop)(o), todo = todoOf(s) as Queue; found[todo]?.push({ ...s, choices: ((o.shipping_methods ?? []) as Doc[]).flatMap((m) => text(m.name) ?? []) }) }
+  for (const list of Object.values(found)) list.sort((a, b) => a.at.localeCompare(b.at))
+  return { ...found, all: !on }
+}
+/** Medusa's own page of an order, where staff pack, send and pay back. Only when people can reach it by the address this server uses. */
+export function inMedusa(id: string) {
+  const { MEDUSA_URL: url } = process.env
+  return url && URL.canParse(url) && new URL(url).protocol === "https:" ? `${url.replace(/\/+$/, "")}/app/orders/${encodeURIComponent(id)}` : null
+}
+/** What somebody wants to know first thing in the morning: how this week went beside the last one. */
 export async function glanceOf(shop: Shop) {
-  const { orders, on } = await walk(shop, { fields: SHORT, from: since(DAYS_BACK) }), week = since(WEEK), before = since(2 * WEEK)
+  const { orders, on } = await walk(shop, { fields: SHORT, from: since(2 * WEEK) }), week = since(WEEK), before = since(2 * WEEK)
   const all = orders.map(short(shop)).filter((o) => o.status !== "canceled"), now = all.filter((o) => o.at >= week), last = all.filter((o) => o.at < week && o.at >= before), money: Record<string, number> = {}
   if (shop.money) for (const o of now) money[o.currency] = Math.round(((money[o.currency] ?? 0) + (o.total ?? 0)) * 1000) / 1000
-  return { toPack: all.filter((o) => PAID_FOR.includes(o.payment) && ["not_fulfilled", "partially_fulfilled"].includes(o.delivery) && o.status !== "archived").length, orders: now.length, before: last.length, money: shop.money ? money : null, all: !on }
+  return { orders: now.length, before: last.length, money: shop.money ? money : null, all: !on }
 }
-/** The money is there, or promised by the bank. */
-const PAID_FOR = ["captured", "partially_captured", "authorized"]
 
 // ---- Over the web: /api/shops/<number>/… ----
 const asked = (req: PayloadRequest, name: string) => req.searchParams.get(name)?.trim() || undefined
@@ -291,6 +340,7 @@ export const orderEndpoints: Endpoint[] = [
     return { order }
   }),
   get("/customers", async (req, shop) => { await noted(req, { shop: shop.id, what: "customers" }); return customersOf(shop) }, "customers.see"),
+  get("/product-pages.csv", async (_, shop) => new Response(await pageWorkOf(shop), { headers: { ...PRIVATE, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${shop.key}-product-pages-${new Date().toISOString().slice(0, 10)}.csv"` } }), "products.see"),
   get("/products", (req, shop) => productsOf(shop, { page: wish.page(asked(req, "page")), q: asked(req, "q")?.slice(0, 100) }), "products.see"),
   get("/order-counts", (req, shop) => countsOf(shop, wish.days(asked(req, "days")))),
 ]

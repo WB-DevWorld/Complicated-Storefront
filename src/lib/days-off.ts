@@ -1,12 +1,12 @@
 import { type Day, DAYS } from "@/settings/signals"
 import { zonesOf } from "./arrives"
-import type { Language, Storefront } from "./config"
+import type { Storefront } from "./config"
 import type { Delivery } from "./medusa"
 
 /** How many days before it customers hear of a day without delivery. */
 const AHEAD = 7
 const DAY = 86_400_000
-const real = (date: unknown): date is string => typeof date === "string" && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(`${date}T00:00Z`).toJSON()?.slice(0, 10) === date
+export const real = (date: unknown): date is string => typeof date === "string" && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(`${date}T00:00Z`).toJSON()?.slice(0, 10) === date
 
 /** What Medusa sends with a choice about its days. */
 const factsOf = (o: Delivery) => (o.metadata?.cetech_delivery ?? {}) as { closed?: unknown; closed_weekdays?: unknown; timezone?: unknown }
@@ -39,10 +39,4 @@ export function closedSoon(s: Pick<Storefront, "delivery" | "medusa" | "priceCou
   const from = todayIn(s.medusa.shipsFrom ?? s.priceCountry, choices, now), days = daysOf(s, choices), to = new Date(Date.parse(from) + AHEAD * DAY).toJSON().slice(0, 10)
   const usual = (date: string) => !days || days.includes(DAYS[(new Date(date).getUTCDay() + 6) % 7]!)
   return closedDates(s, choices).filter((d) => d >= from && d <= to && usual(d)).sort()
-}
-
-/** "Friday 1 January", and "vendredi 1er janvier". */
-export function dateName(date: string, lang: Language) {
-  const said = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(date)).replace(",", "")
-  return lang === "fr" ? said.replace(" 1 ", " 1er ") : said
 }

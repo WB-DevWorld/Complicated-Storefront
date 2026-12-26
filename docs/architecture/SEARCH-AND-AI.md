@@ -29,6 +29,10 @@ Google and OpenAI both say that AI answers use ordinary, crawlable pages. [Googl
 | An earlier name sends visitors straight to the newest one, and only while that text can be seen. A new text can't take an earlier name that is still in use | `renamed` in `src/lib/articles.ts`, `dashboard/src/texts.ts` |
 | The feed, the sitemap and the lists show the same articles: nothing hidden, and nothing outside its time. "Last changed" is the day staff set, never the time of publishing | `src/lib/articles.ts`, `src/seo/files.ts` |
 | Products in an article are `mentions` of the type `Thing`, not `Product`: a product without its price there would be reported as faulty. Only products sold in that country | `src/seo/structured.tsx` |
+| A text can give its answer first (“In short”) and its sources at the end. Sources are also told as `citation`, only those the page shows | `src/components/content.tsx`, `src/seo/structured.tsx` |
+| A text with three large parts or more begins with links to them. Their addresses come from the headings, so a link to a part keeps working while its heading does | `src/lib/reading.ts` |
+| An article that links to a category, a collection or a brand is named under that list, and a search in the shop finds articles and pages too. Never one that is hidden or outside its time | `src/lib/reading.ts` |
+| The sitemap names the picture of each article | `src/seo/pages.ts` |
 | Questions with answers stand open in the text. No `FAQPage` data: answers belong on the page | `src/components/content.tsx` |
 | Every shop on the test server lists no country, so all its pages are `noindex` and it has no sitemap. A test reads `config/cetech-staging.json` for that | `tests/unit/seo.test.tsx` |
 | Structured data says only what the page shows. No invented return rules or delivery times. The rating is the average of the approved reviews on that page | `src/seo/structured.tsx` |

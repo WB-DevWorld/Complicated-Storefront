@@ -18,28 +18,32 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Show, refuse or answer a review | No | Own shops | All |
 | Addresses, countries, payments, sign-in, connections, taking reviews or counting visits at all | No | No | Yes |
 | See the day totals, from visits to orders | Own shops | Own shops | All |
+| Answer [customers' questions](../docs/architecture/CUSTOMER-SUPPORT.md) | With the permission `support.answer` | Same | All |
+| Say how far buying [what customers ask for](../docs/architecture/ASKED-FOR.md) is | With the permission `wants.manage` | Same | All |
 | Delete a review | No | No | Yes |
 | Add shops and staff | No | No | Yes |
 | Put in, replace or remove a shop's keys | No | No | Yes |
 | See whether a shop is ready to open | Own shops | Own shops | All |
 
-The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 21 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
+The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 23 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
 
 - Signing in with AccessLobby gives no access by itself. A person comes in by an invitation from somebody who runs the shop, or the platform owner adds the number that the page shows under Staff. There are no passwords.
 - If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. People find their number on their AccessLobby account page, under `/account`. Staging and production numbers differ.
 - To remove a person, delete their line under Staff. That works even if nobody can reach the AccessLobby registration.
 - Nobody can delete a shop. Unpublish it: the shop then uses its file again, or closes if it has none.
 - Every save and publish is kept as a version with the person's name, and can be brought back.
-- **What a product's page lacks** is under Products: each product shows how many of its page's parts are there, and "What their pages lack" counts it for the whole shop, with who fills each part in and where. The list of parts is `src/page-facts.ts`. Nothing is typed here: texts belong in the PIM, prices and stock in ERPNext.
+- **What a product's page lacks** is under Products: each product shows how many of its page's parts are there, and "What their pages lack" counts it for the whole shop, with who fills each part in and where. Choose a part to see which products lack it, or download one list (CSV) with a line for each thing to do, to give to the PIM and ERPNext staff. The list of parts is `src/page-facts.ts`. Nothing is typed here: texts belong in the PIM, prices and stock in ERPNext.
 - **Orders, customers and products** can be read here and not changed, by the platform owner and by people whose role in that shop says so. Amounts, the list of customers and the download are permissions of their own. They come from Medusa each time, and nothing is kept. They need `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`: [how it works](../docs/architecture/BRAND-ORDERS.md).
 - ERPNext, the PIM and Medusa own products, prices, stock and orders. Change them there.
 
 ## Finding your way
 
-- The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
+- The first screen, "Your work", begins with what waits for this person, each line a link to the work itself: [leading staff through the work](../docs/architecture/STAFF-WORKFLOW.md). Under it stands each shop in its own colours, whether it is public, what is left to set up, and the last changes. Every line there leads to the place in the form.
+- **Set up and publish** leads from a new shop to a public one in five steps, and publishes the shop with its pages, articles and menus at once: [setting up a shop](../docs/architecture/SETTING-UP-A-SHOP.md). A new kind of page or setting that a shop needs before it opens gets a line in `partsOf` in `src/setup.ts`.
 - The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
 - **Preview** shows the draft beside its form, as wide as a phone, a tablet or a computer, and new after every save. The button is there on wide screens; the one next to it opens the draft in its own tab. It needs `PREVIEW_ORIGIN`, on the same site as the dashboard.
 - Under every "Goes to" is a menu of the shop's own pages, articles, topics, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.
+- **Name for staff** tells shops apart that customers see under one name. Every list, choice and heading shows it, and it is never published. Left empty, it follows the name, with the short name behind it when another shop this person sees has that name too (`src/called.ts`). A page that lists shops uses `forStaff`.
 - **Make a copy**, under the three dots, starts a new shop with the look, menu and front page of another. Pictures, contact details, address, countries that may pay, ways to pay, search texts and connections are left out (`ownOnly` in `src/shops.ts`). A new setting that is one brand's own must be marked the same way. The owner can choose a shop's short name until it has been public once.
 - Editors and publishers don't see the parts only the platform owner may change.
 - A message about a refused publish names the part and the field as the form does (`src/names.ts`). A new setting needs its words there.
@@ -81,7 +85,10 @@ Each shop on the first screen links to its numbers: visits and what brought them
 
 ## Pages, articles and topics
 
-- **In a text**, besides words and pictures: questions with answers, tables (copied from a spreadsheet, or typed), quotes, buttons and rows of products. Products are found by a word, or by pasting their address.
+- **In a text**, besides words and pictures: questions with answers, tables (copied from a spreadsheet, or typed), quotes, buttons, rows of products, the answer “In short”, hints and warnings, and sources. Products are found by a word, or by pasting their address.
+- **A new text can begin with its parts**: a guide, a buying guide, a comparison, one question answered, news, a brand story, questions and answers, a rule such as delivery, or a landing page. Each part has a line that says what to write there and begins with ✎. A text with such a line can be saved and looked at, but not published. The kinds stand in `src/starts.ts`, in both languages.
+- **All texts** (`/admin/texts`) is one page for a shop: what customers see, what appears or disappears by itself and when, what waits to be checked, how many places lead to each text, what could be better, how often it was opened, and what search engines are offered. The rules are in `src/overview.ts`.
+- **While writing**, the form shows how the text looks in a search result and in a shared link, and names places of the shop that the text speaks of and could link to.
 - **A landing page** is a page with parts, the same ones as the home page: banners, promises, rows of products, texts.
 - **Topics** group articles. Each has a page of its own. Who may publish makes them; there is no draft.
 - **From and until** let a text appear and disappear by itself.
@@ -90,14 +97,16 @@ Each shop on the first screen links to its numbers: visits and what brought them
 - **Search results and sharing** holds another title for search engines, and the words and picture for a shared link. Beside the form stands what would help readers and search engines. It never stops a publish.
 - **How often each text is read**, what brought the readers and who went on to a product: under From visits to orders, for a shop that counts.
 
-Two shops never see each other's texts, topics or numbers, and may use the same names (`tests/texts.test.ts`).
+Two shops never see each other's texts, topics or numbers, and may use the same names (`tests/texts.test.ts`, `tests/overview.test.ts`).
 
 ## Menus
 
 - Under Menus: each menu belongs to one shop and never moves to another. It has a place (header, the menu that opens, a line above the header, beside pages, the bottom), and is for computers, phones or both.
 - **Links** are rows. Drag one by its handle: up or down for its place, sideways for its level, three at most. What is under a link goes with it. The arrow keys on the handle and the buttons in the row do the same (`src/menu-items.ts` has the steps, `src/components/menu-tree.tsx` the form).
-- A link goes to a page, an article, a list of products, a product found by its name, or an https address. Without a place to go it is a heading. A category can show the ones below it by itself.
-- A draft may be unfinished. Publishing names each link that isn't. Drafts show beside the form, without the unfinished links; of two for one place, the one changed last shows.
+- A link goes to a page, an article, a list of products, a product found by its name, or an https address. Without a place to go it is a heading. A category can show the ones below it by itself. A word of up to 12 letters, such as New, can stand after it.
+- An empty menu offers beginnings from what the shop has: its categories, the links in its own form, its public pages (`starts` in `src/menu-items.ts`). "Add several at once" has ticks for all pages, lists and articles (`src/where-to.ts`). Undo takes back the last 50 steps, not letters.
+- A row says when its link leads to a draft, or to something the shop doesn't have.
+- A draft may be unfinished. Publishing names each link that isn't. Drafts show beside the form as on a computer, or on a phone for a menu that is only for phones, without the unfinished links; of two for one place, the one changed last shows.
 - Only one public menu fits a place and kind of screen, and four at the bottom. Publishing a second says which to unpublish first.
 - `menus.edit` saves drafts. `menus.publish` publishes, takes back, brings back an old version and deletes. Each of those leaves a line under Who did what.
 - A shop without menus keeps the links under Words and links. A product search needs the shop's preview address (`PREVIEW_ORIGIN`).
@@ -120,6 +129,10 @@ Under Address, the platform owner can still type any address. One that is new, n
 ## Customers of other shops
 
 Under "Customers of other shops", each shop's owner says whether other shops may name it, whether it names others, whether a sign-in from another shop is enough, and what such a customer may do. What is saved counts within about 15 seconds. How it works: [one account, many shops](../docs/architecture/CUSTOMERS-ACROSS-SHOPS.md).
+
+## Referral partners
+
+Under "Referral partners", staff make a code for somebody who sends customers to the shop, copy their link, and see which orders it brought. Nothing here works out or pays a reward. The shop follows such links only once the platform owner ticks it in the shop's settings, under Countries and payment. How it works: [referrals](../docs/architecture/REFERRALS.md).
 
 ## Why Payload
 
@@ -157,7 +170,7 @@ For the platform owner alone. Nobody else sees that there are any.
 
 ## Order emails, visitor statistics, discount codes, baskets and orders again
 
-For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md), [baskets and orders again](../docs/architecture/BASKETS-AND-ORDERS-AGAIN.md).
+For the platform owner, under Connections and under Countries and payment. All are off. What is left empty is not in the record, and the shop server's own file decides. Read first: [order emails](../docs/architecture/ORDER-EMAILS.md), [visitor statistics](../docs/architecture/VISITORS.md), [discounts](../docs/architecture/DISCOUNTS.md), [baskets and orders again](../docs/architecture/BASKETS-AND-ORDERS-AGAIN.md), [buying as a business](../docs/architecture/BUYING-AS-A-BUSINESS.md).
 
 ## Running it
 

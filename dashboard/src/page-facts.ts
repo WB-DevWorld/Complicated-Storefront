@@ -34,8 +34,10 @@ export const FACTS: Fact[] = [
   { id: "features", name: "Key features", group: "Name and words", needed: true, bridge: true, from: "PIM, benefits", who: PIM, look: (p) => enough(spoken(p.metadata?.cetech_key_features), 3, "Four to six short lines fill the page.") },
   { id: "description", name: "Description", group: "Name and words", needed: true, from: "PIM, description", who: PIM, look: (p) => { const n = bare(p.description).length; return n >= 200 ? has(true) : n ? { state: "thin", say: "Very short. Say what it is, what it is for and what to know before buying." } : has(false) } },
   { id: "uses", name: "What it is for", group: "Name and words", needed: false, bridge: true, from: "PIM, applications", who: PIM, look: (p) => has(list(p.metadata?.cetech_applications).some(word)) },
+  { id: "questions", name: "Questions and answers", group: "Name and words", needed: false, bridge: true, from: "No system has a place for it yet", who: "Nobody yet", look: (p) => has(list(p.metadata?.cetech_questions).some((x) => word(x.question) && word(x.answer))) },
 
   { id: "pictures", name: "Pictures", group: "Pictures and files", needed: true, from: "PIM, media", who: PIM, look: (p) => enough(Math.max(list(p.images).length, word(p.thumbnail) ? 1 : 0), 4, "Four to six show it well: the box, the front, the back and in use.") },
+  { id: "in_use", name: "A picture of it in use", group: "Pictures and files", needed: false, bridge: true, from: "PIM, media, In-Use Image", who: PIM, look: (p) => has(list(p.metadata?.cetech_pictures).some((x) => x.kind === "in_use_image")) },
   { id: "words", name: "What each picture shows, for people who can't see it", group: "Pictures and files", needed: false, from: "PIM, media", who: PIM, look: (p) => has(Object.values(p.metadata?.cetech_picture_words ?? {}).some(word) || list(p.metadata?.cetech_pictures).some((x) => word(x.alt))) },
   { id: "documents", name: "Manual or data sheet", group: "Pictures and files", needed: false, from: "PIM, media", who: PIM, look: (p) => has(list(p.metadata?.cetech_documents).length > 0) },
   { id: "videos", name: "Video", group: "Pictures and files", needed: false, from: "PIM, media", who: PIM, look: (p) => has(list(p.metadata?.cetech_videos).length > 0) },
@@ -63,6 +65,8 @@ export const factsOf = (p: Doc, stock: number | null): Record<string, Found> => 
 const needed = FACTS.filter((f) => f.needed)
 /** How many of the parts that a page needs are really there. */
 export const scoreOf = (facts: Record<string, Found>) => ({ good: needed.filter((f) => facts[f.id]?.state === "there").length, of: needed.length })
+/** Who has how many needed parts still to fill in, or to fill in better, the most first. */
+export const leftFor = (all: Record<string, Found>[]) => [...new Set(needed.map((f) => f.who))].map((who) => ({ who, left: all.reduce((n, x) => n + needed.filter((f) => f.who === who && x[f.id]?.state !== "there").length, 0) })).sort((a, b) => b.left - a.left)
 /** Of many products: for each part how many have it, with what is needed and missing most on top. */
 export function sumOf(all: Record<string, Found>[]) {
   return FACTS.map((f) => ({ fact: f, there: all.filter((x) => x[f.id]?.state === "there").length, thin: all.filter((x) => x[f.id]?.state === "thin").length, all: all.length }))

@@ -7,7 +7,7 @@ import { secret, type Storefront } from "./config"
  * goes back to their own browser only, encrypted, for ten minutes: not into the page's address, a log
  * or Medusa. The shop and the country are part of the seal, so it opens nowhere else.
  */
-export const BOXES = ["name", "phone", "email", "address_1", "address_2", "city", "province", "postal_code"] as const
+export const BOXES = ["name", "phone", "email", "address_1", "address_2", "city", "province", "postal_code", "business", "tin"] as const
 export type Box = (typeof BOXES)[number]
 export type Fault = "empty" | "long" | "phone" | "email" | "region"
 export type Typed = { values: Partial<Record<Box, string>>; wrong: Partial<Record<Box, Fault>>; keep?: boolean }

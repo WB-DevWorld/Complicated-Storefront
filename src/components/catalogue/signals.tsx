@@ -19,7 +19,7 @@ export function Counts({ w, product, icons, brief }: { w: Where; product: string
   </p>
 }
 /** What the shop does for people nearby, as staff wrote it: delivery the same day, and a place to come to. */
-export function Nearby({ w, buy }: { w: Where; /** Whether this product can be ordered now. */ buy: boolean }) {
+export function Nearby({ w, buy }: { w: Where; /** Whether this product can be ordered now and is brought to the customer. */ buy: boolean }) {
   const { t } = w, day = buy && sameDayOf(w), areas = day && said(w.shop, day.areas, w.lang), spot = placeOf(w), clock = clockNearby(w.shop, t, w.lang)
   return (areas || spot) && <section className="panel nearby">
     {day && areas && <div><h2><Icon name="delivery" />{t.sameDay}</h2><p lang={foreign(w, areas.lang)}>{areas.words}</p><p className="soft">{clock ? <Arrives terms={clock} now={Date.now()} /> : `${t.orderBefore} ${day.before}.`} {day.days}. {day.to && <Go w={w} to={day.to}>{t.moreAbout}</Go>}</p></div>}

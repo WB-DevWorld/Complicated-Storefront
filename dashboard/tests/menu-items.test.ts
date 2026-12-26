@@ -1,8 +1,10 @@
 // The rows of the menu editor: every step keeps a menu that fits, and nothing else moves with it.
 import { describe, expect, it } from "vitest"
 import { menuItems } from "@/settings/menus"
-import { faults, finished, moved, newRow, readItems, type Row, STEPS, toItems, toRows } from "../src/menu-items"
+import { faults, finished, moved, newRow, readItems, type Row, starts, STEPS, toItems, toRows } from "../src/menu-items"
+import type { Places } from "../src/places"
 import { areasOf, draftMenus, toRecord } from "../src/record"
+import { wordOn } from "../src/where-to"
 
 const rows = (...list: string[]): Row[] => list.map((x) => { const name = x.trim(); return newRow(x.length - x.trimStart().length, { label: { en: name }, to: `/${name}` }) })
 const say = (all: Row[] | null) => all?.map((r) => " ".repeat(r.level) + r.label.en) ?? null
@@ -78,5 +80,37 @@ describe("in the shop's record", () => {
   it("counts menus as menus, not as the shop's look", () => {
     const a = areasOf({ content: {} }), b = areasOf({ content: { menus: [menu(1)] } })
     expect(Object.keys(a).filter((k) => a[k as "shop"] !== b[k as "shop"])).toEqual(["menus"])
+  })
+})
+
+describe("what the shop has already", () => {
+  const text = (name: string, open = true) => ({ name, title: name, titles: { en: name, fr: `${name} fr` }, open })
+  const has = (more: Partial<Places> = {}): Places => ({ shop: "Shop", address: null, languages: ["en", "fr"], pages: [text("returns"), text("secret", false)], articles: [], topics: [], lists: { category: [{ handle: "paint", name: "Paint" }, { handle: "matt", name: "Matt", under: true }], collection: [], brand: [] }, now: { menu: [{ label: { en: "Advice", fr: "Conseils" }, to: "/articles" }], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }] }, ...more })
+  const begin = (place: string, more?: Partial<Places>) => starts(place, has(more)).map((s) => toItems(s.rows))
+  it("is offered as a beginning that can be published at once", () => {
+    expect(begin("header")).toEqual([
+      [{ label: { en: "Shop", fr: "Boutique" }, to: "/categories", fill: true }, { label: { en: "Advice", fr: "Conseils" }, to: "/articles" }],
+      [{ label: { en: "Paint" }, to: "/categories/paint", fill: true }]])
+    expect(begin("footer")).toEqual([[{ label: { en: "Returns" }, to: "/pages/returns" }], [{ label: { en: "returns", fr: "returns fr" }, to: "/pages/returns" }]])
+    for (const place of ["header", "side", "top", "beside", "footer"]) for (const items of begin(place)) { expect(faults(items)).toEqual([]); expect(menuItems.safeParse(items).success).toBe(true) }
+  })
+  it("offers nothing the shop doesn't have, and no language it doesn't speak", () => {
+    expect(begin("top", { pages: [text("secret", false)] })).toEqual([])
+    expect(begin("side", { languages: ["en"], lists: null, now: { menu: [], footer: [] } })).toEqual([[{ label: { en: "Shop" }, to: "/categories", fill: true }]])
+  })
+  it("says which link leads nowhere, and is silent when it can't know", () => {
+    const say = (to: string, more?: Partial<Places>) => wordOn(has(more), to)
+    expect(say("/pages/secret")).toMatch(/isn’t public yet/); expect(say("/pages/gone")).toMatch(/no page/); expect(say("/categories/gone")).toMatch(/no category/)
+    for (const to of ["/pages/returns", "/categories/paint", "/categories", "/search?q=x", "https://a.test/pages/x", ""]) expect(say(to), to).toBeNull()
+    expect(say("/categories/gone", { lists: null })).toBeNull()
+  })
+})
+describe("a word after a link", () => {
+  it("is kept, tidied, and at most twelve letters", () => {
+    const items = [{ label: { en: "Paint" }, mark: { en: " New ", fr: "", de: "Neu" }, to: "/x" }]
+    expect(readItems(items)).toEqual([{ label: { en: "Paint" }, mark: { en: "New" }, to: "/x" }])
+    expect(toItems(toRows(readItems(items) as never))).toEqual(readItems(items))
+    expect(readItems([{ label: { en: "Paint" }, mark: { en: "Much too long a word" }, to: "/x" }])).toMatch(/at most 12 letters/)
+    expect(finished(readItems(items) as never, () => true)[0]!.mark).toEqual({ en: "New" })
   })
 })

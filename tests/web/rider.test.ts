@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { site, startShop, visitor } from "./start"
+import { clockAt, site, startShop, visitor } from "./start"
 
 let shop: Awaited<ReturnType<typeof startShop>>
 beforeAll(async () => { shop = await startShop(); shop.back.state.rider = true })
@@ -39,14 +39,14 @@ it("asks for the delivery again when the region changes, and takes no payment be
   expect(again).toContain("Please choose again."); expect(again).not.toContain("rider")
   expect((await go(`${page}/checkout/pay`)).to).toContain("/checkout/delivery")
   expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "120" })).to).toContain("/checkout/delivery?error=delivery_again")
-  expect((await go(`${page}/checkout/save-delivery`, { option: "so_rider" })).to).toContain("error=details")
+  expect((await go(`${page}/checkout/save-delivery`, { option: "so_rider" })).to).toContain("error=delivery_again")
 })
 
 it("offers no way that is switched off, and takes no payment for one", async () => {
   await shop.stop(); shop = await startShop({ record: { delivery: { ways: ["order"] } } }); shop.back.state.rider = true
   const go = visitor(); await start(go)
   expect(plain((await go(`${page}/checkout/delivery`)).body)).not.toContain("rider")
-  expect((await go(`${page}/checkout/save-delivery`, { option: "so_rider" })).to).toContain("error=details")
+  expect((await go(`${page}/checkout/save-delivery`, { option: "so_rider" })).to).toContain("error=delivery_again")
   // Chosen while it was still on.
   const cart = [...shop.back.state.carts.values()].at(-1)!; cart.option = "so_rider"
   expect((await go(`${page}/checkout/pay`)).to).toContain("/checkout/delivery?error=delivery_again")
@@ -78,9 +78,40 @@ it("sends nobody in another region a delivery that stays inside Greater Accra, n
     const { body } = await go(`${page}/checkout/delivery`)
     expect(body).toContain('value="so_bus"'); expect(body).not.toContain('value="so_1"')
     expect((await go(`${page}/checkout/pay`)).to).toContain("error=delivery_again")
-    expect((await go(`${page}/checkout/save-delivery`, { option: "so_1" })).to).toContain("error=details")
+    expect((await go(`${page}/checkout/save-delivery`, { option: "so_1" })).to).toContain("error=delivery_again")
     expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "170" })).to).toContain("error=delivery_again")
   } finally { shop.back.state.near = false }
+})
+
+it("brings nobody a product that has to be collected, and says so from its page to the payment", async () => {
+  const only = "This product is not delivered. You collect it at the store."
+  try {
+    for (const wish of ["pick_up_only", "not_delivered", { sc_north: "pick_up_only", sc_other: "ask_first" }]) {
+      await shop.stop(); shop = await startShop(); Object.assign(shop.back.state, { pickup: true, facts: { cetech_delivery_wish: wish } })
+      const go = visitor(); await go(`${page}/products/paint`)
+      const seen = plain((await go(`${page}/products/paint`)).body)
+      expect(seen).toContain(only); expect(seen).toContain("Pick up at the store"); expect(seen).not.toContain("Next day")
+      await start(go); const { body } = await go(`${page}/checkout/delivery`)
+      expect(plain(body)).toContain("so you collect this order at the store"); expect(body).toContain('value="so_pickup"'); expect(body).not.toContain('value="so_1"'); expect(body).not.toContain('value="so_bus"')
+      expect((await go(`${page}/checkout/save-delivery`, { option: "so_1" })).to).toContain("error=delivery_again")
+      expect((await go(`${page}/checkout/save-delivery`, { option: "so_pickup" })).to).toBe(`${site}${page}/checkout/pay`)
+      // Next-day delivery was chosen before the seller wished this.
+      shop.back.state.facts = {}; await go(`${page}/checkout/save-delivery`, { option: "so_1" }); shop.back.state.facts = { cetech_delivery_wish: wish }
+      expect((await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total: "170" })).to).toContain("/checkout/delivery?error=delivery_again")
+    }
+    // Nothing, a word the shop doesn't know, or a wish for another shop: the shop's usual way.
+    for (const wish of [null, "by_drone", {}, { sc_other: "pick_up_only" }]) { shop.back.state.facts = { cetech_delivery_wish: wish }; const go = visitor(); await start(go); expect((await go(`${page}/checkout/delivery`)).body).toContain('value="so_1"') }
+  } finally { Object.assign(shop.back.state, { pickup: false, facts: {} }) }
+})
+
+it("sells nothing the seller wants to be asked about first", async () => {
+  shop.back.state.facts = { cetech_delivery_wish: "ask_first" }
+  try {
+    const go = visitor(), { body } = await go(`${page}/products/paint`)
+    expect(plain(body)).toContain("Please ask us before you order"); expect(body).not.toContain("/basket/add")
+    await go(`${page}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "1" })
+    expect((await go(`${page}/checkout`)).to).toBe(`${site}${page}/basket?error=not_sent`)
+  } finally { shop.back.state.facts = {} }
 })
 
 it("names each delivery in a few words from the product page to the payment, with its condition in sight and the seller said once", async () => {
@@ -88,14 +119,13 @@ it("names each delivery in a few words from the product page to the payment, wit
   // What is seen while everything is folded.
   const seen = (html: string) => plain(html.replace(/<\/summary>.*?<\/details>/gs, "</summary></details>"))
   try {
-    await shop.stop(); shop = await startShop({ record: { delivery: { riderRegions: ["Greater Accra"], days: ["mon", "tue", "wed", "thu", "fri", "sat"], closed: [1, 2].map((n) => new Date(Date.now() + n * 86_400_000).toJSON().slice(0, 10)) } } }); Object.assign(shop.back.state, { told: true, each: 20 })
+    await shop.stop(); shop = await startShop({ record: { delivery: { riderRegions: ["Greater Accra"], days: ["mon", "tue", "wed", "thu", "fri", "sat"], closed: ["2026-12-30", "2026-12-31"] } }, env: clockAt("2026-12-29T10:00:00Z") }); Object.assign(shop.back.state, { told: true, each: 20 })
     const one = visitor(); let ahead = ""
     await expect.poll(async () => (ahead = list((await one(`${page}/products/paint`)).body))).toContain("Next working day")
     await start(one); const basket = list((await one(`${page}/basket`)).body), { body } = await one(`${page}/checkout/delivery`), form = body.replaceAll("<!-- -->", "").match(/<form class="form".*?<\/form>/s)![0]
-    // The sentence goes by the clock in Ghana, which keeps UTC. Nothing is delivered tomorrow, so paying late for the next working day changes nothing.
-    const now = new Date(), sameDay = now.getUTCDay() === 0 ? "No delivery today: it goes the next working day." : now.getUTCHours() < 15 ? "Pay before 3:00 PM to get it today." : "Too late for today: it goes the next working day."
+    // It is Tuesday morning in Ghana, and nothing is delivered on the two days after it.
     for (const html of [ahead, basket, form]) {
-      expect(seen(html)).toContain("Next working day in Greater Accra GH₵50.00 Pay before 5:00 PM, or it goes one working day later."); expect(seen(html)).toContain(`Same day in Greater Accra GH₵80.00 ${sameDay}`)
+      expect(seen(html)).toContain("Next working day in Greater Accra GH₵50.00 Pay now and it arrives on Friday 1 January."); expect(seen(html)).toContain("Same day in Greater Accra GH₵80.00 Pay before 3:00 PM to get it today.")
       expect(html).not.toContain("from Seller Ltd"); expect(seen(html)).not.toContain("10,000"); expect(seen(html).match(/We deliver Monday to Saturday\./g)).toHaveLength(1); expect(seen(html).match(/No deliveries on [A-Z]/g)).toHaveLength(1); expect(html).toContain("Free on orders of GHS 10,000 or more.")
     }
     expect(plain(form).match(/Seller Ltd/g)).toHaveLength(1)

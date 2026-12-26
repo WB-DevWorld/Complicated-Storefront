@@ -1,9 +1,11 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { type CSSProperties, type ReactNode, Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import { openingOf } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
+import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
@@ -41,7 +43,7 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
   // A description without a short first sentence stands whole further down, and isn't cut here.
   const opening = openingOf(x.description ?? "", SHORT), summary = extra.summary ?? (opening.endsWith("…") ? "" : opening), own = brand?.handle && pictureFor(shop, lang, "brand", brand.handle)
   const plate = brand && (own ? <Picture picture={own} alt={brand.name} sizes="7rem" /> : brand.name)
-  const delivery = x.canBuy && stock && price ? await Sending({ w, region: x.region, company: x.company, seller: stock.seller }) : null, pages = PageLinks({ w, of: ["delivery", "returns"] }), nearby = Nearby({ w, buy: !!x.buy })
+  const delivery = x.canBuy && stock && price ? await Sending({ w, region: x.region, company: x.company, collect: x.collect, seller: stock.seller }) : null, pages = PageLinks({ w, of: ["delivery", "returns"] }), nearby = Nearby({ w, buy: !!x.buy && !x.collect })
   const crumbs = [...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail: `/products/${encodeURIComponent(x.handle)}` }]
   const right = x.description || x.files.length > 0 || x.videos.length > 0 || extra.questions.length > 0
   return <>
@@ -75,8 +77,10 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
         <Buy key={x.variant} steps={x.steps} form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
           bar={price && { title, price: price.now, picture: shown[0] }} keep={<Keep small shop={shop.id} path={path} id={x.id} name={title} words={kept} />}
           under={<Keep shop={shop.id} path={path} id={x.id} name={title} words={kept} />} words={{ bulk: t.bulk, ...x.stepWords }} />
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
+        <AskPrice w={w} variant={x.variant} />
         <div className="folds">
           {x.several.length > 0 && <Fold title={t.several}>
             <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
@@ -131,14 +135,17 @@ function Offer({ facts: { w, price, steps, stepWords }, ends }: { facts: Product
 function Details({ facts: x, extra }: { facts: ProductFacts; extra: ReturnType<typeof extrasOf> }) {
   const { t, path, lang } = x.w, words = studioText(lang), kind = x.way.at(-1)
   const listed = new Set(x.specs.flatMap((g) => g.specs.map((s) => s.name.toLowerCase())))
+  const uses = extra.applications.join(", "), said = x.specs.some((g) => g.specs.some((s) => s.value.toLowerCase() === uses.toLowerCase()))
   const first: { name: string; value: ReactNode }[] = [
     { name: words.brand, value: x.brand && (x.brand.href ? <Link href={x.brand.href} prefetch={false}>{x.brand.name}</Link> : x.brand.name) },
     { name: words.model, value: extra.model },
     { name: t.code, value: x.code },
     { name: words.category, value: kind && <Link href={`${path}/categories/${encodeURIComponent(kind.handle)}`} prefetch={false}>{kind.name}</Link> },
-    { name: words.uses, value: extra.applications.join(", ") },
+    { name: words.uses, value: !said && uses },
   ].filter((s) => s.value && !listed.has(s.name.toLowerCase()))
-  return <>{[...(first.length ? [{ group: "", specs: first }] : []), ...x.specs].map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
+  // What the PIM lists without a heading goes on in the same table.
+  const plain = x.specs.filter((g) => !g.group).flatMap((g) => g.specs), named = x.specs.filter((g) => g.group)
+  return <>{[...(first.length + plain.length ? [{ group: "", specs: [...first, ...plain] }] : []), ...named].map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
     <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</>
 }
 

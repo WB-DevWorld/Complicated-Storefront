@@ -3,6 +3,8 @@ import type { ReactNode } from "react"
 import { countryName, listOfCountries } from "@/lib/countries"
 import { neighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
+import { Picture } from "@/media/picture"
+import { pictureFor } from "@/media/pictures"
 import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
 import { BasketCount, BasketTotal } from "../basket-count"
@@ -13,7 +15,7 @@ import { Account, Places, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Find, Kinds } from "./bloom-live"
 import { Email } from "../email"
-import { Deeper, type Foot, FootWays, navOf, WayBar, WayLink } from "../ways"
+import { Deeper, type Foot, FootWays, navOf, type Way, WayBar, WayLink } from "../ways"
 
 type Where = ReturnType<typeof place>
 const LINKS = 5, LISTED = 7
@@ -22,6 +24,12 @@ const ToSaved = ({ w: { shop, t, path }, top }: { w: Where; top?: boolean }) =>
   <Link className={top ? "desk" : undefined} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="name">{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
 const ToBasket = ({ w: { t, path }, top }: { w: Where; top?: boolean }) =>
   <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{top ? <BasketTotal url={`${path}/basket/count`} name={t.basket} /> : <span className="name">{t.basket}</span>}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
+
+/** Only a picture staff gave the category: the menu is on every page, so it asks the catalogue nothing. */
+function Named({ w, way }: { w: Where; way: Way }) {
+  const picture = way.handle && pictureFor(w.shop, w.lang, "category", way.handle)
+  return <span className="named">{picture && <Picture picture={picture} alt="" sizes="2.25rem" />}<span>{way.name}</span></span>
+}
 
 /** Categories on the left, the shop's name in the middle, search and basket on the right. Menu and search open without scripts. */
 export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] }) {
@@ -37,7 +45,7 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
       </div></div>
       <div className="bar"><div className="wrap">
         <nav aria-label={t.mainMenu}>
-          <button type="button" className={nav.bar || categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button>
+          <button type="button" className={nav.bar || categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={nav.called(t.allCategories)}><Icon name="menu" /></button>
           <button type="button" className="small" popoverTarget="find" aria-label={t.go}><Icon name="search" /></button>
           {nav.bar ? <WayBar w={w} ways={nav.bar} within /> : <Kinds links={categories.slice(0, LINKS).map(to)} />}
         </nav>
@@ -54,11 +62,12 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
       <SearchForm w={w} ready />
       <button type="button" className="shut" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
     </Find>
-    <Menu label={t.allCategories}>
-      <div className="sheethead"><strong>{t.allCategories}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
+    <Menu label={nav.called(t.allCategories)}>
+      <div className="sheethead"><strong>{nav.called(t.allCategories)}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
+      <button type="button" className="seek" popoverTarget="find">{t.search}<Icon name="search" /></button>
       {nav.side.map((s) => <ul key={s.on ?? "all"} data-on={s.on}>
-        {s.ways.map((c) => <li key={c.id}>{c.children.length === 0 ? <WayLink way={c} />
-          : <details><summary>{c.name}<Icon name="next" /></summary><ul>
+        {s.ways.map((c) => <li key={c.id}>{c.children.length === 0 ? <WayLink way={c}><Named w={w} way={c} /></WayLink>
+          : <details><summary><Named w={w} way={c} /><Icon name="next" /></summary><ul>
             {c.href && <li><WayLink way={c}>{t.seeAll}<span className="unseen">: {c.name}</span></WayLink></li>}
             {c.children.map((x) => <li key={x.id}><WayLink way={x} /><Deeper way={x} /></li>)}
           </ul></details>}</li>)}
@@ -95,7 +104,7 @@ export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] 
       <div className="lists">
         {foot ? foot.map((f) => <List key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><FootWays ways={f.ways} /></List>) : <>{categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</List>}
         <List name={t.products}>{[["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/saved", t.saved], ["/compare", t.compare]].map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)}</List>
-        {(shop.content.footer.length > 0 || neighbours(w).length > 0) && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}</>}
+        {(shop.content.footer.length > 0 || shop.support || neighbours(w).length > 0) && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}</>}
       </div>
       <div className="talk">
         {(phone || whatsapp || email) && <><h2>{t.contact}</h2><ul>

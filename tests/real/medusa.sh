@@ -9,6 +9,8 @@ pnpm install --frozen-lockfile
 export SHOP_KEY_FILE="${SHOP_KEY_FILE:-/tmp/shop-key.pem}"
 SHOP_SIGN_IN_KEYS=$(node -e 'const c=require("crypto"),k=c.generateKeyPairSync("ec",{namedCurve:"P-256"});require("fs").writeFileSync(process.env.SHOP_KEY_FILE,k.privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});const p=k.publicKey.export({format:"jwk"});console.log(JSON.stringify({east:p,open:p}))')
 export SHOP_SIGN_IN_KEYS
+# With an account to send money to, the seed offers Mobile Money sent by hand.
+export MOMO_ACCOUNT_NAME="${MOMO_ACCOUNT_NAME:-CI Test Shop}" MOMO_ACCOUNT_NUMBER="${MOMO_ACCOUNT_NUMBER:-0200000000}"
 pnpm migrate
 pnpm seed
 pnpm exec medusa user -e ci@example.test -p ci-only-password-0001 || true

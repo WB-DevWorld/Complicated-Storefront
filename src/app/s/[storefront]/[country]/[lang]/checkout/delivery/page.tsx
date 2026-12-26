@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Icon, Notice } from "@/components"
 import { Arrives } from "@/components/arrives"
 import { addressLines, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
+import { buyerOf } from "@/lib/buyer"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, clockOf, priceOf, shortFor, stationOf } from "@/lib/delivery"
 import { money } from "@/lib/money"
@@ -17,10 +18,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 export default async function DeliveryPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await checkoutBasket(params)
-  const { shop, lang, t, path, url, c, sellers, companies } = w
+  const { shop, lang, t, path, url, c, collect, sellers } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   countBasket(w, "delivery", c.id)
-  const options = await choicesFor(shop, c, companies), days = daysLine(w, options)
+  const options = await choicesFor(shop, c, w), days = daysLine(w, options)
   const error = one((await searchParams).error), station = error === "station"
   // Sent back for the bus station only: "by bus" stays chosen.
   const chosen = station ? options.find(byBus)?.id : c.shipping_methods[0]?.shipping_option_id
@@ -28,12 +29,12 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
     <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
     <div className="till">
     <Summary w={w} of={c} edit />
-    <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email)]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
+    <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email, buyerOf(c))]}>{collect && <p>{t.collectOrder}</p>}{options.length === 0 ? <p>{t.noDelivery}</p> :
       <form className="form" method="post" action={`${path}/checkout/save-delivery`}>
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {days && <p>{days}</p>}
         {options.map((o) => {
-          const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang)
+          const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang, options)
           return <div className="way-to" key={o.id}><label className="radio">
             <input type="radio" name="option" value={o.id} defaultChecked={o.id === chosen} required />
             <strong>{name}</strong>

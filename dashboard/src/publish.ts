@@ -13,6 +13,7 @@ import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
 import { type Area, AREAS } from "./permissions"
 import { accessRecord, areasOf, butAddress, complete, draftMenus, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
 import { ownKeys } from "./sealed"
+import { MARK, unfinished } from "./starts"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
 type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; shop?: unknown }
@@ -75,13 +76,21 @@ export const drafts = async (payload: Payload) => new Map((await records({ paylo
 
 const plainly = (error: unknown) => {
   if (!(error instanceof z.ZodError)) return (error as Error).message
-  return error.issues.slice(0, 5).map((i) => [placeOf(i.path.slice(1)), plainWords(i.message)].filter(Boolean).join(": ")).join(". ")
+  return [...new Set(error.issues.map((i) => [placeOf(i.path.slice(1)), plainWords(i.message)].filter(Boolean).join(": ")))].slice(0, 5).join(". ")
 }
 /** Before a change: what is public now, for `check` to compare with. */
 export async function remember(req: PayloadRequest, shop: unknown) {
+  if (req.context.later) return
   const now = shop ? (await records({ payload: req.payload, req, draft: false, shop }))[0] : undefined
   req.context.wasPublic = now?.record
   req.context.wasAt = typedHosts(now?.address)
+}
+/** Several changes that become public as one: a menu may link to a page that comes out with it. What was public is remembered once, and everything is read together at the end. */
+export async function inOne(req: PayloadRequest, shop: unknown, work: () => Promise<void>) {
+  await remember(req, shop)
+  req.context.later = true
+  try { await work() } finally { delete req.context.later }
+  await check(req, shop)
 }
 /**
  * After a change and before it is final: reads what is about to be public the way the shop will.
@@ -89,6 +98,7 @@ export async function remember(req: PayloadRequest, shop: unknown) {
  * `moves`: only for the buttons of a domain (domains.ts). The brand's owner may then change the address, and still nothing else.
  */
 export async function check(req: PayloadRequest, shop: unknown, moves = false) {
+  if (req.context.later) return
   const all = await records({ payload: req.payload, req, draft: false })
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
@@ -101,6 +111,9 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
     if (others.length) refuse(`This also changes ${others.map((a) => AREAS[a]).join(" and ")}, which you may not make public. Ask somebody who may.`)
   }
   if (found.book.lost.size) refuse("Not published. A picture in it belongs to another shop, or is gone. Choose it again.", 400)
+  // Only what this change makes public: a line that was public before must not stop anybody else.
+  const begun = unfinished(mine), had = new Set(before ? unfinished(before) : [])
+  if (begun.some((x) => !had.has(x))) refuse(`Not published. “${begun.find((x) => !had.has(x))}” still has lines that begin with ${MARK}. They say what to write there: put your own words in their place, or take them out.`, 400)
   await essentials(req, mine)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
   const others: Storefront[] = all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.record]) } catch { return [] } })
@@ -199,13 +212,19 @@ export function previewLink(key: string, tail = "") {
   return origin && process.env.SETTINGS_KEY ? `${origin}/${key}${tail}?preview=${passFor(key)}` : null
 }
 
-/** The draft of a shop, or of one of its pages, as a customer would see it: in one country and in the language of the form. */
+/** The draft of a shop, or of one of its pages, as a customer would see it: in one country, first one where it sells, and in the language of the form. */
 type Where = { key?: string | null; selling?: { defaultLanguage?: string | null; languages?: string[] | null; priceCountry?: string | null; checkoutCountries?: string[] | null; indexedCountries?: string[] | null; excludedCountries?: string[] | null; countryLanguages?: { country?: string | null; languages?: string[] | null }[] | null } | null }
+/** The countries a shop's own record names, those where it sells first. */
+export function shopCountries({ selling: s }: Pick<Where, "selling">) {
+  const as = { excludedCountries: s?.excludedCountries ?? [] } as unknown as Storefront
+  const open = (list: unknown[]) => [...new Set(list)].filter((c): c is string => typeof c === "string" && countryOpen(as, c)), named = open([...(s?.checkoutCountries ?? []), s?.priceCountry, ...(s?.indexedCountries ?? [])])
+  return named.length ? named : open(["gh", "us", "fr"]).slice(0, 1)
+}
 export function draftLink(shop: Where, locale: string | undefined, tail = "") {
   if (!shop.key) return null
   const { selling: s } = shop, languages = (s?.languages ?? []) as Storefront["languages"]
   const as = { languages, defaultLanguage: (s?.defaultLanguage ?? "en") as Storefront["defaultLanguage"], excludedCountries: s?.excludedCountries ?? [], countryLanguages: Object.fromEntries((s?.countryLanguages ?? []).map((c) => [c.country, c.languages])) } as unknown as Storefront
-  const open = [s?.priceCountry, ...(s?.checkoutCountries ?? []), ...(s?.indexedCountries ?? []), "gh", "us", "fr"].filter((c): c is string => typeof c === "string" && countryOpen(as, c))
+  const open = [...(s?.checkoutCountries ?? []), s?.priceCountry, ...(s?.indexedCountries ?? []), "gh", "us", "fr"].filter((c): c is string => typeof c === "string" && countryOpen(as, c))
   const country = open.find((c) => languagesFor(as, c).some((l) => l === locale)) ?? open[0]
   if (!country) return previewLink(shop.key)
   const spoken = languagesFor(as, country)
@@ -232,7 +251,7 @@ export async function menuLink(req: PayloadRequest, doc: { id?: unknown; shop?: 
 }
 
 /** The names of the shop's categories, collections and brands. They are Medusa's, so the shop's server knows them, not this one. */
-const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString }>>>)
+const listsSchema = z.object(Object.fromEntries(["category", "collection", "brand"].map((k) => [k, z.array(z.object({ handle: z.string(), name: z.string(), under: z.boolean().optional() })).max(5000)])) as Record<"category" | "collection" | "brand", z.ZodArray<z.ZodObject<{ handle: z.ZodString; name: z.ZodString; under: z.ZodOptional<z.ZodBoolean> }>>>)
 export const listsOf = (key: string) => fromPreview(key, "/lists", listsSchema)
 /** Null when the shop's server gives no answer. */
 export const productsIn = async (key: string, q: string) => (await fromPreview(key, `/lists?${new URLSearchParams({ products: q })}`, z.object({ products: z.array(z.object({ handle: z.string(), name: z.string() })).max(50) })))?.products ?? null

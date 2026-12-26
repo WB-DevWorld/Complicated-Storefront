@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { articlesOf } from "@/lib/articles"
+import { extrasOf } from "@/commerce/extras"
+import { openingOf, pointsOf } from "@/commerce/points"
 import { branch, brands, collections, firstOfEach, inUse, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Category, Collection, Product, Region } from "@/lib/medusa"
@@ -10,16 +11,16 @@ import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf, showOwn } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
-import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { seoText } from "@/text/seo"
-import { ArticleCards } from "../articles"
+import { HomeArticles } from "../articles"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import type { Branch } from "../catalogue/tree"
 import { Banner, Banners, Blocks, foreign, HomeWords, Promises, said } from "../content"
 import { Pending } from "../pending"
 import { type Row, Shelf } from "./home"
 import { Slides } from "./slides"
+import { StudioStories } from "./studio-stories"
 import { Stage } from "./studio"
 import { Tabs } from "./tabs"
 
@@ -29,10 +30,12 @@ type Told = Omit<Extract<Section, { kind: "banner" }>, "kind">
 
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "categories" }, { kind: "newest" }, { kind: "shelves" }, { kind: "articles", title: {} }]
-const KINDS = 10, TABS = 4, ROWS = 10, MAKERS = 5, SETS = 10, FEW = 2, BESIDE = 3, STORIES = 4
+const KINDS = 10, TABS = 4, ROWS = 10, MAKERS = 5, SETS = 10, FEW = 2, BESIDE = 3, STORIES = 4, LONG = 260, POINTS = 4
 
 export async function StudioHome({ w, selling, region, canPay, all, top, newest }: Props) {
   const { shop, lang, t, path } = w
+  // What has a photograph goes first. Otherwise the order stays.
+  const seen = (p: Product) => picturesOf(p, null, shop).length > 0, fresh = (newest?.products ?? []).toSorted((a, b) => Number(seen(b)) - Number(seen(a)))
   const full = Boolean(selling && region && newest?.count), arranged = shop.content.home, first = arranged[0]
   // Banners at the top fill the opening, one or several to leaf through.
   const heroes: Told[] = first?.kind === "banner" ? [first] : first?.kind === "banners" ? first.banners : []
@@ -61,18 +64,18 @@ export async function StudioHome({ w, selling, region, canPay, all, top, newest 
       }
       case "promises": return <Promises w={w} part={part} />
       case "words": return <Advice w={w} part={part} />
-      case "articles": return <Stories w={w} part={part} />
+      case "articles": return <HomeArticles w={w} part={part} most={STORIES} Cards={StudioStories} />
       case "categories": return <Rounds w={w} top={kinds} examples={examples} />
       case "newest": return <>
-        {full ? <ByKind title={t.newest} newest={newest!.products} rows={top.slice(0, TABS).flatMap((c) => rowOf("categories", c.handle) ?? [])} selling={selling!} /> : <div className="nothing"><p>{t.empty}</p></div>}
+        {full ? <ByKind title={t.newest} newest={fresh} rows={top.slice(0, TABS).flatMap((c) => rowOf("categories", c.handle) ?? [])} selling={selling!} /> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && <><Suspense><Makers w={w} region={region!} /></Suspense><Suspense><Sets w={w} region={region!} /></Suspense></>
+      case "shelves": return full && <><Suspense><Makers w={w} region={region!} /></Suspense><Suspense><Sets w={w} region={region!} /></Suspense>{!top.length && !parts.some((p) => p.kind === "words") && <Closer w={w} list={fresh.filter(seen)} shown={heroes.length} selling={selling!} />}</>
       case "category": case "collection": { const one = full && rowOf(part.kind === "category" ? "categories" : "collections", part.handle, said(shop, part.title, lang)?.words); return one && <Shelf row={one} selling={selling!} /> }
     }
   }
   return <>
-    <Lead w={w} heroes={heroes} newest={full ? newest!.products : []} selling={selling} />
+    <Lead w={w} heroes={heroes} newest={full ? fresh : []} selling={selling} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
     {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>
@@ -117,7 +120,9 @@ function Rounds({ w, top, examples }: { w: Where; top: Branch[]; examples: Map<s
 /** Two rows of the newest products, of the whole shop or of one of its first categories. */
 type ByKindProps = { title: string; newest: Product[]; rows: Row[]; selling: Selling }
 function ByKind(props: ByKindProps) {
-  const { title, newest, selling } = props
+  const { title, newest, rows, selling } = props, { t, path } = selling.w
+  // Few products and no categories: a row that slides has no holes at any width. Decided before anything is drawn, so the page doesn't jump.
+  if (!rows.length && newest.length < ROWS) return <section className="section" aria-labelledby="newest"><header><h2 id="newest">{title}</h2><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header><Products list={newest} rail {...selling} /></section>
   return <Suspense fallback={<section className="section bykind"><h2>{title}</h2><div className="pills" /><div><Products list={newest} {...selling} /></div></section>}><Tabbed {...props} /></Suspense>
 }
 async function Tabbed({ title, newest, rows, selling }: ByKindProps) {
@@ -126,20 +131,23 @@ async function Tabbed({ title, newest, rows, selling }: ByKindProps) {
   const all = [{ name: designText(selling.w.lang).all, href: `${path}/products`, list: newest }, ...kinds]
   return <section className="section bykind" aria-labelledby="newest">
     <h2 id="newest">{title}</h2>
-    <Tabs label={title} tabs={all.map(({ name, href }) => ({ name, href }))}>{all.map((r) => <Products key={r.href} list={r.list} {...selling} />)}</Tabs>
+    {/* One tab alone is no choice. */}
+    {kinds.length > 0 ? <Tabs label={title} tabs={all.map(({ name, href }) => ({ name, href }))}>{all.map((r) => <Products key={r.href} list={r.list} {...selling} />)}</Tabs> : <><div className="pills" /><div><Products list={newest} {...selling} /></div></>}
     <p className="on"><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></p>
   </section>
 }
 
 async function Makers({ w, region }: { w: Where; region: Region }) {
   const { shop, path, lang } = w
-  const largest = (await brands(shop, region)).brands.toSorted((a, b) => b.count - a.count).slice(0, MAKERS)
+  const candidates = (await brands(shop, region)).brands.toSorted((a, b) => b.count - a.count).slice(0, MAKERS * 2)
+  const found = await Promise.all(candidates.map((b) => listing(shop, region, { brands: b.names, filters: { inStock: true }, sort: "newest", limit: 1, offset: 0 }).catch(() => null)))
+  // A brand with nothing to show is on the page of all brands.
+  const largest = candidates.flatMap((b, i) => { const picture = pictureFor(shop, lang, "brand", b.handle, found[i]?.products[0]); return picture ? [{ ...b, picture }] : [] }).slice(0, MAKERS)
   if (largest.length < FEW) return null
-  const examples = await Promise.all(largest.map((b) => listing(shop, region, { brands: b.names, filters: { inStock: true }, sort: "newest", limit: 1, offset: 0 }).catch(() => null)))
   return <section aria-labelledby="makers" className="section">
     <header><h2 id="makers">{seoText(lang).brands}</h2><Link href={`${path}/brands`} prefetch={false}>{w.t.seeAll}<Pending /></Link></header>
-    <ul className="talls">{largest.map((b, i) => <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}>
-      <Stage own={pictureFor(shop, lang, "brand", b.handle)} picture={pictureFor(shop, lang, "brand", b.handle, examples[i]?.products[0])} sizes="(min-width: 900px) 16rem, 45vw" />
+    <ul className="talls">{largest.map((b) => <li key={b.handle}><Link href={`${path}/brands/${b.handle}`} prefetch={false}>
+      <Stage own={pictureFor(shop, lang, "brand", b.handle)} picture={b.picture} sizes="(min-width: 900px) 16rem, 45vw" />
       <strong>{b.name}</strong><span>{designText(lang).products(b.count)}</span><Pending /></Link></li>)}</ul>
   </section>
 }
@@ -181,10 +189,19 @@ function Advice({ w, part }: { w: Where; part: Extract<Section, { kind: "words" 
   </section>
 }
 
-function Stories({ w, part }: { w: Where; part: Extract<Section, { kind: "articles" }> }) {
-  const list = articlesOf(w.shop).slice(0, STORIES), t = contentText(w.lang), title = said(w.shop, part.title, w.lang)
-  return list.length > 0 && <section className="section" aria-labelledby="articles">
-    <header><h2 id="articles" lang={title ? foreign(w, title.lang) : undefined}>{title?.words ?? t.articles}</h2><Link href={`${w.path}/articles`} prefetch={false}>{w.t.seeAll}<span className="unseen">: {t.articles}</span><Pending /></Link></header>
-    <ArticleCards w={w} list={list} level="h3" />
+/** One of the newest products with what is known about it, for a shop that has no categories yet to show. The one with the most to say, and not one from the top of the page. */
+function Closer({ w, list, shown, selling }: { w: Where; list: Product[]; shown: number; selling: Selling }) {
+  const { shop, country, lang, path } = w, words = designText(lang)
+  const told = (list.length > shown ? list.slice(shown) : list).map((p) => {
+    const extra = extrasOf(p, country, lang), about = productWords(p, country, lang), own = pointsOf(about.description)
+    return { p, title: about.title, text: extra.summary ?? openingOf(about.description ?? "", LONG), points: (extra.features.length ? extra.features : own.points).slice(0, POINTS) }
+  }).filter((x) => x.text).toSorted((a, b) => b.points.length - a.points.length)
+  const one = told[0], amounts = one?.p.variants.flatMap((v) => v.calculated_price?.calculated_amount ?? []) ?? []
+  return one && <section className="section advice upclose" aria-labelledby="closer">
+    <span className="shape"><Picture picture={picturesOf(one.p, null, shop)[0]} alt="" sizes="(min-width: 900px) 36rem, 100vw" /></span>
+    <div className="written"><p className="soft">{words.closer}</p><h2 id="closer">{one.title}</h2><p>{one.text}</p>
+      {one.points.length > 0 && <ul>{one.points.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+      <p className="row"><Link className="button" href={`${path}/products/${encodeURIComponent(one.p.handle)}`} prefetch={false}>{words.seeProduct}<Pending /></Link>
+        {amounts.length > 0 && <span>{amounts.some((a) => a !== amounts[0]) && `${w.t.from} `}<strong className="price">{money(Math.min(...amounts), selling.currency, lang)}</strong></span>}</p></div>
   </section>
 }

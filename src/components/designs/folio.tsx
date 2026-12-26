@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Fragment, type ReactNode, Suspense } from "react"
 import { articlesOf } from "@/lib/articles"
 import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
-import { listing } from "@/lib/catalogue"
+import { brands, listing } from "@/lib/catalogue"
 import { market, type Product } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -56,8 +56,8 @@ export function FolioHeader({ w, categories }: { w: Where; categories: Branch[] 
   const rest = (links: boolean) => <ul className="ways">
     {way("/products", t.allProducts)}{way("/quick-order", t.quickOrder)}{links && <ShopLinks w={w} from="menu" />}{way("/compare", t.compare)}
   </ul>
-  /** The categories and, behind a second tab, the shop's other pages. A menu that staff made for this place stands alone. */
-  const chart = ({ ways, own, links }: Side) => own ? kinds(ways) : ways.length > 0 ? <Tabs label={t.mainMenu} tabs={[{ name: t.categories, href: `${path}/categories` }, { name: t.menu, href: path }]}>{[kinds(ways), rest(links)]}</Tabs> : rest(links)
+  /** The categories and, behind a second tab, the shop's other pages. A menu that staff made for this place stands alone, and without categories all of it is one list. */
+  const chart = ({ ways, own, links }: Side) => own ? kinds(ways) : !ways.some((x) => x.handle) ? <>{ways.length > 0 && kinds(ways)}{rest(links)}</> : <Tabs label={t.mainMenu} tabs={[{ name: t.categories, href: `${path}/categories` }, { name: t.menu, href: path }]}>{[kinds(ways), rest(links)]}</Tabs>
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -112,7 +112,7 @@ async function MenuNewest({ w }: { w: Where }) {
 export function FolioDock({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
-    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
+    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.menu}</button>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
     <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
     {shop.signIn ? <Account w={w} /> : <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>}
@@ -170,9 +170,16 @@ export function FolioCategories({ w, top, examples }: CategoriesProps) {
 
 type Full = Row & { list: Product[] }
 /** A row, then two short lists beside a panel, a band of large words, and the other categories one at a time. */
-export function FolioShelves({ rows, selling }: ShelvesProps) {
+export function FolioShelves({ rows, selling, region }: ShelvesProps) {
   const first = rows[0]
-  return first && <Suspense fallback={<section className="section"><header><h2>{first.name}</h2></header><WaitingRail /></section>}><Filled rows={rows} selling={selling} /></Suspense>
+  if (!first) return region && <Suspense><Makers selling={selling} region={region} /></Suspense>
+  return <Suspense fallback={<section className="section"><header><h2>{first.name}</h2></header><WaitingRail /></section>}><Filled rows={rows} selling={selling} /></Suspense>
+}
+/** A shop without categories yet still gets its band: its own words, and the brands it sells. */
+async function Makers({ selling: { w }, region }: { selling: Selling; region: NonNullable<ShelvesProps["region"]> }) {
+  const tagline = w.shop.brand.tagline[w.lang], names = (await brands(w.shop, region).catch(() => null))?.brands.map((b) => b.name) ?? []
+  const lines = [tagline, names.length > 2 && names.slice(0, WORDS * 2).join(" / ")].filter((x) => !!x) as string[]
+  return lines.length > 0 && <Band lines={lines} pause={designText(w.lang).pause} />
 }
 async function Filled({ rows, selling }: ShelvesProps) {
   const { w } = selling, words = designText(w.lang)

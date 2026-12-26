@@ -8,6 +8,10 @@ type Kind = "pages" | "articles"
 type Doc = Record<string, any>
 const picture: Field = { name: "picture", label: "Picture", type: "upload", relationTo: "pictures", filterOptions: ({ data }) => { const shop = idOf(data?.shop); return shop ? { shop: { equals: shop } } : false } }
 
+/** Kinds of text to begin with, while there is none. */
+export const starts: Field = { name: "starts", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/starts#Starts" } } }
+/** Before the fields it shows. */
+export const seenInSearch: Field = { name: "seenInSearch", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/seen-in-search#SeenInSearch" } } }
 export const searchTitle: Field = { name: "searchTitle", label: "Title in search results", type: "text", localized: true, maxLength: 120, admin: { description: "Only when the title is too long or says too little there. About 60 letters show. Empty: the title." } }
 export const sharing: Field = { type: "collapsible", label: "Search results and sharing", admin: { initCollapsed: true }, fields: [
   searchTitle,

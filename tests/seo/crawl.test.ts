@@ -88,9 +88,25 @@ it("keeps a search title out of the heading, and sharing words out of the search
 it("shows tables, questions and a landing page as plain text that a search engine can quote", async () => {
   const { body } = await get(`${base}/gh/en/articles/paint-sizes`)
   expect(body).toContain('<th scope="row">20 litres</th><td>200 m²</td><td></td>'); expect(body).toMatch(/<h3>Is one coat enough\?<\/h3><p>/); expect(body).not.toContain("FAQPage")
+  // The answer first, a hint, and where the facts come from, which search engines are told as well.
+  for (const x of ["<li>One litre covers ten square metres, once.</li>", 'data-tone="care"', 'href="https://example.com/paint"']) expect(body).toContain(x)
+  const [post] = ofType((await page("/gh/en/articles/paint-sizes")).data, "BlogPosting")
+  expect(post).toMatchObject({ citation: ["The label on the tin", { "@type": "CreativeWork", name: "A guide to paint", url: "https://example.com/paint" }], wordCount: expect.any(Number) })
+  // A long text begins with its parts, and each can be linked to.
+  for (const [id, name] of [["part-measure-the-wall", "Measure the wall"], ["part-choose-the-tin", "Choose the tin"], ["part-questions-about-sizes", "Questions about sizes"]]) { expect(body).toContain(`<a href="#${id}">${name}</a>`); expect(body).toContain(`<h2 id="${id}">`) }
+  expect((await get(`${base}/gh/en/articles/wash-a-wall`)).body).not.toContain('class="contents"')
   const landing = await page("/gh/en/pages/spring")
   expect(landing.h1).toEqual(["Spring at the shop"]); expect(ofType(landing.data, "WebPage")[0]).toMatchObject({ url: `${base}/gh/en/pages/spring`, isPartOf: { "@id": `${base}/gh/en#website` } })
   for (const words of ["Paint outside again", "We bring it", "Why now", "Read first"]) expect(landing.text).toContain(words)
+})
+
+it("leads from a search and from a category to the texts about it, and gives the picture of an article to image search", async () => {
+  const links = async (path: string) => (await page(path)).anchors.map((a) => a.href)
+  expect(await links("/gh/en/search?q=leftover")).toContain("/shop/gh/en/articles/store-paint"); expect(await links("/gh/en/search?q=warm%20weeks")).toContain("/shop/gh/en/pages/spring")
+  // Nothing outside its time, and nothing that isn't written in the language of the page.
+  expect((await links("/gh/en/search?q=offer%20ended")).join()).not.toContain("gone-by"); expect((await links("/tg/fr/search?q=leftover")).join()).not.toContain("/articles/store-paint")
+  expect(await links("/gh/en/categories/tools")).toContain("/shop/gh/en/articles/paint-sizes"); expect((await links("/gh/en/categories/tools?page=2")).join()).not.toContain("paint-sizes")
+  expect((await get(`${base}/sitemaps/gh-en-1.xml`)).body).toMatch(/articles\/choose-a-brush<\/loc><lastmod>[^<]*<\/lastmod><image:image><image:loc>http[^<]*brush\.webp/)
 })
 
 it("offers a feed with what can be read in that language now", async () => {

@@ -14,9 +14,9 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const c = await ownCart(w)
     if (!c) return goTo(`${w.url}/basket`)
     // Only a choice the page offers: Medusa would also take the old, cheaper one.
-    const { companies } = await looked(w.shop, w.country, c)
-    const chosen = (await choicesFor(w.shop, c, companies)).find((o) => o.id === option)
-    if (!chosen) return goTo(`${w.url}/checkout/delivery?error=details`)
+    const chosen = (await choicesFor(w.shop, c, await looked(w.shop, w.country, c))).find((o) => o.id === option)
+    // The page may have been open since before the hour of a delivery today.
+    if (!chosen) return goTo(`${w.url}/checkout/delivery?error=delivery_again`)
     if (byBus(chosen) && !station) return goTo(`${w.url}/checkout/delivery?error=station`)
     const moved = await setAside(w, c)
     if (moved === "order") return goTo(`${w.url}/order`)

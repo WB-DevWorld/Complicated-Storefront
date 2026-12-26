@@ -71,7 +71,7 @@ beforeAll(async () => {
   throw new Error(`The app did not start: ${log}`)
 })
 afterAll(() => { app?.kill(); back?.server.close(); buyers?.server.close(); lobby?.server.close(); rmSync(dir, { recursive: true }) })
-beforeEach(() => { Object.assign(lobby.state, { proves: undefined, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.more = {} })
+beforeEach(() => { Object.assign(lobby.state, { proves: undefined, ago: 3600, person: lobby.person(`P${Math.random().toString(36).slice(2, 8)} Test`) }); buyers.state.more = {} })
 
 it("lets somebody from another shop in without a password, and makes them a customer only after their yes", async () => {
   const b = browser(), { asked, back } = await signIn(b, "open")
@@ -85,6 +85,16 @@ it("lets somebody from another shop in without a password, and makes them a cust
   expect((await b.go("/open/gh/en/account/join", { returnTo: "/open/gh/en/account/orders" })).to).toBe(`${site}/open/gh/en/account/orders`)
   expect(mine().metadata.shop_open).toMatchObject({ how: "shared" })
   expect(await page(b, "open", "account/orders")).toContain("No orders yet"); expect(await page(b, "open")).toContain(LEAVE)
+})
+
+it("asks somebody too who typed their password in another shop only a moment ago", async () => {
+  // Seen on the real AccessLobby: whoever was quick counted as signed in here, because some seconds were allowed for clocks that differ.
+  const b = browser(); lobby.state.ago = 2
+  await signIn(b, "open")
+  expect(await page(b, "open", "account/orders")).toContain(JOIN); expect(mine()).toBeUndefined()
+  // Asked for the password, the same difference between the clocks doesn't matter.
+  lobby.state.proves = false; await signIn(b, "alone")
+  expect(await page(b, "alone", "account/orders")).toContain("No orders yet")
 })
 
 it("never tells one shop about another, and a yes in one counts for that one", async () => {
@@ -117,7 +127,7 @@ it("a shop that keeps to itself takes no sign-in from another shop, and works wi
 
 it("a shop that keeps to itself says what to do when AccessLobby knows somebody else in this browser", async () => {
   const b = browser()
-  expect(await page(b, "alone", "account/sign-in")).toContain("Is somebody else signed in to AccessLobby"); expect(await page(b, "open", "account/sign-in")).not.toContain("Is somebody else signed in to AccessLobby")
+  expect(await page(b, "alone", "account/sign-in")).toContain("somebody else’s name, press “Not you?”"); expect(await page(b, "open", "account/sign-in")).not.toContain("somebody else’s name, press “Not you?”")
 })
 
 it("doesn't believe an answer without the proof, even when somebody takes the question out of the address", async () => {
@@ -203,6 +213,8 @@ it("lists only the shops that chose to be found, are open and serve the country"
   expect(list).toContain("careful shop"); expect(list).toContain("shut shop"); expect(list).toContain("noindex")
   for (const no of ["alone shop", "plain shop", "resting shop"]) expect(list).not.toContain(no)
   expect(list).toContain(`${site}/careful/gh/en`); expect(list).toContain("/careful/account/sign-in?returnTo=")
+  // Some of what they sell, on their own pages.
+  expect(list).toContain(`${site}/careful/gh/en/products/paint`); expect(list).not.toContain("/alone/gh/en/products")
   expect(await page(b, "open", "products/paint")).toContain('href="/open/gh/en/shops"'); expect((await b.go("/alone/gh/en/shops")).status).toBe(404)
 })
 

@@ -13,8 +13,10 @@ import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioC
 import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
 import { StudioCategoryTop } from "./studio"
+import { StudioStories } from "./studio-stories"
 import { StudioFooter, StudioHeader } from "./studio-frame"
 import { StudioHome } from "./studio-home"
+import { VoltWritten, type WrittenProps } from "./volt-page"
 import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
@@ -38,6 +40,8 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Shelf?: (p: { w: CategoryTopProps["w"] }) => ReactNode
   /** A list of articles. */
   Stories: typeof ArticleCards
+  /** A page staff wrote, such as contact or delivery. */
+  Written?: (p: WrittenProps) => ReactNode
   /** Between a page and the newsletter, on every page. */
   Closing?: (p: { w: CategoryTopProps["w"] }) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
@@ -55,9 +59,9 @@ const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, Stories: Arti
 
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
-  studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, many: 10 },
+  studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Stories: StudioStories, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
-  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
+  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Closing: FolioClosing, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, Stories: ClayStories, many: 8 },
   atlas: { Header: AtlasHeader, Footer: AtlasFooter, Dock: AtlasDock, CategoryTop: AtlasCategoryTop },

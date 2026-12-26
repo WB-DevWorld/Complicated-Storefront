@@ -16,6 +16,7 @@
     "test:web": "vitest run --dir tests/web --no-file-parallelism",
     "test:newsletter": "vitest run --dir tests/newsletter",
     "test:real": "vitest run --dir tests/real --no-file-parallelism",
+    "test:cycle": "vitest run --dir tests/cycle --disable-console-intercept",
     "test:speed": "vitest run --dir tests/speed",
     "test:iphone": "vitest run --dir tests/iphone",
     "test:access": "vitest run --dir tests/access --no-file-parallelism",

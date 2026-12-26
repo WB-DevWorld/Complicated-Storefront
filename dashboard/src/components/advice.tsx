@@ -1,7 +1,10 @@
 "use client"
 import { useAllFormFields, useDocumentInfo, useFormFields, useLocale } from "@payloadcms/ui"
 import { reduceFieldsToValues } from "payload/shared"
-import { weakText } from "../weak-text"
+import { type Idea, linkIdeas, weakText } from "../weak-text"
+import { usePlaces } from "./places"
+import type { Places } from "../places"
+import { MARK } from "../starts"
 import { type Problem, type ShopWords, type Weak, weakWords } from "@/seo/advice"
 
 const SAY: Record<Problem, string> = {
@@ -10,7 +13,7 @@ const SAY: Record<Problem, string> = {
   intro_short: "The introduction is short.",
 }
 const LANGUAGES: Record<string, string> = { en: "English", fr: "French" }
-const place = (where: string) => (where === "home" ? "Home page" : where.charAt(0).toUpperCase() + where.slice(1))
+const place = (where: string) => (where === "home" ? "Home page" : where.charAt(0).toUpperCase() + where.slice(1).trim())
 
 /** Advice only: none of it stops a shop from being published. */
 export function Advice({ found, open = false }: { found: Weak[]; open?: boolean }) {
@@ -35,8 +38,15 @@ export function ShopAdvice() {
   return <Advice found={found} open />
 }
 export function PageAdvice() {
-  const article = useDocumentInfo().collectionSlug === "articles"
+  const article = useDocumentInfo().collectionSlug === "articles", places = usePlaces(), title = useFormFields(([f]) => String(f.title?.value ?? "")), name = useFormFields(([f]) => f.name?.value)
   const found = useWritten((page, said) => ({ content: { pages: [{ name: page.name ?? "", hidden: page.hidden, title: said(page.title), searchTitle: said(page.searchTitle), description: said(page.description) }] } }))
-  const body = useFormFields(([f]) => f.body?.value), parts = useFormFields(([f]) => f.parts?.rows?.length ?? 0), more = parts ? [] : weakText(body)
-  return <><Advice found={article ? found.map((x) => ({ ...x, where: x.where.replace(/^page/, "article") })) : found} open />{more.length > 0 && <details open className="search-advice"><summary>{more.length === 1 ? "One thing" : `${more.length} things`} to improve in the text</summary><ul>{more.map((x) => <li key={x}>{x}</li>)}</ul></details>}</>
+  const body = useFormFields(([f]) => f.body?.value), parts = useFormFields(([f]) => f.parts?.rows?.length ?? 0), more = parts ? weakText(body).filter((x) => x.includes(MARK)) : weakText(body, title)
+  const ideas = linkIdeas(body, spots(places), name ? `/${article ? "articles" : "pages"}/${name}` : undefined)
+  return <><Advice found={article ? found.map((x) => ({ ...x, where: x.where.replace(/^page/, "article") })) : found} open />{more.length > 0 && <details open className="search-advice"><summary>{more.length === 1 ? "One thing" : `${more.length} things`} to improve in the text</summary><ul>{more.map((x) => <li key={x}>{x}</li>)}</ul></details>}
+    {ideas.length > 0 && <details open className="search-advice"><summary>Links you could add</summary><ul>{ideas.map((x) => <li key={x.to}>The text speaks of “{x.name}”. It could lead to <code>{x.to}</code></li>)}</ul></details>}</>
 }
+/** What the shop has that a text can speak of. */
+const spots = (p: Places | null): Idea[] => !p ? [] : [
+  ...p.pages.filter((x) => x.open).map((x) => ({ name: x.title, to: `/pages/${x.name}` })), ...p.articles.filter((x) => x.open).map((x) => ({ name: x.title, to: `/articles/${x.name}` })), ...p.topics.map((x) => ({ name: x.title, to: `/articles/topics/${x.name}` })),
+  ...(p.lists ? [...p.lists.category.map((x) => ({ name: x.name, to: `/categories/${x.handle}` })), ...p.lists.collection.map((x) => ({ name: x.name, to: `/collections/${x.handle}` })), ...p.lists.brand.map((x) => ({ name: x.name, to: `/brands/${x.handle}` }))] : []),
+]

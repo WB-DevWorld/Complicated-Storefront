@@ -31,6 +31,12 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
 | `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
 | `return_request_failed` | Yes, for that customer | They were told so and saw the phone and email. Look at the mail service. Staff may have got it all the same |
+| `help_message_failed` | Yes, for that customer | They were told so and saw the other ways to reach the shop. Look at the mail service |
+| `request_not_kept`, `requests_unavailable` | No, unless it lasts | Messages go to the shop's mailbox meanwhile; answers wait. Look at the dashboard |
+| `wanted_failed` | Yes, for that customer | They were told so, and what they typed is kept in their browser. Look at the mail service and the dashboard |
+| `back_not_known` | No, unless it lasts | Customers hear later that something is back. Look at Medusa and the dashboard |
+| `answer_not_sent` | Yes, for that customer | Staff see it beside the answer and can send it again. Look at the mail service |
+| `quote_request_failed` | Yes, for that customer | The same as for a return |
 | `customer_not_made` | At once | Medusa refused to make a customer, and not because the email is taken. The order pages show an error, and guests are not touched. 401: the customer's token did not reach Medusa, or Medusa no longer takes it |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | If there are many | The order goes on as a guest's, or with public prices. Look at Medusa's sign-in |
 | `newsletter_failed` | If it repeats | People can't sign up. Look at the list software and at Forward Email |
@@ -43,6 +49,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `vital` | No | Numbers, not a fault |
 | `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | No, unless it lasts | Domains in use go on. New ones wait. Check the dashboard's Cloudflare token and its way to DNS |
 | `medusa_failed` (dashboard) | No, unless it lasts | Staff can't see their orders for now; the shop doesn't notice. Status 401 or 403: the key in `MEDUSA_ADMIN_KEY` is wrong or revoked |
+| `wants_not_sent` (dashboard) | No, unless it lasts | [What customers ask for](../architecture/ASKED-FOR.md#sent-to-erpnext-by-itself) doesn't reach ERPNext; it is sent later and nothing is lost. Status 401 or 403: that shop's login in `ERPNEXT_LOGINS` is wrong, or the tick on its Store Connection is off. Status 0: ERPNext didn't answer |
 | `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
 
 Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.

@@ -288,7 +288,7 @@ it("offers the real delivery choices only, and takes the bus station to the orde
   await toPay(go)
   const page = (await go("/shop/gh/en/checkout/delivery")).body
   expect(page).toContain("so_bus"); expect(page).not.toContain("so_old")
-  expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_old" })).to).toContain("error=details")
+  expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_old" })).to).toContain("error=delivery_again")
   expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: " " })).to).toContain("error=station")
   // Only the station is missing, so "by bus" stays chosen and the cursor is in the station's box.
   const again = (await go("/shop/gh/en/checkout/delivery?error=station")).body, input = (at: string) => again.match(new RegExp(`<input[^>]*${at}[^>]*>`))![0]

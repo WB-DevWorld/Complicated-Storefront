@@ -10,12 +10,13 @@ import { Icon } from "../icons"
 type Where = Pick<ReturnType<typeof place>, "shop" | "country" | "lang" | "t">
 
 /** What delivery costs and when it comes, from Medusa, before anything is in the basket. Nothing when Medusa offers no choice. */
-export async function Sending({ w, region, company, seller }: { w: ReturnType<typeof place>; region: Region; /** Who sells the product, as Medusa writes it. */ company?: string | null; /** Their name, when the page says it elsewhere: then no choice repeats it. */ seller?: string }) {
-  const list = offeredFor(w.shop, { companies: company ? [company] : [] }, await deliveryAhead(w.shop, region.id, w.country), "any")
-  return list.length > 0 && <section className="panel sending" aria-labelledby="sending">
+export async function Sending({ w, region, company, collect, seller }: { w: ReturnType<typeof place>; region: Region; /** Who sells the product, as Medusa writes it. */ company?: string | null; /** The customer has to come for it. */ collect: boolean; /** Their name, when the page says it elsewhere: then no choice repeats it. */ seller?: string }) {
+  const list = offeredFor(w.shop, { companies: company ? [company] : [], collect }, await deliveryAhead(w.shop, region.id, w.country), "any")
+  return (collect || list.length > 0) && <section className="panel sending" aria-labelledby="sending">
     <h2 id="sending">{w.t.delivery}</h2>
+    {collect && <p>{w.t.collectOnly}</p>}
     <Choices w={w} list={list} currency={region.currency_code} sellers={seller ? [seller] : []} />
-    <p className="soft">{w.t.deliveryAhead}</p>
+    {!collect && <p className="soft">{w.t.deliveryAhead}</p>}
   </section>
 }
 
@@ -33,7 +34,7 @@ export function SendingBasket({ w, list, currency, goods, sellers }: { w: Where;
 function Choices({ w, list, currency, sellers }: { w: Where; list: Delivery[]; currency: string; sellers: string[] }) {
   const { shop, lang, t } = w, days = daysLine(w, list)
   return <><ul>{list.map((o) => {
-    const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang)
+    const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang, list)
     const line = <><strong>{name}</strong><span className="price">{byRider(o) ? t.toRider : amount === 0 ? t.free : money(amount, currency, lang)}</span></>, small = note && <span className="soft note">{clock ? <Arrives terms={clock} now={Date.now()} /> : note}</span>
     // Medusa's words are long. What counts now is in sight, and the rest opens one by one.
     return <li key={o.id}>{more ? <details><summary>{line}<Icon name="next" />{small}</summary><p className="soft">{more}</p></details> : <div>{line}{small}</div>}</li>

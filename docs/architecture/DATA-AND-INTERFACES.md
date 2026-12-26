@@ -11,6 +11,8 @@ The exact names: what is stored, where, and how the parts talk. **VERIFIED** aga
 | Basket, order, payment reference | A signed cookie in the browser holds the number only | 30 days |
 | An address with a wrong box, to give it back to the person who typed it | An encrypted cookie in their own browser (`src/lib/typed.ts`), gone once the address is right | 10 minutes |
 | A request to return goods that didn't go out | An encrypted cookie in the browser of whoever typed it (`src/lib/returns.ts`), gone once it is sent | 15 minutes |
+| A message to the shop that didn't go out | An encrypted cookie, `sf_<shop>_help`, in the browser of whoever typed it (`src/lib/help.ts`), gone once it is sent | 15 minutes |
+| A request for a missing product that didn't go out | An encrypted cookie, `sf_<shop>_want` (`src/lib/wanted.ts`), gone once it is sent | 15 minutes |
 | Sign-in | An encrypted cookie | About 15 minutes |
 | Saved, compared and looked-at products | The browser's own storage | Until the customer clears it |
 | Products and lists | The shop's memory | Seconds to an hour |
@@ -45,6 +47,11 @@ The shop has no database.
 | `shareBasket` | Whether a basket has a link for somebody else ([how](BASKETS-AND-ORDERS-AGAIN.md)). Off when left out | same |
 | `buyAgain` | Whether an order's page has a button that puts its goods in the basket ([how](BASKETS-AND-ORDERS-AGAIN.md#buying-an-order-again)). Off when left out | same |
 | `returnRequests` | Whether an order's page has a form that asks staff, by email, to take goods back ([how](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something)). Off when left out, and without `orderEmails` or `brand.email` | same |
+| `support` | The shop's [help page](CUSTOMER-SUPPORT.md): `answerHours`, within how many hours staff answer; `list`, whether messages are kept in the dashboard; `wanted`, whether customers can [ask for what the shop doesn't have](ASKED-FOR.md). No page when left out. The form also needs `orderEmails` and `brand.email` | `src/settings/support.ts` |
+| `quoteRequests` | Whether the basket, the quick order and product pages lead to a form that asks staff, by email, for a price ([how](BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Off when left out, and without `orderEmails` or `brand.email` | same |
+| `buyerDetails` | Whether the checkout takes the name and tax number of the business an order is for, as `metadata.cetech_buyer` on the order ([how](BUYING-AS-A-BUSINESS.md#the-business-on-an-order)). Off when left out | same |
+| `keepOrders` | Whether a guest's order page offers an account with the order in it ([how](SIGN-IN.md#a-guests-order-in-a-later-account)). Off by default; only the server's file sets it | same |
+| `referrals` | `days`: how long after opening a referral link an order still says so ([how](REFERRALS.md)). Off when left out | `src/settings/referrals.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -74,6 +81,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
 | `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 10 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
+| `sf_<shop>_ref` | The code of the last referral link and when it was opened, for as many days as the shop says. Only in a shop with `referrals` | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/referral.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
 The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.
@@ -102,8 +110,13 @@ erDiagram
 | `topics` | What a shop's articles are about. No draft: a change shows at once | `dashboard/src/topics.ts` |
 | `pictures`, `picture-files` | Title and shop; and the file, once for each fingerprint | `dashboard/src/pictures.ts` |
 | `reviews` | Stars, words, the name the customer chose, the decision and the shop's answer, and two fingerprints that stop a second review | `dashboard/src/reviews.ts` |
+| `requests`, `request-messages` | [What customers ask](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard), with their name and contacts, and the answers and notes. Closed to the ordinary API: only the page and its own addresses give them | `dashboard/src/requests.ts` |
+| `wants` | [What customers ask for that a shop doesn't have](ASKED-FOR.md), one line for each thing, without names. The number of ERPNext's Material Request, typed by staff or [sent back by ERPNext](ASKED-FOR.md#sent-to-erpnext-by-itself). Closed to the ordinary API | `dashboard/src/wants.ts` |
+| `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
+| `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
+| `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
 
 ## Addresses of the shop
@@ -126,7 +139,13 @@ erDiagram
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
+| `…/order/keep` | Puts a guest's order in the signed-in person's account. 404 while `keepOrders` is off |
+| `…/order/<link>/pay`, with `/sent` and `/longer` | Mobile Money sent by hand: how to pay and where it stands, the proof, more time ([how](MOBILE-MONEY-BY-HAND.md)) |
 | `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |
+| `…/help`, `…/help/send` | The [help page](CUSTOMER-SUPPORT.md), and where its form goes. `?product=<handle>` and `?o=<locked order number>` say what it is about. 404 while `support` is left out |
+| `…/wanted`, `…/wanted/send` | [Asking for what the shop doesn't have](ASKED-FOR.md), and where its form goes. `?product=<handle>&v=<variant>`, `?missing=version` and `?what=<words>` say what it is about. 404 while `support.wanted` is off |
+| `…/help/talk/<link>`, with `/write` and `/rate` | One customer's conversation, for whoever has its locked link. 404 without `support.list` |
+| `…/quote?p=<goods>`, `…/quote/send` | The form that asks for a price, with goods written as for `basket/shared`, and where it goes. 404 while `quoteRequests` is off |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
@@ -172,13 +191,17 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 |---|---|
 | `cetech_brand`, `cetech_specifications` | Brand; list of group, name, value, unit. A value that is `true` or `false` is printed as yes or no in the page's language, and stays `true` or `false` in a filter's address. Lines with the same name are printed as one (`specificationLines`). Which facts each kind of product needs: [product kinds](PRODUCT-KINDS.md) |
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
-| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`, and no number at all when that is only the PIM's own count, such as `PIM-000016`. Search and quick order find both (`numbersOf`). Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
+| `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`, and no number at all when that is only the PIM's own count, such as `PIM-000016`. Search and quick order find both, and the variant's `barcode`, `ean` and `upc` (`numbersOf`), so somebody can type the number under the bars. Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
 | `cetech_delivery`, on a delivery choice | The region it is for, the hour to order by, the dates without delivery, and the time zone. Read already, **not sent yet** |
-| `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search |
+| `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search. A row with `channels` is for those shops alone (**Send Each Shop's Own Words** in the Bridge, off): `ownWords` in `src/lib/medusa.ts` takes another shop's out as a product is read. `cetech_words_by_channel` repeats the same words, so we don't read it |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
+| `cetech_ready_to_collect`, on a parcel (fulfilment) of an order that is picked up | Staff set the goods aside and pressed "Ready to Collect" in ERPNext. Only then do the order's pages say "Ready to collect". A parcel somebody made by hand in Medusa has no such mark, and the pages say "Packed" (`readyToCollect` in `src/lib/delivery.ts`) |
+| `cetech_collect_by`, on the same parcel | The last day to come for it, as `2027-01-31`. The order's pages say it while the order is ready (`collectBy` in `src/lib/delivery.ts`). Medusa sends it only when all of `*fulfillments` is asked for: beside `fulfillment_status`, `fulfillments.metadata` alone comes back without it |
+| `cetech_delivery_wish` | What the seller wants for the [delivery of this product](DELIVERY-CHOICES.md#a-product-that-is-not-delivered): `pick_up_only`, `not_delivered` or `ask_first`, as one word or for each sales channel; absent is the usual way. Agreed on CETECH-ERPNext issue 206. Read already, **not sent yet** |
 | `cetech_units_in_pack` | Pieces in a pack |
+| `cetech_wholesale_from`, on a variant | From how many pieces [wholesale begins](BUYING-AS-A-BUSINESS.md#where-wholesale-begins). The Bridge sends it behind a switch, off. The last step then comes without an end |
 | `cetech_rate` | The day's rate, on the region |
 | `<prefix>_pictures` | Ready-made pictures; the prefix is `media.fieldPrefix` |
 
@@ -201,6 +224,9 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
+| `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
+| `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
+| `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 
@@ -231,6 +257,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `ADDRESS_FROM` | `router`: every request comes through a router that adds the caller to `x-forwarded-for`. Left out, a shop without an edge key has no limits ([why](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) | Set in `deploy/compose.yml` |
 | `ORDER_EMAIL_MARKS` | The folder of marks for [order emails](ORDER-EMAILS.md#where-the-marks-are) | Set by `deploy/render.mjs` when a shop sends them |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
+| `BACK_SECONDS` | How often, in seconds, the shop looks whether what customers wait for [is back](ASKED-FOR.md); 300 when left out | No |
 | `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
 
 | Dashboard | What |
@@ -242,6 +269,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
+| `ERPNEXT_URL`, `ERPNEXT_LOGINS`, `ERPNEXT_SECONDS` | ERPNext's address with https, each shop's own login to send [what customers ask for](ASKED-FOR.md#sent-to-erpnext-by-itself), and the seconds between rounds, 300 when left out. Off without the first two |
 | `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their texts and menus, and without pictures |
 
@@ -256,11 +284,18 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
 | `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
+| `customer_name_not_kept` | A name changed at AccessLobby could not be written to Medusa. The page went on |
 | `customer_joined`, `customer_left` | Somebody started or stopped using their account in this shop. With `how`, never with who |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
 | `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
+| `help_message_sent`, `help_message_failed` | A customer's message went to staff, or did not. The topic or the mail service's code, never who wrote or what |
+| `request_not_kept`, `requests_unavailable`, `answer_not_sent` | The dashboard did not take a customer's message, can't be asked for answers, or an answer's email didn't go out. Never who or what |
+| `request_failed` | In the dashboard: a request of a shop's server could not be saved |
+| `wanted_sent`, `wanted_failed` | A customer's [request for a missing product](ASKED-FOR.md) went to staff, or did not. What kind of request only |
+| `back_not_known` | Medusa or the dashboard could not say whether something is back. It is asked again |
+| `quote_request_sent`, `quote_request_failed` | A request for a price went to staff, or did not. Its number and the mail service's code only |
 | `newsletter_failed`, `newsletter_full` | The list software did not take a sign-up; the day's confirming emails for a shop are used up |
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |

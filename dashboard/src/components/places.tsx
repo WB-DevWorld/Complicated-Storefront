@@ -2,6 +2,7 @@
 import { useDocumentForm, useDocumentInfo, useField, useFormFields } from "@payloadcms/ui"
 import { useEffect, useState } from "react"
 import type { Places } from "../places"
+import { FIXED, type Kind, kinds, LISTS, type Titles, titlesAt, wordOn } from "../where-to"
 
 /** One question for the whole form, however many links it has. Asked again after a minute. */
 const asked = new Map<unknown, { at: number; answer: Promise<Places | null> }>()
@@ -24,25 +25,19 @@ export function usePlaces(shop?: number | string | null) {
   return places
 }
 
-const FIXED = { "/products": "All products", "/categories": "All categories", "/brands": "All brands", "/articles": "All articles", "/prices": "Price lists", "/quick-order": "Quick order", "/newsletter": "Newsletter", "/order": "Follow an order", "/account": "The customer's account", "/basket": "The basket" }
-const LISTS = { category: ["categories", "Categories"], collection: ["collections", "Collections"], brand: ["brands", "Brands"] } as const
-type Kind = keyof typeof LISTS
-const kinds = Object.keys(LISTS) as Kind[]
-
 /** Under a link's address: choose where it goes, and a word when it goes nowhere. The address can still be typed, also one on another site. */
 export function LinkPlaces({ path }: { path: string }) {
   const { value, setValue, disabled } = useField<string>({ path }), places = usePlaces()
   return <PlaceChoice places={places} value={value} choose={(to) => setValue(to)} disabled={disabled} />
 }
 /** `choose` is also told the name of the place, for a link that has no words yet. */
-export function PlaceChoice({ places, value, choose, disabled }: { places: Places | null; value?: string | null; choose: (to: string, name: string) => void; disabled?: boolean }) {
+export function PlaceChoice({ places, value, choose, disabled }: { places: Places | null; value?: string | null; choose: (to: string, name: string, titles?: Titles) => void; disabled?: boolean }) {
   if (!places) return null
   const own = (list: Places["pages"], at: string) => list.map((p) => <option key={p.name} value={`/${at}/${p.name}`} data-name={p.title}>{p.title}{p.open ? "" : " (draft)"}</option>)
-  const [, at, name = ""] = /^\/(pages|articles\/topics|articles)\/([^/?#]+)/.exec(value ?? "") ?? [], what = at === "pages" ? "page" : at === "articles" ? "article" : "topic", known = at && (at === "articles/topics" ? places.topics : places[at as "pages" | "articles"]).find((p) => p.name === name)
-  const listed = kinds.flatMap((k) => (places.lists?.[k] ?? []).map((x) => `/${LISTS[k][0]}/${x.handle}`))
+  const word = wordOn(places, value), listed = kinds.flatMap((k) => (places.lists?.[k] ?? []).map((x) => `/${LISTS[k][0]}/${x.handle}`))
   const all = [...Object.keys(FIXED), ...places.pages.map((p) => `/pages/${p.name}`), ...places.articles.map((p) => `/articles/${p.name}`), ...places.topics.map((p) => `/articles/topics/${p.name}`), ...listed]
   return <>
-    {!disabled && <select className="places" aria-label="Choose where it goes" value={value && all.includes(value) ? value : ""} onChange={(e) => { if (e.target.value) choose(e.target.value, e.target.selectedOptions[0]?.dataset.name ?? "") }}>
+    {!disabled && <select className="places" aria-label="Choose where it goes" value={value && all.includes(value) ? value : ""} onChange={(e) => { if (e.target.value) choose(e.target.value, e.target.selectedOptions[0]?.dataset.name ?? "", titlesAt(places, e.target.value)) }}>
       <option value="">Choose from this shop…</option>
       {places.pages.length > 0 && <optgroup label="Pages">{own(places.pages, "pages")}</optgroup>}
       <optgroup label="The shop">{Object.entries(FIXED).map(([to, name]) => <option key={to} value={to} data-name={name}>{name}</option>)}</optgroup>
@@ -50,8 +45,7 @@ export function PlaceChoice({ places, value, choose, disabled }: { places: Place
       {places.articles.length > 0 && <optgroup label="Articles">{own(places.articles, "articles")}</optgroup>}
       {places.topics.length > 0 && <optgroup label="Topics of articles">{own(places.topics, "articles/topics")}</optgroup>}
     </select>}
-    {at && !known && <p className="places-word" role="status">This shop has no {what} with this address yet.</p>}
-    {known && !known.open && <p className="places-word" role="status">This {what} isn’t public yet. Publish it first.</p>}
+    {word && <p className="places-word" role="status">{word}</p>}
   </>
 }
 

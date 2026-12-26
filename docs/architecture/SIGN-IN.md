@@ -13,6 +13,16 @@
 - Orders and addresses come from Medusa, as that customer: see [what Medusa needs](../plan/MEDUSA-CUSTOMER-SIGN-IN.md). `attachCustomer()` puts the customer on the basket, when the address is saved and again just before paying, and never stops an order.
 - At checkout a guest is offered sign-in and can carry on without it. A signed-in customer gets their saved address filled in, can pick another, and can keep a new one. If any of that fails, checkout goes on without it.
 
+## The account's pages
+
+`src/auth/area.tsx` draws the frame of every page: a menu beside the page, or a row above it on a phone. `src/components/styles/account.css` styles all of it for every design, with class names that begin with `me`, because short names such as `part` and `names` already mean something in the designs. A design changes colours and spacing there through its tokens; `--me-now` is the colour of the menu's own page.
+
+- **Overview.** The three latest orders, what was bought and can be bought again (with `buyAgain`), an address, and the ways to AccessLobby. Looking at it makes nobody a customer. Without Medusa it still opens and says what is missing.
+- **An order's progress** has four steps, from Medusa's `fulfillment_status`. The shop never says "not sent yet": nobody tells it at once when an order leaves, so that could be untrue.
+- **Addresses** can be added, changed and removed. The server checks that an address is this shop's own before it changes one.
+- **Name, email, password and two-step sign-in** are changed at AccessLobby. A new name is written to Medusa's customer at the next use of the account (`keepName` in `src/auth/customer.ts`). A new email isn't yet: Medusa agreed to take it from the signed note after the opening.
+- **A forgotten password** is AccessLobby's too: the sign-in page links to its `/recovery` page.
+
 ## Saved addresses belong to one brand
 
 One person can be a customer of several shops on the same Medusa, with one customer record there. Medusa then holds all their addresses together. So the shop marks each address it saves with `metadata.storefront`, as it does orders, and `savedAddresses` in `src/lib/medusa.ts` reads all of them and gives back only this shop's. The account, the checkout and the form that removes one all go through it, so another brand's address can't be seen, picked or removed.
@@ -60,6 +70,26 @@ Add this to the shop's record, with the values from its registration:
 
 `earlierShop` in the shop's record holds the address of the old shop's account page, and of its page for tracking an order. With it, the sign-in page says that the old password won't work here, and the account pages link to the old orders. Nothing is copied, and nobody is matched by email. Remove it when the old shop's account pages close. Only the server's file sets it, never the dashboard, because customers type a password there.
 
+## A guest's order in a later account
+
+With `"keepOrders": true` in the shop's record, the page after a guest's order and the order's private link offer an account, with that order in it. It needs sign-in, `customerKeyEnv`, and Medusa's call `POST /store/order-claims` ([its issue 89](https://github.com/WB-DevWorld/CETECH_Medusa/issues/89)). Off by default. Only the server's file sets it. The code is `src/auth/keep-order.tsx`.
+
+An account shows an order's address and phone number, and the private link hides them. So the link alone is never enough. The shop signs for an order only after one of these:
+
+| Proof | What the person does | Medusa checks too |
+|---|---|---|
+| This browser made the order in the last 55 minutes, and the confirmed AccessLobby email is the order's | Presses one button | At most 60 minutes since the order |
+| This browser made it in the last 55 minutes, with another email in the account | Types the phone number of the order | At most 60 minutes since the order |
+| Later or on another device: the confirmed AccessLobby email is the order's | Types the phone number of the order | The email is the order's |
+
+- The phone number is there for a mistyped email at the checkout. Then a stranger has the link and that email address, but not the number. It is also there for a shared phone or an internet café, where somebody else signs in after the guest (AccessLobby asked for this, [issue 397](https://github.com/WB-DevWorld/AccessLobby/issues/397)). The button names the account for the same reason.
+- Five tries with a phone number for each order and hour, in each copy of the shop (a new release starts the count again). Only somebody with one of the other proofs uses them up.
+- Every refusal reads the same, so nobody learns whose order it is. An order that is in an account stays there.
+- Medusa changes only whose order it is. Its email, price, payment and address stay.
+- A shop with rules for customers of other shops asks its question first.
+
+**Not switched on anywhere.** Medusa's half is built and tested there, but not on staging on 26 December 2026. Before switching it on: Medusa says so on the issue, `keepOrders` goes in the staging shop's record, and one real order is taken into a new account.
+
 ## Asking for trade prices
 
 `tradeRequests` in the shop's record names two variables: the address of the ERPNext server, and a key there that can do nothing but receive these requests (`key:secret`). With it, and with customers switched on, the account page offers a form for a business. The shop's server passes the request to the Bridge, which makes a Lead for the sales team. They decide in ERPNext; the shop decides nothing.
@@ -70,10 +100,10 @@ Add this to the shop's record, with the values from its registration:
 
 ## Testing a real sign-in
 
-`tests/live/sign-in.mjs` runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks. Orders on the real staging Medusa can't be tested from a cloud container that has a saved network key for Medusa's address, because the customer's token doesn't arrive ([the lesson](../../LESSONS_LEARNED.md#a-saved-key-in-the-test-environment-took-away-another-key)). Use `"hosted": true` instead.
+`tests/live/shared.mjs` takes one account through three shops, on this computer or on staging ([what it proves](CUSTOMERS-ACROSS-SHOPS.md)). `tests/live/sign-in.mjs` tries one shop: it runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks. Orders on the real staging Medusa can't be tested from a cloud container that has a saved network key for Medusa's address, because the customer's token doesn't arrive ([the lesson](../../LESSONS_LEARNED.md#a-saved-key-in-the-test-environment-took-away-another-key)). Use `"hosted": true` instead.
 
 After sign-in is switched on in a hosted shop, run it again with `"hosted": true` in its settings. Then it only opens a browser and visits that shop, so the real server, Cloudflare and the shop's own Medusa are tested too.
 
 ## Not built
 
-Buying limits and approvals inside a business: they need rules in ERPNext and Medusa first. Linking an order made as a guest to an account. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.
+Buying limits and approvals inside a business: they need rules in ERPNext and Medusa first. A "delete my account" button. The two-step sign-in reminder, because the kit doesn't pass on how the person signed in.

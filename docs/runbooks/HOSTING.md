@@ -173,12 +173,12 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 | Drafts, each behind a signed link | `https://staging-shops-preview.cetechbpa.com`, served by the shops |
 | AccessLobby's name for it | `storefront-dashboard-staging` |
 
-**Neither address answers until a real staff sign-in was tested.** That needs no server: `node tests/live/sign-in.mjs` in `dashboard/` runs the dashboard and a browser on one computer against the real AccessLobby. When it passes and the DNS records exist, change `open` to `true` in `deploy/render.mjs`, and release the dashboard and the shop. To close both addresses, change it back.
+**Neither address answers until a real staff sign-in was tested.** That needs no server: `node tests/live/sign-in.mjs` in `dashboard/` runs the dashboard and a browser on one computer against the real AccessLobby. When it passes and the DNS records exist, change `open` to `true` in `deploy/render.mjs`, and release the dashboard and the shop. To close both addresses, change it back. Staging's passed all 13 steps on 26 December 2026, with two test accounts and AccessLobby's staging, and are open since the release after that. Production has its own registration and needs its own test.
 
 **Set-up on the staging server, by the owner, in one sitting:**
 
 1. **Cloudflare, DNS of `cetechbpa.com`:** two A records, `staging-shops` and `staging-shops-preview`, with the same address and the same orange cloud as `staging-intl`, and the TXT record that AccessLobby names.
-2. **Dokploy:** a Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains.
+2. **Dokploy:** a Compose service like the shop's, with branch `deploy-dashboard-staging`, Compose path `./compose.yml`, Autodeploy on, Isolated Deployments off and nothing under Domains. Its network has a fixed range (`subnet` in `deploy/render.mjs`), because the shared server had no automatic ones left on 26 December 2026. Any other new Compose service there needs one too. If Docker says the range overlaps, ask on AccessLobby issue 367 for a free one and type it as `DASHBOARD_SUBNET`. Never remove a network there.
 3. **Its Environment tab,** then Deploy:
 
 | Name | Value |
@@ -190,6 +190,7 @@ In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting 
 | `OWNER_PERSON_ID` | The owner's number from their AccessLobby **staging** account page |
 | `MEDUSA_URL` | The same as on the shop's service |
 | `MEDUSA_ADMIN_KEY` | Can come later: [orders and customers](../architecture/BRAND-ORDERS.md#switching-it-on) |
+| `ERPNEXT_URL`, `ERPNEXT_LOGINS` | Can come later: [what customers ask for, sent to ERPNext](../architecture/ASKED-FOR.md#sent-to-erpnext-by-itself) |
 
 4. **The shop's service:** the same `SETTINGS_KEY` and `VAULT_KEY`, then Deploy. From then on the shops follow what is published in the dashboard. A shop that nobody published there stays as its file says. `SETTINGS_MAY_SELL` stays empty, so nothing there can open payment or sign-in in a shop from the file.
 
@@ -220,7 +221,7 @@ Built into `deploy/compose.yml` and `deploy/render.mjs`, and **off** without `SE
 
 **Only staging's file has these parts.** Production's stays word for word as it was, and `tests/unit/release.test.ts` holds it to that. After the opening, and once staging has run with them and gone back, production joins with one word in the list `manyBrands` in `deploy/render.mjs`. The router's labels are then written as a list, some of them empty, and a volume `settings` is made. Dokploy rewrites the file with a Docker Compose of its own, so watch the first release: health, every route, and going back.
 
-Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUDFLARE_API_TOKEN` and `MEDUSA_ADMIN_KEY`.
+Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUDFLARE_API_TOKEN`, `MEDUSA_ADMIN_KEY` and `ERPNEXT_LOGINS`.
 
 | Line in the Environment tab | What it does |
 |---|---|
@@ -234,9 +235,9 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 **Brands' own domains.** Cloudflare adds the header `x-platform-key` with the value of `PLATFORM_EDGE_KEY` to requests for brands' domains ([switching it on](../architecture/DOMAINS.md#switching-it-on)). The router then has one more rule for the shop: that header with that value, whatever the host name. So a new brand needs no release. It is no catch-all: without the key nothing matches, and its priority is below zero, so the exact name of any other team on the router always wins. The shop itself answers "not found" for a domain that no brand has. Use a new random value (`openssl rand -hex 32`), and only letters and digits.
 
-**More containers.** While a release takes over, a request that reached no container is sent once more, so readers notice nothing. When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
+**More containers.** While a release takes over, a request that reached no container is sent once more. Readers noticed nothing in most rehearsals; in one, 1 of 1,875 pages failed ([known issues](../plan/KNOWN-ISSUES.md)). When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
 
-**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, and its rules for customers of other shops, and leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops, its ready-made answers and its referral partners. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
 
 ```
 docker compose exec backup createdb earlier

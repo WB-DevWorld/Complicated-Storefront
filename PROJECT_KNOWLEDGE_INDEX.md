@@ -65,7 +65,15 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
+| [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, and who owns rates, points and payouts |
+| [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
+| [Customer support](docs/architecture/CUSTOMER-SUPPORT.md) | A shop's help page, the dashboard's list of customers' questions and returns, answering them, who owns support and returns across the teams, and switching it on |
+| [Setting up a shop](docs/architecture/SETTING-UP-A-SHOP.md) | The page that leads a new brand from a name to a public shop: its five steps, who does which, and publishing a shop with its texts at once |
+| [Leading staff through the work](docs/architecture/STAFF-WORKFLOW.md) | "Your work", the steps of a question, a return, a wish and an order, whose turn it is, and what comes after |
+| [Asking for what a shop doesn't have](docs/architecture/ASKED-FOR.md) | A sold-out, missing or new product: how a customer asks, how equal wishes become one line for whoever buys, "back in stock" emails, and switching it on |
+| [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
+| [Mobile Money sent by hand](docs/architecture/MOBILE-MONEY-BY-HAND.md) | Orders that are made first and paid after, what the customer sees until staff confirm, and what must be decided before it is switched on |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |
@@ -78,6 +86,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Development](docs/engineering/DEVELOPMENT.md) | Set-up, settings, code style, packages, automatic checks, troubleshooting |
 | [Testing](docs/engineering/TESTING.md) | What each test proves, how to run it, what nobody has tested |
+| [Shopping journeys](docs/quality/JOURNEYS.md) | Which whole journeys were tried, where, with what result, and which were not |
+| [The whole life of a product](docs/quality/WHOLE-CYCLE.md) | From the request to buy it to delivery and refund, through every system: what was walked, who owns each step, what is missing |
 | [Standards](docs/quality/STANDARDS.md) | Standards that matter here: state, evidence, gaps |
 
 ## Running it
@@ -85,6 +95,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
+| [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
@@ -101,6 +112,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |
 | [Delivery answers](docs/plan/DELIVERY-ANSWERS.md) | Delivery prices, other countries, goods that can't travel |
+| [Delivery state](docs/plan/DELIVERY-STATE.md) | What works after payment: sending, pickup, messages, returns; owner, proof and gaps |
 | [Medusa customer sign-in](docs/plan/MEDUSA-CUSTOMER-SIGN-IN.md) | What Medusa needed for order history |
 
 ## Lessons
@@ -148,6 +160,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 | Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
 | Put a copy of the dashboard's database back | [Hosting](docs/runbooks/HOSTING.md#the-operator-dashboard) |
+| Pack, send, hand over and take back an order | [Sending an order](docs/runbooks/SENDING-ORDERS.md) |
 | Handle an incident | [Operations](docs/operations/OPERATIONS.md#when-there-is-an-incident) |
 | Switch sign-in on for a shop | [Sign-in](docs/architecture/SIGN-IN.md#switching-it-on-for-a-shop) |
 | Add a shop | [Dashboard](dashboard/README.md#adding-a-shop) |

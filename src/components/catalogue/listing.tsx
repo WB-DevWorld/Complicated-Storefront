@@ -13,6 +13,7 @@ import { Pending } from "../pending"
 import { Columns } from "./columns"
 import { FilterForm, ListFrame } from "./filter-form"
 import { Away } from "../away"
+import { NotHere } from "../wanted"
 import type { Kind } from "./near"
 import { Range } from "./range"
 import { isColour, Swatch } from "./swatch"
@@ -51,7 +52,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   if (!count && !narrowed) return <>{name}{nothing?.(found.meant) ?? <div className="nothing"><p>{t.empty}</p></div>}</>
 
   return <>
-    {partly && count > 0 && <p>{t.closest}</p>}
+    {partly && count > 0 && <><p>{t.closest}</p><NotHere w={w} what={query.q} /></>}
     {!query.q && !isFiltered(query) && <ListingData where={w} tail={tail} title={title} products={products} start={(query.page - 1) * PER_PAGE + 1} />}
     <ListFrame className={filterable ? `list with${look.above ? " above" : ""}` : "list"}>
     {filterable && <Filters w={w} here={here} query={query} currency={currency} facets={{ ...facets, specifications: specs }} near={near} folded={look.folded} />}

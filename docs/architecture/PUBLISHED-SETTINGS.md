@@ -22,14 +22,14 @@
 
 **Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `delivery`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. `SETTINGS_MAY_SELL=*` names every shop, also those that don't exist yet. Then only the dashboard's own rules decide who may open payment.
 
-For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain` and `returnRequests` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
+For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain`, `returnRequests`, `quoteRequests`, `buyerDetails` and `referrals` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. So does `support` ([the help page](CUSTOMER-SUPPORT.md)). `earlierShop`, `tradeRequests`, `tryCheckout`, `keepOrders` and `delivery.mixedBy` always stay as the file says.
 
 What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 
 - **Name any other setting of the server.** Names of keys must end in `_MEDUSA_KEY`, `_CUSTOMER_KEY`, `_EDGE_KEY`, `_SIGNIN_KEY`, `NEWSLETTER_KEY`, `_MAIL_PASSWORD` or `_NOTICE_KEY`, and the addresses in `MEDUSA_URL`, `NEWSLETTER_URL` and `VISITS_URL`, each in its own place. A shop in the file may also use the names its file gives it.
 - **Use another shop's key.** The names for Medusa, customers, sign-in and the mail password belong to one shop: the file's shops first, then the shop whose id the name begins with, then whoever used it first. Shops of the file that share a name keep sharing it. `MEDUSA_URL` and the newsletter's names are for all.
 - **Send a password to a stranger.** The mail service gets the password, and the record names the mail service. So a record must name its own shop's password, such as `BLUE_DOOR_MAIL_PASSWORD` for the shop `blue-door`. The file's password goes only to the service, port and sender in the file.
-- **Count visitors in silence.** New `visitors` count only once the shop has a page named `privacy` (or `privacy-policy`). Until then the record is used without them, and the dashboard is told why.
+- **Count visitors in silence.** New `visitors` count only once the shop has a page named `privacy` (or `privacy-policy`). Until then the record is used without them, and the dashboard is told why. The same holds for `referrals`.
 
 ## Keys that staff type in the dashboard
 
@@ -52,7 +52,7 @@ A domain that any shop uses now is never an earlier one. A file with such a clas
 
 With `closed: true`, every page and form answers with a short page in the visitor's language: status 503, `Retry-After` one hour, `noindex`, `no-store`. The dashboard can close any shop. A shop that the file closed opens only when `SETTINGS_MAY_SELL` names it.
 
-**Whoever has paid still gets their order.** These keep working: `/payment/return`, the waiting and order pages, private order links with their form for a return, Medusa's notice at `/order-placed`, and pictures. So does `robots.txt`: without it search engines would leave the whole host name. Drafts open, so staff can get the shop ready. `src/lib/closed.ts` has the list.
+**Whoever has paid still gets their order.** These keep working: `/payment/return`, the waiting and order pages, private order links with their form for a return, the [help page](CUSTOMER-SUPPORT.md), Medusa's notice at `/order-placed`, and pictures. So does `robots.txt`: without it search engines would leave the whole host name. Drafts open, so staff can get the shop ready. `src/lib/closed.ts` has the list.
 
 The Worker in front of a shop shows its own "back in a moment" page for a 503, except when the answer has `x-shop-closed`. That line is in `edge/worker.mjs`, so **release the Worker before closing a shop behind it**. Without it the shop is closed too, only with the wrong words.
 
@@ -117,8 +117,9 @@ Release the shop before the dashboard when a record gets something new: an older
 
 - `on` is `all`, `computer` or `phone`. A menu for one kind of screen comes before one for all. The limit between the two is 900 pixels.
 - A link has words in each language, a place to go (`/…` in the shop, or `https://…`), and up to two levels under it. Without a place to go it is a heading. With `fill`, a link to a category shows the categories below it as Medusa has them, and one to `/categories` shows all.
+- `mark` is a word of at most 12 letters after a link, such as New, in each language. The link to the open page is marked by itself (`Here` in `src/components/menu.tsx`).
 - **A place without a menu is drawn as before**, from the categories and the older lists `menu` and `footer`. A header menu replaces the links of `menu`. Any footer menu replaces the design's own columns of links, on both kinds of screen.
-- A design never reads these settings. It asks `navOf` in `src/components/ways.tsx`, which answers the same way for a shop with menus and one without. `src/components/styles/menus.css` draws what opens under a link; a design sets only the letters (`--way`) and the room.
+- A design never reads these settings. It asks `navOf` in `src/components/ways.tsx`, which answers the same way for a shop with menus and one without. `src/components/styles/menus.css` draws what opens under a link; a design sets only the letters (`--way`) and the room. What opens a menu is named by `called` (at the thumb by `calledAtThumb`), so a menu with only links of staff isn't called categories.
 - Tests: `tests/unit/menus.test.tsx`, and `tests/access/menus.test.ts` in all designs at four widths.
 
 The six test shops on staging have example menus (`config/cetech-staging.json`). CETECH's own shop has none.
@@ -130,7 +131,7 @@ What pages and articles can also have:
 | Setting | What it does |
 |---|---|
 | `former` | Names the text had before. Their addresses send visitors on (308) to the newest name, but only while customers can see the text |
-| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. A link to it goes too: a menu leaves it out, a text keeps its words. Read on every request, so nobody has to publish or take back anything at that hour |
+| `until`, and `from` for a page | Outside these times the address answers 404, and nothing lists it. A link to it goes too: a menu leaves it out (and is as if it weren't there once all its links have gone), a text keeps its words. Read on every request, so nobody has to publish or take back anything at that hour |
 | `searchTitle`, `share` | Words for search results, and for a shared link. The page's own heading stays its title |
 | `parts`, for a page | Makes a landing page: the same parts as the home page, below its text |
 | `topics`, `related`, `products`, for an article | Its topics, up to three to read next, and the products it is about, which then link back to it |

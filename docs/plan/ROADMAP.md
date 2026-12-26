@@ -31,12 +31,16 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 |---|---|
 | Sales outside Ghana | Dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
 | Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
+| Asking for a price for a large quantity | Built and switched off ([how](../architecture/BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Order emails, somebody who answers, and the privacy page |
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
+| Customer support | Built and switched off ([how](../architecture/CUSTOMER-SUPPORT.md)): a help page, one list of questions and returns for each shop, answers by email and a private page. The dashboard online, a mailbox that sends, somebody who answers every working day, a privacy page, and the owner's word on how long messages are kept |
+| Asking for what a shop doesn't have, and hearing when it is back | Built and switched off ([how](../architecture/ASKED-FOR.md)). The same as customer support, and somebody who looks at "Asked for" every working day. A Material Request that makes itself is built on both sides and off; it needs Bridge 0.31.0 and a login: E8 in [the requests](REQUESTS-TO-TEAMS.md) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
 | Visitor statistics | Working on staging since 24 December, off for live shops ([how](../architecture/VISITORS.md)). A live shop needs its privacy page |
 | Menus for each shop | Built. The dashboard online |
 | Articles | Built. The dashboard online, and articles the owner approved |
 | Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M12 and E7 |
+| Referral links, followed to the order | Built and switched off ([how](../architecture/REFERRALS.md)). Partners and their codes are in the dashboard. A privacy page switches it on. Commission and points: ERPNext and the Bridge (R items), then the owner's rates |
 | Sold, viewing now, customers, same-day delivery and the store on the product page | Built and off ([how](../architecture/TRUST-AND-SERVICE.md)). The dashboard online, then staff fill them in |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |

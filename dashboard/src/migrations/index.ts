@@ -15,6 +15,13 @@ import * as migration_20261225_044911_many_brands from './20261225_044911_many_b
 import * as migration_20261225_202501_shop_roles from './20261225_202501_shop_roles';
 import * as migration_20261225_212002_shop_search_and_baskets from './20261225_212002_shop_search_and_baskets';
 import * as migration_20261225_220618_shop_parts from './20261225_220618_shop_parts';
+import * as migration_20261225_223801_people_and_roles from './20261225_223801_people_and_roles';
+import * as migration_20261226_010548_buying_as_a_business from './20261226_010548_buying_as_a_business';
+import * as migration_20261226_014357_referral_partners from './20261226_014357_referral_partners';
+import * as migration_20261226_024331_requests from './20261226_024331_requests';
+import * as migration_20261226_035212_asked_for from './20261226_035212_asked_for';
+import * as migration_20261226_073413_sent_to_erpnext from './20261226_073413_sent_to_erpnext';
+import * as migration_20261226_160703_name_for_staff from './20261226_160703_name_for_staff';
 
 export const migrations = [
   {
@@ -100,6 +107,41 @@ export const migrations = [
   {
     up: migration_20261225_220618_shop_parts.up,
     down: migration_20261225_220618_shop_parts.down,
-    name: '20261225_220618_shop_parts'
+    name: '20261225_220618_shop_parts',
+  },
+  {
+    up: migration_20261225_223801_people_and_roles.up,
+    down: migration_20261225_223801_people_and_roles.down,
+    name: '20261225_223801_people_and_roles',
+  },
+  {
+    up: migration_20261226_010548_buying_as_a_business.up,
+    down: migration_20261226_010548_buying_as_a_business.down,
+    name: '20261226_010548_buying_as_a_business',
+  },
+  {
+    up: migration_20261226_014357_referral_partners.up,
+    down: migration_20261226_014357_referral_partners.down,
+    name: '20261226_014357_referral_partners',
+  },
+  {
+    up: migration_20261226_024331_requests.up,
+    down: migration_20261226_024331_requests.down,
+    name: '20261226_024331_requests',
+  },
+  {
+    up: migration_20261226_035212_asked_for.up,
+    down: migration_20261226_035212_asked_for.down,
+    name: '20261226_035212_asked_for',
+  },
+  {
+    up: migration_20261226_073413_sent_to_erpnext.up,
+    down: migration_20261226_073413_sent_to_erpnext.down,
+    name: '20261226_073413_sent_to_erpnext',
+  },
+  {
+    up: migration_20261226_160703_name_for_staff.up,
+    down: migration_20261226_160703_name_for_staff.down,
+    name: '20261226_160703_name_for_staff'
   },
 ];

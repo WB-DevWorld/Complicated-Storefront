@@ -1,3 +1,4 @@
+import { forStaff } from "../called"
 import type { AdminViewServerProps } from "payload"
 import { countries } from "countries-list"
 import type { Source, Step } from "@/settings/measure"
@@ -25,7 +26,7 @@ export async function TotalsPage(props: AdminViewServerProps) {
   const frame = (inside: React.ReactNode, of = "") => <Work props={props} title={`From visits to orders${of}`}>{inside}</Work>
   // The shops where this person may see the numbers and no other. Somebody can have that without reading the shop's settings.
   const mine = shopsWith(user, "reports.see")
-  const { docs: shops } = isOwner(user) || mine.length ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", overrideAccess: true, select: { name: true, key: true, selling: { measure: true } }, where: isOwner(user) ? {} : { id: { in: mine } } }) : { docs: [] }
+  const shops = isOwner(user) || mine.length ? forStaff((await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, overrideAccess: true, select: { name: true, called: true, key: true, selling: { measure: true } }, where: isOwner(user) ? {} : { id: { in: mine } } })).docs) : []
   const asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "")
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return frame(<p>You don't see the numbers of any shop. Ask the person who runs yours.</p>)

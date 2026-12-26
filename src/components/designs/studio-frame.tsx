@@ -49,7 +49,7 @@ export function StudioHeader({ w, categories }: { w: Where; categories: Branch[]
         <Link className="ring wide bagged" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
       {(nav.bar || categories.length > 0) && <nav className="shelves" aria-label={nav.bar ? t.mainMenu : t.categories}><div className="wrap">
-        <button type="button" popoverTarget="menu"><Icon name="grid" />{t.allCategories}</button>
+        <button type="button" popoverTarget="menu"><Icon name="grid" />{nav.called(t.allCategories, "computer")}</button>
         {nav.bar ? <WayBar w={w} ways={nav.bar} within /> : <Drops>{categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={to(c)} prefetch={false}>{c.name}<Pending /></Link>
           {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={to(x)} prefetch={false}>{x.name}</Link></li>)}</ul>}</li>)}</Drops>}
         <Link className="pill" href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link>
@@ -60,7 +60,7 @@ export function StudioHeader({ w, categories }: { w: Where; categories: Branch[]
 }
 
 function Drawer({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { t, path } = w, { side, opens } = navOf(w, categories), own = side.every((s) => s.own)
+  const { t, path } = w, { side, opens, called } = navOf(w, categories), first = called(t.categories)
   const kinds = side.map((s) => <ul key={s.on ?? "all"} className="rows" data-on={s.on}>{s.ways.map((c) => <li key={c.id}><WayLink way={c} />
     {c.children.length > 0 && <details><summary aria-label={`${t.categories}: ${c.name}`}><Icon name="next" /></summary>
       <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} /><Deeper way={x} /></li>)}</ul></details>}</li>)}</ul>)
@@ -74,7 +74,7 @@ function Drawer({ w, categories }: { w: Where; categories: Branch[] }) {
   </ul>
   return <Menu label={t.mainMenu}>
     <div className="drawerhead"><SearchForm w={w} /><button type="button" className="shut" popoverTarget="menu" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button></div>
-    {opens ? <Tabs label={t.mainMenu} tabs={[{ name: own ? contentText(w.lang).links : t.categories, href: `${path}/categories` }, { name: t.menu, href: path }]}>{[kinds, rest]}</Tabs> : rest}
+    {opens ? <Tabs label={t.mainMenu} tabs={[{ name: first, href: `${path}/categories` }, { name: first === t.menu ? contentText(w.lang).others : t.menu, href: path }]}>{[kinds, rest]}</Tabs> : rest}
   </Menu>
 }
 

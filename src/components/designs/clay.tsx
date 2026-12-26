@@ -18,7 +18,7 @@ import { Menu } from "../menu"
 import type { CategoriesProps, CategoryTopProps, LeadProps } from "./home"
 import { Slides } from "./slides"
 import { Email } from "../email"
-import { Deeper, FootColumns, navOf, WayBar, WayLink } from "../ways"
+import { calledAtThumb, Deeper, FootColumns, navOf, WayBar, WayLink } from "../ways"
 
 type Where = ReturnType<typeof place>
 /** Beside the button that opens all of them. */
@@ -36,7 +36,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
     <ShopNotice w={w} />
     <header className="top"><div className="wrap">
       <nav className="ways" aria-label={t.mainMenu}>
-        <button type="button" popoverTarget="menu"><Icon name="menu" /><span>{t.categories}</span></button>
+        <button type="button" popoverTarget="menu"><Icon name="menu" /><span>{nav.called(t.categories)}</span></button>
         {nav.bar ? <WayBar w={w} ways={nav.bar} within /> : categories.slice(0, SHELVES).map((c) => <Link key={c.id} href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Pending /></Link>)}
       </nav>
       <Brand shop={shop} href={path} />
@@ -52,7 +52,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
       <SearchForm w={w} ready />
       <button type="button" className="quiet" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
     </div></div>
-    <Menu label={t.allCategories}>
+    <Menu label={nav.called(t.allCategories)}>
       <SearchForm w={w} />
       {nav.side.map((s) => <ul key={s.on ?? "all"} data-on={s.on}>
         {!s.own && <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>}
@@ -72,7 +72,7 @@ export function ClayHeader({ w, categories }: { w: Where; categories: Branch[] }
 export function ClayDock({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <nav className="dock" aria-label={t.mainMenu}>
-    <button type="button" popoverTarget="menu"><Icon name="menu" />{t.categories}</button>
+    <button type="button" popoverTarget="menu"><Icon name="menu" />{calledAtThumb(w, t.categories)}</button>
     <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
     <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
   </nav>

@@ -1,7 +1,7 @@
-import { type Terms, zoneOf } from "./arrives"
+import { dayAt, type Terms, zoneOf } from "./arrives"
 import type { Language, Storefront } from "./config"
-import { closedDates, daysOf, zoneSaid } from "./days-off"
-import type { Delivery } from "./medusa"
+import { closedDates, daysOf, real, zoneSaid } from "./days-off"
+import type { Delivery, Parcel, PastOrder } from "./medusa"
 import { clock } from "./signals"
 import type { text } from "./text"
 import { fill } from "@/text/seo"
@@ -18,15 +18,17 @@ export const offered = (list: Delivery[]) => list.filter((o) => !o.type?.code.en
  * several together. The shop's settings leave out a way to pay for delivery that is switched off,
  * and regions where the rider isn't paid. A delivery inside one region isn't offered to an address in
  * another, which Medusa doesn't check. Before there is an address, ask for "any" region.
+ * With goods that have to be collected (`collect`), only picking up is left.
  */
-export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies: string[]; region?: string | null }, list: Delivery[], where: "address" | "any" = "address") {
+export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies: string[]; region?: string | null; collect?: boolean }, list: Delivery[], where: "address" | "any" = "address") {
   const { ways, riderRegions, mixedBy } = s.delivery, by = basket.companies.length > 1 ? mixedBy : basket.companies[0]
   const all = offered(list), own = all.filter((o) => o.type?.code.startsWith(`${by}-`))
   // A seller without choices of its own sends its goods with another's.
   return (own.length ? own : all).filter((o) => {
+    if (basket.collect && !byPickup(o)) return false
     if (where === "address" && basket.region && (onlyIn(o) ?? basket.region) !== basket.region) return false
     if (byRider(o)) return ways.includes("rider") && (!riderRegions || where === "any" || riderRegions.includes(basket.region ?? ""))
-    return ways.includes("order") || Boolean(o.type?.code.endsWith("-pickup"))
+    return ways.includes("order") || byPickup(o)
   })
 }
 export const priceOf = (o: Delivery) => o.amount ?? o.calculated_price?.calculated_amount
@@ -46,12 +48,25 @@ function onlyIn(o: Delivery) {
   if (province) return inside ? province : undefined
   return /-delivery-(same|next)-day$/.test(o.type?.code ?? "") ? o.name.match(/ delivery in (.+?)(?: from |$)/i)?.[1] : undefined
 }
+export const byPickup = (o: Delivery) => Boolean(o.type?.code.endsWith("-pickup"))
 export const byBus = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-station"))
 /** Nothing on the order, and not free: the customer pays the rider. */
 export const byRider = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-rider"))
 /** The same on a basket or an order, which keep only the name of the choice. Medusa's guide promises these words in it. */
 export const riderPaid = (c: { shipping_methods?: { name: string; amount: number }[] }) =>
   Boolean(c.shipping_methods?.some((m) => !Number(m.amount) && /paid to the rider/i.test(m.name)))
+/** The customer comes for it. Its name begins with "Pick up" in Medusa, which has no other word for it on an order. */
+export const pickedUp = (c: { shipping_methods?: { name: string }[] }) => Boolean(c.shipping_methods?.length && c.shipping_methods.every((m) => /^pick up\b/i.test(m.name)))
+type Parcels = Partial<Pick<PastOrder, "fulfillment_status" | "fulfillments" | "shipping_methods">>
+/** Staff set the goods aside and pressed "Ready to Collect" in ERPNext (`cetech_ready_to_collect`). Without that mark Medusa only knows that somebody packed them, which can be too early to come. */
+export const readyToCollect = (o: Parcels) => o.fulfillment_status === "fulfilled" && pickedUp(o) && Boolean(o.fulfillments?.some((f) => !f.canceled_at && f.metadata?.cetech_ready_to_collect))
+/** The first of the last days of these parcels, without those that staff took back. */
+export const lastDay = (parcels: Parcel[]) => parcels.filter((f) => !f.canceled_at).map((f) => f.metadata?.cetech_collect_by).filter(real).sort()[0]
+/** The last day to come for an order that is ready, as 2027-01-31. ERPNext says it when staff set the goods aside (`cetech_collect_by`), and only for a shop that keeps goods for a number of days. */
+export function collectBy(o: Parcels) {
+  if (!readyToCollect(o)) return undefined
+  return lastDay(o.fulfillments ?? [])
+}
 
 /**
  * Medusa's words are English only. Other languages use ours, or Medusa's for a choice we don't know.
@@ -61,7 +76,7 @@ export function wordsFor(o: Delivery, t: ReturnType<typeof text>, lang: string) 
   const code = o.type?.code ?? "", pickup = code.endsWith("-pickup")
   const own = { name: o.name, description: pickup ? t.pickupBody : o.type?.description }
   if (lang === "en") return own
-  if (code.endsWith("-delivery-same-day")) return { name: t.sameDay, description: t.sameDayBody }
+  if (code.endsWith("-delivery-same-day")) return { name: t.sameDayName, description: t.sameDayBody }
   if (code.endsWith("-delivery-next-day")) return { name: t.nextDay, description: t.nextDayBody }
   if (byRider(o)) { const region = o.name.match(/^Delivery in (.+?) from /)?.[1]; return { name: region ? `${t.byRider} (${region})` : t.byRider, description: t.byRiderBody } }
   if (byBus(o)) return { name: t.byBus, description: t.byBusBody }
@@ -89,20 +104,42 @@ type Cut = NonNullable<ReturnType<typeof cutOff>>
 const untilOf = ({ before, pay }: Pick<Cut, "before" | "pay">, t: ReturnType<typeof text>, lang: Language) => fill(pay ? t.cutPay : t.cutOrder, { time: clock(before, lang) })
 const ruleOf = (cut: Cut, t: ReturnType<typeof text>, lang: Language) => `${untilOf(cut, t, lang)}${cut.late === "working" ? t.lateWorkingDay : cut.late === "day" ? t.lateDay : ""}.`
 
+const dayKind = (o: Delivery) => o.type?.code.match(/-delivery-(same|next)-day$/)?.[1]
+/** By which clock and days a choice goes. Undefined where nobody can tell the time zone. */
+function whenOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery) {
+  const zone = zoneSaid([o]) ?? zoneOf(s.medusa.shipsFrom)
+  return zone ? { zone, days: daysOf(s, [o]), closed: closedDates(s, [o]) } : undefined
+}
+const nextToo = (list: Delivery[]) => list.some((o) => dayKind(o) === "next")
+/**
+ * The choices that can be kept now. Same-day delivery goes away once it is too late for today, or on a day without
+ * delivery: it would cost more and come no sooner than its name says. Only while a delivery on the next day stands
+ * beside it, so there is never a moment in which nobody can order.
+ */
+export function keptNow(s: Pick<Storefront, "medusa" | "delivery">, list: Delivery[], now = Date.now()) {
+  if (!nextToo(list)) return list
+  return list.filter((o) => {
+    const cut = dayKind(o) === "same" && cutOff(o), when = cut && whenOf(s, o)
+    if (!cut || !when) return true
+    const { time, goes } = dayAt(when, now)
+    return goes(0) && time < cut.before
+  })
+}
+
 /**
  * The hour of a delivery on the same or the next day, as sentences for the clock (arrives.ts). It goes by the
  * days of delivery (Medusa's, else `delivery.days`) and the dates without one, the same that `daysLine` says, and after
- * the hour by what Medusa says happens then. Undefined where `note` of `shortFor` is all there is to say.
+ * the hour by what Medusa says happens then. A delivery on the next working day names its day, and one for today says
+ * only that it is too late when the next day stands `beside` it. Undefined where `note` of `shortFor` is all there is to say.
  */
-export function clockOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery, t: ReturnType<typeof text>, lang: Language): Terms | undefined {
-  const day = o.type?.code.match(/-delivery-(same|next)-day$/)?.[1], cut = day && cutOff(o)
-  if (!cut) return undefined
-  const zone = zoneSaid([o]) ?? zoneOf(s.medusa.shipsFrom), rule = ruleOf(cut, t, lang)
-  if (!zone) return undefined
-  const goes = cut.late === "working" ? t.goesWorkingDay : cut.late === "day" ? t.goesDay : ""
-  const say = day === "same" ? { rule, today: `${untilOf(cut, t, lang)} ${t.forToday}`, late: `${t.lateToday}${goes}.`, shut: `${t.shutToday}${cut.late === "working" ? goes : ""}.` }
-    : { rule, lateNext: cut.late === "day" && /\bthe next working day for orders\b/i.test(o.type?.description ?? "") ? `${t.lateNext}${goes}.` : undefined }
-  return { before: cut.before, zone, days: daysOf(s, [o]), closed: closedDates(s, [o]), say }
+export function clockOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery, t: ReturnType<typeof text>, lang: Language, beside: Delivery[] = []): Terms | undefined {
+  const day = dayKind(o), cut = day && cutOff(o), when = cut && whenOf(s, o)
+  if (!cut || !when) return undefined
+  const rule = ruleOf(cut, t, lang), until = untilOf(cut, t, lang), working = cut.late === "day" && /\bthe next working day for orders\b/i.test(o.type?.description ?? "")
+  const goes = nextToo(beside) ? "" : cut.late === "working" ? t.goesWorkingDay : cut.late === "day" ? t.goesDay : ""
+  const say = day === "same" ? { rule, today: `${until} ${t.forToday}`, late: `${t.lateToday}${goes}.`, shut: `${t.shutToday}${cut.late === "working" ? goes : ""}.` }
+    : { rule }
+  return { before: cut.before, ...when, say, ...(day === "next" && working && { dated: { before: `${until}${t.arrivesOn}`, after: `${cut.pay ? t.payNowFor : t.orderNowFor}${t.arrivesOn}`, lang } }) }
 }
 /** The same for what staff wrote themselves about people nearby (`signals.sameDay`), never on a day on which the shop delivers nothing. It says nothing about later orders, because staff didn't. */
 export function clockNearby(s: Pick<Storefront, "medusa" | "signals" | "delivery" | "priceCountry">, t: ReturnType<typeof text>, lang: Language): Terms | undefined {

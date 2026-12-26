@@ -3,7 +3,7 @@ import { hostname } from "node:os"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { keepOwn } from "@/media/own"
-import { addressesOf, fromFile, live, lostHosts, type Storefront, storefrontSchema } from "./config"
+import { addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
 import { previewId } from "./preview"
 import { open } from "./vault"
 
@@ -61,25 +61,37 @@ function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owne
 /** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics, discount codes and what customers may do with a basket or an order follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
 const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).some((x) => x === "*" || x === id)
 /** In words, for the people who read the note in the dashboard. */
-const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes" }
+const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes", referrals: "Referral links" }
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
 /** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
-const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests"] as const
+const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests", "quoteRequests", "buyerDetails", "referrals"] as const
 /** The search's words came later too. A dashboard that leaves them out leaves the file's. */
 const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
 function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
   const { mixedBy: _, days: __, closed: ___, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
   const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
-  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, quoteRequests: ours?.quoteRequests ?? false, buyerDetails: ours?.buyerDetails ?? false, referrals: ours?.referrals, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const privacy = published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))
   // The privacy page must say who is told about page views before anybody is.
-  if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))) {
+  if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !privacy) {
     later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")
+  }
+  // The same for remembering who sent a customer.
+  if (later.referrals && !isDeepStrictEqual(later.referrals, ours?.referrals) && !privacy) {
+    later.referrals = ours?.referrals; notes.push("Shown, but referral links are not followed as asked: the shop needs a page named privacy first.")
   }
   // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
   // Words that mean the same in the search ask for nobody's agreement: they open nothing.
   // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
   const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
-  const s = { ...published, ...later, access, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  // The help page opens nothing by itself: its form needs the order emails, which have their own rule above.
+  const support = (raw as { support?: unknown }).support === undefined ? ours?.support : published.support
+  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  // Money sent by hand reaches an account that this record doesn't name, so for whom it is taken is decided with the server's file alone.
+  if (s.payments.some((p) => p.provider === MOMO) && !ours?.payments.some((p) => p.provider === MOMO)) {
+    s.payments = s.payments.filter((p) => p.provider !== MOMO)
+    if (may) notes.push("Shown, but without Mobile Money sent by hand: only the server's own file switches that on.")
+  }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
   const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
   const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
@@ -103,7 +115,7 @@ function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. A closed shop's draft opens, so that staff can get it ready. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined, referrals: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 

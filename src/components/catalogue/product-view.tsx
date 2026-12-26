@@ -1,3 +1,4 @@
+import { WhenBack } from "../wanted"
 import { soldLine } from "@/lib/seller"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -13,6 +14,7 @@ import { ShopPromises } from "../content"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
+import { AskPrice } from "./ask-price"
 import { Buy } from "./buy"
 import { Description } from "./description"
 import { Fold } from "./fold"
@@ -53,7 +55,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const tucked = look.tucked ? facts.filter((_, i) => ["features", "description"].includes(parts[i]!.id) || (parts[i]!.id === "specs" && specs.reduce((n, g) => n + g.specs.length, 0) <= FEW)) : []
   const under = facts.filter((f) => !tucked.includes(f))
   const after = <>
-    <Nearby w={w} buy={!!x.buy} />
+    <Nearby w={w} buy={!!x.buy && !x.collect} />
     <Customers w={w} />
     {look.promises && <ShopPromises w={w} />}
   </>
@@ -93,13 +95,15 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />}
           words={{ bulk: t.bulk, ...x.stepWords }} />
         <Keep shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />
+        <AskPrice w={w} variant={x.variant} />
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>
           <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
             <thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.priceEach}</th><th scope="col">{t.quantity}</th></tr></thead>
             <tbody>{x.several.map((kind) => <tr key={kind.id}><td>{kind.title}</td><td>{kind.price}</td>
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}

@@ -6,7 +6,7 @@ import { type Area, EDITS, READS } from "./permissions"
 import { check, menuLink, remember, textLink } from "./publish"
 import { fits } from "./rules"
 import { pageParts, sizes, unstick } from "./shops"
-import { checking, former, prepared, sharing, until } from "./texts"
+import { checking, former, prepared, seenInSearch, sharing, starts, until } from "./texts"
 import { written } from "./writing"
 
 const KIND = { pages: "page", articles: "article", menus: "menu" } as const
@@ -55,8 +55,9 @@ export const Pages: CollectionConfig = {
   admin: { ...seen("pages"), useAsTitle: "title", defaultColumns: ["title", "name", "shop", "_status", "updatedAt"], listSearchableFields: ["title", "name"], group: false, hideAPIURL: true, description: "Delivery, returns, about us and so on. When a page is ready, link it in the shop: Words and links, then Links at the bottom of every page." },
   fields: [
     { name: "title", type: "text", required: true, localized: true, maxLength: 120 },
+    starts,
     { name: "body", label: "Text", type: "richText", localized: true, editor: written() },
-    parts, sharing, unstick,
+    parts, seenInSearch, sharing, unstick,
     shopField,
     { name: "name", label: "Name in the address", type: "text", required: true, maxLength: 60, hooks: { beforeDuplicate: [freeName("pages", 60)] }, admin: { position: "sidebar", placeholder: "returns", description: "The page's address ends with /pages/ and this name. When you change it later, the old address leads to the new one." }, validate: NAME },
     { name: "description", label: "For search engines, in one sentence", type: "textarea", localized: true, maxLength: 300, admin: { position: "sidebar" } },

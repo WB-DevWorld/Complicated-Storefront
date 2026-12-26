@@ -1,6 +1,7 @@
 import { createPrivateKey, randomUUID, sign } from "node:crypto"
 import { secret, type Storefront } from "@/lib/config"
-import { cartToCustomer, customerOrders, type CustomerPlace, customerPlace, customerSignIn, makeCustomer, NoAnswer, noteCustomerPlace, type PastOrder, Refused, setEmail } from "@/lib/medusa"
+import { cartToCustomer, customerName, customerOrders, type CustomerPlace, customerPlace, customerSignIn, makeCustomer, NoAnswer, noteCustomerPlace, type PastOrder, Refused, renameCustomer, savedAddresses, setEmail } from "@/lib/medusa"
+import { nameParts } from "@/lib/person"
 import type { Person } from "./kit/index.mjs"
 import { session, signedInHere } from "./session"
 
@@ -12,9 +13,10 @@ import { session, signedInHere } from "./session"
 /** The key as a PEM, or on one line for a server's settings page: the same key in base64, without the PEM's first and last line. */
 const privateKey = (text: string) => text.includes("BEGIN") ? createPrivateKey(text) : createPrivateKey({ key: Buffer.from(text.trim(), "base64"), format: "der", type: "pkcs8" })
 const part = (x: unknown) => Buffer.from(JSON.stringify(x)).toString("base64url")
-export function note(shop: Storefront, personId: string, keyText: string, now = Date.now()) {
+/** With `take`, the note asks for one order instead of a sign-in. Medusa takes neither in the other's place. */
+export function note(shop: Storefront, personId: string, keyText: string, now = Date.now(), take?: { order: string; email?: string }) {
   const at = Math.floor(now / 1000)
-  const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud: "medusa-customer", sub: personId, iat: at, exp: at + 60, jti: randomUUID() })}`
+  const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud: take ? "medusa-order-claim" : "medusa-customer", sub: personId, iat: at, exp: at + 60, jti: randomUUID(), ...take })}`
   return `${text}.${sign("sha256", Buffer.from(text), { key: privateKey(keyText), dsaEncoding: "ieee-p1363" }).toString("base64url")}`
 }
 const claims = (token: string) => JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as { actor_id?: string; exp?: number }
@@ -28,7 +30,7 @@ export type Stranger = "join" | "closed" | "own"
 export const hasCustomers = (shop: Storefront) => Boolean(shop.signIn && shop.medusa.customerKeyEnv)
 
 type How = CustomerPlace["how"]
-type Held = { token: string; until: number; how?: How }
+type Held = { token: string; until: number; how?: How; /** What the person was called when Medusa last heard it. */ name?: string }
 /** On globalThis, because Next.js may bundle the pages and the forms' addresses apart, and leaving a shop must count for both. */
 const kept = ((globalThis as { __customers?: Map<string, Held> }).__customers ??= new Map())
 const keyOf = (shop: Storefront, person: Person) => `${shop.id}|${person.id}`
@@ -61,7 +63,10 @@ async function orderedHere(shop: Storefront, token: string) {
 async function hold(shop: Storefront, person: Person, known = false, agreed = false): Promise<Held | null> {
   const key = keyOf(shop, person), had = kept.get(key), rules = shop.access
   // A customer who came along from another shop is looked at again when the shop closed that way, or when they signed in here since.
-  if (had && had.until > Date.now() && (!rules || had.how === "direct" || (had.how === "shared" && rules.sharedSignIn && !(await signedInHere(shop, person.id))))) return had
+  if (had && had.until > Date.now() && (!rules || had.how === "direct" || (had.how === "shared" && rules.sharedSignIn && !(await signedInHere(shop, person.id))))) {
+    if (had.name !== nameOf(person)) { had.name = nameOf(person); await keepName(shop, person, had.token) }
+    return had
+  }
   const ask = () => customerSignIn(shop, note(shop, person.id, secret(shop.medusa.customerKeyEnv!, shop)))
   let token = await ask()
   const place = rules ? await placeHere(shop, person, token, agreed) : undefined
@@ -85,7 +90,7 @@ async function hold(shop: Storefront, person: Person, known = false, agreed = fa
       console.error(JSON.stringify({ event: "customer_not_made", storefront: shop.id, status: refused?.status, type: refused?.type }))
       throw refused ?? new Error("Medusa made a customer, but its token doesn't name one")
     }
-  }
+  } else await keepName(shop, person, token)
   if (place?.note) {
     await noteCustomerPlace(shop, token, { how: place.how, joined: new Date().toISOString() })
     console.log(JSON.stringify({ event: "customer_joined", storefront: shop.id, how: place.how }))
@@ -93,9 +98,22 @@ async function hold(shop: Storefront, person: Person, known = false, agreed = fa
   const ends = (claims(token).exp ?? 0) * 1000
   if (kept.size >= 5000) kept.delete(kept.keys().next().value!)
   // With rules only for a minute, so that leaving the shop counts soon on every server.
-  const held = { token, until: Math.min(ends - 60_000, Date.now() + (rules ? 1 : 10) * 60_000), how: place?.how }
+  const held = { token, until: Math.min(ends - 60_000, Date.now() + (rules ? 1 : 10) * 60_000), how: place?.how, name: nameOf(person) }
   kept.set(key, held)
   return held
+}
+
+const nameOf = (person: Person) => (person.name ?? "").trim().replace(/\s+/g, " ")
+/** People change their name at AccessLobby, and the seller reads it in Medusa. Failing at it never stops anything. */
+async function keepName(shop: Storefront, person: Person, token: string) {
+  const name = nameOf(person)
+  if (!name) return
+  try {
+    if ((await customerName(shop, token)) !== name) await renameCustomer(shop, token, nameParts(name))
+  } catch (error) {
+    if (!(error instanceof NoAnswer || error instanceof Refused)) throw error
+    console.error(JSON.stringify({ event: "customer_name_not_kept", storefront: shop.id, reason: error.name }))
+  }
 }
 
 /** Runs one request as this customer. A token that Medusa no longer takes is replaced once. */
@@ -144,7 +162,8 @@ export const customerId = (shop: Storefront, person: Person) => asCustomer(shop,
 
 const ours = (shop: Storefront) => (o: PastOrder) => o.metadata?.storefront === shop.id
 /** One customer can order in several shops of the platform. Each shop shows its own orders only. */
-export const ordersOf = (shop: Storefront, person: Person, page: number, size: number) => asCustomer(shop, person, async (token) => {
+export const ordersOf = (shop: Storefront, person: Person, page: number, size: number) => asCustomer(shop, person, (token) => ordersWith(shop, token, page, size))
+async function ordersWith(shop: Storefront, token: string, page: number, size: number) {
   const found: PastOrder[] = [], need = page * size + 1
   for (let offset = 0; found.length < need; offset += 100) {
     const { orders, count } = await customerOrders(shop, token, { limit: 100, offset })
@@ -152,10 +171,23 @@ export const ordersOf = (shop: Storefront, person: Person, page: number, size: n
     if (!orders.length || offset + orders.length >= count) break
   }
   return { orders: found.slice((page - 1) * size, page * size), more: found.length >= need }
+}
+/** What the first page of the account shows. Looking at it makes nobody a customer: then all of it is empty. */
+export const glanceOf = (shop: Storefront, person: Person, most: number) => asKnownCustomer(shop, person, async (token) => {
+  if (!token) return { orders: [], more: false, addresses: [], place: null }
+  const [{ orders, more }, addresses, place] = await Promise.all([ordersWith(shop, token, 1, most), savedAddresses(shop, token), shop.access ? customerPlace(shop, token) : null])
+  return { orders, more, addresses, place }
 })
 /** Asked from this customer's own orders, so another person's order number finds nothing. */
 export const orderOf = (shop: Storefront, person: Person, id: string) => asCustomer(shop, person, async (token) =>
   (await customerOrders(shop, token, { id, limit: 1, offset: 0 })).orders.filter(ours(shop))[0] ?? null)
+
+/** Whether an order is in this person's account. Asking makes nobody a customer. */
+export const hasOrder = (shop: Storefront, person: Person, id: string) => asKnownCustomer(shop, person, async (token) =>
+  Boolean(token && (await customerOrders(shop, token, { id, limit: 1, offset: 0 })).orders.length))
+/** The shop's word that this person may have this order (keep-order.tsx). They become a customer first, because Medusa gives it to nobody else. */
+export const orderNote = (shop: Storefront, person: Person, id: string, email: string | undefined) => asCustomer(shop, person, async () =>
+  note(shop, person.id, secret(shop.medusa.customerKeyEnv!, shop), Date.now(), { order: id, ...(email ? { email } : {}) }))
 
 /**
  * Puts a signed-in customer on the basket, so the order shows in their account. Call it before the

@@ -56,7 +56,7 @@ export function AtlasHeader({ w, categories }: Props) {
         </div>
         <div className="bar"><div className="wrap">
           <button type="button" className="all" popoverTarget="menu"><Mark name="dots" />{categories.length ? words.allCategories : words.every}<Icon name="next" /></button>
-          {nav.bar ? <WayBar w={w} ways={nav.bar} /> : <nav aria-label={t.mainMenu}><ul>
+          {nav.bar ? <WayBar w={w} ways={nav.bar} drawn={(to) => <Mark name={markOfLink(to)} />} /> : <nav aria-label={t.mainMenu}><ul>
             <li><Link href={`${path}/products`} prefetch={false}><Mark name="box" />{t.products}<Pending /></Link></li>
             <ShopLinks w={w} from="menu" mark={(to) => <Mark name={markOfLink(to)} />} />
           </ul></nav>}
