@@ -246,9 +246,13 @@ it("shows a person their own orders, and nobody else's", async () => {
   expect(one).toMatch(/aria-current="step"[^>]*>Order placed/); expect(one).not.toContain("Not sent yet")
   // Goods that are picked up are ready, and then collected: never on their way.
   try {
-    buyers.state.more = { fulfillment_status: "fulfilled", shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }
+    buyers.state.more = { fulfillment_status: "fulfilled", fulfillments: [{ canceled_at: null, metadata: { cetech_ready_to_collect: "pickup-ready:1" } }], shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }
     const pick = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
     expect(pick).toMatch(/aria-current="step"[^>]*>Ready to collect/); expect(pick).toContain("Collected"); expect(pick).not.toContain("On its way")
+    // Packed by hand in Medusa: nobody said yet that the customer can come.
+    buyers.state.more = { ...buyers.state.more, fulfillments: [{ canceled_at: null, metadata: null }] }
+    const packed = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
+    expect(packed).toMatch(/aria-current="step"[^>]*>Order placed/); expect(packed).toContain("Packed")
   } finally { buyers.state.more = {} }
   const front = (await ama.go("/shop/gh/en/account")).body
   expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toContain("9977")
