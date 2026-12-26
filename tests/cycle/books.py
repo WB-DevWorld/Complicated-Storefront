@@ -13,9 +13,9 @@ sys.path.insert(0, "/suite/sites/journeys")
 
 import frappe
 from frappe.utils import add_days, flt, today
-from journeys import SITE, draft, keep, part, read_orders, refused, results, send, send_products, send_stock, store_orders, submitted
+from journeys import SITE, deliver_message, draft, keep, part, read_orders, refused, results, send, send_products, send_stock, sku, store_orders, submitted
 from journeys import check
-from prepare import PRICES, SHOP, STORE, login, make
+from prepare import OWNER, PRICES, SHOP, STORE, login, make
 
 STATE = "/tmp/cycle.json"
 SHELF, REFUSED, CENTRE = "Stores - CB", "Refused on arrival - CB", "Main - CB"
@@ -62,6 +62,8 @@ def supplies(say):
     for row in line.medusa_channels:
         if row.sales_surface:
             row.quantity_prices = 1
+    # Left by a walk before this one: see two_sellers.
+    line.several_sellers = 0
     line.save()
     keep()
     frappe.clear_cache()
@@ -366,6 +368,53 @@ def comes_back(say):
     reorder_item()
     keep()
     check((before, once, frappe.db.count("Material Request Item", waiting)) == (0, 1, 1), "low on the shelf: ERPNext makes one request to buy by itself, and not a second one", once)
+
+
+@stage
+def two_sellers(say):
+    """CETECH Ghana sells its own cement in the same shop, as each company does from its own shelf."""
+    from journeys import medusa
+
+    line = frappe.get_doc("Bridge Store Connection", STORE)
+    line.set("medusa_sellers", [])
+    for shop in line.medusa_channels:
+        if shop.sales_surface:
+            for surface in line.medusa_surfaces:
+                if surface.company == OWNER or surface.sales_surface == shop.sales_surface:
+                    line.append("medusa_sellers", {"medusa_sales_channel": shop.medusa_sales_channel, "company": surface.company, "sales_surface": surface.sales_surface, "price_list": PRICES})
+    line.several_sellers = 1
+    line.save()
+    keep()
+    send_products()
+    send_stock()
+    told = {}
+    for code in (say["sku"], sku("J-CEMENT")):
+        there = medusa.variant(code)
+        sellers = medusa.staff(f"products/{there['product_id']}", fields="handle,*variants")["product"]
+        told[code] = sellers["variants"][0]["metadata"].get("cetech_sellers")
+        if code != say["sku"]:
+            say["cement"] = sellers["handle"]
+    names = [sorted({row["company_name"] for by in (sellers or {}).values() for row in by.values()}) for sellers in told.values()]
+    check(names == [[SHOP], [OWNER]], "the shop is told who sells each of them", names)
+
+
+@stage
+def shared_order(say):
+    """The order of both reaches ERPNext by the shop's message first, and is read again by the hour."""
+    from cetech_commerce_bridge.receiving import worker
+    from journeys import medusa
+
+    for message in medusa.messages_about(say["shared"]):
+        check(deliver_message(message).status_code == 200, "the shop's signed message is taken")
+    worker.process_due()
+    keep()
+    read_orders()
+    rows = store_orders(say["shared"])
+    check(sorted(row.order_company for row in rows) == sorted((SHOP, OWNER)), "each company has an order of its own", [row.order_company for row in rows])
+    check(flt(sum(row.total for row in rows), 2) == flt(say["shared_paid"], 2), "together they are what was paid", [row.total for row in rows])
+    goods = {row.order_company: [line["title"] for line in frappe.parse_json(row.store_record)["items"]] for row in rows}
+    check(goods == {SHOP: [say["title"]], OWNER: ["Journeys cement"]}, "and each has its own goods", goods)
+    check(all(row.payment_problem for row in rows), "the one payment for both waits for a person")
 
 
 def main(site, name, given):

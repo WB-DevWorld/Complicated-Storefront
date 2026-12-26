@@ -148,7 +148,7 @@ Some lessons stand in the file under another subject than here.
 2. **Challenge.** Reading the code for the walk showed that the Bridge takes in an order in two ways: by Medusa's message at once, and by an hourly reading. With several sellers, only the second one asked who the seller is.
 3. **Root cause.** The rule for sellers was added to one of the two ways. Its tests used that way only, and the tests of the other way had one seller.
 4. **Action.** We tried both ways with the Bridge's own test set-up, saw the wrong company, and told its team with the repair ([their issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)).
-5. **Outcome.** Reported before two companies sold in one shop. Whether their team has repaired it is in the issue.
+5. **Outcome.** It only happens when one company sells goods that another one holds; a basket of two companies with their own goods was right. Whether their team has repaired it is in the issue.
 6. **What we learned.** Tests of the parts don't show what lies between them. The walk also showed smaller things nobody had written down, such as four broken pieces that can't be recorded when the order was in cartons.
 7. **Do.** When one thing can arrive in two ways, run the same test through both.
 

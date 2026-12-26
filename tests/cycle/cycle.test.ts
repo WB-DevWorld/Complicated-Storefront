@@ -58,14 +58,14 @@ it("is shown in French in Togo, and in its first words in Ghana", async () => {
   says(ghana, String(known.title)); expect(plain(ghana).includes(String(known.french))).toBe(false)
 }, 60_000)
 
-/** A guest buys some of it and pays. Paystack says so three times. */
-async function buys(quantity: number) {
+/** A guest buys some of it, and as many of each other product, and pays. Paystack says so three times. */
+async function buys(quantity: number, also: string[] = []) {
   const go = visitor()
-  const { body } = await go(`${page}/products/${known.handle}`)
-  await go(`${page}/basket/add`, { variant: field(body, "variant"), handle: String(known.handle), quantity: String(quantity) })
+  for (const handle of [String(known.handle), ...also])
+    await go(`${page}/basket/add`, { variant: field((await go(`${page}/products/${handle}`)).body, "variant"), handle, quantity: String(quantity) })
   await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const options = (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1)
-  await go(`${page}/checkout/save-delivery`, { option: options.find((part) => part.includes("Next working day"))?.match(/value="([^"]+)"/)?.[1] ?? "" })
+  await go(`${page}/checkout/save-delivery`, { option: options.find((part) => /Next working day|Next-day/.test(part))?.match(/value="([^"]+)"/)?.[1] ?? "" })
   const total = field((await go(`${page}/checkout/pay`)).body, "total")
   const { to } = await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })
   expect(to).toContain("https://checkout.paystack.com/")
@@ -95,3 +95,11 @@ it("is sent and delivered, and the shopper sees it", async () => {
 }, 60_000)
 
 it("comes back in part, and the shelf fills up again", () => books("comes_back"), 60_000)
+
+it("is bought together with another company's goods", async () => {
+  await books("two_sellers")
+  says((await go(`${page}/products/${known.handle}`)).body, "Consolidated Businesses")
+  says((await go(`${page}/products/${known.cement}`)).body, "CETECH Ghana")
+  const { shop_order: shared, paid: shared_paid } = await buys(2, [String(known.cement)])
+  await books("shared_order", { shared, shared_paid })
+}, 120_000)
