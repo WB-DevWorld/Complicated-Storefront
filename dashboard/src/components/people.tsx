@@ -1,3 +1,4 @@
+import { forStaff } from "../called"
 import Link from "next/link"
 import type { AdminViewServerProps } from "payload"
 import { covers, endsIn, isOwner, isStopped, may, sees, shopsWith } from "../access"
@@ -26,7 +27,7 @@ export async function PeoplePage(props: AdminViewServerProps) {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req, asked = (name: string) => { const x = [searchParams?.[name]].flat()[0]; return typeof x === "string" ? x : "" }
   const frame = (inside: React.ReactNode) => <Work props={props} title="People and shops">{inside}</Work>
   const mine = shopsWith(user, ON_PEOPLE)
-  const { docs: shops } = isOwner(user) || mine.length ? await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, sort: "name", select: { name: true, key: true }, overrideAccess: true, where: isOwner(user) ? {} : { id: { in: mine } } }) : { docs: [] }
+  const shops = isOwner(user) || mine.length ? forStaff((await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, select: { name: true, called: true, key: true }, overrideAccess: true, where: isOwner(user) ? {} : { id: { in: mine } } })).docs) : []
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return frame(<p>This page is for people who run a shop. <Link href="/admin/access">See what you may do</Link>.</p>)
   const look = (p: Permission) => sees(user, shop.id, p), now = (p: Permission) => may(user, shop.id, p)

@@ -1,3 +1,4 @@
+import { forStaff } from "./called"
 import { randomInt } from "node:crypto"
 import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest, Where } from "payload"
@@ -184,7 +185,7 @@ export function mustSee(user: unknown, shop: number) { if (!sees(user, shop, "su
 export async function deskShops(payload: Payload, user: unknown) {
   const ids = shopsWith(user, "support.answer")
   if (!isOwner(user) && !ids.length) return []
-  return (await payload.find({ ...all, collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, sort: "name", draft: false, pagination: false, select: { key: true, name: true, support: true, _status: true } })).docs
+  return forStaff((await payload.find({ ...all, collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, draft: false, pagination: false, select: { key: true, name: true, called: true, support: true, _status: true } })).docs)
 }
 /** Agreed, and not finished: the goods are on their way back, or here and not paid back, or the customer hasn't heard of the money. */
 const UNDER_WAY: Where = { and: [{ kind: { equals: "return" } }, { stage: { in: ["agreed", "arrived", "refunded"] } }, { state: { not_equals: "closed" } }] }

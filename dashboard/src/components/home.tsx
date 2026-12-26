@@ -1,3 +1,4 @@
+import { forStaff, staffName } from "../called"
 import Link from "next/link"
 import type { ServerProps } from "payload"
 import { Suspense } from "react"
@@ -28,7 +29,7 @@ export async function Home({ payload, user }: ServerProps) {
   const settings = shopsWith(user, READS), all = Object.keys((user as { can?: object }).can ?? {}).map(Number)
   // Somebody who only sees orders or numbers may not read a shop's settings. All they are told of it is its name.
   const others = owner ? [] : all.filter((id) => !settings.includes(id))
-  const named = others.length ? (await payload.find({ collection: "shops", where: { id: { in: others } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true, key: true }, overrideAccess: true })).docs : []
+  const named = others.length ? forStaff((await payload.find({ collection: "shops", where: { id: { in: others } }, draft: true, depth: 0, pagination: false, select: { name: true, called: true, key: true }, overrideAccess: true })).docs) : []
   const rest = named.map((s) => <section key={s.id}>{(named.length > 1 || settings.length > 0) && <h2>{s.name}</h2>}{sees(user, s.id, "orders.see") && <Glance payload={payload} user={user} id={s.id} />}<p className="desk-shop__do"><Ways user={user} id={s.id} shop={s.key} /></p></section>)
   if (!owner && !settings.length && named.length) return <Page>
     <header className="desk-top"><h1>Your work</h1></header>
@@ -53,9 +54,9 @@ export async function Home({ payload, user }: ServerProps) {
   const troubled = (await payload.find({ ...ask, collection: "domains", where: { or: [{ missingSince: { exists: true } }, { status: { equals: "failed" } }] } })).docs
   const marks = shops.docs.flatMap((s) => idOf(s.look?.logo) ?? [])
   const logos = new Map(marks.length ? (await payload.find({ ...ask, collection: "pictures", where: { id: { in: marks } } })).docs.map((p) => [p.id as unknown, p.url ?? undefined]) : [])
-  const nameOf = new Map(shops.docs.map((s) => [s.id as unknown, s.name]))
+  const nameOf = new Map(shops.docs.map((s) => [s.id as unknown, staffName(s)]))
   const changes = [
-    ...shops.docs.map((d) => ({ what: "Shop", name: d.name, href: `/admin/collections/shops/${d.id}`, shop: "", ...of(d) })),
+    ...shops.docs.map((d) => ({ what: "Shop", name: staffName(d), href: `/admin/collections/shops/${d.id}`, shop: "", ...of(d) })),
     ...pages.docs.map((d) => ({ what: "Page", name: d.title || d.name || "No title yet", href: `/admin/collections/pages/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
     ...articles.docs.map((d) => ({ what: "Article", name: d.title || d.name || "No title yet", href: `/admin/collections/articles/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
     ...menus.docs.map((d) => ({ what: "Menu", name: d.name || "No name yet", href: `/admin/collections/menus/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
@@ -68,7 +69,7 @@ export async function Home({ payload, user }: ServerProps) {
 
   return <Page>
     <header className="desk-top"><h1>Your work</h1></header>
-    <Tasks payload={payload} user={user} shops={[...shops.docs.map((s) => ({ id: s.id, key: s.key, name: s.name, open: main.docs.some((m) => m.id === s.id && m._status === "published") })), ...named.map((s) => ({ id: s.id, key: s.key, name: s.name, open: true }))]} />
+    <Tasks payload={payload} user={user} shops={[...shops.docs.map((s) => ({ id: s.id, key: s.key, name: staffName(s), open: main.docs.some((m) => m.id === s.id && m._status === "published") })), ...named.map((s) => ({ id: s.id, key: s.key, name: s.name, open: true }))]} />
     <Checks payload={payload} user={user} />
     <header className="desk-top">
       <h2 className="desk-h">Your shops</h2>
@@ -86,7 +87,7 @@ export async function Home({ payload, user }: ServerProps) {
           <Front name={s.name} logo={logos.get(idOf(s.look?.logo)) ?? s.look?.logoUrl ?? undefined} colours={s.look} design={s.look?.design as Design} />
           <div className="desk-shop__body">
             <div className="desk-shop__head">
-              <h2><Link href={`/admin/collections/shops/${s.id}`}>{s.name}</Link></h2>
+              <h2><Link href={`/admin/collections/shops/${s.id}`}>{staffName(s)}</Link></h2>
               <span className="desk-state" data-state={STATE[state][1]}>{state === "same" && (stands.state === "open" || stands.state === "closed") ? stands.name : STATE[state][0]}</span>
             </div>
             <p className="desk-shop__where">{address ? (open ? <a href={address} target="_blank" rel="noopener">{address.replace(/^https?:\/\//, "")}</a> : address.replace(/^https?:\/\//, "")) : "No address yet"} · {DESIGNS[s.look?.design as Design]?.split(":")[0] ?? "No"} design</p>
