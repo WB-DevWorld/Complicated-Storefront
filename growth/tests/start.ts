@@ -4,6 +4,7 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { NestFactory } from "@nestjs/core"
 import pg from "pg"
+import { AREAS, roleOf } from "../src/platform/database.js"
 import { migrate } from "../src/migrate.js"
 
 const server = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5432/postgres"
@@ -15,11 +16,13 @@ export async function freshDatabase() {
   await root.connect()
   await root.query(`create role ${name} login createrole password 'test-only'`)
   await root.query(`create database ${name} owner ${name}`)
+  // One test file after another: two that make the areas' roles in the same moment would shut each other out.
+  await root.query("select pg_advisory_lock(7403301)")
   // Roles belong to the whole server. The first test makes an area's role, and the next tests' logins need it given to them.
-  const roles = (await root.query<{ rolname: string }>("select rolname from pg_roles where rolname in ('growth_sales')")).rows
+  const roles = (await root.query<{ rolname: string }>("select rolname from pg_roles where rolname = any($1)", [AREAS.map(roleOf)])).rows
   for (const { rolname } of roles) await root.query(`grant ${rolname} to ${name} with admin option`)
   const url = new URL(server); url.pathname = `/${name}`; url.username = name; url.password = "test-only"
-  await migrate(url.href, () => {})
+  try { await migrate(url.href, () => {}) } finally { await root.query("select pg_advisory_unlock(7403301)") }
   const drop = async () => { await root.query(`drop database ${name} with (force)`); await root.query(`drop role ${name}`).catch(() => {}); await root.end() }
   return { url: url.href, drop }
 }

@@ -5,7 +5,7 @@ import pg from "pg"
  * The business areas. Each has a schema of its own in Postgres and a role that reaches only that schema.
  * Adding one: its name here, its folder in src/ and its folder in migrations/.
  */
-export const AREAS = ["sales"] as const
+export const AREAS = ["sales", "marketing", "insight"] as const
 export type Area = (typeof AREAS)[number]
 export const roleOf = (area: Area) => `growth_${area}`
 

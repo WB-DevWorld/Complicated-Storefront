@@ -8,7 +8,7 @@ import { AREAS } from "../src/platform/database.js"
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], sales: [] }
+const MAY_USE: Record<string, string[]> = { platform: [], sales: [], marketing: [], insight: ["sales", "marketing"] }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))
