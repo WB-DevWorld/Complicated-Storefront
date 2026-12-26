@@ -4,6 +4,7 @@ import { Blocks, pageOf } from "@/components/content"
 import { nameOf } from "@/components/page-links"
 import { besideOf, Named, WayLink } from "@/components/ways"
 import { pagesOf } from "@/lib/pages"
+import { contentsOf } from "@/lib/reading"
 import type { Block } from "@/settings/content"
 import type { WrittenFacts } from "../contract"
 import { Reach } from "./frame"
@@ -18,7 +19,7 @@ const SHORT = 260
 
 /** A page the shop's staff wrote: what it is about on the shop's colour, each part in a card, and beside them the other pages and the store. */
 export function AtlasPage({ facts: { w, name, page } }: { facts: WrittenFacts }) {
-  const { lead, parts } = partsOf(page.body), asked = askedIn(page.body), contact = name === nameOf(w, "contact")
+  const { lead, parts } = partsOf(page.body), asked = askedIn(page.body), contact = name === nameOf(w, "contact"), /** Each heading keeps its own address. */ named = contentsOf(page.body)
   const answers = asked.length >= QUESTIONS && asked.length === parts.length, pairs = parts.length > 1 && parts.every((p) => lengthOf(p.blocks) <= SHORT)
   // Sections that staff put under the text (page.parts) take the whole width, so nothing stands beside a text above them.
   const alone = !page.body.length || page.parts.length > 0
@@ -28,7 +29,7 @@ export function AtlasPage({ facts: { w, name, page } }: { facts: WrittenFacts })
       {lead.length > 0 && <div className="lead"><Blocks w={w} blocks={lead} /></div>}
       {contact && <Reach w={w} />}
       {answers ? <section className="atlas-card asked">{asked.map((a, i) => <details key={a.question} open={i === 0}><summary><h2>{a.question}</h2><Icon name="next" /></summary><Blocks w={w} blocks={a.answer} /></details>)}</section>
-        : <div className="parts" data-pairs={pairs ? "" : undefined}>{parts.map((p, i) => <section className="atlas-card" key={i}><Blocks w={w} blocks={p.blocks} /></section>)}</div>}
+        : <div className="parts" data-pairs={pairs ? "" : undefined}>{parts.map((p, i) => <section className="atlas-card" key={i}><Blocks w={w} blocks={p.blocks} parts={named} /></section>)}</div>}
     </article>}
     {!alone && <aside><Others w={w} now={name} />{/* The page "contact" says where the store is itself. */ !contact && <Seller w={w} />}</aside>}
   </div>
