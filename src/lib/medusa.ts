@@ -105,17 +105,28 @@ export function inOrder(p: Product): Product {
   return { ...p, variants: p.variants.map(withPrices).sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0) || price(a) - price(b) || a.title.localeCompare(b.title, "en", { numeric: true })) }
 }
 
+/**
+ * A product stands in several shops, and ERPNext can send words meant for one of them alone, with the
+ * sales channels they are for (`channels` on a row of `cetech_local_texts`). Another shop's are taken out here,
+ * once, so that no page, search or sitemap shows them. A row that names no channels is left as it is.
+ */
+export const ownWords = (s: Storefront) => <P extends Pick<Product, "metadata">>(p: P): P => {
+  const rows = p.metadata?.cetech_local_texts, here = s.medusa.salesChannelId
+  if (!Array.isArray(rows)) return p
+  const kept = rows.filter((r: { channels?: unknown } | null) => !Array.isArray(r?.channels) || (here !== undefined && r.channels.includes(here)))
+  return kept.length === rows.length ? p : { ...p, metadata: { ...p.metadata, cetech_local_texts: kept } }
+}
 export const productFields = "id,title,subtitle,handle,description,thumbnail,external_id,collection_id,created_at,updated_at,*images,+metadata,*options,*options.values,*categories,*variants,*variants.options,*variants.calculated_price,*variants.prices,+variants.inventory_quantity"
 export async function products(s: Storefront, region: Region, o: { q?: string; limit: number; offset: number }) {
   const query = new URLSearchParams({ region_id: region.id, limit: String(o.limit), offset: String(o.offset), order: "title", fields: productFields, ...(o.q ? { q: o.q } : {}) })
   const got = await call<{ products: Product[]; count: number }>(s, `/store/products?${query}`)
-  return { ...got, products: got.products.map(inOrder) }
+  return { ...got, products: got.products.map(inOrder).map(ownWords(s)) }
 }
 export const product = cache(async (s: Storefront, regionId: string, handle: string) => {
   return remember(`handle|${s.id}|${regionId}|${handle}`, PRICES, async () => {
     const query = new URLSearchParams({ region_id: regionId, handle, limit: "1", fields: productFields })
     const found = (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products[0]
-    return found ? inOrder(found) : null
+    return found ? ownWords(s)(inOrder(found)) : null
   })
 })
 /** What decides whether the products of a basket may be sold: their own facts, and their variants'. */
@@ -125,7 +136,8 @@ export async function productFacts(s: Storefront, ids: string[]) {
   return ids.length ? (await call<{ products: Product[] }>(s, `/store/products?${query}`)).products : []
 }
 export async function handles(s: Storefront, limit: number, offset: number) {
-  return call<{ products: Pick<Product, "handle" | "updated_at" | "thumbnail" | "metadata">[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at,thumbnail,%2Bmetadata`)
+  const got = await call<{ products: Pick<Product, "handle" | "updated_at" | "thumbnail" | "metadata">[]; count: number }>(s, `/store/products?limit=${limit}&offset=${offset}&order=id&fields=handle,updated_at,thumbnail,%2Bmetadata`)
+  return { ...got, products: got.products.map(ownWords(s)) }
 }
 
 const CART = "+items.total,+items.original_total,+items.variant_id,*shipping_methods,+completed_at"
