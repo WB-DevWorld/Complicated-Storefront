@@ -219,6 +219,13 @@
   .shape::before { content: ""; position: absolute; z-index: -1; inset: 0 0 4%; background: var(--two); mask: var(--ribbon) center / 100% 100% no-repeat; }
   .shape::after { content: ""; position: absolute; left: 0; bottom: 0; width: 34%; aspect-ratio: 200 / 130; background: color-mix(in srgb, var(--ink) 38%, var(--calm)); mask: var(--pebbles) center / contain no-repeat; }
   .shape .pic { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: none; border-radius: 47% 53% 42% 58% / 52% 44% 56% 48%; }
+  /* One product up close, on the same shape as the staff's advice. */
+  .upclose .shape::before { background: var(--one); }
+  .upclose .shape .pic { padding: 12%; aspect-ratio: 5 / 4; object-fit: contain; background: none; mix-blend-mode: multiply; border-radius: 0; }
+  .upclose .written > .soft { margin: 0 0 0.5rem; }
+  .upclose .written h2 { margin: 0 0 1rem; }
+  .upclose .row { align-items: center; gap: 1.25rem; margin-top: 1.5rem; }
+  .upclose .price { font-size: 1.375rem; }
   /* Two in a row on a phone, and none left over. */
   @media (max-width: 639px) {
     .talls > :last-child:nth-child(odd), .scene .card:last-child:nth-child(odd) { display: none; }
@@ -620,4 +627,45 @@
     &:is(:hover, :focus-within) :is(.act, .peek a, .peek .beside) { opacity: 1; pointer-events: auto; }
     &:is(:hover, :focus-within) .act { box-shadow: var(--lift); clip-path: inset(0 -9px -9px); }
   }
+}
+[data-design="studio"] {
+  /* An article without a picture of its own shows what it is about. */
+  .story > .stage { width: 100%; aspect-ratio: 16 / 10; border-radius: 0; background: var(--one); }
+  .stories > li:nth-child(4n + 2) .stage { background: var(--two); }
+  .stories > li:nth-child(4n + 3) .stage { background: var(--three); }
+  .stories > li:nth-child(4n) .stage { background: var(--four); }
+  .story > .stage .pic { width: 70%; height: 82%; aspect-ratio: auto; object-fit: contain; }
+  .story > .drawn::before { content: ""; width: 38%; aspect-ratio: 200 / 130; background: color-mix(in srgb, var(--ink) 38%, var(--calm)); mask: var(--pebbles) center / contain no-repeat; }
+  .story .on { margin-top: 0.875rem; color: var(--link); font-size: 0.875rem; font-weight: 600; }
+  @media (min-width: 860px) {
+    /* As many beside each other as there are, so that no place stays empty. */
+    .stories:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stories:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stories:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
+    .stories:not(:has(> :nth-child(3))) .story { flex-direction: row; align-items: center; }
+    .stories:not(:has(> :nth-child(3))) .story > :is(.stage, img) { width: 42%; flex: none; align-self: stretch; aspect-ratio: 4 / 3; height: auto; }
+    .stories:not(:has(> :nth-child(2))) .story > :is(.stage, img) { width: 32%; aspect-ratio: 2 / 1; }
+  }
+
+  /* What staff wrote, on a white sheet: a page under a band with its name, an article in the middle of the page. */
+  main > .written:has(> h1), .reading { max-width: none; padding: 0 1.25rem 1.5rem; background: var(--card); border-radius: var(--radius); }
+  main > .written:has(> h1) > h1 { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; min-height: 73px; margin: 0 -1.25rem 1.25rem; padding: 0.75rem 1.25rem; border-radius: var(--radius) var(--radius) 0 0; background: var(--calm); }
+  main > .written:has(> h1) > h1::before { content: ""; position: absolute; z-index: -1; right: 4%; top: -30%; width: min(44%, 34rem); height: 170%; background: color-mix(in srgb, var(--light) 60%, var(--calm)); mask: var(--ribbon) center / 100% 100% no-repeat; }
+  main > .written:has(> h1) > :not(h1) { max-width: 46rem; }
+  .reading { padding-top: 1.5rem; }
+  main > .written:has(> h1) + * { margin-top: 1rem; }
+  .reading .chosen .card { border: 1px solid var(--line); }
+  .written li::marker { color: var(--link); }
+  @media (min-width: 900px) {
+    main > .written:has(> h1) { padding: 0 3rem 3rem; }
+    main > .written:has(> h1) > h1 { min-height: 190px; margin: 0 -3rem 2.25rem; padding-inline: 3rem; }
+    .reading { width: min(100%, 62rem); margin-inline: auto; padding: 3rem clamp(3rem, 9vw, 9rem); }
+  }
+
+  /* An address that doesn't exist: the shapes of the opening, so that it is a page like the others. */
+  .missing { position: relative; isolation: isolate; margin-top: 1rem; padding: 4.5rem 1.25rem 6rem; overflow: hidden; background: var(--calm); }
+  .missing::before { content: ""; position: absolute; z-index: -1; right: 6%; top: -25%; width: min(70%, 34rem); height: 150%; background: color-mix(in srgb, var(--light) 60%, var(--calm)); mask: var(--ribbon) center / 100% 100% no-repeat; }
+  .missing::after { content: ""; position: absolute; left: 6%; bottom: 1.25rem; width: 7rem; aspect-ratio: 200 / 130; background: color-mix(in srgb, var(--ink) 38%, var(--calm)); mask: var(--pebbles) center / contain no-repeat; }
+  .missing h1 { font-size: clamp(1.75rem, 1rem + 3vw, 3rem); }
+  .missing + .ways-on { margin-top: 1.5rem; }
 }

@@ -9,6 +9,7 @@ import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
 import { LinePicture } from "@/components/checkout"
 import { ReturnLink } from "@/components/returns"
+import { buyerOf } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
@@ -42,7 +43,7 @@ export default async function PastOrder({ params }: Props) {
     if (!got) notFound()
     const { o, momo } = got
     const m = (n: number) => money(n, o.currency_code, lang)
-    const a = o.shipping_address, { off, codes, delivery } = sums(o, true)
+    const a = o.shipping_address, buyer = buyerOf(o), { off, codes, delivery } = sums(o, true)
     return <Area w={w} title={`${t.orderNo} ${o.display_id}`} at="/orders">
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
       <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{dayOf(o.created_at, lang, "long")}</strong></p><Marks w={w} o={o} owing={Boolean(momo)} /></header>
@@ -64,6 +65,7 @@ export default async function PastOrder({ params }: Props) {
         </section>
         <div>
           {a?.address_1 && <section className="panel"><h2>{t.deliverTo}</h2><address>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</address></section>}
+          {buyer && <section className="panel"><h2>{t.buyerFor}</h2><p>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p></section>}
           <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={here} />}</div>
         </div>
       </div>
