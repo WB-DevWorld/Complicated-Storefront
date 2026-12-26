@@ -1,6 +1,6 @@
 /** Words of asking for a price for a large quantity. */
 const en = {
-  quoteTitle: "Ask for a price", quoteBasket: "Buying a lot, or for a business? Ask for a price", quoteOrder: "Need more than we have, or a price for the whole list? Ask for a price",
+  quoteTitle: "Ask for a price", quoteProduct: "Need many, or buying for a business? Ask for a price", quoteBasket: "Buying a lot, or for a business? Ask for a price", quoteOrder: "Need more than we have, or a price for the whole list? Ask for a price",
   quoteIntro: "Say what you need and how many, also when it is more than we have in stock. Our sales team reads it and answers with a price. You don’t pay anything now, and nothing is kept aside for you yet.",
   quoteGoods: "What you need", quoteZero: "Leave 0 for what you don’t need.", quoteNow: "Price today, each", quoteNoPrice: "No price yet", quoteGone: "Something in this list is not sold here any more, so it is left out:", quotePieces: "How many",
   quoteWho: "Where can we answer?", quoteName: "Your name", quoteBusiness: "Business name (optional)", quoteTin: "Tax identification number, TIN (optional)", quoteNote: "What should we know? For example by when you need it (optional)",
@@ -15,7 +15,7 @@ const en = {
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: Record<keyof typeof en, string> = {
-  quoteTitle: "Demander un prix", quoteBasket: "Grande quantité, ou achat pour une entreprise ? Demandez un prix", quoteOrder: "Besoin de plus que notre stock, ou d’un prix pour toute la liste ? Demandez un prix",
+  quoteTitle: "Demander un prix", quoteProduct: "Grande quantité, ou achat pour une entreprise ? Demandez un prix", quoteBasket: "Grande quantité, ou achat pour une entreprise ? Demandez un prix", quoteOrder: "Besoin de plus que notre stock, ou d’un prix pour toute la liste ? Demandez un prix",
   quoteIntro: "Dites-nous ce qu’il vous faut et en quelle quantité, même si c’est plus que notre stock. Notre équipe commerciale lit votre demande et répond avec un prix. Vous ne payez rien maintenant, et rien n’est encore réservé pour vous.",
   quoteGoods: "Ce qu’il vous faut", quoteZero: "Laissez 0 pour ce dont vous n’avez pas besoin.", quoteNow: "Prix du jour, par pièce", quoteNoPrice: "Pas encore de prix", quoteGone: "Un produit de cette liste n’est plus vendu ici et a été retiré :", quotePieces: "Quantité",
   quoteWho: "Où pouvons-nous vous répondre ?", quoteName: "Votre nom", quoteBusiness: "Nom de l’entreprise (facultatif)", quoteTin: "Numéro d’identification fiscale, TIN (facultatif)", quoteNote: "Que devons-nous savoir ? Par exemple pour quand (facultatif)",

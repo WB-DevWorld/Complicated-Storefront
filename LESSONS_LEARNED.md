@@ -32,6 +32,7 @@ Some lessons stand in the file under another subject than here.
 **[Building the app](#building-the-app)**
 
 - [A hidden box that would have been in plain sight](#a-hidden-box-that-would-have-been-in-plain-sight)
+- [A name for a colour that was also a number](#a-name-for-a-colour-that-was-also-a-number)
 - [Cleaning a text changed its figures](#cleaning-a-text-changed-its-figures)
 - [A front page tried only with a full catalogue](#a-front-page-tried-only-with-a-full-catalogue)
 - [A panel opened early shut itself](#a-panel-opened-early-shut-itself)
@@ -223,6 +224,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** Found by reading the rule again: the tests of the form send it without a browser. `tests/access/pages.test.ts` now measures the box in one.
 6. **What we learned.** A silent trap that people can see loses real customers' messages, and nobody hears of it.
 7. **Do.** Look at every form with a trap in a real browser, and read the whole selector before calling a rule a copy.
+
+### A name for a colour that was also a number
+
+1. **Context.** The theme Atlas kept its pale grey in a style variable called `--row`. A product without a photo shows a drawn parcel on it.
+2. **Challenge.** On lists the parcel stood there. In the sliding rows on the product page and the basket the same card was an empty white square.
+3. **Root cause.** The shared sliding row uses `--row` too, for how many cards stand side by side. Inside it the colour was the number 5, so the browser dropped the whole background and said nothing.
+4. **Action.** Atlas's colour is now `--mist`, and its own copy of the parcel is gone, because the shared cards draw one.
+5. **Result.** The parcel shows in every row, looked at on the product page, the basket and the front page.
+6. **Do.** Before naming a style variable in a theme, search `src/components/styles` for it. Look at each card in a row that slides as well, not only in a list.
+7. **Evidence.** PR 219; `src/components/styles/catalogue.css` (`.grid.rail.slide`), `src/themes/atlas/styles/`.
 
 ### Cleaning a text changed its figures
 

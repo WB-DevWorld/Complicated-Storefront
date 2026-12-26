@@ -40,6 +40,7 @@ it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fit
         expect((await page.goto(`${site}/shop/gh/en${path}`))?.status(), where).toBe(200)
         expect(await page.getAttribute("html", "data-design")).toBe(design)
         if (path.endsWith("/return")) expect(await page.locator(".returning").count(), where).toBe(1)
+        if (path.startsWith("/products/")) expect(await page.locator('main a[href*="/quote?p="]').count(), `${where}: one way to ask for a price`).toBe(1)
         await look(where)
       }
       await page.goto(`${site}/shop/gh/en/basket/shared?p=1.2`); await page.click(".sizes > button"); await page.waitForURL("**/basket")

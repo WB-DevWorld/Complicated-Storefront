@@ -56,6 +56,12 @@ it("takes what is sold out or has no price yet, from the quick order too", async
   expect(words(mail.state.mails[0]!.raw)).toContain("No price in the shop. In stock then: 0")
 })
 
+it("leads there from a product, also one that is sold out", async () => {
+  const link = (html: string) => plain(html).match(/<p class="ask-price"><a[^>]*href="([^"]+)"/)?.[1]
+  const { body } = await visitor()(`${page}/products/bucket?v=variant_b20`), to = link(body)
+  expect(body).not.toContain('id="buy"'); expect(to).toBe(`${page}/quote?p=b20.1`); expect((await visitor()(to!)).status).toBe(200)
+  expect(link((await visitor()("/gh/en/products/paint", undefined, { port: APP, host: "south.localhost:3100" })).body), "without an email to send it with").toBeUndefined()
+})
 it("sends one email for the same form twice, and says so when nothing went out", async () => {
   const go = visitor(), form = { ...who(), "q.variant_b4": "10" }
   const first = (await go(`${page}/quote/send`, form)).to!, second = (await go(`${page}/quote/send`, form)).to!
