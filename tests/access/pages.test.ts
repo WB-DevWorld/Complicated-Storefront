@@ -28,7 +28,7 @@ beforeAll(async () => {
   const pages = ["delivery", "returns", "privacy", "contact"].map((name) => ({ name, title: { en: `About ${name}` }, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } }))
   mail = mailbox(9465, FROM, PASSWORD)
   const texts = await someTexts()
-  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { payments: [...JSON.parse(readFileSync("config/test.json", "utf8"))[0].payments, { provider: "pp_momo_momo", label: { en: "Mobile Money from your phone", fr: "Mobile Money depuis votre téléphone" } }], discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4 }, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
+  shop = await startShop({ content: { ...texts, pages: [...pages, ...texts.pages] }, record: { payments: [...JSON.parse(readFileSync("config/test.json", "utf8"))[0].payments, { provider: "pp_momo_momo", label: { en: "Mobile Money from your phone", fr: "Mobile Money depuis votre téléphone" } }], discountCodes: true, shareBasket: true, buyAgain: true, returnRequests: true, support: { answerHours: 4 }, quoteRequests: true, buyerDetails: true, delivery: { days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD" } }, env: { MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca }, support: "help@north.test" })
   payPage = http.createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end("<title>Pay</title>") }).listen(9922)
   shop.back.state.categories = [{ id: "c_paint", name: "Paint", handle: "paint", parent_category_id: null, rank: 0, description: "Paint for walls." }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
@@ -98,7 +98,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
 
   it("has no fault on the pages before the basket", async () => {
     const found: string[] = []
-    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/help", "/help?product=paint&error=help_details", "/basket", "/basket/shared?p=1.2-9.1", "/basket/shared?p=0", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
+    for (const path of [`${site}/shop`, "", "/products", "/categories", "/categories/paint", "/categories/paint?brand=Odd", "/collections/best", "/prices", "/prices/brands/row", "/brands", "/search?q=paint", "/search?q=nothing-like-it", "/products/paint", "/products/bucket", "/products/bucket?v=b4", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/articles/topics/painting", "/pages/spring", "/help", "/help?product=paint&error=help_details", "/basket", "/basket/shared?p=1.2-9.1", "/basket/shared?p=0", "/quote", "/quote?p=1.2&error=quote_failed", "/newsletter", "/newsletter?error=email", `${site}/shop/tg/fr/articles/store-paint`, `${site}/shop/tg/fr/products/paint`, `${site}/shop/offline`]) {
       await open(path); found.push(...await faults(path || "home"))
       // The box for programs that fill in forms: a customer who sees it and fills it in would lose the message.
       if (path.startsWith("/help")) expect(await page.locator(".trap").evaluateAll((all) => all.length > 0 && all.every((x) => Math.max(x.clientWidth, x.clientHeight) <= 1)), path).toBe(true)
@@ -123,6 +123,10 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await context.clearCookies(); await openWithHelper("/products/paint"); await tabTo('form[action$="/basket/add"] button:not([type])'); await page.keyboard.press("Enter"); await page.waitForSelector("dialog.tray li")
     await open("/basket"); await tabTo(".send-on summary"); await page.keyboard.press("Enter")
     expect(await page.locator(".send-on input").inputValue()).toMatch(/\/basket\/shared\?p=/); found.push(...await faults("the link to a basket"))
+    // From that basket to a request for a price.
+    await press('a[href*="/quote?p="]', "**/quote?p=*"); found.push(...await faults("asking for a price"))
+    for (const [box, words] of [["name", "Ama"], ["email", `${screen}@example.test`], ["phone", "+233 20 000 0000"], ["town", "Kumasi"]] as const) { await tabTo(`[name="${box}"]`); await page.keyboard.type(words) }
+    await press(".returning button", "**/quote?sent=*"); expect(await page.locator('main [role="status"] h1').innerText()).toBe("We have your request"); found.push(...await faults("a sent request for a price"))
     expect(found).toEqual([])
   })
 
@@ -161,6 +165,10 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
+    // For a business: the part opens with the keyboard, and its boxes come next.
+    await tabTo(".for-business summary"); await page.keyboard.press("Enter")
+    await tabTo('[name="business"]'); await page.keyboard.type("Ama Ltd"); await tabTo('[name="tin"]'); await page.keyboard.type("C0001234567")
+    found.push(...await faults("checkout for a business"))
     await press('form[action$="/checkout/save-address"] button', "**/checkout/delivery")
     found.push(...await faults("delivery"))
     await tabTo('[name="option"]'); await page.keyboard.press("Space")
@@ -225,6 +233,12 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
       // Opening the answer scrolled the page, and a bar that stays at the top then lies over half a button. That is no fault of the page.
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
       expect(await faults("told product")).toEqual([])
+      // On a tablet the words follow the picture. They don't wait for the end of everything beside it.
+      if (process.env.DESIGN === "market") {
+        const size = page.viewportSize()!; await page.setViewportSize({ width: 820, height: 1100 })
+        const room = await page.evaluate(() => document.querySelector(".tucked > .told")!.getBoundingClientRect().top - document.querySelector(".tucked > .gallery")!.getBoundingClientRect().bottom)
+        await page.setViewportSize(size); expect(room).toBeLessThan(80)
+      }
     } finally { shop.back.state.facts = {} }
   })
 
@@ -354,7 +368,7 @@ it("fits a very narrow screen, or a page enlarged to four times its size, withou
   const wide: string[] = []
   await open("/products/bucket"); await page.click('form.buy button:not([type])'); await page.waitForSelector("dialog.tray li")
   const order = `/order/${sealOrder({ id: "north" }, "order_access_phone")}`
-  for (const path of [`${site}/shop`, "", order, `${order}/return`, `${site}/shop/tg/fr${order}/return`, "/basket/shared?p=1.2", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/help?product=paint", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
+  for (const path of [`${site}/shop`, "", order, `${order}/return`, `${site}/shop/tg/fr${order}/return`, "/basket/shared?p=1.2", "/quote?p=1.2", "/categories/paint", "/prices/brands/row", "/search?q=paint", "/products/paint", "/products/bucket", "/articles", "/articles/choose-a-brush", "/articles/paint-sizes", "/pages/spring", "/help?product=paint", "/saved", "/compare?p=prod_1,prod_b", "/quick-order?list=P4,2%0Abucket%0Azz", "/basket", "/checkout", `${site}/shop/tg/fr/products/bucket`, bloom, `${bloom}/categories/paint`, `${bloom}/products/bucket`]) {
     await open(path)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (over > 0) wide.push(`${path || "home"}: ${over}px too wide`)

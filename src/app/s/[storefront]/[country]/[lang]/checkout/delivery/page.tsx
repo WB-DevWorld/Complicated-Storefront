@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Icon, Notice } from "@/components"
 import { Arrives } from "@/components/arrives"
 import { addressLines, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
+import { buyerOf } from "@/lib/buyer"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
 import { byBus, byRider, clockOf, priceOf, shortFor, stationOf } from "@/lib/delivery"
 import { money } from "@/lib/money"
@@ -28,7 +29,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
     <CheckoutTop w={w} /><Way w={w} at={1} /><Notice t={t} code={error} />
     <div className="till">
     <Summary w={w} of={c} edit />
-    <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email)]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
+    <Parts w={w} at={2} done={[addressLines(c.shipping_address!, c.email, buyerOf(c))]}>{options.length === 0 ? <p>{t.noDelivery}</p> :
       <form className="form" method="post" action={`${path}/checkout/save-delivery`}>
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {days && <p>{days}</p>}

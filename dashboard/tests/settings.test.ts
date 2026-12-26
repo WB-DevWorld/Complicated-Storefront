@@ -25,6 +25,8 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   "delivery.closed": "Medusa will hold the holidays. Until then only the server's file may",
   support: "The help page. Its fields come with the list of customers' messages in the dashboard, which is the next step",
   earlierShop: "Written once, when a brand moves from another shop. No field was made for it",
+  quoteRequests: "The shop follows it already. The dashboard gets its box with its next database step",
+  buyerDetails: "The same. It is switched on only once the Commerce Bridge reads the business from an order",
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",
   closed: "The shop follows it. A switch of its own (src/brands.ts), so that it takes effect without a publish",
   access: "A list of its own, under Customers of other shops, that counts without a publish (src/visiting.ts)",
