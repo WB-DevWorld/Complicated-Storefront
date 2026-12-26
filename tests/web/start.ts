@@ -86,7 +86,7 @@ export async function startShop({ real, news, design, content, record, second, s
 /** A browser's cookies, and nothing else of a browser. */
 export function visitor() {
   const jar = new Map<string, string>()
-  const go = async (path: string, form?: Record<string, string> | string[][], more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string; /** As a router or a visitor would add them. */ headers?: Record<string, string> } = {}) => {
+  const go = async (path: string, form?: Record<string, string> | string[][] | FormData, more: { origin?: string; port?: number; host?: string; ip?: string; accept?: string; /** As a router or a visitor would add them. */ headers?: Record<string, string> } = {}) => {
     const url = new URL(path, site)
     // Next.js puts the title and the other metadata in the head only for a visitor that says what it is, as every browser and crawler does.
     const headers: Record<string, string> = { "user-agent": "storefront-test", cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }
@@ -95,9 +95,11 @@ export function visitor() {
     if (more.accept) headers.accept = more.accept
     Object.assign(headers, more.headers)
     if (form) headers.origin = more.origin ?? site
+    // A form with a file, the way a browser packs it.
+    const packed = form instanceof FormData ? new Response(form) : undefined, bytes = packed && Buffer.from(await packed.arrayBuffer())
     return new Promise<{ status: number; to?: string; body: string; headers: IncomingHttpHeaders }>((done, fail) => {
-      const data = form && new URLSearchParams(form).toString()
-      const r = request({ host: "127.0.0.1", port: more.port ?? FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { ...headers, ...(data ? { "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
+      const data = bytes ?? (form && new URLSearchParams(form as Record<string, string>).toString())
+      const r = request({ host: "127.0.0.1", port: more.port ?? FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { ...headers, ...(data ? { "content-type": packed?.headers.get("content-type") ?? "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
         for (const c of res.headers["set-cookie"] ?? []) { const [pair = ""] = c.split(";"); const cut = pair.indexOf("="); if (/max-age=0/i.test(c)) jar.delete(pair.slice(0, cut)); else jar.set(pair.slice(0, cut), pair.slice(cut + 1)); expect(c).toMatch(/Path=\/shop/) }
         let body = ""; res.on("data", (x) => (body += x)); res.on("end", () => done({ status: res.statusCode!, to: res.headers.location, body, headers: res.headers }))
       })
