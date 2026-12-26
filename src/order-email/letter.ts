@@ -8,6 +8,7 @@ import { kindOf, type Order, type Parcel, type PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { orderLink } from "@/lib/order-link"
 import { soldLine } from "@/lib/seller"
+import { placeOf } from "@/lib/signals"
 import { text } from "@/lib/text"
 import { fill } from "@/text/seo"
 
@@ -24,10 +25,11 @@ function followLink(shop: Storefront, o: Placed, lang: Language) {
 }
 const CELL = "padding:10px 0;border-bottom:1px solid #e3e6eb;vertical-align:top"
 /** The letter's frame, the same for each kind: what it says first, its table, the way to the order, and what comes after. `rows` are ready HTML. */
-function frame(shop: Storefront, lang: Language, x: { subject: string; title: string; number: number; first: string[]; rows: string; follow: string | null; words: string; after: string[] }) {
+function frame(shop: Storefront, lang: Language, x: { subject: string; title: string; number: number; first: string[]; /** The way to the store. */ map?: string; rows: string; follow: string | null; words: string; after: string[] }) {
   const t = text(lang, shop.brand.words), { primary } = shop.brand, button = `display:inline-block;background:${primary};color:${wordsOn(primary)};padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none`
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(x.subject)}</title></head><body style="margin:0;background:#f4f5f7;font:16px/1.5 Arial,sans-serif;color:#1d2433"><div style="max-width:36rem;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:10px;padding:24px">`
       + `<p style="margin:0 0 16px;font-weight:bold">${safe(shop.name)}</p><h1 style="font-size:22px;line-height:1.3;margin:0 0 8px">${safe(x.title)}</h1><p style="margin:0 0 16px">${safe(t.orderNo)}: <strong>${x.number}</strong></p>${x.first.map((p) => `<p style="margin:0 0 16px">${safe(p)}</p>`).join("")}`
+      + (x.map ? `<p style="margin:0 0 16px"><a href="${safe(x.map)}" style="color:#1d2433">${safe(t.directions)}</a></p>` : "")
       + `<table style="width:100%;border-collapse:collapse">${x.rows}</table>`
       + (x.follow ? `<p style="margin:24px 0 0"><a href="${safe(x.follow)}" style="${button}">${safe(x.words)}</a></p><p style="margin:8px 0 0;color:#566074">${safe(t.linkPrivate)}</p>` : "")
       + `${x.after.map((p) => `<p style="margin:16px 0 0;color:#566074">${safe(p)}</p>`).join("")}<p style="margin:24px 0 0"><a href="${safe(publicBase(shop))}" style="${x.follow ? "color:#1d2433" : button}">${safe(t.keepShopping)}</a></p></div></div></body></html>`
@@ -60,14 +62,15 @@ export function readyLetter(shop: Storefront, o: Placed & { fulfillments?: Parce
   const sure = here.every((f) => f.metadata?.cetech_ready_to_collect)
   const lines = sure ? o.items.map((i) => ({ name: [i.product_title, kindOf(i)].filter(Boolean).join(", "), count: (i.detail?.fulfilled_quantity ?? 0) - (i.detail?.delivered_quantity ?? 0) })).filter((l) => l.count > 0) : []
   const title = sure && o.items.every((i) => (i.detail?.fulfilled_quantity ?? i.quantity) >= i.quantity) ? t.mailReady : t.mailReadyPart
-  // The name of the choice says at which store. Medusa has it in English only.
-  const where = lang === "en" ? o.shipping_methods?.map((m) => m.name)[0] : undefined
-  const first = [...(where ? [`${where}.`] : []), ...(day ? [fill(t.collectBy, { day: dateName(day, lang) })] : []), t.mailReadyBring], ask = [phone, email].filter(Boolean).join(", ")
+  // The store's address and hours come from the shop's record, whatever country the customer looks from: they come to it. The choice's name is English only, so other languages get it when there is no address.
+  const spot = placeOf({ shop, country: (shop.medusa.shipsFrom ?? shop.priceCountry)!, lang }), choice = lang === "en" || !spot ? o.shipping_methods?.map((m) => m.name)[0] : undefined
+  const hours = spot ? [...spot.hours.map((h) => `${h.days}: ${h.time}`), ...(spot.closed ? [`${spot.closed}: ${t.closed}`] : [])] : []
+  const first = [...(choice ? [`${choice}.`] : []), ...(spot ? [`${t.mailReadyAt}: ${spot.address}`] : []), ...(hours.length ? [hours.join("; ")] : []), ...(day ? [fill(t.collectBy, { day: dateName(day, lang) })] : []), t.mailReadyBring], ask = [phone, email].filter(Boolean).join(", ")
   const after = [...(sellers.length ? [soldLine({ shop, t }, sellers)] : []), ...(ask ? [`${t.mailAsk} ${ask}`] : [])], subject = `${shop.name}: ${title} (${o.display_id})`
   return {
     subject,
-    text: [title, `${t.orderNo}: ${o.display_id}`, ...first, "", ...(lines.length ? [`${t.mailReadyGoods}:`, ...lines.map((l) => `${l.count} × ${l.name}`), ""] : []), ...(follow ? [`${t.follow}: ${follow}`, t.linkPrivate, ""] : []), ...after, "", publicBase(shop)].join("\n"),
-    html: frame(shop, lang, { subject, title, number: o.display_id, first, follow, words: t.follow, after,
+    text: [title, `${t.orderNo}: ${o.display_id}`, ...first, ...(spot ? [`${t.directions}: ${spot.map}`] : []), "", ...(lines.length ? [`${t.mailReadyGoods}:`, ...lines.map((l) => `${l.count} × ${l.name}`), ""] : []), ...(follow ? [`${t.follow}: ${follow}`, t.linkPrivate, ""] : []), ...after, "", publicBase(shop)].join("\n"),
+    html: frame(shop, lang, { subject, title, number: o.display_id, first, map: spot?.map, follow, words: t.follow, after,
       rows: lines.map((l) => `<tr><td style="${CELL}">${safe(l.name)}</td><td style="${CELL};text-align:right;white-space:nowrap">${l.count} ×</td></tr>`).join("") }),
   }
 }

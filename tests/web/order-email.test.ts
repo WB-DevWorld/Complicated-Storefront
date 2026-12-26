@@ -11,7 +11,7 @@ import { APP, FRONT, site, startShop, visitor } from "./start"
 const KEY = "test-only-notice-key-32-characters", FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 let shop: Awaited<ReturnType<typeof startShop>>, mail: ReturnType<typeof mailbox>
 const marks = mkdtempSync(join(tmpdir(), "order-emails-"))
-const start = () => startShop({ record: { orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks } })
+const start = () => startShop({ record: { signals: { place: { address: "1 Store Road, Accra", map: "https://maps.example.test/store", hours: [{ days: ["mon", "tue", "wed", "thu", "fri", "sat"], from: "07:00", to: "17:30" }] } }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks } })
 beforeAll(async () => { mail = mailbox(9465, FROM, PASSWORD); shop = await start() })
 afterAll(async () => { await shop?.stop(); mail.server.close() })
 beforeEach(() => { Object.assign(mail.state, { how: "take", tries: 0, mails: [] }) })
@@ -106,7 +106,7 @@ it("tells a customer once that the order is ready to collect, and until when", a
   expect(await Promise.all([1, 2].map(() => tell(ready(id))))).toContain(200); expect(await tell(ready(id))).toBe(200)
   expect(mail.state.mails).toHaveLength(2)
   const [first, second] = mail.state.mails.map((m) => m.raw) as [string, string], all = words(second), number = (raw: string) => raw.match(/Message-ID: (\S+)/)![1]
-  for (const said of ["Your order is ready to collect", `Order number: ${100 + last}`, "Pick up at the Seller Ltd store.", "We keep it for you until Friday 8 January.", "2 × Paint <b>, 4L", "Paint &#60;b&#62;, 4L"]) expect(all).toContain(said)
+  for (const said of ["Your order is ready to collect", `Order number: ${100 + last}`, "Pick up at the Seller Ltd store.", "Come to: 1 Store Road, Accra", "Monday – Saturday: 7:00", "Sunday: ", "Get directions: https://maps.example.test/store", '<a href="https://maps.example.test/store"', "We keep it for you until Friday 8 January.", "2 × Paint <b>, 4L", "Paint &#60;b&#62;, 4L"]) expect(all).toContain(said)
   expect(all).toMatch(/Follow your order: \S+\/shop\/gh\/en\/order\//); expect(number(second)).not.toBe(number(first))
   for (const kept of [id, "ful_1", "GH₵", "1 Test Street", "+233 20 000 0000"]) expect(all).not.toContain(kept)
 })
@@ -116,7 +116,7 @@ it("tells of each part of an order that is ready in two parts, in the order's la
   Object.assign(order, { fulfillments: [aside({ delivered_at: "2026-12-27T09:00:00Z" }), aside({ id: "ful_2", metadata: { cetech_ready_to_collect: "pickup-ready:2" } })], items: [{ ...line, detail: { fulfilled_quantity: 2, delivered_quantity: 1 } }] })
   expect(await tell(ready(id, "ful_2"))).toBe(200); expect(mail.state.mails).toHaveLength(2)
   const [one, two] = mail.state.mails.map((m) => words(m.raw)) as [string, string]
-  expect(one).toContain("Une partie de votre commande est prête"); expect(one).toContain("1 × Paint"); expect(one).toContain("jusqu’au vendredi 8 janvier"); expect(one).not.toContain("Pick up")
+  expect(one).toContain("Une partie de votre commande est prête"); expect(one).toContain("1 × Paint"); expect(one).toContain("jusqu’au vendredi 8 janvier"); expect(one).toContain("Venez ici: 1 Store Road, Accra"); expect(one).toContain("Itinéraire: https://maps.example.test/store"); expect(one).not.toContain("Pick up")
   expect(two).toContain("Votre commande est prête"); expect(two).toContain("1 × Paint"); expect(two).not.toContain("Nous la gardons")
 })
 it("names no goods when some were packed and nobody called them ready", async () => {
