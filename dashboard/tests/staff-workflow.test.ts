@@ -91,4 +91,17 @@ it("shows whoever packs what to press where, and goes from order to order", asyn
   await page.getByRole("link", { name: "Payment to check (1)" }).click(); await page.getByRole("link", { name: "#1043" }).click(); await step(page, "Somebody has to find this payment first. Don’t pack it yet"); expect(await page.getByText("submit its Delivery Note").count()).toBe(0)
   await page.goto(`${ORIGIN}/admin/orders?shop=north&do=send`); await page.getByRole("link", { name: "#1044" }).click(); await step(page, "Tell the customer that it is ready, and where to come"); await checked(page, "order-pickup")
 }, 90_000)
+it("nothing moves away under a finger while a page loads", async () => {
+  for (const width of [390, 1024, 1280]) {
+    const page = await open("packer", width); await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 }) // As on a cheap phone.
+    await page.addInitScript(() => { const seen: number[] = []; Object.assign(window, { seen }); new MutationObserver(() => { const link = document.querySelector(".pick a"), x = link && Math.round(link.getBoundingClientRect().x); if (x !== null && x !== seen.at(-1)) seen.push(x) }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] }) })
+    // Pressed as soon as it can be, which is before the menu has settled.
+    for (let i = 0; i < 3; i++) { await page.goto(`${ORIGIN}/admin/orders?shop=north&do=pack`); await page.getByRole("link", { name: "Payment to check (1)" }).click(); await page.getByRole("link", { name: "#1043" }).waitFor({ timeout: 5000 }) }
+    await page.locator(".template-default--nav-animate").waitFor(); await page.waitForTimeout(300)
+    expect(await page.evaluate(() => (window as unknown as { seen: number[] }).seen), `${width} pixels wide`).toHaveLength(1)
+    // The menu itself still opens.
+    if (width < 1025) await page.locator(".app-header__mobile-nav-toggler, .template-default__nav-toggler").filter({ visible: true }).first().click()
+    await page.getByRole("link", { name: "Orders", exact: true }).waitFor(); await page.context().close()
+  }
+}, 90_000)
 it("no page broke in the browser", () => expect(errors).toEqual([]))

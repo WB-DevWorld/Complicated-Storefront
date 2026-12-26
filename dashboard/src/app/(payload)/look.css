@@ -334,3 +334,7 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .way-back { font-weight: 600; font-size: 13.5px; color: var(--brand); white-space: nowrap; text-decoration: none; } .way-back:hover { text-decoration: underline; }
 @media (max-width: 640px) { .setup-tasks li { flex-direction: column; align-items: stretch; } .setup-tasks li > :is(a, button) { text-align: center; justify-content: center; } .setup-on .btn, .goes-out > .btn { width: 100%; } }
 .way-now .btn:disabled { opacity: .5; cursor: default; }
+
+/* While a page loads, Payload hides the menu, draws it open, closes it, and menu-links.tsx opens it again on a computer. Each time the page jumps aside, and a press in that moment lands beside the button. So the page stands from the start where it will stay: beside the menu on a computer, alone on anything smaller. */
+@media (max-width: 1024px) { .template-default--nav-open:not(.template-default--nav-animate) { grid-template-columns: 1fr auto !important; } .template-default--nav-open:not(.template-default--nav-animate) .nav { display: none !important; } }
+@media (min-width: 1025px) and (max-width: 1440px) { .template-default--nav-open:not(.template-default--nav-hydrated), [data-menu="stays"] .template-default { grid-template-columns: var(--nav-width) auto !important; transition: none; } .template-default--nav-open:not(.template-default--nav-hydrated) .nav, [data-menu="stays"] .nav { display: unset; opacity: 1; } }
