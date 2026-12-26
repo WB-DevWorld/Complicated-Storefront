@@ -4,6 +4,8 @@ For the people who pack, send and hand over orders of the CETECH shop. Written b
 
 **The customer gets no automatic message.** Wherever a step says "tell", call or write on WhatsApp. An email for "ready to collect" is built and [off in every shop](../architecture/ORDER-EMAILS.md#ready-to-collect).
 
+The dashboard shows these steps on each order, for the step it is at: [leading staff through the work](../architecture/STAFF-WORKFLOW.md#orders). Change both together.
+
 ## Every order
 
 1. **Is it paid?** Pack only when the payment says **Captured**. Medusa lets you pack an unpaid order, so look first.

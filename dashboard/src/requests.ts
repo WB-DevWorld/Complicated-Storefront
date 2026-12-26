@@ -176,7 +176,7 @@ export async function mails(payload: Payload): Promise<{ mails: Mail[]; awaited:
 }
 
 // ---- For staff ----
-export const VIEWS = { waiting: "Waiting for us", mine: "Mine", answered: "Answered", closed: "Closed" } as const
+export const VIEWS = { waiting: "Waiting for us", mine: "Mine", returns: "Returns under way", answered: "Answered", closed: "Closed" } as const
 export type View = keyof typeof VIEWS
 const PAGE = 50
 /** Refuses with the same words for a shop that doesn't exist, so nobody learns which numbers are taken. */
@@ -186,13 +186,28 @@ export async function deskShops(payload: Payload, user: unknown) {
   if (!isOwner(user) && !ids.length) return []
   return (await payload.find({ ...all, collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, sort: "name", draft: false, pagination: false, select: { key: true, name: true, support: true, _status: true } })).docs
 }
+/** Agreed, and not finished: the goods are on their way back, or here and not paid back, or the customer hasn't heard of the money. */
+const UNDER_WAY: Where = { and: [{ kind: { equals: "return" } }, { stage: { in: ["agreed", "arrived", "refunded"] } }, { state: { not_equals: "closed" } }] }
+/**
+ * What this person can go on with after `after`: in the list's own order, round and round, and without
+ * what a colleague has. In the list of returns it is one whose goods are here.
+ */
+export async function nextRequest(payload: Payload, user: { id?: unknown } | null, shop: number, after: string, view: View = "waiting") {
+  mustSee(user, shop)
+  const mine: Where = { or: [{ assigned: { exists: false } }, { assigned: { equals: user?.id } }] }, look = async (fits: Where, sort: string[]) => (await payload.find({ ...all, collection: "requests", where: { and: [{ shop: { equals: shop } }, mine, fits] }, sort, limit: 500, select: { ref: true } })).docs.map((r) => r.ref)
+  const back = view === "returns" ? await look({ and: [UNDER_WAY, { or: [{ stage: { in: ["arrived", "refunded"] } }, { state: { equals: "waiting" } }] }] }, ["-stage", "updatedAt"]) : [], list = back.some((r) => r !== after) ? back : await look({ state: { equals: "waiting" } }, ["-urgent", "waits"])
+  const at = list.indexOf(after)
+  return [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((r) => r !== after) ?? null
+}
+/** How something the person just finished stands now, read again and not taken from the address. */
+export const standsNow = async (payload: Payload, user: unknown, shop: number, ref?: string) => { mustSee(user, shop); const r = await byRef(payload, shop, ref); return r ? { ref: r.ref, state: r.state } : null }
 /** One page of a shop's requests: urgent ones first, then whoever has waited longest. No names here: those are on the request's own page. */
 export async function listOf(payload: Payload, user: { id?: unknown } | null, shop: number, { view = "waiting", find, page = 1 }: { view?: View; find?: string; page?: number }) {
   mustSee(user, shop)
   const own: Where = { shop: { equals: shop } }, wanted = find?.trim().replace(/^#/, "")
   const fits: Where = wanted ? { or: [{ ref: { equals: wanted.toUpperCase().replace(/[\s-]/g, "") } }, { order: { equals: wanted } }, { email: { equals: wanted.toLowerCase() } }, { phone: { equals: wanted } }] }
-    : view === "mine" ? { and: [{ assigned: { equals: user?.id } }, { state: { not_equals: "closed" } }] } : view === "answered" ? { and: [{ state: { equals: view } }, { or: [{ kind: { not_equals: "wanted" } }, { firstAnswer: { exists: true } }] }] } : { state: { equals: view } } // Whoever only waits for something to come back asked nothing: they stand under "Asked for".
-  const { docs, hasNextPage } = await payload.find({ ...all, depth: 1, collection: "requests", where: { and: [own, fits] }, sort: view === "waiting" && !wanted ? ["-urgent", "waits"] : ["-updatedAt"], limit: PAGE, page })
+    : view === "mine" ? { and: [{ assigned: { equals: user?.id } }, { state: { not_equals: "closed" } }] } : view === "returns" ? UNDER_WAY : view === "answered" ? { and: [{ state: { equals: view } }, { or: [{ kind: { not_equals: "wanted" } }, { firstAnswer: { exists: true } }] }] } : { state: { equals: view } } // Whoever only waits for something to come back asked nothing: they stand under "Asked for".
+  const { docs, hasNextPage } = await payload.find({ ...all, depth: 1, collection: "requests", where: { and: [own, fits] }, sort: wanted ? ["-updatedAt"] : view === "waiting" ? ["-urgent", "waits"] : view === "returns" ? ["-stage", "updatedAt"] : ["-updatedAt"], limit: PAGE, page })
   return { list: docs.map((r) => ({ ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, urgent: Boolean(r.urgent), order: r.order ?? null, product: r.productTitle ?? null, waits: r.waits ?? null, at: r.createdAt, who: typeof r.assigned === "object" ? r.assigned?.name ?? null : null })), more: hasNextPage }
 }
 /** How the shop is doing: who waits now, and how the last 30 days went. `hours`: what the shop promises. */
@@ -201,13 +216,7 @@ export async function pulseOf(payload: Payload, user: unknown, shop: number, hou
   const where = (w: Where): Where => ({ and: [{ shop: { equals: shop } }, w] }), many = async (w: Where) => (await payload.count({ collection: "requests", overrideAccess: true, where: where(w) })).totalDocs
   const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select count(*)::int as answered, (percentile_cont(0.5) within group (order by extract(epoch from first_answer - created_at)))::float8 as middle, (count(*) filter (where helped))::int as yes, (count(*) filter (where helped is not null))::int as rated
     from requests where shop_id = ${shop} and first_answer is not null and created_at > now() - interval '30 days'`), r = rows[0] as { answered: number; middle: number | null; yes: number; rated: number }
-  return { waiting: await many({ state: { equals: "waiting" } }), late: hours ? await many({ waits: { less_than: new Date(Date.now() - hours * 3_600_000).toISOString() } }) : null, ...r }
-}
-/** How many customers wait in the shops where this person answers. */
-export async function waitingFor(payload: Payload, user: unknown) {
-  const ids = shopsWith(user, "support.answer")
-  if (!isOwner(user) && !ids.length) return 0
-  return (await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ state: { equals: "waiting" } }, ...(isOwner(user) ? [] : [{ shop: { in: ids } }])] } })).totalDocs
+  return { waiting: await many({ state: { equals: "waiting" } }), returns: await many(UNDER_WAY), late: hours ? await many({ waits: { less_than: new Date(Date.now() - hours * 3_600_000).toISOString() } }) : null, ...r }
 }
 /** The people who may answer in this shop, to give a request to. */
 async function colleagues(payload: Payload, shop: number) {
@@ -234,7 +243,7 @@ const STAGE_WORDS: Record<Stage, string> = { asked: "asked", agreed: "agreed", r
 const DO: Record<string, (x: { req: PayloadRequest; shop: number; r: NonNullable<Found>; body: Record<string, unknown>; set: (data: object) => Promise<unknown>; say: (from: "staff" | "note", words: string, mail?: "waiting") => Promise<unknown>; line: (words: string) => Promise<void> }) => Promise<void>> = {
   answer: async ({ req, r, body, set, say, line }) => {
     // What the customer wrote while this person was typing must not count as answered.
-    if (body.seen !== (await messagesOf(req.payload, r.id, req)).at(-1)?.id) refuse("Something new came in while you were writing. Load the page again, read it, and then send your answer.", 409)
+    if (body.seen !== (await messagesOf(req.payload, r.id, req)).at(-1)?.id) refuse("Something new came in while you were writing. It shows on this page now. Read it, and then send your answer.", 409)
     await say("staff", wordsIn(body.words), r.email ? "waiting" : undefined)
     await set({ state: body.close === true ? "closed" : "answered", waits: null, firstAnswer: r.firstAnswer ?? now(), closedAt: body.close === true ? now() : null, assigned: r.assigned ?? req.user!.id })
     await line(`Answered request ${r.ref}${body.close === true ? " and closed it" : ""}`)
@@ -253,7 +262,10 @@ const DO: Record<string, (x: { req: PayloadRequest; shop: number; r: NonNullable
     const to = STAGES.find((s) => s === body.to)
     if (r.kind !== "return" || !to) refuse("Choose how far this return is.", 400)
     // The first yes counts, for as long as it isn't taken back.
-    await set({ stage: to, ...(to === "agreed" ? { agreedAt: r.agreedAt ?? now() } : to === "asked" || to === "refused" ? { agreedAt: null, wayBack: null } : {}) }); await line(`Set the return of request ${r.ref} to “${STAGE_WORDS[to]}”`)
+    const by = to === "agreed" ? WAYS_BACK.find((b) => b === body.by) : undefined
+    await set({ stage: to, ...(to === "agreed" ? { agreedAt: r.agreedAt ?? now(), ...(by ? { wayBack: by } : {}) } : to === "asked" || to === "refused" ? { agreedAt: null, wayBack: null } : {}),
+      // Now the customer has to hear it, so it waits for us until somebody has written to them.
+      ...(["agreed", "refused", "refunded"].includes(to) && to !== r.stage ? { state: "waiting", waits: r.waits ?? now(), closedAt: null } : {}) }); await line(`Set the return of request ${r.ref} to “${STAGE_WORDS[to]}”`)
   },
   back: async ({ r, body, set, line }) => {
     const by = WAYS_BACK.find((b) => b === body.by)

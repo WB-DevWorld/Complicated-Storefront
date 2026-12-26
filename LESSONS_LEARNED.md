@@ -34,6 +34,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [Every screen worked, and staff still didn't know what to press](#every-screen-worked-and-staff-still-didnt-know-what-to-press)
 - [A hidden box that would have been in plain sight](#a-hidden-box-that-would-have-been-in-plain-sight)
 - [A name for a colour that was also a number](#a-name-for-a-colour-that-was-also-a-number)
 - [Cleaning a text changed its figures](#cleaning-a-text-changed-its-figures)
@@ -247,6 +248,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### Every screen worked, and staff still didn't know what to press
+
+1. **Context.** On 26 December 2026 the dashboard could answer questions, take returns, collect wishes and show orders, and all its tests passed.
+2. **Challenge.** The owner looked at the staff screens of the whole ecosystem as a member of staff would, and couldn't tell where a piece of work stood or what came next.
+3. **Root cause.** Each screen was built and tested as a list and a form: everything possible, and no order in it. A count on the first page opened the whole list. A return was a menu of five states. Nobody had walked from one finished task to the next.
+4. **Action.** The steps of each kind of work now stand in one file, and the first page, the lists and the work itself read them from there. One button for the step, whose turn it is, and the next task by itself.
+5. **Outcome.** Walking it also found two gaps no test had asked about: an agreed return could be closed to staff's eyes before the customer was told, and a wish we can't fill disappeared from the list with the customers still waiting.
+6. **What we learned.** "It can be done here" and "people know what to do here" are two different things to test.
+7. **Do.** Test a day's work as one person, from the first page to an empty list, and count the clicks. **Not proven yet:** that new staff manage it without help.
 
 ### A hidden box that would have been in plain sight
 

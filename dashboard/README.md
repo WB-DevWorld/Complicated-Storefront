@@ -38,7 +38,7 @@ The table shows three of the roles. Each shop has eleven ready-made ones, from S
 
 ## Finding your way
 
-- The first screen shows each shop in its own colours, whether it is public, what is left to set up, waiting reviews and the last changes. Every line there leads to the place in the form.
+- The first screen, "Your work", begins with what waits for this person, each line a link to the work itself: [leading staff through the work](../docs/architecture/STAFF-WORKFLOW.md). Under it stands each shop in its own colours, whether it is public, what is left to set up, and the last changes. Every line there leads to the place in the form.
 - The design is chosen from pictures. After a design changes, take its picture again: `node tests/design-pictures.mts market` (it says what it needs at the top). A new design shows a drawing until it has one.
 - **Preview** shows the draft beside its form, as wide as a phone, a tablet or a computer, and new after every save. The button is there on wide screens; the one next to it opens the draft in its own tab. It needs `PREVIEW_ORIGIN`, on the same site as the dashboard.
 - Under every "Goes to" is a menu of the shop's own pages, articles, topics, categories, collections and brands. A link to a page that isn't there, or isn't public yet, says so at once.

@@ -3,13 +3,16 @@ import { countries } from "countries-list"
 import { money } from "@/lib/money"
 import { may } from "../access"
 import type { Permission } from "../permissions"
-import { countsOf, customersOf, type Goods, noted, orderName, orderOf, ordersOf, PAID, pageFactsOf, PERIODS, productOf, productsOf, Say, SENT, type Shop, shopOf, shopsWithOrders, STATES, wish } from "../orders"
+import { countsOf, customersOf, type Goods, inMedusa, noted, orderName, orderOf, ordersOf, PAID, pageFactsOf, PERIODS, productOf, productsOf, type Queue, QUEUE_DAYS, QUEUES, queuesOf, Say, SENT, type Shop, shopOf, shopsWithOrders, STATES, wish } from "../orders"
 import { FACTS, GROUPS, leftFor, scoreOf, type State, sumOf } from "../page-facts"
 import { recordOf } from "../publish"
 import { Badge, Card, Columns, type Column, dayName, Facts, inTime, n, Pick, PickShop, Table, Tiles, type Tone, Work } from "./work"
 import { Glyph } from "./icons"
+import { LookAgain } from "./look-again"
+import { orderJourney, type Sold, TODO, type Todo, todoOf } from "../journeys"
+import { Receipt, Way } from "./way"
 
-/** A shop's orders, customers and products, as Medusa has them at this moment. Nothing can be changed here. */
+/** A shop's orders, customers and products, as Medusa has them at this moment, and what comes next with an order. Nothing can be changed here. */
 export const price = (amount: number | null, currency: string) => { try { return amount === null ? "–" : money(amount, currency, "en") } catch { return "–" } }
 export const time = (at: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(at))
 const countryOf = (c: string) => countries[c.toUpperCase() as keyof typeof countries]?.name ?? c.toUpperCase()
@@ -51,36 +54,54 @@ export const Back = ({ to, children }: { to: string; children: string }) => <p c
 /** A list that goes on. */
 const On = ({ list }: { list: [string, string | false | null | undefined][] }) => { const all = list.filter((x): x is [string, string] => Boolean(x[1])); return all.length ? <nav className="work-on" aria-label="Pages">{all.map(([name, to]) => <a key={name} className="desk-act" href={to}>{name}</a>)}</nav> : null }
 
+const queueOf = (x?: string) => QUEUES.find((q) => q === x)
+const EMPTY: Record<Queue, string> = { pack: "Nothing to pack. Paid orders come here by themselves.", money: "No payment has to be checked.", send: "Nothing is packed and still here.", look: "Nothing unusual.", way: "Nothing is on its way." }
 const Orders: Inside = async ({ shop, asked, link, props }) => {
-  const typed = asked("number"), number = wish.number(typed), status = wish.status(asked("status")), before = wish.before(asked("before")), user = props.initPageResult.req.user
-  const wrong = typed && !number, { orders, older } = wrong ? { orders: [], older: null } : await ordersOf(shop, { number, status, before })
+  const typed = asked("number"), number = wish.number(typed), status = wish.status(asked("status")), before = wish.before(asked("before")), user = props.initPageResult.req.user, queue = typed ? undefined : queueOf(asked("do"))
+  const wrong = typed && !number, queues = queue && await queuesOf(shop), { orders, older } = queues ? { orders: queues[queue!], older: null } : wrong ? { orders: [], older: null } : await ordersOf(shop, { number, status, before })
   return <>
     <div className="work-bar">
-      <Pick label="Status" list={[["", "All"], ...Object.entries(STATES)].map(([to, name]) => ({ name: name!, to: link({ status: to }), now: !typed && to === (status ?? "") }))} />
+      <Pick label="What to do" list={[{ name: "All", to: link(), now: !typed && !queue && !status }, ...QUEUES.map((q) => ({ name: queues ? `${TODO[q]} (${n(queues[q].length)}${queues.all ? "" : "+"})` : TODO[q], to: link({ do: q }), now: q === queue })), { name: STATES.canceled!, to: link({ status: "canceled" }), now: !typed && status === "canceled" }]} />
       <form className="ask" action="/admin/orders" role="search"><input type="hidden" name="shop" value={shop.key} />
         <label>Order number<input name="number" inputMode="numeric" defaultValue={typed} size={9} placeholder="1041" /></label><button>Find</button></form>
     </div>
-    {wrong ? <p role="alert">An order number has only digits.</p> : orders.length === 0 ? <p className="work-none">{older ? "Not among the orders looked at so far." : number || status || before ? "No order fits." : "No orders yet."}</p>
-      : <Table columns={[{ name: "Order" }, { name: "Customer" }, { name: "Time (UTC)" }, { name: "Status" }, { name: "Payment" }, { name: "Delivery" }, ...(shop.money ? [{ name: "Total", num: true }] : [])]} rows={orders.map((o) => ({ key: o.id, cells: [<a key="o" href={link({ order: o.id })}>#{o.number ?? "?"}</a>, o.name ?? o.email ?? "–", <time key="t" dateTime={o.at}>{time(o.at)}</time>, <Said key="s" what={o.status} words={STATES} />, <Said key="p" what={o.payment} words={PAID} off={o.status === "canceled"} />, <Said key="d" what={o.delivery} words={SENT} off={o.status === "canceled"} />, ...(shop.money ? [price(o.total, o.currency)] : [])] }))} />}
+    {wrong ? <p role="alert">An order number has only digits.</p> : orders.length === 0 ? <p className="work-none">{queue ? EMPTY[queue] : older ? "Not among the orders looked at so far." : number || status || before ? "No order fits." : "No orders yet."}</p>
+      : <Table columns={[{ name: "Order" }, { name: "Customer" }, { name: "Time (UTC)" }, ...(queue ? [] : [{ name: "What to do" }]), { name: "Payment" }, { name: "Delivery" }, ...(shop.money ? [{ name: "Total", num: true }] : [])]} rows={orders.map((o) => ({ key: o.id, cells: [<a key="o" href={link({ do: queue, status, before, number: typed, order: o.id })}>#{o.number ?? "?"}</a>, o.name ?? o.email ?? "–", <time key="t" dateTime={o.at}>{time(o.at)}</time>, ...(queue ? [] : [<Next key="n" of={o} />]), <Said key="p" what={o.payment} words={PAID} off={o.status === "canceled"} />, <Said key="d" what={o.delivery} words={SENT} off={o.status === "canceled"} />, ...(shop.money ? [price(o.total, o.currency)] : [])] }))} />}
     <On list={[["Newest", before && link({ status, number: typed })], ["Older orders", older && link({ status, number: typed, before: older })]]} />
-    {may(user, shop.id, "orders.download") && <Card title="Download"><p>For a spreadsheet. The file holds customers' names, emails and phone numbers. Keep it safe, and delete it when you are done.</p><nav className="work-on" aria-label="Download">{PERIODS.map((d) => <a key={d} className="desk-act" href={`/api/shops/${shop.id}/orders.csv?days=${d}`} download>Last {d} days (CSV)</a>)}</nav></Card>}
-    <p className="soft">To send, cancel or pay back an order, ask whoever works in Medusa: it can't be done here.</p>
+    {queue && <p className="soft">Whoever has waited longest comes first. These are the orders of the last {QUEUE_DAYS} days{queues!.all ? "" : ", as many as could be looked at at once"}.</p>}
+    {!queue && may(user, shop.id, "orders.download") && <Card title="Download"><p>For a spreadsheet. The file holds customers' names, emails and phone numbers. Keep it safe, and delete it when you are done.</p><nav className="work-on" aria-label="Download">{PERIODS.map((d) => <a key={d} className="desk-act" href={`/api/shops/${shop.id}/orders.csv?days=${d}`} download>Last {d} days (CSV)</a>)}</nav></Card>}
+    <p className="soft">Open an order to see what to do with it. Packing, sending, cancelling and paying back are pressed in ERPNext and Medusa: it can't be done here.</p>
   </>
 }
+const Next = ({ of: o }: { of: Sold }) => { const todo = todoOf(o); return <Badge tone={todo === "done" ? "on" : todo === "look" ? "bad" : ["pack", "money", "send"].includes(todo) ? "part" : "off"}>{TODO[todo]}</Badge> }
 
-/** How far an order has come. The last step that is done says where it stands. */
-const WAY: [string, (o: { payment: string; delivery: string }) => boolean][] = [["Ordered", () => true], ["Paid", (o) => ["captured", "partially_refunded", "refunded"].includes(o.payment)],
-  ["Packed", (o) => ["fulfilled", "partially_shipped", "shipped", "partially_delivered", "delivered"].includes(o.delivery)], ["Sent", (o) => ["shipped", "partially_delivered", "delivered"].includes(o.delivery)], ["Delivered", (o) => o.delivery === "delivered"]]
+/** What to press where, for the step that comes now. From docs/runbooks/SENDING-ORDERS.md: change both together. */
+const Do = ({ todo, pickup, number }: { todo: Todo; pickup: boolean; number: number | null }) => todo === "pack" ? <>
+    <ol className="steps"><li>In ERPNext, find the Sales Order whose “Store order number” is <b>{number ?? "this order’s number"}</b>, check the address, and submit it.</li><li>Pack the products in the list below.{pickup && " Set them aside with the order number on them."}</li><li>Submit its Delivery Note in ERPNext {pickup ? "once the goods are set aside" : "when the parcel leaves"}. Medusa then says “Packed” by itself, within minutes. Don’t press “Fulfill items” there.</li></ol>
+    <details><summary>The order isn’t in ERPNext</summary><p>It can take an hour to arrive. If it still isn’t there after two hours, ask whoever looks after ERPNext before you pack. Only when they say that ERPNext doesn’t read the shop’s orders yet: press “Fulfill items” in Medusa, pack, and send them the order number and the products at once.</p></details></>
+  : todo === "send" && pickup ? <ol className="steps"><li>Call or write to the customer: it is ready, and exactly where to come. Nothing goes out by itself.</li><li>At the counter, check the order number and the name.</li><li>When they have the goods, press “Mark as picked up” in Medusa.</li></ol>
+  : todo === "send" ? <><ol className="steps"><li>Give the rider the parcel, the name, the phone number and the address.</li><li>When the rider leaves, press “Mark as shipped” in Medusa.</li></ol>
+    <details><summary>It goes by bus</summary><p>Take it to the station named in the address. The station calls the customer with its own fare. Press “Mark as shipped” only after the customer agreed to the fare: the packing can’t be undone after that.</p></details></> : null
+
 const Order: Inside = async ({ shop, asked, link, props }) => {
-  const o = await orderOf(shop, asked("order")!), back = <Back to={link()}>All orders</Back>
+  const queue = queueOf(asked("do")), from = { do: queue, status: wish.status(asked("status")), before: wish.before(asked("before")), number: wish.number(asked("number")) }
+  const [o, queues] = await Promise.all([orderOf(shop, asked("order")!), queue && queuesOf(shop)]), back = <Back to={link(from)}>{queue ? `Back to “${TODO[queue]}”` : "All orders"}</Back>
   if (!o) return <>{back}<p role="alert">There is no such order in this shop.</p></>
   await noted(props.initPageResult.req, { shop: shop.id, what: "order", order: orderName(o) })
-  const { amounts: a } = o, sum = (x: number | null) => price(x, o.currency), off = o.status === "canceled"
+  const { amounts: a } = o, sum = (x: number | null) => price(x, o.currency), off = o.status === "canceled", todo = todoOf(o), way = orderJourney(o), medusa = inMedusa(o.id)
+  // The others in the list the person came from. This one may have left it, because it is done.
+  const line = queues ? queues[queue!] : [], at = line.findIndex((x) => x.id === o.id), next = at < 0 ? line[0] : line[at + 1] ?? (at > 0 ? line[0] : undefined), says = `${PAID[o.payment] ?? o.payment}, ${(SENT[o.delivery] ?? o.delivery).toLowerCase()}`
   return <>{back}
-    <header className="work-head"><h2>Order #{o.number ?? "?"}</h2><Said what={o.status} words={STATES} /><Said what={o.payment} words={PAID} off={o.status === "canceled"} /><Said what={o.delivery} words={SENT} off={o.status === "canceled"} /><time className="soft" dateTime={o.at}>{time(o.at)} UTC</time></header>
+    {queue && at < 0 && <Receipt to={next ? link({ do: queue, order: next.id }) : link(from)} back={next ? `Go to order #${next.number ?? "?"}` : "Back to the list"}><b>Order #{o.number ?? "?"} is no longer under “{TODO[queue]}”.</b> {next ? `${n(line.length)} more ${line.length === 1 ? "waits" : "wait"} there.` : "Nothing else waits there."}</Receipt>}
+    <header className="work-head"><h2>Order #{o.number ?? "?"}</h2><Said what={o.status} words={STATES} /><Said what={o.payment} words={PAID} off={off} /><Said what={o.delivery} words={SENT} off={off} /><time className="soft" dateTime={o.at}>{time(o.at)} UTC</time>{at >= 0 && <span className="soft">{n(at + 1)} of {n(line.length)} under “{TODO[queue!]}”</span>}</header>
     {!o.marked && <p role="note">This order doesn't say in which shop it was made. {shop.shared ? "Several shops use this sales channel, so only the platform owner sees it." : "It shows here because of its sales channel."}</p>}
-    {off ? <p className="desk-bad">This order was cancelled. Don't send anything.</p>
-      : <ol className="way" aria-label="How far this order is">{WAY.map(([name, done]) => <li key={name} data-done={done(o)}>{name}<span className="hide">{done(o) ? ": done" : ": not yet"}</span></li>)}</ol>}
+    <Way of={way} at={`${o.id}|${way.say}`} label="How far this order is">
+      <Do todo={todo} pickup={o.pickup} number={o.number} />
+      <span className="people-do">{medusa && <a className={`btn btn--style-${way.turn === "none" ? "secondary btn--size-small" : "primary btn--size-medium"}`} href={medusa} target="_blank" rel="noopener">Open this order in Medusa</a>}
+        {way.turn !== "none" && <LookAgain now={`${o.status}|${o.payment}|${o.delivery}|${o.ready}`} says={says} />}
+        {at >= 0 && next && <a className="btn btn--style-secondary btn--size-small" href={link({ do: queue, order: next.id })}>Next order: #{next.number ?? "?"}</a>}</span>
+      {way.turn === "you" && <p className="soft">You can’t sign in to ERPNext or Medusa? Give the order’s number to whoever can.</p>}
+    </Way>
     <div className="split">
       <div className="split__main">
         <Card title="Products" icon="products"><Table columns={[{ name: "Product" }, { name: "Code" }, { name: "How many", num: true, label: true }, { name: "Packed", num: true, label: true }, ...(a ? [{ name: "Each", num: true, label: true }, { name: "Together", num: true }] : [])]} rows={o.items.map((i, x) => ({ key: String(x), cells: [<>{i.name}{i.kind && i.kind !== i.name && <small> {i.kind}</small>}</>, i.code ?? "–", i.quantity === null ? "–" : n(i.quantity), i.packed === null ? "–" : n(i.packed), ...(a ? [sum(i.each), sum(i.total)] : [])] }))} /></Card>
@@ -91,7 +112,7 @@ const Order: Inside = async ({ shop, asked, link, props }) => {
         <Card title="Where it goes" icon="delivery"><Facts list={[["How", o.choices.map((c) => <div key={c.name}>{c.name}</div>)], ["Address", <>{o.address.map((l, i) => <div key={i}>{l}</div>)}{o.country && <div>{countryOf(o.country)}</div>}</>]]} /></Card>
       </div>
     </div>
-    <p className="soft">This is the order as Medusa has it now. Sending, cancelling and paying back are done in Medusa.</p>
+    <p className="soft">This is the order as Medusa has it now. Looking at it here changes nothing.</p>
   </>
 }
 

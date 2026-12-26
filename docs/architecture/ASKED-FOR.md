@@ -37,7 +37,7 @@ Afterwards the customer has a private page, `…/help/talk/<link>`. It shows how
 
 ## For staff
 
-"Asked for", in the dashboard's menu. Most wanted first, with customers, pieces and the earliest day needed. Somebody who asked twice counts once, with the larger number; the same phone number typed in two ways is one person.
+"Asked for", in the dashboard's menu. Most wanted first, with customers, pieces and the earliest day needed. Somebody who asked twice counts once, with the larger number; the same phone number typed in two ways is one person. "To decide" and "Customers to tell" are lists of their own, and each line leads from one step to the next: [leading staff through the work](STAFF-WORKFLOW.md).
 
 | Permission | May |
 |---|---|

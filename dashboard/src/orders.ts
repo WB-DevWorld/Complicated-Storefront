@@ -2,6 +2,7 @@ import type { Endpoint, Payload, PayloadRequest } from "payload"
 import { idOf, isOwner, may, sees, shopsWith } from "./access"
 import { note } from "./history"
 import { FACT_FIELDS, FACTS, factsOf } from "./page-facts"
+import { pickedUp, type Todo, todoOf } from "./journeys"
 import type { Permission } from "./permissions"
 
 /**
@@ -125,7 +126,7 @@ export async function ordersOf(shop: Shop, o: { status?: string; number?: number
 
 const ITEMS = "items.product_title,items.title,items.variant_title,items.variant_sku,items.quantity,items.unit_price,items.total,items.detail.fulfilled_quantity"
 const AMOUNTS = "item_total,shipping_total,discount_total,tax_total"
-const FULL = `${SHORT},${AMOUNTS},${ITEMS},shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code`
+const FULL = `${SHORT},${AMOUNTS},${ITEMS},shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code,fulfillments.canceled_at,fulfillments.metadata`
 const itemOf = (i: Doc) => ({ name: text(i.product_title) ?? text(i.title) ?? "Product", kind: text(i.variant_title), code: text(i.variant_sku), quantity: number(i.quantity), each: number(i.unit_price), total: number(i.total), packed: number(i.detail?.fulfilled_quantity) })
 /** Null when there is no such order, and just the same when it is another brand's. */
 export async function orderOf(shop: Shop, id: string) {
@@ -134,9 +135,12 @@ export async function orderOf(shop: Shop, id: string) {
   if (!o || o.id !== id || !isMine(shop, o)) return null
   const a: Doc = o.shipping_address ?? {}, sums = (of: string) => (o.payment_collections ?? []).reduce((sum: number, c: Doc) => sum + (number(c[of]) ?? 0), 0) as number
   const providers = [...new Set((o.payment_collections ?? []).flatMap((c: Doc) => (c.payments ?? []).map((p: Doc) => String(p.provider_id))))] as string[]
-  return { ...short(shop)(o), marked: Boolean(o.metadata?.storefront), items: ((o.items ?? []) as Doc[]).map(itemOf).map((i) => (shop.money ? i : { ...i, each: null, total: null })),
+  const choices = ((o.shipping_methods ?? []) as Doc[]).map((m) => ({ name: text(m.name) ?? "Delivery", amount: shop.money ? number(m.total) : null }))
+  return { ...short(shop)(o), pickup: pickedUp(choices),
+    /** Staff pressed "Ready to Collect" in ERPNext, as the shop reads it too (src/lib/delivery.ts). */
+    ready: ((o.fulfillments ?? []) as Doc[]).some((f) => !f.canceled_at && Boolean(f.metadata?.cetech_ready_to_collect)), marked: Boolean(o.metadata?.storefront), items: ((o.items ?? []) as Doc[]).map(itemOf).map((i) => (shop.money ? i : { ...i, each: null, total: null })),
     amounts: !shop.money ? null : { items: number(o.item_total), delivery: number(o.shipping_total), discount: number(o.discount_total), tax: number(o.tax_total), total: number(o.total), paid: sums("captured_amount"), refunded: sums("refunded_amount") },
-    choices: ((o.shipping_methods ?? []) as Doc[]).map((m) => ({ name: text(m.name) ?? "Delivery", amount: shop.money ? number(m.total) : null })), ways: providers.map((p) => shop.pays[p] ?? p), codes: !shop.money ? [] : ((o.promotions ?? []) as Doc[]).flatMap((p) => text(p.code) ?? []),
+    choices, ways: providers.map((p) => shop.pays[p] ?? p), codes: !shop.money ? [] : ((o.promotions ?? []) as Doc[]).flatMap((p) => text(p.code) ?? []),
     phone: text(a.phone), address: [a.company, a.address_1, a.address_2, a.city, a.province, a.postal_code].flatMap((x) => text(x) ?? []), country: text(a.country_code)?.toLowerCase() ?? null }
 }
 
@@ -272,16 +276,29 @@ export async function pageFactsOf(shop: Shop) {
 }
 
 // ---- At a glance ----
-const DAYS_BACK = 30, WEEK = 7
-/** What somebody wants to know first thing in the morning: what has to be packed, and how this week went beside the last one. */
+const WEEK = 7
+/** Everything of the last days that somebody has to do something with, by what that is, and whoever has waited longest first. `all`: every order of these days was looked at. */
+export const QUEUE_DAYS = 90
+export const QUEUES = ["pack", "money", "send", "look", "way"] as const satisfies Todo[]
+export type Queue = (typeof QUEUES)[number]
+export async function queuesOf(shop: Shop) {
+  const { orders, on } = await walk(shop, { fields: `${SHORT},shipping_methods.name`, from: since(QUEUE_DAYS) }), found = Object.fromEntries(QUEUES.map((q) => [q, []])) as unknown as Record<Queue, (Short & { choices: string[] })[]>
+  for (const o of orders) { const s = short(shop)(o), todo = todoOf(s) as Queue; found[todo]?.push({ ...s, choices: ((o.shipping_methods ?? []) as Doc[]).flatMap((m) => text(m.name) ?? []) }) }
+  for (const list of Object.values(found)) list.sort((a, b) => a.at.localeCompare(b.at))
+  return { ...found, all: !on }
+}
+/** Medusa's own page of an order, where staff pack, send and pay back. Only when people can reach it by the address this server uses. */
+export function inMedusa(id: string) {
+  const { MEDUSA_URL: url } = process.env
+  return url && URL.canParse(url) && new URL(url).protocol === "https:" ? `${url.replace(/\/+$/, "")}/app/orders/${encodeURIComponent(id)}` : null
+}
+/** What somebody wants to know first thing in the morning: how this week went beside the last one. */
 export async function glanceOf(shop: Shop) {
-  const { orders, on } = await walk(shop, { fields: SHORT, from: since(DAYS_BACK) }), week = since(WEEK), before = since(2 * WEEK)
+  const { orders, on } = await walk(shop, { fields: SHORT, from: since(2 * WEEK) }), week = since(WEEK), before = since(2 * WEEK)
   const all = orders.map(short(shop)).filter((o) => o.status !== "canceled"), now = all.filter((o) => o.at >= week), last = all.filter((o) => o.at < week && o.at >= before), money: Record<string, number> = {}
   if (shop.money) for (const o of now) money[o.currency] = Math.round(((money[o.currency] ?? 0) + (o.total ?? 0)) * 1000) / 1000
-  return { toPack: all.filter((o) => PAID_FOR.includes(o.payment) && ["not_fulfilled", "partially_fulfilled"].includes(o.delivery) && o.status !== "archived").length, orders: now.length, before: last.length, money: shop.money ? money : null, all: !on }
+  return { orders: now.length, before: last.length, money: shop.money ? money : null, all: !on }
 }
-/** The money is there. "Authorized" is not enough: Mobile Money that a customer sends by hand is that until staff have found it. */
-const PAID_FOR = ["captured", "partially_captured"]
 
 // ---- Over the web: /api/shops/<number>/… ----
 const asked = (req: PayloadRequest, name: string) => req.searchParams.get(name)?.trim() || undefined

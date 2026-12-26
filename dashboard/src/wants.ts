@@ -101,10 +101,20 @@ export const tellBack = (payload: Payload, shop: number, ask: Extract<AskRequest
 // ---- For staff ----
 export const SEEING = ["wants.manage", "support.answer"] as const
 export function mustSeeWants(user: unknown, shop: number) { if (!sees(user, shop, SEEING)) refuse("You may not see what customers of this shop ask for.") }
-export const WANT_VIEWS = { open: "Open", over: "Finished" } as const
+export const WANT_VIEWS = { open: "Open", decide: "To decide", tell: "Customers to tell", over: "Finished" } as const
 export type WantView = keyof typeof WANT_VIEWS
+export const wantView = (x?: string | null): WantView => (x && Object.hasOwn(WANT_VIEWS, x) ? x as WantView : "open")
 const PAGE = 50
-export type Line = { id: number; title: string; missing: Wanted["missing"]; step: Step; code: string | null; material: string | null; expected: string | null; people: number; pieces: number; needed: string | null; since: string; buyers: Wanted["buyer"][] }
+export type Line = { id: number; title: string; missing: Wanted["missing"]; step: Step; code: string | null; material: string | null; expected: string | null; people: number; pieces: number; /** Who still has to hear, and who can only be called. */ untold: number; toCall: number; known: boolean; needed: string | null; since: string; buyers: Wanted["buyer"][] }
+/** We can't get it, and somebody who asked hasn't heard. */
+const UNTOLD = sql`w.step = 'declined' and exists (select 1 from requests u where u.want_id = w.id and u.told is null and u.gone is not true)`
+/** The next wish to decide about, or to tell customers about, after this one: in the list's own order, round and round. */
+export async function nextWant(payload: Payload, user: unknown, shop: number, after: number, view: WantView) {
+  const list = (await wantsOf(payload, user, shop, { view: view === "tell" ? "tell" : "decide", most: 200 })).list.map((w) => w.id), at = list.indexOf(after)
+  return [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((id) => id !== after) ?? null
+}
+/** How a wish the person just worked on stands now, read again and not taken from the address. */
+export async function wishNow(payload: Payload, user: unknown, shop: number, id: number) { mustSeeWants(user, shop); const w = await oneOf(payload, shop, id); return w ? { id: w.id, title: w.title, step: w.step } : null }
 /** Most asked for first. One person who asked twice counts once, with the larger number. */
 export async function wantsOf(payload: Payload, user: unknown, shop: number, { view = "open", find, page = 1, most = PAGE }: { view?: WantView; find?: string; page?: number; most?: number } = {}) {
   mustSeeWants(user, shop)
@@ -112,16 +122,12 @@ export async function wantsOf(payload: Payload, user: unknown, shop: number, { v
   const { rows } = await db(payload).execute(sql`with one as (select want_id, coalesce(email, regexp_replace(phone, '\\D', '', 'g')) as who, max(quantity) as pieces, min(needed_by) as needed, min(created_at) as since from requests where shop_id = ${shop} and want_id is not null and gone is not true group by 1, 2),
       sums as (select want_id, count(*)::int as people, sum(pieces)::int as pieces, min(needed) as needed, min(since) as since from one group by 1),
       kinds as (select want_id, array_agg(distinct buyer::text) as buyers from requests where shop_id = ${shop} and want_id is not null and gone is not true group by 1)
-    select w.id, w.title, w.missing, w.step, w.code, w.material, w.expected, s.people, s.pieces, s.needed, s.since, k.buyers from wants w join sums s on s.want_id = w.id join kinds k on k.want_id = w.id
-    where w.shop_id = ${shop} and (w.step in ('here', 'declined')) = ${view === "over"} and (${like}::text is null or w.title ilike ${like} or w.code ilike ${like} or w.material ilike ${like})
+    select w.id, w.title, w.missing, w.step, w.code, w.material, w.expected, s.people, s.pieces, s.needed, s.since, k.buyers, (w.variant is not null or w.code is not null) as known,
+      (select count(*)::int from requests u where u.want_id = w.id and u.told is null and u.gone is not true) as untold,
+      (select count(*)::int from requests u where u.want_id = w.id and u.told is not null and u.gone is not true and u.state = 'waiting' and u.email is null) as "toCall" from wants w join sums s on s.want_id = w.id join kinds k on k.want_id = w.id
+    where w.shop_id = ${shop} and ${view === "decide" ? sql`w.step = 'asked'` : view === "tell" ? UNTOLD : sql`(w.step in ('here', 'declined')) = ${view === "over"}`} and (${like}::text is null or w.title ilike ${like} or w.code ilike ${like} or w.material ilike ${like})
     order by s.people desc, s.pieces desc, w.id limit ${most + 1} offset ${(page - 1) * most}`)
   return { list: (rows.slice(0, most) as Line[]).map((r) => ({ ...r, id: Number(r.id), since: new Date(r.since).toISOString() })), more: rows.length > most }
-}
-/** How many wishes nobody has looked at yet, in the shops where this person may see them. */
-export async function newWants(payload: Payload, user: unknown) {
-  const ids = shopsWith(user, "wants.manage")
-  if (!isOwner(user) && !ids.length) return 0
-  return (await payload.count({ collection: "wants", overrideAccess: true, where: { and: [{ step: { equals: "asked" } }, ...(isOwner(user) ? [] : [{ shop: { in: ids } }])] } })).totalDocs
 }
 const oneOf = async (payload: Payload, shop: number, id: unknown, req?: Tx) => (Number.isSafeInteger(id) ? (await payload.find({ ...all, collection: "wants", where: { and: [{ shop: { equals: shop } }, { id: { equals: id } }] }, limit: 1, req })).docs[0] : undefined)
 const requestsOf = async (payload: Payload, want: number, req?: Tx) => (await payload.find({ ...all, collection: "requests", where: { want: { equals: want } }, sort: "id", pagination: false, req })).docs
@@ -241,7 +247,7 @@ export const wantEndpoints: Endpoint[] = [
   } },
   { path: "/:id/wants", method: "get", handler: async (req) => {
     if (!req.user) return new Response(null, { status: 401 })
-    return Response.json(await wantsOf(req.payload, req.user, number(req.routeParams?.id), { view: req.searchParams.get("view") === "over" ? "over" : "open", find: req.searchParams.get("find") ?? undefined }), { headers: PRIVATE })
+    return Response.json(await wantsOf(req.payload, req.user, number(req.routeParams?.id), { view: wantView(req.searchParams.get("view")), find: req.searchParams.get("find") ?? undefined }), { headers: PRIVATE })
   } },
   { path: "/:id/wants", method: "post", handler: async (req) => {
     if (!req.user) return new Response(null, { status: 401 })
