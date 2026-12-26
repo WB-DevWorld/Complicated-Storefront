@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { repeats } from "@/commerce/points"
-import { glanceOf } from "@/themes/volt/glance"
+import { glanceOf, saysNothing } from "@/themes/volt/glance"
 import { markOf } from "@/themes/volt/marks"
 import settings from "@/themes/volt/settings"
 
@@ -13,6 +13,12 @@ it("puts the first short specifications on tiles, from every group", () => {
 it("shows no tiles when there are too few, or when the shop wants none", () => {
   expect(glanceOf([{ group: "", specs: [row("Voltage"), row("Torque")] }], 6)).toEqual([])
   expect(glanceOf([{ group: "", specs: [row("a"), row("b"), row("c")] }], 0)).toEqual([])
+})
+it("leaves out the model, which stands under the name, and a size that is the only one", () => {
+  const specs = [{ group: "", specs: [row("Model", "C70"), row("Pressure"), row("Inlet"), row("Outlet")] }]
+  expect(glanceOf(specs, 6).map((s) => s.name)).toEqual(["Pressure", "Inlet", "Outlet"])
+  expect([row("Size", "One"), row("Taille", "Taille unique"), row("Size", "One size")].every(saysNothing)).toBe(true)
+  expect([row("Size", "One inch"), row("Speeds", "One")].some(saysNothing)).toBe(false)
 })
 it("has a value for every setting", () => { expect(settings.parse({})).toEqual({ delivery: "top", glance: 6, beside: true }) })
 

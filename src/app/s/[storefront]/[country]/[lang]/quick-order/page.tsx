@@ -4,6 +4,7 @@ import { ownPrices } from "@/auth/trade"
 import { Notice } from "@/components"
 import { Away } from "@/components/away"
 import { type Meant, MOST_LINES, understand } from "@/components/catalogue/lines"
+import { NewRow } from "@/components/catalogue/new-row"
 import { offered } from "@/components/catalogue/offer"
 import { Once } from "@/components/catalogue/once"
 import { OrderRows } from "@/components/catalogue/order-rows"
@@ -48,5 +49,6 @@ export default async function QuickOrder({ params, searchParams }: { params: Par
       <button>{t.addAll}</button>
     </Once>}
     {quote && <p className="send-on"><Link href={quote} prefetch={false}>{t.quoteOrder}</Link></p>}
+    {!typed && <NewRow w={w} />}
   </>
 }
