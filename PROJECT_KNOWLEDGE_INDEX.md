@@ -65,6 +65,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
+| [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, and who owns rates, points and payouts |
+| [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
 | [Mobile Money sent by hand](docs/architecture/MOBILE-MONEY-BY-HAND.md) | Orders that are made first and paid after, what the customer sees until staff confirm, and what must be decided before it is switched on |

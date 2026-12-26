@@ -38,6 +38,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 | Menus for each shop | Built. The dashboard online |
 | Articles | Built. The dashboard online, and articles the owner approved |
 | Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M12 and E7 |
+| Referral links, followed to the order | Built and switched off ([how](../architecture/REFERRALS.md)). Partners and their codes are in the dashboard. A privacy page switches it on. Commission and points: ERPNext and the Bridge (R items), then the owner's rates |
 | Sold, viewing now, customers, same-day delivery and the store on the product page | Built and off ([how](../architecture/TRUST-AND-SERVICE.md)). The dashboard online, then staff fill them in |
 | The dashboard online | Staging first, then a tested staff sign-in |
 | Moving visitors from the earlier shop | [The five rules](../architecture/SEARCH-AND-AI.md#moving-from-an-old-shop) |
