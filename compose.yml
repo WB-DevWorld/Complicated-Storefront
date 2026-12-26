@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:9614ffc70f616ae9f19ec3dbfa58bca9a736154323336e3f813c5b0bd2dc51d8
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:d839cac3a5233b6f71baa307cdae15a5446b7c34144c29d25d2b8815f6786e80
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -80,7 +80,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "b66c4afcb09b02f6c808138427bf8bf838a21e0f"
+      RELEASE: "d2f70935a0ce55094f8aeb61c58f8b314a2b2879"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -108,5 +108,11 @@ volumes:
   backups:
 
 networks:
+  # A range of its own. Without one Docker looks for a free one itself, and on the shared staging server
+  # all of those were taken on 26 December 2026. Type another in the Environment tab if this one is used.
+  default:
+    ipam:
+      config:
+        - subnet: ${DASHBOARD_SUBNET:-10.213.48.0/28}
   dokploy-network:
     external: true
