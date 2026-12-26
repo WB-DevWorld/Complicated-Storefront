@@ -3,10 +3,11 @@ import type { Instrumentation } from "next"
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
-  const [{ follow }, { followReviews }, { followTotals }, { followSold }] = await Promise.all([import("./lib/published"), import("./lib/reviews"), import("./measure/tally"), import("./measure/sold")])
+  const [{ follow }, { followReviews }, { followTotals }, { followSold }, { followAnswers }] = await Promise.all([import("./lib/published"), import("./lib/reviews"), import("./measure/tally"), import("./measure/sold"), import("./lib/requests")])
   await Promise.all([follow(), followReviews()])
   followTotals()
   followSold()
+  followAnswers()
 }
 
 /** One line for each page or form that failed, so that failures can be counted and somebody told. */

@@ -8,6 +8,7 @@ import { Back, CantCheck, customerPart } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
 import { LinePicture } from "@/components/checkout"
+import { HelpWithOrder } from "@/components/help"
 import { ReturnLink } from "@/components/returns"
 import { buyerOf } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
@@ -66,7 +67,7 @@ export default async function PastOrder({ params }: Props) {
         <div>
           {a?.address_1 && <section className="panel"><h2>{t.deliverTo}</h2><address>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</address></section>}
           {buyer && <section className="panel"><h2>{t.buyerFor}</h2><p>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p></section>}
-          <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={here} />}</div>
+          <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={here} />}<HelpWithOrder w={w} o={o} /></div>
         </div>
       </div>
     </Area>

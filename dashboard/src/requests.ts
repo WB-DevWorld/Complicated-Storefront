@@ -1,0 +1,296 @@
+import { randomInt } from "node:crypto"
+import { sql } from "@payloadcms/db-postgres"
+import type { CollectionConfig, Endpoint, Payload, PayloadRequest, Where } from "payload"
+import { type AskRequest, KINDS, type Mail, MESSAGE, type NewRequest, REF, STAGES, type Stage, STATES, type State, type Talk, TOPICS, WAYS_BACK } from "@/settings/support"
+import { idOf, isOwner, may, nobody, owns, refuse, sees, shopsWith } from "./access"
+import { note } from "./history"
+import { worksIn } from "./people"
+import { madeRoles, roleIn, works } from "./rights"
+import { atOnce, sent } from "./together"
+
+/**
+ * What customers ask a shop: questions before and after buying, requests to return, and prices for many
+ * pieces. The shop's server sends them here, and staff answer them on one page. Both lists hold names,
+ * emails and customers' words, so the ordinary API gives them to nobody: everything goes through this
+ * file, which asks for the permission in that shop and writes down who looked.
+ * Nothing here changes an order, takes goods back or pays money. How it works: docs/architecture/CUSTOMER-SUPPORT.md.
+ */
+const closed = { create: nobody, read: nobody, update: nobody, delete: nobody }
+const choice = (list: readonly string[]) => list.map((value) => ({ value, label: value }))
+export const Requests: CollectionConfig = {
+  slug: "requests", admin: { hidden: true }, access: closed, disableDuplicate: true, lockDocuments: false,
+  fields: [
+    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true },
+    { name: "ref", type: "text", required: true, unique: true, index: true },
+    { name: "kind", type: "select", required: true, options: choice(KINDS) },
+    { name: "topic", type: "select", required: true, options: choice(TOPICS) },
+    { name: "state", type: "select", required: true, index: true, options: choice(STATES) },
+    { name: "stage", type: "select", options: choice(STAGES) },
+    /** The day staff agreed to a return, and how its goods come back. */
+    { name: "agreedAt", type: "date" }, { name: "wayBack", type: "select", options: choice(WAYS_BACK) },
+    { name: "urgent", type: "checkbox", defaultValue: false },
+    { name: "name", type: "text", required: true }, { name: "email", type: "text", index: true }, { name: "phone", type: "text" },
+    { name: "lang", type: "text", required: true }, { name: "country", type: "text", required: true },
+    { name: "product", type: "text" }, { name: "productTitle", type: "text" },
+    { name: "order", type: "text", index: true }, { name: "orderOwn", type: "checkbox", defaultValue: false },
+    { name: "assigned", type: "relationship", relationTo: "staff", index: true },
+    /** Since when the customer waits for us. Empty while nobody does. */
+    { name: "waits", type: "date", index: true }, { name: "firstAnswer", type: "date" }, { name: "closedAt", type: "date" },
+    { name: "helped", type: "checkbox", defaultValue: null as never },
+  ],
+}
+export const FROM = ["customer", "staff", "note"] as const
+/** "sending" for long: the shop's server stopped in the middle, and nobody knows whether it went out. */
+export const MAIL = ["waiting", "sending", "sent", "failed"] as const
+export const RequestMessages: CollectionConfig = {
+  slug: "request-messages", admin: { hidden: true }, access: closed, disableDuplicate: true, lockDocuments: false,
+  indexes: [{ fields: ["shop", "same"], unique: true }],
+  fields: [
+    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true },
+    { name: "request", type: "relationship", relationTo: "requests", required: true, index: true },
+    { name: "from", type: "select", required: true, options: choice(FROM) },
+    { name: "words", type: "textarea", required: true },
+    // As it was then: it stays readable after the person's own line under Staff is gone.
+    { name: "who", type: "text" },
+    { name: "mail", type: "select", index: true, options: choice(MAIL) },
+    { name: "same", type: "text" },
+  ],
+}
+
+/** Answers a shop gives often. Staff put one into the box, change it and send it. */
+export const ReadyAnswers: CollectionConfig = {
+  slug: "ready-answers",
+  labels: { singular: "Ready-made answer", plural: "Ready-made answers" },
+  admin: { useAsTitle: "name", defaultColumns: ["name", "words", "shop"], group: false, hideAPIURL: true, listSearchableFields: ["name", "words"], description: "Answers you give often. Choose one while you answer a customer, change what is needed, and send it. Nothing is sent by itself. For what every customer should know, write a part with questions on a page: the shop's help page shows it." },
+  defaultSort: "name",
+  disableDuplicate: true,
+  access: {
+    create: ({ req }) => isOwner(req.user) || shopsWith(req.user, "support.answer", true).length > 0,
+    read: mine(false), update: mine(true), delete: mine(true),
+  },
+  hooks: { beforeChange: [({ req, data, originalDoc }) => {
+    const shop = idOf(originalDoc?.shop) ?? idOf(data.shop)
+    if (!shop) refuse("Choose a shop first", 400)
+    if (req.user && !may(req.user, shop, "support.answer")) refuse("You may not answer customers in this shop.")
+    return { ...data, shop }
+  }] },
+  fields: [
+    { name: "name", label: "Name, for yourselves", type: "text", required: true, maxLength: 80, admin: { placeholder: "Where is my order" } },
+    { name: "words", label: "The answer", type: "textarea", required: true, maxLength: MESSAGE, admin: { rows: 10, description: "In the language of the customers it is for. Promise only what holds for everybody." } },
+    { name: "shop", type: "relationship", relationTo: "shops", required: true, index: true, access: { update: () => false }, defaultValue: ({ user }) => { const all = shopsWith(user, "support.answer", true); return all.length === 1 ? all[0] : undefined },
+      filterOptions: ({ user }) => !user || isOwner(user) || { id: { in: shopsWith(user, "support.answer", true) } }, admin: { position: "sidebar", allowCreate: false, allowEdit: false, appearance: "select" } },
+  ],
+}
+function mine(now: boolean) { return ({ req }: { req: PayloadRequest }): boolean | Where => { if (isOwner(req.user)) return true; const ids = shopsWith(req.user, "support.answer", now); return ids.length ? { shop: { in: ids } } : false } }
+
+const all = { overrideAccess: true, depth: 0 } as const
+const now = () => new Date().toISOString()
+const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+const newRef = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join("")
+
+// ---- From the shop's server ----
+export class NotTaken extends Error { constructor(readonly status: number, message: string) { super(message) } }
+/** Many more than a shop's staff could answer: beyond it somebody is filling the list on purpose. */
+const MOST_WAITING = 1000, MOST_MESSAGES = 100
+/** Published shops that keep their messages here, by number. */
+async function openShops(payload: Payload) {
+  const { docs } = await payload.find({ ...all, collection: "shops", draft: false, where: { and: [{ _status: { equals: "published" } }, { "support.on": { equals: true } }, { "support.list": { equals: true } }] }, pagination: false })
+  return new Map(docs.map((s) => [s.key, s.id]))
+}
+type Found = Awaited<ReturnType<typeof byRef>>
+const byRef = async (payload: Payload, shop: number, ref: unknown, req?: Partial<PayloadRequest>) => (typeof ref === "string" && REF.test(ref) ? (await payload.find({ ...all, collection: "requests", where: { and: [{ shop: { equals: shop } }, { ref: { equals: ref } }] }, limit: 1, req })).docs[0] : undefined)
+const messagesOf = async (payload: Payload, request: number, req?: Partial<PayloadRequest>) => (await payload.find({ ...all, collection: "request-messages", where: { request: { equals: request } }, sort: "id", pagination: false, req })).docs
+
+async function talkOf(payload: Payload, r: NonNullable<Found>): Promise<Talk> {
+  const list = await messagesOf(payload, r.id)
+  return { ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, order: r.order ?? null, product: r.productTitle ?? null, helped: r.helped ?? null, full: list.length >= MOST_MESSAGES,
+    list: list.filter((m) => m.from !== "note").map((m) => ({ from: m.from === "staff" ? "shop" as const : "customer" as const, words: m.words, at: new Date(m.createdAt).toISOString() })) }
+}
+const had = async (payload: Payload, shop: number, same: string) => (await payload.find({ ...all, collection: "request-messages", where: { and: [{ shop: { equals: shop } }, { same: { equals: same } }] }, limit: 1 })).docs[0]
+
+/** One thing the shop's server says about a request. A request of another shop is no request at all. */
+export async function told(payload: Payload, ask: AskRequest): Promise<{ talk: Talk | null; yes?: boolean }> {
+  const shop = (await openShops(payload)).get(ask.shop)
+  if (shop === undefined) throw new NotTaken(404, "This shop keeps no requests here")
+  if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await mailed(payload, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed") }
+  if (ask.do === "new") return { talk: await begin(payload, shop, ask) }
+  const r = await byRef(payload, shop, ask.ref)
+  if (!r) return { talk: null }
+  if (ask.do === "rate") await payload.update({ ...all, collection: "requests", id: r.id, data: { helped: ask.helped } })
+  if (ask.do === "write" && !(await had(payload, shop, ask.same))) {
+    if ((await messagesOf(payload, r.id)).length >= MOST_MESSAGES) throw new NotTaken(429, "This conversation is full")
+    // In line with staff who answer at this moment (requestEndpoints).
+    await atOnce(payload, async (req) => {
+      const r = (await byRef(payload, shop, ask.ref, req))!
+      await payload.create({ ...all, collection: "request-messages", data: { shop, request: r.id, from: "customer", words: ask.words, same: ask.same }, req })
+      // Whoever waits already keeps their place. What was closed opens again.
+      await payload.update({ ...all, collection: "requests", id: r.id, data: { state: "waiting", waits: r.waits ?? now(), closedAt: null, ...(r.state === "closed" ? { helped: null } : {}) }, req })
+    }, undefined, `request|${shop}|${ask.ref}`)
+  }
+  return { talk: await talkOf(payload, (await byRef(payload, shop, ask.ref))!) }
+}
+async function begin(payload: Payload, shop: number, ask: NewRequest): Promise<Talk> {
+  const before = async () => { const m = await had(payload, shop, ask.same); return m && talkOf(payload, await payload.findByID({ ...all, collection: "requests", id: idOf(m.request) as number })) }
+  const known = await before()
+  if (known) return known
+  if ((await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { state: { equals: "waiting" } }] } })).totalDocs >= MOST_WAITING) throw new NotTaken(429, "Too many requests are waiting in this shop")
+  try {
+    return talkOf(payload, await atOnce(payload, async (req) => {
+      const r = await payload.create({ ...all, collection: "requests", data: { shop, ref: newRef(), kind: ask.kind, topic: ask.topic, state: "waiting", stage: ask.kind === "return" ? "asked" : null, name: ask.name, email: ask.email?.toLowerCase(), phone: ask.phone, lang: ask.lang, country: ask.country, product: ask.product?.handle, productTitle: ask.product?.title, order: ask.order?.number, orderOwn: ask.order?.own ?? false, waits: now() }, req })
+      await payload.create({ ...all, collection: "request-messages", data: { shop, request: r.id, from: "customer", words: ask.words, same: ask.same }, req })
+      return r
+    }))
+  } catch (error) {
+    // The same message at the same moment, through another copy of the shop: that one is kept.
+    const other = await before()
+    if (other) return other
+    throw error
+  }
+}
+
+type Db = { execute: (query: unknown) => Promise<{ rows: unknown[] }> }
+/** In one step of the database, so that of two servers only one hears yes. */
+async function mailed(payload: Payload, shop: number, message: number, to: "sending" | "sent" | "failed") {
+  const from = to === "sending" ? "waiting" : "sending"
+  const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`update request_messages set mail = ${to}, updated_at = now() where id = ${message} and shop_id = ${shop} and mail = ${from} returning id`)
+  return rows.length === 1
+}
+/** Answers that wait to go out by email, oldest first, of every shop that keeps its requests here. */
+export async function mails(payload: Payload): Promise<{ mails: Mail[] }> {
+  const shops = new Map([...(await openShops(payload))].map(([key, id]) => [id, key]))
+  if (!shops.size) return { mails: [] }
+  const { docs } = await payload.find({ collection: "request-messages", overrideAccess: true, depth: 1, where: { and: [{ mail: { equals: "waiting" } }, { shop: { in: [...shops.keys()] } }] }, sort: "id", limit: 50 })
+  return { mails: docs.flatMap((m) => { const r = m.request; return typeof r === "object" && r.email ? [{ message: m.id, shop: shops.get(idOf(m.shop) as number)!, ref: r.ref, to: r.email, name: r.name, lang: r.lang as Mail["lang"], country: r.country, words: m.words }] : [] }) }
+}
+
+// ---- For staff ----
+export const VIEWS = { waiting: "Waiting for us", mine: "Mine", answered: "Answered", closed: "Closed" } as const
+export type View = keyof typeof VIEWS
+const PAGE = 50
+/** Refuses with the same words for a shop that doesn't exist, so nobody learns which numbers are taken. */
+export function mustSee(user: unknown, shop: number) { if (!sees(user, shop, "support.answer")) refuse("You may not see what customers of this shop ask.") }
+export async function deskShops(payload: Payload, user: unknown) {
+  const ids = shopsWith(user, "support.answer")
+  if (!isOwner(user) && !ids.length) return []
+  return (await payload.find({ ...all, collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, sort: "name", draft: false, pagination: false, select: { key: true, name: true, support: true, _status: true } })).docs
+}
+/** One page of a shop's requests: urgent ones first, then whoever has waited longest. No names here: those are on the request's own page. */
+export async function listOf(payload: Payload, user: { id?: unknown } | null, shop: number, { view = "waiting", find, page = 1 }: { view?: View; find?: string; page?: number }) {
+  mustSee(user, shop)
+  const own: Where = { shop: { equals: shop } }, wanted = find?.trim().replace(/^#/, "")
+  const fits: Where = wanted ? { or: [{ ref: { equals: wanted.toUpperCase().replace(/[\s-]/g, "") } }, { order: { equals: wanted } }, { email: { equals: wanted.toLowerCase() } }, { phone: { equals: wanted } }] }
+    : view === "mine" ? { and: [{ assigned: { equals: user?.id } }, { state: { not_equals: "closed" } }] } : { state: { equals: view } }
+  const { docs, hasNextPage } = await payload.find({ ...all, depth: 1, collection: "requests", where: { and: [own, fits] }, sort: view === "waiting" && !wanted ? ["-urgent", "waits"] : ["-updatedAt"], limit: PAGE, page })
+  return { list: docs.map((r) => ({ ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, urgent: Boolean(r.urgent), order: r.order ?? null, product: r.productTitle ?? null, waits: r.waits ?? null, at: r.createdAt, who: typeof r.assigned === "object" ? r.assigned?.name ?? null : null })), more: hasNextPage }
+}
+/** How the shop is doing: who waits now, and how the last 30 days went. `hours`: what the shop promises. */
+export async function pulseOf(payload: Payload, user: unknown, shop: number, hours?: number | null) {
+  mustSee(user, shop)
+  const where = (w: Where): Where => ({ and: [{ shop: { equals: shop } }, w] }), many = async (w: Where) => (await payload.count({ collection: "requests", overrideAccess: true, where: where(w) })).totalDocs
+  const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select count(*)::int as answered, (percentile_cont(0.5) within group (order by extract(epoch from first_answer - created_at)))::float8 as middle, (count(*) filter (where helped))::int as yes, (count(*) filter (where helped is not null))::int as rated
+    from requests where shop_id = ${shop} and first_answer is not null and created_at > now() - interval '30 days'`), r = rows[0] as { answered: number; middle: number | null; yes: number; rated: number }
+  return { waiting: await many({ state: { equals: "waiting" } }), late: hours ? await many({ waits: { less_than: new Date(Date.now() - hours * 3_600_000).toISOString() } }) : null, ...r }
+}
+/** How many customers wait in the shops where this person answers. */
+export async function waitingFor(payload: Payload, user: unknown) {
+  const ids = shopsWith(user, "support.answer")
+  if (!isOwner(user) && !ids.length) return 0
+  return (await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ state: { equals: "waiting" } }, ...(isOwner(user) ? [] : [{ shop: { in: ids } }])] } })).totalDocs
+}
+/** The people who may answer in this shop, to give a request to. */
+async function colleagues(payload: Payload, shop: number) {
+  const made = await madeRoles(payload, [shop])
+  return (await worksIn(payload, shop)).filter((p) => (p.shops ?? []).some((r) => works(r) && idOf(r.shop) === shop && roleIn(made, shop, r.role, r.custom)?.may.includes("support.answer"))).map((p) => ({ id: p.id, name: p.name }))
+}
+/** Everything about one request. Called only for somebody who is about to see it, so it writes that down first. */
+export async function requestOf(req: PayloadRequest, shop: number, ref: string) {
+  mustSee(req.user, shop)
+  const { payload } = req, r = await byRef(payload, shop, ref)
+  if (!r) return null
+  await note(req, { shop, what: "saw request", words: `Looked at request ${r.ref}` })
+  const [list, staff, ready] = [await messagesOf(payload, r.id), await colleagues(payload, shop), (await payload.find({ ...all, collection: "ready-answers", where: { shop: { equals: shop } }, sort: "name", limit: 200 })).docs]
+  const others = await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { id: { not_equals: r.id } }, { or: [...(r.email ? [{ email: { equals: r.email } }] : []), ...(r.phone ? [{ phone: { equals: r.phone } }] : [])] }] } })
+  return { ...r, assigned: idOf(r.assigned) as number | undefined, others: others.totalDocs, staff, ready: ready.map((a) => ({ id: a.id, name: a.name, words: a.words })), may: may(req.user, shop, "support.answer"), remove: owns(req.user, shop),
+    list: list.map((m) => ({ id: m.id, from: m.from, words: m.words, who: m.who ?? null, at: m.createdAt, mail: m.mail === "sending" && Date.now() - Date.parse(m.updatedAt) > 10 * 60_000 ? "unsure" as const : m.mail ?? null })) }
+}
+export type Request = NonNullable<Awaited<ReturnType<typeof requestOf>>>
+
+const wordsIn = (x: unknown) => { const w = typeof x === "string" ? x.replace(/\r\n?/g, "\n").trim() : ""; if (!w) refuse("Write something first.", 400); if (w.length > MESSAGE) refuse(`Keep it under ${MESSAGE} letters.`, 400); return w }
+const STAGE_WORDS: Record<Stage, string> = { asked: "asked", agreed: "agreed", refused: "refused", arrived: "arrived", refunded: "paid back" }
+/** What staff do with a request. Each writes a line in the history, which never names the customer. */
+const DO: Record<string, (x: { req: PayloadRequest; shop: number; r: NonNullable<Found>; body: Record<string, unknown>; set: (data: object) => Promise<unknown>; say: (from: "staff" | "note", words: string, mail?: "waiting") => Promise<unknown>; line: (words: string) => Promise<void> }) => Promise<void>> = {
+  answer: async ({ req, r, body, set, say, line }) => {
+    // What the customer wrote while this person was typing must not count as answered.
+    if (body.seen !== (await messagesOf(req.payload, r.id, req)).at(-1)?.id) refuse("Something new came in while you were writing. Load the page again, read it, and then send your answer.", 409)
+    await say("staff", wordsIn(body.words), r.email ? "waiting" : undefined)
+    await set({ state: body.close === true ? "closed" : "answered", waits: null, firstAnswer: r.firstAnswer ?? now(), closedAt: body.close === true ? now() : null, assigned: r.assigned ?? req.user!.id })
+    await line(`Answered request ${r.ref}${body.close === true ? " and closed it" : ""}`)
+  },
+  note: async ({ body, r, say, line }) => { await say("note", wordsIn(body.words)); await line(`Wrote a note at request ${r.ref}`) },
+  close: async ({ r, set, line }) => { await set({ state: "closed", waits: null, closedAt: now() }); await line(`Closed request ${r.ref}`) },
+  open: async ({ r, set, line }) => { await set({ state: "waiting", waits: now(), closedAt: null }); await line(`Opened request ${r.ref} again`) },
+  urgent: async ({ r, body, set, line }) => { await set({ urgent: body.on === true }); await line(`${body.on === true ? "Marked" : "No longer marks"} request ${r.ref} as urgent`) },
+  give: async ({ req, shop, r, body, set, line }) => {
+    if (body.to === null) { await set({ assigned: null }); return line(`Nobody has request ${r.ref} now`) }
+    const to = (await colleagues(req.payload, shop)).find((p) => p.id === body.to) ?? (isOwner(req.user) && req.user!.id === body.to ? { id: req.user!.id, name: req.user!.name } : undefined)
+    if (!to) refuse("This person doesn't answer customers in this shop.", 400)
+    await set({ assigned: to.id }); await line(`Gave request ${r.ref} to ${to.name}`)
+  },
+  stage: async ({ r, body, set, line }) => {
+    const to = STAGES.find((s) => s === body.to)
+    if (r.kind !== "return" || !to) refuse("Choose how far this return is.", 400)
+    // The first yes counts, for as long as it isn't taken back.
+    await set({ stage: to, ...(to === "agreed" ? { agreedAt: r.agreedAt ?? now() } : to === "asked" || to === "refused" ? { agreedAt: null, wayBack: null } : {}) }); await line(`Set the return of request ${r.ref} to “${STAGE_WORDS[to]}”`)
+  },
+  back: async ({ r, body, set, line }) => {
+    const by = WAYS_BACK.find((b) => b === body.by)
+    if (r.kind !== "return" || !r.agreedAt || !by) refuse("First agree to the return, then choose how the goods come back.", 400)
+    await set({ wayBack: by }); await line(`The goods of request ${r.ref} are ${by === "brought" ? "brought by the customer" : "collected by us"}`)
+  },
+  again: async ({ req, r, body, line }) => {
+    // Only what surely, or perhaps, did not go out. Pressed twice, it is one email.
+    const m = (await messagesOf(req.payload, r.id, req)).find((x) => x.id === body.message)
+    if (!m || !r.email || !(m.mail === "failed" || (m.mail === "sending" && Date.now() - Date.parse(m.updatedAt) > 10 * 60_000))) refuse("This answer is not waiting to be sent again.", 409)
+    await req.payload.update({ ...all, collection: "request-messages", id: m.id, data: { mail: "waiting" }, req }); await line(`Sent an answer of request ${r.ref} again`)
+  },
+  remove: async ({ req, shop, r, line }) => {
+    if (!owns(req.user, shop)) refuse("Only the shop's owner deletes what a customer wrote.")
+    await req.payload.delete({ ...all, collection: "request-messages", where: { request: { equals: r.id } }, req })
+    await req.payload.delete({ ...all, collection: "requests", id: r.id, req }); await line(`Deleted request ${r.ref} with all its messages`)
+  },
+}
+
+/** Over the web: /api/shops/<number>/requests… */
+const PRIVATE = { "cache-control": "private, no-store" }, shopIn = (req: PayloadRequest) => { const id = Number(req.routeParams?.id); return Number.isSafeInteger(id) ? id : -1 }
+export const requestEndpoints: Endpoint[] = [
+  { path: "/:id/requests", method: "get", handler: async (req) => {
+    if (!req.user) return new Response(null, { status: 401 })
+    const view = req.searchParams.get("view") ?? "waiting"
+    return Response.json(await listOf(req.payload, req.user, shopIn(req), { view: Object.hasOwn(VIEWS, view) ? (view as View) : "waiting", find: req.searchParams.get("find") ?? undefined }), { headers: PRIVATE })
+  } },
+  { path: "/:id/requests/:ref", method: "get", handler: async (req) => {
+    if (!req.user) return new Response(null, { status: 401 })
+    const r = await requestOf(req, shopIn(req), String(req.routeParams?.ref))
+    return r ? Response.json(r, { headers: PRIVATE }) : refuse("There is no such request in this shop.", 404)
+  } },
+  { path: "/:id/requests/:ref", method: "post", handler: async (req) => {
+    if (!req.user) return new Response(null, { status: 401 })
+    const shop = shopIn(req), body = await sent(req), act = typeof body.do === "string" && Object.hasOwn(DO, body.do) ? DO[body.do]! : refuse("Nothing we can do came with this", 400)
+    if (!may(req.user, shop, "support.answer")) refuse("You may not answer customers in this shop.")
+    await atOnce(req.payload, async (tx) => {
+      // One after the other for one request, so that two people can't both take the last word.
+      const r = await byRef(req.payload, shop, req.routeParams?.ref, tx)
+      if (!r) refuse("There is no such request in this shop.", 404)
+      await act({ req, shop, r, body, set: (data) => req.payload.update({ ...all, collection: "requests", id: r.id, data, req }),
+        say: (from, words, mail) => req.payload.create({ ...all, collection: "request-messages", data: { shop, request: r.id, from, words, who: req.user!.name, ...(mail ? { mail } : {}) }, req }), line: (words) => note(req, { shop, what: "request", words }) })
+    }, req, `request|${shop}|${String(req.routeParams?.ref)}`)
+    return Response.json({ done: true }, { headers: PRIVATE })
+  } },
+]
+
+/** For the shop's own copy of its data: the whole conversations, oldest first. */
+export async function conversations(payload: Payload, shop: number) {
+  const mine = { ...all, where: { shop: { equals: shop } }, sort: "id", pagination: false } as const, [list, said] = [(await payload.find({ ...mine, collection: "requests" })).docs, Map.groupBy((await payload.find({ ...mine, collection: "request-messages" })).docs, (m) => idOf(m.request))]
+  return list.map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage ?? null, agreed: r.agreedAt ?? null, goodsComeBack: r.wayBack ?? null, name: r.name, email: r.email ?? null, phone: r.phone ?? null, language: r.lang, country: r.country, product: r.productTitle ?? null, order: r.order ?? null, sent: r.createdAt, firstAnswer: r.firstAnswer ?? null, closed: r.closedAt ?? null, helped: r.helped ?? null,
+    messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who ?? null, at: m.createdAt, words: m.words })) }))
+}

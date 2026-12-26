@@ -8,6 +8,7 @@ import { type Permission, READS } from "../permissions"
 import { ON_PEOPLE } from "./people"
 import { connected as readsMedusa, glanceOf, Say, shopOf } from "../orders"
 import { drafts as latest, heard, openRecords, previewLink, standing } from "../publish"
+import { waitingFor } from "../requests"
 import { waiting } from "../reviews"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
@@ -29,10 +30,12 @@ export async function Home({ payload, user }: ServerProps) {
   // Somebody who only sees orders or numbers may not read a shop's settings. All they are told of it is its name.
   const others = owner ? [] : all.filter((id) => !settings.includes(id))
   const named = others.length ? (await payload.find({ collection: "shops", where: { id: { in: others } }, draft: true, depth: 0, pagination: false, sort: "name", select: { name: true, key: true }, overrideAccess: true })).docs : []
+  const asks = await waitingFor(payload, user), questions = asks > 0 && <p className="desk-waits"><span>Customers are waiting.</span> <Link href="/admin/requests">{asks === 1 ? "1 question waits" : `${asks} questions wait`} for an answer</Link></p>
   const rest = named.map((s) => <section key={s.id}>{(named.length > 1 || settings.length > 0) && <h2>{s.name}</h2>}{sees(user, s.id, "orders.see") && <Glance payload={payload} user={user} id={s.id} shop={s.key} />}<p className="desk-shop__do"><Ways user={user} id={s.id} shop={s.key} /></p></section>)
   if (!owner && !settings.length && named.length) return <Page><div className="desk-empty">
     <h1>{named.length > 1 ? "Your shops" : named[0]!.name}</h1>
     <p>{named.every((s) => sees(user, s.id, "orders.see")) ? "You look after the orders of" : "You work in"} {named.map((s) => s.name).join(", ")}.</p>
+    {questions}
     {rest}
   </div></Page>
   if (!owner && !settings.length) return <Page><div className="desk-empty">
@@ -68,6 +71,7 @@ export async function Home({ payload, user }: ServerProps) {
       <h1>Your shops</h1>
       <p className="desk-live" data-on={connected}>{asked === null ? "The shop's server has not asked for settings yet. Until it does, it uses its own file." : connected ? "The shop's server is connected." : `The shop's server last asked for settings ${Math.round(asked / 60)} minutes ago. It keeps its last settings.`}</p>
     </header>
+    {questions}
     {look > 0 && <p className="desk-waits"><span>Customers are waiting.</span> <Link href="/admin/collections/reviews?where[state][equals]=waiting">{look === 1 ? "1 review waits" : `${look} reviews wait`} for a look</Link></p>}
     <Checks payload={payload} user={user} />
     {shops.docs.length === 0 && <div className="desk-empty"><h2>There is no shop yet</h2><p>A shop needs a name, a design and an address. Everything stays a draft until you publish it.</p><p><Link className="btn btn--style-primary btn--size-medium" href="/admin/collections/shops/create">Make the first shop</Link></p></div>}
@@ -123,7 +127,7 @@ const of = (d: Doc) => ({ at: String(d.updatedAt), by: idOf(d.changedBy), open: 
 const Page = ({ children }: { children: React.ReactNode }) => <div className="desk">{children}</div>
 
 /** The other pages about a shop that this person may open. */
-const WAYS: [string, string, Permission | readonly Permission[]][] = [["orders", "Orders", "orders.see"], ["customers", "Customers", "customers.see"], ["shop-products", "Products", "products.see"], ["totals", "From visits to orders", "reports.see"], ["people", "People and closing", ON_PEOPLE]]
+const WAYS: [string, string, Permission | readonly Permission[]][] = [["requests", "Questions", "support.answer"], ["orders", "Orders", "orders.see"], ["customers", "Customers", "customers.see"], ["shop-products", "Products", "products.see"], ["totals", "From visits to orders", "reports.see"], ["people", "People and closing", ON_PEOPLE]]
 const Ways = ({ user, id, shop }: { user: unknown; id: number; shop: string }) => <>{WAYS.filter(([, , need]) => sees(user, id, need)).map(([page, name]) => <Link key={page} className="desk-act" href={`/admin/${page}?shop=${shop}`}>{name}</Link>)}</>
 
 /** What a shop did this week. Medusa may be slow or away: then the rest of the page is there already, and this says so. */

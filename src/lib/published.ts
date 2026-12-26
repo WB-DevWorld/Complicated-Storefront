@@ -84,7 +84,9 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
   // Words that mean the same in the search ask for nobody's agreement: they open nothing.
   // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
   const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
-  const s = { ...published, ...later, access, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  // The help page opens nothing by itself: its form needs the order emails, which have their own rule above.
+  const support = (raw as { support?: unknown }).support === undefined ? ours?.support : published.support
+  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
   // Money sent by hand reaches an account that this record doesn't name, so for whom it is taken is decided with the server's file alone.
   if (s.payments.some((p) => p.provider === MOMO) && !ours?.payments.some((p) => p.provider === MOMO)) {
     s.payments = s.payments.filter((p) => p.provider !== MOMO)
