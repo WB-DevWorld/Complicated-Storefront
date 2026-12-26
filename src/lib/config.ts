@@ -118,7 +118,7 @@ export const storefrontSchema = z.object({
   buyAgain: z.boolean().default(false),
   /** An order's page has a form that asks staff, by email, to take goods back. It needs `orderEmails` and the shop's own email address (src/lib/returns.ts). */
   returnRequests: z.boolean().default(false),
-  /** The basket and the quick order lead to a form that asks staff, by email, for a price. It needs `orderEmails` and the shop's own email address (src/lib/quotes.ts). */
+  /** The basket, the quick order and product pages lead to a form that asks staff, by email, for a price. It needs `orderEmails` and the shop's own email address (src/lib/quotes.ts). */
   quoteRequests: z.boolean().default(false),
   /** The checkout takes the name and tax number of the business an order is for (src/lib/buyer.ts). Of use once the Commerce Bridge puts them on the invoice. */
   buyerDetails: z.boolean().default(false),

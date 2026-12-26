@@ -7,6 +7,7 @@ import { Email } from "@/components/email"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
 import type { ProductFacts } from "@/commerce/product"
+import { quoteLink } from "@/lib/quotes"
 import { offeredFor, byBus, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
 import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
@@ -88,11 +89,13 @@ export function Pays({ w }: { w: Where }) {
   return w.shop.payments.length > 0 && <section className="atlas-side pays" aria-labelledby="pays"><h2 id="pays">{atlasText(w.lang).payments}</h2><PayMarks w={w} /></section>
 }
 
-/** For businesses: the form for trade prices, or a talk with the shop while there is no form. */
-export function Wholesale({ w }: { w: Where }) {
+/** For businesses: the form for trade prices, the form that asks for a price, or a talk with the shop while there is neither. */
+export function Wholesale({ w, variant }: { w: Where; variant?: string }) {
   const { shop, lang, path } = w, words = atlasText(lang), form = tradeForm(w), { whatsapp } = shop.brand
-  if (!form && !(shop.signals.business && whatsapp)) return null
+  const quote = variant ? quoteLink(w, [{ variant_id: variant, quantity: 1 }]) : null
+  if (!form && !quote && !(shop.signals.business && whatsapp)) return null
   return <aside className="trade"><Mark name="staff" /><div><strong>{words.tradeTitle}</strong><p>{form ? words.tradeMore : words.tradeAsk}</p></div>
     {form ? <Link className="button quiet" href={`${path}/account/trade`} prefetch={false}>{words.tradeGo}</Link>
+      : quote ? <Link className="button quiet" href={quote} prefetch={false} rel="nofollow">{w.t.quoteTitle}</Link>
       : <a className="button quiet" href={`https://wa.me/${whatsapp}?${new URLSearchParams({ text: words.tradeHello })}`} rel="nofollow noopener" target="_blank">{words.tradeChat}</a>}</aside>
 }

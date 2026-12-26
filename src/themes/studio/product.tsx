@@ -4,6 +4,7 @@ import { extrasOf, kindOf } from "@/commerce/extras"
 import { openingOf } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
 import { Icon, Notice, Pending } from "@/components"
+import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
@@ -77,6 +78,7 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
           under={<Keep shop={shop.id} path={path} id={x.id} name={title} words={kept} />} words={{ bulk: t.bulk, ...x.stepWords }} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
+        <AskPrice w={w} variant={x.variant} />
         <div className="folds">
           {x.several.length > 0 && <Fold title={t.several}>
             <form method="post" action={x.add}><input type="hidden" name="handle" value={x.handle} /><table>
