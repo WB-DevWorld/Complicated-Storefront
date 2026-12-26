@@ -85,7 +85,7 @@ describe("in the shop's record", () => {
 
 describe("what the shop has already", () => {
   const text = (name: string, open = true) => ({ name, title: name, titles: { en: name, fr: `${name} fr` }, open })
-  const has = (more: Partial<Places> = {}): Places => ({ languages: ["en", "fr"], pages: [text("returns"), text("secret", false)], articles: [], topics: [], lists: { category: [{ handle: "paint", name: "Paint" }, { handle: "matt", name: "Matt", under: true }], collection: [], brand: [] }, now: { menu: [{ label: { en: "Advice", fr: "Conseils" }, to: "/articles" }], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }] }, ...more })
+  const has = (more: Partial<Places> = {}): Places => ({ shop: "Shop", address: null, languages: ["en", "fr"], pages: [text("returns"), text("secret", false)], articles: [], topics: [], lists: { category: [{ handle: "paint", name: "Paint" }, { handle: "matt", name: "Matt", under: true }], collection: [], brand: [] }, now: { menu: [{ label: { en: "Advice", fr: "Conseils" }, to: "/articles" }], footer: [{ label: { en: "Returns" }, to: "/pages/returns" }] }, ...more })
   const begin = (place: string, more?: Partial<Places>) => starts(place, has(more)).map((s) => toItems(s.rows))
   it("is offered as a beginning that can be published at once", () => {
     expect(begin("header")).toEqual([
