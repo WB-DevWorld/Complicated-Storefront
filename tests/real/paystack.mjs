@@ -22,6 +22,8 @@ export function paystack(port, medusaUrl, secretKey) {
     started(reference) { const t = all.get(reference); return { back: t.callback_url, label: JSON.parse(t.metadata).source } },
     /** The customer pays. `amount` is for a payment that is not what was asked for. */
     pay(reference, amount) { const t = all.get(reference); t.status = "success"; t.paid_at = new Date().toISOString(); if (amount) t.amount = amount },
+    /** The card is refused. Paystack's page stays open, and the customer may pay there after all. */
+    fail(reference) { all.get(reference).status = "failed" },
     /** Paystack tells Medusa by itself, signed, as it does when the customer never comes back. */
     async tell(reference) {
       const body = JSON.stringify({ event: "charge.success", data: view(all.get(reference)) })
