@@ -1,5 +1,6 @@
-import { canFill, flat, MENU_LETTERS, MENU_LEVELS, MENU_LINKS, MENU_WIDTH, type MenuItem } from "@/settings/menus"
+import { canFill, flat, MARK_LETTERS, MENU_LETTERS, MENU_LEVELS, MENU_LINKS, MENU_WIDTH, type MenuItem } from "@/settings/menus"
 import { TARGET } from "@/settings/target"
+import type { Places } from "./places"
 
 /**
  * The links of a menu while staff work on them. No server code here, because the form uses it too.
@@ -21,9 +22,11 @@ export function readItems(value: unknown): MenuItem[] | string {
       if (!row(x) || ++links > MENU_LINKS) { fault ||= links > MENU_LINKS ? `At most ${MENU_LINKS} links in one menu` : "These are not the links of a menu"; return [] }
       const said = row(x.label) ? x.label : {}, label: MenuItem["label"] = {}, to = typeof x.to === "string" ? x.to.trim() : ""
       for (const l of LANGUAGES) { const words = said[l]; if (typeof words === "string" && words.trim()) { label[l] = words.trim(); if (label[l].length > MENU_LETTERS) fault ||= `“${label[l].slice(0, 20)}…” is too long. A link has at most ${MENU_LETTERS} letters` } }
+      const mark: MenuItem["label"] = {}, marked = row(x.mark) ? x.mark : {}
+      for (const l of LANGUAGES) { const words = marked[l]; if (typeof words === "string" && words.trim()) { mark[l] = words.trim(); if (mark[l].length > MARK_LETTERS) fault ||= `“${mark[l].slice(0, 20)}…” is too long. A word after a link has at most ${MARK_LETTERS} letters` } }
       if (to.length > 500) fault ||= "An address is too long"
       const items = read(x.items, level + 1)
-      return [{ label, ...(to && { to }), ...(x.fill === true && canFill(to) && { fill: true }), ...(items.length && { items }) }]
+      return [{ label, ...(Object.keys(mark).length && { mark }), ...(to && { to }), ...(x.fill === true && canFill(to) && { fill: true }), ...(items.length && { items }) }]
     })
   }
   const items = read(value, 1)
@@ -45,20 +48,20 @@ export function finished(items: MenuItem[], there: (to: string) => boolean): Men
   return items.flatMap((i) => {
     const under = finished(i.items ?? [], there), to = i.to && TARGET.test(i.to) && there(i.to) ? i.to : undefined
     if (!Object.values(i.label).some(Boolean) || (!to && !under.length)) return []
-    return [{ label: i.label, ...(to && { to }), ...(to && i.fill && { fill: true }), ...(under.length && { items: under }) }]
+    return [{ label: i.label, ...(i.mark && { mark: i.mark }), ...(to && { to }), ...(to && i.fill && { fill: true }), ...(under.length && { items: under }) }]
   })
 }
 
 // ---- As rows, for the form ----
 /** One link of the list on the screen. The links under it follow it, one level deeper. */
-export type Row = { key: string; level: number; label: MenuItem["label"]; to: string; fill: boolean }
+export type Row = { key: string; level: number; label: MenuItem["label"]; mark: MenuItem["label"]; to: string; fill: boolean }
 let made = 0
-export const newRow = (level = 0, has: Partial<Row> = {}): Row => ({ key: `r${++made}`, level, label: {}, to: "", fill: false, ...has })
-export const toRows = (items: MenuItem[] | null | undefined, level = 0): Row[] => (Array.isArray(items) ? items : []).flatMap((i) => [newRow(level, { label: i?.label ?? {}, to: i?.to ?? "", fill: Boolean(i?.fill) }), ...toRows(i?.items, level + 1)])
+export const newRow = (level = 0, has: Partial<Row> = {}): Row => ({ key: `r${++made}`, level, label: {}, mark: {}, to: "", fill: false, ...has })
+export const toRows = (items: MenuItem[] | null | undefined, level = 0): Row[] => (Array.isArray(items) ? items : []).flatMap((i) => [newRow(level, { label: i?.label ?? {}, mark: i?.mark ?? {}, to: i?.to ?? "", fill: Boolean(i?.fill) }), ...toRows(i?.items, level + 1)])
 export function toItems(rows: Row[]): MenuItem[] {
   const top: MenuItem[] = [], open: MenuItem[] = []
   for (const r of rows) {
-    const item: MenuItem = { label: r.label, ...(r.to && { to: r.to }), ...(r.fill && canFill(r.to) && { fill: true }) }, above = open[r.level - 1]
+    const item: MenuItem = { label: r.label, ...(Object.values(r.mark).some(Boolean) && { mark: r.mark }), ...(r.to && { to: r.to }), ...(r.fill && canFill(r.to) && { fill: true }) }, above = open[r.level - 1]
     if (r.level && above) (above.items ??= []).push(item); else top.push(item)
     open.length = r.level; open.push(item)
   }
@@ -104,3 +107,19 @@ export const STEPS = {
   },
 }
 export type StepName = keyof typeof STEPS
+
+// ---- What a new menu can start from ----
+type Start = { name: string; rows: Row[] }
+const SHOP: MenuItem["label"] = { en: "Shop", fr: "Boutique" }
+export const allCategories = (languages: readonly ("en" | "fr")[]) => newRow(0, { label: Object.fromEntries(languages.map((l) => [l, SHOP[l]])), to: "/categories", fill: true })
+/** Beginnings for an empty menu, by where it stands: what customers see there now, and what the shop has. Only what isn't empty. */
+export function starts(place: string, { languages, now, pages, lists }: Places): Start[] {
+  const said = (label: MenuItem["label"]) => Object.fromEntries(languages.flatMap((l) => (label[l] ? [[l, label[l].slice(0, MENU_LETTERS)]] : []))) as MenuItem["label"]
+  const links = (all: Places["now"]["menu"]) => all.flatMap((l) => (l.to ? [newRow(0, { label: said(l.label), to: l.to })] : []))
+  const open = pages.filter((p) => p.open).slice(0, MENU_WIDTH), inHead = place === "header" || place === "side", all: Start[] = []
+  if (inHead) all.push({ name: now.menu.length ? "The categories, and the links customers see now" : "All categories of the shop", rows: [allCategories(languages), ...links(now.menu)] })
+  if (inHead && lists?.category.length) all.push({ name: "One link for each main category", rows: lists.category.filter((c) => !c.under).slice(0, MENU_WIDTH).map((c) => newRow(0, { label: { [languages[0]!]: c.name.slice(0, MENU_LETTERS) }, to: `/categories/${c.handle}`, fill: true })) })
+  if (place === "footer" && now.footer.length) all.push({ name: "The links customers see at the bottom now", rows: links(now.footer) })
+  if (!inHead && open.length) all.push({ name: "The shop’s public pages", rows: open.map((p) => newRow(0, { label: said(p.titles), to: `/pages/${p.name}` })) })
+  return all.filter((s) => s.rows.length)
+}
