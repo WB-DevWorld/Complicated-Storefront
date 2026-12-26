@@ -24,7 +24,7 @@ beforeAll(async () => {
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
   const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
     buyAgain: true, returnRequests: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
-    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }] }
+    payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }, { provider: "pp_momo_momo", label: { en: "Send it yourself", fr: "Envoyer soi-même" } }] }
   // Beside it a second shop, with rules for customers of other shops.
   writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
   app = spawn("node", [".next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: records, MEDUSA_URL: url,
@@ -36,9 +36,9 @@ afterAll(() => { app?.kill(); front?.close(); lobby?.server.close(); mail.server
 
 function browser() {
   const jar = new Map<string, string>()
-  return async (path: string, form?: Record<string, string>) => {
+  return async (path: string, form?: Record<string, string> | FormData) => {
     const to = new URL(path, site)
-    const r = await fetch(`http://127.0.0.1:${FRONT}${to.pathname}${to.search}`, { redirect: "manual", method: form ? "POST" : "GET", body: form && new URLSearchParams(form), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(form ? { origin: site } : {}) } })
+    const r = await fetch(`http://127.0.0.1:${FRONT}${to.pathname}${to.search}`, { redirect: "manual", method: form ? "POST" : "GET", body: form instanceof FormData ? form : form && new URLSearchParams(form), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(form ? { origin: site } : {}) } })
     for (const c of r.headers.getSetCookie()) { const [pair = ""] = c.split(";"), cut = pair.indexOf("="); if (/max-age=0/i.test(c)) jar.delete(pair.slice(0, cut)); else jar.set(pair.slice(0, cut), pair.slice(cut + 1)) }
     return { status: r.status, to: r.headers.get("location") ?? "", body: (await r.text()).replaceAll("<!-- -->", "") }
   }
@@ -173,4 +173,21 @@ it("keeps a customer's place in each shop on Medusa's own record, and nothing el
   await go(`${at}/leave`, {}); expect((await go(`${at}/orders`)).body).toContain("Use my account here")
   expect((await customer()).metadata.shop_open.left).toBeTruthy()
   expect((await go(`${page}/account/orders`)).body).toContain("No orders yet")
+}, 60_000)
+
+it("says in the account that an order paid by hand waits for its money, and leads to where it is paid", async () => {
+  const go = browser(), other = browser()
+  await signIn(go, someone("Efua Test")); await signIn(other, someone("Kojo Test"))
+  await toPay(go)
+  expect((await go(`${page}/checkout/start`, { provider: "pp_momo_momo", total: field((await go(`${page}/checkout/pay`)).body, "total") })).to).toBe(`${site}${page}/order`)
+  const [id, ...more] = await orders(go), mine = async () => (await go(`${page}/account/orders/${id}`)).body; expect(more).toEqual([])
+  const list = (await go(`${page}/account/orders`)).body, first = await mine(), pay = first.match(/href="([^"]+\/order\/[\w-]+\/pay)"/)![1]!
+  expect(list).not.toMatch(/>Paid</); expect(first).toContain("Not confirmed yet"); expect(first).not.toContain("/return")
+  expect((await go(pay)).body).toContain("Now send the money"); expect((await other(`${page}/account/orders/${id}`)).status).toBe(404)
+  // Staff take the money: the account says paid, and doesn't ask for money any more.
+  const { momo_payments: all } = await call("/admin/momo"), form = new FormData(); form.set("transaction_id", `A${mark}`); form.set("screenshot", new File([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")], "a.png", { type: "image/png" }))
+  await go(`${pay}/sent`, form)
+  expect((await go(pay)).body).toContain("We are checking your payment")
+  await call(`/admin/momo/${all.find((p: { order_id: string }) => p.order_id === id).id}/confirm`, "POST", {})
+  const last = await mine(); expect(last).toContain("Payment: Paid"); expect(last).not.toContain("Not confirmed yet"); expect(last).not.toContain(pay)
 }, 60_000)
