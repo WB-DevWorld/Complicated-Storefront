@@ -3,11 +3,14 @@
 import { execFile, spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { startShop, visitor } from "../web/start"
+import { sign } from "@/order-email/notice"
+import { mailbox } from "../web/mail.mjs"
+import { FRONT, startShop, visitor } from "../web/start"
 
 const keys = JSON.parse(readFileSync(process.env.CYCLE_KEYS ?? "/tmp/journeys/journeys.json", "utf8")) as { cetech: string; gateway: string }
 const page = "/shop/gh/en", email = `cycle${Date.now()}@example.test`
 const url = "http://localhost:9000"
+const FROM = "orders@shop.test", mail = mailbox(9479, FROM, "test-only")
 let token = "", shop: Awaited<ReturnType<typeof startShop>>, known: Record<string, string | number> = {}
 
 /** One part of books.py in the practice bench. Its own lines are printed, and a line that is wrong fails the test. */
@@ -33,9 +36,9 @@ beforeAll(async () => {
   token = (await (await fetch(`${url}/auth/user/emailpass`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "ci@example.test", password: "ci-only-password-0001" }) })).json()).token
   const { sales_channels: [channel] } = await (await fetch(`${url}/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`, { headers: { authorization: `Bearer ${token}` } })).json()
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
-  shop = await startShop({ real: { url, key: keys.cetech }, record: { payments: north.payments.map((p: object) => ({ ...p, hosts: ["checkout.paystack.com"] })), medusa: { ...north.medusa, salesChannelId: channel.id }, media: { ...north.media, fieldPrefix: "cetech", salesChannelId: channel.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, quoteRequests: true, orderEmails: { host: "localhost", port: 9, from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, support: "help@north.test", env: { MAIL_PASSWORD: "test-only", CATALOGUE_SECONDS: "1" } })
+  shop = await startShop({ real: { url, key: keys.cetech }, record: { payments: north.payments.map((p: object) => ({ ...p, hosts: ["checkout.paystack.com"] })), medusa: { ...north.medusa, salesChannelId: channel.id }, media: { ...north.media, fieldPrefix: "cetech", salesChannelId: channel.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, quoteRequests: true, orderEmails: { host: "localhost", port: 9479, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, support: "help@north.test", env: { MAIL_PASSWORD: "test-only", NOTICE_KEY: "test-only", NODE_EXTRA_CA_CERTS: mail.ca, CATALOGUE_SECONDS: "1" } })
 }, 60_000)
-afterAll(() => shop?.stop())
+afterAll(async () => { await shop?.stop(); mail.server.close() })
 
 it("is asked for, bought, received and priced", async () => { for (const part of ["wanted", "bought", "received"]) await books(part) }, 120_000)
 
@@ -114,6 +117,13 @@ it("is kept ready for a guest who comes for it", async () => {
   await books("ready", { collected })
   const page = await seen(), until = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(String(known.collect_by))).replace(",", "")
   says(page, "Ready to collect", `We keep it for you until ${until}.`)
+  // Medusa's message is built by its team and not on its main yet, so it is made here in the form they wrote (CETECH_Medusa issue 67).
+  const { order } = await (await fetch(`${url}/admin/orders/${collected}?fields=id,sales_channel_id,*fulfillments`, { headers: { authorization: `Bearer ${token}` } })).json(), time = String(Math.floor(Date.now() / 1000))
+  const notice = JSON.stringify({ id: "event", topic: "order.ready_to_collect", order: { id: order.id, sales_channel_id: order.sales_channel_id }, fulfillment_id: order.fulfillments[0].id }), had = mail.state.mails.length
+  const told = () => fetch(`http://127.0.0.1:${FRONT}/shop/order-placed`, { method: "POST", headers: { "x-medusa-timestamp": time, "x-medusa-signature": sign("test-only", time, notice) }, body: notice }).then((r) => r.status)
+  expect([await told(), await told()]).toEqual([200, 200]); expect(mail.state.mails).toHaveLength(had + 1)
+  const raw = mail.state.mails.at(-1)!.raw.replace(/=\r\n/g, ""), words = raw.replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString())
+  says(words, "Your order is ready to collect", `We keep it for you until ${until}.`, `1 × ${known.title}`, "Pick up at the")
   await books("collected")
   const after = await seen(); says(after, "Collected"); expect(after.includes("We keep it for you")).toBe(false)
 }, 120_000)

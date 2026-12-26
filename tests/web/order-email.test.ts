@@ -93,6 +93,46 @@ it("believes only Medusa, and only about this shop's new orders", async () => {
   expect(mail.state.mails).toHaveLength(0)
 })
 
+/** Goods that staff set aside for somebody who comes for them, as Medusa keeps them, and its notice. */
+const PICKUP = { shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }
+const aside = (parcel: object = {}) => ({ id: "ful_1", canceled_at: null, delivered_at: null, metadata: { cetech_ready_to_collect: "pickup-ready:1", cetech_collect_by: "2027-01-08" }, ...parcel })
+const ready = (id: string, parcel = "ful_1", channel = "sc_north") => JSON.stringify({ ...JSON.parse(notice(id, "order.ready_to_collect", channel)), ...(parcel ? { fulfillment_id: parcel } : {}) })
+/** `packed` of the two pieces, `gone` of them collected. */
+const collected = (parcels: object[], metadata?: object, packed = 2, gone = 0) => { const id = placed(metadata); Object.assign(shop.back.state.orders.get(id), PICKUP, { fulfillments: parcels, items: [{ ...line, detail: { fulfilled_quantity: packed, delivered_quantity: gone } }] }); return id }
+
+it("tells a customer once that the order is ready to collect, and until when", async () => {
+  const id = collected([aside()])
+  expect(await tell(notice(id))).toBe(200)
+  expect(await Promise.all([1, 2].map(() => tell(ready(id))))).toContain(200); expect(await tell(ready(id))).toBe(200)
+  expect(mail.state.mails).toHaveLength(2)
+  const [first, second] = mail.state.mails.map((m) => m.raw) as [string, string], all = words(second), number = (raw: string) => raw.match(/Message-ID: (\S+)/)![1]
+  for (const said of ["Your order is ready to collect", `Order number: ${100 + last}`, "Pick up at the Seller Ltd store.", "We keep it for you until Friday 8 January.", "2 × Paint <b>, 4L", "Paint &#60;b&#62;, 4L"]) expect(all).toContain(said)
+  expect(all).toMatch(/Follow your order: \S+\/shop\/gh\/en\/order\//); expect(number(second)).not.toBe(number(first))
+  for (const kept of [id, "ful_1", "GH₵", "1 Test Street", "+233 20 000 0000"]) expect(all).not.toContain(kept)
+})
+it("tells of each part of an order that is ready in two parts, in the order's language", async () => {
+  const id = collected([aside()], { storefront: "north", locale: "fr" }, 1), order = shop.back.state.orders.get(id)
+  expect(await tell(ready(id))).toBe(200)
+  Object.assign(order, { fulfillments: [aside({ delivered_at: "2026-12-27T09:00:00Z" }), aside({ id: "ful_2", metadata: { cetech_ready_to_collect: "pickup-ready:2" } })], items: [{ ...line, detail: { fulfilled_quantity: 2, delivered_quantity: 1 } }] })
+  expect(await tell(ready(id, "ful_2"))).toBe(200); expect(mail.state.mails).toHaveLength(2)
+  const [one, two] = mail.state.mails.map((m) => words(m.raw)) as [string, string]
+  expect(one).toContain("Une partie de votre commande est prête"); expect(one).toContain("1 × Paint"); expect(one).toContain("jusqu’au vendredi 8 janvier"); expect(one).not.toContain("Pick up")
+  expect(two).toContain("Votre commande est prête"); expect(two).toContain("1 × Paint"); expect(two).not.toContain("Nous la gardons")
+})
+it("names no goods when some were packed and nobody called them ready", async () => {
+  expect(await tell(ready(collected([aside(), aside({ id: "ful_2", metadata: null })])))).toBe(200)
+  const all = words(mail.state.mails[0]!.raw); expect(all).toContain("Part of your order is ready to collect"); expect(all).not.toContain("× Paint")
+})
+it("doesn't call anybody for goods that were taken back, are gone already, or that nobody said are ready", async () => {
+  for (const parcel of [{ canceled_at: "2026-12-26T09:00:00Z" }, { delivered_at: "2026-12-26T09:00:00Z" }, { metadata: null }]) expect(await tell(ready(collected([aside(parcel)])))).toBe(200)
+  // Sent to an address, so there is nothing to come for.
+  const sent = placed(); Object.assign(shop.back.state.orders.get(sent), { fulfillments: [aside()], shipping_methods: [{ name: "Delivery", amount: 10 }] }); expect(await tell(ready(sent))).toBe(200)
+  const id = collected([aside()]); expect(await tell(ready(id, "ful_1", "sc_other"))).toBe(200); expect(await tell(ready(id, ""))).toBe(400); expect(await tell(ready(id), { key: "somebody else's key, also 32 long" })).toBe(401)
+  // Medusa's notice may be faster than its own data, so it may ask again.
+  expect(await tell(ready(id, "ful_9"))).toBe(503); expect(mail.state.mails).toHaveLength(0)
+  expect(await tell(ready(id))).toBe(200); expect(mail.state.mails).toHaveLength(1)
+})
+
 /** A whole order, up to the page after paying. */
 async function buy() {
   const go = visitor()
