@@ -5,15 +5,17 @@ import { Suspense } from "react"
 import { DESIGNS, type Design } from "@/settings/brand"
 import { idOf, isOwner, isStopped, may, sees, shopsWith } from "../access"
 import { shutShops } from "../brands"
-import { type Permission, READS } from "../permissions"
+import { EDITS, type Permission, PUBLISHES, READS } from "../permissions"
 import { ON_PEOPLE } from "./people"
 import { connected as readsMedusa, glanceOf, Say, shopOf } from "../orders"
 import { drafts as latest, heard, openRecords, previewLink, standing } from "../publish"
+import { setupLink } from "../setup"
 import { stepLink, stepsOf, weakIn } from "../todo"
 import { Advice } from "./advice"
 import { Checks } from "./checks"
 import { Front } from "./front"
 import { price } from "./orders"
+import { SetUp } from "./setup-list"
 import { Tasks } from "./tasks"
 import { ago } from "./when"
 import { n } from "./work"
@@ -69,13 +71,14 @@ export async function Home({ payload, user }: ServerProps) {
 
   return <Page>
     <header className="desk-top"><h1>Your work</h1></header>
+    <SetUp payload={payload} user={user} records={records} shops={shops.docs.filter((s) => !shut.has(s.id) && !main.docs.some((m) => m.id === s.id && m._status === "published")).map((s) => ({ id: s.id, key: s.key, name: staffName(s) }))} />
     <Tasks payload={payload} user={user} shops={[...shops.docs.map((s) => ({ id: s.id, key: s.key, name: staffName(s), open: main.docs.some((m) => m.id === s.id && m._status === "published") })), ...named.map((s) => ({ id: s.id, key: s.key, name: s.name, open: true }))]} />
     <Checks payload={payload} user={user} />
     <header className="desk-top">
       <h2 className="desk-h">Your shops</h2>
       <p className="desk-live" data-on={connected}>{asked === null ? "The shop's server has not asked for settings yet. Until it does, it uses its own file." : connected ? "The shop's server is connected." : `The shop's server last asked for settings ${Math.round(asked / 60)} minutes ago. It keeps its last settings.`}</p>
     </header>
-    {shops.docs.length === 0 && <div className="desk-empty"><h2>There is no shop yet</h2><p>A shop needs a name, a design and an address. Everything stays a draft until you publish it.</p><p><Link className="btn btn--style-primary btn--size-medium" href="/admin/collections/shops/create">Make the first shop</Link></p></div>}
+    {shops.docs.length === 0 && <div className="desk-empty"><h2>There is no shop yet</h2><p>Begin with its name. Five steps lead you to a shop that customers can open, and nobody sees anything until you publish.</p><p><Link className="btn btn--style-primary btn--size-medium" href="/admin/setup?new=1">Make the first shop</Link></p></div>}
     <ul className="desk-shops">
       {shops.docs.map((s) => {
         const open = main.docs.find((m) => m.id === s.id)?._status === "published", state = !open ? "new" : s._status === "published" ? "same" : "changed"
@@ -102,7 +105,8 @@ export async function Home({ payload, user }: ServerProps) {
               <Ways user={user} id={s.id} shop={s.key} />
             </p>
             {notYet && <p className="desk-shop__note">{notYet} not public yet.{!may(user, s.id, "content.publish") && " Somebody who may publish has to look at them."}</p>}
-            {open_.length > 0 && <details className="desk-steps" open={shops.docs.length < 4}>
+            {(!open || state === "changed" || notYet) && may(user, s.id, [...EDITS, ...PUBLISHES]) && <p><Link className="btn btn--style-primary btn--size-small" href={setupLink(s.key, open ? "publish" : undefined)}>{open ? "Look at the changes and publish" : "Set up and publish"}<span className="hide">: {staffName(s)}</span></Link></p>}
+            {open && open_.length > 0 && <details className="desk-steps" open={shops.docs.length < 4}>
               <summary><span>{open_.length === 1 ? "One thing" : `${open_.length} things`} left to set up</span> <meter min={0} max={steps.length} value={done} aria-label="Set up">{done} of {steps.length}</meter> <small>{done} of {steps.length} done</small></summary>
               <ul>{open_.map((x) => <li key={x.say}><Link href={stepLink(s.id, x)}>{x.say}</Link></li>)}</ul>
             </details>}

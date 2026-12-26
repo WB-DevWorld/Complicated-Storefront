@@ -14,6 +14,7 @@ import { freeName, untilPublic, wasPublic } from "./copies"
 import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
 import { requestEndpoints } from "./requests"
+import { setupEndpoints } from "./setup-steps"
 import { wantEndpoints } from "./wants"
 import { notePublic } from "./history"
 import { activitySheet } from "./activity"
@@ -122,7 +123,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale }) => draftLink(doc, locale),
     livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },
@@ -170,7 +171,7 @@ export const Shops: CollectionConfig = {
       { ...ownOnly, name: "brand", type: "relationship", relationTo: "brands", index: true, access: { create: ownerField, update: ownerEdits }, admin: { ...forOwner, width: "22%", description: "The company this shop belongs to. It counts as soon as you save, also as a draft. Suspending the brand closes its shops." } },
     ] },
     { name: "changedBy", type: "relationship", relationTo: "staff", access: { create: () => false, update: () => false }, admin: { hidden: true } },
-    { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
+    { name: "start", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "create", components: { Field: { path: "/components/note#Note", clientProps: { say: "New here? Set up and publish, in the menu, leads you step by step. Much like a shop you have? Open that shop and choose Make a copy, under the three dots. You get its look and its home page as a draft, without its pictures, contact details, address, payments and connections." } } } } },
     unstick,
     { name: "ready", type: "ui", admin: { disableListColumn: true, condition: (_, __, { operation }) => operation === "update", components: { Field: "/components/ready#Ready" } } },
     { name: "jump", type: "ui", admin: { disableListColumn: true, components: { Field: "/components/jump#Jump" } } },
