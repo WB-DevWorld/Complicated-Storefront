@@ -104,6 +104,24 @@ Old copies of moved files were to go after 15 days, while backups that point at 
 Compose stopped our old API before the backup ran, so a failed backup meant an outage. Only a rehearsal showed it ([PR 124](https://github.com/WB-DevWorld/DonLoft/pull/124)).
 **For the storefront:** you release finished images and keep the last one running, which is better. Try the same for the steps that change the dashboard's database.
 
+## Added on 26 December
+
+### 19. Ask whose data a customer holds for others
+DonLoft kept connected apps apart, but not the shops inside one app. In a rehearsal, code working for one shop opened another shop's return photo when given its ID ([PR 139](https://github.com/WB-DevWorld/DonLoft/pull/139)).
+**For the storefront:** rehearse with two shops everywhere something is found by its ID: orders, returns, uploads, customers, exports. Ask for the ID of one inside the other, and expect "not found".
+
+### 20. Put the time limits of one journey side by side
+New people had 10 minutes to come back from AccessLobby, and the link in its email works for 30. AccessLobby found the same in its sign-in kits, and that sent us to look.
+**For the storefront:** write down the limits a shopper passes: the basket, the payment page, the payment provider, a reserved order, sign-in, the order link. Whoever waits must wait at least as long as the step they wait for may take.
+
+### 21. Silence is an answer too
+DonLoft can now start closing an account because another system says that the person left. Only the clear word does it, and files go only when it is said a second time, a month later. No answer, an error and "unknown" delete nothing ([PR 134](https://github.com/WB-DevWorld/DonLoft/pull/134)).
+**For the storefront:** decide the same for a product, price or shop that is missing from an answer. Hiding it for an hour can be undone. Deleting its page and address can't.
+
+### 22. Never show an identifier as a name
+DonLoft used the username when a name was missing. Then AccessLobby's username became the email address ([PR 140](https://github.com/WB-DevWorld/DonLoft/pull/140)).
+**For the storefront:** look for every "name, or else …" on pages other people see, such as reviews, referral partners and staff lists.
+
 The reasons and more lessons, also about working with other teams and with the owner, are in [DonLoft's lessons](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md). All teams share news in [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446).
 
 ## If we started again
@@ -138,3 +156,4 @@ Real customers, payments, search engines, more than one brand, and AccessLobby a
 | --- | --- |
 | 23 December 2026 | First version, from DonLoft at [`b077e7a`](https://github.com/WB-DevWorld/DonLoft/commit/b077e7a) |
 | 25 December 2026 | 13 to 18, from DonLoft at [`b017a5f`](https://github.com/WB-DevWorld/DonLoft/commit/b017a5f). Older facts brought up to date |
+| 26 December 2026 | 19 to 22, from DonLoft at [`4c8fdae`](https://github.com/WB-DevWorld/DonLoft/commit/4c8fdae) |
