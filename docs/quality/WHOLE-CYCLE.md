@@ -35,6 +35,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | The customer follows it | This shop | **Walked** | The private page said "Paid", later "Delivered" |
 | Collecting in a shop | Nobody yet | **Missing** | No "ready to collect" moment, and no last day |
 | One basket, two companies | This shop, Medusa, Bridge | **Walked** | Goods of Consolidated Businesses and CETECH Ghana, one payment: an order in each company's books, together what was paid. A person divides the payment. Not walked: a company that sells another's goods, where the Bridge has [a fault](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143) |
+| One product, two versions | PIM, Bridge, this shop | **Walked** | A glove in two colours, each with its own code, price and stock. The colour that is sold out can't be bought, and the books get the colour that was chosen |
 | Cancelled after paying | This shop, Medusa, ERPNext | **Walked** | Staff cancel in Medusa: the money is given back there, the piece is on offer again, and a person in ERPNext is told while the order is still a draft. **Was a fault, repaired:** the customer's page didn't say that the order was cancelled, and showed a total of 0.00 |
 | Return and refund | ERPNext, Medusa | **Walked in part** | A credit note, and the refund is shown to a person. A customer's own request for a return is off in every shop |
 | Buying again when the shelf is low | ERPNext | **Walked** | One request by itself, not a second one |
@@ -42,7 +43,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 ## Not proven
 
 - Staging and production, real suppliers, real money, a real phone, and people instead of a script.
-- Several sellers of the same product, versions of a product, cartons, perishable or serial-numbered goods, a business customer, and a dollar order, **in one walk from end to end**. Parts of these have tests of their own.
+- Several sellers of the same product, more than one choice at once (size and colour), cartons, perishable or serial-numbered goods, a business customer, and a dollar order, **in one walk from end to end**. Parts of these have tests of their own.
 - A product turned away at any stage, and a system that is away in the middle. The ERPNext team's own checks have a shop that doesn't answer and the last piece, without our shop in front. In the shop itself: [when something goes wrong](JOURNEYS.md#when-something-goes-wrong).
 
 ## Walking it again
