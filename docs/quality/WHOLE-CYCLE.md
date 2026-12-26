@@ -2,7 +2,7 @@
 
 One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
 
-**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. Two things at the start don't work by themselves yet: asking for a product is built and switched off in every shop, and a request doesn't become a purchase by itself. **Nothing here proves production.** Staging and production run older versions, and nobody has walked the cycle there.
+**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is switched off in every shop. **Nothing here proves staging or production.** Staging holds everything the walk needs since 26 December, and the walk there is planned with the ERPNext team for Tuesday 29 December. Production runs older versions.
 
 ## The words used here
 
@@ -12,7 +12,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143, and at 04:32 UTC with the mains of the PIM (`db1671e`) and the Bridge (`2ad394e`) that hold the first half of the ERPNext team's work for this cycle. At 06:03 UTC it passed twice, with their second half (`180170f` and `66ab850`), in twelve parts, and at 07:55 UTC with what they repaired after it (`58accb4` and `d75b1a7`). Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
+"Walked" was with the real code of every system and a pretend Paystack. It was repeated on 26 December after each change of the other teams. The last time, at 15:39 UTC, all twelve parts passed with ERPNext 16.60, PIM 0.38.0 (`d6d8ef9`), Bridge 0.32.0 (`2e68acd`), CETECH Medusa `f57be45` and this shop (`d2f7093`), and at 15:43 UTC the three walks of customers' requests. The same PIM and Bridge stand on staging.
 
 ## Stage by stage
 
@@ -45,7 +45,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 
 ## Agreed between the teams
 
-The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)). Their first pieces are on their mains, switched off, on no server; the others are being built.
+The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)). Their pieces are on their staging since that day. By their record, "Ready to Collect" is switched on there; customers' requests, several sellers and where wholesale begins are off.
 
 | What | Agreed | Next |
 |---|---|---|
@@ -61,6 +61,7 @@ Two rules are the owner's to give, and that team has asked: whether broken goods
 
 - Staging and production, real suppliers, real money, a real phone, and people instead of a script.
 - Several sellers of the same product, more than one choice at once (size and colour), cartons, perishable or serial-numbered goods, a business customer, and a dollar order, **in one walk from end to end**. Parts of these have tests of their own.
+- **Two offers for one product side by side**, each seller with a price of its own in the same shop. That can't work today: Medusa keeps one price for each variant and currency. Separate products for each seller can.
 - A product turned away at any stage, and a system that is away in the middle. The ERPNext team's own checks have a shop that doesn't answer and the last piece, without our shop in front. In the shop itself: [when something goes wrong](JOURNEYS.md#when-something-goes-wrong).
 
 ## Walking it again
