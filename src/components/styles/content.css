@@ -87,3 +87,5 @@
 .helping details { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .helping summary { min-height: 44px; padding-block: 0.625rem; font-weight: 700; cursor: pointer; }
 .talks { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .75rem; } .talks > li { margin: 0 12% 0 0; } .talks > li[data-from="shop"] { margin: 0 0 0 12%; } .talks p { margin: 0; } .talks__words { white-space: pre-wrap; overflow-wrap: anywhere; } .helped { align-items: center; }
+/* Asking for what the shop doesn't have. */
+.wanting { margin: 1rem 0; } .returning details { display: grid; gap: .75rem; } .returning details > label { margin-top: .75rem; } .returning summary { cursor: pointer; padding-block: .5rem; font-weight: 700; }

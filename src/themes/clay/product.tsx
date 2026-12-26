@@ -1,3 +1,4 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import type { z } from "zod"
@@ -100,6 +101,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
             bar={price && { title: x.title, price: price.now, picture: shown[0] }} keep={keep} under={<div className="hold">{keep}</div>}
             words={{ bulk: t.bulk, ...x.stepWords, saving: x.steps.some((s) => s.less) ? designText(lang).saving : undefined }} />
         </div>
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {x.several.length > 0 && <details className="panel sizes"><summary>{t.several}<Icon name="next" /></summary>

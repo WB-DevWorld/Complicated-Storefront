@@ -1,3 +1,4 @@
+import { WhenBack } from "@/components/wanted"
 import Link from "next/link"
 import { Fragment, Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -87,6 +88,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {(x.ask || settings.share) && <div className="talk">

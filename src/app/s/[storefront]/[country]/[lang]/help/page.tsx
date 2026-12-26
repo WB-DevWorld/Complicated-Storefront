@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { OrderHelp, Questions, Reach, WriteToUs } from "@/components/help"
+import { NotHere } from "@/components/wanted"
 import { helpDraft, helpOrder, helpSent, helpTo, questionsOf } from "@/lib/help"
 import { market, product } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
@@ -21,6 +22,7 @@ export default async function Help({ params, searchParams }: { params: Params; s
     <h1>{t.helpTitle}</h1>
     <div className="two"><Reach w={w} /><OrderHelp w={w} /></div>
     <Questions w={w} list={questionsOf(shop, lang, find)} find={find} />
+    <NotHere w={w} />
     {writes && <WriteToUs w={w} about={handle ? await named(handle) : undefined} order={order && sealed ? { number: order.number, sealed } : undefined} draft={await helpDraft(shop)} error={one(s.error)} />}
   </>
   /** The product's own name, or no product: an address somebody made up puts no words on the page. */

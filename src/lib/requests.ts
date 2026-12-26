@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto"
 import { notSent, post } from "@/order-email/post"
-import { type AskRequest, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
+import { type AskRequest, type Awaited, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
 import { fill } from "@/text/seo"
+import { backIn } from "./back"
 import { live, publicBase, storefronts, type Storefront } from "./config"
 import { text } from "./text"
 import { lock, unlock } from "./typed"
@@ -26,9 +27,11 @@ const say = async (ask: AskRequest) => toldSchema.parse(await call({ method: "PO
 /** The same words from the same person about the same thing on one day are one message. */
 export const samePrint = (...parts: unknown[]) => createHash("sha256").update(JSON.stringify([new Date().toISOString().slice(0, 10), ...parts])).digest("base64url")
 /** Puts it in the list and gives its number. Null when the shop keeps none, or when nobody can say that it arrived: then the email to staff has to carry everything. */
-export async function begin(shop: Storefront, ask: Omit<NewRequest, "do" | "shop">): Promise<string | null> {
+export const begin = async (shop: Storefront, ask: Omit<NewRequest, "do" | "shop">): Promise<string | null> => (await beginNew(shop, ask))?.ref ?? null
+/** The same, and whether nobody had asked for this before. Only of use for something the shop doesn't have. */
+export async function beginNew(shop: Storefront, ask: Omit<NewRequest, "do" | "shop">): Promise<{ ref: string; first: boolean } | null> {
   if (!keepsList(shop)) return null
-  try { return (await say({ do: "new", shop: shop.id, ...ask })).talk?.ref ?? null } catch (error) {
+  try { const { talk, yes } = await say({ do: "new", shop: shop.id, ...ask }); return talk && { ref: talk.ref, first: yes === true } } catch (error) {
     console.error(JSON.stringify({ event: "request_not_kept", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
     return null
   }
@@ -36,6 +39,7 @@ export async function begin(shop: Storefront, ask: Omit<NewRequest, "do" | "shop
 /** Null when there is no such conversation in this shop. An error when the dashboard is away. */
 export const talkOf = async (shop: Storefront, ref: string) => (await say({ do: "look", shop: shop.id, ref })).talk
 export const writeOn = async (shop: Storefront, ref: string, words: string): Promise<Talk | null> => (await say({ do: "write", shop: shop.id, ref, words, same: samePrint(ref, words) })).talk
+export const leave = async (shop: Storefront, ref: string) => (await say({ do: "leave", shop: shop.id, ref })).talk
 export const rate = async (shop: Storefront, ref: string, helped: boolean) => (await say({ do: "rate", shop: shop.id, ref, helped })).talk
 
 // ---- The customer's own link ----
@@ -60,9 +64,24 @@ export function answerLetter(shop: Storefront, m: Mail) {
 }
 let said: string | undefined
 const tell = (reason?: string) => { if (reason && reason !== said) console.error(JSON.stringify({ event: "requests_unavailable", reason })); said = reason }
+/** How often Medusa is asked whether something is back. The answers to customers go out every 15 seconds. */
+const LOOK = Number(process.env.BACK_SECONDS || 300) * 1000
+let looked = 0
+/** The dashboard writes to each customer once, however many servers of the shop find it. */
+async function tellBack(awaited: Awaited[]) {
+  if (!awaited.length || Date.now() - looked < LOOK) return
+  looked = Date.now()
+  for (const list of Map.groupBy(awaited, (a) => `${a.shop}|${a.country}`).values()) {
+    const shop = storefronts().find((s) => s.id === list[0]!.shop)
+    if (!shop || !keepsList(shop) || shop.closed) continue
+    try { for (const { shop: _, ...back } of await backIn(shop, list[0]!.country, list)) await say({ do: "back", shop: shop.id, ...back }) } catch (error) {
+      console.error(JSON.stringify({ event: "back_not_known", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
+    }
+  }
+}
 async function round() {
   try {
-    const { mails } = mailsSchema.parse(await call())
+    const { mails, awaited } = mailsSchema.parse(await call())
     for (const m of mails) {
       const shop = storefronts().find((s) => s.id === m.shop)
       if (!shop || !keepsList(shop)) continue
@@ -78,6 +97,7 @@ async function round() {
       }
       await say({ do: "mailed", shop: m.shop, message: m.message, sent })
     }
+    await tellBack(awaited)
     tell()
   } catch (error) { tell((error as { code?: string }).code ?? (error as Error).name) }
 }

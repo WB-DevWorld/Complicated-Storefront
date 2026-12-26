@@ -8,6 +8,7 @@ import { isNarrowed, readQuery } from "@/components/catalogue/query"
 import { tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
 import { nameOf, PageLinks } from "@/components/page-links"
+import { NotHere } from "@/components/wanted"
 import { categories } from "@/lib/catalogue"
 import { type Params, type Search, where } from "@/lib/page"
 import { countSearch } from "@/measure/tally"
@@ -30,7 +31,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
     <Listing w={w} tail="/search" title={t.searchFor} heading={heading} query={query} counted={query.page === 1 && !isNarrowed(query) ? (n) => countSearch(w, `${path}/search`, query.q!, n) : undefined} nothing={(meant) => <><div className="nothing">
       <h2>{t.noneFor} “{query.q}”</h2>
       {meant.length > 0 && <p className="row meant"><span>{t.didYouMean}</span>{meant.map((q) => <Link key={q} className="button" rel="nofollow" href={`${path}/search?${new URLSearchParams({ q })}`} prefetch={false}>{q}</Link>)}</p>}
-      <p>{t.tryThis}</p><Kinds /><Ask q={query.q!} />
+      <p>{t.tryThis}</p><Kinds /><NotHere w={w} what={query.q} /><Ask q={query.q!} />
     </div><NewRow w={w} /></>} />
     {query.page === 1 && <FoundTexts w={w} q={query.q} />}
   </ListPage>
