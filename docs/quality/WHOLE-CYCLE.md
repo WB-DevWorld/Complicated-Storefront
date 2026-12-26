@@ -12,7 +12,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
+"Walked" was with ERPNext 16.60, PIM 0.36.0, Bridge 0.30.0, CETECH Medusa `f57be45` and this shop. Only Paystack was pretend. It passed again at 03:20 UTC on 26 December with the Bridge's newest main (`59e1822`), which has the repair of its issue 143. Production ran PIM 0.30.0 and Bridge 0.23.0 when this was written, by the ERPNext team's record.
 
 ## Stage by stage
 
@@ -29,14 +29,16 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | Words for another country and language | PIM, Bridge, this shop | **Walked in part** | French title for Togo beside English for Ghana. The shop sells nothing in Togo, so its page there shows no price and no description |
 | Publishing, stock and quantity prices | Bridge, Medusa | **Walked** | 140 on the shelf, 2 kept back, 138 on offer. Three price steps |
 | Finding it | This shop | **Walked** | By its words, by its code, and by the number under the bars on its box (typed into Medusa by the test) |
+| Where wholesale begins | ERPNext, this shop | **Walked in part** | The last price step ends at 30, and "31 or more" leads to asking for a price. ERPNext doesn't send the number yet: the test typed it into Medusa. Asking for a price is off in every shop |
 | Buying and paying | This shop, Medusa | **Walked** | A guest bought six. Paystack told of the payment three times: one order |
 | The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
-| Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself. "Sent" and "delivered" were pressed in Medusa: its main version refuses the Bridge's message for both |
+| Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself, with the Bridge's switch "Tell the Store When an Order Is Delivered". "Sent" and "delivered" were pressed in Medusa. They belong to another switch, "Tell the Store When an Order Ships and Arrives", which is off, and Medusa's main version refuses its message |
 | The customer follows it | This shop | **Walked** | The private page said "Paid", later "Delivered" |
-| Collecting in a shop | Nobody yet | **Missing** | No "ready to collect" moment, and no last day |
-| One basket, two companies | This shop, Medusa, Bridge | **Walked** | Goods of Consolidated Businesses and CETECH Ghana, one payment: an order in each company's books, together what was paid. A person divides the payment. Not walked: a company that sells another's goods, where the Bridge has [a fault](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143) |
+| Collecting in a shop | Nobody yet | **Missing** | No "ready to collect" moment, and no last day. Staff tell the customer themselves |
+| One basket, two companies | This shop, Medusa, Bridge | **Walked** | Goods of Consolidated Businesses and CETECH Ghana, one payment: an order in each company's books, together what was paid. A person divides the payment. Not walked: a company that sells another's goods, where the Bridge had [a fault](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143): repaired on its main, on no server yet |
 | One product, two versions | PIM, Bridge, this shop | **Walked** | A glove in two colours, each with its own code, price and stock. The colour that is sold out can't be bought, and the books get the colour that was chosen |
 | Cancelled after paying | This shop, Medusa, ERPNext | **Walked** | Staff cancel in Medusa: the money is given back there, the piece is on offer again, and a person in ERPNext is told while the order is still a draft. **Was a fault, repaired:** the customer's page didn't say that the order was cancelled, and showed a total of 0.00 |
+| An account after a guest's order | This shop, Medusa | **Built** | On both sides, neither switched on, and never tried together. Medusa's half waits until after the opening ([how](../architecture/SIGN-IN.md)) |
 | Return and refund | ERPNext, Medusa | **Walked in part** | A credit note, and the refund is shown to a person. A customer's own request for a return is off in every shop |
 | Buying again when the shelf is low | ERPNext | **Walked** | One request by itself, not a second one |
 

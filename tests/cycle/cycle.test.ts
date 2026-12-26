@@ -33,7 +33,7 @@ beforeAll(async () => {
   token = (await (await fetch(`${url}/auth/user/emailpass`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "ci@example.test", password: "ci-only-password-0001" }) })).json()).token
   const { sales_channels: [channel] } = await (await fetch(`${url}/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`, { headers: { authorization: `Bearer ${token}` } })).json()
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
-  shop = await startShop({ real: { url, key: keys.cetech }, record: { payments: north.payments.map((p: object) => ({ ...p, hosts: ["checkout.paystack.com"] })), medusa: { ...north.medusa, salesChannelId: channel.id }, media: { ...north.media, fieldPrefix: "cetech", salesChannelId: channel.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" } } })
+  shop = await startShop({ real: { url, key: keys.cetech }, record: { payments: north.payments.map((p: object) => ({ ...p, hosts: ["checkout.paystack.com"] })), medusa: { ...north.medusa, salesChannelId: channel.id }, media: { ...north.media, fieldPrefix: "cetech", salesChannelId: channel.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, quoteRequests: true, orderEmails: { host: "localhost", port: 9, from: "orders@shop.test", passwordEnv: "MAIL_PASSWORD" } }, support: "help@north.test", env: { MAIL_PASSWORD: "test-only", CATALOGUE_SECONDS: "1" } })
 }, 60_000)
 afterAll(() => shop?.stop())
 
@@ -44,10 +44,15 @@ it("is written, checked by others and sent to the shop", () => books("prepared")
 it("is found by a shopper, with its price for one and for more", async () => {
   // The number under the bars on the box. The Bridge sends ERPNext's once "send product facts" is ticked, which this walk leaves off.
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" }, bars = String(Date.now())
-  const { products: [made] } = await (await fetch(`${url}/admin/products?handle=${known.handle}&fields=id,variants.id`, { headers })).json()
+  const { products: [made] } = await (await fetch(`${url}/admin/products?handle=${known.handle}&fields=id,variants.id,variants.metadata`, { headers })).json()
   expect((await fetch(`${url}/admin/products/${made.id}/variants/${made.variants[0].id}`, { method: "POST", headers, body: JSON.stringify({ barcode: bars }) })).status).toBe(200)
   for (const typed of [String(known.title), String(known.code), bars]) says((await go(`${page}/search?q=${encodeURIComponent(typed)}`)).body, `/products/${known.handle}`)
-  says((await go(`${page}/products/${known.handle}`)).body, "GH₵17.16", "GH₵16.30", "GH₵15.44", "Soft bristles.", "In stock")
+  says((await go(`${page}/products/${known.handle}`)).body, "GH₵17.16", "GH₵16.30", "GH₵15.44", "Soft bristles.", "In stock", "13 or more")
+  // Where wholesale begins. ERPNext doesn't send it yet, so the test types it into Medusa.
+  expect((await fetch(`${url}/admin/products/${made.id}/variants/${made.variants[0].id}`, { method: "POST", headers, body: JSON.stringify({ metadata: { ...made.variants[0].metadata, cetech_wholesale_from: 31 } }) })).status).toBe(200)
+  await expect.poll(async () => plain((await go(`${page}/products/${known.handle}`)).body), { timeout: 15_000 }).toContain("or ask for a wholesale price")
+  const { body } = await go(`${page}/products/${known.handle}`), ask = body.match(/href="([^"]*\/quote\?[^"]*)"[^>]*>or ask for a wholesale price/)?.[1]?.replaceAll("&amp;", "&")
+  says(body, "13 – 30", "31 or more"); says((await go(ask!)).body, String(known.title), 'value="31"')
 })
 
 // The shop sells nothing in Togo, so its page there has the title and says where the shop does sell: no price, no description.
