@@ -80,13 +80,13 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
   if (later.referrals && !isDeepStrictEqual(later.referrals, ours?.referrals) && !privacy) {
     later.referrals = ours?.referrals; notes.push("Shown, but referral links are not followed as asked: the shop needs a page named privacy first.")
   }
-  // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for a checkout that can't be paid.
+  // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for remembering a campaign, and for a checkout that can't be paid.
   // Words that mean the same in the search ask for nobody's agreement: they open nothing.
   // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
   const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
   // The help page opens nothing by itself: its form needs the order emails, which have their own rule above.
   const support = (raw as { support?: unknown }).support === undefined ? ours?.support : published.support
-  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
+  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), campaigns: ours?.campaigns, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}) } }
   // Money sent by hand reaches an account that this record doesn't name, so for whom it is taken is decided with the server's file alone.
   if (s.payments.some((p) => p.provider === MOMO) && !ours?.payments.some((p) => p.provider === MOMO)) {
     s.payments = s.payments.filter((p) => p.provider !== MOMO)
@@ -115,7 +115,7 @@ function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
 }
 /** A draft can be looked at, never bought from, signed in to or found by a search engine. A closed shop's draft opens, so that staff can get it ready. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined, referrals: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined, referrals: undefined, campaigns: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 

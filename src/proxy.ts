@@ -7,6 +7,7 @@ import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/cou
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { askerOf, roomFor } from "./lib/pressure"
 import { previewGate } from "./lib/preview"
+import { noteCampaign } from "./lib/campaign"
 import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
 import { visitorOf } from "./lib/visitor-address"
@@ -136,6 +137,7 @@ export async function proxy(request: NextRequest) {
   answer.headers.set("content-security-policy", csp)
   if (onlyCountry(found.storefront) && at === listOfCountries(found.storefront)) answer.cookies.set(listSeen(found.storefront), "1", { httpOnly: true, sameSite: "lax", secure: publicOrigin.startsWith("https:"), path: found.storefront.publicPath || "/", maxAge: 30 * 86_400 })
   noteReferral(found.storefront, request, answer)
+  noteCampaign(found.storefront, request, answer)
   if (SECRET_ADDRESS.test(found.path)) for (const [name, value] of Object.entries(KEEP_ADDRESS)) answer.headers.set(name, value)
   return answer
 }
