@@ -135,6 +135,13 @@ it("says paid only once staff have confirmed it", async () => {
   expect(plain((await go(here.replace(/\/pay$/, ""))).body)).toContain("<strong>Paid</strong>")
 })
 
+it("doesn't say that an order is being prepared after staff stopped it and gave the money back", async () => {
+  const { go, here, id, state } = await ordered(), link = here.replace(/\/pay$/, "")
+  state.status = "confirmed"; shop.back.state.orders.get(id).payment_status = "refunded"
+  expect((await go(here)).to).toBe(link)
+  const { body } = await go(link); expect(body).toContain("Refunded"); expect(body).not.toContain("We are preparing your order")
+})
+
 it("says when staff could not confirm it, with their reason as plain words, and lets the customer order again", async () => {
   const { go, here, id, state } = await ordered()
   await go(`${here}/sent`, proof("REJECT1234"))

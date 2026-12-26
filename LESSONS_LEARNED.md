@@ -85,7 +85,7 @@ Some lessons stand in the file under another subject than here.
 2. **Challenge.** A product went into the basket, the page said "try again", and the customer had it twice. After paying, a second browser said that no order had been made, when there was one.
 3. **Root cause.** Every test of an outage had stopped the request, never the answer. And one sentence, right on one page, was used on another page that can't know.
 4. **Action.** After a lost answer the shop looks in the basket before it asks to press again (`basket/add/route.ts`). The page for an unknown browser has words of its own (`checkingLong`).
-5. **Outcome.** Nine tests on Medusa's real code (`tests/real/trouble.test.ts`). Payment and orders had no such fault: they were built to be repeated.
+5. **Outcome.** Twelve tests on Medusa's real code (`tests/real/trouble.test.ts`). Payment and orders had no such fault: they were built to be repeated.
 6. **What we learned.** "It did not answer" and "it did not happen" are two things, and only the first is known.
 7. **Do.** For each button, throw away the answer once and press again. Look before you say "try again", and never say that something did not happen when nobody looked.
 

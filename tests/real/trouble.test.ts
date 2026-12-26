@@ -8,10 +8,10 @@ import { paystack } from "./paystack.mjs"
 import { admin, seed } from "./seed.mjs"
 
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000", page = "/shop/gh/en", south = "http://south.localhost:3100", WAY = 9930
-const provider = "pp_matlao-paystack_paystack"
+const MOMO = "pp_momo_momo", provider = "pp_matlao-paystack_paystack"
 const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
 let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>, way: http.Server
-let ownVariant = "", otherVariant = "", otherHandle = "", lastVariant = ""
+let ownVariant = "", otherVariant = "", otherHandle = "", lastVariant = "", lastByHand = ""
 
 /** What happens on the way to Medusa. "lost": Medusa does it and its answer never arrives. "dead": nothing gets there. */
 type Trouble = { kind: "lost" | "dead"; when: RegExp; times: number }
@@ -47,12 +47,13 @@ beforeAll(async () => {
   const own = (await call(`/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`)).sales_channels[0]
   otherHandle = `south-only-${mark}`; otherVariant = await make(`South spade ${mark}`, otherHandle, channel.id, 50)
   lastVariant = await make(`Last piece ${mark}`, `last-piece-${mark}`, own.id, 1)
+  lastByHand = await make(`Last by hand ${mark}`, `last-by-hand-${mark}`, own.id, 1)
   ownVariant = (await call("/admin/products?handle=angle-grinder&fields=variants.id")).products[0].variants[0].id
 
   const [north, second] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url: `http://127.0.0.1:${WAY}`, key: process.env.MEDUSA_KEY! },
-    record: { medusa: { ...north.medusa, salesChannelId: own.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" } },
+    record: { medusa: { ...north.medusa, salesChannelId: own.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }] },
     second: { medusa: { ...second.medusa, salesChannelId: channel.id, shipsFrom: "gh" }, checkoutCountries: ["gh"], payments: north.payments },
     env: { SOUTH_KEY: key.token },
   })
@@ -192,4 +193,46 @@ it("keeps two shops on one Medusa apart: goods, basket, order and its private li
   expect(stranger.body).toContain("Angle grinder"); expect(followed.body).not.toContain("Angle grinder")
   expect((await there("/gh/en/products/angle-grinder")).status).toBe(404)
   expect((await there(`/gh/en/products/${otherHandle}`)).body).toContain("GH₵60.00")
+})
+
+// Mobile Money sent by hand. Its ordinary course is in order.test.ts; here is what goes wrong on the way.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
+function proof(id: string) {
+  const form = new FormData(); form.set("transaction_id", id); form.set("screenshot", new File([PNG], "shot.png", { type: "image/png" }))
+  return form
+}
+const byHand = (go: Go, total: string) => go(`${page}/checkout/start`, { provider: MOMO, total })
+const sentAs = async (email: string) => {
+  const ids = (await ordersOf(email)).map((o) => o.id), { momo_payments: all } = await call("/admin/momo") as { momo_payments: { id: string; order_id: string; status: string }[] }
+  return all.filter((p) => ids.includes(p.order_id))
+}
+
+it("makes one order to be paid by hand when every answer about it gets lost once", async () => {
+  const go = visitor(), email = someone(), total = await toPay(go, email), before = await stock()
+  trouble = { kind: "lost", when: /payment-sessions/, times: 1 }
+  expect((await byHand(go, total)).to).toContain("error=pay_no_answer")
+  trouble = { kind: "lost", when: /\/complete/, times: 1 }
+  const { to } = await byHand(go, total); expect(to).toBe(`${WAITING}?for=order`)
+  expect((await go(to!)).body).toContain("Nothing has to be paid yet")
+  expect(await back(go)).toBe(ORDER); const here = (await go(ORDER)).to!; expect(here).toMatch(/\/pay$/)
+  // Medusa has the transaction ID, only its answer is lost. The customer isn't asked to send it, or money, again.
+  trouble = { kind: "lost", when: /\/proof/, times: 1 }
+  const sent = (await go(`${here}/sent`, proof(`L${Date.now()}`))).to!, { body } = await go(sent)
+  expect(hits).toHaveLength(3); expect(body).toContain("We are checking your payment"); expect(body).not.toContain("We could not send this"); expect(body).not.toContain("0200000000")
+  expect(await ordersOf(email)).toHaveLength(1); expect(await sentAs(email)).toMatchObject([{ status: "submitted" }]); expect(await stock()).toBe(before + 1)
+})
+
+it("keeps the page of an unpaid order from saying anything untrue while Medusa is away", async () => {
+  const go = visitor(), email = someone(); await byHand(go, await toPay(go, email)); const here = (await go(ORDER)).to!
+  trouble = { kind: "dead", when: /./, times: Infinity }
+  for (const path of [here, here.replace(/\/pay$/, ""), ORDER]) { const { body, to } = await go(path); expect(to, path).toBeUndefined(); expect(body, path).not.toMatch(/was cancelled|is confirmed|Thank you/) }
+  expect((await go(`${here}/sent`, proof("AWAY123456"))).to).toBe(`${here}?error=momo_unsent`)
+  trouble = null
+  expect((await go(here)).body).toContain("Now send the money")
+})
+
+it("gives the last piece to one of two people who choose to pay by hand, before either sends money", async () => {
+  const buyers = await Promise.all([0, 1].map(async () => { const go = visitor(); return { go, total: await toPay(go, someone(), lastByHand) } }))
+  const ends = (await Promise.all(buyers.map((b) => byHand(b.go, b.total)))).map((r) => r.to)
+  expect(ends.sort()).toEqual([`${site}${page}/basket?error=stock`, ORDER])
 })

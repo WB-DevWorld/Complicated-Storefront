@@ -45,7 +45,7 @@ Own machine, 25 December 2026, `tests/real/trouble.test.ts`, on the Medusa code 
 
 | Journey | State |
 |---|---|
-| Manual Mobile Money | **Can't be tried in this shop:** it has no such way to pay. Medusa has its half. Mobile Money through Paystack is there |
+| Manual Mobile Money ([how it works](../architecture/MOBILE-MONEY-BY-HAND.md)) | **Off in every shop.** Own machine, 26 December: confirmed, rejected, time over; every answer lost once (one order, and nobody is asked to pay again); Medusa away; two people and the last piece (one order, and the other hears it before sending money); a signed-in customer's account. **Was a fault, repaired:** the page said that an order was being prepared after staff had stopped and refunded it. Two findings about staff's side went to Medusa's team in private. Not tried: real money, staging, a real phone, a screen reader |
 | A new brand sets up its shop | Tried once with a real Medusa on one machine, 25 December ([how](../architecture/BRANDS-AND-STAFF.md)). Not on a server, and without real staff sign-in |
 | Wholesale | Own machine: an approved business gets its prices. Not tried: asking for approval with the real ERPNext. Quotations and credit: not here |
 | Product from the PIM to the shop, and stock back | Not tried from end to end by us |
