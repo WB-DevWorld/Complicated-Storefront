@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { type Buyer, buyerNote, buyerOf } from "./buyer"
 import { inFile, live, secret, type Storefront } from "./config"
 import { PRICES, remember } from "./keep"
 import type { RawPrice } from "./money"
@@ -34,7 +35,7 @@ export type Cart = {
   id: string; email: string | null; currency_code: string; region_id: string; total: number; item_total: number; shipping_total: number; tax_total: number
   original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]
   items: Line[]; shipping_address: Partial<Address> | null; shipping_methods: { shipping_option_id: string; name: string; amount: number }[]
-  completed_at?: string | null; payment_collection?: { payment_sessions?: PaymentSession[] } | null
+  metadata?: Record<string, unknown> | null; completed_at?: string | null; payment_collection?: { payment_sessions?: PaymentSession[] } | null
 }
 export type Promotion = { code: string; is_automatic?: boolean }
 export type PaymentSession = { provider_id: string; status?: string; data: Record<string, unknown> }
@@ -145,7 +146,7 @@ export const doubled = (c: Pick<Cart, "items">) => joined(c.items).length < c.it
 export async function copyCart(s: Storefront, c: Cart, { country, lang }: { country: string; lang: string }, pieces: { variant_id: string; quantity: number }[]) {
   const items = joined(pieces)
   const address = addressOf(c, country)
-  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id, locale: lang } })).cart
+  const make = async (all: typeof items) => (await post<{ cart: Cart }>(s, "/store/carts", { region_id: c.region_id, ...(c.email ? { email: c.email } : {}), shipping_address: address, billing_address: address, items: all, metadata: { storefront: s.id, locale: lang, ...(buyerOf(c) ? buyerNote(s, buyerOf(c)) : {}) } })).cart
   let leftOut = false
   const made = await make(items).catch(async (error) => {
     // One product that left the shop or sold out makes Medusa refuse them all. The others still come along.
@@ -177,7 +178,8 @@ export const addLine = (s: Storefront, id: string, variant_id: string, quantity:
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
 /** The language comes along, for the messages about the order (`metadata.locale`). */
-export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string) => post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { storefront: s.id, locale: lang } })
+export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer) =>
+  post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })
 /** The basket as it is with this code. Medusa counts the whole basket again. */
 export const useCode = async (s: Storefront, id: string, code: string) => (await post<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}/promotions?fields=${CART}`, { promo_codes: [code] })).cart
 export const dropCodes = (s: Storefront, id: string, codes: string[]) => call(s, `/store/carts/${encodeURIComponent(id)}/promotions`, { method: "DELETE", body: { promo_codes: codes } })
@@ -233,12 +235,12 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
 }
 
 /** One order without anything about the person: Medusa is not even asked for the email, address or phone number, nor for a discount code, which may be meant for one person. */
-export const followedOrder = async (s: Storefront, id: string) => (await orNull(call<{ order: Followed }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,display_id,created_at,currency_code,total,shipping_total,original_shipping_total,discount_total,payment_status,fulfillment_status,*items,*shipping_methods`)))?.order ?? null
+export const followedOrder = async (s: Storefront, id: string) => (await orNull(call<{ order: Followed }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,status,display_id,created_at,currency_code,total,shipping_total,original_shipping_total,discount_total,payment_status,fulfillment_status,*items,*shipping_methods`)))?.order ?? null
 export type Followed = Omit<PastOrder, "email" | "metadata" | "shipping_address" | "promotions">
 
 // Signed-in customers. `customer` is Medusa's own token for one customer, made in src/auth. It never reaches a browser.
 export type SavedAddress = Address & { id: string; metadata?: Record<string, unknown> | null }
-export type PastOrder = Order & { created_at: string; fulfillment_status?: string; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
+export type PastOrder = Order & { created_at: string; /** Of the order itself: "canceled" only when the whole order is. */ status?: string; fulfillment_status?: string; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
 /** One order, with the shop and language it was made in. Medusa keeps an order's own tags to itself here, so they come from its basket. */
 export async function placedOrder(s: Storefront, id: string): Promise<(Order & { created_at?: string; shipping_address?: Partial<Address> | null; metadata: PastOrder["metadata"] }) | null> {
   const o = (await orNull(call<{ order: Order & { created_at?: string; shipping_address?: Partial<Address> | null; cart?: { id: string } | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id,${CODES}`)))?.order
@@ -260,10 +262,10 @@ export async function customerPlace(s: Storefront, customer: string): Promise<Cu
 export const noteCustomerPlace = (s: Storefront, customer: string, place: CustomerPlace) => call(s, "/store/customers/me", { method: "POST", body: { metadata: { [placeKey(s)]: place } }, customer })
 export const cartToCustomer = (s: Storefront, customer: string, id: string) => call(s, `/store/carts/${encodeURIComponent(id)}/customer`, { method: "POST", body: {}, customer })
 export const customerOrders = (s: Storefront, customer: string, o: { id?: string; limit: number; offset: number }) =>
-  call<{ orders: PastOrder[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: "id,display_id,email,created_at,total,shipping_total,original_shipping_total,discount_total,currency_code,metadata,payment_status,fulfillment_status,promotions.code,promotions.is_automatic,*items,*shipping_address,*shipping_methods", ...(o.id ? { id: o.id } : {}) })}`, { customer })
+  call<{ orders: PastOrder[]; count: number }>(s, `/store/orders?${new URLSearchParams({ limit: String(o.limit), offset: String(o.offset), order: "-created_at", fields: "id,status,display_id,email,created_at,total,shipping_total,original_shipping_total,discount_total,currency_code,metadata,payment_status,fulfillment_status,promotions.code,promotions.is_automatic,*items,*shipping_address,*shipping_methods", ...(o.id ? { id: o.id } : {}) })}`, { customer })
 /** One order with what a review needs to know: what was bought, when, and whether it was paid and delivered. */
-export const boughtIn = async (s: Storefront, id: string) => (await orNull(call<{ order: Bought }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,created_at,payment_status,fulfillment_status,*items`)))?.order ?? null
-export type Bought = Pick<PastOrder, "id" | "created_at" | "payment_status" | "fulfillment_status" | "items">
+export const boughtIn = async (s: Storefront, id: string) => (await orNull(call<{ order: Bought }>(s, `/store/orders/${encodeURIComponent(id)}?fields=id,status,created_at,payment_status,fulfillment_status,*items`)))?.order ?? null
+export type Bought = Pick<PastOrder, "id" | "status" | "created_at" | "payment_status" | "fulfillment_status" | "items">
 const ADDRESSES = 100
 /**
  * One customer can have addresses in several shops of the platform, and each shop shows its own only.

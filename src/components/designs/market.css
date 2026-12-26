@@ -385,6 +385,14 @@
     .foot .parts { grid-template-columns: 2fr; grid-auto-flow: column; grid-auto-columns: 1fr; }
     .foot .parts > :is(:first-child, .reach) { grid-column: auto; }
   }
+  @media (min-width: 700px) {
+    /* Picture and text on the left, buying and the store on the right. Only the last row stretches, so neither side waits for the other. */
+    .product.tucked { grid-template-rows: auto auto auto 1fr; row-gap: 0; }
+    .tucked > .gallery { position: relative; top: auto; grid-area: 1 / 1; }
+    .tucked > .gallery + div { grid-area: 1 / 2 / span 2; }
+    .tucked > .told { grid-area: 2 / 1 / span 3; margin-top: 2.5rem; }
+    .tucked > .told + div { grid-area: 3 / 2; margin-top: 1.25rem; }
+  }
   @media (min-width: 900px) {
     .top { top: -90px; }
     .masthead .wrap { min-height: 90px; justify-content: flex-start; }
@@ -499,12 +507,6 @@
     .gallery:has(.thumbs) .look { left: 147px; }
     .slides .pic { aspect-ratio: 520 / 590; }
     .gallery .arrows { grid-area: 1 / 2; align-self: end; }
-    /* Picture and text on the left, buying and the store on the right. Only the last row stretches, so neither side waits for the other. */
-    .product.tucked { grid-template-rows: auto auto auto 1fr; gap: 0 60px; }
-    .tucked > .gallery { position: relative; top: auto; grid-area: 1 / 1; }
-    .tucked > .gallery + div { grid-area: 1 / 2 / span 2; }
-    .tucked > .told { grid-area: 2 / 1 / span 3; margin-top: 2.5rem; }
-    .tucked > .told + div { grid-area: 3 / 2; margin-top: 1.25rem; }
 
     .foot .twice { width: 26rem; }
     .foot .twice ul { columns: 2; }
