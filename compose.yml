@@ -10,13 +10,21 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:d839cac3a5233b6f71baa307cdae15a5446b7c34144c29d25d2b8815f6786e80
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:c53658a49094f29849a4b9eb3256fcbfe71879cd57448655e4ceb85fb83ed1d1
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
     mem_limit: 1g
     networks: [default, dokploy-network]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.storefront-dashboard.rule=Host(`staging-shops.cetechbpa.com`)"
+      - "traefik.http.routers.storefront-dashboard.entrypoints=websecure"
+      - "traefik.http.routers.storefront-dashboard.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.storefront-dashboard.service=storefront-dashboard"
+      - "traefik.http.services.storefront-dashboard.loadbalancer.server.port=3000"
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
@@ -80,7 +88,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "d2f70935a0ce55094f8aeb61c58f8b314a2b2879"
+      RELEASE: "9ea37a43770eb74c804c9c45e7ea3f07a4184041"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
