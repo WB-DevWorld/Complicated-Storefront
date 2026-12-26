@@ -1,8 +1,9 @@
 import { after } from "next/server"
 import { attachCustomer, hasCustomers } from "@/auth/customer"
-import { type Cart, cart, complete, copyCart, doubled, joined, NoAnswer, openPayment, Refused, reprice, stockOf } from "./medusa"
+import { type Cart, cart, complete, copyCart, doubled, joined, NoAnswer, openPayment, order, Refused, reprice, stockOf } from "./medusa"
 import { carryCodes, codesOf } from "./discount"
-import { goTo, type place } from "./page"
+import { offersMomo, unpaidMomo } from "./momo"
+import { errorCode, goTo, type place } from "./page"
 import { emailOrder } from "@/order-email/tell"
 import { countBasket, countPieces, sameBasket } from "@/measure/tally"
 import { forget, keep, read } from "./session"
@@ -12,12 +13,17 @@ type Where = ReturnType<typeof place>
 /** Which basket went to the payment page. It may no longer be the one the customer is filling. */
 export const keepPaying = (w: Where, cartId: string) => keep(w.shop, "pay", `${w.country}/${w.lang}/${cartId}`)
 
+/** Whether an order waits for Mobile Money sent by hand. It isn't counted as an order, nor its goods as sold: nobody tells the shop later that it was paid. */
+async function unpaid({ shop }: Where, id: string) {
+  const o = offersMomo(shop) ? await order(shop, id) : null
+  return Boolean(o && (await unpaidMomo(shop, o)))
+}
 /** Turns one basket into an order if it is paid. Safe to repeat: Medusa gives one basket one order. */
 async function ordered(w: Where, id: string) {
   const result = await complete(w.shop, id)
   if (result.type !== "order") return false
   // The return page may be opened again, also after this server was started anew.
-  if ((await read(w.shop, "order", w.country)) !== result.order.id) {
+  if ((await read(w.shop, "order", w.country)) !== result.order.id && !(await unpaid(w, result.order.id))) {
     countBasket(w, "order", id)
     countPieces(w, id, result.order.items)
   }
@@ -39,6 +45,18 @@ export async function settle(w: Where, paying?: string) {
     console.error(JSON.stringify({ event: "complete_failed", storefront: w.shop.id, cart: id, reason: error.message }))
   }
   return goTo(`${w.url}/waiting`)
+}
+
+/** Makes the order that is paid afterwards, with Mobile Money by hand. Its page then says how. */
+export async function orderFirst(w: Where, id: string) {
+  try {
+    return goTo(`${w.url}/${(await ordered(w, id)) ? "order" : "checkout/pay?error=refused"}`)
+  } catch (error) {
+    const code = errorCode(error)
+    // It may have been made all the same. The basket is kept, and asking again gives the same order.
+    if (code === "no_answer") return goTo(`${w.url}/waiting?for=order`)
+    return goTo(`${w.url}/${["stock", "not_sold", "seller"].includes(code) ? "basket" : "checkout/pay"}?error=${code}`)
+  }
 }
 
 /** The copy is the customer's basket now, without a product that can't be had any more. They must see that before going on. */

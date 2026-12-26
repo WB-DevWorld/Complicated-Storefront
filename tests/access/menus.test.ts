@@ -9,10 +9,10 @@ import { site, startShop } from "../web/start"
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 const SCREENS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1000, height: 800 }, { width: 1440, height: 900 }]
 const link = (en: string, to?: string, items?: object[], fill?: boolean) => ({ label: { en }, ...(to && { to }), ...(items && { items }), ...(fill && { fill }) })
-const long = "Everything for painting walls, doors and wooden floors", under = [link("White paint", "/search?q=white", [link("Matt", "/search?q=matt")]), link("Brushes", "/products", [link("Small", "/search?q=small")])]
+const long = "Everything for painting walls, doors and wooden floors", under = [link("White paint", "/search?q=white", [link("Matt", "/search?q=matt")]), { ...link("Brushes", "/products", [link("Small", "/search?q=small")]), mark: { en: "Sale" } }]
 const menus = [
   { place: "top", items: [link("Track an order", "/order"), link("Help", undefined, [link("Returns", "/pages/returns")])] },
-  { place: "header", items: [link("Shop", "/categories", undefined, true), link("Paints", "/categories/paint", under), link("Services", undefined, [link("Returns", "/pages/returns"), link("Away", "https://a.test/x")]), link("Brands", "/brands"), link(long, "/products")] },
+  { place: "header", items: [link("Shop", "/categories", undefined, true), { ...link("Paints", "/categories/paint", under), mark: { en: "New" } }, link("Services", undefined, [link("Returns", "/pages/returns"), link("Away", "https://a.test/x")]), link("Brands", "/brands"), link(long, "/products")] },
   { place: "side", on: "phone", items: [link("Phone paint", "/categories/paint", under), link("More", undefined, [link("Brands", "/brands")])] },
   { place: "beside", title: { en: "Read next" }, items: [link("Returns", "/pages/returns"), link("Paint", "/categories/paint", undefined, true)] },
   ...["First", "Second", "Third"].map((en) => ({ place: "footer", title: { en }, items: under })),
@@ -48,6 +48,7 @@ it.each(designNames)("%s shows a shop's own menus on every screen", async (desig
       if (wide) {
         const button = bar.getByRole("button", { name: /: Paints$/ }), matt = bar.getByRole("link", { name: "Matt" })
         expect(await matt.isVisible()).toBe(false)
+        expect(await bar.getByText("New", { exact: true }).isVisible(), `${design} mark`).toBe(true)
         await button.focus(); await page.keyboard.press("Enter")
         expect(await matt.isVisible(), `${design} opens`).toBe(true)
         const box = (await matt.boundingBox())!
@@ -68,6 +69,8 @@ it.each(designNames)("%s shows a shop's own menus on every screen", async (desig
       }
       await page.goto(`${site}/shop/gh/en/pages/returns`)
       expect(await page.getByRole("navigation", { name: "Read next" }).isVisible()).toBe(true)
+      // The link to the page that is open says so.
+      expect(await page.getByRole("navigation", { name: "Read next" }).locator("[aria-current=page]").allTextContents()).toEqual(["Returns"])
       expect(await page.locator("footer").getByText("Phone column").isVisible()).toBe(!wide)
       await check("a page")
       await context.close()

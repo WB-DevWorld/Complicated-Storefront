@@ -14,7 +14,7 @@ For each shop, day (UTC, the time in Ghana) and country:
 | `basket` | Baskets begun | The first product goes in |
 | `address`, `delivery`, `pay` | Baskets that reached checkout page 1, 2 and 3 | Once for each basket |
 | `sent` | Baskets sent to the payment page | Once for each basket, also when the customer comes back and tries again |
-| `order` | Orders made | Once for each order, however often the return page is opened |
+| `order` | Orders made | Once for each order, however often the return page is opened. Never one that waits for [Mobile Money sent by hand](MOBILE-MONEY-BY-HAND.md): nobody tells the shop when it is paid |
 
 A shop that shows [how many were sold](TRUST-AND-SERVICE.md#how-sold-is-counted) also adds up the pieces of each product in its orders.
 
