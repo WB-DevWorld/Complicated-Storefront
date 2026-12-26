@@ -5,6 +5,8 @@ export const TOPICS = ["product", "order", "delivery", "payment", "return", "oth
 export type Topic = (typeof TOPICS)[number]
 /** The longest message, and the longest of the other boxes. */
 export const MESSAGE = 2000, SHORT = 120
+/** The most that one entry of the list holds: a message, or what a form put together. */
+export const WORDS = 2 * MESSAGE
 
 /**
  * A shop's help page, at /help: its phone, WhatsApp and email, its opening times, the questions its
@@ -35,7 +37,7 @@ export const REF = /^[2-9A-HJ-NP-Z]{8}$/
 
 const shop = z.string().regex(/^[a-z0-9-]+$/), ref = z.string().regex(REF), short = z.string().trim().min(1).max(SHORT)
 /** The same message has the same fingerprint, so that it is kept once however often it comes. */
-const same = z.string().regex(/^[\w-]{43}$/), words = z.string().trim().min(1).max(2 * MESSAGE)
+const same = z.string().regex(/^[\w-]{43}$/), words = z.string().trim().min(1).max(WORDS)
 export const newSchema = z.object({
   do: z.literal("new"), shop, same, kind: z.enum(KINDS), topic: z.enum(TOPICS), name: short, email: short.optional(), phone: short.optional(), words, lang: z.enum(["en", "fr"]), country: z.string().regex(/^[a-z]{2}$/),
   product: z.object({ handle: z.string().min(1).max(200), title: z.string().trim().min(1).max(300) }).optional(),
