@@ -29,7 +29,9 @@ describe("what to send", () => {
   it("takes back what nobody wants, and says that customers were told only when they were", () => {
     expect(said(need({ people: 0, pieces: 0 }), line())).toEqual([["back", "a"]]); expect(said(need({ step: "declined" }), line())).toEqual([["back", "a"]]); expect(said(need({ step: "declined" }), line({ fixed: true, status: "arrived" }))).toEqual([])
     const over = need({ step: "here", people: 0, pieces: 0, told: 5 })
-    expect(said(over, line({ status: "arrived", fixed: true }))).toEqual([["tell", "a"]]); expect(said(over, line({ status: "in_stock" }))).toEqual([["tell", "a"]]); expect(said(over, line({ fixed: true }))).toEqual([])
+    expect(said(over, line({ status: "arrived", fixed: true }))).toEqual([["tell", "a"]]); expect(said(over, line({ status: "in_stock" }))).toEqual([["tell", "a"]]); expect(said(over, line({ fixed: true, status: "waiting" }))).toEqual([])
+    // Some of the ordered pieces came broken, and there were enough for everybody.
+    expect(said(over, line({ fixed: true }))).toEqual([["tell", "a"]]); expect(said(over, line())).toEqual([["back", "a"]]); expect(said({ ...over, people: 1 }, line({ fixed: true }))).toEqual([])
     expect(said({ ...over, people: 1 }, line({ status: "arrived", fixed: true }))).toEqual([])
   })
   it("makes one line of two for the same thing, and another line for other goods", () => {
@@ -46,7 +48,7 @@ describe("what to send", () => {
   })
 })
 
-type Doc = { shop: string; sku?: string; asked_for?: string; quantity: number; customers: number; needed_by: string; buying_as: string[]; town?: string; missing: string; status: string; ordered: boolean }
+type Doc = { shop: string; sku?: string; asked_for?: string; quantity: number; customers: number; needed_by: string; buying_as: string[]; town?: string; missing: string; status: string; ordered: boolean; some?: boolean }
 const LOGINS: Record<string, string> = { "token north-key:north-secret": "north", "token south-key:south-secret": "south" }
 const erp = { docs: new Map<string, Doc>(), sent: [] as string[], mode: "" as "" | "off" | "refuse" | "lose" }
 let server: Server, board: Awaited<ReturnType<typeof startDashboard>>, platform: Awaited<ReturnType<typeof board.signIn>>, north: number, south: number
@@ -58,7 +60,7 @@ const pretend = () => createServer((req, res) => {
     if (what === "statuses") return say(200, Object.fromEntries((JSON.parse(url.searchParams.get("request_ids")!) as string[]).flatMap((ref) => { const d = own(ref); return d ? [[ref, { status: d.status, ...(d.status === "on_order" ? { material_request: `MAT-MR-${shop}`, expected_by: "2027-03-01" } : {}) }]] : [] })))
     erp.sent.push(`${what} ${raw}`)
     const { request_id: ref, ...x } = JSON.parse(raw), d = own(ref)
-    if (what === "told") { if (!d) return say(404, "none"); if (!["in_stock", "arrived"].includes(d.status)) return say(417, "The goods are not here"); d.status = "told"; return say(200, { status: "told" }) }
+    if (what === "told") { if (!d) return say(404, "none"); if (!["in_stock", "arrived"].includes(d.status) && !(d.status === "on_order" && d.ordered && d.some)) return say(417, "The goods are not here"); d.status = "told"; return say(200, { status: "told" }) }
     if (erp.mode === "refuse") return say(417, "The Store Connection names no Company")
     const why = d && (["told", "closed"].includes(d.status) ? "finished" : d.ordered || d.status === "arrived" ? "ordered" : undefined)
     if (x.quantity === 0) { if (!d) return say(417, "never sent"); if (!why) Object.assign(d, { status: "closed" }); return say(200, { received: true, changed: !why, ...(why ? { why } : {}) }) }
@@ -120,6 +122,14 @@ describe("with ERPNext", () => {
     const { id } = await until("the arrival", async () => { const x = await wish("pump"); return x.lines.every((l: { status: string }) => l.status === "arrived") && x }); expect(docs("pump").map((d) => d.status)).toEqual(["arrived", "arrived"])
     await shopSays({ do: "back", shop: "north", want: id, country: "gh", words: { en: "Back.", fr: "Là." } })
     await until("told", () => docs("pump").every((d) => d.status === "told")); expect((await wish("pump")).material).toBe("MAT-MR-north")
+  })
+  it("is finished when some of the pieces came broken and everybody was told", async () => {
+    await ask("ama", "glove"); const { id } = await until("the line", async () => { const x = await wish("glove"); return x?.material && x })
+    docs("glove")[0]!.ordered = true; await shopSays({ do: "back", shop: "north", want: id, country: "gh", words: { en: "Back.", fr: "Là." } })
+    // The shop got them another way. ERPNext says no, and staff read what to do.
+    await until("the refusal", async () => (await wish("glove")).lines[0].problem); expect(await (await platform.go(`/admin/wants?shop=north&want=${id}`)).text()).toContain("ERPNext still counts pieces for them")
+    await ask("ama", "mitten"); const w = await until("the line", async () => { const x = await wish("mitten"); return x?.material && x }); Object.assign(docs("mitten")[0]!, { ordered: true, some: true })
+    await shopSays({ do: "back", shop: "north", want: w.id, country: "gh", words: { en: "Back.", fr: "Là." } }); await until("told", async () => (await wish("mitten")).lines[0].status === "told"); expect(docs("mitten")[0]!.status).toBe("told")
   })
   it("is taken back when nobody needs it any more", async () => {
     const ref = await ask("ama", "vice"); await until("the line", async () => (await wish("vice"))?.material)

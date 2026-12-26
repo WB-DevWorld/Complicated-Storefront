@@ -63,7 +63,7 @@ The dashboard looks every five minutes. It sends each open wish as one line: goo
 | ERPNext says it is ordered already | Leaves that line. What is still missing goes as a second line, with only the customers who aren't in the first |
 | Nobody wants it, or staff say "We can't get it" | Takes the line back. What is ordered already comes, and is sold as stock |
 | The goods are in the shop and every customer was told | Tells ERPNext so, which frees the pieces for others |
-| Every customer was told, and ERPNext still waits for some of the pieces, such as broken ones | Says so on the wish's page. Their staff finish the line |
+| Every customer was told, and ERPNext still waits for some of the pieces, such as broken ones | Tells ERPNext so as well. It accepts that once some of the order came in (Bridge pull request 150). When none did, the wish's page asks for its staff to finish the line |
 | Two wishes are put together | One line stays, the other is taken back |
 | Staff write the item number of something new | Replaces the line in words, unless ERPNext knows the goods already |
 | ERPNext's staff close a line without goods | Sends nothing more, and says so on the wish's page |
