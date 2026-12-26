@@ -1,0 +1,82 @@
+// One new product, from a customer's wish to the parcel and back, through every system's real code. Only Paystack is pretend.
+// Start the practice system first: tests/cycle/run.sh. What it proves and what not: docs/quality/WHOLE-CYCLE.md.
+import { execFile, spawnSync } from "node:child_process"
+import { readFileSync } from "node:fs"
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { startShop, visitor } from "../web/start"
+
+const keys = JSON.parse(readFileSync(process.env.CYCLE_KEYS ?? "/tmp/journeys/journeys.json", "utf8")) as { cetech: string; gateway: string }
+const page = "/shop/gh/en", email = `cycle${Date.now()}@example.test`
+let shop: Awaited<ReturnType<typeof startShop>>, known: Record<string, string | number> = {}
+
+/** One part of books.py in the practice bench. Its own lines are printed, and a line that is wrong fails the test. */
+async function books(part: string, given: object = {}) {
+  // Not the kind that waits: the website in front of the shop runs in this process.
+  const args = ["exec", "-w", "/home/frappe/frappe-bench/sites", "journeys-bench", "../env/bin/python", "-W", "ignore", "/tmp/books.py", "journeys.localhost", part, JSON.stringify(given)]
+  const run = await new Promise<{ failed: boolean; stdout: string; stderr: string }>((done) => execFile("docker", args, (failed, stdout, stderr) => done({ failed: !!failed, stdout, stderr })))
+  const [lines = "", state] = run.stdout.split("STATE ")
+  console.log(lines + (run.failed ? run.stderr.slice(-1500) : ""))
+  expect(lines.split("\n").filter((line) => line.includes("FAIL")), part).toEqual([]); expect(run.failed, part).toBe(false)
+  known = JSON.parse(state!)
+}
+const pretend = (body?: object) => fetch(`http://${keys.gateway}:9933`, body && { method: "POST", body: JSON.stringify(body) }).then((r) => r.json())
+const field = (html: string, name: string) => html.match(new RegExp(`name="${name}"[^>]*value="([^"]+)"`))?.[1] ?? ""
+const plain = (html: string) => html.replaceAll("<!-- -->", "")
+/** The words are in the page. Not `toContain`, which would print the whole page. */
+const says = (html: string, ...words: string[]) => { for (const word of words) expect(plain(html).includes(word), word).toBe(true) }
+const go = visitor()
+
+beforeAll(async () => {
+  expect(spawnSync("docker", ["cp", "-q", "tests/cycle/books.py", "journeys-bench:/tmp/books.py"]).status, "the practice system is not running").toBe(0)
+  spawnSync("docker", ["exec", "journeys-bench", "rm", "-f", "/tmp/cycle.json"])
+  const url = "http://localhost:9000"
+  const token = (await (await fetch(`${url}/auth/user/emailpass`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "ci@example.test", password: "ci-only-password-0001" }) })).json()).token
+  const { sales_channels: [channel] } = await (await fetch(`${url}/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`, { headers: { authorization: `Bearer ${token}` } })).json()
+  const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
+  shop = await startShop({ real: { url, key: keys.cetech }, record: { payments: north.payments.map((p: object) => ({ ...p, hosts: ["checkout.paystack.com"] })), medusa: { ...north.medusa, salesChannelId: channel.id }, media: { ...north.media, fieldPrefix: "cetech", salesChannelId: channel.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" } } })
+}, 60_000)
+afterAll(() => shop?.stop())
+
+it("is asked for, bought, received and priced", async () => { for (const part of ["wanted", "bought", "received"]) await books(part) }, 120_000)
+
+it("is written, checked by others and sent to the shop", () => books("prepared"), 60_000)
+
+it("is found by a shopper, with its price for one and for more", async () => {
+  for (const typed of [String(known.title), String(known.code)]) says((await go(`${page}/search?q=${encodeURIComponent(typed)}`)).body, `/products/${known.handle}`)
+  says((await go(`${page}/products/${known.handle}`)).body, "GH₵17.16", "GH₵16.30", "GH₵15.44", "Soft bristles.", "In stock")
+})
+
+// The shop sells nothing in Togo, so its page there has the title and says where the shop does sell: no price, no description.
+it("is shown in French in Togo, and in its first words in Ghana", async () => {
+  await books("second_market")
+  says((await go(`/shop/tg/fr/products/${known.handle}`)).body, String(known.french), "Ghana")
+  const ghana = (await go(`${page}/products/${known.handle}`)).body
+  says(ghana, String(known.title)); expect(plain(ghana).includes(String(known.french))).toBe(false)
+}, 60_000)
+
+it("is bought by a guest, paid, and the order reaches the books", async () => {
+  const { body } = await go(`${page}/products/${known.handle}`)
+  await go(`${page}/basket/add`, { variant: field(body, "variant"), handle: String(known.handle), quantity: "6" })
+  await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
+  const options = (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1)
+  await go(`${page}/checkout/save-delivery`, { option: options.find((part) => part.includes("Next working day"))?.match(/value="([^"]+)"/)?.[1] ?? "" })
+  const total = field((await go(`${page}/checkout/pay`)).body, "total")
+  const { to } = await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })
+  expect(to).toContain("https://checkout.paystack.com/")
+  const reference = to!.split("/").pop()!
+  expect((await go(`/shop/payment/return?reference=${reference}`)).to).toContain("/waiting")
+  await pretend({ reference, times: 3 }) // Paystack says it three times.
+  expect((await go(`/shop/payment/return?reference=${reference}`)).to).toContain("/order")
+  const notices = (await pretend()).messages as { path: string; body: string }[]
+  const order = notices.map((m) => JSON.parse(m.body).order).findLast((o) => o?.id)
+  known.link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!
+  says((await visitor()(String(known.link))).body, "Paid")
+  await books("sold", { shop_order: order.id, paid: Number(total), link: known.link })
+}, 90_000)
+
+it("is sent and delivered, and the shopper sees it", async () => {
+  await books("handed_over")
+  says((await visitor()(String(known.link))).body, "Delivered")
+}, 60_000)
+
+it("comes back in part, and the shelf fills up again", () => books("comes_back"), 60_000)

@@ -14,7 +14,7 @@ Whole journeys, from the owner's list of 25 December 2026. "Tried" means that so
 | Payment | Staging: up to the payment step. Pay was not pressed on 25 December; on 24 December the way to Paystack's page was. Own machine: paid, not paid, another amount, two tabs, the last piece sold | **A payment at the real Paystack, in test mode or with real money.** Needs a person with the test card |
 | Confirmation | Own machine: the order page after paying, also when the answer was lost or the customer came back in another browser | Coming back from the real Paystack. The order email with a real mail server: it is off |
 | Follow the order | Own machine: the private link in another browser, and its refusal in another shop | "Sent" and "delivered": they need ERPNext to send them back |
-| The order in ERPNext | | All of it: company, tax, total, stock. With the Bridge's team, after the test payment |
+| The order in ERPNext | [Practice system](WHOLE-CYCLE.md), 26 December: company, total and stock | On staging, and the tax. With the Bridge's team, after the test payment |
 | Refund | | All of it |
 
 ## When something goes wrong
@@ -48,8 +48,8 @@ Own machine, 25 December 2026, `tests/real/trouble.test.ts`, on the Medusa code 
 | Manual Mobile Money ([how it works](../architecture/MOBILE-MONEY-BY-HAND.md)) | **Off in every shop.** Own machine, 26 December: confirmed, rejected, time over; every answer lost once (one order, and nobody is asked to pay again); Medusa away; two people and the last piece (one order, and the other hears it before sending money); a signed-in customer's account. **Was a fault, repaired:** the page said that an order was being prepared after staff had stopped and refunded it. Two findings about staff's side went to Medusa's team in private. Not tried: real money, staging, a real phone, a screen reader |
 | A new brand sets up its shop | Tried once with a real Medusa on one machine, 25 December ([how](../architecture/BRANDS-AND-STAFF.md)). Not on a server, and without real staff sign-in |
 | Wholesale | Own machine: an approved business gets its prices. Not tried: asking for approval with the real ERPNext. Quotations and credit: not here |
-| Product from the PIM to the shop, and stock back | Not tried from end to end by us |
-| Packing, sending, collecting | Not tried. Staff work in Medusa and ERPNext |
+| Product from the PIM to the shop, and stock back | Tried on a practice system on 26 December, with buying and receiving before it: [the whole life of a product](WHOLE-CYCLE.md) |
+| Packing, sending, collecting | Packed, sent and delivered: tried [there](WHOLE-CYCLE.md) too. Collecting: not tried |
 | Customer support | WhatsApp and email links only |
 | Referrals and rewards, physical shops and tills | Not tried by us |
 
