@@ -1,6 +1,6 @@
 "use client"
 import { useRouter } from "next/navigation"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useState, useSyncExternalStore } from "react"
 import { ALL, areas, isPermission, type Permission, PERMISSIONS, whole } from "../permissions"
 import { Areas } from "./areas"
 import { send } from "./send"
@@ -9,10 +9,13 @@ import { send } from "./send"
 export type Choice = { code: string; name: string; say: string; may: readonly Permission[] }
 const today = () => new Date().toISOString().slice(0, 10)
 const fromCode = (code: string) => { const [role, custom] = code.split(":"); return { role: role!, ...(custom ? { custom: Number(custom) } : {}) } }
+const never = () => () => {}
+/** False until the page's script has taken over. Before that a click would do nothing, and a form would send itself with its words in the address. */
+const useAwake = () => useSyncExternalStore(never, () => true, () => false)
 /** Sends something, and keeps what a button or form needs to show about it. */
 function useSend() {
-  const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
-  return { bad, setBad, busy, go: async <T,>(path: string, body: object, then?: (answer: T) => void, to?: string) => {
+  const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), awake = useAwake()
+  return { bad, setBad, busy: busy || !awake, go: async <T,>(path: string, body: object, then?: (answer: T) => void, to?: string) => {
     setBusy(true); setBad("")
     try { const answer = await send<T>(path, body); then?.(answer); if (to) router.push(to); router.refresh() } catch (e) { setBad((e as Error).message) } finally { setBusy(false) }
   } }

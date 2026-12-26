@@ -6,6 +6,9 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { site, someArticles, startShop } from "../web/start"
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+const heading = (text: string) => ({ kind: "heading", level: 2, text: [{ text }] }), words = (text: string, to?: string) => ({ kind: "paragraph", text: [{ text, to }] })
+const CONTACT = { name: "contact", title: { en: "Contact us" }, body: { en: [heading("Our store"), words("1 High Street"), words("Open the map", "https://example.com/map"), heading("Opening hours"), words("Every day")] } }
+const RETURNS = { name: "returns", title: { en: "Returns" }, body: { en: [words("You have 14 days."), heading("What we ask"), words("Unused goods."), heading("What stays yours"), words("Opened paint."), heading("Your refund"), words("As you paid.")] } }
 let browser: Browser, shop: Awaited<ReturnType<typeof startShop>>
 
 beforeAll(async () => {
@@ -128,7 +131,7 @@ const lowered = (ends: string[]) => ends.map((day, i) => ({ id: `prod_l${i}`, ti
   variants: [{ id: `v_l${i}`, title: "One", sku: `L${i}`, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, options: [], prices: [], metadata: day ? { cetech_sale_ends: day } : {}, calculated_price: { calculated_amount: 90 - 10 * i, original_amount: 100, currency_code: "ghs", calculated_price: { price_list_type: "sale" } } }] }))
 async function shopWith(more: object[], content = {}) {
   await shop.stop(); const { back } = shop
-  shop = await startShop({ design: "volt", content }); shop.back.state.more = more
+  shop = await startShop({ design: "volt", support: "help@example.com", content }); shop.back.state.more = more
   shop.back.state.categories = back.state.categories.length ? back.state.categories : Array.from({ length: 6 }, (_, i) => ({ id: `c_${i + 1}`, name: `Kind ${i + 1}`, handle: `kind-${i + 1}`, parent_category_id: null, rank: i }))
 }
 it("gives lower prices a place on the front page, the largest drop first, with a day only when all of them end on it", async () => {
@@ -170,6 +173,26 @@ it("can be read by everybody where there is little to show: nothing saved, no su
     await page.locator('input[name="q"]').locator("visible=true").first().fill("lamp")
     await page.getByRole("option", { name: /Lamp 3/ }).first().waitFor()
     expect(await wrong(page)).toEqual([])
+    await page.context().close()
+  }
+})
+
+it("puts the ways to reach the shop on cards, and the parts of a long page on panels with a list of them", async () => {
+  await shop.stop(); shop = await startShop({ design: "volt", support: "help@example.com", content: { pages: [CONTACT, RETURNS] } })
+  for (const [width, height] of [[1440, 900], [820, 1100], [320, 700]] as const) {
+    const page = await open(width, height)
+    await page.goto(`${site}/shop/gh/en/pages/contact`)
+    await page.locator(".contacts a").first().waitFor()
+    // From the shop's own record, so that they are the same as in the footer.
+    expect(await page.locator(".contacts a").count()).toBeGreaterThan(0); expect(await page.locator(".contacts a").first().getAttribute("href")).toMatch(/^(tel:|https:\/\/wa\.me\/|mailto:)/)
+    expect(await page.locator(".sheet h2").allTextContents()).toEqual(["Our store", "Opening hours"]); expect(await page.locator(".onpage").count()).toBe(0)
+    expect(await wrong(page)).toEqual([])
+    await page.goto(`${site}/shop/gh/en/pages/returns`)
+    await page.locator(".onpage").waitFor()
+    expect(await page.locator(".contacts").count()).toBe(0); expect(await page.locator(".written > header").textContent()).toBe("ReturnsYou have 14 days.")
+    await page.locator(".onpage").getByRole("link", { name: "Your refund" }).click()
+    expect(new URL(page.url()).hash).toBe("#part-your-refund"); expect(await page.locator("h2#part-your-refund").isVisible()).toBe(true)
+    expect(await wrong(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     await page.context().close()
   }
 })
