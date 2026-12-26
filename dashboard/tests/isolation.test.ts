@@ -23,7 +23,7 @@ const OWN: Record<string, { make: (shop: Shop) => object; change: object }> = {
   roles: { make: (s) => ({ name: `Role of ${s}`, permissions: ["content.edit"] }), change: { name: "Taken" } },
 }
 /** They belong to a shop too. Each is tried in the test it names. */
-const ELSEWHERE: Record<string, string> = { pictures: "dashboard.test.ts and texts.test.ts", reviews: "roles.test.ts", requests: "requests.test.ts", "request-messages": "requests.test.ts", wants: "wants.test.ts", keys: "brands.test.ts", history: "below", closings: "brands.test.ts", invitations: "brands.test.ts", "total-rows": "texts.test.ts", "total-batches": "texts.test.ts" }
+const ELSEWHERE: Record<string, string> = { pictures: "dashboard.test.ts and texts.test.ts", reviews: "roles.test.ts", requests: "requests.test.ts", "request-messages": "requests.test.ts", wants: "wants.test.ts", "want-lines": "want-lines.test.ts", keys: "brands.test.ts", history: "below", closings: "brands.test.ts", invitations: "brands.test.ts", "total-rows": "texts.test.ts", "total-batches": "texts.test.ts" }
 
 beforeAll(async () => {
   board = await startDashboard(); platform = await board.signIn(board.owner)
