@@ -34,6 +34,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 | Asking for a price for a large quantity | Built and switched off ([how](../architecture/BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Order emails, somebody who answers, and the privacy page |
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
 | Customer support | Built and switched off ([how](../architecture/CUSTOMER-SUPPORT.md)): a help page, one list of questions and returns for each shop, answers by email and a private page. The dashboard online, a mailbox that sends, somebody who answers every working day, a privacy page, and the owner's word on how long messages are kept |
+| Asking for what a shop doesn't have, and hearing when it is back | Built and switched off ([how](../architecture/ASKED-FOR.md)). The same as customer support, and somebody who looks at "Asked for" every working day. A Material Request that makes itself: E8 in [the requests](REQUESTS-TO-TEAMS.md) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
 | Visitor statistics | Working on staging since 24 December, off for live shops ([how](../architecture/VISITORS.md)). A live shop needs its privacy page |
 | Menus for each shop | Built. The dashboard online |

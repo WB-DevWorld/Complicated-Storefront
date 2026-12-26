@@ -27,6 +27,7 @@ Some lessons stand in the file under another subject than here.
 - [A test that ended before its last report](#a-test-that-ended-before-its-last-report)
 - [A preview of the shop made 67 tests fail](#a-preview-of-the-shop-made-67-tests-fail)
 - [A test that counted the wrong questions](#a-test-that-counted-the-wrong-questions)
+- [A pattern that lost its backslash on the way to the database](#a-pattern-that-lost-its-backslash-on-the-way-to-the-database)
 - [A message that was there, behind the menu](#a-message-that-was-there-behind-the-menu)
 
 **[Building the app](#building-the-app)**
@@ -211,6 +212,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The same version passed all 99.
 6. **What we learned.** Many failures at once are more often the surroundings than the change.
 7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
+
+### A pattern that lost its backslash on the way to the database
+
+1. **Context.** The dashboard counts how many people want the same missing product. Somebody who typed one phone number in two ways must count once, so the database takes out everything that isn't a digit.
+2. **Challenge.** The first version would have taken out every capital letter D and left the spaces and dashes. Nothing would have failed: the count would have been too high.
+3. **Root cause.** The query stands in a JavaScript text between backticks. There `\D` becomes `D` before the database sees it. The type check and the build say nothing.
+4. **Action.** Written with two backslashes. A test writes down one number in two ways and expects one person (`dashboard/tests/wants.test.ts`).
+5. **Outcome.** Found by reading the code again, before it was ever run.
+6. **What we learned.** A pattern that is wrong inside a query gives a wrong number and no error.
+7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
 

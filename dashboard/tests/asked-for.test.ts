@@ -47,7 +47,8 @@ beforeAll(async () => {
   shop = spawn("node", ["../.next/standalone/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file, MAIL_PASSWORD: PASSWORD, NODE_EXTRA_CA_CERTS: mail.ca, BACK_SECONDS: "1", CATALOGUE_SECONDS: "1",
     MEDUSA_URL: `http://127.0.0.1:${BACK}`, NORTH_KEY: "pk_north", SOUTH_KEY: "pk_south", NORTH_EDGE_KEY: "edge", SESSION_SECRET: "test-only", SETTINGS_URL: ORIGIN, SETTINGS_KEY: KEY } })
   await until("the way to ask", async () => (await go("south", "/gh/en/products/drill").catch(() => null))?.body.includes("Tell me when it is back"))
-  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox", `--host-resolver-rules=MAP south.localhost:3100 127.0.0.1:${SHOP}`] })
+  // The shop was built for port 3100, and its styles come from the first shop's address. It runs on another port here.
+  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox", `--host-resolver-rules=MAP north-host.localhost:3100 127.0.0.1:${SHOP}, MAP south.localhost:3100 127.0.0.1:${SHOP}`] })
 }, 120_000)
 afterAll(async () => { await browser?.close(); shop?.kill(); back?.server.close(); mail?.server.close(); await board?.stop() })
 
