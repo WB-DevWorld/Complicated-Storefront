@@ -44,6 +44,8 @@ A weakness that somebody could use against a running site never goes here: [SECU
 
 ## Risks
 
+Those of the architecture are in [the technical risk register](TECHNICAL-RISKS.md).
+
 | Risk | Likely | Harm | What we do |
 |---|---|---|---|
 | The first real payment shows something no test did | Medium | High | Test mode first, one small order and its refund, then open. Payment closes with one setting |

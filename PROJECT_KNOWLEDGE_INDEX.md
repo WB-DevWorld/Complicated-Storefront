@@ -39,6 +39,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
 | [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
+| [NestJS for growth](docs/decisions/nestjs-for-growth.md) | Why marketing, affiliates, advertising and profit figures get a NestJS service, and why nothing that works is rewritten |
 | [Product and commerce architecture](docs/decisions/product-and-commerce-architecture.md) | How all teams debated the ideal system: every decision record with its mark, who said yes, who wasn't heard, what was tried, what is still disputed, and what only the owner can decide |
 
 ## Architecture
@@ -46,6 +47,9 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
+| [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
+| [The growth service](docs/architecture/GROWTH-SERVICE.md) | The target for growth features: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
+| [The growth service's code](growth/README.md) | Starting it, testing it, adding an area |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
 | [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page, home page and theme settings built, the rest planned |
@@ -106,6 +110,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Roadmap](docs/plan/ROADMAP.md) | What comes next, and what is recommended |
+| [Technical risk register](docs/plan/TECHNICAL-RISKS.md) | Risks of the architecture: how likely, how bad, what holds each back, the sign that it is happening |
 | [Known issues](docs/plan/KNOWN-ISSUES.md) | Open faults, debt and risks |
 | [The opening day](docs/plan/OPENING-DAY.md) | Every step to Monday's opening, across all teams: who, what first, how to check, how to go back |
 | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |
