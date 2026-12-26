@@ -105,6 +105,7 @@
 .me-keep { margin-bottom: 1.25rem; }
 .me-keep form { display: grid; justify-items: start; gap: 0.875rem; }
 .me-keep form :is(p, label) { margin: 0; }
+.me-keep.again form button { max-width: 100%; height: auto; min-height: 2.75rem; padding-block: 0.625rem; white-space: normal; overflow-wrap: anywhere; text-transform: none; }
 .me-keep label { width: min(100%, 22rem); }
 
 @media (min-width: 700px) { .me-agree { grid-template-columns: 1fr 1fr; } }
