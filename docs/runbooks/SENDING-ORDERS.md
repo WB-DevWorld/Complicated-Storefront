@@ -39,7 +39,7 @@ The ERPNext team says before the opening, in [issue 285](https://github.com/WB-D
 
 **Way A: start in ERPNext**
 
-1. **ERPNext:** submit the **Sales Order**. This keeps the pieces aside for the customer.
+1. **ERPNext:** submit the **Sales Order**, if it is still a draft. This keeps the pieces aside for the customer.
 2. **Pack the goods.** Do **not** press **Fulfill items** in Medusa Admin.
 3. **ERPNext:** submit the **Delivery Note** when the goods leave. For a pickup: when they are packed and set aside.
 4. **Medusa Admin:** within minutes the order shows a fulfilment that the system made. On that one, press **Mark as shipped**, **Mark as delivered** or **Mark as picked up**, as below. If it hasn't come after an hour, ask the ERPNext team. Don't make one yourself.
@@ -88,6 +88,31 @@ The buttons are in Medusa Admin and are the same for both ways.
 2. Never take money for the goods. They are paid.
 3. The money for the ride is between you and the customer. Don't bring it to the shop.
 4. Tell the shop when the customer has the parcel, or why not.
+
+## The practice order
+
+Before the first customer, one member of staff who has never done it takes one paid order on staging from "paid" to "delivered". It shows whether these steps can be followed. **Not done yet.**
+
+**Before they start,** somebody else checks: the order is on staging and paid with a test card; its number; the person can sign in to staging's ERPNext and Medusa, and to the [dashboard](https://staging-shops.cetechbpa.com) with a role that sees orders; the goods are test goods or an empty box. **Nothing here is a real sale.**
+
+**What the person gets,** and nothing more:
+
+> 1. Open `https://staging-shops.cetechbpa.com` and sign in.
+> 2. Under "Orders to pack", open the order with the number we gave you.
+> 3. Do what the page says, until it says "This order is finished". We are the rider, and the customer on the phone.
+> 4. Say out loud when you don't know what to press. Don't guess.
+
+If the dashboard shows no orders yet, they start in staging's Medusa: open the order, and follow this page from [Every order](#every-order).
+
+**Whoever watches** doesn't help until the person has been stuck for two minutes. They write down, for each step: what the person looked for, what they pressed, and how long it took. It has passed when all of these are true:
+
+- They saw by themselves that the order was paid before they packed it.
+- ERPNext has one submitted Sales Order and one submitted Delivery Note for it, with the right goods and the right company.
+- Medusa has one fulfilment, made by the system and not by hand, marked as shipped and as delivered (or as picked up).
+- The customer's page of the order says the same.
+- They never needed an answer that isn't on this page or on the order's own page.
+
+Afterwards somebody else pays it back, as the readiness list asks. Each place where the person stopped is repaired here **and** on the order's page, and tried again.
 
 ## When something goes wrong
 
