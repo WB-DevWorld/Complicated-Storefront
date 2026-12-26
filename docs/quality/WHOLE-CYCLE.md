@@ -28,7 +28,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | Words, pictures, approval | PIM | **Walked in part** | An editor writes, a second person checks, a third approves. Not in the shop before. The AI steps were not run: they need a key |
 | Words for another country and language | PIM, Bridge, this shop | **Walked in part** | French title for Togo beside English for Ghana. The shop sells nothing in Togo, so its page there shows no price and no description |
 | Publishing, stock and quantity prices | Bridge, Medusa | **Walked** | 140 on the shelf, 2 kept back, 138 on offer. Three price steps |
-| Finding it | This shop | **Walked** | By its words and by its code |
+| Finding it | This shop | **Walked** | By its words, by its code, and by the number under the bars on its box (typed into Medusa by the test) |
 | Buying and paying | This shop, Medusa | **Walked** | A guest bought six. Paystack told of the payment three times: one order |
 | The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
 | Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself. "Sent" and "delivered" were pressed in Medusa: its main version refuses the Bridge's message for both |

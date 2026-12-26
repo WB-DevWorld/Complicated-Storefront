@@ -7,7 +7,8 @@ import { startShop, visitor } from "../web/start"
 
 const keys = JSON.parse(readFileSync(process.env.CYCLE_KEYS ?? "/tmp/journeys/journeys.json", "utf8")) as { cetech: string; gateway: string }
 const page = "/shop/gh/en", email = `cycle${Date.now()}@example.test`
-let shop: Awaited<ReturnType<typeof startShop>>, known: Record<string, string | number> = {}
+const url = "http://localhost:9000"
+let token = "", shop: Awaited<ReturnType<typeof startShop>>, known: Record<string, string | number> = {}
 
 /** One part of books.py in the practice bench. Its own lines are printed, and a line that is wrong fails the test. */
 async function books(part: string, given: object = {}) {
@@ -29,8 +30,7 @@ const go = visitor()
 beforeAll(async () => {
   expect(spawnSync("docker", ["cp", "-q", "tests/cycle/books.py", "journeys-bench:/tmp/books.py"]).status, "the practice system is not running").toBe(0)
   spawnSync("docker", ["exec", "journeys-bench", "rm", "-f", "/tmp/cycle.json"])
-  const url = "http://localhost:9000"
-  const token = (await (await fetch(`${url}/auth/user/emailpass`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "ci@example.test", password: "ci-only-password-0001" }) })).json()).token
+  token = (await (await fetch(`${url}/auth/user/emailpass`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "ci@example.test", password: "ci-only-password-0001" }) })).json()).token
   const { sales_channels: [channel] } = await (await fetch(`${url}/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`, { headers: { authorization: `Bearer ${token}` } })).json()
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({ real: { url, key: keys.cetech }, record: { payments: north.payments.map((p: object) => ({ ...p, hosts: ["checkout.paystack.com"] })), medusa: { ...north.medusa, salesChannelId: channel.id }, media: { ...north.media, fieldPrefix: "cetech", salesChannelId: channel.id }, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" } } })
@@ -42,7 +42,11 @@ it("is asked for, bought, received and priced", async () => { for (const part of
 it("is written, checked by others and sent to the shop", () => books("prepared"), 60_000)
 
 it("is found by a shopper, with its price for one and for more", async () => {
-  for (const typed of [String(known.title), String(known.code)]) says((await go(`${page}/search?q=${encodeURIComponent(typed)}`)).body, `/products/${known.handle}`)
+  // The number under the bars on the box. The Bridge sends ERPNext's once "send product facts" is ticked, which this walk leaves off.
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" }, bars = String(Date.now())
+  const { products: [made] } = await (await fetch(`${url}/admin/products?handle=${known.handle}&fields=id,variants.id`, { headers })).json()
+  expect((await fetch(`${url}/admin/products/${made.id}/variants/${made.variants[0].id}`, { method: "POST", headers, body: JSON.stringify({ barcode: bars }) })).status).toBe(200)
+  for (const typed of [String(known.title), String(known.code), bars]) says((await go(`${page}/search?q=${encodeURIComponent(typed)}`)).body, `/products/${known.handle}`)
   says((await go(`${page}/products/${known.handle}`)).body, "GH₵17.16", "GH₵16.30", "GH₵15.44", "Soft bristles.", "In stock")
 })
 
