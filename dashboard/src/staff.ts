@@ -25,8 +25,11 @@ export const Staff: CollectionConfig = {
     beforeChange: [async ({ req, data }) => {
       const rows = (data.shops ?? []) as Row[], made = await madeRoles(req.payload, rows.flatMap((r) => (r.role === "custom" ? idOf(r.shop) ?? [] : [])), isolateObjectProperty(req, ["locale", "fallbackLocale"]))
       for (const r of rows) {
+        // The whole of the last day, whatever hour the calendar sent.
+        if (r.until) r.until = `${new Date(r.until).toISOString().slice(0, 10)}T23:59:59.999Z`
         if (r.role !== "custom") r.custom = null
         else if (!roleIn(made, r.shop, r.role, r.custom)) refuse("Choose a role that this shop made itself. A role of one shop means nothing in another.", 400)
+        if (r.role === "owner" && r.until) refuse("An owner has no last day. Choose another role for somebody who helps for a while.", 400)
       }
       return data
     }],
@@ -46,6 +49,7 @@ export const Staff: CollectionConfig = {
         { name: "role", type: "select", required: true, defaultValue: "editor", options: [...ROLES.map((value) => ({ label: READY[value].name, value })), { label: "A role this shop made itself", value: "custom" }] },
         { name: "custom", label: "Which one", type: "relationship", relationTo: "roles", admin: { allowCreate: false, allowEdit: false, condition: (_, row) => row?.role === "custom" }, filterOptions: ({ siblingData }) => { const shop = idOf((siblingData as { shop?: unknown }).shop); return shop ? { and: [{ shop: { equals: shop } } as Where, { base: { exists: false } }] } : false } },
         { name: "off", label: "Switched off", type: "checkbox", defaultValue: false },
+        { name: "until", label: "Works here until", type: "date", admin: { date: { pickerAppearance: "dayOnly" }, description: "Empty: for good." } },
       ] }] },
   ],
 }

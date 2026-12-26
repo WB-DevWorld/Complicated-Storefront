@@ -10,7 +10,7 @@ const told = (goods) => [
   ["so_rider", RIDER, 0, "delivery-rider", "Nothing is added to this order for delivery. We tell you the rider's price before your order leaves, and you pay the rider yourself when it arrives."],
 ].map(([id, name, amount, code, description]) => ({ id, name, amount, type: { code: `co-${code}`, description } }))
 export function medusa(port, payOrigin) {
-  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, auto: false, free: false, few: false, ends: false, kind: "4L", rider: false, near: false, told: false, /** Another price for one piece. */ each: 0, pickup: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), /** Only what is in `more`, without the usual tin of paint. */ own: false, categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, auto: false, free: false, few: false, ends: false, kind: "4L", rider: false, near: false, told: false, /** Another price for one piece. */ each: 0, pickup: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), /** Mobile Money sent by hand, by the order's id. */ momo: new Map(), source: 0, picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), /** Only what is in `more`, without the usual tin of paint. */ own: false, categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => state.each || tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
@@ -50,9 +50,24 @@ export function medusa(port, payOrigin) {
     if (pay && state.few) return send({ type: "invalid_data", code: "insufficient_inventory", message: 'Not enough in stock for your basket: "Hinge" (Box of 50) and "Hinge" (Single). Lower the quantity to continue.' }, 400)
     // As the real one will (their issue 78): an offer that ended a moment ago is taken off, and the payment is refused once.
     if (pay && state.ends) { state.ends = false; state.carts.get(pay[1]).codes = []; return send({ type: "not_allowed", message: "An offer in this basket has changed or ended. Read the basket again to see the new total, then start the payment." }, 400) }
+    if (pay && body.provider_id === "pp_momo_momo") { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { method: "momo_manual" } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
     if (pay) { const c = state.carts.get(pay[1]); c.sessions = [{ provider_id: body.provider_id, status: "pending", data: { paystackTxAuthorizationUrl: `${payOrigin}/${c.id}/${++state.source}` } }]; return send({ payment_collection: { payment_sessions: c.sessions } }) }
     const gone = [...(body.items ?? []), body].some((x) => state.gone.has(x.variant_id)) && { type: "not_allowed", message: 'Not sold in this shop: "Paint". Remove it from your basket to continue.' }
     if (path === "/store/carts") { if (gone) return send(gone, 400); if (body.items?.some((x) => x.quantity > 20)) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400); const c = { id: `cart_${state.carts.size + 1}`, email: body.email ?? null, shipping_address: body.shipping_address, sessions: [], lines: (body.items ?? []).map((x, i) => ({ id: `line_${i + 1}`, variant: x.variant_id, quantity: x.quantity })), option: null, completed_at: null, metadata: body.metadata ?? null }; state.carts.set(c.id, c); return send({ cart: view(c) }) }
+    // As the real one does (its src/lib/momo.ts): only with the order's own email, 15 minutes, once 15 more in the last 5, and one proof.
+    const hand = path.match(/^\/store\/momo\/(\w+)(?:\/(extend|proof))?$/)
+    if (hand) {
+      const r = state.momo.get(hand[1]), left = r && Math.max(0, Math.round((r.ends - Date.now()) / 1000)), open = r?.status === "awaiting_payment" && left > 0
+      if (!r || (body.email ?? url.searchParams.get("email")) !== state.orders.get(hand[1]).email) return send({ type: "not_found", message: "No MoMo payment for this order and email." }, 404)
+      const momo = () => ({ order_id: hand[1], status: r.status, amount: state.orders.get(hand[1]).total, currency_code: "ghs", expires_at: new Date(r.ends).toISOString(), seconds_left: r.status === "awaiting_payment" ? Math.max(0, Math.round((r.ends - Date.now()) / 1000)) : 0, can_extend: open && !r.extended && left <= 300, extended: r.extended, transaction_id: r.transaction_id ?? null, reason: r.reason ?? null, account: r.account, check_hours: "Hours.", message: "Thank you. Your payment has been sent for confirmation. We will check it by 9:30 am tomorrow." })
+      if (hand[2] === "extend") { if (!momo().can_extend) return send({ type: "not_allowed", message: "no", momo: momo() }, 409); r.extended = true; r.ends += 900_000 }
+      if (hand[2] === "proof") {
+        if (!open) return send({ type: "not_allowed", message: "no", momo: momo() }, 409)
+        if ([...state.momo.values()].some((x) => x !== r && x.transaction_id === body.transaction_id.toUpperCase())) return send({ type: "duplicate_error", message: "This transaction ID was already used for another order." }, 409)
+        Object.assign(r, { status: "submitted", transaction_id: body.transaction_id.toUpperCase(), proof: body.screenshot })
+      }
+      return send({ momo: momo() })
+    }
     const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: only(state.orders.get(o[1]), url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404)
     const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
     if (!c) return send({ type: "not_found", message: "no" }, 404)
@@ -75,8 +90,11 @@ export function medusa(port, payOrigin) {
       c.codes = req.method === "DELETE" ? (c.codes ?? []).filter((x) => !body.promo_codes.includes(x)) : [...new Set([...(c.codes ?? []), ...body.promo_codes])].filter((x) => x !== "SHIP" || c.option)
     } else if (m[2] === "shipping-methods") c.option = body.option_id
     else if (m[2] === "complete") {
-      if (!state.paid && !state.paidCarts.has(c.id)) return send({ type: "payment_authorization_error", message: "Session: was not authorized with the provider." }, 400)
-      const order = { ...view(c), id: `order_${c.id}`, display_id: 41, created_at: state.made ?? new Date().toISOString(), cart: { id: c.id } }; state.orders.set(order.id, order); c.completed_at = "now"
+      const byHand = c.sessions[0]?.provider_id === "pp_momo_momo"
+      if (!byHand && !state.paid && !state.paidCarts.has(c.id)) return send({ type: "payment_authorization_error", message: "Session: was not authorized with the provider." }, 400)
+      const order = { ...view(c), id: `order_${c.id}`, display_id: 41, created_at: state.made ?? new Date().toISOString(), cart: { id: c.id } }; state.orders.set(order.id, order)
+      if (byHand && !state.momo.has(order.id)) { order.payment_status = "authorized"; state.momo.set(order.id, { status: "awaiting_payment", ends: Date.now() + 900_000, extended: false, account: { name: "Test Account", number: "0200000000", network: "Test Network" } }) }
+      c.completed_at = "now"
       return send({ type: "order", order })
     } else if (req.method === "POST") { Object.assign(c, body); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
     send({ cart: view(c) })
