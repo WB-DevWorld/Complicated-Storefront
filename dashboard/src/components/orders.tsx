@@ -16,7 +16,7 @@ const countryOf = (c: string) => countries[c.toUpperCase() as keyof typeof count
 
 /** Green: done. Yellow: somebody has something to do. Red: it went wrong. */
 const TONE: Record<string, Tone> = { pending: "part", completed: "on", canceled: "off", requires_action: "bad",
-  captured: "on", authorized: "on", not_paid: "part", awaiting: "part", partially_authorized: "part", partially_captured: "part",
+  captured: "on", authorized: "part", not_paid: "part", awaiting: "part", partially_authorized: "part", partially_captured: "part",
   not_fulfilled: "part", partially_fulfilled: "part", fulfilled: "part", partially_shipped: "part", shipped: "on", partially_delivered: "part", delivered: "on" }
 const Said = ({ what, words, off }: { what: string; words: Record<string, string>; /** The order was cancelled, so nobody has anything to do. */ off?: boolean }) => <Badge tone={off ? "off" : TONE[what] ?? "off"}>{words[what] ?? what}</Badge>
 /** The shop's own name for a way to pay comes first. Medusa's is a code, such as pp_paystack_paystack. */

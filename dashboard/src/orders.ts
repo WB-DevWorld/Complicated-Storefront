@@ -210,7 +210,7 @@ export async function sheetOf(shop: Shop, days: number) {
   // The mark in front tells Excel that the letters are UTF-8.
   return `\uFEFF${[HEAD, ...lines].map((l) => l.map(cell).join(",")).join("\r\n")}\r\n`
 }
-export const PAID: Record<string, string> = { not_paid: "Not paid", awaiting: "Waiting for payment", authorized: "Agreed, money not taken yet", partially_authorized: "Partly agreed", captured: "Paid", partially_captured: "Partly paid", refunded: "Paid back", partially_refunded: "Partly paid back", canceled: "Payment cancelled", requires_action: "Payment needs a look" }
+export const PAID: Record<string, string> = { not_paid: "Not paid", awaiting: "Waiting for payment", authorized: "Money not confirmed yet", partially_authorized: "Partly agreed", captured: "Paid", partially_captured: "Partly paid", refunded: "Paid back", partially_refunded: "Partly paid back", canceled: "Payment cancelled", requires_action: "Payment needs a look" }
 export const SENT: Record<string, string> = { not_fulfilled: "Not packed", partially_fulfilled: "Partly packed", fulfilled: "Packed", partially_shipped: "Partly sent", shipped: "Sent", partially_delivered: "Partly delivered", delivered: "Delivered", canceled: "Sending cancelled" }
 
 // ---- Products ----
@@ -280,8 +280,8 @@ export async function glanceOf(shop: Shop) {
   if (shop.money) for (const o of now) money[o.currency] = Math.round(((money[o.currency] ?? 0) + (o.total ?? 0)) * 1000) / 1000
   return { toPack: all.filter((o) => PAID_FOR.includes(o.payment) && ["not_fulfilled", "partially_fulfilled"].includes(o.delivery) && o.status !== "archived").length, orders: now.length, before: last.length, money: shop.money ? money : null, all: !on }
 }
-/** The money is there, or promised by the bank. */
-const PAID_FOR = ["captured", "partially_captured", "authorized"]
+/** The money is there. "Authorized" is not enough: Mobile Money that a customer sends by hand is that until staff have found it. */
+const PAID_FOR = ["captured", "partially_captured"]
 
 // ---- Over the web: /api/shops/<number>/… ----
 const asked = (req: PayloadRequest, name: string) => req.searchParams.get(name)?.trim() || undefined
