@@ -34,7 +34,8 @@ export default async function PayByHand({ params, searchParams }: { params: Para
   const back = `${url}/order/${encodeURIComponent(link)}`
   if (!o || !whole || !stillOpen(o.created_at)) redirect(back)
   const m = await momo(shop, o.id, whole.email)
-  if (!m) redirect(back)
+  // Staff stopped an order that was paid: nothing is being prepared, and the order's page says that the money goes back.
+  if (!m || o.payment_status === "refunded") redirect(back)
   const state = stateOf(m, o.payment_status), sellers = await soldBy(shop, o), here = `${path}/order/${link}`
   const error = state === "pay" ? one((await searchParams).error) : undefined
   return <><Way w={w} at={state === "paid" ? 2 : 1} />
