@@ -53,16 +53,17 @@ Each shop has its own lines. Two shops that want the same item are two lines, be
 
 ## Sent to ERPNext by itself
 
-**Built, and off for every shop until the owner types its login.** Tested against a pretend ERPNext that keeps the Bridge's rules, not yet on staging. The Bridge's side is [their page](https://github.com/WB-DevWorld/cetech_commerce_bridge/blob/main/docs/CUSTOMER_REQUESTS.md), part "The online door, for a shop's team"; what we agreed is in [issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206).
+**Built, and off for every shop until the owner types its login.** Tested against a pretend ERPNext that keeps the Bridge's rules, and walked twice with the real ERPNext, Bridge and Medusa code on 26 December 2026. Not yet on staging. The Bridge's side is [their page](https://github.com/WB-DevWorld/cetech_commerce_bridge/blob/main/docs/CUSTOMER_REQUESTS.md), part "The online door, for a shop's team"; what we agreed is in [issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206).
 
 The dashboard looks every five minutes. It sends each open wish as one line: goods, pieces, how many customers, earliest day, for whom, and the towns. **Never a name, a contact or a customer's own words.** ERPNext puts it on the company's draft Material Request, which a buyer checks and submits.
 
 | What happens | What the dashboard does |
 |---|---|
 | More or fewer want it | Sends the same line with new numbers |
-| ERPNext says it is ordered already | Leaves that line. What is still missing goes as a second line |
+| ERPNext says it is ordered already | Leaves that line. What is still missing goes as a second line, with only the customers who aren't in the first |
 | Nobody wants it, or staff say "We can't get it" | Takes the line back. What is ordered already comes, and is sold as stock |
 | The goods are in the shop and every customer was told | Tells ERPNext so, which frees the pieces for others |
+| Every customer was told, and ERPNext still waits for some of the pieces, such as broken ones | Says so on the wish's page. Their staff finish the line |
 | Two wishes are put together | One line stays, the other is taken back |
 | Staff write the item number of something new | Replaces the line in words, unless ERPNext knows the goods already |
 | ERPNext's staff close a line without goods | Sends nothing more, and says so on the wish's page |

@@ -7,7 +7,7 @@ import { erpnextOf, type Line, type Need, todoFor } from "../src/want-lines"
 import { KEY, ORIGIN, startDashboard } from "./start"
 
 describe("what to send", () => {
-  const need = (x: Partial<Need> = {}): Need => ({ step: "asked", title: "Drill", sku: "DR", people: 2, pieces: 5, told: 0, needed: null, buying: "retail", town: null, ...x })
+  const need = (x: Partial<Need> = {}): Need => ({ step: "asked", title: "Drill", sku: "DR", people: 2, pieces: 5, told: 0, heard: 0, needed: null, buying: "retail", town: null, ...x })
   const line = (x: Partial<Line> = {}): Line => ({ id: 1, ref: "a", sku: "DR", asked: "Drill", town: null, quantity: 5, customers: 2, needed: null, buying: "retail", status: "on_order", fixed: false, material: null, due: null, problem: null, tried: null, ...x })
   const said = (w: Need, ...lines: Line[]) => todoFor(w, lines).map((x) => [x.do, x.line?.ref ?? null, ...(x.do === "send" ? [x.numbers.quantity, x.numbers.customers] : [])])
   it("sends a wish once, and again only when its numbers change", () => {
@@ -16,10 +16,13 @@ describe("what to send", () => {
   })
   it("asks for no more than is missing once goods are ordered", () => {
     const ordered = line({ fixed: true })
-    expect(said(need(), ordered)).toEqual([]); expect(said(need({ pieces: 8, people: 3 }), ordered)).toEqual([["send", null, 3, 3]]); expect(said(need({ pieces: 1, people: 1 }), ordered)).toEqual([])
+    expect(said(need(), ordered)).toEqual([]); expect(said(need({ pieces: 8, people: 3 }), ordered)).toEqual([["send", null, 3, 1]]); expect(said(need({ pieces: 1, people: 1 }), ordered)).toEqual([])
     // Three of the five went to customers who heard already, so two are left for the four who came later.
     expect(said(need({ pieces: 4, people: 4, told: 3 }), ordered)).toEqual([["send", null, 2, 2]])
     expect(said(need({ pieces: 4, people: 4, told: 9 }))).toEqual([["send", null, 4, 4]])
+    expect(said(need({ pieces: 4, people: 4, told: 3, heard: 1 }), line({ fixed: true, quantity: 5, customers: 4 }))).toEqual([["send", null, 2, 1]])
+    // Nobody new, but one of them wants more.
+    expect(said(need({ pieces: 6 }), ordered)).toEqual([["send", null, 1, 1]])
     // ERPNext's staff closed it: it isn't sent again behind their back.
     expect(said(need(), line({ status: "closed" }))).toEqual([]); expect(said(need(), line({ status: "closed", quantity: 0 }))).toEqual([["send", null, 5, 2]])
   })
@@ -112,7 +115,7 @@ describe("with ERPNext", () => {
   it("whoever asks after the goods were ordered gets a line of their own, and all of it ends when they were told", async () => {
     await ask("ama", "pump", { quantity: 2 }); await until("the line", async () => (await wish("pump"))?.material)
     docs("pump")[0]!.ordered = true; await ask("esi", "pump", { quantity: 4 })
-    await until("the second line", () => docs("pump").length === 2); await rounds(); expect(docs("pump").map((d) => [d.quantity, d.customers])).toEqual([[2, 1], [4, 2]])
+    await until("the second line", () => docs("pump").length === 2); await rounds(); expect(docs("pump").map((d) => [d.quantity, d.customers])).toEqual([[2, 1], [4, 1]])
     for (const d of docs("pump")) d.status = "arrived"
     const { id } = await until("the arrival", async () => { const x = await wish("pump"); return x.lines.every((l: { status: string }) => l.status === "arrived") && x }); expect(docs("pump").map((d) => d.status)).toEqual(["arrived", "arrived"])
     await shopSays({ do: "back", shop: "north", want: id, country: "gh", words: { en: "Back.", fr: "Là." } })
