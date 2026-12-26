@@ -68,7 +68,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.fill("#field-look__tagline", "Seeds and tools for every garden")
   await look("4-shop-look")
   await page.getByRole("button", { name: "Words and links" }).click()
@@ -104,7 +104,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
   await page.getByText(/successfully/i).first().waitFor()
 
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Words and links" }).click()
   await page.getByRole("button", { name: "Add Part" }).click()
   await page.getByRole("button", { name: "Banner", exact: true }).click()
@@ -142,7 +142,7 @@ it("takes a person from sign-in to a page that customers read", async () => {
 
 it("shows a draft and its new design on the preview address, and to customers once it is published", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.fill("#field-look__tagline", "Only a draft")
   await page.getByRole("radio", { name: /^Market/ }).check()
@@ -167,7 +167,7 @@ it("shows a draft and its new design on the preview address, and to customers on
   expect(before).not.toContain("Only a draft"); expect(before).toContain('data-design="studio"')
   expect((await customer("/south/gh/en", `localhost:${SHOP}`)).status).toBe(403)
 
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
   await page.getByText(/successfully/i).first().waitFor()
   let after = ""
@@ -178,7 +178,7 @@ it("shows a draft and its new design on the preview address, and to customers on
 it("shows the draft beside its form, new at every save, and offers the shop's own places for a link", async () => {
   back.state.categories = [{ id: "c1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.locator("#live-preview-toggler").click()
   const beside = page.frameLocator("iframe")
   await beside.getByText("Only a draft").first().waitFor()
@@ -274,7 +274,7 @@ it("makes a menu by mouse and keyboard, shows it before it is public, and gives 
 
 it("fills a part that was added while an answer was on its way", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "North Tools" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "North Tools" }).first().click()
   await page.getByRole("button", { name: "Words and links" }).click()
   await page.locator("form[data-form-ready=true]").first().waitFor()
   // Holds the answer to the first part until the second one has just been added.
@@ -297,7 +297,7 @@ it("fills a part that was added while an answer was on its way", async () => {
 
 it("takes a customer's review to staff, and to the product's page once somebody approves it", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await page.getByLabel("Customers may review what they bought").check()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
@@ -331,7 +331,7 @@ it("takes a customer's review to staff, and to the product's page once somebody 
 
 it("shows staff the visits and baskets the shop counted", async () => {
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Countries and payment" }).click()
   await page.getByLabel("Count visits, baskets and orders").check()
   await page.getByRole("button", { name: "Publish", exact: true }).click()
@@ -357,7 +357,7 @@ it("shows staff the visits and baskets the shop counted", async () => {
 it("takes a theme's own setting from its form to the customer's page", async () => {
   back.state.facts = { cetech_specifications: Array.from({ length: 14 }, (_, n) => ({ name: `Detail ${n + 1}`, value: `Value ${n + 1}` })) }
   await page.goto(`${ORIGIN}/admin`)
-  await page.getByRole("link", { name: "South Garden" }).first().click()
+  await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
   await page.getByRole("radio", { name: /^Atlas/ }).check()
   const publish = async () => { await page.getByRole("button", { name: "Publish", exact: true }).click(); await page.getByText(/successfully/i).first().waitFor() }

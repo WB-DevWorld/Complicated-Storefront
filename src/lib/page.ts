@@ -44,6 +44,9 @@ export function errorCode(error: unknown): string {
     if (/inventory|stock/i.test(error.message)) return "stock"
     // An offer ended between the page and the button (CETECH_Medusa issue 78). The basket already has its new total.
     if (error.message.startsWith("An offer in this basket")) return "total"
+    // The limits on orders paid by Mobile Money sent by hand (CETECH_Medusa CM-045, its src/lib/momo.ts).
+    if (error.message.startsWith("An order paid by Mobile Money can have")) return "momo_many"
+    if (error.message.startsWith("You already have a Mobile Money order")) return "momo_open"
     return "refused"
   }
   throw error

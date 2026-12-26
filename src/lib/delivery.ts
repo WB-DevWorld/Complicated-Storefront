@@ -1,4 +1,4 @@
-import { type Terms, zoneOf } from "./arrives"
+import { dayAt, type Terms, zoneOf } from "./arrives"
 import type { Language, Storefront } from "./config"
 import { closedDates, daysOf, real, zoneSaid } from "./days-off"
 import type { Delivery, Parcel, PastOrder } from "./medusa"
@@ -104,20 +104,42 @@ type Cut = NonNullable<ReturnType<typeof cutOff>>
 const untilOf = ({ before, pay }: Pick<Cut, "before" | "pay">, t: ReturnType<typeof text>, lang: Language) => fill(pay ? t.cutPay : t.cutOrder, { time: clock(before, lang) })
 const ruleOf = (cut: Cut, t: ReturnType<typeof text>, lang: Language) => `${untilOf(cut, t, lang)}${cut.late === "working" ? t.lateWorkingDay : cut.late === "day" ? t.lateDay : ""}.`
 
+const dayKind = (o: Delivery) => o.type?.code.match(/-delivery-(same|next)-day$/)?.[1]
+/** By which clock and days a choice goes. Undefined where nobody can tell the time zone. */
+function whenOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery) {
+  const zone = zoneSaid([o]) ?? zoneOf(s.medusa.shipsFrom)
+  return zone ? { zone, days: daysOf(s, [o]), closed: closedDates(s, [o]) } : undefined
+}
+const nextToo = (list: Delivery[]) => list.some((o) => dayKind(o) === "next")
+/**
+ * The choices that can be kept now. Same-day delivery goes away once it is too late for today, or on a day without
+ * delivery: it would cost more and come no sooner than its name says. Only while a delivery on the next day stands
+ * beside it, so there is never a moment in which nobody can order.
+ */
+export function keptNow(s: Pick<Storefront, "medusa" | "delivery">, list: Delivery[], now = Date.now()) {
+  if (!nextToo(list)) return list
+  return list.filter((o) => {
+    const cut = dayKind(o) === "same" && cutOff(o), when = cut && whenOf(s, o)
+    if (!cut || !when) return true
+    const { time, goes } = dayAt(when, now)
+    return goes(0) && time < cut.before
+  })
+}
+
 /**
  * The hour of a delivery on the same or the next day, as sentences for the clock (arrives.ts). It goes by the
  * days of delivery (Medusa's, else `delivery.days`) and the dates without one, the same that `daysLine` says, and after
- * the hour by what Medusa says happens then. Undefined where `note` of `shortFor` is all there is to say.
+ * the hour by what Medusa says happens then. A delivery on the next working day names its day, and one for today says
+ * only that it is too late when the next day stands `beside` it. Undefined where `note` of `shortFor` is all there is to say.
  */
-export function clockOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery, t: ReturnType<typeof text>, lang: Language): Terms | undefined {
-  const day = o.type?.code.match(/-delivery-(same|next)-day$/)?.[1], cut = day && cutOff(o)
-  if (!cut) return undefined
-  const zone = zoneSaid([o]) ?? zoneOf(s.medusa.shipsFrom), rule = ruleOf(cut, t, lang)
-  if (!zone) return undefined
-  const goes = cut.late === "working" ? t.goesWorkingDay : cut.late === "day" ? t.goesDay : ""
-  const say = day === "same" ? { rule, today: `${untilOf(cut, t, lang)} ${t.forToday}`, late: `${t.lateToday}${goes}.`, shut: `${t.shutToday}${cut.late === "working" ? goes : ""}.` }
-    : { rule, lateNext: cut.late === "day" && /\bthe next working day for orders\b/i.test(o.type?.description ?? "") ? `${t.lateNext}${goes}.` : undefined }
-  return { before: cut.before, zone, days: daysOf(s, [o]), closed: closedDates(s, [o]), say }
+export function clockOf(s: Pick<Storefront, "medusa" | "delivery">, o: Delivery, t: ReturnType<typeof text>, lang: Language, beside: Delivery[] = []): Terms | undefined {
+  const day = dayKind(o), cut = day && cutOff(o), when = cut && whenOf(s, o)
+  if (!cut || !when) return undefined
+  const rule = ruleOf(cut, t, lang), until = untilOf(cut, t, lang), working = cut.late === "day" && /\bthe next working day for orders\b/i.test(o.type?.description ?? "")
+  const goes = nextToo(beside) ? "" : cut.late === "working" ? t.goesWorkingDay : cut.late === "day" ? t.goesDay : ""
+  const say = day === "same" ? { rule, today: `${until} ${t.forToday}`, late: `${t.lateToday}${goes}.`, shut: `${t.shutToday}${cut.late === "working" ? goes : ""}.` }
+    : { rule }
+  return { before: cut.before, ...when, say, ...(day === "next" && working && { dated: { before: `${until}${t.arrivesOn}`, after: `${cut.pay ? t.payNowFor : t.orderNowFor}${t.arrivesOn}`, lang } }) }
 }
 /** The same for what staff wrote themselves about people nearby (`signals.sameDay`), never on a day on which the shop delivers nothing. It says nothing about later orders, because staff didn't. */
 export function clockNearby(s: Pick<Storefront, "medusa" | "signals" | "delivery" | "priceCountry">, t: ReturnType<typeof text>, lang: Language): Terms | undefined {

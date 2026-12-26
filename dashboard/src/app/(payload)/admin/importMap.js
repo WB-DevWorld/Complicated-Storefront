@@ -39,12 +39,14 @@ import { SignOut as SignOut_17673832b0ddccc974c32d32e366d082 } from '../../../co
 import { Icon as Icon_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
 import { Logo as Logo_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
 import { Renew as Renew_432ec58bdfb94e6787518aabdc439957 } from '../../../components/renew'
+import { WayBack as WayBack_b47807f668b5f35285ecbd2fc2043314 } from '../../../components/way-back'
 import { SignIn as SignIn_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
 import { MenuTop as MenuTop_e63ff62df4b8f082dbf4c191f7a5c844 } from '../../../components/menu'
 import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../components/names'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
 import { OverviewPage as OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9 } from '../../../components/overview'
+import { SetupPage as SetupPage_8a764a46966371c835266383a9b62119 } from '../../../components/setup'
 import { PeoplePage as PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d } from '../../../components/people'
 import { MinePage as MinePage_3a1f41e744183daec9158ea56fc09479 } from '../../../components/mine'
 import { RequestsPage as RequestsPage_ce9b253eb42bf11b582505433e4250cd } from '../../../components/requests'
@@ -98,12 +100,14 @@ export const importMap = {
   "/components/login#Icon": Icon_cb279351fc49d14b3b2ca4d3a0df9fee,
   "/components/login#Logo": Logo_cb279351fc49d14b3b2ca4d3a0df9fee,
   "/components/renew#Renew": Renew_432ec58bdfb94e6787518aabdc439957,
+  "/components/way-back#WayBack": WayBack_b47807f668b5f35285ecbd2fc2043314,
   "/components/login#SignIn": SignIn_cb279351fc49d14b3b2ca4d3a0df9fee,
   "/components/menu#MenuTop": MenuTop_e63ff62df4b8f082dbf4c191f7a5c844,
   "/components/names#Names": Names_3c657cfb548fdcb882edb767d6c274de,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
   "/components/overview#OverviewPage": OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9,
+  "/components/setup#SetupPage": SetupPage_8a764a46966371c835266383a9b62119,
   "/components/people#PeoplePage": PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d,
   "/components/mine#MinePage": MinePage_3a1f41e744183daec9158ea56fc09479,
   "/components/requests#RequestsPage": RequestsPage_ce9b253eb42bf11b582505433e4250cd,

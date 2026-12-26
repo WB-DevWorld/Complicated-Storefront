@@ -3,12 +3,14 @@ import { redirect } from "next/navigation"
 import { canSignIn, SignInAtCheckout } from "@/auth/checkout"
 import { signInPath } from "@/auth/session"
 import { Notice } from "@/components"
+import { Arrives } from "@/components/arrives"
 import { addressLines, Code, CheckoutTop, Parts, Summary, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { buyerOf } from "@/lib/buyer"
 import { addressDone, checkoutBasket, choicesFor } from "@/lib/basket"
+import { dayPromised } from "@/lib/arrives"
 import { codesOf } from "@/lib/discount"
-import { riderPaid, shortFor } from "@/lib/delivery"
+import { clockOf, riderPaid, shortFor } from "@/lib/delivery"
 import { MOMO } from "@/lib/config"
 import { taxes } from "@/lib/medusa"
 import { waysToPay } from "@/lib/momo"
@@ -31,8 +33,9 @@ export default async function Pay({ params, searchParams }: { params: Params; se
   // A setting, the region or the basket changed after it was chosen.
   if (!chosen) redirect(`${url}/checkout/delivery?error=delivery_again`)
   countBasket(w, "pay", c.id)
-  const delivery = shortFor(chosen, t, lang, sellers).name
+  const delivery = shortFor(chosen, t, lang, sellers).name, clock = clockOf(shop, chosen, t, lang, choices)
   const error = one((await searchParams).error), price = c.original_shipping_total ?? c.shipping_total
+  const now = Date.now(), day = clock && dayPromised(clock, now)
   const pays = waysToPay(shop, c.currency_code)
   const m = (n: number) => money(n, c.currency_code, lang)
   return <>
@@ -43,12 +46,12 @@ export default async function Pay({ params, searchParams }: { params: Params; se
       <Summary w={w} of={c} edit delivery={delivery} open={error?.startsWith("code")}>
         <Code w={w} codes={codesOf(c)} at="pay" />
       </Summary>
-      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email, buyerOf(c)), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span></p>]}>
+      <Parts w={w} at={3} done={[addressLines(c.shipping_address!, c.email, buyerOf(c)), <p key="delivery">{delivery} <span className="price">{riderPaid(c) ? t.toRider : price === 0 ? t.free : m(price)}</span>{clock && <><br /><span className="soft"><Arrives terms={clock} now={now} /></span></>}</p>]}>
         {/* Here and not in the order in short, which is folded on a phone: who sells is said where the customer pays. */}
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {tax.length > 0 && <p className="soft">{t.taxIn}: {tax.map((x) => `${x.name} ${x.rate}% ${m(x.amount)}`).join(", ")}</p>}
         {!pays.length ? <p className="panel" role="status">{t.noPayment}</p> : <form className="form" method="post" action={`${path}/checkout/start`}>
-          <input type="hidden" name="total" value={c.total} />
+          <input type="hidden" name="total" value={c.total} />{day && <input type="hidden" name="day" value={day} />}
           {pays.map((p, i) => <label className="radio" key={p.provider}><input type="radio" name="provider" value={p.provider} defaultChecked={i === 0} required /><span>{p.label[lang] ?? p.label[shop.defaultLanguage]}{p.provider === MOMO && <small className="soft momo-note">{t.momoNote}</small>}</span></label>)}
           <button>{t.payNow} {m(c.total)}</button>
         </form>}

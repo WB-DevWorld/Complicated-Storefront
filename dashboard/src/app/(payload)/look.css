@@ -321,3 +321,14 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
   .way-now { padding: 14px 16px 16px; gap: 12px; } .way-now .way li { font-size: 0; padding-top: 18px; min-height: 18px; padding-right: 0; } .way-now__say h2 { font-size: 19px; } .way-now__do .btn, .split .talk__answer .btn { min-height: 44px; }
 }
 .way-now__do:empty { display: none; }
+
+/* Setting up a shop: src/components/setup.tsx */
+.way li a { color: inherit; text-decoration: none; } .way li a:hover { text-decoration: underline; text-underline-offset: 3px; } .way li a::after { content: ""; position: absolute; inset: 0; }
+.setup-tasks, .goes-out ul, .setup-shops { list-style: none; margin: 0; padding: 0; } .way-now__do > :is(.setup-tasks, .goes-out) { width: 100%; }
+.setup-tasks li { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--theme-elevation-100); } .setup-tasks li > div { min-width: 0; } .setup-tasks p { margin: 3px 0 0; max-width: 64ch; } .setup-tasks li > :is(a, button) { flex: none; margin: 0; } .setup-tasks li[data-done] b { font-weight: 500; }
+.setup-shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; } .setup-shops p { margin: 0; } .setup-on { margin: 0; }
+.goes-out { display: grid; gap: 14px; justify-items: start; } .goes-out fieldset { width: 100%; border: 0; margin: 0; padding: 0; min-width: 0; } .goes-out legend { font-weight: 700; padding: 0 0 6px; }
+.goes-out li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--theme-elevation-100); } .goes-out label { display: flex; gap: 12px; align-items: flex-start; flex: 1 1 260px; cursor: pointer; } .goes-out input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--brand); } .goes-out label small { display: block; } .goes-out li > p { flex-basis: 100%; order: 3; margin: 0 0 0 32px; } .goes-out > p { margin: 0; }
+.way-back { font-weight: 600; font-size: 13.5px; color: var(--brand); white-space: nowrap; text-decoration: none; } .way-back:hover { text-decoration: underline; }
+@media (max-width: 640px) { .setup-tasks li { flex-direction: column; align-items: stretch; } .setup-tasks li > :is(a, button) { text-align: center; justify-content: center; } .setup-on .btn, .goes-out > .btn { width: 100%; } }
+.way-now .btn:disabled { opacity: .5; cursor: default; }

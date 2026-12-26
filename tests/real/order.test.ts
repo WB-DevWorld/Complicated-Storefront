@@ -87,7 +87,13 @@ it("says on the product page and in the basket what delivery costs at the checko
   await toPay(go, someone())
   const checkout = plain((await go(`${page}/checkout/delivery`)).body)
   const asked = [...checkout.matchAll(/<label class="radio">.*?<strong>(.*?)<\/strong>.*?<span class="price">(.*?)<\/span>/gs)].map((m) => [m[1], m[2]])
-  expect(asked.length).toBeGreaterThan(1); expect(choices(ahead)).toEqual(asked); expect(choices(basket)).toEqual(asked)
+  expect(asked.length).toBeGreaterThan(1)
+  // Past its hour or on a day without delivery, same-day is only told of: it has its price, says that it is too late, and the checkout leaves it out.
+  for (const shown of [ahead, basket]) {
+    const gone = /Too late for today|No delivery today/.test(shown), sameDay = ([name]: (string | undefined)[]) => name!.startsWith("Same-day")
+    expect(choices(shown).some(sameDay)).toBe(true); expect(asked.some(sameDay)).toBe(!gone)
+    expect(choices(shown).filter((c) => !gone || !sameDay(c))).toEqual(asked)
+  }
 })
 
 it("shows packs with their pieces, the price of one, and the stock Medusa counts for them", async () => {

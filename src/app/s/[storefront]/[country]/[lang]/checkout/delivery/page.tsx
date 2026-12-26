@@ -34,7 +34,7 @@ export default async function DeliveryPage({ params, searchParams }: { params: P
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {days && <p>{days}</p>}
         {options.map((o) => {
-          const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang)
+          const amount = priceOf(o)!, { name, note, more } = shortFor(o, t, lang, sellers), clock = clockOf(shop, o, t, lang, options)
           return <div className="way-to" key={o.id}><label className="radio">
             <input type="radio" name="option" value={o.id} defaultChecked={o.id === chosen} required />
             <strong>{name}</strong>
