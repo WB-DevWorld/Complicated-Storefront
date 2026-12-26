@@ -57,9 +57,12 @@ export const riderPaid = (c: { shipping_methods?: { name: string; amount: number
   Boolean(c.shipping_methods?.some((m) => !Number(m.amount) && /paid to the rider/i.test(m.name)))
 /** The customer comes for it. Its name begins with "Pick up" in Medusa, which has no other word for it on an order. */
 export const pickedUp = (c: { shipping_methods?: { name: string }[] }) => Boolean(c.shipping_methods?.length && c.shipping_methods.every((m) => /^pick up\b/i.test(m.name)))
+type Parcels = Partial<Pick<PastOrder, "fulfillment_status" | "fulfillments" | "shipping_methods">>
+/** Staff set the goods aside and pressed "Ready to Collect" in ERPNext (`cetech_ready_to_collect`). Without that mark Medusa only knows that somebody packed them, which can be too early to come. */
+export const readyToCollect = (o: Parcels) => o.fulfillment_status === "fulfilled" && pickedUp(o) && Boolean(o.fulfillments?.some((f) => !f.canceled_at && f.metadata?.cetech_ready_to_collect))
 /** The last day to come for an order that is ready, as 2027-01-31. ERPNext says it when staff set the goods aside (`cetech_collect_by`), and only for a shop that keeps goods for a number of days. */
-export function collectBy(o: Pick<PastOrder, "fulfillment_status" | "fulfillments" | "shipping_methods">) {
-  if (o.fulfillment_status !== "fulfilled" || !pickedUp(o)) return undefined
+export function collectBy(o: Parcels) {
+  if (!readyToCollect(o)) return undefined
   return o.fulfillments?.filter((f) => !f.canceled_at).map((f) => f.metadata?.cetech_collect_by).filter(real).sort()[0]
 }
 
