@@ -258,6 +258,8 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .collection-list .table tbody tr:hover, .versions .table tbody tr:hover { background: var(--theme-elevation-50); }
 .document-fields__edit { margin: 20px var(--gutter-h) 32px; padding: 24px; background: var(--sheet); border: 1px solid var(--theme-elevation-150); border-radius: 12px; }
 .document-fields__sidebar-wrap { background: transparent; border-left: 0; } .document-fields__sidebar-fields:not(:empty):not(:has(> .render-fields:empty)) { margin: 20px var(--gutter-h) 32px 0; padding: 20px; background: var(--sheet); border: 1px solid var(--theme-elevation-150); border-radius: 12px; }
+/* Beside the preview this card stands under the form, so it needs a margin on the left too. */
+@media (min-width: 1025px) { .collection-edit--is-live-previewing .document-fields__sidebar-fields:not(:empty):not(:has(> .render-fields:empty)) { margin-left: var(--gutter-h); } }
 /* Payload lets a list run to the edges of a narrow screen; a card keeps its margins. */
 @media (max-width: 1024px) { :is(.collection-list, .versions) .table { width: 100%; max-width: 100%; left: 0; margin-inline: 0; padding-left: 0; } :is(.collection-list, .versions) .table::after { content: none; } .document-fields__sidebar-fields:not(:empty):not(:has(> .render-fields:empty)) { margin: 0 var(--gutter-h) 20px; } }
 @media (max-width: 768px) {

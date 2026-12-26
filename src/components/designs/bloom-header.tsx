@@ -45,7 +45,7 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
       </div></div>
       <div className="bar"><div className="wrap">
         <nav aria-label={t.mainMenu}>
-          <button type="button" className={nav.bar || categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={t.allCategories}><Icon name="menu" /></button>
+          <button type="button" className={nav.bar || categories.length > LINKS ? undefined : "small"} popoverTarget="menu" aria-label={nav.called(t.allCategories)}><Icon name="menu" /></button>
           <button type="button" className="small" popoverTarget="find" aria-label={t.go}><Icon name="search" /></button>
           {nav.bar ? <WayBar w={w} ways={nav.bar} within /> : <Kinds links={categories.slice(0, LINKS).map(to)} />}
         </nav>
@@ -62,8 +62,8 @@ export function BloomHeader({ w, categories }: { w: Where; categories: Branch[] 
       <SearchForm w={w} ready />
       <button type="button" className="shut" popoverTarget="find" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button>
     </Find>
-    <Menu label={t.allCategories}>
-      <div className="sheethead"><strong>{t.allCategories}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
+    <Menu label={nav.called(t.allCategories)}>
+      <div className="sheethead"><strong>{nav.called(t.allCategories)}</strong><button type="button" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
       <button type="button" className="seek" popoverTarget="find">{t.search}<Icon name="search" /></button>
       {nav.side.map((s) => <ul key={s.on ?? "all"} data-on={s.on}>
         {s.ways.map((c) => <li key={c.id}>{c.children.length === 0 ? <WayLink way={c}><Named w={w} way={c} /></WayLink>
