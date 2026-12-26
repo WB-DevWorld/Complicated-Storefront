@@ -2,7 +2,7 @@
 
 One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
 
-**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is switched off in every shop. **Nothing here proves staging or production.** Staging holds everything the walk needs since 26 December, and the walk there is planned with the ERPNext team for Tuesday 29 December. Production runs older versions.
+**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is on in one test shop on staging, and off in every other. **Nothing here proves staging or production.** Staging holds everything the walk needs since 26 December, and the walk there is planned with the ERPNext team for Tuesday 29 December. Production runs older versions.
 
 ## The words used here
 
@@ -45,7 +45,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 
 ## Agreed between the teams
 
-The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)). Their pieces are on their staging since that day. By their record, "Ready to Collect" is switched on there; customers' requests, several sellers and where wholesale begins are off.
+The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-ERPNext issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)). Their pieces are on their staging since that day. By their record, "Ready to Collect" is switched on there, and several sellers and where wholesale begins are off. Customers' requests are on for our shop: one, described in words, went through on 26 December.
 
 | What | Agreed | Next |
 |---|---|---|
