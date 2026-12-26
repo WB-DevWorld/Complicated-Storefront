@@ -1,6 +1,4 @@
-import { AsyncLocalStorage } from "node:async_hooks"
 import { createHmac, timingSafeEqual } from "node:crypto"
-import { decodeJwt } from "jose"
 import { secret, publicBase, type Storefront } from "@/lib/config"
 import { goTo } from "@/lib/page"
 import { createAccessLobby, type AccessLobby, type SignInErrorKind } from "./kit/index.mjs"
@@ -12,21 +10,6 @@ import { anyPlace, placeOf, returnPath } from "./place"
  * and limited to the shop's path. The kit itself is unchanged.
  */
 export type SignIn = NonNullable<Storefront["signIn"]>
-
-/**
- * When the person last typed a password or used a passkey, from the token that the kit is checking.
- * The kit doesn't pass it on, so its request is listened to. It counts only once the kit has
- * accepted the sign-in.
- */
-const listening = new AsyncLocalStorage<{ provedAt?: number }>()
-const listen: typeof fetch = async (...asked) => {
-  const answer = await fetch(...asked), heard = listening.getStore()
-  if (heard && answer.ok) {
-    const token = ((await answer.clone().json().catch(() => null)) as { id_token?: unknown } | null)?.id_token
-    if (typeof token === "string") try { heard.provedAt = decodeJwt<{ auth_time?: number }>(token).auth_time } catch { /* The kit refuses it. */ }
-  }
-  return answer
-}
 
 const services = new Map<string, { settings: string; made: AccessLobby }>()
 
@@ -42,7 +25,7 @@ function kit(shop: Storefront, auth: SignIn) {
     callbackPath: `${shop.publicPath}/account/callback`,
     logoutUri: `${publicBase(shop)}/account/signed-out`,
     signedOutPath: `${shop.publicPath}/account/signed-out`,
-    organization: auth.organizations, website: auth.website, fetch: listen,
+    organization: auth.organizations, website: auth.website,
     // `cause` can hold private data, so it stays out of the log.
     onError: ({ kind, code, requestId }) => console.error(JSON.stringify({ event: "sign_in_failed", storefront: shop.id, kind, code, requestId })),
     errorPage: (error, request) => goTo(problemUrl(shop, request, error.kind)),
@@ -60,7 +43,8 @@ export const sessionCookie = (shop: Storefront) => `${prefix(shop)}signin`
 const placeCookie = (shop: Storefront) => `sf_${shop.id}_place`
 const whoCookie = (shop: Storefront) => `sf_${shop.id}_who`
 
-/** The sign-in that is under way: when it began, and whether the person was asked to prove who they are. */
+/** The sign-in that is under way: when it began, and whether the person was asked to prove who they are. As long as the kit's own: a new customer leaves to open an email, whose link works for 30 minutes. */
+const UNDER_WAY = 1800
 const beganCookie = (shop: Storefront) => `sf_${shop.id}_began`
 /** Who proved at this shop itself who they are, and didn't just come along from another one. */
 const doorCookie = (shop: Storefront) => `sf_${shop.id}_door`
@@ -126,7 +110,7 @@ export async function signIn(shop: Storefront, auth: SignIn, request: Request) {
   const prove = query.get("fresh") === "1" || (!shop.access.sharedSignIn && !knownBrowser(shop, (name) => cookiesOf(request).has(name)))
   // Making an account is proof enough.
   const ask = prove && query.get("create") !== "1"
-  const started = setCookie(shop, beganCookie(shop), began(shop, Date.now(), ask), 600)
+  const started = setCookie(shop, beganCookie(shop), began(shop, Date.now(), ask), UNDER_WAY)
   if (!ask) return fromKit(shop, answer, [place, started])
   const target = new URL(to)
   target.searchParams.set("prompt", "login"); target.searchParams.set("max_age", "0")
@@ -137,8 +121,7 @@ export async function signIn(shop: Storefront, auth: SignIn, request: Request) {
 
 export async function callback(shop: Storefront, auth: SignIn, request: Request) {
   const service = kit(shop, auth)
-  const heard: { provedAt?: number } = {}
-  const answer = await listening.run(heard, () => service.callback(toKit(shop, request, new URL(request.url).search)))
+  const answer = await service.callback(toKit(shop, request, new URL(request.url).search))
   const [theirs] = names(shop)[0]!
   const sealed = answer.headers.getSetCookie().find((c) => c.startsWith(`${theirs}=`))?.split(";")[0]!.slice(theirs.length + 1)
   const session = sealed ? await service.sessionFrom(sealed) : undefined
@@ -149,7 +132,7 @@ export async function callback(shop: Storefront, auth: SignIn, request: Request)
   if (!shop.access) return fromKit(shop, answer, cookies)
   // AccessLobby's clock and ours may differ by some seconds. That counts only for somebody who was asked for the proof.
   // Anybody else may have given their password in another shop a moment ago, and at worst answers one question more.
-  const start = beganAt(shop, has.get(beganCookie(shop))), proved = Boolean(start && heard.provedAt && heard.provedAt >= start.at / 1000 - (start.asked ? 5 : 0))
+  const start = beganAt(shop, has.get(beganCookie(shop))), proved = Boolean(start && session.signedInAt && session.signedInAt.getTime() >= start.at - (start.asked ? 5000 : 0))
   if (!shop.access.sharedSignIn && !proved && before !== who) {
     // Signed in somewhere else, and new here. Once more, with the proof. Never twice, so nobody goes round in a circle.
     if (start?.asked) return goTo(problemUrl(shop, toKit(shop, request, ""), "ended"))

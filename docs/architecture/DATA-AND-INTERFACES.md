@@ -79,7 +79,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_typed_<country>`, `sf_<shop>_return` | What somebody typed in an address with a wrong box, for 10 minutes, or in a request to return goods that didn't go out, for 15. A note with no room is left out | Encrypted, HttpOnly, SameSite=Lax, Secure on https | `src/lib/typed.ts`, `src/lib/returns.ts` |
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
-| `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 10 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
+| `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 30 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
 | `sf_<shop>_ref` | The code of the last referral link and when it was opened, for as many days as the shop says. Only in a shop with `referrals` | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/referral.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
