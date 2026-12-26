@@ -46,6 +46,7 @@ import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../componen
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
 import { OverviewPage as OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9 } from '../../../components/overview'
 import { PeoplePage as PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d } from '../../../components/people'
+import { MinePage as MinePage_3a1f41e744183daec9158ea56fc09479 } from '../../../components/mine'
 import { OrdersPage as OrdersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { CustomersPage as CustomersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { ProductsPage as ProductsPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
@@ -101,6 +102,7 @@ export const importMap = {
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
   "/components/overview#OverviewPage": OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9,
   "/components/people#PeoplePage": PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d,
+  "/components/mine#MinePage": MinePage_3a1f41e744183daec9158ea56fc09479,
   "/components/orders#OrdersPage": OrdersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#CustomersPage": CustomersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#ProductsPage": ProductsPage_bf2b2e935659bdf44b639949954913f2,

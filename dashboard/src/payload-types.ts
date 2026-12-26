@@ -2563,6 +2563,10 @@ export interface Staff {
           | 'custom';
         custom?: (number | null) | Role;
         off?: boolean | null;
+        /**
+         * Empty: for good.
+         */
+        until?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -2592,6 +2596,7 @@ export interface Role {
         | 'editor'
       )
     | null;
+  follows?: string | null;
   permissions:
     | {
         [k: string]: unknown;
@@ -3081,7 +3086,7 @@ export interface TotalBatch {
   day: string;
 }
 /**
- * Publishing, closing, staff, roles and invitations. Nobody can change or delete a line.
+ * Of every shop, and what belongs to no shop. One shop's lines, easier to search, are under People and shops. Nobody can change or delete a line.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "history".
@@ -3090,6 +3095,7 @@ export interface History {
   id: number;
   words: string;
   who: string;
+  staff?: (number | null) | Staff;
   shop?: (number | null) | Shop;
   brand?: (number | null) | Brand;
   what: string;
@@ -3129,6 +3135,7 @@ export interface Invitation {
   custom?: (number | null) | Role;
   shops: (number | Shop)[];
   note?: string | null;
+  until?: string | null;
   by?: (number | null) | Staff;
   expiresAt: string;
   withdrawnAt?: string | null;
@@ -3964,6 +3971,7 @@ export interface StaffSelect<T extends boolean = true> {
         role?: T;
         custom?: T;
         off?: T;
+        until?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -4040,6 +4048,7 @@ export interface BrandsSelect<T extends boolean = true> {
 export interface HistorySelect<T extends boolean = true> {
   words?: T;
   who?: T;
+  staff?: T;
   shop?: T;
   brand?: T;
   what?: T;
@@ -4065,6 +4074,7 @@ export interface InvitationsSelect<T extends boolean = true> {
   custom?: T;
   shops?: T;
   note?: T;
+  until?: T;
   by?: T;
   expiresAt?: T;
   withdrawnAt?: T;
@@ -4081,6 +4091,7 @@ export interface RolesSelect<T extends boolean = true> {
   shop?: T;
   name?: T;
   base?: T;
+  follows?: T;
   permissions?: T;
   updatedAt?: T;
   createdAt?: T;
