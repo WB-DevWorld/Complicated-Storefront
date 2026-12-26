@@ -26,7 +26,7 @@ export const Menus: CollectionConfig = {
   fields: [
     { name: "name", label: "Name, only for staff", type: "text", required: true, maxLength: 60, admin: { placeholder: "Main menu" }, hooks: { beforeDuplicate: [freeName("menus", 60)] } },
     { type: "row", fields: [
-      { name: "place", label: "Where it stands", type: "select", required: true, defaultValue: "header", options: options(MENU_PLACES), admin: { isClearable: false, description: "The header's links also stand in the menu that opens, because a phone has no other room for them." } },
+      { name: "place", label: "Where it stands", type: "select", required: true, defaultValue: "header", options: options(MENU_PLACES), admin: { isClearable: false, components: { Description: "/components/place-sketch#PlaceSketch" } } },
       { name: "screens", label: "For", type: "select", required: true, defaultValue: "all", options: options(MENU_SCREENS), admin: { isClearable: false, description: "A menu for one kind of screen comes before one for both." } },
     ] },
     { type: "row", fields: [
