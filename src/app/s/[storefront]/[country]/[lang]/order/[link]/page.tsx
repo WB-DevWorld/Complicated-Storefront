@@ -1,7 +1,7 @@
 import { Email } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { word } from "@/auth/parts"
+import { progress, word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
@@ -31,8 +31,7 @@ export default async function Follow({ params }: { params: Promise<{ storefront:
   // Only for an order that isn't paid is Medusa asked for the email, which opens its Mobile Money. The page never shows it.
   const whole = /^(authorized|canceled)$/.test(o.payment_status ?? "") ? await order(shop, o.id) : null, momo = whole && (await unpaidMomo(shop, whole))
   const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status)
-  // "Not sent yet" is left out: nobody tells the shop yet when an order leaves, so it could be untrue.
-  const ship = o.fulfillment_status !== "not_fulfilled" && word(t, "ship", o.fulfillment_status)
+  const ship = progress(t, o)
   const sellers = await soldBy(shop, o)
   return <div className="till">
     <div className="panel"><h1>{t.orderNo} {o.display_id}</h1>

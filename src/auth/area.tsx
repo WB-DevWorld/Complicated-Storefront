@@ -3,11 +3,12 @@ import type { ReactNode } from "react"
 import { Icon } from "@/components/icons"
 import { InView } from "@/components/in-view"
 import { LinePicture } from "@/components/checkout"
+import { pickedUp } from "@/lib/delivery"
 import type { PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { hasCustomers } from "./customer"
-import { word } from "./parts"
+import { progress, word } from "./parts"
 import { tradeForm } from "./trade-request"
 
 type Where = ReturnType<typeof place>
@@ -31,14 +32,17 @@ export function Area({ w, title, at, children }: { w: Where; title: ReactNode; /
 
 /** How far an order is, by what Medusa says of its parcels. Nothing for a cancelled order, or a word we don't know. */
 const REACHED: Record<string, number> = { not_fulfilled: 0, partially_fulfilled: 1, fulfilled: 1, partially_shipped: 2, shipped: 2, partially_delivered: 2, delivered: 3 }
-export function Steps({ w: { t }, o }: { w: Where; o: Pick<PastOrder, "fulfillment_status" | "payment_status"> }) {
+export function Steps({ w: { t }, o }: { w: Where; o: Pick<PastOrder, "fulfillment_status" | "payment_status"> & Partial<Pick<PastOrder, "shipping_methods">> }) {
   const now = REACHED[o.fulfillment_status ?? ""]
   if (now === undefined || o.payment_status === "canceled") return null
-  return <ol className="me-way-of">{[t.stepPlaced, t.stepPacked, t.stepSent, t.stepDone].map((name, i) => <li key={name} data-done={i <= now || undefined} aria-current={i === now ? "step" : undefined}>{name}{i === now && <span className="unseen"> ({t.stepNow})</span>}</li>)}</ol>
+  // Goods that are picked up are never on their way, and ready only when all of them are.
+  const pick = pickedUp(o), steps = pick ? [t.stepPlaced, t.pick_fulfilled, t.pick_delivered] : [t.stepPlaced, t.stepPacked, t.stepSent, t.stepDone]
+  const at = !pick ? now : o.fulfillment_status === "delivered" ? 2 : now > 0 && o.fulfillment_status !== "partially_fulfilled" ? 1 : 0
+  return <ol className="me-way-of">{steps.map((name, i) => <li key={name} data-done={i <= at || undefined} aria-current={i === at ? "step" : undefined}>{name}{i === at && <span className="unseen"> ({t.stepNow})</span>}</li>)}</ol>
 }
-/** What the payment and the parcels are at, in a word each. "Not sent yet" is left out: nobody tells the shop at once when an order leaves, so it could be untrue. */
-export function Marks({ w: { t }, o, owing }: { w: Where; o: Pick<PastOrder, "fulfillment_status" | "payment_status">; /** The money is sent by hand, and staff haven't confirmed it. */ owing?: boolean }) {
-  const pay = owing && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status), ship = o.fulfillment_status !== "not_fulfilled" && word(t, "ship", o.fulfillment_status)
+/** What the payment and the parcels are at, in a word each. */
+export function Marks({ w: { t }, o, owing }: { w: Where; o: Pick<PastOrder, "fulfillment_status" | "payment_status"> & Partial<Pick<PastOrder, "shipping_methods">>; /** The money is sent by hand, and staff haven't confirmed it. */ owing?: boolean }) {
+  const pay = owing && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status), ship = progress(t, o)
   const kind = (code: string | undefined) => (/captured|delivered$/.test(code ?? "") ? "me-good" : /cancel|not_paid/.test(code ?? "") ? "me-bad" : undefined)
   return <span className="me-marks">{pay && <span className={kind(o.payment_status)}><span className="unseen">{t.payment}: </span>{pay}</span>}{ship && <span className={kind(o.fulfillment_status)}><span className="unseen">{t.status}: </span>{ship}</span>}</span>
 }
