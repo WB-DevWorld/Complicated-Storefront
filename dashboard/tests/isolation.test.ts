@@ -17,6 +17,7 @@ const OWN: Record<string, { make: (shop: Shop) => object; change: object }> = {
   topics: { make: (s) => ({ name: "tips", title: `Topic of ${s}` }), change: { title: "Taken" } },
   menus: { make: (s) => ({ name: `Menu of ${s}`, place: "header", items: [{ label: { en: `Link of ${s}` }, to: "/products" }] }), change: { name: "Taken" } },
   "shop-access": { make: () => ({ found: true }), change: { found: false } },
+  referrers: { make: (s) => ({ code: "KOFI2345", name: `Partner of ${s}` }), change: { name: "Taken" } },
   domains: { make: (s) => ({ host: `www.${s}-example.com` }), change: { path: "/taken" } },
   roles: { make: (s) => ({ name: `Role of ${s}`, permissions: ["content.edit"] }), change: { name: "Taken" } },
 }

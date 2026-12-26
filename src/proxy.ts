@@ -6,6 +6,7 @@ import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { previewGate } from "./lib/preview"
+import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
 import { visitorOf } from "./lib/visitor-address"
 import { countVisit, measures } from "./measure/tally"
@@ -129,6 +130,7 @@ export async function proxy(request: NextRequest) {
   const answer = NextResponse.rewrite(url, { request: { headers } })
   answer.headers.set("content-security-policy", csp)
   if (onlyCountry(found.storefront) && at === listOfCountries(found.storefront)) answer.cookies.set(listSeen(found.storefront), "1", { httpOnly: true, sameSite: "lax", secure: publicOrigin.startsWith("https:"), path: found.storefront.publicPath || "/", maxAge: 30 * 86_400 })
+  noteReferral(found.storefront, request, answer)
   if (SECRET_ADDRESS.test(found.path)) for (const [name, value] of Object.entries(KEEP_ADDRESS)) answer.headers.set(name, value)
   return answer
 }

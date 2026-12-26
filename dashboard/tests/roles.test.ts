@@ -65,6 +65,7 @@ const DOES: Record<Permission, (c: Caller, shop: number) => Promise<boolean>> = 
   "search.edit": async (c, s) => { const words = `About ${++n}`; await c.call("PATCH", `/shops/${s}?draft=true`, { search: { about: words }, _status: "draft" }); return (await draftOf(s)).search.about === words },
   "search.publish": async (c, s) => { await settled(s); const words = `About ${++n}`; await c.call("PATCH", `/shops/${s}`, { search: { about: words }, _status: "published" }); return (await live(s === north ? "north" : "south")).seo.about === words },
   "reviews.decide": async (c, s) => ok(await c.call("PATCH", `/reviews/${review[s]}`, { state: "shown" })),
+  "referrals.manage": async (c, s) => { const made = await c.call("POST", "/referrers?depth=0", { shop: s, name: "Kofi" }); if (ok(made)) await platform.call("DELETE", `/referrers/${made.body.doc.id}`); return ok(made) },
   "products.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/products`)),
   "orders.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/orders`)),
   "orders.download": async (c, s) => (await c.go(`/api/shops/${s}/orders.csv?days=7`)).status === 200,

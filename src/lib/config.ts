@@ -7,6 +7,7 @@ import { contentSettings } from "@/settings/content"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
+import { referralSettings } from "@/settings/referrals"
 import { searchSettings } from "@/settings/search"
 import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
@@ -118,6 +119,8 @@ export const storefrontSchema = z.object({
   buyAgain: z.boolean().default(false),
   /** An order's page has a form that asks staff, by email, to take goods back. It needs `orderEmails` and the shop's own email address (src/lib/returns.ts). */
   returnRequests: z.boolean().default(false),
+  /** An order says which referral link brought the customer. Before it is switched on, read docs/architecture/REFERRALS.md. */
+  referrals: referralSettings,
   /** The basket, the quick order and product pages lead to a form that asks staff, by email, for a price. It needs `orderEmails` and the shop's own email address (src/lib/quotes.ts). */
   quoteRequests: z.boolean().default(false),
   /** The checkout takes the name and tax number of the business an order is for (src/lib/buyer.ts). Of use once the Commerce Bridge puts them on the invoice. */
