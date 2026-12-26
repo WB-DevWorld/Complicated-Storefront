@@ -62,6 +62,18 @@ it("leads there from a product, also one that is sold out", async () => {
   expect(body).not.toContain('id="buy"'); expect(to).toBe(`${page}/quote?p=b20.1`); expect((await visitor()(to!)).status).toBe(200)
   expect(link((await visitor()("/gh/en/products/paint", undefined, { port: APP, host: "south.localhost:3100" })).body), "without an email to send it with").toBeUndefined()
 })
+it("ends the price steps where wholesale begins, at the price the basket charges", async () => {
+  const rows = (html: string) => plain(html).match(/<tbody>.*?<\/tbody>/s)![0].split("</tr>").slice(0, -1).map((r) => r.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+  const at = async (metadata: object, to = "/shop/gh/en") => {
+    const more = shop.back.state.more as { variants: object[] }[]; more[0]!.variants[0] = { ...more[0]!.variants[0], metadata }
+    return (await visitor()(`${to}/products/bucket?v=variant_b4`)).body
+  }
+  const before = rows(await at({})); expect(before.at(-1)).toBe("100 or more GH₵30.00")
+  const body = await at({ cetech_wholesale_from: 250 })
+  expect(rows(body)).toEqual([...before.slice(0, -1), "100 – 249 GH₵30.00", "250 or more GH₵30.00 or ask for a wholesale price"])
+  expect(plain(body)).toContain(`href="${page}/quote?p=b4.250"`)
+  expect(rows(await at({ cetech_wholesale_from: "250" }))).toEqual(before)
+})
 it("sends one email for the same form twice, and says so when nothing went out", async () => {
   const go = visitor(), form = { ...who(), "q.variant_b4": "10" }
   const first = (await go(`${page}/quote/send`, form)).to!, second = (await go(`${page}/quote/send`, form)).to!

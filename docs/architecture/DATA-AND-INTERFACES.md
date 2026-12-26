@@ -192,6 +192,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
 | `cetech_units_in_pack` | Pieces in a pack |
+| `cetech_wholesale_from`, on a variant | From how many pieces [wholesale begins](BUYING-AS-A-BUSINESS.md#where-wholesale-begins). Read already, **not sent yet**; the name is our proposal |
 | `cetech_rate` | The day's rate, on the region |
 | `<prefix>_pictures` | Ready-made pictures; the prefix is `media.fieldPrefix` |
 
