@@ -51,6 +51,8 @@ One order of steps for the CETECH shop, across all teams, from the choice of a s
 
 If somebody pays while the last piece sells out, there is no order and no automatic refund. Medusa compares Paystack with its orders every 15 minutes and alerts staff, who refund in Paystack.
 
+The same happens when a card is refused, the customer comes back to the shop, and then pays on the Paystack page that is still open (CETECH_Medusa issue 98, tried on 26 December with Medusa's code and a pretend Paystack). Our page then says "do not pay again" and asks them to contact us. Medusa has to repair it before the first real payment; a card that works after a refusal without coming back in between already gives an order.
+
 ## Not settled
 
 1. How the Bridge takes one payment for goods of both companies. ERPNext answers on 25 December. Until then a person checks each such order.
