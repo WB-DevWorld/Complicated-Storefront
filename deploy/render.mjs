@@ -12,10 +12,11 @@ const manyBrands = ["staging"]
 /**
  * The operator dashboard beside an environment's shops. The shops ask it at `inside`, on the server's own network, once
  * SETTINGS_KEY is typed on both sides. `open` gives it and the drafts their public addresses. It stays false until a
- * real staff sign-in was tested (dashboard/tests/live/sign-in.mjs) and the DNS records exist.
+ * real staff sign-in was tested (dashboard/tests/live/sign-in.mjs) and the DNS records exist. `subnet` is its own
+ * network's range, which must be free on that server.
  */
 export const dashboards = {
-  staging: { open: false, host: "staging-shops.cetechbpa.com", preview: "staging-shops-preview.cetechbpa.com", inside: "http://storefront-dashboard:3000",
+  staging: { open: false, host: "staging-shops.cetechbpa.com", preview: "staging-shops-preview.cetechbpa.com", inside: "http://storefront-dashboard:3000", subnet: "10.213.48.0/28",
     signIn: { issuer: "https://stagingiam.accesslobby.com/realms/accesslobby-first-party", api: "https://stagingapi.accesslobby.com", clientId: "storefront-dashboard-staging" } },
 }
 const root = new URL("..", import.meta.url)
@@ -47,7 +48,7 @@ export function renderDashboard(environment, copies, site = dashboards[environme
   if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit)) throw new Error(`not a copy: ${image} ${commit}`)
   const name = "storefront-dashboard", labels = site.open ? [["enable", "true"], ["docker.network", "dokploy-network"], ...route(name, site.host, name), [`http.services.${name}.loadbalancer.server.port`, "3000"]] : []
   return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment],
-    "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId,
+    "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId, "@SUBNET@": site.subnet,
     "@LABELS@": labels.length ? `\n    labels:\n${labels.map(([k, v]) => `      - ${JSON.stringify(`traefik.${k}=${v}`)}`).join("\n")}` : "" })
 }
 

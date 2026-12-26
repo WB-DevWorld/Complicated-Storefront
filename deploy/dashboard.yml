@@ -116,5 +116,11 @@ volumes:
   backups:
 
 networks:
+  # A range of its own. Without one Docker looks for a free one itself, and on the shared staging server
+  # all of those were taken on 26 December 2026. Type another in the Environment tab if this one is used.
+  default:
+    ipam:
+      config:
+        - subnet: ${DASHBOARD_SUBNET:-@SUBNET@}
   dokploy-network:
     external: true
