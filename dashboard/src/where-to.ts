@@ -1,7 +1,7 @@
 import type { Places } from "./places"
 
 /** Where a link in a shop can go, as the forms offer it. No server code and no form here, so both can use it. */
-export const FIXED = { "/products": "All products", "/categories": "All categories", "/brands": "All brands", "/articles": "All articles", "/prices": "Price lists", "/quick-order": "Quick order", "/newsletter": "Newsletter", "/order": "Follow an order", "/account": "The customer's account", "/basket": "The basket" }
+export const FIXED = { "/products": "All products", "/categories": "All categories", "/brands": "All brands", "/articles": "All articles", "/prices": "Price lists, from 8 products with a price", "/quick-order": "Quick order", "/newsletter": "Newsletter", "/order": "Follow an order", "/account": "The customer's account", "/basket": "The basket" }
 /** The words such a link starts with. */
 const WORDS: Partial<Record<string, Titles>> = {
   "/products": { en: "All products", fr: "Tous les produits" }, "/categories": { en: "All categories", fr: "Toutes les catégories" }, "/brands": { en: "All brands", fr: "Toutes les marques" }, "/articles": { en: "All articles", fr: "Tous les articles" },
