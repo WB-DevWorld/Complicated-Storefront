@@ -1,13 +1,15 @@
 import { wordsOn } from "@/components/look"
 import { publicBase, type Language, type Storefront } from "@/lib/config"
 import { countryOpen, languagesFor } from "@/lib/countries"
-import { riderPaid } from "@/lib/delivery"
+import { dateName } from "@/lib/days-off"
+import { lastDay, riderPaid } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
-import { kindOf, type Order, type PastOrder } from "@/lib/medusa"
+import { kindOf, type Order, type Parcel, type PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { orderLink } from "@/lib/order-link"
 import { soldLine } from "@/lib/seller"
 import { text } from "@/lib/text"
+import { fill } from "@/text/seo"
 
 const safe = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** The language the order was made in, if this shop speaks it. */
@@ -20,28 +22,52 @@ function followLink(shop: Storefront, o: Placed, lang: Language) {
   const spoken = languagesFor(shop, country)
   return orderLink(`${publicBase(shop)}/${country}/${spoken.includes(lang) ? lang : spoken[0]}`, shop, o.id)
 }
+const CELL = "padding:10px 0;border-bottom:1px solid #e3e6eb;vertical-align:top"
+/** The letter's frame, the same for each kind: what it says first, its table, the way to the order, and what comes after. `rows` are ready HTML. */
+function frame(shop: Storefront, lang: Language, x: { subject: string; title: string; number: number; first: string[]; rows: string; follow: string | null; words: string; after: string[] }) {
+  const t = text(lang, shop.brand.words), { primary } = shop.brand, button = `display:inline-block;background:${primary};color:${wordsOn(primary)};padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none`
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(x.subject)}</title></head><body style="margin:0;background:#f4f5f7;font:16px/1.5 Arial,sans-serif;color:#1d2433"><div style="max-width:36rem;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:10px;padding:24px">`
+      + `<p style="margin:0 0 16px;font-weight:bold">${safe(shop.name)}</p><h1 style="font-size:22px;line-height:1.3;margin:0 0 8px">${safe(x.title)}</h1><p style="margin:0 0 16px">${safe(t.orderNo)}: <strong>${x.number}</strong></p>${x.first.map((p) => `<p style="margin:0 0 16px">${safe(p)}</p>`).join("")}`
+      + `<table style="width:100%;border-collapse:collapse">${x.rows}</table>`
+      + (x.follow ? `<p style="margin:24px 0 0"><a href="${safe(x.follow)}" style="${button}">${safe(x.words)}</a></p><p style="margin:8px 0 0;color:#566074">${safe(t.linkPrivate)}</p>` : "")
+      + `${x.after.map((p) => `<p style="margin:16px 0 0;color:#566074">${safe(p)}</p>`).join("")}<p style="margin:24px 0 0"><a href="${safe(publicBase(shop))}" style="${x.follow ? "color:#1d2433" : button}">${safe(t.keepShopping)}</a></p></div></div></body></html>`
+}
 type Placed = Order & Pick<PastOrder, "metadata"> & Partial<Pick<PastOrder, "shipping_address">>
 
 /** The order in words. `unpaid`: it waits for Mobile Money sent by hand, so the letter thanks for nothing and leads to where that is done. No address or phone number: an email passes through more hands than the shop. */
 export function letter(shop: Storefront, o: Placed, sellers: string[], { unpaid = false } = {}) {
   const lang = languageOf(shop, o), t = text(lang, shop.brand.words), m = (n: number) => money(n, o.currency_code, lang)
-  const { primary, phone, email } = shop.brand, home = publicBase(shop), link = followLink(shop, o, lang), follow = link && unpaid ? `${link}/pay` : link
+  const { phone, email } = shop.brand, home = publicBase(shop), link = followLink(shop, o, lang), follow = link && unpaid ? `${link}/pay` : link
   const title = unpaid ? t.momoMail : t.thanks, words = unpaid ? t.momoOpen : t.follow, first = unpaid ? [t.momoMailBody] : []
   const lines = o.items.map((i) => ({ name: [i.product_title, kindOf(i)].filter(Boolean).join(", "), count: `${i.quantity} × ${m(i.unit_price)}`, total: m(i.original_total ?? i.total) })), s = sums(o, true)
   const totals = [[t.subtotal, m(s.goods)], [t.delivery, riderPaid(o) ? `${t.toRider} ${t.riderApart}` : m(s.delivery)], ...(s.off > 0 ? [[s.codes.length ? `${t.discount} (${s.codes.join(", ")})` : t.discount, `−${m(s.off)}`] as const] : []), [t.total, m(o.total)]] as const
   const ask = [phone, email].filter(Boolean).join(", ")
   const subject = `${shop.name}: ${t.orderNo} ${o.display_id}`
   const after = [...(sellers.length ? [soldLine({ shop, t }, sellers)] : []), t.mailKeep, ...(ask ? [`${t.mailAsk} ${ask}`] : [])]
-  const cell = "padding:10px 0;border-bottom:1px solid #e3e6eb;vertical-align:top"
-  const button = `display:inline-block;background:${primary};color:${wordsOn(primary)};padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none`
   return {
     subject,
     text: [title, `${t.orderNo}: ${o.display_id}`, ...first, "", ...lines.map((l) => `${l.name}\n${l.count} = ${l.total}`), "", ...totals.map(([k, v]) => `${k}: ${v}`), "", ...(follow ? [`${words}: ${follow}`, t.linkPrivate, ""] : []), ...after, "", home].join("\n"),
-    html: `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(subject)}</title></head><body style="margin:0;background:#f4f5f7;font:16px/1.5 Arial,sans-serif;color:#1d2433"><div style="max-width:36rem;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:10px;padding:24px">`
-      + `<p style="margin:0 0 16px;font-weight:bold">${safe(shop.name)}</p><h1 style="font-size:22px;line-height:1.3;margin:0 0 8px">${safe(title)}</h1><p style="margin:0 0 16px">${safe(t.orderNo)}: <strong>${o.display_id}</strong></p>${first.map((x) => `<p style="margin:0 0 16px">${safe(x)}</p>`).join("")}`
-      + `<table style="width:100%;border-collapse:collapse">${lines.map((l) => `<tr><td style="${cell}">${safe(l.name)}<br><span style="color:#566074">${safe(l.count)}</span></td><td style="${cell};text-align:right;white-space:nowrap">${safe(l.total)}</td></tr>`).join("")}`
-      + `${totals.map(([k, v]) => `<tr><th scope="row" style="${cell};text-align:left">${safe(k)}</th><td style="${cell};text-align:right;white-space:nowrap;font-weight:bold">${safe(v)}</td></tr>`).join("")}</table>`
-      + (follow ? `<p style="margin:24px 0 0"><a href="${safe(follow)}" style="${button}">${safe(words)}</a></p><p style="margin:8px 0 0;color:#566074">${safe(t.linkPrivate)}</p>` : "")
-      + `${after.map((x) => `<p style="margin:16px 0 0;color:#566074">${safe(x)}</p>`).join("")}<p style="margin:24px 0 0"><a href="${safe(home)}" style="${follow ? "color:#1d2433" : button}">${safe(t.keepShopping)}</a></p></div></div></body></html>`,
+    html: frame(shop, lang, { subject, title, number: o.display_id, first, follow, words, after,
+      rows: `${lines.map((l) => `<tr><td style="${CELL}">${safe(l.name)}<br><span style="color:#566074">${safe(l.count)}</span></td><td style="${CELL};text-align:right;white-space:nowrap">${safe(l.total)}</td></tr>`).join("")}${totals.map(([k, v]) => `<tr><th scope="row" style="${CELL};text-align:left">${safe(k)}</th><td style="${CELL};text-align:right;white-space:nowrap;font-weight:bold">${safe(v)}</td></tr>`).join("")}` }),
+  }
+}
+
+/** Staff set goods aside for somebody who comes for them. All that waits for them now, and until when it is kept. */
+export function readyLetter(shop: Storefront, o: Placed & { fulfillments?: Parcel[] | null }, sellers: string[]) {
+  const lang = languageOf(shop, o), t = text(lang, shop.brand.words), { phone, email } = shop.brand, follow = followLink(shop, o, lang)
+  const here = (o.fulfillments ?? []).filter((f) => !f.canceled_at && !f.delivered_at), day = lastDay(here)
+  // Packed by hand and not called ready: then nobody can tell which of the packed goods are.
+  const sure = here.every((f) => f.metadata?.cetech_ready_to_collect)
+  const lines = sure ? o.items.map((i) => ({ name: [i.product_title, kindOf(i)].filter(Boolean).join(", "), count: (i.detail?.fulfilled_quantity ?? 0) - (i.detail?.delivered_quantity ?? 0) })).filter((l) => l.count > 0) : []
+  const title = sure && o.items.every((i) => (i.detail?.fulfilled_quantity ?? i.quantity) >= i.quantity) ? t.mailReady : t.mailReadyPart
+  // The name of the choice says at which store. Medusa has it in English only.
+  const where = lang === "en" ? o.shipping_methods?.map((m) => m.name)[0] : undefined
+  const first = [...(where ? [`${where}.`] : []), ...(day ? [fill(t.collectBy, { day: dateName(day, lang) })] : []), t.mailReadyBring], ask = [phone, email].filter(Boolean).join(", ")
+  const after = [...(sellers.length ? [soldLine({ shop, t }, sellers)] : []), ...(ask ? [`${t.mailAsk} ${ask}`] : [])], subject = `${shop.name}: ${title} (${o.display_id})`
+  return {
+    subject,
+    text: [title, `${t.orderNo}: ${o.display_id}`, ...first, "", ...(lines.length ? [`${t.mailReadyGoods}:`, ...lines.map((l) => `${l.count} × ${l.name}`), ""] : []), ...(follow ? [`${t.follow}: ${follow}`, t.linkPrivate, ""] : []), ...after, "", publicBase(shop)].join("\n"),
+    html: frame(shop, lang, { subject, title, number: o.display_id, first, follow, words: t.follow, after,
+      rows: lines.map((l) => `<tr><td style="${CELL}">${safe(l.name)}</td><td style="${CELL};text-align:right;white-space:nowrap">${l.count} ×</td></tr>`).join("") }),
   }
 }

@@ -1,6 +1,6 @@
 # Order emails
 
-**Built, and switched off in every shop.** A customer gets one email when an order is placed. It is a stopgap: CETECH's Medusa team will send such messages itself later ([request M9](../plan/REQUESTS-TO-TEAMS.md)). Tested with CETECH Medusa's real code and a pretend mail service. It has never sent a real email.
+**Built, and switched off in every shop.** A customer gets one email when an order is placed, and one when it is [ready to collect](#ready-to-collect). It is a stopgap: CETECH's Medusa team will send such messages itself later ([request M9](../plan/REQUESTS-TO-TEAMS.md)). Tested with CETECH Medusa's real code and a pretend mail service. It has never sent a real email.
 
 ## How it works
 
@@ -17,7 +17,7 @@ The notice still matters, because a customer may pay and close the browser. Pays
 | | |
 |---|---|
 | An order is never lost or delayed | Medusa has made the order before the shop hears of it. No page waits for an email |
-| Never two emails for one order | An order is marked before sending, where both copies of the shop see it. Medusa is asked to try again only when the mail service said no or was never reached. When the line drops after the message was handed over, nobody can know, so it is not sent again |
+| Never the same email twice | An order is marked before sending, where both copies of the shop see it. Medusa is asked to try again only when the mail service said no or was never reached. When the line drops after the message was handed over, nobody can know, so it is not sent again |
 | Little is kept | A fingerprint of the order's id, on the shop's server, for a day. No address, no email text, and no address in the log |
 | The email says little | No postal address, no phone number, and never "paid": a Mobile Money order is placed before it is paid |
 
@@ -27,6 +27,18 @@ Two limits to know:
 - **An email is lost when a copy of the shop stops in the middle of sending it.** Nobody can know whether it went out, so it is not sent again.
 
 **Mobile Money sent by hand.** That order isn't paid when it is made, so its one email says so and leads to [the page that shows how to pay](MOBILE-MONEY-BY-HAND.md). No second email follows when staff confirm.
+
+## Ready to collect
+
+A customer who picks an order up has to know when to come. The order's page says it, and this email tells them to look.
+
+1. Staff set the goods aside and press "Ready to Collect" in ERPNext. The Commerce Bridge makes the fulfilment in Medusa, marked `cetech_ready_to_collect`.
+2. Medusa sends the same kind of notice to the same address, with the topic `order.ready_to_collect` and the fulfilment's id.
+3. The shop reads the order again and writes only if those goods are still set aside: not taken back, not handed over, and for an order that is picked up.
+
+The email says which goods wait, at which store (in English, because Medusa has its name in no other language), and until when they are kept, if ERPNext said a day. No prices. An order that is ready in two parts gets two emails. Medusa doesn't tell a shop which goods are in a fulfilment, so each email lists what is packed and not collected yet; when somebody also packed something by hand, it lists nothing and says that a part is ready.
+
+**It waits for Medusa's team.** They built the notice on 26 December ([their issue 67](https://github.com/WB-DevWorld/CETECH_Medusa/issues/67)). It is on no server and comes after the opening, once `CETECH_ORDER_WEBHOOK_TOPICS` names it. Tried here with a notice we signed ourselves, on a real Medusa with goods set aside by the real ERPNext and Bridge. Without the notice nothing is sent: staff tell the customer, as before.
 
 ## Where the marks are
 
@@ -52,7 +64,7 @@ Somebody who has lost the link needs help from staff. Finding an order by its nu
 
 ## What the log says
 
-`order_email_sent`, `order_email_failed` (surely not sent, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order.
+`order_email_sent`, `order_email_failed` (surely not sent, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order, and `"kind":"ready"` when it is about collecting.
 
 ## Switching it on
 
