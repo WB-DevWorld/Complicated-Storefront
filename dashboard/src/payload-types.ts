@@ -3248,6 +3248,8 @@ export interface Request {
   topic: 'product' | 'order' | 'delivery' | 'payment' | 'return' | 'other';
   state: 'waiting' | 'answered' | 'closed';
   stage?: ('asked' | 'agreed' | 'refused' | 'arrived' | 'refunded') | null;
+  agreedAt?: string | null;
+  wayBack?: ('brought' | 'collected') | null;
   urgent?: boolean | null;
   name: string;
   email?: string | null;
@@ -4255,6 +4257,8 @@ export interface RequestsSelect<T extends boolean = true> {
   topic?: T;
   state?: T;
   stage?: T;
+  agreedAt?: T;
+  wayBack?: T;
   urgent?: T;
   name?: T;
   email?: T;

@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto"
 import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest, Where } from "payload"
-import { type AskRequest, KINDS, type Mail, MESSAGE, type NewRequest, REF, STAGES, type Stage, STATES, type State, type Talk, TOPICS } from "@/settings/support"
+import { type AskRequest, KINDS, type Mail, MESSAGE, type NewRequest, REF, STAGES, type Stage, STATES, type State, type Talk, TOPICS, WAYS_BACK } from "@/settings/support"
 import { idOf, isOwner, may, nobody, owns, refuse, sees, shopsWith } from "./access"
 import { note } from "./history"
 import { worksIn } from "./people"
@@ -26,6 +26,8 @@ export const Requests: CollectionConfig = {
     { name: "topic", type: "select", required: true, options: choice(TOPICS) },
     { name: "state", type: "select", required: true, index: true, options: choice(STATES) },
     { name: "stage", type: "select", options: choice(STAGES) },
+    /** The day staff agreed to a return, and how its goods come back. */
+    { name: "agreedAt", type: "date" }, { name: "wayBack", type: "select", options: choice(WAYS_BACK) },
     { name: "urgent", type: "checkbox", defaultValue: false },
     { name: "name", type: "text", required: true }, { name: "email", type: "text", index: true }, { name: "phone", type: "text" },
     { name: "lang", type: "text", required: true }, { name: "country", type: "text", required: true },
@@ -237,7 +239,13 @@ const DO: Record<string, (x: { req: PayloadRequest; shop: number; r: NonNullable
   stage: async ({ r, body, set, line }) => {
     const to = STAGES.find((s) => s === body.to)
     if (r.kind !== "return" || !to) refuse("Choose how far this return is.", 400)
-    await set({ stage: to }); await line(`Set the return of request ${r.ref} to “${STAGE_WORDS[to]}”`)
+    // The first yes counts, for as long as it isn't taken back.
+    await set({ stage: to, ...(to === "agreed" ? { agreedAt: r.agreedAt ?? now() } : to === "asked" || to === "refused" ? { agreedAt: null, wayBack: null } : {}) }); await line(`Set the return of request ${r.ref} to “${STAGE_WORDS[to]}”`)
+  },
+  back: async ({ r, body, set, line }) => {
+    const by = WAYS_BACK.find((b) => b === body.by)
+    if (r.kind !== "return" || !r.agreedAt || !by) refuse("First agree to the return, then choose how the goods come back.", 400)
+    await set({ wayBack: by }); await line(`The goods of request ${r.ref} are ${by === "brought" ? "brought by the customer" : "collected by us"}`)
   },
   again: async ({ req, r, body, line }) => {
     // Only what surely, or perhaps, did not go out. Pressed twice, it is one email.
@@ -283,6 +291,6 @@ export const requestEndpoints: Endpoint[] = [
 /** For the shop's own copy of its data: the whole conversations, oldest first. */
 export async function conversations(payload: Payload, shop: number) {
   const mine = { ...all, where: { shop: { equals: shop } }, sort: "id", pagination: false } as const, [list, said] = [(await payload.find({ ...mine, collection: "requests" })).docs, Map.groupBy((await payload.find({ ...mine, collection: "request-messages" })).docs, (m) => idOf(m.request))]
-  return list.map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage ?? null, name: r.name, email: r.email ?? null, phone: r.phone ?? null, language: r.lang, country: r.country, product: r.productTitle ?? null, order: r.order ?? null, sent: r.createdAt, firstAnswer: r.firstAnswer ?? null, closed: r.closedAt ?? null, helped: r.helped ?? null,
+  return list.map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage ?? null, agreed: r.agreedAt ?? null, goodsComeBack: r.wayBack ?? null, name: r.name, email: r.email ?? null, phone: r.phone ?? null, language: r.lang, country: r.country, product: r.productTitle ?? null, order: r.order ?? null, sent: r.createdAt, firstAnswer: r.firstAnswer ?? null, closed: r.closedAt ?? null, helped: r.helped ?? null,
     messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who ?? null, at: m.createdAt, words: m.words })) }))
 }

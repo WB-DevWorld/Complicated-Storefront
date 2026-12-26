@@ -30,7 +30,7 @@ The page of an order, by its [private link](ORDER-EMAILS.md#the-private-link) or
 
 ## Asking to return something
 
-The page of an order has a form for a return: which goods, how many of each, one reason (changed my mind, does not work, not what I ordered, too late, damaged on arrival) and a note. Staff get it as an email at the shop's own address, the `email` of the record's `brand`.
+The page of an order has a form for a return: which goods, how many of each, one reason (changed my mind, does not work, not what I ordered, too late, damaged on arrival), how the goods are (not here yet, unopened, opened or used, damaged) and a note. A request that leaves out how the goods are is taken all the same. Staff get it as an email at the shop's own address, the `email` of the record's `brand`.
 
 **It is a question, and the page says so.** It promises no refund and no return, and asks the customer to keep the goods until staff answer. Nothing changes in Medusa. When staff agree, a person refunds in Medusa's admin and records no return there ([the steps](CUSTOMER-SUPPORT.md#a-return-step-by-step)). A shop that keeps [its questions in the dashboard](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard) finds the request there, and the customer follows it on a page of its own.
 

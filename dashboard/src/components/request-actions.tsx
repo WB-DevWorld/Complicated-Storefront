@@ -1,8 +1,8 @@
 "use client"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
-import { MESSAGE, type Stage as Step, STAGES } from "@/settings/support"
-import { STAGE } from "./request-words"
+import { MESSAGE, type Stage as Step, STAGES, type WayBack, WAYS_BACK } from "@/settings/support"
+import { STAGE, WAY_BACK } from "./request-words"
 import { send } from "./send"
 
 /** What staff press on the page of one request. The server decides about each (requests.ts). */
@@ -38,7 +38,8 @@ export function Give({ path, now, staff, me }: { path: string; now: number | nul
   return <div className="people-form"><label>Answered by <select value={now ?? ""} disabled={busy} onChange={(e) => void go({ do: "give", to: e.target.value ? Number(e.target.value) : null })}><option value="">Nobody yet</option>
     {now !== null && !staff.some((s) => s.id === now) && <option value={now}>Somebody else</option>}{staff.map((s) => <option key={s.id} value={s.id}>{s.name}{s.id === me ? " (you)" : ""}</option>)}</select></label>{bad}</div>
 }
-export function Stage({ path, now, may }: { path: string; now: Step; may: boolean }) {
+export function Stage({ path, now, agreed, back, may }: { path: string; now: Step; /** Whether staff said yes, now or on the way here. */ agreed: boolean; back: WayBack | null; may: boolean }) {
   const { go, busy, bad } = useDo(path)
-  return <div className="people-form"><label>How far it is <select value={now} disabled={busy || !may} onChange={(e) => void go({ do: "stage", to: e.target.value })}>{STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}</select></label>{bad}</div>
+  return <div className="people-form"><label>How far it is <select value={now} disabled={busy || !may} onChange={(e) => void go({ do: "stage", to: e.target.value })}>{STAGES.map((s) => <option key={s} value={s}>{STAGE[s]}</option>)}</select></label>
+    {agreed && <label>How the goods come back <select value={back ?? ""} disabled={busy || !may} onChange={(e) => void go({ do: "back", by: e.target.value })}><option value="" disabled>Not said yet</option>{WAYS_BACK.map((b) => <option key={b} value={b}>{WAY_BACK[b]}</option>)}</select></label>}{bad}</div>
 }

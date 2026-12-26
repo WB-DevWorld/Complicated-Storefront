@@ -27,6 +27,9 @@ export type State = (typeof STATES)[number]
 /** How far a return has come. Staff set each by hand: nothing here moves goods or money. */
 export const STAGES = ["asked", "agreed", "refused", "arrived", "refunded"] as const
 export type Stage = (typeof STAGES)[number]
+/** How the goods of an agreed return come back. Staff's own note, for whoever receives them. */
+export const WAYS_BACK = ["brought", "collected"] as const
+export type WayBack = (typeof WAYS_BACK)[number]
 /** The number people say. It opens nothing: the customer's page needs a link that the shop locked. */
 export const REF = /^[2-9A-HJ-NP-Z]{8}$/
 

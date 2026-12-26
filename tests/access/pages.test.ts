@@ -114,7 +114,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     shop.back.state.orders.set(id, { id, display_id: 90, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 290, shipping_total: 50, payment_status: "captured", items: [line("variant_1", "prod_1", "Paint", "4L", 2), line("b20", "prod_b", "Bucket", "20L", 5), line("b4", "prod_b", "Bucket", "4L", 1)] })
     await open(link); expect(await page.locator(".again li").allInnerTexts()).toEqual(["Bucket, 4L: can't be ordered now", "Bucket, 20L: only 3 (you ordered 5)"]); found.push(...await faults("an order"))
     await press('a[href$="/return"]', "**/return"); found.push(...await faults("the form for a return"))
-    await tabTo('[name="r.l_b20"]'); await page.keyboard.type("2"); await tabTo('[name="reason"]'); await page.keyboard.type("It does")
+    await tabTo('[name="r.l_b20"]'); await page.keyboard.type("2"); await tabTo('[name="reason"]'); await page.keyboard.type("It does"); await tabTo('[name="condition"]'); await page.keyboard.type("Opened")
     await tabTo('[name="note"]'); await page.keyboard.type("No handle.")
     await press(".returning button", "**/return?sent=*"); expect(await page.locator('main [role="status"] h1').innerText()).toBe("We have your request"); found.push(...await faults("a sent request"))
     await open(`${link.slice(home.length)}/return?error=return_failed`); found.push(...await faults("a request that was not sent"))

@@ -85,6 +85,10 @@ describe("what customers ask", () => {
     expect((await act(helper, a.ref, { do: "stage", to: "lost" })).status).toBe(400); expect((await act(helper, a.ref, { do: "stage", to: "agreed" })).status).toBe(200)
     await act(helper, a.ref, { do: "urgent", on: true }); expect((await list(helper))[0]).toMatchObject({ ref: a.ref, urgent: true, who: "Kofi Helper" })
     expect((await look(a.ref))!.stage).toBe("agreed")
+    // The day of the yes and the way back are for staff and whoever receives the goods. A no takes both away.
+    const kept = () => board.sql(`select agreed_at is not null, way_back from requests where ref = '${a.ref}'`)[0]
+    expect((await act(helper, a.ref, { do: "back", by: "pigeon" })).status).toBe(400); expect((await act(helper, a.ref, { do: "back", by: "collected" })).status).toBe(200); expect(kept()).toMatch(/^t\|collected/)
+    await act(helper, a.ref, { do: "stage", to: "refused" }); expect(kept()).toMatch(/^f\|\s*$/); expect((await act(helper, a.ref, { do: "back", by: "brought" })).status).toBe(400); await act(helper, a.ref, { do: "stage", to: "agreed" })
     const q = await ask("No stage here"); expect((await act(helper, q.ref, { do: "stage", to: "agreed" })).status).toBe(400)
     // Somebody whose access has ended is no longer there to be given anything.
     board.sql(`update staff_shops set until = now() - interval '1 day' where _parent_id = ${helperId}`)

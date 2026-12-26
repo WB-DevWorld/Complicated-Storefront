@@ -61,7 +61,7 @@ With `support.list`, what customers write goes to the dashboard, under "Customer
 
 ### A return, step by step
 
-Staff set how far it is by hand: asked, agreed, refused, arrived, paid back. The customer sees it on their page. **It moves no goods and no money.** Beside an agreed return the page lists the steps, as Medusa's team gave them: check the goods; refund in Medusa's admin, with the request's number in the note, and record no return there; put the goods back in stock and make the credit note in ERPNext. An order of which nothing was sent is cancelled instead, which pays everything back.
+Staff set how far it is by hand: asked, agreed, refused, arrived, paid back. The customer sees it on their page. **It moves no goods and no money.** For whoever receives the goods, as ERPNext's team asked, the page also says what the customer answered about them (not arrived yet, unopened, opened, damaged), the day staff agreed, and how they come back (brought or collected). Beside an agreed return the page lists the steps, as Medusa's team gave them: check the goods; refund in Medusa's admin, with the request's number in the note, and record no return there; put the goods back in stock and make the credit note in ERPNext. An order of which nothing was sent is cancelled instead, which pays everything back.
 
 ## Switching it on
 
@@ -83,7 +83,7 @@ Before switching it on: somebody reads what comes in every working day, and the 
 
 ## Who owns what
 
-Proposed to the other teams on 25 December 2026, and agreed by [Medusa's team](https://github.com/WB-DevWorld/CETECH_Medusa/issues/92). [ERPNext's team](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/189) is still checking it.
+Proposed to the other teams on 25 December 2026, and agreed the same day by [Medusa's team](https://github.com/WB-DevWorld/CETECH_Medusa/issues/92) and [ERPNext's team](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/189).
 
 | | |
 |---|---|
