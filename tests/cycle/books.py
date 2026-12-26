@@ -67,8 +67,8 @@ def supplies(say):
     for row in line.medusa_channels:
         if row.sales_surface:
             row.quantity_prices = 1
-    # Left by a walk before this one: see two_sellers and wished.
-    line.several_sellers = line.hold_until_delivery = 0
+    # Left by a walk before this one: see two_sellers.
+    line.several_sellers = 0
     # Where wholesale begins, the "ready to collect" press, and how long goods are kept for whoever collects them.
     line.say_wholesale_from = line.tell_store_ready_to_collect = 1
     line.days_kept_for_collection = 7
@@ -78,8 +78,8 @@ def supplies(say):
 
 
 @stage
-def wanted(say):
-    """Two customers want a product nobody has bought before. The PIM gives it a code, and one request to buy is made."""
+def known(say):
+    """Customers want a product nobody has bought before. The PIM gives it a code."""
     supplies(say)
     from cetech_pim.services import simple
 
@@ -89,8 +89,7 @@ def wanted(say):
     made = simple.add_versions(name, [{"values": {}, "erp_item": ""}], "1 piece", "Nos")
     as_(None)
     sku = frappe.db.get_value("PIM SKU", {"product_model": name}, ["name", "sku_code", "erp_item"], as_dict=True)
-    if not check(sku and sku.erp_item, "a new product has its item code before anything is bought, and nobody typed it", made["failed"] or sku.erp_item):
-        return
+    check(sku and sku.erp_item, "a new product has its item code before anything is bought, and nobody typed it", made["failed"] or sku.erp_item)
     code = sku.erp_item
     keep()  # what is refused below is rolled back
     as_("editor")
@@ -105,6 +104,14 @@ def wanted(say):
     item.inspection_required_before_purchase = 1
     item.append("reorder_levels", {"warehouse": SHELF, "warehouse_reorder_level": 50, "warehouse_reorder_qty": PIECES, "material_request_type": "Purchase"})
     item.save()
+    say.update({"title": title, "product": name, "code": code, "sku": sku.sku_code})
+
+
+@stage
+def wanted(say):
+    """Two customers want a product nobody has bought before, and one request to buy is made by hand."""
+    known(say)
+    code = say["code"]
     # 100 for a hotel and 30 for a shopper: one request, because it is one product.
     request = make(
         "Material Request",
@@ -115,7 +122,102 @@ def wanted(say):
     )
     request.submit()
     check(request.status == "Pending" and flt(request.items[0].stock_qty) == PIECES, "one request to buy, for both of them")
-    say.update({"title": title, "product": name, "code": code, "sku": sku.sku_code, "request": request.name})
+    say["request"] = request.name
+
+
+ASK = "Bridge Customer Request"
+
+
+def asked(say, **where):
+    """What the shop's lines became in ERPNext, the oldest first."""
+    fields = ["name", "status", "item", "quantity", "customers", "customer_name", "phone", "email", "material_request", "closed_why"]
+    return frappe.get_all(ASK, filters={"external_instance": STORE, **where}, fields=fields, order_by="creation")
+
+
+def asks_for(name):
+    """The rows of a Material Request, and whether it is still a draft."""
+    rows = frappe.get_all("Material Request Item", {"parent": name}, ["item_code", "stock_qty"], order_by="idx")
+    return frappe.db.get_value("Material Request", name, "docstatus") == 0, [(row.item_code, flt(row.stock_qty)) for row in rows]
+
+
+@stage
+def door(say):
+    """A System Manager lets the shop send what its customers ask for, with a login that can do nothing else."""
+    from cetech_commerce_bridge import customer_requests
+    from frappe.core.doctype.user.user import generate_keys
+
+    supplies(say)
+    # Left by a walk that stopped half-way.
+    for old in frappe.get_all(ASK, {"external_instance": STORE, "status": ("not in", ("Customer told", "Closed without goods"))}, pluck="name"):
+        customer_requests.close_without_goods(old, "Left by a walk before this one")
+    for old in frappe.get_all("Material Request", {"company": SHOP, "docstatus": 0}, pluck="name"):
+        frappe.delete_doc("Material Request", old)
+    line = frappe.get_doc("Bridge Store Connection", STORE)
+    line.update({"receive_customer_requests": 1, "customer_requests_from": login("shop_matlao"), "order_company": SHOP, "order_warehouse": SHELF})
+    line.save()
+    secret = generate_keys(login("shop_matlao"))["api_secret"]
+    say["door"] = f"{frappe.db.get_value('User', login('shop_matlao'), 'api_key')}:{secret}"
+
+
+@stage
+def drafted(say):
+    """The shop's line stands on a draft request to buy. The buyer makes it a full carton and submits it."""
+    words, exact = asked(say, asked_for=say["asked"])
+    check((words.item, words.status, words.quantity) == (None, "Closed without goods", 130), "the line in words was taken back once the product had its code", words)
+    check((exact.item, exact.quantity, exact.customers, exact.status) == (say["code"], 130, 2, "On a Material Request"), "one line for both customers, for the right item", exact)
+    check(not any(row[field] for row in (words, exact) for field in ("customer_name", "phone", "email")), "and nothing says who they are")
+    draft_, rows = asks_for(exact.material_request)
+    check(draft_ and rows == [(say["code"], 130)], "130 pieces on a draft, which nobody typed", rows)
+    request = frappe.get_doc("Material Request", exact.material_request)
+    request.items[0].qty = PIECES
+    request.save()
+    request.submit()
+    check(request.status == "Pending", "the buyer rounds up to a carton and submits it", request.status)
+    say["request"] = request.name
+
+
+@stage
+def joined(say):
+    """A third customer wants 20 after the order was made: 150 are wanted, 144 are coming."""
+    line = asked(say, item=say["code"])[-1]
+    draft_, rows = asks_for(line.material_request)
+    check((line.quantity, line.customers) == (20, 1) and draft_ and line.material_request != say["request"] and rows == [(say["code"], 6)], "the shop sends a line of its own for them, and only the 6 that are missing are asked for", (line, rows))
+    check(asks_for(say["request"]) == (False, [(say["code"], PIECES)]), "the request that was submitted didn't move")
+    say["second_line"], say["second_request"] = line.name, line.material_request
+
+
+@stage
+def left(say):
+    """That customer needs it no longer."""
+    line = frappe.get_doc(ASK, say["second_line"])
+    rows = asks_for(say["second_request"])[1] if frappe.db.exists("Material Request", say["second_request"]) else []
+    check(line.status == "Closed without goods" and not rows, "the line is taken back, and its pieces are off the draft", (line.status, line.closed_why, rows))
+
+
+@stage
+def arrived(say):
+    """What ERPNext does each minute by itself: it looks whose goods came in."""
+    from cetech_commerce_bridge import customer_requests
+
+    customer_requests.look_at_arrivals()
+    line = asked(say, item=say["code"])[0]
+    check(line.status == "Arrived, the shop tells its customers", "the goods for the shop's customers are here, and nobody in ERPNext has anyone to ring", line.status)
+
+
+@stage
+def told(say):
+    """The shop wrote to its customers, and says so."""
+    line = asked(say, item=say["code"])[0]
+    check(line.status == "Customer told", "ERPNext knows that they were told, so the pieces are free for others", line.status)
+
+
+@stage
+def glove_asked(say):
+    """Two customers want the colour that is sold out."""
+    line = asked(say, item=say["red_item"])
+    check(len(line) == 1 and (line[0].quantity, line[0].customers, line[0].status) == (5, 2, "On a Material Request"), "one line for both, for the colour they chose", line)
+    draft_, rows = asks_for(line[0].material_request)
+    check(draft_ and rows == [(say["red_item"], 5)], "5 red ones on a draft", rows)
 
 
 @stage
@@ -428,20 +530,19 @@ def shared_order(say):
 
 @stage
 def wished(say):
-    """The seller writes down how one product may go: a wish for this shop. Without one it goes the usual way again."""
+    """The seller writes down how one product may go: a wish for every shop of this Medusa, or for the one named. Without one it goes the usual way again."""
     from journeys import medusa
 
-    # The Bridge tells a shop of wishes only with this box. It also holds products the shop doesn't have yet, so it is off again at the end.
-    frappe.db.set_value("Bridge Store Connection", STORE, "hold_until_delivery", 1 if say["wish"] else 0)
+    channel = say.get("shop") and frappe.db.get_value("Bridge Medusa Channel", {"parent": STORE, "sales_channel": say["shop"]}, "medusa_sales_channel")
     for old in frappe.get_all("Bridge Product Delivery", {"product": say["product"]}, pluck="name"):
         frappe.delete_doc("Bridge Product Delivery", old)
     if say["wish"]:
-        make("Bridge Product Delivery", product=say["product"], external_instance=STORE, wish=say["wish"])
+        make("Bridge Product Delivery", product=say["product"], external_instance=STORE, medusa_sales_channel=channel, wish=say["wish"])
     keep()
     frappe.clear_cache()
     send_products()
     told = medusa.staff(f"products/{medusa.variant(say['sku'])['product_id']}", fields="metadata")["product"]["metadata"].get("cetech_delivery_wish")
-    check(told == say["code_wished"], "the shop is told", (say["wish"], told))
+    check(told == ({channel: say["code_wished"]} if channel else say["code_wished"]), "the shop is told", (say, told))
 
 
 @stage
@@ -540,7 +641,7 @@ def versions(say):
     there = {colour: medusa.variant(row.sku_code) for colour, row in items.items()}
     if check(all(there.values()) and len({v["product_id"] for v in there.values()}) == 1, "one product in the shop, with two versions"):
         found = medusa.staff(f"products/{there['Blue']['product_id']}", fields="handle")["product"]
-        say.update({"glove": found["handle"], "glove_title": title, "glove_item": items["Blue"].erp_item, "red": there["Red"]["id"], "blue": there["Blue"]["id"]})
+        say.update({"glove": found["handle"], "glove_title": title, "glove_item": items["Blue"].erp_item, "red_item": items["Red"].erp_item, "red": there["Red"]["id"], "blue": there["Blue"]["id"]})
 
 
 @stage
