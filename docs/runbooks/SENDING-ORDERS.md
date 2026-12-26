@@ -126,7 +126,7 @@ Afterwards somebody else pays it back, as the readiness list asks. Each place wh
 | Nobody at the address | The rider calls, then the shop calls. Agree a new day. Don't press **Mark as delivered**. Whether a second trip costs anything is not decided: ask the owner |
 | Pickup not collected after 14 days | Undo the packing (below), then cancel the order in Medusa. That refunds it in full |
 | The customer changed their mind | Within 14 days, unused and in the original packaging. The cost of sending it back is taken off the refund |
-| Wrong, damaged or faulty goods | Not decided for this shop yet. Take photos, don't refuse, and ask the owner |
+| Wrong, damaged or faulty goods | No fixed rule for this shop for now (the owner, 26 December; to be looked at again). Take photos, don't refuse, and ask the owner each time |
 
 **To undo a packing.** Way A: cancel the Delivery Note in ERPNext, **and** cancel the fulfilment in Medusa, because the system never cancels anything there. Way B: cancel the fulfilment in Medusa, and tell the person who looks after ERPNext, who corrects the papers made by hand.
 
