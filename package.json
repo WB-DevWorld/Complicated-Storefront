@@ -25,7 +25,7 @@
     "test:visitors": "vitest run --dir tests/visitors",
     "test:seo": "vitest run --dir tests/seo",
     "test:catalogue": "vitest run --dir tests/catalogue",
-    "test:scale": "vitest run --dir tests/scale --disable-console-intercept",
+    "test:scale": "vitest run --disable-console-intercept=true --dir tests/scale",
     "seo": "node scripts/seo-audit.ts",
     "seo:news": "node scripts/index-now.ts",
     "load": "node scripts/load.ts"

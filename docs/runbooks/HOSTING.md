@@ -142,26 +142,37 @@ Then start the workflow **"Alarm"**, first for staging. Within about two minutes
 
 ## Too many requests
 
-The shop itself limits what one visitor may send ([`src/lib/limit.ts`](../../src/lib/limit.ts)). A flood should end before it reaches the server, so Cloudflare gets one rule on top. It is looser than the shop's own limits on purpose, the largest of which is 900 search suggestions a minute: many phones on a mobile network share one internet address. **Not entered yet.** It changes the live website's Cloudflare settings, so the owner enters it, once `/intl` is on.
+**One visitor who asks too much** is stopped by the shop itself ([`src/lib/limit.ts`](../../src/lib/limit.ts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
 
-In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting rule**. The free plan allows one such rule and these choices. If a rule is there already, don't replace it: send its text first.
-
-| Field | Value |
+| Who | When there isn't time for everybody |
 |---|---|
-| Name | `Shop: search and forms` |
-| Expression (Edit expression) | see below |
-| Counted by | IP address |
-| Requests, period | 200 in 10 seconds |
-| Action, how long | Block, 10 seconds |
+| Basket, checkout, order, account, payment, forms, files, `robots.txt`, sitemaps | Never turned away |
+| Somebody with a cookie of this shop | Turned away last |
+| Somebody without one | Sees "One moment, please" for about 4 seconds, once, and then counts as the line above |
+| Links that robots collect: filters, sorting, old WooCommerce instructions | Turned away first |
 
-```
-(starts_with(http.request.uri.path, "/intl/") and (http.request.uri.path contains "/search" or http.request.uri.path contains "/basket" or http.request.uri.path contains "/checkout" or http.request.uri.path contains "/quick-order" or http.request.uri.path contains "/account" or http.request.uri.path contains "/pages/"))
-```
+The answer is 503 with `x-shop-closed: busy`, which tells search engines to come back and the Worker in front not to repeat the question. The log says `shop_busy`, once a minute at most.
 
-- `/gh` and the rest of the website are not in it. Pictures, scripts and styles aren't either.
-- The rule covers staging's `/intl` too, which is on the same zone. That is the place to look at it first: more than 200 quick requests to a search page must end in 429, and pass again after 10 seconds. Agree the time with the teams that share the server.
-- On a paid plan: count for 1 minute, 1,200 requests, and block for 1 minute.
-- **If customers are stopped by it** (Cloudflare, Security, Events shows them), raise the number or switch the rule off. The shop's own limits stay.
+**VERIFIED** on 26 December 2026 on one computer, with 3,800 made-up products, a pretend Medusa and 12 customers who bought at the same time ([`tests/scale/flood.test.ts`](../../tests/scale/flood.test.ts)). A server is slower or faster than that computer, so read the table as a comparison:
+
+| Robot pages a second | Before | Now |
+|---|---|---|
+| 20 | Customers feel nothing | The same |
+| 40, mostly category pages | Pages took up to 8 seconds, the checkout 2 | The checkout takes a third of a second. Some new visitors wait once |
+| 100 | Not measured. At 60 customers waited up to 23 seconds, and at 150 the program ran out of memory and stopped | The checkout takes a third of a second. Most new visitors wait once |
+| 400 | Not measured | The shop stays up. The checkout takes 0.6 seconds |
+
+Robots that keep the shop's cookie count as people. With 60 to 150 of their pages a second the shop stayed up and the checkout worked, but a new page could take half a minute. That is what Cloudflare is for.
+
+**When `shop_busy` goes on for more than a few minutes:** look in Cloudflare's security events whether people or robots come. Robots: switch on the rule for lists, below. People: a second copy of the shop (`SHOP_COPIES`), if the server has 640 MB to spare.
+
+### At Cloudflare
+
+**Nothing is entered yet.** The domain also carries the live website, so there is one set of steps for both, being agreed in [issue 304](https://github.com/WB-DevWorld/Complicated-Storefront/issues/304): the rules, what must never be behind a robot check, and how they are tried on staging. They are entered only with the owner's yes, and no existing rule is replaced.
+
+- For `/intl` it is one rule, normally switched off: during a flood, a robot check for category and product lists, not for checked search engines or for anybody with a cookie of the shop. The alarm sends such a cookie. The workflows that read the whole shop don't, so don't start them while the rule is on.
+- The rate limiting rule that stood here is dropped. The free plan has one for the whole domain, it counts each address by itself, and the shop does that already.
+- Never use Bot Fight Mode on this domain. It can't leave out single addresses, so it could stop Medusa's messages to `/intl/order-placed`.
 
 ## The operator dashboard
 

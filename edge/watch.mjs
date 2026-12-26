@@ -47,9 +47,10 @@ export async function faults(env, { get = fetch, pause = (ms) => new Promise((do
 }
 
 async function look(env, get) {
+  // The cookie keeps it out of the robot check that Cloudflare gets during a flood: HOSTING.md, "Too many requests".
   const read = async (url) => {
     try {
-      const r = await get(url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS), headers: { "user-agent": "storefront-release-check" } })
+      const r = await get(url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS), headers: { "user-agent": "storefront-release-check", cookie: "sf_watch=1" } })
       const body = await r.text()
       return { body, why: r.status === 200 ? "" : `status ${r.status}` }
     } catch { return { body: "", why: "no answer" } }
