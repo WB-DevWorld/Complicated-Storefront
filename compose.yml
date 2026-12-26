@@ -25,14 +25,14 @@ x-shop: &shop
     ADDRESS_FROM: router
     # Any value here closes payment at once in every shop, and nothing else. Leave it out to follow the records.
     PAYMENTS_CLOSED: ${PAYMENTS_CLOSED:-}
-    # Everything below is off while its line in the Environment tab is missing or empty.
+    # Everything below is off while SETTINGS_KEY, VAULT_KEY and SETTINGS_MAY_SELL are missing in the Environment tab.
     # The operator dashboard: where it is, the key both know, and the shops whose payment and sign-in follow it ("*" for all).
-    SETTINGS_URL: ${SETTINGS_URL:-}
+    SETTINGS_URL: ${SETTINGS_URL:-http://storefront-dashboard:3000}
     SETTINGS_KEY: ${SETTINGS_KEY:-}
     SETTINGS_MAY_SELL: ${SETTINGS_MAY_SELL:-}
-    # Where the last settings are kept for a restart while the dashboard is away: /home/node/settings.json.
-    SETTINGS_COPY: ${SETTINGS_COPY:-}
-    PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+    # Where the last settings are kept for a restart while the dashboard is away.
+    SETTINGS_COPY: ${SETTINGS_COPY:-/home/node/settings.json}
+    PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-https://staging-shops-preview.cetechbpa.com}
     # Opens the brands' keys that the dashboard sends sealed. The same value as on the dashboard.
     VAULT_KEY: ${VAULT_KEY:-}
     CETECH_CUSTOMER_KEY: ${CETECH_CUSTOMER_KEY:?Set CETECH_CUSTOMER_KEY in the Environment tab}
@@ -49,18 +49,19 @@ x-shop: &shop
 services:
   storefront-staging-a:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:6e06f2c92a538544b53c73c9bb81d9e307190247f2757bf306ba5c09ddd8084f
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:18608c141c295629512d44ae42af81acc370bd40d15f0bb9ff2b44b6cdbe6b09
+    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
       - "traefik.http.routers.storefront-staging-a.rule=Host(`staging-intl.cetechbpa.com`)"
-      - "traefik.http.routers.storefront-staging-a.priority=1046"
+      - "traefik.http.routers.storefront-staging-a.priority=1048"
       - "traefik.http.routers.storefront-staging-a.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-a.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-a.service=storefront-staging-a"
       - "traefik.http.services.storefront-staging-a.loadbalancer.server.port=3000"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.rule=Header(`x-platform-key`, `${PLATFORM_EDGE_KEY}`)}"
-      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999954}"
+      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999952}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.entrypoints=websecure}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.tls=true}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.service=storefront-staging-a}"
@@ -70,7 +71,6 @@ services:
   storefront-staging-b:
     <<: *shop
     image: ghcr.io/wb-devworld/complicated-storefront@sha256:ff49d2ebaa48a04c3007a9b93bcd130594cee8f39eb7597487ab7165c238dbe0
-    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
