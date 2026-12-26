@@ -12,7 +12,7 @@
 
 **Sorted on 26 December 2026, 18:41,** because the owner asked that day (18:36) that selling comes first and nothing optional holds it up. This part is about the CETECH shop only. The ERPNext, PIM and Bridge team does the same for its systems and for the existing WooCommerce shop at `cetechbpa.com/gh`. Read in our code, on our staging and in the other teams' newest pages.
 
-**The verdict: NOT READY.** The software is no longer what holds the shop up. It becomes "ready for a controlled soft launch" when the ten lines under "must" are done. Nobody has yet paid in our shop, on staging or anywhere else.
+**The verdict: NOT READY.** The software is no longer what holds the shop up. It becomes "ready for a controlled soft launch" when the lines under "must" are done. Nobody has yet paid in our shop, on staging or anywhere else.
 
 **Must work before the first customer pays**
 
@@ -28,6 +28,7 @@
 | M8 | Named people: who packs, who answers customers, who refunds, who is called when something breaks | The owner | No names | Assumed until now that the shop's staff can do it |
 | M9 | One member of staff takes the order of M1 through [the written steps](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/docs/runbooks/SENDING-ORDERS.md): check, pack, send, mark | The owner names them; "Guide staff through every step" helps | Not tried | The steps are written; no member of staff has used them |
 | M10 | On production: a practice order with the test key, then the live key, one small real order and its refund | The owner, Medusa, ERPNext, us | Last | [The opening day](../plan/OPENING-DAY.md), steps 12 to 16. Nobody has moved real money |
+| M11 | A declined payment, then a good one on the same Paystack page, must still make an order | Medusa repairs; "Assess and plan the CETECH storefront" checks our shop | **New,** 26 December, 19:17 | Found by Matlao's team on its own machine with production's Medusa: the money is taken and no order is made ([Medusa issue 98](https://github.com/WB-DevWorld/CETECH_Medusa/issues/98)). A repair was tried there and works. Not known: whether the real Paystack behaves so. Our shop isn't checked yet |
 
 **Should work, but a first sale does not stop on it**
 
