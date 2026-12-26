@@ -49,11 +49,11 @@ export const sitemapIndex = (shop: Storefront, products: number) =>
 
 export type Listed = Pick<Product, "handle" | "updated_at" | "thumbnail" | "metadata">
 /** The address of a page after the language, with the day its words changed when that is known. */
-export type Tail = string | { tail: string; changed: string }
+export type Tail = string | { tail: string; changed: string; /** Its own picture, with the whole address. */ image?: string }
 /** Only pages that are their own canonical: a product without words in this language is left out. `tails` are the version's other pages, such as its categories. */
 export function sitemap(shop: Storefront, v: Version, products: Listed[], tails: Tail[] = []): string {
   const rows = [
-    ...tails.map((t) => (typeof t === "string" ? { tail: t, changed: undefined } : t)).map(({ tail, changed }) => `<url><loc>${xml(versionUrl(shop, v, tail))}</loc>${w3cDate(changed)}</url>`),
+    ...tails.map((t) => (typeof t === "string" ? { tail: t, changed: undefined, image: undefined } : t)).map(({ tail, changed, image }) => `<url><loc>${xml(versionUrl(shop, v, tail))}</loc>${w3cDate(changed)}${image ? `<image:image><image:loc>${xml(image)}</image:loc></image:image>` : ""}</url>`),
     ...products.filter((p) => writtenIn(shop, p, v.country, v.lang)).map((p) =>
       `<url><loc>${xml(versionUrl(shop, v, productTail(p)))}</loc>${w3cDate(p.updated_at)}${p.thumbnail ? `<image:image><image:loc>${xml(p.thumbnail)}</image:loc></image:image>` : ""}</url>`),
   ]

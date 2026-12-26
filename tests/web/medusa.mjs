@@ -68,7 +68,9 @@ export function medusa(port, payOrigin) {
       }
       return send({ momo: momo() })
     }
-    const o = path.match(/^\/store\/orders\/(\w+)$/); if (o) return state.orders.has(o[1]) ? send({ order: only(state.orders.get(o[1]), url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404)
+    // As the real one does: a single order comes without its own metadata.
+    const o = path.match(/^\/store\/orders\/(\w+)$/)
+    if (o) { const { metadata: _, ...order } = state.orders.get(o[1]) ?? {}; return order.id ? send({ order: only(order, url.searchParams.get("fields")) }) : send({ type: "not_found" }, 404) }
     const m = path.match(/^\/store\/carts\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?$/), c = m && state.carts.get(m[1])
     if (!c) return send({ type: "not_found", message: "no" }, 404)
     if (m[2] === "tax-split") return send({ tax_split: { taxes: [{ code: "VAT", name: "VAT", rate: 15, amount: 1 }] } })
@@ -96,7 +98,7 @@ export function medusa(port, payOrigin) {
       if (byHand && !state.momo.has(order.id)) { order.payment_status = "authorized"; state.momo.set(order.id, { status: "awaiting_payment", ends: Date.now() + 900_000, extended: false, account: { name: "Test Account", number: "0200000000", network: "Test Network" } }) }
       c.completed_at = "now"
       return send({ type: "order", order })
-    } else if (req.method === "POST") { Object.assign(c, body); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
+    } else if (req.method === "POST") { const metadata = { ...c.metadata }; for (const [k, v] of Object.entries(body.metadata ?? {})) if (v === "") delete metadata[k]; else metadata[k] = v; Object.assign(c, body, { metadata }); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
     send({ cart: view(c) })
   }).listen(port)
   return { state, server }

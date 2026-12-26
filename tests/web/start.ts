@@ -53,9 +53,12 @@ export async function someTexts() {
       { name: "gone-by", title: { en: "An offer that ended" }, date: "2026-01-01T09:00:00.000Z", until: "2026-02-01T09:00:00.000Z", topics: ["storing"], body: { en: [words("Over.")] } },
       { name: "paint-sizes", title: { en: "Which size of tin do I need?" }, date: "2025-12-01T09:00:00.000Z", description: { en: "How many square metres each size of tin covers, with a table and the questions customers ask most." }, body: { en: [
         words("One litre covers about ten square metres."),
+        { kind: "short", points: ["One litre covers ten square metres, once.", "Most walls need two coats."] },
+        { kind: "heading", level: 2, text: [{ text: "Measure the wall" }] }, words("Multiply its width by its height, and take the windows and the doors off."), { kind: "note", tone: "tip", text: "Write the size of each wall down. You need it again for the next coat." },
+        { kind: "heading", level: 2, text: [{ text: "Choose the tin" }] }, { kind: "paragraph", text: [{ text: "Bigger tins cost less for each litre. See all " }, { text: "tools", to: "/categories/tools" }, { text: "." }] }, { kind: "note", tone: "care", text: "Paint can burn. Keep it away from fire." },
         { kind: "table", title: "What a tin covers", head: ["Tin", "One coat", "Two coats"], rows: [["4 litres", "40 m²", "20 m²"], ["20 litres", "200 m²", ""]] },
         { kind: "questions", title: "Questions about sizes", questions: [{ ask: "Is one coat enough?", answer: [words("Mostly not. Plan for two.")] }, { ask: "What if some is left?", answer: [{ kind: "paragraph", text: [{ text: "Keep it", to: "/articles/leftover-paint" }, { text: "." }] }, { kind: "list", numbered: false, items: [[{ text: "Close the tin" }]] }] }] },
-        { kind: "quote", text: "Buy the tin once, not twice.", by: "A painter" }, { kind: "products", title: "Paint we sell", products: ["paint"] }, { kind: "button", label: "See the spring offers", to: "/pages/spring" }] } },
+        { kind: "quote", text: "Buy the tin once, not twice.", by: "A painter" }, { kind: "products", title: "Paint we sell", products: ["paint"] }, { kind: "button", label: "See the spring offers", to: "/pages/spring" }, { kind: "sources", sources: [{ name: "The label on the tin" }, { name: "A guide to paint", to: "https://example.com/paint" }] }] } },
     ],
     pages: [
       { name: "spring", title: { en: "Spring at the shop" }, description: { en: "Everything for the first warm weeks: paint for the walls outside, and what goes with it." }, former: ["spring-2025"], parts: [

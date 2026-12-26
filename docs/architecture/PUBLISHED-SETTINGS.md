@@ -22,7 +22,7 @@
 
 **Payment, sign-in and connections need the server's agreement too.** For a shop in the file, `checkoutCountries`, `payments`, `delivery`, `signIn`, `newsletter`, `medusa` and `edgeKeyEnv` stay as the file says. A new shop can be looked at but not bought from. That changes only for the shop ids named in `SETTINGS_MAY_SELL`, so a fault in the dashboard can't open payment by itself. `SETTINGS_MAY_SELL=*` names every shop, also those that don't exist yet. Then only the dashboard's own rules decide who may open payment.
 
-For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain` and `returnRequests` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
+For such a shop `orderEmails`, `visitors`, `discountCodes`, `shareBasket`, `buyAgain`, `returnRequests`, `quoteRequests` and `buyerDetails` follow the dashboard too, when its record has them. When it leaves them out, the file's stay, so an older dashboard changes nothing. `search` works the same way for every shop, named there or not, because it opens nothing. `access` ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)) does too: it follows the dashboard in every shop, and stays as the file says when left out. `earlierShop`, `tradeRequests`, `tryCheckout` and `delivery.mixedBy` always stay as the file says.
 
 What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 
@@ -119,7 +119,7 @@ Release the shop before the dashboard when a record gets something new: an older
 - A link has words in each language, a place to go (`/…` in the shop, or `https://…`), and up to two levels under it. Without a place to go it is a heading. With `fill`, a link to a category shows the categories below it as Medusa has them, and one to `/categories` shows all.
 - `mark` is a word of at most 12 letters after a link, such as New, in each language. The link to the open page is marked by itself (`Here` in `src/components/menu.tsx`).
 - **A place without a menu is drawn as before**, from the categories and the older lists `menu` and `footer`. A header menu replaces the links of `menu`. Any footer menu replaces the design's own columns of links, on both kinds of screen.
-- A design never reads these settings. It asks `navOf` in `src/components/ways.tsx`, which answers the same way for a shop with menus and one without. `src/components/styles/menus.css` draws what opens under a link; a design sets only the letters (`--way`) and the room.
+- A design never reads these settings. It asks `navOf` in `src/components/ways.tsx`, which answers the same way for a shop with menus and one without. `src/components/styles/menus.css` draws what opens under a link; a design sets only the letters (`--way`) and the room. What opens a menu is named by `called` (at the thumb by `calledAtThumb`), so a menu with only links of staff isn't called categories.
 - Tests: `tests/unit/menus.test.tsx`, and `tests/access/menus.test.ts` in all designs at four widths.
 
 The six test shops on staging have example menus (`config/cetech-staging.json`). CETECH's own shop has none.
