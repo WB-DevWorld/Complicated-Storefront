@@ -72,7 +72,7 @@ export function VoltHeader({ w, categories }: { w: Where; categories: Branch[] }
       </div></div>
       <div className="finder"><div className="wrap">
         <Brand shop={shop} href={path} />
-        {nav.opens && <button type="button" className="all" popoverTarget="menu"><Icon name="grid" />{t.categories}<Icon name="next" /></button>}
+        {nav.opens && <button type="button" className="all" popoverTarget="menu"><Icon name="grid" />{nav.called(t.categories, "computer")}<Icon name="next" /></button>}
         <SearchForm w={w} />
         <Link className="outline" href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link>
         <Account w={w} className="round" />
@@ -96,8 +96,8 @@ function Always({ w: { shop, t, path }, from }: { w: Where; from: "menu" | "foot
  * chosen one beside it. On a phone it is a drawer: the search, then the categories or the other links.
  */
 function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, t, path } = w, { phone, whatsapp } = shop.brand, { side, opens } = navOf(w, categories)
-  return <HoverMenu label={t.mainMenu} sides={opens ? [t.categories, designText(w.lang).menu] : undefined} close={t.close} search={<SearchForm w={w} />}>
+  const { shop, t, path } = w, { phone, whatsapp } = shop.brand, { side, opens, called } = navOf(w, categories), first = called(t.categories), then = designText(w.lang).menu
+  return <HoverMenu label={t.mainMenu} sides={opens ? [first, first === then ? contentText(w.lang).others : then] : undefined} close={t.close} search={<SearchForm w={w} />}>
     {opens && side.map((s) => <ul key={s.on ?? "all"} className="first" data-on={s.on}>{s.ways.map((c) => { const own = c.handle && pictureFor(shop, w.lang, "category", c.handle); return <li key={c.id}>
       <WayLink way={c}>{own && <Picture picture={own} alt="" sizes="2rem" />}<span><Named way={c} /></span>{c.children.length > 0 && <Icon name="next" />}</WayLink>
       <div className="below">
