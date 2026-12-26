@@ -1,0 +1,67 @@
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
+import { Database, Events } from "../src/platform/index.js"
+import { orderChanged, Sales } from "../src/sales/index.js"
+import { factsOf } from "../src/sales/medusa.js"
+import { NOTICE_KEY, orderOf, startGrowth } from "./start.js"
+
+let on: Awaited<ReturnType<typeof startGrowth>>, events: Events, sales: Sales, db: Database
+beforeAll(async () => { on = await startGrowth(); events = on.app.get(Events); sales = on.app.get(Sales); db = on.app.get(Database) })
+afterAll(() => on.stop())
+const work = async () => { while (await events.runOne()); }
+
+it("takes a signed notice, reads the order from Medusa and keeps the facts without the customer", async () => {
+  const told: string[] = []
+  events.on(orderChanged, "sales", "test-listener", async (_, { order }) => { told.push(order) })
+  on.medusa.orders.set("order_1", orderOf("order_1"))
+  expect((await on.notice("order.placed", "order_1")).status).toBe(204)
+  await work()
+  expect(await sales.order("order_1")).toEqual({ id: "order_1", channel: "sc_one", shop: "north", placedAt: "2026-12-20T10:00:00.000Z", currency: "GHS", cancelled: false,
+    goods: 7500, delivery: 2050, tax: 1910, discount: 1000, total: 11460, paid: 11460, refunded: 0, referral: { code: "AMA12345", at: "2026-12-19T08:00:00.000Z" } })
+  expect(told).toEqual(["order_1"])
+  const all = JSON.stringify((await db.pool.query("select * from sales.orders")).rows)
+  expect(all).not.toContain("somebody@example.com"); expect(on.medusa.asked.join()).not.toMatch(/email|address|phone|customer/)
+})
+
+it("adds up to what was sold when Medusa sends long fractions of tax", () => {
+  const o = factsOf(orderOf("order_9", { item_total: 12.5, item_tax_total: 2.0833333333333335, shipping_total: 7.55, shipping_tax_total: 1.2583333333333333, total: 20.05 }))
+  expect(o).toMatchObject({ goods: 1042, delivery: 629, tax: 334, total: 2005 }); expect(o.goods + o.delivery + o.tax).toBe(o.total)
+  expect(() => factsOf(orderOf("order_9", { item_tax_total: undefined }))).toThrow()
+})
+
+it("counts the same notice once, and takes the newest state in whatever order notices come", async () => {
+  on.medusa.asked.length = 0
+  await on.notice("payment.refunded", "order_1", { id: "same" }); await on.notice("payment.refunded", "order_1", { id: "same" })
+  on.medusa.orders.set("order_1", orderOf("order_1", { status: "canceled", payment_collections: [{ captured_amount: 114.6, refunded_amount: 114.6 }] }))
+  await work()
+  expect(on.medusa.asked).toHaveLength(1)
+  expect(await sales.order("order_1")).toMatchObject({ cancelled: true, paid: 11460, refunded: 11460 })
+})
+
+it("refuses a notice that isn't signed by our Medusa, is old, or is no notice", async () => {
+  expect((await on.notice("order.placed", "order_2", { key: "x".repeat(40) })).status).toBe(401)
+  expect((await on.notice("order.placed", "order_2", { at: Date.now() - 600_000 })).status).toBe(401)
+  expect((await on.notice("order.placed", "not an id!")).status).toBe(400)
+  process.env.MEDUSA_NOTICE_KEY = ""
+  expect((await on.notice("order.placed", "order_2", { key: "x" })).status).toBe(404)
+  process.env.MEDUSA_NOTICE_KEY = NOTICE_KEY
+  expect(await events.runOne()).toBe(false)
+})
+
+it("loses nothing while Medusa is away", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {})
+  on.medusa.orders.set("order_3", orderOf("order_3", { metadata: null })); on.medusa.away = true
+  expect((await on.notice("order.placed", "order_3")).status).toBe(204)
+  await work()
+  expect(await sales.order("order_3")).toBeNull()
+  on.medusa.away = false
+  await db.pool.query("update platform.jobs set run_after = now() where done_at is null")
+  await work()
+  expect(await sales.order("order_3")).toMatchObject({ shop: null, referral: null })
+  expect((await sales.ordersIn("sc_one", new Date("2026-12-20"), new Date("2026-12-21"))).map((o) => o.id)).toEqual(["order_1", "order_3"])
+  expect(await sales.ordersIn("sc_two", new Date("2026-12-20"), new Date("2026-12-21"))).toEqual([])
+})
+
+it("says how it is, and that jobs wait", async () => {
+  const answer = await fetch(`${on.address}/healthz`)
+  expect(answer.status).toBe(200); expect(await answer.json()).toEqual({ ok: true, release: "development", jobs: { late: 0, gaveUp: 0 } })
+})
