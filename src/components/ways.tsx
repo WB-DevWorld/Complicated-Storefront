@@ -5,14 +5,14 @@ import type { place } from "@/lib/page"
 import { flat, type MenuItem, type MenuPlace, type ShopMenu } from "@/settings/menus"
 import { contentText } from "@/text/content"
 import { type Branch, menuCategories, trail, tree } from "./catalogue/tree"
-import { Opens } from "./menu"
+import { Here, Opens } from "./menu"
 
 /**
  * What stands in a shop's menus: what staff arranged (src/settings/menus.ts), or else the shop's categories.
  * A design draws both the same way, so it asks `navOf` what to draw and never looks at the settings itself.
  */
 type Where = ReturnType<typeof place>
-export type Way = { id: string; name: string; /** None: a heading for what is under it. */ href?: string; lang?: string; /** Of a category. */ handle?: string; /** Staff put it here, so nothing under it is left out. */ own?: boolean; children: Way[] }
+export type Way = { id: string; name: string; /** A word or two after it, such as New. */ mark?: string; /** None: a heading for what is under it. */ href?: string; lang?: string; /** Of a category. */ handle?: string; /** Staff put it here, so nothing under it is left out. */ own?: boolean; children: Way[] }
 /** `on`: only for that kind of screen (styles/menus.css). */
 type On = "computer" | "phone" | undefined
 export type Side = { on: On; ways: Way[]; /** Staff made this list: the design adds no links of its own to it. */ own: boolean; /** The links of the shop's form still stand after it. */ links: boolean }
@@ -35,7 +35,7 @@ function ofItems(w: Where, items: MenuItem[], categories: Branch[], at: string, 
     const to = item.to && leads(w.shop, item.to) ? today(w.shop, item.to) : undefined
     // A heading with nothing under it: nothing there is written in a language of the shop, or it all leads nowhere now.
     if (!to && !children.length) return []
-    return [{ id, ...said, href: to && (to.startsWith("/") ? w.path + to : to), handle, own: true, children }]
+    return [{ id, ...said, mark: item.mark && words(w, item.mark)?.name, href: to && (to.startsWith("/") ? w.path + to : to), handle, own: true, children }]
   })
 }
 
@@ -77,8 +77,10 @@ export function navOf(w: Where, categories: Branch[]) {
   }
 }
 
+/** The words of a link, with its mark. */
+export const Named = ({ way: { name, mark } }: { way: Way }) => mark ? <>{name} <small className="waymark">{mark}</small></> : name
 /** One link. Without a place to go it is a heading, still an `a` so that every design's look fits it. */
-export function WayLink({ way: { name, href, lang }, className, now, children = name }: { way: Way; className?: string; /** The page that is open. */ now?: boolean; children?: ReactNode }) {
+export function WayLink({ way, way: { href, lang }, className, now, children = <Named way={way} /> }: { way: Way; className?: string; /** The page that is open. */ now?: boolean; children?: ReactNode }) {
   if (!href?.startsWith("/")) return <a href={href} rel={href && "noopener"} lang={lang} className={className}>{children}</a>
   return <Link href={href} prefetch={false} lang={lang} className={className} aria-current={now ? "page" : undefined}>{children}</Link>
 }
@@ -87,15 +89,15 @@ export const Deeper = ({ way }: { way: Way }) => way.own && way.children.length 
 
 /** A drawing before each, by where it leads. */
 type Drawn = (to: string) => ReactNode
-function Row({ w, ways, mark }: { w: Where; ways: Way[]; mark?: Drawn }) {
-  const link = (x: Way) => <WayLink way={x}>{mark?.(x.href ?? "")}{x.name}</WayLink>
+function Row({ w, ways, drawn }: { w: Where; ways: Way[]; drawn?: Drawn }) {
+  const link = (x: Way) => <WayLink way={x}>{drawn?.(x.href ?? "")}<Named way={x} /></WayLink>
   return <ul className="waybar">{ways.map((x) => x.children.length === 0 ? <li key={x.id}>{link(x)}</li>
-    : <Opens key={x.id} name={x.name} lang={x.lang} label={`${w.t.seeAll}: ${x.name}`} link={x.href ? link(x) : undefined}>
+    : <Opens key={x.id} name={<Named way={x} />} lang={x.lang} label={`${w.t.seeAll}: ${x.name}`} link={x.href ? link(x) : undefined}>
       <ul className={x.children.filter((y) => y.children.length).length > 1 ? "under wide" : "under"}>{x.children.map((y) => <li key={y.id}><WayLink way={y} /><Deeper way={y} /></li>)}</ul>
     </Opens>)}</ul>
 }
 /** The shop's own menu in the header of a computer. On a phone it stands in the menu that opens. */
-export const WayBar = ({ w, ways, within, mark }: { w: Where; ways: Way[]; mark?: Drawn; /** A `nav` is around it already. */ within?: boolean }) => within ? <div className="wayline"><Row w={w} ways={ways} mark={mark} /></div> : <nav className="wayline" aria-label={w.t.mainMenu}><Row w={w} ways={ways} mark={mark} /></nav>
+export const WayBar = ({ w, ways, within, drawn }: { w: Where; ways: Way[]; drawn?: Drawn; /** A `nav` is around it already. */ within?: boolean }) => within ? <div className="wayline"><Row w={w} ways={ways} drawn={drawn} /><Here /></div> : <nav className="wayline" aria-label={w.t.mainMenu}><Row w={w} ways={ways} drawn={drawn} /><Here /></nav>
 /** The list of one column at the bottom. */
 export const FootWays = ({ ways }: { ways: Way[] }) => ways.map((x) => <li key={x.id}><WayLink way={x} />{x.children.length > 0 && <ul className="deeper">{x.children.map((y) => <li key={y.id}><WayLink way={y} /><Deeper way={y} /></li>)}</ul>}</li>)
 export const FootColumns = ({ foot }: { foot: Foot[] }) => foot.map((f) => <div key={f.id} data-on={f.on}>{f.title && <h2 lang={f.lang}>{f.title}</h2>}<ul><FootWays ways={f.ways} /></ul></div>)
@@ -109,7 +111,7 @@ async function standing(w: Where, at: MenuPlace) {
 }
 /** Above the header of every design. */
 export async function TopLine({ w }: { w: Where }) {
-  return (await standing(w, "top"))?.map(({ on, title, ways }) => <nav key={on ?? "all"} className="topline" data-on={on} aria-label={title?.name ?? contentText(w.lang).information}><div className="wrap"><Row w={w} ways={ways} /></div></nav>)
+  return (await standing(w, "top"))?.map(({ on, title, ways }) => <nav key={on ?? "all"} className="topline" data-on={on} aria-label={title?.name ?? contentText(w.lang).information}><div className="wrap"><Row w={w} ways={ways} /><Here /></div></nav>)
 }
 /** What staff put beside pages and articles, for a design that draws that place itself. Null: nothing. */
 export const besideOf = (w: Where) => standing(w, "beside")
@@ -118,5 +120,5 @@ export async function WithBeside({ w, children }: { w: Where; children: ReactNod
   const menus = await besideOf(w)
   if (!menus?.length) return children
   return <div className="withside"><div>{children}</div>{menus.map(({ on, title, ways }) => <nav key={on ?? "all"} className="beside-page" data-on={on} aria-label={title?.name ?? contentText(w.lang).information}>
-    {title && <h2 lang={title.lang}>{title.name}</h2>}<ul><FootWays ways={ways} /></ul></nav>)}</div>
+    {title && <h2 lang={title.lang}>{title.name}</h2>}<ul><FootWays ways={ways} /></ul><Here /></nav>)}</div>
 }

@@ -1,4 +1,5 @@
 "use client"
+import { usePathname } from "next/navigation"
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Icon } from "./icons"
 
@@ -44,7 +45,7 @@ export function Fold({ label }: { label: string }) {
 /** So long the mouse may be on its way to what opened, and so long after opening a press doesn't close it again. */
 const JUST = 600
 /** One row of a menu in the header, with what is under it. It opens under a mouse, and by its button for a finger or the keyboard. Escape closes it. */
-export function Opens({ name, lang, label, link, children }: { name: string; lang?: string; label: string; /** None: the name itself is the button. */ link?: ReactNode; children: ReactNode }) {
+export function Opens({ name, lang, label, link, children }: { name: ReactNode; lang?: string; label: string; /** None: the name itself is the button. */ link?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false), row = useRef<HTMLLIElement>(null), button = useRef<HTMLButtonElement>(null), leaving = useRef<ReturnType<typeof setTimeout>>(undefined), since = useRef(0)
   useEffect(() => () => clearTimeout(leaving.current), [])
   useLayoutEffect(() => {
@@ -64,4 +65,21 @@ export function Opens({ name, lang, label, link, children }: { name: string; lan
     onPointerLeave={(e) => { if (e.pointerType === "mouse") leaving.current = setTimeout(() => setOpen(false), LEAVE) }}
     onClick={(e) => { if ((e.target as Element).closest("a[href]")) setOpen(false) }}>
     {link}<button ref={button} type="button" className="plain" lang={link ? undefined : lang} aria-expanded={open} aria-label={link ? label : undefined} onClick={press}>{!link && name}<Icon name="next" /></button>{children}</li>
+}
+
+/** Tells which links of the menu around it lead to the page that is open, and marks the row that has it under it. The header stays between pages, so the server can't say it. */
+export function Here() {
+  const at = usePathname(), spot = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const links = [...(spot.current?.parentElement?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])]
+    for (const a of links) {
+      if (a.origin === location.origin && a.pathname === location.pathname && a.search === location.search) a.setAttribute("aria-current", "page")
+      else a.removeAttribute("aria-current")
+    }
+    for (const row of spot.current?.parentElement?.querySelectorAll<HTMLElement>(".opens") ?? []) {
+      const own = row.querySelector<HTMLElement>(":scope > a[href], :scope > button")
+      if (own && !own.hasAttribute("aria-current")) { if (row.querySelector(".under [aria-current]")) own.dataset.within = "true"; else delete own.dataset.within }
+    }
+  }, [at])
+  return <span ref={spot} hidden />
 }

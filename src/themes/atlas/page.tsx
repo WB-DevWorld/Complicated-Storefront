@@ -2,7 +2,7 @@ import { askedIn } from "@/commerce/points"
 import { Icon } from "@/components"
 import { Blocks, pageOf } from "@/components/content"
 import { nameOf } from "@/components/page-links"
-import { besideOf, WayLink } from "@/components/ways"
+import { besideOf, Named, WayLink } from "@/components/ways"
 import { pagesOf } from "@/lib/pages"
 import type { Block } from "@/settings/content"
 import type { WrittenFacts } from "../contract"
@@ -40,7 +40,7 @@ async function Others({ w, now }: Pick<WrittenFacts, "w"> & { now: string }) {
   const all = own?.map((m) => ({ on: m.on, title: m.title ?? { name: usual, lang: undefined }, ways: m.ways.flatMap((x) => [x, ...x.children]) }))
     ?? [{ on: undefined, title: { name: usual, lang: undefined }, ways: pagesOf(w.shop).flatMap((p) => { const page = pageOf(w, p.name); return page && (!page.hidden || p.name === now) ? [{ id: p.name, name: page.title, lang: page.foreign, href: `${w.path}/pages/${p.name}`, children: [] }] : [] }) }]
   return all.filter((m) => m.ways.length > (own ? 0 : 1)).map((m) => <nav key={m.on ?? "all"} data-on={m.on} data-usual={own ? undefined : ""} className="atlas-side others" aria-label={m.title.name}><h2 lang={m.title.lang}>{m.title.name}</h2>
-    <ul>{m.ways.map((x) => <li key={x.id}><WayLink way={x} now={x.href === here}><Mark name={markOfLink(x.href ?? "")} />{x.name}</WayLink></li>)}</ul></nav>)
+    <ul>{m.ways.map((x) => <li key={x.id}><WayLink way={x} now={x.href === here}><Mark name={markOfLink(x.href ?? "")} /><Named way={x} /></WayLink></li>)}</ul></nav>)
 }
 
 /** What stands before the first heading, and then each heading with what is under it. */
