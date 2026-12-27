@@ -135,17 +135,19 @@ Written 27 December 2026, 20:09 UTC. Our documents say in 36 places that somethi
 | What | Who | Next step |
 |---|---|---|
 | A promotion that ends while a customer pays (M11 of the requests), and the message for a placed order (M9) | Medusa | Ask which release holds them and when it reaches staging |
-| Finding a guest's order by number and phone; a guest's order in a later account; a new email address taken over from the sign-in | Medusa, then this shop | The same question. Then we try both halves together |
+| Finding a guest's order by number and phone; a guest's order in a later account; a new email address taken over from the sign-in | Medusa, then this shop | The same question. Then we try both halves together. The link stays on Medusa's order; no new tables in our back end for it |
 | "Collected" and "Ready to collect" | Medusa, Bridge | The same question |
 | Hour and town checked by the system; single open days | Medusa | Review of their draft; then we read the open days |
-| Categories sent to the shop; shared stock of packs and loose pieces | Bridge, Medusa | Ask for a date. Packs stay off until it is repaired |
-| Pictures that stay in our copies after they were taken down | This shop | Build the repair |
-| A copy of the dashboard's database before each release, made from outside | This project, hosting | Build it |
+| Categories sent to the shop; shared stock of packs and loose pieces | Bridge, Medusa | Ask for a date. Packs stay off until it is repaired. First settle with Medusa how two shops can use the same category address: in a local trial a second shop could not, and each shop's key saw all categories |
+| Pictures that stay in our copies after they were taken down | This shop | Build the repair, once it is clear that code may change during the owner's audit of the platform |
+| A copy of the dashboard's database before each release, made from outside | This project, hosting | The same |
 | Names and values of facts in each language | PIM, Bridge | Ask for a date |
 
 **2. Waits for a decision or a person, whatever the date.** Paying the rider, delivery abroad and a dollar shop, trade prices, commission and points, reviews, support, the newsletter and visitor counting on a live shop. Each needs the owner's word, a named person or approved page texts.
 
-**3. Waits for the plan of the platform for January 2028.** Independent themes, moving more to the new back end, a payment setting for each new shop, and the wider kinds of product. Building these before the owner has chosen the direction could mean building them twice.
+**3. Waits for the plan of the platform for January 2028.** Independent themes, moving more to the new back end, a payment setting for each new shop, and the wider kinds of product. Building these before the owner has chosen the direction could mean building them twice. Themes are possible in every direction, but come after the first paid order.
+
+**First of all, in every direction:** the paid test order on staging, followed into the books.
 
 **4. Really needs customers.** Looking again after three months whether the back end is worth its place, and moving visitors from the earlier shop.
 
