@@ -5,17 +5,33 @@
 `picturesOf(product, variant, shop)` gives a product's pictures in order, and `<Picture>` shows one. Where the sizes come from, best first:
 
 1. **The Commerce Bridge's picture store** (`PREFIX_pictures` in Medusa's metadata, with `media.fieldPrefix` as the prefix). The files are ready-made, so this app does no work. The store was still off on 24 December 2026.
-2. **Our own resizer**, `/media/...`, for pictures on a site named in `media.hosts`. Each address is signed for one shop with `SESSION_SECRET`, so nobody else can use it. A new secret means new addresses. The answer may be cached for a year: let the CDN do so, because each server remembers only 64 MB. A copy keeps one thing of a photo's hidden data: how it was made, such as "made with AI" (IPTC DigitalSourceType), because Google wants that kept. When a photo has it only in a signed C2PA record, the two words for AI are read from there; the signature is not checked and not kept. Places and names are dropped.
+2. **Our own resizer**, `/media/...`, for pictures on a site named in `media.hosts`. Each address is signed for one shop with `SESSION_SECRET`, so nobody else can use it. A new secret means new addresses. The CDN and browsers may keep the answer for a day: let the CDN do so, because each server remembers only 64 MB. After that they ask again, and an unchanged picture costs one short question to its own site. A copy keeps one thing of a photo's hidden data: how it was made, such as "made with AI" (IPTC DigitalSourceType), because Google wants that kept. When a photo has it only in a signed C2PA record, the two words for AI are read from there; the signature is not checked and not kept. Places and names are dropped.
 3. **The picture as it is**, from any other site.
 
 This shop's own choice (`media.salesChannelId`) and a colour's own pictures come before the product's. A picture that can't be resized is loaded from its own site.
+
+### When a picture is taken down
+
+`<Picture>` shows the empty picture box in place of any picture that fails, so no list, product page, basket, checkout or order shows the browser's broken-picture sign. A picture inside a product's own text that fails leaves nothing behind. Not covered: a visit without scripts, and logos and pictures in articles, which staff keep in the dashboard themselves.
+
+Our copies follow the picture's own site. Once it answers 404 or 410 for the original:
+
+| Copy | Gone |
+|---|---|
+| This server's memory | Within a day |
+| The CDN and browsers | Within two days: they ask again after one, and may show their copy once more meanwhile |
+| The offline worker on a phone | Shown at most once more when it is a day old, then deleted. A phone that never opens the shop again keeps its copy |
+
+A picture staff put in the dashboard goes when no shop shows it any more: the shop's file a day later, and other copies as above.
+
+Two things keep a copy longer. **While the original's site is away** or answers anything else (403, 500, a redirect), copies stay, so that a failure over there doesn't empty our shelves: in this server's memory for a week, elsewhere until that site answers. And **while the original is still online** we can't know that it was taken down: unpublishing it in the PIM alone is not enough. That needs a message from the PIM ([row 25](PRODUCT-KINDS.md)). What to do at once: [the runbook](../runbooks/HOSTING.md#when-a-picture-must-go).
 
 ## What may be kept, and where
 
 | What | Phone, by the offline worker | CDN |
 |---|---|---|
 | Scripts, styles, fonts (`/_next/static/`) | Yes, kept first | A year |
-| Resized pictures | Yes, the last 80 | A year |
+| Resized pictures | Yes, the last 80, asked for again after a day | A day, and one more while it asks again |
 | Home, category, collection, brand and product pages, and pages the staff wrote (returns, articles) | A copy fetched without cookies, at most 40, renewed when the page is opened again after 10 minutes. Shown only when there is no connection, marked as a copy with the time it was saved, with no order button | No: prices and stock must be fresh |
 | Search results, basket, checkout, payment, order, account | Never | Never |
 

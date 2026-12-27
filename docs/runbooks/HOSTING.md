@@ -291,6 +291,20 @@ Then look at the logs: `backend-database` says that the database is there, `stor
 
 A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
 
+## When a picture must go
+
+For a picture that may no longer be shown, such as after a complaint about rights. [What happens by itself](../architecture/PHONES-SPEED-PICTURES.md#when-a-picture-is-taken-down) takes up to two days.
+
+1. **Note its addresses first,** while a page still shows it. In the page's source, `srcset` lists the same picture in several widths, each a `/media/...` address. Take all of them.
+2. **Whoever keeps the product's content** takes it out of the product, and deletes the original from the site where it lies. Its address must answer 404. Without this, our copies come back.
+3. **Whoever runs the servers** restarts the shop, which empties its memory. A release does that too.
+4. **Whoever has Cloudflare access** opens Caching, Configuration, Custom purge, URL, and gives the addresses from step 1 with the shop's own host name (`intl.cetechbpa.com`), because the Worker fetches them there. **Never "Purge everything":** the website shares that zone.
+5. Open one of the addresses in a private window: it answers 404.
+
+Phones and browsers that have the picture already can't be emptied from here. They drop it when they next ask, a day or two after they got it. Search engines keep their own copies: ask for removal in Search Console.
+
+Steps 3 to 5 were not tried on a server yet.
+
 ## When something is wrong
 
 | What you see | Do |

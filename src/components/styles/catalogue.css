@@ -30,7 +30,7 @@ span.pic:not(.wait)::before { content: ""; width: 38%; max-width: 9rem; aspect-r
 .big .was { font-size: 1.125rem; }
 /* The second picture lies on the first. While it is hidden, a browser doesn't fetch it. */
 .pics { position: relative; display: block; }
-.pics > img + img { display: none; position: absolute; inset: 0 auto auto 0; margin: 0; opacity: 0; transition: opacity 0.3s; }
+.pics > .pic + .pic { display: none; position: absolute; inset: 0 auto auto 0; margin: 0; opacity: 0; transition: opacity 0.3s; }
 /* A few facts open under the card, over what is below, so that nothing on the page moves. The card must not cut off what sticks out. */
 .few { display: none; position: absolute; top: 100%; inset-inline: -1px; margin: 0; padding: 0 1rem 1rem; list-style: none; font-size: 0.875rem; background: var(--card); border: 1px solid; border-color: inherit; border-top: 0; box-shadow: 0 10px 12px -2px rgb(16 24 40 / 0.14); }
 .few li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
