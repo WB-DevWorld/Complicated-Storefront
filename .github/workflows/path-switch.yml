@@ -51,7 +51,7 @@ jobs:
           sleep 20
           WAIT_SECONDS=60 node deploy/check-live.mjs production
           # Nobody else may see it yet.
-          if [ "${{ inputs.state }}" = testers ]; then ! curl -s -A storefront-release-check https://cetechbpa.com/intl/gh/en/basket | grep -q '_next/static'; fi
+          if [ "${{ inputs.state }}" = testers ]; then node deploy/check-closed.mjs https://cetechbpa.com/intl/gh/en/basket; fi
       - name: Switch off
         if: inputs.state == 'off' || (failure() && steps.check.conclusion == 'failure')
         working-directory: edge
@@ -61,5 +61,4 @@ jobs:
         run: |
           sleep 20
           for path in / /gh/; do code=$(curl -s -o /dev/null -w '%{http_code}' -A storefront-release-check "https://cetechbpa.com$path"); echo "$path $code"; [ "$code" = 200 ]; done
-          # Only the shop's pages load files from _next.
-          ! curl -s -A storefront-release-check https://cetechbpa.com/intl/gh/en/basket | grep -q '_next/static'
+          node deploy/check-closed.mjs https://cetechbpa.com/intl/gh/en/basket
