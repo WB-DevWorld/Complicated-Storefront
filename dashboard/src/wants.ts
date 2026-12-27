@@ -126,7 +126,7 @@ export async function wishNow(payload: Payload, user: unknown, shop: number, id:
 /** Most asked for first. One person who asked twice counts once, with the larger number. */
 export async function wantsOf(payload: Payload, user: unknown, shop: number, { view = "open", find, page = 1, most = PAGE }: { view?: WantView; find?: string; page?: number; most?: number } = {}): Promise<{ list: Line[]; more: boolean }> {
   mustSeeWants(user, shop)
-  if (await elsewhere(payload)) return askService("wants", { shop: await keyOf(payload, shop), view, find, page, most })
+  if (await elsewhere(payload)) return askService("wants", { shop: await keyOf(payload, shop), view, find: find?.slice(0, 500), page, most })
   const like = find?.trim() ? `%${find.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null
   const { rows } = await db(payload).execute(sql`with one as (select want_id, coalesce(email, regexp_replace(phone, '\\D', '', 'g')) as who, max(quantity) as pieces, min(needed_by) as needed, min(created_at) as since from requests where shop_id = ${shop} and want_id is not null and gone is not true group by 1, 2),
       sums as (select want_id, count(*)::int as people, sum(pieces)::int as pieces, min(needed) as needed, min(since) as since from one group by 1),
