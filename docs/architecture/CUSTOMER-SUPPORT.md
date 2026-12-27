@@ -79,6 +79,8 @@ In the dashboard: Shops, the part "Help". Whoever may change the shop's look can
 
 The form also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) with its password, and `brand.email`. Without them the page shows the rest, and products and orders don't link to it.
 
+**The back end can keep the list instead of the dashboard,** which is switched off. The pages stay the same: [how it is switched](BACK-END.md#how-what-customers-ask-is-switched).
+
 Before switching it on: somebody reads what comes in every working day, and the shop's privacy page says what is kept and where. **Not decided yet, for the owner:** how long conversations are kept. Until then nothing is deleted by itself.
 
 ## Who owns what

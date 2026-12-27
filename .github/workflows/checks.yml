@@ -214,11 +214,14 @@ jobs:
       - name: Every field has its place in the database
         run: pnpm check:migrations
         working-directory: dashboard
-      # For tests/backend.test.ts, which shows the same page from the dashboard's own numbers and from the back end's.
+      # For tests/backend.test.ts and service.test.ts, and for the second run below.
       - run: pnpm install --frozen-lockfile --ignore-workspace && pnpm build
         working-directory: backend
       - name: Roles, brands kept apart, publishing, and the shop beside it
         run: pnpm test
+        working-directory: dashboard
+      - name: The same questions, returns and wishes, kept by the back end
+        run: TEST_BACKEND=1 pnpm vitest run requests wants want-lines support asked-for staff-workflow
         working-directory: dashboard
       - name: The staff sign-in test for a real AccessLobby, rehearsed on a pretend one
         run: node tests/live/sign-in.mjs rehearse

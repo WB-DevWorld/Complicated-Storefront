@@ -5,6 +5,7 @@ import { isOwner, may, shopsWith } from "../access"
 import { type Journey, wantJourney } from "../journeys"
 import { countryName } from "@/lib/countries"
 import { shopCountries } from "../publish"
+import { NotReached } from "../service"
 import { SEEING, type Want, nextWant, WANT_VIEWS, wantOf, wantsOf, wantView, wishNow } from "../wants"
 import { Button } from "./request-actions"
 import { stepLink } from "../todo"
@@ -20,7 +21,12 @@ const Far_ = ({ of }: { of: Want["step"] }) => <Badge tone={TONE[of]}>{STEP_WORD
 const day = (x: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(x))
 const people = (x: number) => `${n(x)} ${x === 1 ? "customer" : "customers"}`
 
-export async function WantsPage(props: AdminViewServerProps) {
+/** Without an answer from the back end the page says so. A way on to another page is no fault. */
+export const WantsPage = (props: AdminViewServerProps) => show(props).catch((error: unknown) => {
+  if (!(error instanceof NotReached)) throw error
+  return <Work props={props} title="Asked for"><p role="alert">{error.message}</p></Work>
+})
+async function show(props: AdminViewServerProps) {
   const { req } = props.initPageResult, { payload, user } = req, asked = (k: string) => { const v = props.searchParams?.[k]; return typeof v === "string" ? v : undefined }
   const ids = shopsWith(user, SEEING), shops = !isOwner(user) && !ids.length ? [] : forStaff((await payload.find({ collection: "shops", overrideAccess: true, depth: 0, draft: false, pagination: false, where: isOwner(user) ? {} : { id: { in: ids } }, select: { key: true, name: true, called: true, support: true, selling: true } })).docs)
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]

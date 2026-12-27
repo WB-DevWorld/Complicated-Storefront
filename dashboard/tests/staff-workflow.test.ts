@@ -42,10 +42,10 @@ it("answers one question after the other, without going back to a list", async (
   await checked(page, "work-support")
   await page.locator(".tasks").getByRole("link", { name: "Answer the customer" }).first().click(); await step(page, "Answer the customer"); await page.getByText("Step 2 of 4: We answer").waitFor(); await page.getByText("Is the hammer heavy?").waitFor()
   // Looking changes nothing, and what was typed is still there after another page.
-  const before = board.sql("select state, updated_at from requests order by id"); await page.getByLabel("Your words.").fill("It weighs"); await page.getByRole("link", { name: "Back to “Waiting for us”" }).click(); await page.getByRole("link", { name: first }).click()
-  await expect.poll(() => page.getByLabel("Your words.").inputValue()).toBe("It weighs"); expect(board.sql("select state, updated_at from requests order by id")).toEqual(before)
+  const before = board.kept("select state, updated_at from requests order by id"); await page.getByLabel("Your words.").fill("It weighs"); await page.getByRole("link", { name: "Back to “Waiting for us”" }).click(); await page.getByRole("link", { name: first }).click()
+  await expect.poll(() => page.getByLabel("Your words.").inputValue()).toBe("It weighs"); expect(board.kept("select state, updated_at from requests order by id")).toEqual(before)
   // The customer writes in between: nothing goes out, the new words show, and the answer isn't lost.
-  board.sql(`insert into request_messages (shop_id, request_id, "from", who, words, updated_at, created_at) select shop_id, id, 'customer', 'Esi', 'For a child, I mean', now(), now() from requests where ref = '${first}'`)
+  board.kept(`with r as (select * from requests where ref = '${first}') insert into request_messages (${process.env.TEST_BACKEND ? "shop" : "shop_id"}, request_id, "from", who, words, updated_at, created_at) select ${process.env.TEST_BACKEND ? "shop" : "shop_id"}, id, 'customer', 'Esi', 'For a child, I mean', now(), now() from r`)
   await page.getByLabel("Your words.").fill("It weighs one kilo."); await page.getByRole("button", { name: "Send answer" }).click(); await page.getByText("For a child, I mean").waitFor(); expect(await page.getByLabel("Your words.").inputValue()).toBe("It weighs one kilo.")
   // One press answers it and shows the next, with the keyboard on what to do there.
   await page.getByRole("button", { name: "Send answer" }).click(); await page.getByText(`${first} is answered.`).waitFor(); await page.getByText("Do you have nails?").waitFor(); expect(page.url()).toContain(`request=${second}`)
@@ -63,7 +63,7 @@ it("leads a return from the question to the money, on a phone", async () => {
   await page.getByRole("button", { name: "The goods are here, and checked" }).click(); await at("Pay the customer back", "return-4")
   await page.getByRole("button", { name: "It is paid back" }).click(); await at("Tell the customer that the money is on its way", "return-5")
   await page.getByLabel("Your words.").fill("The money is on its way."); await page.getByRole("button", { name: "Send and close" }).click(); await page.getByText(`${ref} is closed.`).waitFor()
-  expect(board.sql(`select concat(state, stage, way_back) from requests where ref = '${ref}'`)).toEqual(["closedrefundedbrought"])
+  expect(board.kept(`select concat(state, stage, way_back) from requests where ref = '${ref}'`)).toEqual(["closedrefundedbrought"])
 }, 90_000)
 
 it("leads a buyer through what customers ask for, and whoever answers tells them when it can't be got", async () => {
@@ -73,7 +73,7 @@ it("leads a buyer through what customers ask for, and whoever answers tells them
   await page.getByLabel("Material Request in ERPNext, if you made one").fill("MAT-MR-1"); await page.getByRole("button", { name: "We are buying it" }).click()
   await page.getByText("“Saw”: We are buying it").or(page.getByText("“Saw”:")).first().waitFor(); await page.locator(".work-head").getByRole("heading", { name: "Ladder" }).waitFor()
   await page.getByRole("button", { name: "We can’t get it" }).click(); await page.getByText("No other wish waits for a decision").waitFor(); await page.getByText("Whoever answers customers").waitFor() // This person may not write to customers.
-  expect(board.sql("select title || step || coalesce(material, '') from wants order by id")).toEqual(["SawbuyingMAT-MR-1", "Ladderdeclined"])
+  expect(board.kept("select title || step || coalesce(material, '') from wants order by id")).toEqual(["SawbuyingMAT-MR-1", "Ladderdeclined"])
 
   const desk = await open("support"); await desk.locator(".tasks__group", { hasText: "Customers to tell that we can’t get it" }).getByRole("link", { name: "Ladder" }).click(); await step(desk, "Tell 1 customer that we can’t get it")
   desk.on("dialog", (d) => void d.accept()); await desk.getByLabel("Your words, the same for everybody").fill("We can't get it."); await desk.getByRole("button", { name: "Write to everybody who waits" }).click(); await step(desk, "We can’t get it, and everybody knows"); await checked(desk, "want-told")

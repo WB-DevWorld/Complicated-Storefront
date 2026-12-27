@@ -1,6 +1,6 @@
 # The back end
 
-The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, which is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
+The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals and for what customers ask. Both are switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
 
 ## Start it
 

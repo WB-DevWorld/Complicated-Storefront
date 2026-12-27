@@ -279,7 +279,7 @@ GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
 ## The back end
 
-On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`). Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `worker_failed`.
+On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`), and `POST /service/…` for [what customers ask](BACK-END.md#how-what-customers-ask-is-switched): `ask` and `mails` with what the shop sends, the rest for staff's pages (`backend/src/service/service.controller.ts`). All of it is a POST, so that no name or number stands in a log of addresses. A refusal that a person should read is `{"error": "…"}`. Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `round_failed`, `wants_not_sent`, `worker_failed`.
 
 ## Log events
 
@@ -314,6 +314,8 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
 | `totals_handed_over`, `totals_not_handed_over` | From the dashboard: the back end has what was counted before, with the number of rows; or not yet, and it is tried again every minute |
+| `service_not_used` | From the dashboard: `BACKEND_PARTS` names `service`, but it holds requests or wishes of its own, so it goes on keeping them itself |
+| `service_away`, `mails_not_read`, `service_history_late` | From the dashboard: the back end didn't answer about what customers ask, or its lines for the history couldn't be written yet. Tried again within a minute |
 | `backend_settings_wrong` | From the dashboard: `BACKEND_URL` or `BACKEND_KEY` is missing, too short or not an address it may use. The dashboard then does the work itself |
 | `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |
 | `visitor_unknown` | A form or search came, and nobody trustworthy says from whom, so no limit works. At most once an hour for a shop |

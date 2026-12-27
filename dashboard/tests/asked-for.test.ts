@@ -79,7 +79,7 @@ it("three customers ask for a sold-out product, and hear once when it is back", 
   await desk.setViewportSize({ width: 390, height: 844 }); expect(await desk.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); if (process.env.PICTURES) await desk.screenshot({ path: `${process.env.PICTURES}/want.png`, fullPage: true })
   expect(errors).toEqual([]); await page.reload(); await page.getByText("We are buying it.").waitFor(); await page.getByText("January 10, 2030").waitFor()
 
-  expect(board.sql("select distinct sku from wants")).toEqual(["DR-18"]) // For ERPNext, exactly as Medusa has it.
+  expect(board.kept("select distinct sku from wants")).toEqual(["DR-18"]) // For ERPNext, exactly as Medusa has it.
   back.state.more = [goods("Drill", "DR-18", 5)]
   const letters = await until("three emails", () => { const all = ["ama", "esi", "yao"].map((x) => mailsTo(`${x}@example.test`)); return all.every((x) => x.length > 0) && all })
   expect(letters[0]![0]).toContain("Drill is back in our shop"); expect(letters[0]![0]).toContain("http://south.localhost:3100/gh/en/products/drill?v=variant_Drill"); expect(letters[2]![0]).toContain("Drill est de retour"); expect(letters[2]![0]).toContain("/gh/fr/products/drill")
@@ -106,11 +106,11 @@ it("a product the shop never had: asked for, written down for somebody on the ph
 
 it("a form with something wrong keeps what was typed, and without the dashboard the request goes to staff by email", async () => {
   const wrong = await go("south", "/gh/en/wanted/send", { missing: "new", what: "", name: "Kojo", email: "kojo@example.test" }); expect(wrong.to).toContain("error=want_details"); expect((await go("south", wrong.to)).body).toContain("Please say what you need")
-  mail.state.mails = []; board.sql("alter table wants rename to gone")
+  mail.state.mails = []; board.kept("alter table wants rename to gone")
   try {
     const { to } = await go("south", "/gh/en/wanted/send", { missing: "new", what: "A ladder", quantity: "2", name: "Kojo", email: "kojo@example.test" }); expect(to).toContain("/wanted?sent="); expect((await go("south", to)).body).toContain("We have your request")
     const [whole] = mailsTo(HOSTS.south.desk); expect(whole).toContain("> A ladder"); expect(whole).toMatch(/Reply-To: kojo@example\.test/i)
-  } finally { board.sql("alter table gone rename to wants") }
+  } finally { board.kept("alter table gone rename to wants") }
   await platform.call("PATCH", `/shops/${id.south}`, { support: { wanted: false }, _status: "published" })
   await until("it is switched off", async () => (await go("south", "/gh/en/wanted")).status === 404); expect((await go("south", "/gh/en/wanted/send", { missing: "new", what: "x", name: "K", email: "k@example.test" })).status).toBe(404)
 }, 60_000)

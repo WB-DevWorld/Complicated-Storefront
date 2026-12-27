@@ -68,7 +68,7 @@ describe("what customers ask for", () => {
     expect(JSON.stringify((await read(buyer, w!.id)).body)).toBe(before)
   })
   it("the customer sees how far it is, and never the numbers", async () => {
-    const [w] = await wants(buyer), { ref } = (await read(buyer, w!.id)).body.list[0]
+    const [w] = await wants(buyer), { ref } = (await read(buyer, w!.id)).body.list.find((r: { quantity: number }) => r.quantity === 1) // They asked at the same moment, so any of them can be first.
     expect((await act(buyer, w!.id, { do: "set", step: "buying", material: "MAT-MR-2026-00007", expected: "2027-01-20", code: "DR-18" })).status).toBe(200)
     expect((await look(ref))!.wanted).toEqual({ missing: "back", quantity: 1, step: "buying", expected: "2027-01-20", left: false }); expect(JSON.stringify(await look(ref))).not.toMatch(/MAT-MR|DR-18/)
     for (const bad of [{ step: "gone" }, { step: "buying", expected: "2027-02-31" }]) expect((await act(buyer, w!.id, { do: "set", ...bad })).status).toBe(400)

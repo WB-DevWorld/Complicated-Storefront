@@ -28,14 +28,16 @@ export const History: CollectionConfig = {
   ],
 }
 
-type Line = { shop?: unknown; brand?: unknown; /** One short word to filter by, such as "published". */ what: string; /** One plain sentence. Never a key, a link that opens something, or anything about a customer. */ words: string }
+type Line = { shop?: unknown; brand?: unknown; /** One short word to filter by, such as "published". */ what: string; /** One plain sentence. Never a key, a link that opens something, or anything about a customer. */ words: string; /** When it happened, for a line that comes later. */ at?: string }
+/** As long as a line may be. */
+export const inLine = (words: string) => (words.length > 600 ? `${words.slice(0, 599)}…` : words)
 /** Writes one line, in the change's own transaction when `req` has one. Who: the person of the request, or the server itself. */
-export async function note(req: PayloadRequest, { shop, brand, what, words }: Line) {
+export async function note(req: PayloadRequest, { shop, brand, what, words, at }: Line) {
   const actor = (req.context?.actor as { name?: string } | undefined) ?? req.user
   // A copy, because writing changes these on the request, and the change under way still needs them.
   const own = isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]), id = idOf(shop)
   if (id && brand === undefined) brand = (await req.payload.find({ collection: "shops", where: { id: { equals: id } }, draft: true, depth: 0, limit: 1, select: { brand: true }, overrideAccess: true, req: own })).docs[0]?.brand
-  await req.payload.create({ collection: "history", data: { shop: (id ?? null) as number | null, brand: (idOf(brand) ?? null) as number | null, what: what.slice(0, 40), words: words.length > 600 ? `${words.slice(0, 599)}…` : words, staff: (req.user?.id ?? (actor as { id?: number } | null)?.id ?? null) as number | null, who: (actor as { name?: string } | null)?.name || "The server" }, depth: 0, overrideAccess: true, req: own })
+  await req.payload.create({ collection: "history", data: { shop: (id ?? null) as number | null, brand: (idOf(brand) ?? null) as number | null, what: what.slice(0, 40), words: inLine(words), staff: (req.user?.id ?? (actor as { id?: number } | null)?.id ?? null) as number | null, who: (actor as { name?: string } | null)?.name || "The server", ...(at ? { createdAt: at } : {}) }, depth: 0, overrideAccess: true, req: own })
 }
 
 type Doc = Record<string, any>
