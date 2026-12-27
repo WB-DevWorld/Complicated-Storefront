@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:f5aabb152487c8cd856372a54196cc5e9573a4b2ea7afe28ce201da11773b39a
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3d1515d7563d9be68e3af5659a874be9459bfcdf4a2b3a64d0adf78a83ea0876
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -93,7 +93,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "78eb1a1a698a9327d06f857f67d9cb2201dd1802"
+      RELEASE: "c2d1088be5ad87d2ced6b5e8dc18976ec6b98e43"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -122,7 +122,7 @@ services:
   storefront-backend:
     <<: *safe
     profiles: [backend]
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:f5aabb152487c8cd856372a54196cc5e9573a4b2ea7afe28ce201da11773b39a
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3d1515d7563d9be68e3af5659a874be9459bfcdf4a2b3a64d0adf78a83ea0876
     init: true
     read_only: true
     tmpfs: ["/tmp"]
@@ -197,7 +197,7 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
     environment:
-      RELEASE: "78eb1a1a698a9327d06f857f67d9cb2201dd1802"
+      RELEASE: "c2d1088be5ad87d2ced6b5e8dc18976ec6b98e43"
       PGHOST: database
       PGUSER: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
