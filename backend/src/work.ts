@@ -4,11 +4,12 @@ import type { Events, Rounds } from "./platform/index.js"
 const PAUSE = 1000, TIDY = 6 * 3600_000
 
 /** Does what is due until `going` says no: jobs one after the other, and beside them the regular rounds. What has begun is finished first. */
-export const work = (events: Events, rounds: Rounds, going: () => boolean) => Promise.all([jobs(events, going), regular(rounds, going)])
+export const work = (events: Events, rounds: Rounds, going: () => boolean) => Promise.all([jobs(events, going), ...rounds.names().map((name) => regular(rounds, name, going))])
 
-async function regular(rounds: Rounds, going: () => boolean) {
+/** Each round in its own time: an answer to a customer doesn't wait for a slow ERPNext. */
+async function regular(rounds: Rounds, name: string, going: () => boolean) {
   while (going()) {
-    await rounds.due().catch((error: Error) => console.error(JSON.stringify({ event: "worker_failed", reason: error.message })))
+    await rounds.due(name).catch((error: Error) => console.error(JSON.stringify({ event: "worker_failed", reason: error.message })))
     await wait(PAUSE)
   }
 }

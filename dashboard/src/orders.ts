@@ -64,7 +64,7 @@ const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }
 export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission = "orders.see"): Promise<Shop> {
   if (!user) throw new Say(401, "Sign in first.")
   // The same words for a shop that doesn't exist: nobody learns which numbers are taken.
-  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : "orders"} of this shop.`)
+  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : asked === "reports.see" ? "numbers" : "orders"} of this shop.`)
   const all = { collection: "shops", depth: 0, pagination: false, overrideAccess: true } as const
   const open = (await payload.find({ ...all, draft: false })).docs, shop = open.find((s) => s.id === id)
   if (!shop) throw new Say(404, "There is no such shop.")
@@ -117,7 +117,7 @@ async function walk(shop: Shop, { fields, status, number: wanted, from, before, 
   }
 }
 /** The start of the first of these days, today included. A day is UTC's, as in the totals. */
-const since = (days: number) => `${new Date(Date.now() - (days - 1) * DAY).toISOString().slice(0, 10)}T00:00:00.000Z`
+export const since = (days: number) => `${new Date(Date.now() - (days - 1) * DAY).toISOString().slice(0, 10)}T00:00:00.000Z`
 
 export const PAGE = 25
 export async function ordersOf(shop: Shop, o: { status?: string; number?: number; before?: string } = {}) {
@@ -179,6 +179,8 @@ export async function referredOf(shop: Shop, partners: Partner[], days: number) 
   })
   return { orders: found, unknown, all: !on }
 }
+
+export type Referred = Awaited<ReturnType<typeof referredOf>>
 
 /** What was ordered each day, in each currency. Cancelled orders are counted apart and bring no money. */
 export async function countsOf(shop: Shop, days: number) {
@@ -311,7 +313,7 @@ export const wish = {
   days: (x?: string) => PERIODS.find((d) => String(d) === x) ?? 30,
   page: (x?: string) => (/^[1-9]\d{0,3}$/.test(x ?? "") ? Number(x) : 1),
 }
-const PRIVATE = { "cache-control": "private, no-store" }
+export const PRIVATE = { "cache-control": "private, no-store" }
 const get = (path: string, work: (req: PayloadRequest, shop: Shop) => Promise<object>, asked?: Permission): Endpoint => ({ path: `/:id${path}`, method: "get", handler: async (req) => {
   try {
     const body = await work(req, await shopOf(req.payload, req.user, Number(req.routeParams?.id), asked))

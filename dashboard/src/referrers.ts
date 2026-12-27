@@ -4,10 +4,12 @@ import { REFERRAL_CODE } from "@/settings/referrals"
 import { idOf, inShopsWith, isOwner, may, onlyShopWith, refuse, shopsWith, somewhere } from "./access"
 import { note } from "./history"
 import { changedBy } from "./pages"
+import { partnersElsewhere } from "./partners"
 
 /**
  * Each shop's partners, and the code that each puts in links to the shop. Which orders a code brought
- * is asked from Medusa (src/orders.ts), and shown under Referral partners. What a partner earns is not
+ * is asked from Medusa (src/orders.ts), and shown under Referral partners. With BACKEND_PARTS=partners the back end
+ * keeps them instead, and this list stays empty (src/partners.ts). What a partner earns is not
  * here, nor worked out here: docs/architecture/REFERRALS.md.
  */
 const LENGTH = 8, LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // without I, O, 0 and 1, which people mix up
@@ -30,6 +32,8 @@ export const Referrers: CollectionConfig = {
   },
   hooks: {
     beforeChange: [async ({ req, data, originalDoc, operation }) => {
+      // Two lists would each hold half. This one is empty while the back end keeps them.
+      if (await partnersElsewhere(req.payload)) refuse("Referral partners are added and changed on their own page, under Referral partners.", 409)
       // Neither moves nor changes: orders carry the code already.
       const shop = idOf(originalDoc?.shop) ?? idOf(data.shop)
       if (!shop) refuse("Choose a shop first", 400)

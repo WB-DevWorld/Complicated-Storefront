@@ -1,5 +1,6 @@
 // The built shop, the built dashboard and a pretend mail service together, with two shops side by side: from a customer's question to the answer in their mailbox and on their own page.
 import { type ChildProcess, spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { request } from "node:http"
 import { tmpdir } from "node:os"
@@ -13,6 +14,10 @@ import { KEY, ORIGIN, PORT, startDashboard } from "./start"
 const SHOP = 3391, BACK = 4991, MAIL = 9476, FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 const HOSTS = { north: { host: "north-host.localhost:3100", origin: "http://company.localhost:4000", desk: "help@north.test" }, south: { host: "south.localhost:3100", origin: "http://south.localhost:3100", desk: "help@south.test" } }
 type Name = keyof typeof HOSTS
+/** With TEST_BACKEND=1 too: the back end sends the answers itself, and the shop's server nothing but its notices. */
+const MESSAGES = Boolean(process.env.TEST_MESSAGES)
+const senders = (): Record<string, string> => ({ NODE_EXTRA_CA_CERTS: mail.ca, HELP_LINK_KEY: createHash("sha256").update("typed|test-only").digest("hex"), MAIL_PASSWORDS: `north=${PASSWORD} south=${PASSWORD}`,
+  MAIL_SENDERS: JSON.stringify(Object.fromEntries(Object.entries({ north: "http://company.localhost:4000/shop", south: "http://south.localhost:3100" }).map(([key, address]) => [key, { name: key, address, host: "localhost", port: MAIL, from: FROM, answerTo: HOSTS[key as Name].desk }]))) })
 let board: Awaited<ReturnType<typeof startDashboard>>, shop: ChildProcess, back: ReturnType<typeof medusa>, mail: ReturnType<typeof mailbox>, browser: Browser, platform: Awaited<ReturnType<typeof board.signIn>>
 const id = {} as Record<Name, number>
 const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/[\u00a0\u202f]/g, " ").replaceAll("&#x27;", "'")
@@ -28,7 +33,7 @@ const until = async <T>(what: string, look: () => T | undefined | false | Promis
 const mailsTo = (to: string) => mail.state.mails.filter((m) => m.to.includes(to)).map((m) => words(m.raw))
 
 beforeAll(async () => {
-  mail = mailbox(MAIL, FROM, PASSWORD); back = medusa(BACK, "http://pay.localhost:9922"); board = await startDashboard(); platform = await board.signIn(board.owner)
+  mail = mailbox(MAIL, FROM, PASSWORD); back = medusa(BACK, "http://pay.localhost:9922"); board = await startDashboard(MESSAGES ? senders() : {}); platform = await board.signIn(board.owner)
   const file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json"), shops = JSON.parse(readFileSync("../config/test.json", "utf8"))
   // The shop's server has the mailbox. The dashboard switches the help page and its list on.
   for (const s of shops) if (s.id in HOSTS) Object.assign(s, { orderEmails: { host: "localhost", port: MAIL, from: FROM, passwordEnv: "MAIL_PASSWORD" }, returnRequests: true, quoteRequests: true })
@@ -73,6 +78,8 @@ it("a question reaches the shop's own staff, and the answer the customer, on the
   expect(letter).toContain("It is for walls inside and outside."); expect(letter).toMatch(/Reply-To: .*help@south\.test/i); expect(letter).not.toContain("Kofi")
   const link = new URL(/http:\/\/south\.localhost:3100\/gh\/en\/help\/talk\/[\w-]+/.exec(letter!)![0]).pathname, open = await go("south", link)
   expect(open.body).toContain("We have answered."); expect(open.body).toContain("Did this help you?")
+  // Who sent it: the back end's queue has it, or was never used.
+  if (process.env.TEST_BACKEND) expect(board.kept("select count(*) from messages.mails where state = 'sent'")).toEqual([MESSAGES ? "1" : "0"])
   // It goes out once, however often the shop looks.
   await new Promise((r) => setTimeout(r, 16_000)); expect(mailsTo("ama@example.test")).toHaveLength(1)
   expect((await go("south", `${link}/write`, { message: " " })).to).toContain("error=talk_empty")

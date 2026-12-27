@@ -60,7 +60,7 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # "service": the back end keeps what customers ask too. Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
@@ -137,10 +137,19 @@ services:
       PORT: "3300"
       WORKER: inside
       BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
       ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # Off until all three are set: then answers to customers are emailed from here, and no longer by the shop's
+      # server. docs/architecture/CUSTOMER-SUPPORT.md. The passwords and the key are secret.
+      MAIL_SENDERS: ${MAIL_SENDERS:-}
+      MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
+      HELP_LINK_KEY: ${HELP_LINK_KEY:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s

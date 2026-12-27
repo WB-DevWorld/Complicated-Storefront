@@ -248,7 +248,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 **More containers.** While a release takes over, a request that reached no container is sent once more. Readers noticed nothing in most rehearsals; in one, 1 of 1,875 pages failed ([known issues](../plan/KNOWN-ISSUES.md)). When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
 
-**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops, its ready-made answers and its referral partners. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops, its ready-made answers and its referral partners. Partners kept by the back end don't come back with it, and a copy from before that switch brings the dashboard's old ones back: at its next start it then stops asking the back end for them. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
 
 ```
 docker compose exec backup createdb earlier
@@ -261,7 +261,7 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 
 ## The back end beside the dashboard
 
-[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Not before the opening: staging keeps the versions that the paid test order used.
+[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Staging comes next, for the day totals only.
 
 **Before the first time:** ask on AccessLobby issue 367 whether the shared server has room for 256 MB of memory more. The image grows by 33 MB. It needs no network of its own.
 
@@ -273,7 +273,9 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 | `BACKEND_DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can be changed later |
 | `BACKEND_KEY` | New and random, 32 characters or more |
 | `BACKEND_URL` | `http://storefront-backend:3300`. Leave it out at first to run the back end without anybody using it |
-| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there, and only while no shop keeps questions ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)) |
+| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there, and only while no shop keeps questions ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, on the same condition and once orders are read. `profit`: the page Sales and profit, once orders are read. Several with a space between |
+| `MEDUSA_SECONDS` | `300`: the back end reads new and changed orders from Medusa every five minutes, with the dashboard's `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`. Leave it out at first. The first look reads every order, 100 at a time |
+| `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | Leave them out: the shop's server emails staff's answers. [When and how](../architecture/CUSTOMER-SUPPORT.md) |
 
 Then look at the logs: `backend-database` says that the database is there, `storefront-backend` says which tables it made, and with `BACKEND_URL` the dashboard says `totals_handed_over` within a minute or two. That Dokploy passes `COMPOSE_PROFILES` on is **not tested**: if no `storefront-backend` appears, that is why.
 
