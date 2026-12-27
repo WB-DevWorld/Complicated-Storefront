@@ -1,6 +1,6 @@
 # The back end
 
-Where marketing, affiliates, advertising, loyalty, content income and profit figures are built: a NestJS modular monolith with its own Postgres. **Built and tested, on no server, used by nothing yet.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
+The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, which is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
 
 ## Start it
 
@@ -41,5 +41,7 @@ await this.db.as("partners", async (tx) => {
 // Another area's event, in onModuleInit. The name stays for ever: waiting jobs carry it.
 this.events.on(orderChanged, "partners", "check-claims", (tx, { order }) => this.check(tx, order))
 ```
+
+What the dashboard asks for is a controller with `@UseGuards(FromDashboard)`, and each body goes through `new Shape(…)`, which answers 400 to anything that doesn't fit. `measuring` is the example.
 
 Write `@Inject(Name)` in every constructor: the tests run the source as it is, without the type information that NestJS would otherwise guess from.

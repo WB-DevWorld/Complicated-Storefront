@@ -26,13 +26,13 @@ Several people build this app at the same time. Each area has one owner. To chan
 | Following an order | `src/lib/order-link.ts`, the page `order/[link]` | `orderLink()`: the private address of one order |
 | Reviews | `src/lib/reviews.ts`, `src/components/reviews/`, `src/auth/bought.ts`, `products/[handle]/review`, `src/settings/reviews.ts`, `src/text/reviews.ts`, `dashboard/src/reviews.ts` | `<Stars>` and `ratingOf()` |
 | Newsletter | `src/newsletter/`, the newsletter page, `src/settings/newsletter.ts`, `src/text/newsletter.ts`, `deploy/newsletter/` ([how it works](NEWSLETTER.md)) | The sign-up band, hidden until the list software is set. The list software's own hosting |
-| Measuring | `src/measure/`, `src/settings/measure.ts`, `dashboard/src/totals.ts` ([how it works](MEASURING.md)) | `countBasket()` and the other counts. One line in a page or form, which can't break it |
+| Measuring | `src/measure/`, `src/settings/measure.ts`, `dashboard/src/totals.ts`, `backend/src/measuring/` ([how it works](MEASURING.md)) | `countBasket()` and the other counts. One line in a page or form, which can't break it |
 | Visitor statistics | `src/visitors/`, `src/settings/visitors.ts`, the `visits` address ([how it works](VISITORS.md)) | `<CountViews>`, already in every country's pages. Umami itself is in the repository Monitoring-Stack |
 | Hosting and releases | `Dockerfile`, `.dockerignore`, `deploy/`, `edge/`, `config/cetech-staging.json`, image and release workflows (not `checks.yml`, whose name must stay "Checks"), `docs/runbooks/` | A staging and a live address, health checks, and a way back to the last version |
 | Pages, articles and topics | `src/lib/articles.ts`, `src/lib/pages.ts`, `src/components/articles.tsx`, `chosen-products.tsx`, `parts.tsx` beside it, `styles/articles.css`, `styles/content.css`, the `articles` and `pages` pages; `articles.ts`, `pages.ts`, `topics.ts`, `texts.ts` and `writing.ts` in `dashboard/src/` | `articlesOf()`, `pagesOf()` and `topicsOf()`, the only way to ask what customers may see now |
 | Brands' own domains | `dashboard/src/domains.ts`, `domain-steps.ts`, `hosts.ts`, `proof.ts`, `cloudflare.ts` beside it, `dashboard/src/components/domain.tsx` ([how it works](DOMAINS.md)) | `withDomains()` in `dashboard/src/record.ts`, the only place where a domain reaches a shop's record |
 | A brand's own orders | `dashboard/src/orders.ts`, `dashboard/src/components/orders.tsx` ([how it works](BRAND-ORDERS.md)) | Orders, customers and products of one shop for its own staff, only to read |
-| The back end | `backend/`, `.github/workflows/backend.yml` ([its areas and rules](BACK-END.md)) | Nothing yet: it is on no server |
+| The back end | `backend/`, `.github/workflows/backend.yml` ([its areas and rules](BACK-END.md)) | `askBackend()` in `dashboard/src/backend.ts`. Off: it is on no server |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 
 ## Rules between areas

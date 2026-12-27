@@ -214,6 +214,9 @@ jobs:
       - name: Every field has its place in the database
         run: pnpm check:migrations
         working-directory: dashboard
+      # For tests/backend.test.ts, which shows the same page from the dashboard's own numbers and from the back end's.
+      - run: pnpm install --frozen-lockfile --ignore-workspace && pnpm build
+        working-directory: backend
       - name: Roles, brands kept apart, publishing, and the shop beside it
         run: pnpm test
         working-directory: dashboard

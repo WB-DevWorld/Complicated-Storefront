@@ -2,13 +2,12 @@ import "reflect-metadata"
 import { createHmac, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
-import { NestFactory } from "@nestjs/core"
 import pg from "pg"
 import { AREAS, roleOf } from "../src/platform/database.js"
 import { migrate } from "../src/migrate.js"
 
 const server = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5432/postgres"
-export const NOTICE_KEY = "test-only-test-only-test-only-test-only", ADMIN_KEY = "test-only-admin"
+export const NOTICE_KEY = "test-only-test-only-test-only-test-only", ADMIN_KEY = "test-only-admin", BACKEND_KEY = "test-only-door-test-only-door-test-only"
 
 /** An empty database of this test file's own, brought up to date by a login that is no superuser, as on a server. */
 export async function freshDatabase() {
@@ -39,9 +38,9 @@ export async function startBackend() {
     response.end(JSON.stringify(response.statusCode === 200 ? { order } : {}))
   })
   await new Promise<void>((done) => pretend.listen(0, "127.0.0.1", done))
-  Object.assign(process.env, { DATABASE_URL: database.url, MEDUSA_NOTICE_KEY: NOTICE_KEY, MEDUSA_ADMIN_KEY: ADMIN_KEY, MEDUSA_URL: `http://127.0.0.1:${(pretend.address() as AddressInfo).port}` })
-  const { AppModule } = await import("../src/app.module.js")
-  const app = await NestFactory.create(AppModule, { rawBody: true, logger: false })
+  Object.assign(process.env, { DATABASE_URL: database.url, MEDUSA_NOTICE_KEY: NOTICE_KEY, MEDUSA_ADMIN_KEY: ADMIN_KEY, BACKEND_KEY, MEDUSA_URL: `http://127.0.0.1:${(pretend.address() as AddressInfo).port}` })
+  const { makeApp } = await import("../src/app.js")
+  const app = await makeApp(false)
   await app.listen(0, "127.0.0.1")
   const address = await app.getUrl()
 

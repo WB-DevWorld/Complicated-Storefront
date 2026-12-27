@@ -52,7 +52,7 @@ For searches that found nothing, the words are kept too, because they say what c
 1. `src/measure/visitor.ts` decides whether a request is a person's and what brought them. `src/measure/tally.ts` counts in memory. The proxy counts visits; pages and forms count the rest.
 2. Every 15 seconds the shop sends what is new to `POST SETTINGS_URL/totals`, with the key.
 3. The batch has a number of its own and stays the same until the dashboard has it. The dashboard adds a batch number only once, because an answer can get lost.
-4. The dashboard (`dashboard/src/totals.ts`) adds the numbers to one row for each shop, day, country and name. Staff see the shops they work in, and nobody can change a number there.
+4. The dashboard (`dashboard/src/totals.ts`) adds the numbers to one row for each shop, day, country and name. Staff see the shops they work in, and nobody can change a number there. With `BACKEND_URL` set it passes the batch on to [the back end](BACK-END.md#how-the-day-totals-move), which then keeps the numbers instead. No server does that yet.
 
 | The dashboard answers | The shop |
 |---|---|
