@@ -2,7 +2,7 @@
 
 The one home of our own business logic: what keeps a business record, talks to another system on a schedule, sends messages, or must survive a restart. Until 26 December 2026 it was called the growth service. Why it exists: [the decision](../decisions/nestjs-back-end.md).
 
-**State, 26 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, spending in `marketing`, and the calculation of profit in `insight`. **Not deployed, and nothing uses it.** Tested with a real Postgres and a pretend Medusa, never with the real one. Every other area below is planned.
+**State, 26 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` with their way to the dashboard, spending in `marketing`, and the calculation of profit in `insight`. **Not deployed, and nothing uses it:** the dashboard asks it only once two settings are set. Tested with a real Postgres, the built dashboard and a pretend Medusa, never with the real one. Every other area below is planned.
 
 ## The whole picture
 
@@ -40,7 +40,7 @@ flowchart LR
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in and history |
 | `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built |
-| `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Step 1 |
+| `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext | `messages` | Step 2 |
 | `messages` | Every email, once each: who may send, what was sent, what bounced | `platform` only | With step 2, order emails last |
 | `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `sales` | Spending is built, the rest planned |
@@ -65,6 +65,7 @@ An area is made when its first feature is built, never empty in advance.
 | An event is stored in the same transaction as the change it tells of | `Events.say` takes the transaction |
 | What a listener writes happens once. What it does outside may happen twice, so it carries a key | The worker finishes the job in the listener's own transaction. Outside effects: review |
 | Amounts are whole minor units beside a currency. Two currencies are never added | `minorOf` in `backend/src/platform/money.ts`; the sums: review |
+| Only the dashboard's server gets in, with the key in `BACKEND_KEY`. The dashboard checks a person's right first | `FromDashboard` in `backend/src/platform/door.ts`. Every area that answers the dashboard uses it |
 | No name, email, phone or address without a written reason | `sales` never asks Medusa for them, and a test checks |
 | A message from outside is only a hint. The source is asked again | `sales` |
 | A database step that has run is never changed | `backend/src/migrate.ts` compares a fingerprint |
@@ -107,7 +108,7 @@ Each step is one or more small pull requests. The old way stays until the new on
 | Step | What | When it may run | How to go back |
 |---|---|---|---|
 | 0 | The foundation: `platform` and `sales` | Built | Delete the folder |
-| 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, hosting, copy, switch | Built now, off. On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
+| 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, copy, switch | Built, off ([how it moves](#how-the-day-totals-move)). On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
 | 2 | `service`: questions, returns, wishes and the way to ERPNext, with the answers' emails in `messages` | Built next, off. Best before the first shop switches its help page on, because then there is nothing to move | The same |
 | 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Before the first partner is written down | The same |
 | 4 | The profit report as a page in the dashboard, first compared by hand with Medusa and ERPNext. The nightly look at Medusa | After the first paid orders | Hide the page |
@@ -118,6 +119,21 @@ Each step is one or more small pull requests. The old way stays until the new on
 **One step is one piece:** built beside the old one, both shown to give the same answer, switched by one setting, and the old code taken out one release later.
 
 **What does not move:** the shop's pages, basket and checkout; the dashboard's shops, texts, pictures, menus, staff, rights and reviews. There the tool does the work, and moving would mean building the tool again.
+
+## How the day totals move
+
+The shop notices nothing: it goes on sending to the dashboard, which passes everything on (`dashboard/src/backend.ts`, `dashboard/src/totals.ts`).
+
+**Switch on:** run the back end with its tables made (`dist/migrate.js`), then set `BACKEND_URL` and `BACKEND_KEY` on the dashboard and `BACKEND_KEY` on the back end. At its start the dashboard hands over what it had counted, and does so once more ten minutes later. Look for `totals_handed_over` in its log. Until then the page shows only what is new.
+
+**Go back:** empty the two settings. The dashboard counts again from what it had. What the back end counted in between isn't shown then, but isn't lost: when it is switched on again, both parts are there.
+
+- **Handing over can be repeated.** What the dashboard had is kept apart (`carried`) and set, never added, so nothing counts twice.
+- **While the back end is away** the shop keeps its numbers and sends them later. The page with the numbers says so, a shop's own copy can't be downloaded, and the rest of the dashboard goes on.
+- **One batch can count twice** if its answer got lost in the very moment of the switch. That is 15 seconds of visits.
+- **The old code** goes one release after the back end has counted on a server without a fault.
+
+`dashboard/tests/backend.test.ts` does all of it with both built apps and compares the page, the pieces sold and the shop's own copy.
 
 ## What we copy from Matlao
 

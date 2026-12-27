@@ -4,7 +4,7 @@ import { countries } from "countries-list"
 import type { Source, Step } from "@/settings/measure"
 import { isOwner, shopsWith } from "../access"
 import { Reads } from "./reads"
-import { report, SEEN, WORDS_DAYS } from "../totals"
+import { orNothing, report, SEEN, WORDS_DAYS } from "../totals"
 import { Card, Columns, dayName, inTime, n, Pick, PickShop, Table, Tiles, Work } from "./work"
 
 /** From a visit to an order, for one shop: how many, and where people stop. Every number is one the shop counted. */
@@ -31,7 +31,9 @@ export async function TotalsPage(props: AdminViewServerProps) {
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return frame(<p>You don't see the numbers of any shop. Ask the person who runs yours.</p>)
   const days = PERIODS.find((d) => String(d) === asked("days")) ?? 30, country = /^[a-z]{2}$/.test(asked("country")) ? asked("country") : undefined
-  const r = await report(payload, shop.id, days, country), had = (s: Step) => r.steps[s] ?? 0
+  const r = await orNothing(report(payload, shop.id, days, country))
+  if (!r) return frame(<p>The numbers can't be shown right now. The shops keep counting, and send what is missing later. Try again in a few minutes.</p>, ` for ${shop.name}`)
+  const had = (s: Step) => r.steps[s] ?? 0
   const link = (more: { shop?: string; days?: number; country?: string }) => `/admin/totals?${new URLSearchParams(Object.entries({ shop: shop.key, days, ...(country && !("shop" in more) ? { country } : {}), ...more }).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])))}`
   const places = [...new Set([...r.countries, ...(country ? [country] : [])])]
   const chart = (title: string, what: "visit" | "order") => <Columns title={title} list={inTime(days, new Map(r.days.map((d) => [d.day, d[what]])), (x) => (what === "visit" ? (x === 1 ? "1 visit" : `${n(x)} visits`) : x === 1 ? "1 order" : `${n(x)} orders`))} />
