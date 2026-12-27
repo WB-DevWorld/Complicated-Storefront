@@ -26,7 +26,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `TEST_BACKEND=1 pnpm vitest run requests wants want-lines support asked-for staff-workflow` in `dashboard/` | | The dashboard's own tests of [what customers ask](../architecture/BACK-END.md#how-what-customers-ask-is-switched), with the built back end keeping it. `dashboard/tests/service.test.ts` runs always: while the back end is away, a dashboard that must not switch, and moving what it held | Both built apps, a real Postgres, a pretend ERPNext and mail service |
 | `TEST_BACKEND=1 TEST_MESSAGES=1 pnpm vitest run support` in `dashboard/` | | The same, and the back end emails staff's answers | The same |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
-| `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies, and the back end beside it: absent, unable to start, switched on, away, off again | The real image and database |
+| `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies, copies that fail while the old dashboard runs on, and the back end beside it: absent, unable to start, switched on, away, off again | The real image and database |
 | `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
 | `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
 

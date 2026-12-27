@@ -5,7 +5,8 @@
 # sign-in has been tested. The shops on the same server reach it as storefront-dashboard, a name of
 # its own because other teams' containers share that network. The database is not on it. One copy
 # runs, so a release takes the dashboard away for a moment; the shops don't notice. Every release
-# copies the database first, because the dashboard changes its own tables when it starts.
+# copies the databases first, because the dashboard and the back end change their own tables when they start:
+# deploy/release.mjs changes RELEASE below while the old dashboard still runs, and each copy leaves its mark in `copied`.
 # Set-up, going back and restoring: docs/runbooks/HOSTING.md.
 x-safe: &safe
   # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
@@ -25,6 +26,8 @@ services:
     cap_drop: [ALL]
     mem_limit: 1g
     networks: [default, dokploy-network]@LABELS@
+    # /healthz says from it which copies are made. It never sees the copies themselves.
+    volumes: ["copied:/copied:ro"]
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
@@ -93,22 +96,22 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "@COMMIT@"
+      RELEASE: "@MARK@"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
       - |
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
-          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/dashboard || true; echo "wrote $$name.dump"; pause=86400
             # Only after a good copy, and never the newest 7, however old they are.
             ls -r /backups/dashboard-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
+          else rm -f $$name.part; rm -f /tmp/copied; echo "failed $$RELEASE" > /copied/dashboard || true; echo "FAILED, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -188,7 +191,8 @@ services:
         SQL
         echo "The back end's database is there."
 
-  # Copies of the back end's database, in the same place and kept as long. A release of the dashboard doesn't wait for it.
+  # Copies of the back end's database, in the same place and kept as long. A release waits for it before it
+  # changes anything else; the containers here don't wait for it.
   backend-backup:
     <<: *safe
     profiles: [backend]
@@ -197,11 +201,11 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
     environment:
-      RELEASE: "@COMMIT@"
+      RELEASE: "@MARK@"
       PGHOST: database
       PGUSER: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
@@ -209,9 +213,11 @@ services:
         while true; do
           name=/backups/backend-$$(date -u +%Y%m%dT%H%M%SZ)
           # A copy that failed is written over by the next try.
-          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/backend || true; echo "wrote $$name.dump"; pause=86400
             ls -r /backups/backend-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
+          # Before the first start there is nothing to lose, so a release may go on.
+          elif [ "$$(psql -d dashboard -Atc "select count(*) from pg_database where datname = 'backend'")" = 0 ]; then echo "$$RELEASE" > /copied/backend || true; echo "no database yet"; pause=60
+          else echo "failed $$RELEASE" > /copied/backend || true; echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -222,6 +228,7 @@ services:
 volumes:
   database:
   backups:
+  copied:
 
 networks:
   # A range of its own. Without one Docker looks for a free one itself, and on the shared staging server
