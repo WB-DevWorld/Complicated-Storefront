@@ -4,8 +4,8 @@ import { orderNoticed } from "./events.js"
 import { Medusa, type OrderFacts } from "./medusa.js"
 import { clock, keep } from "./store.js"
 
-type Row = { id: string; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null; campaign_source: string | null; campaign_medium: string | null; campaign_name: string | null; campaign_at: Date | null }
-const factsIn = (r: Row): OrderFacts => ({ id: r.id, channel: r.channel, shop: r.shop, placedAt: r.placed_at.toISOString(), currency: r.currency, cancelled: r.cancelled,
+type Row = { id: string; number: number | null; status: string | null; payment: string | null; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null; campaign_source: string | null; campaign_medium: string | null; campaign_name: string | null; campaign_at: Date | null }
+const factsIn = (r: Row): OrderFacts => ({ id: r.id, number: r.number, channel: r.channel, shop: r.shop, placedAt: r.placed_at.toISOString(), currency: r.currency, cancelled: r.cancelled, status: r.status, payment: r.payment,
   goods: Number(r.goods), delivery: Number(r.delivery), tax: Number(r.tax), discount: Number(r.discount), total: Number(r.total), paid: Number(r.paid), refunded: Number(r.refunded),
   referral: r.referral_code ? { code: r.referral_code, at: r.referral_at?.toISOString() ?? null } : null,
   campaign: r.campaign_source ? { source: r.campaign_source, medium: r.campaign_medium, name: r.campaign_name, at: r.campaign_at?.toISOString() ?? null } : null })
@@ -52,4 +52,18 @@ export class Sales implements OnModuleInit {
   /** When a look at Medusa last reached its end. */
   lastRead(): Promise<Date | null> { return this.look().then((l) => l?.finished_at ?? null) }
   private look() { return this.db.as("sales", async (tx) => (await tx.query<{ complete_until: Date | null; finished_at: Date | null }>("select complete_until, finished_at from sales.look"))[0]) }
+
+  /** Which of these orders were made with the email beside them. Medusa is asked each time, and no email is kept. Throws when one can't be told. */
+  async madeWith(asked: { order: string; email: string }[]): Promise<Set<string>> {
+    const own = new Set<string>()
+    for (let i = 0; i < asked.length; i += Medusa.AT_ONCE) {
+      const some = asked.slice(i, i + Medusa.AT_ONCE), emails = await this.medusa.emails(some.map((a) => a.order))
+      for (const { order, email } of some) {
+        const by = emails.get(order)
+        if (by === undefined) throw new Error("Medusa didn't answer for every order")
+        if (by === email.trim().toLowerCase()) own.add(order)
+      }
+    }
+    return own
+  }
 }

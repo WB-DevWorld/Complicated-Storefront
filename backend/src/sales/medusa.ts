@@ -4,7 +4,9 @@ import { minorOf } from "../platform/index.js"
 
 /** What we keep of an order. Amounts are whole minor units; goods and delivery are after discounts and without tax. */
 export type OrderFacts = {
-  id: string; channel: string; shop: string | null; placedAt: string; currency: string; cancelled: boolean
+  id: string; /** The number people say. */ number: number | null; channel: string; shop: string | null; placedAt: string; currency: string; cancelled: boolean
+  /** Medusa's own words for the order and its payment, such as "pending" and "captured". */
+  status: string | null; payment: string | null
   goods: number; delivery: number; tax: number; discount: number; total: number; paid: number; refunded: number
   referral: { code: string; at: string | null } | null
   /** The link of a campaign that brought the customer (docs/architecture/CAMPAIGNS.md). */
@@ -13,12 +15,12 @@ export type OrderFacts = {
 
 const amount = z.union([z.number(), z.string()])
 const answer = z.object({
-  id: z.string(), sales_channel_id: z.string(), created_at: z.string(), status: z.string(), currency_code: z.string().regex(/^[a-z]{3}$/i), metadata: z.record(z.string(), z.unknown()).nullish(),
+  id: z.string(), display_id: z.union([z.number(), z.string()]).nullish(), /** Medusa sends it without being asked. */ payment_status: z.string().nullish(), sales_channel_id: z.string(), created_at: z.string(), status: z.string(), currency_code: z.string().regex(/^[a-z]{3}$/i), metadata: z.record(z.string(), z.unknown()).nullish(),
   item_total: amount, item_tax_total: amount, shipping_total: amount, shipping_tax_total: amount, discount_total: amount, total: amount,
   payment_collections: z.array(z.object({ captured_amount: amount.nullish(), refunded_amount: amount.nullish() })).nullish(),
 })
-// Nothing about the customer is asked for, so nothing can be kept by mistake.
-const FIELDS = "id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,payment_collections.captured_amount,payment_collections.refunded_amount"
+// Nothing about the customer is asked for here, so nothing can be kept by mistake.
+const FIELDS = "id,display_id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,payment_collections.captured_amount,payment_collections.refunded_amount"
 const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null)
 const time = (x: unknown) => { const t = text(x); return t && !Number.isNaN(Date.parse(t)) ? t : null }
 
@@ -28,7 +30,7 @@ export function factsOf(sent: unknown): OrderFacts {
   // The tax is put together from its two parts, so that goods, delivery and tax add up to what was sold, to the last unit.
   const taxes = { goods: minor(o.item_tax_total), delivery: minor(o.shipping_tax_total) }
   const m = o.metadata, code = text(m?.referral_code), source = text(m?.campaign_source)
-  return { id: o.id, channel: o.sales_channel_id, shop: text(o.metadata?.storefront), placedAt: o.created_at, currency, cancelled: o.status === "canceled",
+  return { id: o.id, number: Number(o.display_id) || null, channel: o.sales_channel_id, shop: text(o.metadata?.storefront), placedAt: o.created_at, currency, cancelled: o.status === "canceled", status: o.status, payment: o.payment_status ?? null,
     goods: minor(o.item_total) - taxes.goods, delivery: minor(o.shipping_total) - taxes.delivery, tax: taxes.goods + taxes.delivery, discount: minor(o.discount_total), total: minor(o.total),
     paid: sum("captured_amount"), refunded: sum("refunded_amount"), referral: code ? { code, at: time(m?.referral_at) } : null,
     campaign: source ? { source, medium: text(m?.campaign_medium), name: text(m?.campaign_name), at: time(m?.campaign_at) } : null }
@@ -71,6 +73,12 @@ export class Medusa {
   async orders(ids: string[]): Promise<OrderFacts[]> {
     const answer = await this.ask("orders", [["fields", FIELDS], ["limit", String(Medusa.AT_ONCE)], ...ids.map((id) => ["id[]", id])])
     return z.array(z.unknown()).parse(answer?.orders).flatMap((o) => read(o) ?? [])
+  }
+
+  /** The email on each of these orders, in small letters, for a yes or no and never to keep. At most AT_ONCE. */
+  async emails(ids: string[]): Promise<Map<string, string>> {
+    const answer = await this.ask("orders", [["fields", "id,email"], ["limit", String(Medusa.AT_ONCE)], ...ids.map((id) => ["id[]", id])])
+    return new Map(z.array(z.object({ id: z.string(), email: z.string().nullish() })).parse(answer?.orders).map((o) => [o.id, (o.email ?? "").trim().toLowerCase()]))
   }
 
   /** The orders whose own record changed at this moment or later, the oldest change first. `next`: where the next page begins, null after the last. */

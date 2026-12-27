@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto"
 import { Inject, Injectable } from "@nestjs/common"
 import { Database, type Tx } from "../platform/index.js"
 import { type AskRequest, type Channel, MESSAGE, type NewRequest, type Stage, STAGES, type Talk, type Told, WAYS_BACK } from "./shapes.js"
-import { add, byRef, change, find, inLine, messagesOf, note, type Person, read, refuse, type Request, talking, wishes } from "./store.js"
+import { add, byRef, change, find, history, inLine, messagesOf, note, type Person, read, refuse, type Request, talking, wishes } from "./store.js"
 import { attach, awaited, leave, tellBack, wantedOf } from "./wishes.js"
 
 const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -190,8 +190,6 @@ export class Requests {
         wanted: r.kind === "wanted" ? { missing: r.missing, pieces: r.quantity, for: r.buyer, place: r.place, neededBy: r.neededBy, asked: r.channel, told: r.told, noLongerNeeded: r.gone } : null, sent: r.createdAt, firstAnswer: r.firstAnswer, closed: r.closedAt, helped: r.helped, messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who, at: m.createdAt, words: m.words })) }))
     })
   }
-  /** Lines of history that the dashboard hasn't taken yet, oldest first. */
-  history() { return this.as(async (tx) => ({ lines: (await tx.query("select id::text, shop, staff, who, what, words, at from service.history order by id limit 200")).map((r) => read(r)) })) }
-  /** The dashboard has written these down. */
-  async taken(ids: string[]) { await this.as((tx) => tx.query("delete from service.history where id = any($1::bigint[])", [ids])) }
+  history() { return this.as(history.waiting) }
+  taken(ids: string[]) { return this.as((tx) => history.taken(tx, ids)) }
 }

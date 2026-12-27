@@ -34,7 +34,8 @@ function listed(name: "orders" | "payments", all: Record<string, unknown>[], q: 
   const ids = q.getAll("id[]"), from = Date.parse(q.get("updated_at[$gte]") ?? "1970-01-01"), offset = Number(q.get("offset") ?? 0), limit = Number(q.get("limit") ?? (name === "orders" ? 15 : 20))
   const time = (x: Record<string, unknown>) => Date.parse(String(x.updated_at)), found = all.filter((x) => (!ids.length || ids.includes(String(x.id))) && time(x) >= from)
   if (q.get("order") === "updated_at") found.sort((a, b) => time(a) - time(b))
-  const fields = new Set((q.get("fields") ?? "id").split(",").map((f) => f.split(".")[0]!))
+  // It adds an order's payment status by itself.
+  const fields = new Set([...(q.get("fields") ?? "id").split(",").map((f) => f.split(".")[0]!), "payment_status"])
   return [200, { [name]: found.slice(offset, offset + limit).map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => fields.has(k)))), count: found.length, offset, limit }]
 }
 
@@ -70,6 +71,6 @@ export async function startBackend() {
 export const paymentOf = (id: string, order: string | null, updated_at: string) => ({ id, updated_at, data: { email: "somebody@example.com" }, payment_collection: { id: `paycol_${id}`, order: order ? { id: order } : null } })
 
 /** An order as Medusa's admin sends it: two pieces of 50.00 with a tenth off, tax inside, and delivery. */
-export const orderOf = (id: string, more: Record<string, unknown> = {}) => ({ id, sales_channel_id: "sc_one", created_at: "2026-12-20T10:00:00.000Z", updated_at: "2026-12-20T10:00:00.000Z", status: "pending", currency_code: "ghs",
+export const orderOf = (id: string, more: Record<string, unknown> = {}) => ({ id, display_id: 41, payment_status: "captured", sales_channel_id: "sc_one", created_at: "2026-12-20T10:00:00.000Z", updated_at: "2026-12-20T10:00:00.000Z", status: "pending", currency_code: "ghs",
   metadata: { storefront: "north", referral_code: "AMA12345", referral_at: "2026-12-19T08:00:00.000Z", campaign_source: "facebook", campaign_medium: "", campaign_name: "paint week", campaign_at: "2026-12-20T09:00:00.000Z" }, email: "somebody@example.com", item_total: 90, item_tax_total: 15, shipping_total: 24.6, shipping_tax_total: 4.1, tax_total: 19.1, discount_total: 10, total: 114.6,
   payment_collections: [{ captured_amount: 114.6, refunded_amount: 0 }], ...more })

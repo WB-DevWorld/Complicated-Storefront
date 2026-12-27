@@ -2,7 +2,7 @@ import type { Events, Tx } from "../platform/index.js"
 import { orderChanged } from "./events.js"
 import type { OrderFacts } from "./medusa.js"
 
-const CHANGING = ["channel", "shop", "currency", "cancelled", "goods", "delivery", "tax", "discount", "total", "paid", "refunded", "referral_code", "referral_at", "campaign_source", "campaign_medium", "campaign_name", "campaign_at"]
+const CHANGING = ["number", "status", "payment", "channel", "shop", "currency", "cancelled", "goods", "delivery", "tax", "discount", "total", "paid", "refunded", "referral_code", "referral_at", "campaign_source", "campaign_medium", "campaign_name", "campaign_at"]
 const ALL = ["id", "placed_at", "read_at", ...CHANGING].join(", "), each = (of: string) => CHANGING.map((c) => `${of}.${c}`).join(", ")
 const rowOf = (o: OrderFacts) => ({ ...o, placed_at: o.placedAt, referral_code: o.referral?.code, referral_at: o.referral?.at,
   campaign_source: o.campaign?.source, campaign_medium: o.campaign?.medium, campaign_name: o.campaign?.name, campaign_at: o.campaign?.at })
