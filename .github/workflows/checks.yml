@@ -1,7 +1,8 @@
 name: Checks
 
 # A change to documents only, in a pull request or on main, gets documents.yml instead, which takes
-# seconds. So it never replaces code that waits here for its checks and its release.
+# seconds. So it doesn't replace code that waits here for its checks and its release. A change to backend/ runs here
+# as well: the dashboard's tests use it, and it is in the dashboard's image.
 on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
@@ -146,7 +147,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: WB-DevWorld/CETECH_Medusa
-          ref: ca288fac5b3973278fba77f6509a54e60592e793
+          ref: 80c54d5dd3472036db5fb9ddd8212146f9b9ec12
           path: .medusa-code
           persist-credentials: false
       - run: corepack enable
@@ -213,8 +214,17 @@ jobs:
       - name: Every field has its place in the database
         run: pnpm check:migrations
         working-directory: dashboard
+      # For the tests that put the back end beside the dashboard, and for the two runs below.
+      - run: pnpm install --frozen-lockfile --ignore-workspace && pnpm build
+        working-directory: backend
       - name: Roles, brands kept apart, publishing, and the shop beside it
         run: pnpm test
+        working-directory: dashboard
+      - name: The same questions, returns and wishes, kept by the back end
+        run: TEST_BACKEND=1 pnpm vitest run requests wants want-lines support asked-for staff-workflow
+        working-directory: dashboard
+      - name: The same answers, emailed by the back end
+        run: TEST_BACKEND=1 TEST_MESSAGES=1 pnpm vitest run support
         working-directory: dashboard
       - name: The staff sign-in test for a real AccessLobby, rehearsed on a pretend one
         run: node tests/live/sign-in.mjs rehearse

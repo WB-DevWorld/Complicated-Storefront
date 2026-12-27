@@ -39,6 +39,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
 | [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
+| [One NestJS back end](docs/decisions/nestjs-back-end.md) | Which of our own code belongs in the NestJS back end, what stays in the shop, the dashboard, Medusa and ERPNext, and why |
+| [NestJS for growth](docs/decisions/nestjs-for-growth.md) | Replaced by the row above. Why new growth features got a NestJS service, and what else was looked at |
 | [Product and commerce architecture](docs/decisions/product-and-commerce-architecture.md) | How all teams debated the ideal system: every decision record with its mark, who said yes, who wasn't heard, what was tried, what is still disputed, and what only the owner can decide |
 
 ## Architecture
@@ -46,6 +48,9 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
+| [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
+| [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
+| [The back end's code](backend/README.md) | Starting it, testing it, adding an area |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
 | [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page, home page and theme settings built, the rest planned |
@@ -65,6 +70,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
+| [Campaigns](docs/architecture/CAMPAIGNS.md) | Following a campaign link to its order, and which link is credited |
 | [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, and who owns rates, points and payouts |
 | [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
@@ -106,6 +112,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Roadmap](docs/plan/ROADMAP.md) | What comes next, and what is recommended |
+| [Technical risk register](docs/plan/TECHNICAL-RISKS.md) | Risks of the architecture: how likely, how bad, what holds each back, the sign that it is happening |
 | [Known issues](docs/plan/KNOWN-ISSUES.md) | Open faults, debt and risks |
 | [The opening day](docs/plan/OPENING-DAY.md) | Every step to Monday's opening, across all teams: who, what first, how to check, how to go back |
 | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |

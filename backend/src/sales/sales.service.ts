@@ -1,0 +1,69 @@
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
+import { Database, Events, type Tx } from "../platform/index.js"
+import { orderNoticed } from "./events.js"
+import { Medusa, type OrderFacts } from "./medusa.js"
+import { clock, keep } from "./store.js"
+
+type Row = { id: string; number: number | null; status: string | null; payment: string | null; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null; campaign_source: string | null; campaign_medium: string | null; campaign_name: string | null; campaign_at: Date | null }
+const factsIn = (r: Row): OrderFacts => ({ id: r.id, number: r.number, channel: r.channel, shop: r.shop, placedAt: r.placed_at.toISOString(), currency: r.currency, cancelled: r.cancelled, status: r.status, payment: r.payment,
+  goods: Number(r.goods), delivery: Number(r.delivery), tax: Number(r.tax), discount: Number(r.discount), total: Number(r.total), paid: Number(r.paid), refunded: Number(r.refunded),
+  referral: r.referral_code ? { code: r.referral_code, at: r.referral_at?.toISOString() ?? null } : null,
+  campaign: r.campaign_source ? { source: r.campaign_source, medium: r.campaign_medium, name: r.campaign_name, at: r.campaign_at?.toISOString() ?? null } : null })
+
+/** What was sold, for every other area. They ask here and never read our tables. */
+@Injectable()
+export class Sales implements OnModuleInit {
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Medusa) private readonly medusa: Medusa) {}
+
+  onModuleInit() { this.events.on(orderNoticed, "sales", "read-order", (tx, { order }) => this.read(tx, order)) }
+
+  /** Keeps a notice from Medusa. The same one again changes nothing. */
+  noticed(notice: { id: string; topic: string; order: { id: string } }) {
+    return this.db.as("sales", async (tx) => {
+      const [fresh] = await tx.query("insert into sales.notices (id, topic, order_id) values ($1, $2, $3) on conflict do nothing returning id", [notice.id, notice.topic, notice.order.id])
+      if (fresh) await this.events.say(tx, orderNoticed, { order: notice.order.id })
+    })
+  }
+
+  /** The notice is only a hint. What counts is what Medusa says now, so the order in which notices come doesn't matter. */
+  private async read(tx: Tx, id: string) {
+    // Two notices about one order wait for each other, so that Medusa isn't asked twice at once.
+    await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`sales.order ${id}`])
+    const asked = await clock(tx), o = await this.medusa.order(id)
+    if (o) await keep(tx, this.events, [o], asked)
+  }
+
+  order(id: string): Promise<OrderFacts | null> {
+    return this.db.as("sales", async (tx) => { const [row] = await tx.query<Row>("select * from sales.orders where id = $1", [id]); return row ? factsIn(row) : null })
+  }
+
+  /** Orders placed in one sales channel from one moment until before another, oldest first. */
+  ordersIn(channel: string, from: Date, before: Date): Promise<OrderFacts[]> {
+    return this.db.as("sales", async (tx) => (await tx.query<Row>("select * from sales.orders where channel = $1 and placed_at >= $2 and placed_at < $3 order by placed_at, id", [channel, from, before])).map(factsIn))
+  }
+
+  /**
+   * Up to when the facts are complete: every order placed before this moment is here, with everything that happened to it
+   * before this moment. It stands still while Medusa is away or the regular look is off, and is null when no look has ever
+   * reached its end. A report about days that end later must say that orders may be missing. Known gap: a part of a
+   * payment, or a refund that was owed, more than 90 days after the order (look.ts).
+   */
+  completeUntil(): Promise<Date | null> { return this.look().then((l) => l?.complete_until ?? null) }
+  /** When a look at Medusa last reached its end. */
+  lastRead(): Promise<Date | null> { return this.look().then((l) => l?.finished_at ?? null) }
+  private look() { return this.db.as("sales", async (tx) => (await tx.query<{ complete_until: Date | null; finished_at: Date | null }>("select complete_until, finished_at from sales.look"))[0]) }
+
+  /** Which of these orders were made with the email beside them. Medusa is asked each time, and no email is kept. Throws when one can't be told. */
+  async madeWith(asked: { order: string; email: string }[]): Promise<Set<string>> {
+    const own = new Set<string>()
+    for (let i = 0; i < asked.length; i += Medusa.AT_ONCE) {
+      const some = asked.slice(i, i + Medusa.AT_ONCE), emails = await this.medusa.emails(some.map((a) => a.order))
+      for (const { order, email } of some) {
+        const by = emails.get(order)
+        if (by === undefined) throw new Error("Medusa didn't answer for every order")
+        if (by === email.trim().toLowerCase()) own.add(order)
+      }
+    }
+    return own
+  }
+}

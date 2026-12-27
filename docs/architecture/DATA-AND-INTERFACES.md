@@ -52,6 +52,7 @@ The shop has no database.
 | `buyerDetails` | Whether the checkout takes the name and tax number of the business an order is for, as `metadata.cetech_buyer` on the order ([how](BUYING-AS-A-BUSINESS.md#the-business-on-an-order)). Off when left out | same |
 | `keepOrders` | Whether a guest's order page offers an account with the order in it ([how](SIGN-IN.md#a-guests-order-in-a-later-account)). Off by default; only the server's file sets it | same |
 | `referrals` | `days`: how long after opening a referral link an order still says so ([how](REFERRALS.md)). Off when left out | `src/settings/referrals.ts` |
+| `campaigns` | `days`: how long after opening a campaign link an order still says which one ([how](CAMPAIGNS.md)). Off when left out; only the server's file sets it | `src/settings/campaigns.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
@@ -82,6 +83,7 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_began` | When a sign-in began and whether a password was asked for; 30 minutes. Only in a shop with `access` | Signed, HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_door` | That this person signed in at this shop itself; 30 days. Only in a shop with `access` | same | same |
 | `sf_<shop>_ref` | The code of the last referral link and when it was opened, for as many days as the shop says. Only in a shop with `referrals` | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/referral.ts` |
+| `sf_<shop>_from` | Source, medium and name of the last campaign link and when it was opened, for as many days as the shop says. Only in a shop with `campaigns` | Signed, HttpOnly, SameSite=Lax, Secure on https | `src/lib/campaign.ts` |
 | `sf_<shop>_preview` | A pass for a draft, until its link ends | Signed, HttpOnly, SameSite=Lax | `src/lib/preview.ts` |
 
 The signature of the first three covers the shop, the purpose and the country, so a cookie can't be moved. Changing `SESSION_SECRET` empties every basket, changes every picture's address and ends every private order link.
@@ -114,7 +116,7 @@ erDiagram
 | `wants` | [What customers ask for that a shop doesn't have](ASKED-FOR.md), one line for each thing, without names. The number of ERPNext's Material Request, typed by staff or [sent back by ERPNext](ASKED-FOR.md#sent-to-erpnext-by-itself). Closed to the ordinary API | `dashboard/src/wants.ts` |
 | `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
 | `ready-answers` | Answers a shop gives often | same |
-| `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them | `dashboard/src/totals.ts` |
+| `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them. [The back end](BACK-END.md#how-the-day-totals-move) keeps them instead once it is switched on | `dashboard/src/totals.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
@@ -275,6 +277,10 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 
 GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
+## The back end
+
+On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`), and `POST /service/…` for [what customers ask](BACK-END.md#how-what-customers-ask-is-switched): `ask` and `mails` with what the shop sends, the rest for staff's pages (`backend/src/service/service.controller.ts`). `POST /partners/list`, `make`, `change`, `remove` and `report` for [referral partners](REFERRALS.md#kept-by-the-back-end), `POST /insight/profit`, and `POST /marketing/spending/write`, `take-back` and `list` for the page Sales and profit. In the dashboard, staff's own changes come to `POST /api/shops/<number>/partners` and `/spending`. `POST /service/carry` and `/partners/carry` take over once what the dashboard held. All of it is a POST, so that no name or number stands in a log of addresses. A refusal that a person should read is `{"error": "…"}`. Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `order_not_understood`, `round_failed`, `wants_not_sent`, `worker_failed`.
+
 ## Log events
 
 One JSON line each, with an `event`. What to do about them: [operations](../operations/OPERATIONS.md#what-the-log-says).
@@ -307,6 +313,12 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `domain_changed` | From the dashboard: a brand's domain has a new status |
 | `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
+| `totals_handed_over`, `totals_not_handed_over` | From the dashboard: the back end has what was counted before, with the number of rows; or not yet, and it is tried again every minute |
+| `service_not_used` | From the dashboard: `BACKEND_PARTS` names `service`, but it holds requests or wishes of its own, so it goes on keeping them itself. `partners_not_used` says the same of referral partners |
+| `service_moved`, `service_not_moved`, `partners_moved`, `partners_not_moved` | From the dashboard, with `move` in `BACKEND_PARTS`: its own lists were copied to the back end, with how many of each; or the back end refused, with the reason, and a person has to look at both lists |
+| `service_away`, `mails_not_read`, `service_history_late` | From the dashboard: the back end didn't answer about what customers ask, or its lines for the history couldn't be written yet. Tried again within a minute. For referral partners: `partners_away`, `partners_history_late` |
+| `profit_away` | From the dashboard: the back end didn't answer the page Sales and profit or its form |
+| `backend_settings_wrong` | From the dashboard: `BACKEND_URL` or `BACKEND_KEY` is missing, too short or not an address it may use. The dashboard then does the work itself |
 | `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |
 | `visitor_unknown` | A form or search came, and nobody trustworthy says from whom, so no limit works. At most once an hour for a shop |
 | `visit_not_sent` | Umami did not take a page view. At most once in ten minutes for a shop |

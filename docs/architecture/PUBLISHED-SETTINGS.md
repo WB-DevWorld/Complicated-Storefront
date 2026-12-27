@@ -148,4 +148,4 @@ What pages and articles can also have:
 
 The rule in `seo.returns`, which search engines read, must say the same as the page `returns`.
 
-CETECH's page `returns` gives 14 days from receiving the goods, with the conditions of the present shop (the owner's choice, 24 December 2026). It says nothing yet about goods that the shop itself sends faulty or wrong. Its words and `seo.returns` stand in `config/cetech.json` and `config/cetech-staging.json`. Change all of them together; a test compares the two numbers.
+CETECH's page `returns` gives 14 days from receiving the goods, with the conditions of the present shop (the owner's choice, 24 December 2026). It says nothing about goods that the shop itself sends faulty or wrong; the owner chose on 26 December to leave it so for now and look at it again later. Its words and `seo.returns` stand in `config/cetech.json` and `config/cetech-staging.json`. Change all of them together; a test compares the two numbers.

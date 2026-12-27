@@ -31,7 +31,7 @@ The live record changes with `deploy/opening.mjs`. It copies what staging tried,
 | The shop at its real address, for testers only | Workflow "Switch the shop's path on or off", `testers` | The shop passes on its own server, and the owner's yes. Then practice orders can be paid with a test card. Close payment before `on` if the test card still works |
 | `cetechbpa.com/intl` for everybody, and the shop's lines in `cetechbpa.com/robots.txt` | The same workflow, `on`. It does both, and `off` takes both back | The shop passes on its own server, and the owner's yes |
 
-**Right after `on`:** start the workflow ["Alarm"](../runbooks/HOSTING.md#the-alarm) for production, and enter [Cloudflare's rule against floods](../runbooks/HOSTING.md#too-many-requests).
+**Right after `on`:** start the workflow ["Alarm"](../runbooks/HOSTING.md#the-alarm) for production, and see that [Cloudflare's rules against robots](../runbooks/HOSTING.md#at-cloudflare) are entered, if the owner has said yes to them.
 
 After payment is released, start the workflow **"Checks before opening"**, `ready`. It reads every product, and fails on an empty shop, a missing price, seller, picture or delivery choice, a missing returns, contact, privacy or delivery page, a test notice, and no way to pay. It places no order, so the real order and its refund are still needed. Because it needs payment to be on, it runs between that release and `/intl`.
 

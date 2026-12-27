@@ -1,0 +1,178 @@
+# The back end
+
+The one home of our own business logic: what keeps a business record, talks to another system on a schedule, sends messages, or must survive a restart. Until 26 December 2026 it was called the growth service. Why it exists: [the decision](../decisions/nestjs-back-end.md).
+
+**State, 27 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` and what customers ask in `service`, referral partners in `partners`, emails in `messages`, spending in `marketing`, and the report on sales and profit in `insight`, each with its way to the dashboard. **Not deployed, and nothing uses it:** every piece has a setting, and all are off. Tested with a real Postgres, the built dashboard and a pretend Medusa. Reading orders was also tried by hand against CETECH Medusa's real code on one computer. Every other area below is planned.
+
+## The whole picture
+
+```mermaid
+flowchart LR
+  C[Customers, partners, advertisers] --> S[Shop<br/>Next.js]
+  Staff --> D[Dashboard<br/>Payload]
+  S -->|what it needs, never waits long| G[Back end<br/>NestJS]
+  D -->|staff screens ask it| G
+  G --> P[(Its own Postgres<br/>one schema for each area)]
+  W[Its worker<br/>same code] --> P
+  W -->|every few minutes: which orders changed?| M[Medusa: baskets, orders, promotions]
+  M -.->|signed notice, only quicker| G
+  W -.->|costs, commission owed, points: planned| E[ERPNext: books]
+```
+
+- **The shop and the dashboard stay the only screens.** The service has no pages of its own.
+- **The shop never needs it to sell.** When it is away, a banner or a poll is missing and the checkout is not.
+
+## Who owns which fact
+
+| Fact | Owner | The back end |
+|---|---|---|
+| Orders, payments, refunds, discounts | Medusa | Keeps a copy of the amounts to count with, without the customer |
+| Costs, books, invoices, commission owed and paid, points | ERPNext | Reads them. Hands over what should be booked |
+| Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
+| Who a person is | AccessLobby | Keeps only AccessLobby's number |
+| Shops, staff, roles, articles, reviews | The dashboard | Never decides who may do what: the dashboard checks the right and then asks |
+| Customers' questions, returns, wishes; day totals; referral partners | The dashboard until each has moved ([the steps](#the-way-there)), then **the back end** | |
+| Campaigns and what was spent on them, clicks, claims, bookings, entries, votes | **The back end** | |
+
+## The areas
+
+| Area | Owns | May use | State |
+|---|---|---|---|
+| `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
+| `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built, switched off |
+| `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
+| `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `messages` | Built, switched off |
+| `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
+| `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `sales` | Spending is built, with its form in the dashboard, switched off. The rest is planned |
+| `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `sales` | Referral partners and what each code brought are built, switched off. Claims, approval and the list to pay out are planned |
+| `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
+| `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
+| `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
+| `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
+
+An area is made when its first feature is built, never empty in advance.
+
+**Three figures that are never mixed.** Generated: what customers paid, less refunds. Attributed: the part of it that a campaign or partner is credited with, by a named rule. An order can carry both a referral code and a campaign. The profit report credits it once, to the newer of the two, so attributed revenue never exceeds generated. Profit: generated, less every cost. While one cost isn't known there is no profit figure, and the report names what is missing. A missing cost never counts as nothing. An area can say what it knows; only `insight` puts them side by side.
+
+## Rules, and what enforces them
+
+| Rule | Enforced by |
+|---|---|
+| An area reaches only its own tables | Postgres: each transaction runs with the area's own role. `backend/tests/platform.test.ts` tries to break it |
+| An area uses another only through its `index.ts`, and only if the list allows it | `backend/tests/areas.test.ts` |
+| No circles between areas | The same test |
+| When the other area must act, say an event; when you need an answer, ask its service | Review |
+| An event is stored in the same transaction as the change it tells of | `Events.say` takes the transaction |
+| What a listener writes happens once. What it does outside may happen twice, so it carries a key | The worker finishes the job in the listener's own transaction. Outside effects: review |
+| Amounts are whole minor units beside a currency. Two currencies are never added | `minorOf` in `backend/src/platform/money.ts`; the sums: review |
+| Only the dashboard's server gets in, with the key in `BACKEND_KEY`. The dashboard checks a person's right first | `FromDashboard` in `backend/src/platform/door.ts`. Every area that answers the dashboard uses it |
+| No name, email, phone or address without a written reason | `sales` never keeps one, and a test holds the exact list of what it asks for. For the partners' report it asks Medusa for the email on an order, only to say whether it is the partner's own |
+| A report never shows a part of the orders as if it were all | `Sales.completeUntil()` says up to when every order is here. That a report asks it: review |
+| An email goes out once. Whoever moves it out of "waiting" sends it, and nobody takes over one that is being sent | The database, and `backend/tests/messages.test.ts` |
+| A message from outside is only a hint. The source is asked again | `sales` |
+| A database step that has run is never changed | `backend/src/migrate.ts` compares a fingerprint |
+
+**Limits of the roles.** They catch mistakes, not an attacker inside the program: the program's login may take on every area's role.
+
+## How the profit report counts
+
+`insight` works a report out anew each time (`backend/src/insight/profit.ts`), for one sales channel, the days asked for and one currency.
+
+| Figure | How |
+|---|---|
+| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back |
+| Attributed | The generated amount of orders credited to a campaign's or partner's link opened in the 30 days before the order. The newer link counts, so an order is credited once |
+| Before marketing | Generated, less the cost of goods, payment fees, packing, delivery and commission |
+| Spent | What staff wrote down for a campaign. An entry for several days is spread evenly over them. Orders of a campaign without an entry have an unknown cost, not none: write 0 for a free one |
+| Profit | Before marketing, less spent. Rent and wages are not in it: operating profit comes from ERPNext |
+
+- **Orders count on the day they were placed.** A later refund changes that earlier day.
+- **Unpaid and cancelled orders wait outside**, counted but without money. So does cash that the rider collects, until Medusa has it as paid. An order that was paid back keeps its costs.
+- **Test money is left out where it is known.** Until [M18](../plan/REQUESTS-TO-TEAMS.md), every order is reported as one that may be a test.
+- **A wrong entry of spending is taken back, never changed**, and it stays on record who wrote it.
+- **It is for deciding, not for the books.** ERPNext has the last word.
+
+**Today it gives no profit**, because nobody tells it the costs: [E9](../plan/REQUESTS-TO-TEAMS.md) asks ERPNext. It gives none either while it isn't known that all orders of the days are here.
+
+**The page** is "Sales and profit" in the dashboard (`dashboard/src/profit.ts`). Seeing it takes `reports.see`, the amounts of orders `money.see` too, and writing down what a campaign cost `referrals.manage`. A shop that shares its sales channel with another gets no report, because spending is kept by channel. **Look at that on staging before switching it on.**
+
+## How an order arrives
+
+1. Every `MEDUSA_SECONDS` the worker asks Medusa which orders and which payments changed since its last look. Both, because taking a payment doesn't move the order's own time ([what we saw](../../LESSONS_LEARNED.md#an-orders-last-change-didnt-move-when-it-was-paid)). Orders of the last 90 days are read again until their money is settled. The first look reads every order there is, and one that fails goes on where it stopped.
+2. A signed notice from Medusa only makes it quicker. It is kept once, together with a job, and the worker reads that order as it is now, so notices may come late, twice or in the wrong order.
+3. When something we keep is new or different, it says `orderChanged`. Each listening area gets a job of its own.
+4. When something fails, the job waits and tries again, 16 times over about 38 hours. Then it waits for a person, and `/healthz` counts it.
+
+**Known gaps.** A part of a payment, or a refund that was owed, more than 90 days after the order is missed unless a notice comes. An order that can't be understood stops the look, and its number is in the log (`order_not_understood`): the facts then stand still instead of hiding it. Medusa sends its notices only to the Bridge today, so there are none here yet.
+
+## The way there
+
+Each step is one or more small pull requests. The old way stays until the new one shows the same numbers, and a setting switches between them.
+
+| Step | What | When it may run | How to go back |
+|---|---|---|---|
+| 0 | The foundation: `platform` and `sales` | Built | Delete the folder |
+| 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, copy, switch | Built, off ([how it moves](#how-the-day-totals-move)). On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
+| 2 | `service`: questions, returns, wishes and the way to ERPNext | Built, off ([how it is switched](#how-what-customers-ask-is-switched)), and tried only with made-up customers. Switched on once step 1 has counted on staging without a fault. Best before the first shop keeps its questions, because then there is nothing to move | Empty the setting. What came in meanwhile stays in the back end |
+| 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Partners and their report are built, off ([how they are switched](REFERRALS.md#kept-by-the-back-end)). Before the first partner is written down, and once orders are read from Medusa. The orders page still asks Medusa | The same |
+| 4 | The profit report as a page in the dashboard, and the regular look at Medusa | Both built, off. Shown to staff once compared by hand with Medusa and ERPNext, after the first paid orders | Hide the page |
+| 5 | `messages`: the answers' emails first, then order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | The answers' emails are built, off ([how they are switched](CUSTOMER-SUPPORT.md)). The rest after the first paid orders | The shop sends again |
+| 6 | Look again: did the dashboard get simpler? And brands' domains: move them or leave them | Three months after the opening | |
+| Later | `engagement`, `advertising`, `content`, one at a time | Each with its first real use | Each is off in every shop until then |
+
+**One step is one piece:** built beside the old one, both shown to give the same answer, switched by one setting, and the old code taken out one release later. From 27 December 2026 the owner wants the steps built side by side and as fast as they are safe, so several wait for their switch at once. Each is still switched on by itself.
+
+**What does not move:** the shop's pages, basket and checkout; the dashboard's shops, texts, pictures, menus, staff, rights and reviews. There the tool does the work, and moving would mean building the tool again.
+
+## How the day totals move
+
+The shop notices nothing: it goes on sending to the dashboard, which passes everything on (`dashboard/src/backend.ts`, `dashboard/src/totals.ts`).
+
+**Switch on:** run the back end with its tables made (`dist/migrate.js`), then set `BACKEND_URL` and `BACKEND_KEY` on the dashboard and `BACKEND_KEY` on the back end. At its start the dashboard hands over what it had counted, and does so once more ten minutes later. Look for `totals_handed_over` in its log. Until then the page shows only what is new.
+
+**Go back:** empty the two settings. The dashboard counts again from what it had. What the back end counted in between isn't shown then, but isn't lost: when it is switched on again, both parts are there.
+
+- **Handing over can be repeated.** What the dashboard had is kept apart (`carried`) and set, never added, so nothing counts twice.
+- **While the back end is away** the shop keeps its numbers and sends them later. The page with the numbers says so, a shop's own copy can't be downloaded, and the rest of the dashboard goes on.
+- **One batch can count twice** if its answer got lost in the very moment of the switch. That is 15 seconds of visits.
+- **The old code** goes one release after the back end has counted on a server without a fault.
+
+`dashboard/tests/backend.test.ts` does all of it with both built apps and compares the page, the pieces sold and the shop's own copy.
+
+## How what customers ask is switched
+
+The shop and staff notice nothing. The shop goes on talking to the dashboard, and staff see the same pages. The dashboard keeps the shops, the staff, their rights, the ready-made answers and the history. It checks each right first and then asks (`dashboard/src/service.ts`).
+
+**Switch on:** the back end runs, `BACKEND_URL` and `BACKEND_KEY` are set, and `BACKEND_PARTS=service` on the dashboard. For the way to ERPNext the back end needs `ERPNEXT_URL` and `ERPNEXT_LOGINS` too; `deploy/dashboard.yml` gives both containers the same ones, and only one of the two sends.
+
+- **What the dashboard already holds is moved only when told to.** Without that it goes on alone and says `service_not_used` at its start, so staff never see half of the list. **To move it:** make a copy of the dashboard's database, set `BACKEND_PARTS` to `service move`, and Deploy. At its start the dashboard copies every request, message, wish and line for ERPNext with its number, says `service_moved` with how many, and uses the back end from then on. Take `move` out again afterwards. The same word moves [referral partners](REFERRALS.md#kept-by-the-back-end).
+- **A move is whole or it isn't there.** The back end counts what arrived before anybody uses it, and one that stopped in the middle begins anew. When it holds something else already, it refuses, and the log says `service_not_moved`: a person has to look at both lists.
+- **The dashboard's own lists stay as they were**, unused, until the old code goes. They hold personal data: whoever deletes a customer's request meanwhile has to delete it there too. The back end remembers their fingerprint, so that a later start knows they were moved.
+- **While the back end is away at such a start,** nobody can tell which list is the right one. Then the pages say that it can't be reached, instead of showing the old one.
+- **Go back:** empty `BACKEND_PARTS`. The dashboard keeps new requests itself. Those that came in meanwhile stay in the back end, nobody sees them on the page, and nothing copies them back. After the first new request the dashboard doesn't switch on again by itself, and a move is refused.
+- **While the back end is away** the shop sends a customer's message to staff by email, as it does without the dashboard. The pages for staff say that what customers ask can't be reached, and the rest goes on.
+- **The history** stays in the dashboard. The back end writes each line down with the change itself, and the dashboard takes it right afterwards, or within a minute. Each line arrives once.
+- **The same tests hold for both ways:** `TEST_BACKEND=1` runs the dashboard's own tests of questions, returns and wishes with the back end beside it. GitHub does both, also for a change to `backend/` alone.
+
+**Until the old code goes,** every change to questions, returns or wishes is made in both places: `dashboard/src/requests.ts`, `wants.ts`, `want-lines.ts`, and `backend/src/service/`. It goes one release after the switch has worked on a server.
+
+## What we copy from Matlao
+
+Matlao ([ContentDomains](https://github.com/WB-DevWorld/ContentDomains), same owner) has built much of this for itself. Read at `c71f034`, files below `apps/api/src/`. The owner asked us to reuse it. Copy a file with its tests and a line that says where it came from.
+
+| Its part | For us | Work |
+|---|---|---|
+| Prices of ad places, seasons, second-price bids, signed view tokens: `promotions/ads-math.ts`, `promotions/promotion-math.ts` | `advertising` | Little: almost no ties to the rest |
+| Which views count, and staff never do: `promotions/ad-traffic.ts` | `advertising` | Some |
+| Bookings with a review by staff: `promotions/ads.service.ts`, `promotions/promotion.service.ts` | `advertising` | Much: tied to its posts, accounts and wallet. Take the rules, write the code anew |
+| An account book that only grows, each entry once: `wallet/wallet-ledger.ts` | Advertisers' prepaid money, if the owner wants it | Little |
+| Revenue from checked payments only, with test money and staff apart: `commerce/revenue.ts` | `insight` | Take the rules. It says itself that costs are not recorded, so profit is new |
+| Questions, answers and their end date: `surveys/surveys.ts` | `engagement` | Some |
+| Alarms, and a log without personal data: `alerts/watch.ts`, `observability.ts` | `platform` | Little |
+| Jobs with a lease: `worker.ts` | Not copied | Ours are simpler: our jobs only touch the database or make one short call |
+
+## Running it
+
+It needs no server of its own. `deploy/dashboard.yml` has it beside the dashboard, in the dashboard's own image, with a database and a login of its own in the dashboard's Postgres, and copies of its own. **It is absent until somebody sets `COMPOSE_PROFILES`** ([how to switch it on](../runbooks/HOSTING.md#the-back-end-beside-the-dashboard)). Rehearsed with the real images on 27 December 2026, on no server yet. It goes to staging next, for the day totals only.
+
+[`backend/README.md`](../../backend/README.md). The service does its worker's jobs in the same process with `WORKER=inside`. When there is much work, run `dist/worker.js` as a second one and leave that setting out. In the rehearsal it used about 41 MB after a few requests, with a limit of 256 MB. It adds 33 MB to the image.

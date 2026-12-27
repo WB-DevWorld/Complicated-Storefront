@@ -1,18 +1,33 @@
 import type { AdminViewServerProps } from "payload"
 import { may, sees } from "../access"
-import { type Fate, PAID, PERIODS, referredOf, STATES, wish } from "../orders"
+import { type Fate, PAID, PERIODS, STATES, wish } from "../orders"
+import { NotReached } from "../part"
+import { broughtBy, partnersElsewhere, partnersOf } from "../partners"
 import { recordOf } from "../publish"
 import { Back, frame, price, time } from "./orders"
+import { PartnerForm } from "./partner-actions"
+import { Button } from "./request-actions"
 import { Badge, Card, Facts, n, Pick, Table, Tiles, type Tone } from "./work"
 
 /** A shop's referral partners, and the orders that each one's code brought. Numbers only: no reward is worked out here. */
 const FATE: Record<Fate, [string, Tone]> = { paid: ["Counts", "on"], waiting: ["Not paid yet", "part"], look: ["Needs a look", "part"], lost: ["Cancelled or paid back", "off"], own: ["Their own order", "off"] }
 
-export const ReferralsPage = (props: AdminViewServerProps) => frame(props, "referrals", "Referral partners", async ({ shop, asked, link }) => {
+export const ReferralsPage = (props: AdminViewServerProps) => frame(props, "referrals", "Referral partners", (x) => inside(x).catch((error: unknown) => {
+  if (!(error instanceof NotReached)) throw error
+  return <p role="alert" className="desk-bad">{error.message}</p>
+}), "referrals.manage")
+async function inside({ shop, asked, link, props }: Parameters<Parameters<typeof frame>[3]>[0]) {
   const { payload, user } = props.initPageResult.req, days = wish.days(asked("days"))
-  const partners = (await payload.find({ collection: "referrers", where: { shop: { equals: shop.id } }, sort: "name", depth: 0, pagination: false, overrideAccess: true })).docs.map((p) => ({ ...p, code: p.code! }))
-  const [{ orders, unknown, all }, record] = [await referredOf(shop, partners, days), await recordOf(payload, shop.id, false) as Record<string, any> | undefined]
-  const today = new Date().toISOString().slice(0, 10), ended = (until?: string | null) => Boolean(until && until.slice(0, 10) < today), changes = may(user, shop.id, "referrals.manage")
+  const partners = await partnersOf(payload, shop.id), changes = may(user, shop.id, "referrals.manage"), path = `/shops/${shop.id}/partners`
+  // Kept by the back end, they are changed on this page. This dashboard's own list has a form of its own.
+  const here = !(await partnersElsewhere(payload)), one = asked("code"), partner = one ? partners.find((p) => p.code === one) : undefined, back = <Back to={link({ days })}>All partners</Back>
+  if (one && !partner) return <>{back}<p role="alert">This shop has no partner with this code.</p></>
+  if (!here && changes && asked("form")) return partner ? <><Back to={link({ code: partner.code, days })}>{partner.name}</Back>
+    <Card title={`Change ${partner.name}`} icon="partners"><Facts list={[["Code", partner.code]]} /><PartnerForm path={path} to={link({ code: partner.code, days })} now={{ code: partner.code, name: partner.name, email: partner.email ?? null, until: partner.until ?? null, note: partner.note ?? null }} /></Card>
+    <Card title="Delete"><p>The orders of this code are then of no partner. To stop somebody, choose a last day instead.</p><Button path={path} body={{ do: "remove", code: partner.code }} label="Delete the partner" ask={`Delete ${partner.name} and the code ${partner.code}? This can't be undone.`} to={link({ days })} /></Card></>
+    : <>{back}<Card title="Add a partner" icon="partners"><p>Somebody who sends customers to the shop with a link of their own. This list promises nobody a reward: what a partner earns is agreed and paid outside this dashboard.</p><PartnerForm path={path} to={link({ days })} /></Card></>
+  const [{ orders, unknown, all, known, ordersUntil }, record] = [await broughtBy(payload, shop, partners, days), await recordOf(payload, shop.id, false) as Record<string, any> | undefined]
+  const today = new Date().toISOString().slice(0, 10), ended = (until?: string | null) => Boolean(until && until.slice(0, 10) < today)
   const count = (list: typeof orders, fate: Fate) => list.filter((o) => o.fate === fate).length
   /** Each currency by itself. An order whose goods can't be told apart from its tax says so, instead of being left out in silence. */
   const goods = (list: typeof orders) => {
@@ -24,12 +39,10 @@ export const ReferralsPage = (props: AdminViewServerProps) => frame(props, "refe
   const cut = !all && <p role="alert" className="desk-bad">There are more orders in this time than can be counted at once. These are only the newest. Choose fewer days.</p>
   const period = (code?: string) => <Pick label="Days" list={PERIODS.map((d) => ({ name: `${d} days`, to: link({ days: d, code }), now: d === days }))} />
 
-  const one = asked("code"), partner = one ? partners.find((p) => p.code === one) : undefined, back = <Back to={link({ days })}>All partners</Back>
-  if (one && !partner) return <>{back}<p role="alert">This shop has no partner with this code.</p></>
   if (partner) {
     const own = orders.filter((o) => o.code === partner.code), open = sees(user, shop.id, "orders.see")
     return <>{back}
-      <header className="work-head"><h2>{partner.name}</h2><Badge tone={ended(partner.until) ? "off" : "on"}>{ended(partner.until) ? "Ended" : "Counts"}</Badge>{changes && <a className="desk-act" href={`/admin/collections/referrers/${partner.id}`}>Change</a>}</header>
+      <header className="work-head"><h2>{partner.name}</h2><Badge tone={ended(partner.until) ? "off" : "on"}>{ended(partner.until) ? "Ended" : "Counts"}</Badge>{changes && <a className="desk-act" href={here ? `/admin/collections/referrers/${partner.id}` : link({ code: partner.code, days, form: 1 })}>Change</a>}</header>
       <Card title="Partner" icon="partners"><Facts list={[["Code", partner.code], ["Link", record?.publicOrigin && <code>{`${record.publicOrigin}${record.publicPath ?? ""}/?ref=${partner.code}`}</code>], ["Email", partner.email], ["Counts from", time(partner.createdAt)], ["Last day", partner.until?.slice(0, 10)], ["Note", partner.note]]} /></Card>
       {period(partner.code)}{cut}
       {!own.length ? <p className="work-none">No orders by this code in this time.</p> : open ? <Table columns={[{ name: "Order" }, { name: "Time (UTC)" }, { name: "Does it count?" }, { name: "Status" }, { name: "Payment" }, ...(shop.money ? [{ name: "Goods", num: true }] : [])]} rows={own.map((o) => ({ key: o.id, cells: [
@@ -39,11 +52,12 @@ export const ReferralsPage = (props: AdminViewServerProps) => frame(props, "refe
   }
   return <>
     {!record?.referrals && <p role="note">This shop doesn't follow referral links yet, so no new order gets a code. The platform owner switches it on in the shop's settings, under Countries and payment.</p>}
-    <div className="work-bar">{period()}{changes && <a className="desk-act" href="/admin/collections/referrers/create">Add a partner</a>}</div>{cut}
+    <div className="work-bar">{period()}{changes && <a className="desk-act" href={here ? "/admin/collections/referrers/create" : link({ days, form: 1 })}>Add a partner</a>}</div>{cut}
     {!partners.length ? <p className="work-none">No partners yet.</p> : <>
       <Tiles list={[{ name: "Paid orders by partners", value: n(count(orders, "paid")) }, { name: "Not paid yet", value: n(count(orders, "waiting")) }, { name: "Need a look", value: n(count(orders, "look")), more: "Partly paid back, or a payment that went wrong" }]} />
       <Table columns={[{ name: "Partner" }, { name: "Code", label: true }, { name: "State" }, { name: "Paid", num: true, label: true }, { name: "Not paid yet", num: true, label: true }, { name: "Needs a look", num: true, label: true }, { name: "Don’t count", num: true, label: true }, ...(shop.money ? [{ name: "Goods, paid", num: true }] : [])]} rows={partners.map((p) => { const list = orders.filter((o) => o.code === p.code); return { key: p.code, cells: [
         <a key="p" href={link({ code: p.code, days })}>{p.name}</a>, p.code, <Badge key="s" tone={ended(p.until) ? "off" : "on"}>{ended(p.until) ? "Ended" : "Counts"}</Badge>, ...(["paid", "waiting", "look"] as const).map((f) => n(count(list, f))), n(count(list, "lost") + count(list, "own")), ...(shop.money ? [goods(list)] : [])] } })} /></>}
     {unknown > 0 && <p>{unknown === 1 ? "1 more order has a code" : `${n(unknown)} more orders have codes`} that belonged to no partner on that day.</p>}
+    {known !== undefined && <p className="soft">Worked out from the {known === 1 ? "1 order" : `${n(known)} orders`} of this time that the back end has heard of. {ordersUntil ? `Orders placed before ${time(ordersUntil)} (UTC) are all here. Newer ones may still be missing.` : "If the shop had more, some are missing here."}</p>}
     <p className="soft">Cancelled orders, those paid back and a partner’s own don’t count. Goods are counted after discounts, without tax and delivery. A code on an order is a hint, not a debt: goods can still come back, so pay a partner only once that time is over. This page works out no reward.</p></>
-}, "referrals.manage")
+}

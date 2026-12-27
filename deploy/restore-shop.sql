@@ -8,6 +8,8 @@
 -- change here. It follows the database's own links instead: the shop, its pages, articles, topics, menus and
 -- pictures, its rules for customers of other shops, its ready-made answers, its referral partners,
 -- their histories, and the rows inside each. What customers wrote stays as it is today: an old copy must not take a question away.
+-- Referral partners that the back end keeps (BACKEND_PARTS) stand in its own database, and this doesn't reach them. A copy from
+-- before that switch brings the dashboard's old ones back, and with those it stops asking the back end at its next start.
 \set QUIET on
 begin;
 select set_config('restore.shop', :'shop', true) \g /dev/null

@@ -1,6 +1,7 @@
 import config from "@payload-config"
 import { getPayload } from "payload"
 import { totalsSchema } from "@/settings/measure"
+import { Away, told } from "../../backend"
 import { fromShop } from "../../publish"
 import { add } from "../../totals"
 
@@ -10,7 +11,9 @@ export async function POST(request: Request) {
   const batch = totalsSchema.safeParse(await request.json().catch(() => null))
   if (!batch.success) return Response.json({ error: "Not totals this dashboard can read" }, { status: 400 })
   try { await add(await getPayload({ config }), batch.data) } catch (error) {
-    console.error(JSON.stringify({ event: "totals_failed", reason: (error as Error).name }))
+    console.error(JSON.stringify({ event: "totals_failed", reason: told(error) }))
+    // The back end can't ever take this one, so the shop must not send it again and again.
+    if (error instanceof Away && [400, 413].includes(error.status)) return Response.json({ error: "Not totals the back end can read" }, { status: 400 })
     return Response.json({ error: "Not saved" }, { status: 500 })
   }
   return new Response(null, { status: 204 })

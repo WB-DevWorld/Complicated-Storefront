@@ -436,3 +436,14 @@ it("offers other products under the basket, full or empty", async () => {
   const go = visitor()
   expect((await go("/shop/gh/en/basket")).body).toContain("New in the shop")
 })
+
+it("waits a moment when Medusa is too busy, and never calls that sold out, not found or unpaid", async () => {
+  const go = visitor(), state = shop.back.state; onTestFinished(() => { state.busy = 0; state.patience = "1" })
+  state.busy = 2; expect((await visitor()("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })).to).toBe(`${site}/shop/gh/en/basket`)
+  await toPay(go); expect((await go("/shop/gh/en/checkout/start", start)).to).toContain("pay.localhost")
+  // Longer than a customer waits.
+  Object.assign(state, { busy: 1e6, patience: "60" })
+  expect((await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })).to).toContain("error=no_answer")
+  const page = await go("/shop/gh/en/products/paint"); expect([200, 500, 503]).toContain(page.status); expect(page.body).not.toMatch(/Out of stock|page was not found/i)
+  expect((await go("/shop/payment/return")).to).toMatch(/waiting$/)
+}, 30_000)

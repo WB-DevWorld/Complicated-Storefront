@@ -52,7 +52,7 @@ With `support.list`, what customers write goes to the dashboard, under "Customer
 
 **The customer** gets a private page for the conversation, `…/help/talk/<link>`, sees each answer there, writes again, and says whether it helped. Whoever has the link can read it; the number that staff and emails name opens nothing. It never shows notes or the names of staff. With an email address the answer comes by email too.
 
-**The shop's server sends those emails,** because the password of its mail stays there. It asks the dashboard every 15 seconds. The dashboard lets one server take each answer, so there is never a second email. When the mail service says no, staff see "did not go out" with a button to send it again. When nobody knows, they see that too, after ten minutes.
+**The shop's server sends those emails,** unless [the back end does](#sending-the-answers-from-the-back-end), because the password of its mail stays there. It asks the dashboard every 15 seconds. The dashboard lets one server take each answer, so there is never a second email. When the mail service says no, staff see "did not go out" with a button to send it again. When nobody knows, they see that too, after ten minutes.
 
 ### Automatic and ready-made answers
 
@@ -79,7 +79,31 @@ In the dashboard: Shops, the part "Help". Whoever may change the shop's look can
 
 The form also needs [`orderEmails`](ORDER-EMAILS.md#switching-it-on) with its password, and `brand.email`. Without them the page shows the rest, and products and orders don't link to it.
 
+**The back end can keep the list instead of the dashboard,** which is switched off. The pages stay the same: [how it is switched](BACK-END.md#how-what-customers-ask-is-switched).
+
 Before switching it on: somebody reads what comes in every working day, and the shop's privacy page says what is kept and where. **Not decided yet, for the owner:** how long conversations are kept. Until then nothing is deleted by itself.
+
+### Sending the answers from the back end
+
+**Built, and switched off.** The area `messages` of the back end can send the answers in place of the shop's server. Staff and customers see the same: the same letter, sender and states, and the button to send again. Only for a shop whose questions [the back end keeps](BACK-END.md#how-what-customers-ask-is-switched), and tested with made-up mail only.
+
+**Switch on,** on the back end's server, all three. The shop's server keeps its own mail settings, because it still sends the notices to staff and the order emails:
+
+| | |
+|---|---|
+| `MAIL_SENDERS` | One line of JSON, each shop by its key: `{"north":{"name":"North","address":"https://north.example/shop","host":"smtp.example.com","port":465,"from":"orders@example.com","answerTo":"help@example.com"}}`. `name`, `address` (`publicOrigin` with `publicPath`) and `answerTo` (the `email` of its `brand`) are what the shop's record says, the rest what its `orderEmails` says. **They are copies:** change them here too when the shop's change |
+| `MAIL_PASSWORDS` | `north=<password>`, a space between two shops. The password of that one address |
+| `HELP_LINK_KEY` | For the customer's private link. Print it where the shop runs, and never put `SESSION_SECRET` itself on the back end: `node -e 'console.log(require("node:crypto").createHash("sha256").update("typed\|"+process.env.SESSION_SECRET).digest("hex"))'`. It also opens what a customer's own browser keeps of a half-filled form, and nothing else. It changes when `SESSION_SECRET` does |
+
+The log says `answers_sent_here` with the shops, or why not. Then answer one question of your own and **open the link in the email**: a wrong key can't be noticed otherwise.
+
+**Who sends, in every moment.** Each answer begins as "waiting". The shop's server takes it by marking it as "sending"; the back end by marking it as "handed", and in the same step puts the email in its queue. Both only work on "waiting", so the first wins and the other finds nothing. That is a rule of the database and not of the setting, so it also holds while the setting changes, with two releases side by side, or with a shop's server that fetched its list before the switch. The setting only decides who looks: a shop with a complete sender isn't in the list for the shop's server any more.
+
+**Switch off:** take the shop out of `MAIL_SENDERS`, or empty the settings. Within seconds, what nobody began to send goes back to the shop's server. What was sent, or perhaps sent, stays as it is. **Before going back to a release without this,** switch off first and wait a minute: an older one knows nothing of the queue.
+
+- **A worker that stops in the middle** leaves "nobody knows", as the shop's server does. Nothing is ever sent twice by itself.
+- **What is kept:** address and text for seven days after the last try. After that only which answer it was, when it was tried and how it ended. Deleting a request deletes its emails too. The copies of the database keep them for as long as those are kept.
+- **In the code:** `backend/src/messages/`, `backend/src/service/answers.ts`. Tests: `backend/tests/messages.test.ts`, which compares the letter with the shop's own, and `TEST_BACKEND=1 TEST_MESSAGES=1` with `dashboard/tests/support.test.ts`.
 
 ## Who owns what
 

@@ -137,6 +137,10 @@ describe("records from the dashboard", () => {
       // Nor is it remembered who sent a customer.
       const links = { referrals: { days: 14 } }, silent = merge(file, file, published({ ...north, ...links })); expect(silent.list.find((s) => s.id === "north")!.referrals).toBeUndefined(); expect(silent.refused.north).toContain("referral links")
       expect(merge(file, file, published({ ...north, ...links, content: privacy })).list.find((s) => s.id === "north")).toMatchObject(links)
+      // Which campaign brought them is for the server's file alone.
+      const from = { campaigns: { days: 14 } }, followed = parseStorefronts([{ ...north, ...from }])
+      expect(merge(file, file, published({ ...north, ...from, content: privacy })).list.find((s) => s.id === "north")!.campaigns).toBeUndefined()
+      expect(merge(followed, followed, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", ...from })
       const own = parseStorefronts([{ ...north, ...links }]); expect(merge(own, own, published({ ...north, name: "New" })).list[0]).toMatchObject({ name: "New", ...links })
       // The password goes to the mail service, so no other secret may be named, and the file's own only goes where the file says.
       const mail = (o: object, base = file) => merge(base, base, published({ ...north, orderEmails: { ...orderEmails, ...o } })).refused.north

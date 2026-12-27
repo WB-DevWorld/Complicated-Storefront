@@ -7,7 +7,7 @@ import type { Bought } from "@/lib/medusa"
 import { mailbox } from "../web/mail.mjs"
 import { site, startShop, visitor } from "../web/start"
 import { paystack } from "./paystack.mjs"
-import { admin, seed } from "./seed.mjs"
+import { aPhone, admin, seed } from "./seed.mjs"
 
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
 let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>
@@ -27,7 +27,7 @@ beforeAll(async () => {
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url, key: process.env.MEDUSA_KEY! },
-    record: { payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }], medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, referrals: { days: 30 }, brand: { ...north.brand, email: DESK } },
+    record: { payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }], medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, campaigns: { days: 30 }, referrals: { days: 30 }, brand: { ...north.brand, email: DESK } },
     env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.BRIDGE_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
   })
 }, 60_000)
@@ -41,7 +41,7 @@ async function add(go: Go, handle: string, quantity: number) {
   return go(`${page}/basket/add`, { variant: field(body, "variant"), handle, quantity: String(quantity) })
 }
 async function toPay(go: Go, email: string, station?: string) {
-  await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
+  await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: aPhone(), address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const { body } = await go(`${page}/checkout/delivery`)
   expect(body).not.toContain("Delivered to your address")
   const words = station ? "by bus" : "Pick up"
@@ -112,7 +112,7 @@ it("shows packs with their pieces, the price of one, and the stock Medusa counts
 
 it("makes one order from a paid basket, and none before it is paid", async () => {
   const go = visitor(), email = someone()
-  await go(`${page}?ref=KOFI2345`)
+  await go(`${page}?ref=KOFI2345`); await go(`${page}?utm_source=facebook&utm_medium=paid&utm_campaign=paint_week`)
   await add(go, "emulsion-paint", 10); await toPay(go, email, "VIP, Circle")
   const p = await pay(go)
   expect(p.to).toContain("http://pay.localhost:9922/page/")
@@ -127,7 +127,7 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
   const orders = await ordersOf(email)
   expect(orders).toHaveLength(1)
-  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en", referral_code: "KOFI2345", referral_at: expect.any(String) } })
+  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en", referral_code: "KOFI2345", referral_at: expect.any(String), campaign_source: "facebook", campaign_medium: "paid", campaign_name: "paint_week", campaign_at: expect.any(String) } })
   // The private link opens the order in a browser that never saw it, and shows nothing about the person.
   const link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!, seen = (await visitor()(link)).body
   expect(seen).toContain(`GH₵${orders[0]!.total.toLocaleString("en", { minimumFractionDigits: 2 })}`); expect(seen).toContain("Paid")
@@ -294,7 +294,7 @@ it("shows what Medusa charges during a sale, with the bulk prices that are lower
   } finally { await call(`/admin/price-lists/${list.id}`, "DELETE") }
 })
 
-const address = (email: string, province: string) => ({ email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province, postal_code: "" })
+const address = (email: string, province: string) => ({ email, first_name: "Ama", last_name: "Test", phone: aPhone(), address_1: "1 Test Street", address_2: "", city: "Accra", province, postal_code: "" })
 /** The delivery choices on the page: Medusa's id with the words and the price beside it. */
 const choices = async (go: Go) => (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1).map((part) => ({ id: part.match(/value="([^"]+)"/)![1]!, words: words(`<${part.split("</label>")[0]}`) }))
 
@@ -326,7 +326,7 @@ it("lets the customer pay the rider in Greater Accra, and asks again when the ad
   const go = visitor(), email = someone()
   await add(go, "angle-grinder", 1); await go(`${page}/checkout/save-address`, address(email, "Greater Accra"))
   const rider = (await choices(go)).find((o) => /Paid to the rider/.test(o.words))
-  // Medusa's code of ca288fa doesn't have the choice yet. Theirs from CM-040 on does, once it is switched on there.
+  // Medusa has the choice, once it is switched on there (CM-040).
   if (!rider) return test.skip()
   expect(rider.words).not.toMatch(/Free|GH₵/)
   await go(`${page}/checkout/save-delivery`, { option: rider.id })
@@ -359,6 +359,19 @@ async function byHand() {
   return { go, email, here, id: order!.id, says, status }
 }
 const UNPAID = /Paid|Thank you|is confirmed/
+
+it("tells the customer in our own words why Medusa doesn't take an order by hand", async () => {
+  const { go, email } = await byHand()
+  /** Puts so many more in the basket and asks to pay by hand. */
+  const ask = async (more: number, who: string) => {
+    await add(go, "work-gloves", more); await toPay(go, who)
+    const { to } = await go(`${page}/checkout/start`, { provider: MOMO, total: field((await go(`${page}/checkout/pay`)).body, "total") })
+    return [to!.split("error=")[1], words((await go(to!)).body)]
+  }
+  const [open, first] = await ask(1, email); expect(open).toBe("momo_open"); expect(first).toContain("You already have a Mobile Money order that is waiting")
+  const [many, second] = await ask(10, someone()); expect(many).toBe("momo_many"); expect(second).toContain("at most 10 pieces of one product")
+  expect(await ordersOf(email)).toHaveLength(1)
+})
 
 it("makes an order that waits for Mobile Money sent by hand, and calls it paid only when staff confirm", async () => {
   const { go, email, here, id, says, status } = await byHand(), ID = `T${Date.now()}`

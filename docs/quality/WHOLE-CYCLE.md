@@ -2,7 +2,7 @@
 
 One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
 
-**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is on in one test shop on staging, and off in every other. **Nothing here proves staging or production.** Staging holds everything the walk needs since 26 December, and the walk there is planned with the ERPNext team for Tuesday 29 December. Production runs older versions.
+**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is on in one test shop on staging, and off in every other. **Nothing here proves staging or production.** Staging holds everything the walk needs since 26 December, and the walk there is planned with the ERPNext team for Sunday 27 December, 16:00 UTC, the first sale first. Production runs older versions.
 
 ## The words used here
 
@@ -12,7 +12,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with the real code of every system and a pretend Paystack. It was repeated on 26 December after each change of the other teams. The last time, at 15:39 UTC, all twelve parts passed with ERPNext 16.60, PIM 0.38.0 (`d6d8ef9`), Bridge 0.32.0 (`2e68acd`), CETECH Medusa `f57be45` and this shop (`d2f7093`), and at 15:43 UTC the three walks of customers' requests. The same PIM and Bridge stand on staging.
+"Walked" was with the real code of every system and a pretend Paystack. It was repeated after each change of the other teams. The last time, on 27 December at 09:46 UTC, all twelve parts passed with ERPNext 16.60, PIM 0.43.0 (`d0db1d8`), Bridge 0.37.0 (`3e5e8ef`), CETECH Medusa `80c54d5` and this shop (`78eb1a1`), and by 09:50 UTC the three walks of customers' requests. By the ERPNext team's word, this PIM and Bridge are its candidate for production.
 
 ## Stage by stage
 

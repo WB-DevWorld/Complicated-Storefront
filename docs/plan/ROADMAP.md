@@ -18,7 +18,7 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 The order of steps across all teams is in [the opening day](OPENING-DAY.md). Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CETECH-SHOP.md), and:
 
 - Messages about an order (placed, paid, sent, cancelled). No system sends any for this shop today.
-- The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The returns page is in, with 14 days (the owner's choice, 24 December 2026). Still open there: what happens when the shop sends faulty or wrong goods, and a lawyer's look. The product page, the basket and the payment page link to them once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
+- The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The returns page is in, with 14 days (the owner's choice, 24 December 2026). Left as it is for now (the owner, 26 December), to be looked at again: what happens when the shop sends faulty or wrong goods. Still open: a lawyer's look. The product page, the basket and the payment page link to them once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
 - Somebody who is called when it breaks.
 
 ## 3. Being built now
@@ -40,6 +40,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 | Menus for each shop | Built. The dashboard online |
 | Articles | Built. The dashboard online, and articles the owner approved |
 | Counting the way from a visit to an order | Built and switched off ([how](../architecture/MEASURING.md)). The dashboard online, and a privacy page. Money and profit: M12 and E7 |
+| Campaign links, followed to the order | Built and switched off ([how](../architecture/CAMPAIGNS.md)). A paragraph on the privacy page and a line in the server's file switch it on. A report of what each campaign cost and earned comes with the back end |
 | Referral links, followed to the order | Built and switched off ([how](../architecture/REFERRALS.md)). Partners and their codes are in the dashboard. A privacy page switches it on. Commission and points: ERPNext and the Bridge (R items), then the owner's rates |
 | Sold, viewing now, customers, same-day delivery and the store on the product page | Built and off ([how](../architecture/TRUST-AND-SERVICE.md)). The dashboard online, then staff fill them in |
 | The dashboard online | Staging first, then a tested staff sign-in |

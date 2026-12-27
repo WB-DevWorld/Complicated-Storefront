@@ -39,6 +39,8 @@ The ERPNext team says before the opening, in [issue 285](https://github.com/WB-D
 
 **Way A: start in ERPNext**
 
+For a shop's order, newer versions of ERPNext show a line of steps over the form, with one main button. It reads **Submit the Sales Order** on the Sales Order, and **Send it out** on the Delivery Note, or **Hand it over** when the customer collects. ERPNext's own **Submit** does the same. Use either, once.
+
 1. **ERPNext:** submit the **Sales Order**, if it is still a draft. This keeps the pieces aside for the customer.
 2. **Pack the goods.** Do **not** press **Fulfill items** in Medusa Admin.
 3. **ERPNext:** submit the **Delivery Note** when the goods leave. For a pickup: when they are packed and set aside.
@@ -66,7 +68,7 @@ The buttons are in Medusa Admin and are the same for both ways.
 **Off. Not for the opening.** The ERPNext team says in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285) when it is on for this shop. From then on, for an order that ERPNext has:
 
 1. Submit the Sales Order, pack, and set the goods aside.
-2. On the store order in ERPNext, press **Ready to Collect**. The customer's page then says "Ready to collect". **Don't submit the Delivery Note yet:** it moves to step 4.
+2. In ERPNext, press **Ready to Collect** on the Sales Order, on its Delivery Note or on the store order: one of them, once. Older versions have it only on the store order. The customer's page then says "Ready to collect". **Don't submit the Delivery Note yet:** it moves to step 4. Pressed too early: **Not Ready After All** takes it back, as long as not everything is handed over. If you already told the customer, call them.
 3. Tell the customer that it is ready **and exactly where to come**. Once the email is on, it does this with the shop's store address and opening hours. If the goods wait anywhere else, such as in a warehouse, call the customer: the email doesn't know that.
 4. At the counter, when the customer has the goods, submit the **Delivery Note**. Until Medusa accepts the Bridge's message for this, press **Mark as picked up** in Medusa Admin too.
 
@@ -126,7 +128,7 @@ Afterwards somebody else pays it back, as the readiness list asks. Each place wh
 | Nobody at the address | The rider calls, then the shop calls. Agree a new day. Don't press **Mark as delivered**. Whether a second trip costs anything is not decided: ask the owner |
 | Pickup not collected after 14 days | Undo the packing (below), then cancel the order in Medusa. That refunds it in full |
 | The customer changed their mind | Within 14 days, unused and in the original packaging. The cost of sending it back is taken off the refund |
-| Wrong, damaged or faulty goods | Not decided for this shop yet. Take photos, don't refuse, and ask the owner |
+| Wrong, damaged or faulty goods | No fixed rule for this shop for now (the owner, 26 December; to be looked at again). Take photos, don't refuse, and ask the owner each time |
 
 **To undo a packing.** Way A: cancel the Delivery Note in ERPNext, **and** cancel the fulfilment in Medusa, because the system never cancels anything there. Way B: cancel the fulfilment in Medusa, and tell the person who looks after ERPNext, who corrects the papers made by hand.
 

@@ -142,26 +142,37 @@ Then start the workflow **"Alarm"**, first for staging. Within about two minutes
 
 ## Too many requests
 
-The shop itself limits what one visitor may send ([`src/lib/limit.ts`](../../src/lib/limit.ts)). A flood should end before it reaches the server, so Cloudflare gets one rule on top. It is looser than the shop's own limits on purpose, the largest of which is 900 search suggestions a minute: many phones on a mobile network share one internet address. **Not entered yet.** It changes the live website's Cloudflare settings, so the owner enters it, once `/intl` is on.
+**One visitor who asks too much** is stopped by the shop itself ([`src/lib/limit.ts`](../../src/lib/limit.ts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
 
-In Cloudflare, `cetechbpa.com`, Security, Security rules, a new **rate limiting rule**. The free plan allows one such rule and these choices. If a rule is there already, don't replace it: send its text first.
-
-| Field | Value |
+| Who | When there isn't time for everybody |
 |---|---|
-| Name | `Shop: search and forms` |
-| Expression (Edit expression) | see below |
-| Counted by | IP address |
-| Requests, period | 200 in 10 seconds |
-| Action, how long | Block, 10 seconds |
+| Basket, checkout, order, account, payment, forms, files, `robots.txt`, sitemaps | Never turned away |
+| Somebody with a cookie of this shop | Turned away last |
+| Somebody without one | Sees "One moment, please" for about 4 seconds, once, and then counts as the line above |
+| Links that robots collect: filters, sorting, old WooCommerce instructions | Turned away first |
 
-```
-(starts_with(http.request.uri.path, "/intl/") and (http.request.uri.path contains "/search" or http.request.uri.path contains "/basket" or http.request.uri.path contains "/checkout" or http.request.uri.path contains "/quick-order" or http.request.uri.path contains "/account" or http.request.uri.path contains "/pages/"))
-```
+The answer is 503 with `x-shop-closed: busy`, which tells search engines to come back and the Worker in front not to repeat the question. The log says `shop_busy`, once a minute at most.
 
-- `/gh` and the rest of the website are not in it. Pictures, scripts and styles aren't either.
-- The rule covers staging's `/intl` too, which is on the same zone. That is the place to look at it first: more than 200 quick requests to a search page must end in 429, and pass again after 10 seconds. Agree the time with the teams that share the server.
-- On a paid plan: count for 1 minute, 1,200 requests, and block for 1 minute.
-- **If customers are stopped by it** (Cloudflare, Security, Events shows them), raise the number or switch the rule off. The shop's own limits stay.
+**VERIFIED** on 26 December 2026 on one computer, with 3,800 made-up products, a pretend Medusa and 12 customers who bought at the same time ([`tests/scale/flood.test.ts`](../../tests/scale/flood.test.ts)). A server is slower or faster than that computer, so read the table as a comparison:
+
+| Robot pages a second | Before | Now |
+|---|---|---|
+| 20 | Customers feel nothing | The same |
+| 40, mostly category pages | Pages took up to 8 seconds, the checkout 2 | The checkout takes a third of a second. Some new visitors wait once |
+| 100 | Not measured. At 60 customers waited up to 23 seconds, and at 150 the program ran out of memory and stopped | The checkout takes a third of a second. Most new visitors wait once |
+| 400 | Not measured | The shop stays up. The checkout takes 0.6 seconds |
+
+Robots that keep the shop's cookie count as people. With 60 to 150 of their pages a second the shop stayed up and the checkout worked, but a new page could take half a minute. That is what Cloudflare is for.
+
+**When `shop_busy` goes on for more than a few minutes:** look in Cloudflare's security events whether people or robots come. Robots: switch on the rule for lists, below. People: a second copy of the shop (`SHOP_COPIES`), if the server has 640 MB to spare.
+
+### At Cloudflare
+
+**Nothing is entered yet.** The domain also carries the live website, so there is one set of steps for both, being agreed in [issue 304](https://github.com/WB-DevWorld/Complicated-Storefront/issues/304): the rules, what must never be behind a robot check, and how they are tried on staging. They are entered only with the owner's yes, and no existing rule is replaced.
+
+- For `/intl` it is one rule, normally switched off: during a flood, a robot check for category and product lists, not for checked search engines or for anybody with a cookie of the shop. The alarm sends such a cookie. The workflows that read the whole shop don't, so don't start them while the rule is on.
+- The rate limiting rule that stood here is dropped. The free plan has one for the whole domain, it counts each address by itself, and the shop does that already.
+- Never use Bot Fight Mode on this domain. It can't leave out single addresses, so it could stop Medusa's messages to `/intl/order-placed`.
 
 ## The operator dashboard
 
@@ -237,7 +248,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 **More containers.** While a release takes over, a request that reached no container is sent once more. Readers noticed nothing in most rehearsals; in one, 1 of 1,875 pages failed ([known issues](../plan/KNOWN-ISSUES.md)). When a container dies, some requests fail for the few seconds until the router knows. If all of the newest are gone, the release before takes over, as today. Look at the server's free memory first. **Staging's server is shared: ask the other teams before setting `SHOP_COPIES` there**, since each container may take 640 MB.
 
-**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops, its ready-made answers and its referral partners. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
+**One shop back from a copy.** [`deploy/restore-shop.sql`](../../deploy/restore-shop.sql) puts back one shop of the dashboard, with its pages, articles, topics, menus, pictures and their versions, its rules for customers of other shops, its ready-made answers and its referral partners. Partners kept by the back end don't come back with it, and a copy from before that switch brings the dashboard's old ones back: at its next start it then stops asking the back end for them. What customers wrote stays as it is today. It leaves every other shop as it is now. Staff keep their rights, and texts written since the copy stay. In a terminal on the server, in the folder of the dashboard's service, with the file beside you:
 
 ```
 docker compose exec backup createdb earlier
@@ -247,6 +258,32 @@ docker compose exec backup dropdb earlier
 ```
 
 An error anywhere changes nothing. A shop's domains, keys, brand and staff are not part of it: they stay as they are now.
+
+## The back end beside the dashboard
+
+[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Staging comes next, for the day totals only.
+
+**Before the first time:** ask on AccessLobby issue 367 whether the shared server has room for 256 MB of memory more. The image grows by 33 MB. It needs no network of its own.
+
+**Switch it on,** in the Environment tab of the dashboard's service, then Deploy:
+
+| Name | Value |
+|---|---|
+| `COMPOSE_PROFILES` | `backend` |
+| `BACKEND_DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can be changed later |
+| `BACKEND_KEY` | New and random, 32 characters or more |
+| `BACKEND_URL` | `http://storefront-backend:3300`. Leave it out at first to run the back end without anybody using it |
+| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there. `move` beside it copies what the dashboard already holds, once ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, in the same way and once orders are read. `profit`: the page Sales and profit, once orders are read. Several with a space between |
+| `MEDUSA_SECONDS` | `300`: the back end reads new and changed orders from Medusa every five minutes, with the dashboard's `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`. Leave it out at first. The first look reads every order, 100 at a time |
+| `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | Leave them out: the shop's server emails staff's answers. [When and how](../architecture/CUSTOMER-SUPPORT.md) |
+
+Then look at the logs: `backend-database` says that the database is there, `storefront-backend` says which tables it made, and with `BACKEND_URL` the dashboard says `totals_handed_over` within a minute or two. That Dokploy passes `COMPOSE_PROFILES` on is **not tested**: if no `storefront-backend` appears, that is why.
+
+**Switch it off:** empty `BACKEND_URL`, `BACKEND_KEY` and `BACKEND_PARTS`, and Deploy. The dashboard counts by itself again, from what it had before. What the back end counted in between is missing there. It is not lost: it stays in the back end's database, and both parts show once the back end is switched on again. Nothing copies it back to the dashboard. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
+
+**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, after each release and every 24 hours. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
+
+**Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`. **After any restore, of either database, deploy once more:** a restored database is a new one that every login may open, and `backend-database` shuts it again at each deploy.
 
 ## The newsletter's list software
 
@@ -260,11 +297,11 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | Stop releases to staging | Repository variable `STAGING_RELEASES` = `off`; for the dashboard `DASHBOARD_RELEASES`. Or disable the workflows "Release to staging" and "Release dashboard to staging" under Actions. A release that has started still finishes |
 | The server's Docker crashed or restarted | Our containers start again by themselves. If they don't, start the existing ones in Dokploy, databases first. Don't clean up before they run: a clean-up removes stopped containers and their images |
 | A service must stay off | Stop it in Dokploy, and stop it again whenever Docker has restarted: `restart: always` brings a stopped container back then |
-| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
+| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green. The shop's also takes an earlier green one, if it is newer than what staging runs, so that later work can wait |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Close payment](#close-payment) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
-| Which release runs | `https://<hosting name>/healthz` |
+| Which release runs | `https://<hosting name>/healthz`. The dashboard's says about the back end too: `off`, `on` or `away` |
 | A 403 with a `ray` in a check | Look it up in Cloudflare, Security, Events: it may be Cloudflare's rule, not the shop. Seen once on staging on 24 December, after several quick runs of the check; cause not found |
 | Logs | Dokploy, the service, Logs. Each error is one JSON line with an `event` |
 
@@ -280,7 +317,7 @@ It takes about a minute and uses the same router as Dokploy, Cloudflare's own Wo
 
 **Not covered by it:** Dokploy itself, real certificates, Cloudflare's cache and security rules, and real speed. Those need staging.
 
-The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back, restoring all of it and restoring one shop.
+The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back, restoring all of it, restoring one shop, and the back end beside it.
 
 ```
 docker build -f dashboard/Dockerfile -t dashboard:rehearsal .

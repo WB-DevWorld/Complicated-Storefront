@@ -59,6 +59,7 @@ The dashboard has its own steps: [dashboard/README.md](../../dashboard/README.md
 | Pictures, installed app | `src/media/`, `src/pwa/` |
 | Sign-in | `src/auth/` |
 | Dashboard | `dashboard/src/` |
+| Back end, on no server yet | `backend/src/` ([how](../../backend/README.md)) |
 | Releases | `deploy/`, `edge/`, `.github/workflows/` |
 
 [Architecture](../architecture/ARCHITECTURE.md) shows how they work together. [Areas and owners](../architecture/AREAS-AND-OWNERS.md) has the rules between them.
@@ -95,6 +96,7 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 |---|---|---|
 | `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes |
 | `checks.yml` | Changes to more than documents, in pull requests and on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
+| `backend.yml` | Changes to `backend/`, and to what it shares with the shop. `checks.yml` runs too | Types, build and tests of the back end |
 | `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
 | `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
 | `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |

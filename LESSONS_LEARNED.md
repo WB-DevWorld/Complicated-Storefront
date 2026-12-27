@@ -20,6 +20,10 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
+- [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
+- [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
+- [The same tests for the old way and the new one](#the-same-tests-for-the-old-way-and-the-new-one)
 - [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
 - [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
 - [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
@@ -78,6 +82,9 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
+- [Building was put off because switching on had to wait](#building-was-put-off-because-switching-on-had-to-wait)
+- [A framework with modules doesn't keep modules apart](#a-framework-with-modules-doesnt-keep-modules-apart)
 - [Nine teams wrote lessons, and hardly anybody read them](#nine-teams-wrote-lessons-and-hardly-anybody-read-them)
 - [An answer to one team that the others needed too](#an-answer-to-one-team-that-the-others-needed-too)
 - [A guess that was written as the plan](#a-guess-that-was-written-as-the-plan)
@@ -163,6 +170,46 @@ Some lessons stand in the file under another subject than here.
 
 ## Tests that tell the truth
 
+### An order's last change didn't move when it was paid
+
+1. **Context.** On 27 December 2026 the [back end](docs/architecture/BACK-END.md) got a regular look at Medusa, to copy the facts of orders that changed.
+2. **Challenge.** The plain way is to ask for orders whose `updated_at` is newer than the last look. It would have missed payments, and nothing would have failed.
+3. **Root cause.** Seen on Medusa 2.24.3: taking a payment in full moves only the payment's time, not the order's. A payment taken in part, or a refund owed after an order was changed, moved neither with Medusa's plain payment provider.
+4. **Action.** Each kind of change was made once on CETECH Medusa's real code, on a throwaway database, watching which times moved. The look now asks for changed orders and for changed payments, and reads recent orders again until their money is settled.
+5. **Outcome.** After every step the copy equalled the order read alone. A change of the last two kinds more than 90 days after the order can still be missed. Not tried with real Paystack or mobile money refunds.
+6. **What we learned.** "Last changed" means what that system's authors meant by it. A pretend Medusa written from the documentation would have passed.
+7. **Do.** Before you copy by date, make each kind of change once on the real system and look which dates move.
+
+### No orders and one cost looked like a loss
+
+1. **Context.** On 27 December 2026 the report on sales and profit got its page in the dashboard, switched off.
+2. **Challenge.** Orders reach the report from Medusa a little later than they are made, and at first not at all. With one campaign cost written down, the page would have shown a loss that never happened.
+3. **Root cause.** The report knew when a cost was missing, but not when orders were.
+4. **Action.** The page gives no profit until it is known that all orders of the days are there, and names what is missing.
+5. **Outcome.** Held by a test. No real figure has been shown to anybody yet.
+6. **What we learned.** An empty table and a day without sales look the same.
+7. **Do.** Let every copy of data say up to when it is complete, and let each report ask that first.
+
+### Two programs that could both send the same email
+
+1. **Context.** On 27 December 2026 the back end learned to email staff's answers, which the shop's server sends today.
+2. **Challenge.** While one hands over to the other, a customer must get the email exactly once, also during a release.
+3. **Root cause.** A setting can't decide it. Each program reads it at another moment, and one may still hold an old list.
+4. **Action.** The database decides: one step moves an answer out of "waiting", and it works only once. Whoever makes that step sends. An email that was being sent when the program stopped is shown to staff as unsure, and never sent again by itself.
+5. **Outcome.** Tested with several workers, one of them stopped in the middle. Never tried with a real mail service.
+6. **What we learned.** The setting only chooses who looks for work. It doesn't protect it.
+7. **Do.** When two programs could do the same work, let one conditional step in the database decide.
+
+### The same tests for the old way and the new one
+
+1. **Context.** On 27 December 2026 customers' questions, returns and wishes were written a second time, for the [back end](docs/architecture/BACK-END.md#how-what-customers-ask-is-switched). Staff and customers must notice nothing.
+2. **Challenge.** New tests for new code would have shown that it does what we remembered. They would not have shown that it does what the old code does.
+3. **Root cause.** The full list of what the old code does stands nowhere but in its own tests.
+4. **Action.** Those tests speak to the dashboard as staff and the shop do, so they run unchanged with `TEST_BACKEND=1`, which puts the back end behind it. Only their direct looks into the database needed a helper that asks the right one.
+5. **Outcome.** 43 of the first 44 passed on the first run. The last had relied on which of three customers asking at the same moment comes first, which nothing promises. New tests were needed only for what is new: the back end away, and a dashboard that must not switch. GitHub runs both ways.
+6. **What we learned.** Tests that go through the front door outlive the code behind it.
+7. **Do.** Test through the address a person or system really uses. Before you replace something, run its old tests against the new one.
+
 ### Every part was tested, and the walk through all of them still found a wrong company
 
 1. **Context.** On 26 December 2026 we walked one product through ERPNext, the PIM, the Bridge, Medusa and this shop on one machine. Each system had hundreds of green tests of its own.
@@ -239,9 +286,9 @@ Some lessons stand in the file under another subject than here.
 2. **Challenge.** 67 tests failed at once, and none of them for a reason in the code.
 3. **Root cause.** The tests and the preview use fixed ports. The second one can't open them.
 4. **Action.** The preview was stopped. To run suites side by side, each now gets a network of its own on Linux: `unshare -rn`, then switch the loopback address on.
-5. **Outcome.** The same version passed all 99.
+5. **Outcome.** The same version passed all 99. On 27 December it happened again in another way: a test run was stopped by hand, two servers it had started lived on, and 7 tests failed until they were ended too.
 6. **What we learned.** Many failures at once are more often the surroundings than the change.
-7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
+7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones. After you stop a run by hand, look for servers it left behind.
 
 ### A pattern that lost its backslash on the way to the database
 
@@ -530,6 +577,36 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### An answer that looked only at what was new
+
+1. **Context.** On 26 December 2026 the owner, who prefers NestJS, asked whether our own back-end logic should move to it. We answered: for new growth features only.
+2. **Challenge.** The owner asked again the same evening, and wanted the whole system explained. The second look reversed the answer.
+3. **Root cause.** The first answer asked where new code should go, and took what was there as settled. Nobody had listed what each program really does. The list showed that the dashboard, chosen to edit shops, had become a second back end: it kept customers' questions, sent wishes to ERPNext and added up totals. No single change had looked like that decision.
+4. **Action.** Everything was counted and sorted by the kind of work, not by its age: what keeps a business record, runs on a schedule, sends messages or must survive a restart goes to the back end. The rest stays. The old decision is marked as replaced, with the reason ([the decision](docs/decisions/nestjs-back-end.md)).
+5. **Outcome.** At most about 1,900 of the dashboard's 8,300 lines and 1,300 of the shop's 20,300 should move, and the specialist systems stay. Two pieces are built, both switched off. Whether the dashboard gets simpler by it is **UNKNOWN** until the old code is gone.
+6. **What we learned.** The owner's question was about the whole, and we had answered a smaller one. A wish for one tool can point at a real fault, also when the tool alone is no reason.
+7. **Do.** Before you defend a choice, list what the system does today, and see whether the reasons for the choice still hold. Look again whenever a program gets a job it wasn't chosen for.
+
+### Building was put off because switching on had to wait
+
+1. **Context.** On 27 December 2026 the first piece of the back end was finished. The second holds customers' names and questions.
+2. **Challenge.** We put the whole second piece off until the first had run on staging, and that waits for the opening.
+3. **Root cause.** Three things were treated as one: writing the code, moving real data and switching it on. Only the last two carry the risk.
+4. **Action.** It was built and tested at once, with made-up customers, behind a setting that is off. Moving data and switching on wait, and need the owner's yes.
+5. **Outcome.** Written and tested the same night. The price: until the old code goes, each change to questions, returns or wishes is made twice.
+6. **What we learned.** "Too early" was true of the switch and not of the work.
+7. **Do.** For anything that waits, ask which part of it waits, and why. Do the rest, and write down what the wait costs.
+
+### A framework with modules doesn't keep modules apart
+
+1. **Context.** On 26 December 2026 the owner asked whether a NestJS modular monolith would keep our business areas apart for years.
+2. **Challenge.** NestJS modules hide classes from each other. They don't hide tables. In a sister project on NestJS with 20 modules, 79 of 127 tables are written by more than one folder.
+3. **Root cause.** All modules share one database login, and one line of SQL is quicker than asking the other module.
+4. **Action.** In `backend/` each area has a schema and a database role of its own, and a test holds the list of who may use whom.
+5. **Outcome.** In the tests, Postgres refuses an area that reads another's table, whatever its code tries. Whether people keep to it over months is **UNKNOWN**.
+6. **What we learned.** A boundary that nothing enforces is a wish. Count what an existing system really does before you copy its shape.
+7. **Do.** Choose the wall first and the framework second. It costs a few lines on the first day, and months later on.
 
 ### Nine teams wrote lessons, and hardly anybody read them
 

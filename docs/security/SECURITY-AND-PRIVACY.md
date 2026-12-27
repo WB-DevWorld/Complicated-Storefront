@@ -18,7 +18,8 @@ This page is public, so it describes protections and not the state of any runnin
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
 | Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
-| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. Everything else can be read without a limit, also by search engines | `src/lib/limit.ts` |
+| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/limit.ts` |
+| Floods of pages from very many addresses | When there isn't time for everybody, baskets, checkouts and customers come first, and visitors without a cookie wait a few seconds | `src/lib/pressure.ts`, [what was measured](../runbooks/HOSTING.md#too-many-requests) |
 | A brand's key read from the dashboard's database or a copy of the settings | Kept locked, for one shop and one name. The shop opens it in memory only | `src/lib/vault.ts` |
 | One brand's record that names another brand's key | Refused | `src/lib/published.ts` |
 | The picture resizer used by others, or to reach inside | Signed addresses, only for sites named in the record | `src/media/address.ts` |
@@ -46,7 +47,7 @@ Only an address that the visitor can't write counts (`src/lib/visitor-address.ts
 
 - `deploy/compose.yml` sets `ADDRESS_FROM`. Set it only where every request comes through a router that adds the caller to `x-forwarded-for`, and no port of the shop is open beside it.
 - **The limits are high on purpose.** Phone networks in Ghana put very many customers behind one address, so a limit made for one person would stop them all. The numbers and their reasons are in `src/lib/limit.ts`.
-- **Each copy counts for itself,** in memory. Two copies can let through twice as much, and a restart starts again. It is a brake on a flood and not a wall: the website in front should limit too. A shared count would need a store that every copy asks; we have none, and it isn't worth one for two copies.
+- **Each copy counts for itself,** in memory. Two copies can let through twice as much, and a restart starts again. It is a brake on a flood and not a wall. A shared count would need a store that every copy asks; we have none, and it isn't worth one for two copies.
 - Cloudflare's networks are written in the code. Compare them with [its list](https://www.cloudflare.com/ips/) at each review of the documents.
 - An edge key is the stronger proof. A shop behind a Worker needs one.
 
@@ -66,7 +67,8 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Fingerprint of an order's id, once an order email went out (off) | So that nobody gets two | A folder on the shop's server | A day |
 | Which goods somebody wants to return, why, and their note (off) | So that staff can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day |
 | Name, email or phone, and what somebody writes on the [help page](../architecture/CUSTOMER-SUPPORT.md) (off) | So that staff can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day. The email or number, a day in memory to count messages |
-| The same, with staff's answers and notes, for a shop that keeps them in the dashboard (off) | So that every colleague sees who waits and what was said | The dashboard's database. Who opened one stands in the shop's history | Until the shop's owner deletes it. How long is for the owner to decide |
+| The same, with staff's answers and notes, for a shop that keeps them in the dashboard (off) | So that every colleague sees who waits and what was said | The dashboard's database, or [the back end's](../architecture/BACK-END.md#how-what-customers-ask-is-switched) once that is switched on. Who opened one stands in the shop's history | Until the shop's owner deletes it. How long is for the owner to decide |
+| The address and text of a staff answer that the back end emails (off) | To send it | The back end's database | Until 7 days after the last try. Then only which message it was, when and how it ended |
 | Name, email or phone, town, and what somebody [asks for that the shop doesn't have](../architecture/ASKED-FOR.md) (off) | To buy it together for everybody who asked, and to tell them | The dashboard's database, as above. Whoever only buys sees what and how many, and no name. ERPNext gets the goods, how many, the towns and the day, and no name or contact | As above. The fifteen-minute cookie too |
 | Name, business, tax number, email, phone, town and note of somebody who asks for a price, and the goods (off) | So that the sales team can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day |
 | Name and tax number of the business an order is for (off) | So that the invoice names it | Medusa, on the basket and order | As long as the order |
@@ -77,11 +79,15 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Stars, words and the name a customer chose for a review (off) | To show it to other customers | The dashboard's database, and the shop's memory and copy file once approved. No email, phone, address or order number | Until the customer or the owner deletes it |
 | Email address for the newsletter (off) | To send it, after the person confirmed | Our list software, with the country, language and day | Passes through; encrypted in the link for 3 days |
 | Visitor's internet address, or the network of an IPv6 one | To limit floods of forms and searches | Memory | A minute or somewhat more |
+| That somebody was asked to wait a moment, when too many came at once. Only the figure 1, the same for everybody | To let them in next time | Cookie in their own browser | 30 minutes |
 | Saved, compared and looked-at products | For the customer | Their own browser | Until they clear it |
 | A page view (off): page, country, region, city, device, language, the website somebody came from | To know what people look at and where they come from | The company's own Umami, without a name, cookie or internet address ([what exactly](../architecture/VISITORS.md#what-umami-is-told)) | 25 months; the visitor's number changes every day |
+| Which campaign link brought a customer, and when it was opened (off) | So that the shop knows which marketing leads to orders | Signed cookie in their own browser; then on the basket and order in Medusa | As many days as the shop says, 90 at most ([how](../architecture/CAMPAIGNS.md)) |
 | Which referral link brought a customer, and when it was opened (off) | So that whoever sent them can be rewarded | Signed cookie in their own browser; then on the basket and order in Medusa | As many days as the shop says, 90 at most ([how](../architecture/REFERRALS.md)) |
 | Speed of a visit | To make the shop faster | A log line without the person | As long as the log |
-| Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times | 90 days |
+| Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times. The back end does the same once it keeps them | 90 days |
+| A referral partner's name, email and staff's note (off) | To know whose code it is, and that a partner's own orders don't count | The dashboard's database, or [the back end's](../architecture/REFERRALS.md#kept-by-the-back-end) once that is switched on. The history names the code, never the person | Until staff delete the partner |
+| Who wrote down what a campaign cost (off) | So that a wrong entry can be asked about | The back end's database, as the staff member's number without a name | As long as the entry |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
 A shop can show [how many pieces were sold and how many people look at a product now](../architecture/TRUST-AND-SERVICE.md). Both are bare counts: no cookie, no address, no customer.

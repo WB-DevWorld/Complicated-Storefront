@@ -8,7 +8,7 @@ on:
     workflows: [Checks]
     types: [completed]
     branches: [main]
-  # By hand: after releases were held, for the newest green commit of main.
+  # By hand: any green commit of main that is newer than what staging runs.
   workflow_dispatch:
     inputs:
       commit: {description: "The full commit; its checks must have passed on main", type: string, required: true}
@@ -46,8 +46,11 @@ jobs:
       - uses: actions/checkout@v7
         with: {ref: "${{ env.COMMIT }}", fetch-depth: 0, persist-credentials: false}
       - name: Is there a newer commit to release instead
-        # On a busy day the checks finish out of order. Only the newest green commit is released.
+        # On a busy day the checks finish out of order. Only the newest green commit is released by itself.
+        # By hand it is the one that was asked for: before an opening, later work may have to wait. The
+        # job below still refuses to go back behind what staging runs.
         id: newest
+        if: github.event_name != 'workflow_dispatch'
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           for green in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=main&event=push&status=success&per_page=20" --jq '.workflow_runs[].head_sha'); do

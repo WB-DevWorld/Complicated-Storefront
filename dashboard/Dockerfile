@@ -12,6 +12,17 @@ COPY dashboard ./dashboard
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN cd dashboard && pnpm build
 
+# The back end travels in the same image, so both are always of one commit, and released and taken back together.
+FROM node:22-bookworm-slim AS backend
+WORKDIR /app/backend
+RUN corepack enable
+COPY backend/package.json backend/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile --ignore-workspace
+COPY backend/tsconfig.json backend/tsconfig.build.json ./
+COPY backend/src ./src
+RUN pnpm build
+RUN CI=true pnpm prune --prod
+
 FROM node:22-bookworm-slim
 WORKDIR /app/dashboard
 ARG RELEASE=unknown
@@ -19,6 +30,10 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 REL
 COPY --from=build --chown=node:node /app/dashboard/.next/standalone /app
 COPY --from=build --chown=node:node /app/dashboard/.next/static ./.next/static
 COPY --chown=node:node config /app/config
+COPY backend/package.json /app/backend/
+COPY backend/migrations /app/backend/migrations
+COPY --from=backend /app/backend/node_modules /app/backend/node_modules
+COPY --from=backend /app/backend/dist /app/backend/dist
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"

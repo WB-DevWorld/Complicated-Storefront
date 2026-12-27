@@ -5,7 +5,9 @@ import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
+import { askerOf, roomFor } from "./lib/pressure"
 import { previewGate } from "./lib/preview"
+import { noteCampaign } from "./lib/campaign"
 import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
 import { visitorOf } from "./lib/visitor-address"
@@ -108,6 +110,10 @@ export async function proxy(request: NextRequest) {
     const kind = /\/(vitals|visits|viewing|order-placed)$/.exec(found.path)?.[1] ?? ""
     if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
+  if (request.method === "GET" || request.method === "HEAD") {
+    const asker = askerOf(found.storefront.id, found.path, request.nextUrl.searchParams, request.cookies.getAll().map((c) => c.name))
+    if (asker && !roomFor(found.storefront.id, asker)) return busy(found.storefront, found.path, "crowd", `frame-ancestors ${framers(found.storefront)}`)
+  }
   const read = costly(found.path, request.nextUrl.searchParams)
   if (read) {
     const visitor = counted(found.storefront, request)
@@ -131,6 +137,7 @@ export async function proxy(request: NextRequest) {
   answer.headers.set("content-security-policy", csp)
   if (onlyCountry(found.storefront) && at === listOfCountries(found.storefront)) answer.cookies.set(listSeen(found.storefront), "1", { httpOnly: true, sameSite: "lax", secure: publicOrigin.startsWith("https:"), path: found.storefront.publicPath || "/", maxAge: 30 * 86_400 })
   noteReferral(found.storefront, request, answer)
+  noteCampaign(found.storefront, request, answer)
   if (SECRET_ADDRESS.test(found.path)) for (const [name, value] of Object.entries(KEEP_ADDRESS)) answer.headers.set(name, value)
   return answer
 }
