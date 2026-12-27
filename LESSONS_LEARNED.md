@@ -20,6 +20,9 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
+- [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
+- [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
 - [The same tests for the old way and the new one](#the-same-tests-for-the-old-way-and-the-new-one)
 - [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
 - [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
@@ -166,6 +169,36 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### An order's last change didn't move when it was paid
+
+1. **Context.** On 27 December 2026 the [back end](docs/architecture/BACK-END.md) got a regular look at Medusa, to copy the facts of orders that changed.
+2. **Challenge.** The plain way is to ask for orders whose `updated_at` is newer than the last look. It would have missed payments, and nothing would have failed.
+3. **Root cause.** Seen on Medusa 2.24.3: taking a payment in full moves only the payment's time, not the order's. A payment taken in part, or a refund owed after an order was changed, moved neither with Medusa's plain payment provider.
+4. **Action.** Each kind of change was made once on CETECH Medusa's real code, on a throwaway database, watching which times moved. The look now asks for changed orders and for changed payments, and reads recent orders again until their money is settled.
+5. **Outcome.** After every step the copy equalled the order read alone. A change of the last two kinds more than 90 days after the order can still be missed. Not tried with real Paystack or mobile money refunds.
+6. **What we learned.** "Last changed" means what that system's authors meant by it. A pretend Medusa written from the documentation would have passed.
+7. **Do.** Before you copy by date, make each kind of change once on the real system and look which dates move.
+
+### No orders and one cost looked like a loss
+
+1. **Context.** On 27 December 2026 the report on sales and profit got its page in the dashboard, switched off.
+2. **Challenge.** Orders reach the report from Medusa a little later than they are made, and at first not at all. With one campaign cost written down, the page would have shown a loss that never happened.
+3. **Root cause.** The report knew when a cost was missing, but not when orders were.
+4. **Action.** The page gives no profit until it is known that all orders of the days are there, and names what is missing.
+5. **Outcome.** Held by a test. No real figure has been shown to anybody yet.
+6. **What we learned.** An empty table and a day without sales look the same.
+7. **Do.** Let every copy of data say up to when it is complete, and let each report ask that first.
+
+### Two programs that could both send the same email
+
+1. **Context.** On 27 December 2026 the back end learned to email staff's answers, which the shop's server sends today.
+2. **Challenge.** While one hands over to the other, a customer must get the email exactly once, also during a release.
+3. **Root cause.** A setting can't decide it. Each program reads it at another moment, and one may still hold an old list.
+4. **Action.** The database decides: one step moves an answer out of "waiting", and it works only once. Whoever makes that step sends. An email that was being sent when the program stopped is shown to staff as unsure, and never sent again by itself.
+5. **Outcome.** Tested with several workers, one of them stopped in the middle. Never tried with a real mail service.
+6. **What we learned.** The setting only chooses who looks for work. It doesn't protect it.
+7. **Do.** When two programs could do the same work, let one conditional step in the database decide.
 
 ### The same tests for the old way and the new one
 

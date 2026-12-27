@@ -16,6 +16,7 @@ For a team that starts something similar: a shop, a platform for several brands,
 | Use exact words for progress: built, merged, deployed, tested, accepted | "Done" meant five different things |
 | Release by moving a pointer to a built image, and keep the last one running | Going back is then a switch, not a new build |
 | Before you replace something, run its old tests against the new one | They hold what nobody wrote down. Ours passed 43 of 44 the first time, and the last had a fault of its own |
+| Before you copy another system's records by their date of change, make each kind of change once and see which dates move | In Medusa a payment didn't move the order's date. We would have missed it silently |
 | List what each program really does, now and then | Our dashboard became a second back end without anybody deciding it |
 | Build a new feature switched off, and merge it | Sign-in, payment and the dashboard could be merged and tested without risk to customers |
 | Run your own instructions on an empty machine | Ours didn't work as written |
