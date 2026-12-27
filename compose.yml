@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3d39d4212a6a313e9b2002e2f6e2173357f2412f0226661925342f59049544c4
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:f5aabb152487c8cd856372a54196cc5e9573a4b2ea7afe28ce201da11773b39a
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -60,7 +60,7 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # "service": the back end keeps what customers ask too. Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
@@ -93,7 +93,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "8dcc81931bb0883bb30831b5c72806248419db9f"
+      RELEASE: "78eb1a1a698a9327d06f857f67d9cb2201dd1802"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -122,7 +122,7 @@ services:
   storefront-backend:
     <<: *safe
     profiles: [backend]
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3d39d4212a6a313e9b2002e2f6e2173357f2412f0226661925342f59049544c4
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:f5aabb152487c8cd856372a54196cc5e9573a4b2ea7afe28ce201da11773b39a
     init: true
     read_only: true
     tmpfs: ["/tmp"]
@@ -137,10 +137,19 @@ services:
       PORT: "3300"
       WORKER: inside
       BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
       ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # Off until all three are set: then answers to customers are emailed from here, and no longer by the shop's
+      # server. docs/architecture/CUSTOMER-SUPPORT.md. The passwords and the key are secret.
+      MAIL_SENDERS: ${MAIL_SENDERS:-}
+      MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
+      HELP_LINK_KEY: ${HELP_LINK_KEY:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s
@@ -188,7 +197,7 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
     environment:
-      RELEASE: "8dcc81931bb0883bb30831b5c72806248419db9f"
+      RELEASE: "78eb1a1a698a9327d06f857f67d9cb2201dd1802"
       PGHOST: database
       PGUSER: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
