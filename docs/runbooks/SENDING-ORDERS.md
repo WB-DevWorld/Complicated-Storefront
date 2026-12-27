@@ -68,7 +68,7 @@ The buttons are in Medusa Admin and are the same for both ways.
 **Off. Not for the opening.** The ERPNext team says in [issue 285](https://github.com/WB-DevWorld/cetech-woocommerce-delivery-engine/issues/285) when it is on for this shop. From then on, for an order that ERPNext has:
 
 1. Submit the Sales Order, pack, and set the goods aside.
-2. On the store order in ERPNext, press **Ready to Collect**. The customer's page then says "Ready to collect". **Don't submit the Delivery Note yet:** it moves to step 4.
+2. In ERPNext, press **Ready to Collect** on the Sales Order, on its Delivery Note or on the store order: one of them, once. Older versions have it only on the store order. The customer's page then says "Ready to collect". **Don't submit the Delivery Note yet:** it moves to step 4. Pressed too early: **Not Ready After All** takes it back, as long as not everything is handed over. If you already told the customer, call them.
 3. Tell the customer that it is ready **and exactly where to come**. Once the email is on, it does this with the shop's store address and opening hours. If the goods wait anywhere else, such as in a warehouse, call the customer: the email doesn't know that.
 4. At the counter, when the customer has the goods, submit the **Delivery Note**. Until Medusa accepts the Bridge's message for this, press **Mark as picked up** in Medusa Admin too.
 
