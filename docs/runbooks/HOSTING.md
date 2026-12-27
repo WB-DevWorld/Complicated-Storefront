@@ -295,15 +295,15 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 
 For a picture that may no longer be shown, such as after a complaint about rights. [What happens by itself](../architecture/PHONES-SPEED-PICTURES.md#when-a-picture-is-taken-down) takes up to two days.
 
-1. **Note its addresses first,** while a page still shows it. In the page's source, `srcset` lists the same picture in several widths, each a `/media/...` address. Take all of them.
-2. **Whoever keeps the product's content** takes it out of the product, and deletes the original from the site where it lies. Its address must answer 404. Without this, our copies come back.
+1. **The PIM and Bridge team's manager** takes the picture down, which deletes the original and all its sizes in the picture store, and clears the network in front of that store. A picture that never came from the store has to be deleted at the site where it lies. Its address must then answer 404.
+2. **Wait for their line** on [DonLoft issue 122](https://github.com/WB-DevWorld/DonLoft/issues/122): "a picture was taken down", with the date and no address. Empty nothing before it, or the shop fetches the picture and makes its copies again.
 3. **Whoever runs the servers** restarts the shop, which empties its memory. A release does that too.
-4. **Whoever has Cloudflare access** opens Caching, Configuration, Custom purge, URL, and gives the addresses from step 1 with the shop's own host name (`intl.cetechbpa.com`), because the Worker fetches them there. **Never "Purge everything":** the website shares that zone.
-5. Open one of the addresses in a private window: it answers 404.
+4. **Whoever has Cloudflare access** opens Caching, Configuration, Custom purge, Prefix, and gives the host name the Worker fetches from with each shop's picture path, such as `intl.cetechbpa.com/intl/media/`. That empties all resized pictures there; they are made again when somebody looks at them. **Never "Purge everything":** the website shares that zone.
+5. If you know a page that showed it, open the page in a private window: the picture is gone.
 
 Phones and browsers that have the picture already can't be emptied from here. They drop it when they next ask, a day or two after they got it. Search engines keep their own copies: ask for removal in Search Console.
 
-Steps 3 to 5 were not tried on a server yet.
+This was agreed with that team on 25 December 2026. Nobody has tried it yet. Later their Bridge sends the shop a signed message, and the shop also reads their list once a day; neither is built here.
 
 ## When something is wrong
 

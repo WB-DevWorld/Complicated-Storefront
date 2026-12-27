@@ -24,7 +24,7 @@ Our copies follow the picture's own site. Once it answers 404 or 410 for the ori
 
 A picture staff put in the dashboard goes when no shop shows it any more: the shop's file a day later, and other copies as above.
 
-Two things keep a copy longer. **While the original's site is away** or answers anything else (403, 500, a redirect), copies stay, so that a failure over there doesn't empty our shelves: in this server's memory for a week, elsewhere until that site answers. And **while the original is still online** we can't know that it was taken down: unpublishing it in the PIM alone is not enough. That needs a message from the PIM ([row 25](PRODUCT-KINDS.md)). What to do at once: [the runbook](../runbooks/HOSTING.md#when-a-picture-must-go).
+Two things keep a copy longer. **While the original's site is away** or answers anything else (403, 500, a redirect), copies stay, so that a failure over there doesn't empty our shelves: in this server's memory for a week, elsewhere until that site answers. And **while the original is still online** we can't know that it was taken down: unpublishing it in the PIM alone is not enough. That needs a message from the PIM ([row 25](PRODUCT-KINDS.md)). A day in the browser was our own proposal. What it costs people on slow phones is not measured. What to do at once: [the runbook](../runbooks/HOSTING.md#when-a-picture-must-go).
 
 ## What may be kept, and where
 
