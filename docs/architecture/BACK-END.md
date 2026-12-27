@@ -109,7 +109,7 @@ Each step is one or more small pull requests. The old way stays until the new on
 |---|---|---|---|
 | 0 | The foundation: `platform` and `sales` | Built | Delete the folder |
 | 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, copy, switch | Built, off ([how it moves](#how-the-day-totals-move)). On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
-| 2 | `service`: questions, returns, wishes and the way to ERPNext, with the answers' emails in `messages` | Built next, off. Best before the first shop switches its help page on, because then there is nothing to move | The same |
+| 2 | `service`: questions, returns, wishes and the way to ERPNext, with the answers' emails in `messages` | Once step 1 has counted on staging without a fault: until it can be switched on, two copies of this code would drift apart, and the first piece proves hosting without personal data. Best before the first shop switches its help page on, because then there is nothing to move | The same |
 | 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Before the first partner is written down | The same |
 | 4 | The profit report as a page in the dashboard, first compared by hand with Medusa and ERPNext. The nightly look at Medusa | After the first paid orders | Hide the page |
 | 5 | Order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | After the first paid orders | The shop sends again |
@@ -152,6 +152,6 @@ Matlao ([ContentDomains](https://github.com/WB-DevWorld/ContentDomains), same ow
 
 ## Running it
 
-It needs no server of its own: on staging it can run beside the dashboard, with a database of its own in the dashboard's Postgres, and so in the same nightly copy. That is not in `deploy/` yet.
+It needs no server of its own. `deploy/dashboard.yml` has it beside the dashboard, in the dashboard's own image, with a database and a login of its own in the dashboard's Postgres, and copies of its own. **It is absent until somebody sets `COMPOSE_PROFILES`** ([how to switch it on](../runbooks/HOSTING.md#the-back-end-beside-the-dashboard)). Rehearsed with the real images on 27 December 2026, on no server yet. It goes to staging with the first dashboard release after the opening.
 
-[`backend/README.md`](../../backend/README.md). A server needs the service, its worker and a Postgres of its own. The service used about 100 MB at rest on 26 December 2026. A limit of 256 MB each for service and worker and 512 MB for the database is a guess to begin with.
+[`backend/README.md`](../../backend/README.md). The service does its worker's jobs in the same process with `WORKER=inside`. When there is much work, run `dist/worker.js` as a second one and leave that setting out. In the rehearsal it used about 41 MB after a few requests, with a limit of 256 MB. It adds 33 MB to the image.

@@ -11,7 +11,7 @@ pnpm install --ignore-workspace
 pnpm build
 node --env-file=.env dist/migrate.js   # tables and roles; safe to run again
 node --env-file=.env dist/main.js      # answers requests, port 3300
-node --env-file=.env dist/worker.js    # does the work that can wait
+node --env-file=.env dist/worker.js    # does the work that can wait. Not needed with WORKER=inside
 ```
 
 The login in `DATABASE_URL` must own the database and may create roles (`createrole`). Give it a Postgres of its own: roles belong to the whole server, and a second one there needs its login to be given the roles by hand.

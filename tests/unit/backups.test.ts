@@ -4,8 +4,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, test } from "vitest"
 
-// The backup loops of the dashboard and the newsletter, run for one pass with a stand-in for pg_dump.
-const files = [["dashboard", "deploy/dashboard.yml"], ["newsletter", "deploy/newsletter/compose.yml"]] as const
+// The backup loops of the dashboard, the back end and the newsletter, run for one pass with a stand-in for pg_dump.
+const files = [["dashboard", "deploy/dashboard.yml"], ["backend", "deploy/dashboard.yml"], ["newsletter", "deploy/newsletter/compose.yml"]] as const
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000)
 
 function pass(name: string, file: string, works: boolean, ages: number[]) {
@@ -16,7 +16,7 @@ function pass(name: string, file: string, works: boolean, ages: number[]) {
   }
   const stand = (command: string, script: string) => { writeFileSync(join(bin, command), `#!/bin/sh\n${script}\n`); chmodSync(join(bin, command), 0o755) }
   stand("pg_dump", works ? 'echo copy > "$3"' : "exit 1")
-  const loop = readFileSync(file, "utf8").match(/^ {10}name=\/backups[\s\S]*?(?=^ {10}sleep )/m)![0]
+  const loop = readFileSync(file, "utf8").match(new RegExp(`^ {10}name=/backups/${name}-[\\s\\S]*?(?=^ {10}sleep )`, "m"))![0]
   const script = loop.replaceAll("$$", "$").replaceAll("/backups", dir).replaceAll("/tmp/copied", join(bin, "copied"))
   execFileSync("sh", ["-ec", script], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, stdio: "pipe" })
   return readdirSync(dir).filter((f) => f.endsWith(".dump")).length

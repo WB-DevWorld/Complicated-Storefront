@@ -259,6 +259,29 @@ docker compose exec backup dropdb earlier
 
 An error anywhere changes nothing. A shop's domains, keys, brand and staff are not part of it: they stay as they are now.
 
+## The back end beside the dashboard
+
+[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Not before the opening: staging keeps the versions that the paid test order used.
+
+**Before the first time:** ask on AccessLobby issue 367 whether the shared server has room for 256 MB of memory more. The image grows by 33 MB. It needs no network of its own.
+
+**Switch it on,** in the Environment tab of the dashboard's service, then Deploy:
+
+| Name | Value |
+|---|---|
+| `COMPOSE_PROFILES` | `backend` |
+| `BACKEND_DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can be changed later |
+| `BACKEND_KEY` | New and random, 32 characters or more |
+| `BACKEND_URL` | `http://storefront-backend:3300`. Leave it out at first to run the back end without anybody using it |
+
+Then look at the logs: `backend-database` says that the database is there, `storefront-backend` says which tables it made, and with `BACKEND_URL` the dashboard says `totals_handed_over` within a minute or two. That Dokploy passes `COMPOSE_PROFILES` on is **not tested**: if no `storefront-backend` appears, that is why.
+
+**Switch it off:** empty `BACKEND_URL` and `BACKEND_KEY`, and Deploy. The dashboard counts by itself again, from what it had before. What the back end counted in between is missing there. It is not lost: it stays in the back end's database, and both parts show once the back end is switched on again. Nothing copies it back to the dashboard. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
+
+**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, after each release and every 24 hours. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
+
+**Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`. **After any restore, of either database, deploy once more:** a restored database is a new one that every login may open, and `backend-database` shuts it again at each deploy.
+
 ## The newsletter's list software
 
 A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
@@ -291,7 +314,7 @@ It takes about a minute and uses the same router as Dokploy, Cloudflare's own Wo
 
 **Not covered by it:** Dokploy itself, real certificates, Cloudflare's cache and security rules, and real speed. Those need staging.
 
-The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back, restoring all of it and restoring one shop.
+The dashboard has its own, with its real database: a missing setting, two releases, the copy before a release, going back, restoring all of it, restoring one shop, and the back end beside it.
 
 ```
 docker build -f dashboard/Dockerfile -t dashboard:rehearsal .

@@ -24,7 +24,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it. The form and the shop's rules agree on every setting (`dashboard/tests/settings.test.ts`, which needs no database) | A real Postgres |
 | `pnpm test` in `backend/` | | The back end: areas can't reach each other's tables, jobs survive a failure, an order becomes facts without the customer, day totals count once and take exactly what the shop sends. `dashboard/tests/backend.test.ts` runs it beside the dashboard, but only when something outside `backend/` changed too | A real Postgres and a pretend Medusa |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
-| `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies | The real image and database |
+| `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies, and the back end beside it: absent, unable to start, switched on, away, off again | The real image and database |
 | `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
 | `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
 
