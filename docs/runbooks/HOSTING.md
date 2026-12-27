@@ -8,7 +8,7 @@
 2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch. A merge that changes only documents starts no checks of the shop and no release: the image holds no documents.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
-5. **"Live check"** reads the online shops every few hours (planned hourly, GitHub runs it less often) and can be started by hand. A failed run is the alarm.
+5. **"Live check"** reads the online shops every few hours (planned hourly, GitHub runs it less often) and can be started by hand. Switched off since 27 December 2026, 20:03 UTC. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
 7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again. That release still runs as the other copy, so nothing is downloaded. With the full commit of an older release that staging had, it goes back to that one instead, and then puts both later ones on again. Done after a nightly clean-up, that proves the server can fetch an old image from GitHub's registry.
 
@@ -126,7 +126,7 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 
 - **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
 - **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
-- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops, but only every few hours: 5 times in the 24 hours to 27 December 2026.
+- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops, but only every few hours: 5 times in the 24 hours to 27 December 2026, and not at all since it was switched off that evening.
 
 **Set-up, by the owner, about 15 minutes (an estimate):**
 
@@ -215,12 +215,13 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
 docker compose exec backup createdb restored
-docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d restored /backups/<file> 2>/dev/null && echo "The copy is good" || echo "STOP: the copy is damaged"
-docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard"
-docker compose up -d storefront-dashboard
+docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d restored /backups/<file> 2>/dev/null \
+  && docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard" \
+  && docker compose up -d storefront-dashboard \
+  || echo "STOP: not restored. Read below before you do anything else"
 ```
 
-The copy goes into an empty database, which then takes the place of the old one. A damaged file says STOP and nothing has changed: don't go on to the next line, `dropdb restored`, and take an older file. The command hides its own error on purpose, because `pg_restore` can print a customer's row in it, and so can the database's log. Never paste either into a chat, an issue or a page. A full disk says STOP too, so look at `df -h` first. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
+The copy goes into an empty database, which then takes the place of the old one. The last four lines are one command, so a damaged file can't take the place of the old database, also when the whole block is pasted: it says STOP, and the old database is still there under its own name. Then `dropdb restored`, and take an older file. The command hides its own error on purpose, because `pg_restore` can print a customer's row in it, and so can the database's log. Never paste either into a chat, an issue or a page. A full disk says STOP too, so look at `df -h` first. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
 
 **Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
 
@@ -252,8 +253,9 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 ```
 docker compose exec backup createdb earlier
-docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d earlier /backups/<file> 2>/dev/null && echo "The copy is good" || echo "STOP: the copy is damaged"
-docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql
+docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d earlier /backups/<file> 2>/dev/null \
+  && docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql \
+  || echo "STOP: the shop was not restored"
 docker compose exec backup dropdb earlier
 ```
 

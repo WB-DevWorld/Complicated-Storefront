@@ -103,7 +103,7 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 | `payments.yml` | By hand, any time | Closes payment within minutes; opens it again |
 | `alarm.yml` | By hand | Puts the alarm that rings a phone on Cloudflare, or takes it off |
 | `before-opening.yml` | By hand | Can every product be sold; many visitors at once on a closed production |
-| `live-check.yml` | Planned every hour; GitHub ran it 5 times in the 24 hours to 27 December 2026 | Reads the online shops from outside |
+| `live-check.yml` | Planned every hour; GitHub ran it 5 times in the 24 hours to 27 December 2026. Switched off since 27 December 2026, 20:03 UTC | Reads the online shops from outside |
 | `search-engines.yml` | Every hour, and at night | Tells search engines what changed; reads the shop as they do |
 
 What each test proves: [testing](TESTING.md). How a release works: [hosting](../runbooks/HOSTING.md).
