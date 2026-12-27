@@ -152,6 +152,6 @@ Matlao ([ContentDomains](https://github.com/WB-DevWorld/ContentDomains), same ow
 
 ## Running it
 
-It needs no server of its own: on staging it can run beside the dashboard, with a database of its own in the dashboard's Postgres, and so in the same nightly copy. That is not in `deploy/` yet.
+It needs no server of its own. `deploy/dashboard.yml` has it beside the dashboard, in the dashboard's own image, with a database and a login of its own in the dashboard's Postgres, and copies of its own. **It is absent until somebody sets `COMPOSE_PROFILES`** ([how to switch it on](../runbooks/HOSTING.md#the-back-end-beside-the-dashboard)). Rehearsed with the real images on 27 December 2026, on no server yet. It goes to staging with the first dashboard release after the opening.
 
-[`backend/README.md`](../../backend/README.md). A server needs the service, its worker and a Postgres of its own. The service used about 100 MB at rest on 26 December 2026. A limit of 256 MB each for service and worker and 512 MB for the database is a guess to begin with.
+[`backend/README.md`](../../backend/README.md). The service does its worker's jobs in the same process with `WORKER=inside`. When there is much work, run `dist/worker.js` as a second one and leave that setting out. In the rehearsal it used about 41 MB after a few requests, with a limit of 256 MB. It adds 33 MB to the image.

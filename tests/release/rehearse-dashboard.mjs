@@ -1,9 +1,10 @@
 // Rehearses releases of the operator dashboard with its real image, database and compose file:
 //   node tests/release/rehearse-dashboard.mjs <image>
-// A first release, a second one, going back, restoring a copy, and restoring one shop only.
+// A first release, a second one, going back, restoring a copy, restoring one shop only, and the back end beside it:
+// absent, broken, switched on, away, and off again.
 // Needs Docker only.
 import { execFileSync } from "node:child_process"
-import { randomBytes } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -17,7 +18,7 @@ const run = (command, args, env = {}) => execFileSync(command, args, { encoding:
 const settings = { DATABASE_PASSWORD: randomBytes(16).toString("hex"), DASHBOARD_SECRET: randomBytes(32).toString("hex"), SETTINGS_KEY: randomBytes(32).toString("hex") }
 const compose = (args, env = settings) => run("docker", ["compose", "-p", project, "-f", file, ...args], env)
 const sql = (text) => compose(["exec", "-T", "database", "psql", "-U", "dashboard", "-d", "dashboard", "-Atc", text])
-const dumps = () => compose(["exec", "-T", "backup", "ls", "/backups"]).split("\n").filter((name) => name.endsWith(".dump")).sort()
+const dumps = () => compose(["exec", "-T", "backup", "ls", "/backups"]).split("\n").filter((name) => /^dashboard-.*\.dump$/.test(name)).sort()
 const say = (text) => console.log(`${new Date().toISOString().slice(11, 19)} ${text}`)
 const must = (ok, text) => { if (!ok) throw new Error(`FAILED: ${text}`); say(`ok: ${text}`) }
 
@@ -114,6 +115,44 @@ try {
   sql(`update shops set name = 'Again' where id = ${mine}`); sql("delete from staff"); restore(shop)
   must(drafts()[shop] === was[shop], "again, after a colleague it names has left")
   compose(["exec", "-T", "backup", "dropdb", "earlier"])
+
+  // The back end, as in docs/runbooks/HOSTING.md. Dokploy doesn't wait for health, so neither does this.
+  const inside = (service, args, env) => compose(["exec", "-T", service, ...args], env)
+  const until = async (what, text) => { for (let i = 0; i < 90; i++) { try { if (await what()) return say(`ok: ${text}`) } catch {} await new Promise((r) => setTimeout(r, 1000)) } throw new Error(`FAILED: ${text}`) }
+  const web = (path, body) => inside("storefront-dashboard", ["node", "-e", `fetch('http://127.0.0.1:3000${path}',{headers:{authorization:'Bearer '+process.env.SETTINGS_KEY,'content-type':'application/json'}${body ? `,method:'POST',body:${JSON.stringify(JSON.stringify(body))}` : ""}}).then(async r=>console.log(r.status))`])
+  const answers = () => web("/healthz") === "200", running = () => compose(["ps", "--services"]).split("\n")
+  const send = (visits) => web("/totals", { batch: randomUUID(), totals: [{ shop, day: new Date().toISOString().slice(0, 10), country: null, steps: { visit: visits }, sources: {}, emptyFor: {} }] })
+  const start = async (more, text) => { Object.assign(settings, more); compose(["up", "-d"]); await until(answers, text) }
+  must(!running().some((s) => s.includes("backend")), "without its setting there is no back end")
+  must(send(2) === "204" && sql("select sum(count) from total_rows") === "2", "and the dashboard counts by itself")
+
+  await start({ COMPOSE_PROFILES: "backend", BACKEND_URL: "http://storefront-backend:3300", BACKEND_KEY: randomBytes(32).toString("hex") }, "with a back end that can't start, because its password is missing, the dashboard starts and answers")
+  must(send(1) === "500", "it tells the shop to keep its numbers")
+  await until(() => /Set BACKEND_DATABASE_PASSWORD/.test(compose(["logs", "backend-database"])), "and the log says what is missing")
+
+  await start({ BACKEND_DATABASE_PASSWORD: randomBytes(16).toString("hex") }, "with the password the dashboard starts again")
+  const there = (text) => inside("database", ["psql", "-U", "dashboard", "-d", "backend", "-Atc", text])
+  await until(() => there("select sum(count) from measuring.totals") === "2", "the back end makes its own tables, and gets what the dashboard had counted")
+  must(send(3) === "204" && there("select sum(count) from measuring.totals") === "5" && sql("select sum(count) from total_rows") === "2", "now it counts, and the dashboard doesn't")
+  const login = (database) => { try { return run("docker", ["compose", "-p", project, "-f", file, "exec", "-T", "-e", `PGPASSWORD=${settings.BACKEND_DATABASE_PASSWORD}`, "database", "psql", "-h", "storefront-dashboard-database", "-U", "backend", "-d", database, "-Atc", "select rolsuper from pg_roles where rolname = current_user"], settings) } catch (error) { return String(error.stderr) } }
+  must(login("backend") === "f" && /permission denied for database/.test(login("dashboard")), "its login is no superuser and can't open the dashboard's database")
+  must(ask("fetch('http://storefront-backend:3300/healthz').then(()=>console.log('found'),()=>console.log('unknown'))") === "unknown", "the other teams' containers can't reach it")
+  const copies = () => inside("backup", ["ls", "/backups"]).split("\n").filter((name) => /^backend-.*\.dump$/.test(name)).sort()
+  await until(() => copies().length > 0, "its database is copied")
+  const copied = copies().length; compose(["up", "-d", "--force-recreate", "backend-backup"])
+  await until(() => copies().length > copied, "and once more when a release comes")
+  inside("backup", ["createdb", "tried"]); inside("backup", ["pg_restore", "--exit-on-error", "-d", "tried", `/backups/${copies().at(-1)}`])
+  must(inside("backup", ["psql", "-d", "tried", "-Atc", "select sum(count) from measuring.totals"]) === "5", "that copy can be put back")
+  inside("backup", ["dropdb", "tried"])
+  say(`the back end uses ${run("docker", ["stats", "--no-stream", "--format", "{{.MemUsage}}", compose(["ps", "-q", "storefront-backend"])])}`)
+
+  compose(["stop", "storefront-backend"])
+  compose(["restart", "storefront-dashboard"]); await until(answers, "while it is away the dashboard starts and answers")
+  must(send(1) === "500", "and the shop keeps its numbers")
+  compose(["start", "storefront-backend"]); await until(() => send(1) === "204", "when it is back, they arrive")
+
+  await start({ BACKEND_URL: "", BACKEND_KEY: "" }, "switched off, the dashboard answers")
+  must(send(4) === "204" && sql("select sum(count) from total_rows") === "6", "and counts by itself again")
 
   say("The dashboard's rehearsal passed.")
 } catch (error) {

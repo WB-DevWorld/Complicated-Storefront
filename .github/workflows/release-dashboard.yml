@@ -54,7 +54,7 @@ jobs:
           if [ -z "$now" ]; then exit 0; fi
           if git merge-base --is-ancestor "$COMMIT" "$now"; then echo "It already has this commit, or a newer one."; echo "skip=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           # A release takes the dashboard away for a moment, so one that changes nothing is left out.
-          if git diff --quiet "$now" "$COMMIT" -- dashboard src config package.json pnpm-lock.yaml deploy/dashboard.yml deploy/render.mjs; then echo "Nothing of the dashboard changed."; echo "skip=yes" >> "$GITHUB_OUTPUT"; fi
+          if git diff --quiet "$now" "$COMMIT" -- dashboard backend src config package.json pnpm-lock.yaml deploy/dashboard.yml deploy/render.mjs; then echo "Nothing of the dashboard changed."; echo "skip=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Build
         if: steps.before.outputs.skip != 'yes'
         run: >-
