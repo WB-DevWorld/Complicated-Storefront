@@ -55,7 +55,7 @@ The history of the shop names the code and never the partner. Partners are in th
 **Switch on** only when all of this is true:
 
 1. The back end runs, and `BACKEND_URL` and `BACKEND_KEY` are set on the dashboard.
-2. The back end has `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `MEDUSA_NOTICE_KEY`, Medusa sends it its notices, and orders from before that were read in. **Otherwise the page shows too few orders.** It says how many orders of the time it counted from: compare that with the orders page.
+2. The back end has `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `MEDUSA_SECONDS`, and its first look at Medusa has reached its end. **Otherwise the page shows too few orders.** It says up to when all orders are in it, or that nobody can tell. The newest five to ten minutes are always still open.
 3. This dashboard holds no partner. With a single one it goes on alone and logs `partners_not_used`. Nothing moves partners yet. Writing one down anew under the same code doesn't carry the earlier orders over, because a code counts from the moment it was made.
 
 **Go back:** take `partners` out of `BACKEND_PARTS`. The dashboard's own list is empty then, and the partners stay in the back end, unseen, until it is put back.

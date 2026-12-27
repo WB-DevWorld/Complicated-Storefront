@@ -50,7 +50,7 @@ it("sorts the orders of a code, and asks Medusa for the emails without keeping o
   await order("other", code, { metadata: { storefront: "south", referral_code: code } }); await order("nameless", code, { metadata: { referral_code: code } }); await order("elsewhere", code, { sales_channel_id: "sc_two" })
   await work()
   const { status, body } = await report()
-  expect(status).toBe(200); expect(body).toMatchObject({ known: 11, unknown: 2 })
+  expect(status).toBe(200); expect(body).toMatchObject({ known: 11, unknown: 2, ordersUntil: null })
   expect(Object.fromEntries(body.orders.map((o: { id: string; fate: string }) => [o.id, o.fate]))).toEqual({ paid: "paid", open: "waiting", gone: "lost", back: "lost", part: "look", judge: "look", own: "own", nameless: "paid" })
   expect(body.orders.find((o: { id: string }) => o.id === "paid")).toEqual({ id: "paid", number: 41, at: expect.any(String), code, status: "pending", payment: "captured", fate: "paid", currency: "ghs", goods: 75 })
   expect((await report({ unmarked: false })).body.orders).toHaveLength(7); expect((await report({ shop: "south" })).body.orders).toEqual([])

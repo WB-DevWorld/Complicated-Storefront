@@ -137,6 +137,10 @@ services:
       PORT: "3300"
       WORKER: inside
       BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}

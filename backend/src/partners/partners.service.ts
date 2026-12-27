@@ -72,17 +72,18 @@ export class Partners {
    * The orders since a moment that came by a link of each partner. A code counts from the day it was made until its last
    * day, so that nobody inherits the orders of somebody who had the same code before. Whatever is on no partner's
    * list is only counted (`unknown`). Goods: after discounts, without tax and delivery, as people write amounts.
-   * `known`: how many orders of this time we have heard of at all.
+   * `known`: how many orders of this time we have heard of at all. `ordersUntil`: all orders placed before then are surely here, null when nobody can tell.
    */
   async report({ shop, channel, unmarked, from }: { shop: string; channel: string; unmarked: boolean; from: string }) {
-    const { partners } = await this.list(shop), byCode = new Map(partners.map((p) => [p.code, p]))
+    // Asked first: an order that comes in between is then in the report and not promised.
+    const until = await this.sales.completeUntil(), { partners } = await this.list(shop), byCode = new Map(partners.map((p) => [p.code, p]))
     const all = (await this.sales.ordersIn(channel, new Date(from), new Date(Date.now() + DAY))).filter((o) => (o.shop === null ? unmarked : o.shop === shop))
     const coded = all.filter((o) => o.referral), found = coded.flatMap((o) => {
       const p = byCode.get(o.referral!.code)
       return p && Date.parse(o.placedAt) >= p.createdAt.getTime() && !(p.until && o.placedAt.slice(0, 10) > p.until) ? [{ o, p }] : []
     }).reverse()
     const own = await this.sales.madeWith(found.flatMap(({ o, p }) => (p.email ? [{ order: o.id, email: p.email }] : [])))
-    return { known: all.length, unknown: coded.length - found.length, orders: found.map(({ o, p }) => ({ id: o.id, number: o.number, at: o.placedAt, code: p.code, status: o.status ?? "", payment: o.payment ?? "", fate: fateOf(o, own.has(o.id)), currency: o.currency.toLowerCase(), goods: Number(`${o.goods}e-${decimalsOf(o.currency)}`) })) }
+    return { ordersUntil: until?.toISOString() ?? null, known: all.length, unknown: coded.length - found.length, orders: found.map(({ o, p }) => ({ id: o.id, number: o.number, at: o.placedAt, code: p.code, status: o.status ?? "", payment: o.payment ?? "", fate: fateOf(o, own.has(o.id)), currency: o.currency.toLowerCase(), goods: Number(`${o.goods}e-${decimalsOf(o.currency)}`) })) }
   }
 
   history() { return this.as(history.waiting) }

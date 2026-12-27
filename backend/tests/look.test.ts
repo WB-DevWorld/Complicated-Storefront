@@ -44,7 +44,7 @@ it("reads all earlier orders the first time, page by page, and asks for nothing 
   expect(until).toBeGreaterThan(began - 6 * MINUTE); expect(until).toBeLessThan(began - 4 * MINUTE); expect(read).toBeGreaterThan(began - 1000)
   // Exactly these, so that a new one is a decision.
   const asked = new Set(on.medusa.asked.flatMap((u) => new URL(u, "http://medusa").searchParams.get("fields")!.split(",")))
-  expect([...asked].sort()).toEqual(["created_at", "currency_code", "discount_total", "id", "item_tax_total", "item_total", "metadata", "payment_collection.order.id", "payment_collections.captured_amount", "payment_collections.refunded_amount", "sales_channel_id", "shipping_tax_total", "shipping_total", "status", "total", "updated_at"])
+  expect([...asked].sort()).toEqual(["created_at", "currency_code", "discount_total", "display_id", "id", "item_tax_total", "item_total", "metadata", "payment_collection.order.id", "payment_collections.captured_amount", "payment_collections.refunded_amount", "sales_channel_id", "shipping_tax_total", "shipping_total", "status", "total", "updated_at"])
   expect(JSON.stringify((await db.pool.query("select * from sales.orders limit 5")).rows)).not.toContain("somebody@example.com")
 })
 

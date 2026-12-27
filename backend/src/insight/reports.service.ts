@@ -13,11 +13,8 @@ const unsure = (r: Report): Report => ({ ...r, beforeMarketing: null, profit: nu
 export class Reports {
   constructor(@Inject(Sales) private readonly sales: Sales, @Inject(Spending) private readonly spending: Spending) {}
 
-  /**
-   * Until when Medusa's orders were surely all read. The one place to ask `sales` once it knows (`Sales.completeUntil`,
-   * docs/architecture/BACK-END.md). Until then nobody can tell, and the report claims no profit.
-   */
-  private async ordersUntil(): Promise<Date | null> { return null }
+  /** Until when Medusa's orders were surely all read. While nobody can tell, the report claims no profit. */
+  private ordersUntil(): Promise<Date | null> { return this.sales.completeUntil() }
 
   /** For staff: the same reports, and whether all orders are in them. */
   async overview(channel: string, shop: string, from: string, before: string): Promise<Overview> {

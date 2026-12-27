@@ -19,10 +19,10 @@ export async function partnersOf(payload: Payload, shop: number): Promise<Partne
   if (await elsewhere(payload)) return (await ask<{ partners: Partner[] }>("list", { shop: await keyOf(payload, shop) })).partners
   return (await payload.find({ collection: "referrers", where: { shop: { equals: shop } }, sort: "name", depth: 0, pagination: false, overrideAccess: true })).docs.map((p) => ({ ...p, code: p.code! }))
 }
-/** `known`: how many orders of these days the back end has heard of. Only when it worked this out. */
-export async function broughtBy(payload: Payload, shop: Shop, partners: Partner[], days: number): Promise<Referred & { known?: number }> {
+/** `known`: how many orders of these days the back end has heard of. `ordersUntil`: all placed before then are surely in it, null when nobody can tell. Only when it worked this out. */
+export async function broughtBy(payload: Payload, shop: Shop, partners: Partner[], days: number): Promise<Referred & { known?: number; ordersUntil?: string | null }> {
   if (!(await elsewhere(payload))) return referredOf(shop, partners, days)
-  const { orders, ...rest } = await ask<Omit<Referred, "all"> & { known: number }>("report", { shop: shop.key, channel: shop.channel, unmarked: shop.unmarked || !shop.shared, from: since(days) }, REPORT)
+  const { orders, ...rest } = await ask<Omit<Referred, "all"> & { known: number; ordersUntil: string | null }>("report", { shop: shop.key, channel: shop.channel, unmarked: shop.unmarked || !shop.shared, from: since(days) }, REPORT)
   // Whoever may not see amounts gets none, as in orders.ts.
   return { ...rest, all: true, orders: shop.money ? orders : orders.map((o) => ({ ...o, goods: null })) }
 }

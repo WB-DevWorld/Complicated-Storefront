@@ -1,6 +1,5 @@
 name: Back end
-# Its own checks, because it is an app of its own that no shop uses yet. checks.yml stays out when a change
-# touches nothing else but this and documents.
+# Its own quick checks. checks.yml runs too, because the dashboard uses it.
 on:
   pull_request:
     paths: ["backend/**", "src/settings/measure.ts", "src/settings/support.ts", "src/lib/requests.ts", "src/lib/typed.ts", "src/order-email/post.ts", "src/text/help.ts", "tests/web/mail.mjs", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
