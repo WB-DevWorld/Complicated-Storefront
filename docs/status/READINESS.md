@@ -4,7 +4,7 @@
 
 **The answer today: not ready.** [The shortest safe way to the first sale](#the-shortest-safe-way-to-the-first-sale) is sorted below. The software for a first, simple opening is mostly built. What is missing is goods to sell, a server for our shop, the last updates, and one order proven from end to end on production.
 
-**The opening is not on Monday 28 December any more,** by the ERPNext team's note of 26 December, 15:24 ([Medusa issue 95](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)): the owner decided that both shops open together with ERPNext's live system. The new date is not set. Where this list says "Monday", read "the opening day".
+**The owner decided on 27 December 2026, 17:27: the new CETECH shop at `cetechbpa.com/intl` opens in January 2028,** together with the launch of the whole platform. No day in January is named. This is our shop's date only. The owner said nothing in it about the present shop at `/gh`, about Matlao, or about ERPNext's production update; their teams' own pages count for those. It replaces 28 December 2026, and the note of 26 December that both shops open together with ERPNext's live system ([Medusa issue 95](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)), as far as our shop is concerned. Where this list says "Monday", read "the opening day".
 
 **The words.** Not started; In progress; Implemented (code and tests exist); Integrated (works together with the next system on staging); Testing; Passed; Blocked; Deferred (after the opening, on purpose). "Launch-ready" is only what says Passed. A part that is built and switched off counts as Implemented.
 
@@ -12,7 +12,7 @@
 
 **Sorted on 26 December 2026, 18:41,** because the owner asked that day (18:36) that selling comes first and nothing optional holds it up. This part is about the CETECH shop only. The ERPNext, PIM and Bridge team does the same for its systems and for the existing WooCommerce shop at `cetechbpa.com/gh`. Read in our code, on our staging and in the other teams' newest pages.
 
-**The verdict: NOT READY.** The software is no longer what holds the shop up. It becomes "ready for a controlled soft launch" when the lines under "must" are done. Nobody has yet paid in our shop, on staging or anywhere else.
+**The verdict: NOT READY.** The shop opens in January 2028 (see above), so nothing below is urgent; it stays the list of what must work first. The software is no longer what holds the shop up. It becomes "ready for a controlled soft launch" when the lines under "must" are done. Nobody has yet paid in our shop, on staging or anywhere else.
 
 **Must work before the first customer pays**
 
