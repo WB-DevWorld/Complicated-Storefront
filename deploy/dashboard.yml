@@ -146,10 +146,13 @@ services:
   backend-database:
     <<: *safe
     profiles: [backend]
-    restart: "on-failure:20"
+    # Its work is done once. After a fault, deploy again.
+    restart: "no"
     image: postgres:16-bookworm
     cap_drop: [ALL]
     mem_limit: 64m
+    depends_on:
+      database: {condition: service_healthy}
     environment:
       PGHOST: database
       PGUSER: dashboard
