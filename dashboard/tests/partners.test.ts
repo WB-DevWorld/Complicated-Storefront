@@ -41,7 +41,7 @@ beforeAll(async () => {
 })
 afterAll(async () => { await browser?.close(); await board?.stop(); medusa?.stop(); for (const k of KEYS) delete process.env[k] })
 
-it("shows the same page both ways, and switches only while this dashboard holds no partner", async () => {
+it("shows the same page both ways, and moves the partners only when told to", async () => {
   const kofi = { name: "Kofi Partner", code: CODE, email: "Kofi@Example.test", note: "Paid by the month" }, old = { name: "Old Partner", code: "ENDED234", until: ago(5).slice(0, 10) }
   medusa.state.orders = [order(CODE), order(CODE), order(CODE, { payment_status: "not_paid", payment_collections: [{ captured_amount: 0, refunded_amount: 0 }] }), order(CODE, { status: "canceled" }), order(CODE, { payment_status: "refunded" }), order(CODE, { payment_collections: [{ captured_amount: 130, refunded_amount: 20 }] }), order(CODE, { status: "requires_action" }),
     order(CODE, { email: "kofi@example.test", payment_status: "not_paid" }), order(CODE, { created_at: ago(1) }), order("ENDED234"), order("MADEUP22"), order(null), order(CODE, { currency_code: "usd", item_total: 12.5, item_tax_total: 2.5 }), order(CODE, { metadata: { referral_code: CODE } }),
@@ -53,13 +53,13 @@ it("shows the same page both ways, and switches only while this dashboard holds 
 
   settings.BACKEND_PARTS = "service partners"; await board.nextDay()
   expect((await act(seller, north, { do: "make", ...kofi })).status).toBe(409); expect(await looks()).toEqual(before); expect(board.kept("select count(*) from partners.partners")).toEqual(["0"])
-  for (const id of made) expect((await seller.call("DELETE", `/referrers/${id}`)).status).toBe(200)
-  await board.nextDay(); await tell()
-  for (const x of [kofi, old]) expect((await act(seller, north, { do: "make", ...x })).status).toBe(200)
-  expect(await looks()).toEqual(before)
+  settings.BACKEND_PARTS = "service partners move"; await board.nextDay(); await tell()
+  expect(await looks()).toEqual(before); expect(board.kept("select code, shop, until, note from partners.partners order by code")).toEqual([`ENDED234|north|${old.until}|`, `${CODE}|north||Paid by the month`])
+  // Those here stay as they were, so that the next start knows that they were moved.
+  expect((await seller.call("DELETE", `/referrers/${made[0]}`)).status).toBe(409); settings.BACKEND_PARTS = "service partners"; await board.nextDay(); expect(await looks()).toEqual(before)
   expect(words(await page(seller))).toContain("Worked out from the 14 orders of this time that the back end has heard of")
   // The old form can't begin a second list, not even for the platform owner.
-  expect((await platform.call("POST", "/referrers", { shop: north, name: "Second" })).status).toBe(409); expect(board.sql("select count(*) from referrers")).toEqual(["0"])
+  expect((await platform.call("POST", "/referrers", { shop: north, name: "Second" })).status).toBe(409); expect(board.sql("select count(*) from referrers")).toEqual(["2"])
 })
 
 it("lets only staff with the permission in this shop see and change them", async () => {

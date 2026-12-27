@@ -9,7 +9,7 @@ import { sent } from "./together"
  * by the back end, which then also works out what each code brought, from the orders it knows. How it is switched:
  * docs/architecture/REFERRALS.md.
  */
-const { elsewhere, ask, change, follow } = partOf("partners", { own: ["referrers"], away: "The referral partners can't be reached right now. Try again in a few minutes, and look first whether your last change is there." })
+const { elsewhere, ask, change, follow } = partOf("partners", { own: [{ collection: "referrers", from: "referrers", to: "partners", as: "'until', (t.until at time zone 'UTC')::date" }], away: "The referral partners can't be reached right now. Try again in a few minutes, and look first whether your last change is there." })
 export { elsewhere as partnersElsewhere, follow as followPartners }
 const REPORT = 20_000 // The back end asks Medusa whose orders they are.
 

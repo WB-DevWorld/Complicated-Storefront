@@ -6,4 +6,9 @@ import { partOf } from "./part"
  */
 export { keyOf, NotReached } from "./part"
 export const NOT_REACHED = "What customers ask can't be reached right now. Try again in a few minutes, and look first whether your last change is there."
-export const { elsewhere, ask: askService, change: changeThere, follow: followService } = partOf("service", { own: ["requests", "wants"], away: NOT_REACHED, seconds: () => Math.min(60, Number(process.env.ERPNEXT_SECONDS) || 60) })
+export const { elsewhere, ask: askService, change: changeThere, follow: followService } = partOf("service", { own: [
+  { collection: "wants", from: "wants", to: "wants" },
+  { collection: "requests", from: "requests", to: "requests", as: `'assigned', t.assigned_id, 'urgent', coalesce(t.urgent, false), 'order_own', coalesce(t.order_own, false), 'gone', coalesce(t.gone, false)` },
+  { collection: "request-messages", from: "request_messages", to: "request_messages" },
+  { collection: "want-lines", from: "want_lines", to: "want_lines", as: "'fixed', coalesce(t.fixed, false)" },
+], away: NOT_REACHED, seconds: () => Math.min(60, Number(process.env.ERPNEXT_SECONDS) || 60) })

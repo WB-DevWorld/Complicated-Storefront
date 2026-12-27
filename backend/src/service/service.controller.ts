@@ -1,6 +1,6 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
 import { z } from "zod"
-import { FromDashboard, Shape } from "../platform/index.js"
+import { carryFor, carrySchema, Database, FromDashboard, Shape } from "../platform/index.js"
 import { Requests, VIEWS } from "./requests.service.js"
 import { requestSchema } from "./shapes.js"
 import { Wants, WANT_VIEWS } from "./wants.service.js"
@@ -21,7 +21,7 @@ type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>
 @Controller("service")
 @UseGuards(FromDashboard)
 export class ServiceController {
-  constructor(@Inject(Requests) private readonly requests: Requests, @Inject(Wants) private readonly wants: Wants) {}
+  constructor(@Inject(Requests) private readonly requests: Requests, @Inject(Wants) private readonly wants: Wants, @Inject(Database) private readonly db: Database) {}
 
   // From the shop's server, through the dashboard.
   @Post("ask") @HttpCode(200) @Header("cache-control", "no-store")
@@ -57,6 +57,10 @@ export class ServiceController {
   wantAct(@Body(new Shape(shapes.wantAct)) x: Of<"wantAct">) { return this.wants.act(x.shop, x.id, x.person, x.body) }
   @Post("wants/write-down") @HttpCode(200) @Header("cache-control", "no-store")
   writeDown(@Body(new Shape(shapes.writeDown)) x: Of<"writeDown">) { return this.wants.writeDown(x.shop, x.person, x.country, x.body) }
+
+  // What the dashboard had before, moved once.
+  @Post("carry") @HttpCode(200)
+  carry(@Body(new Shape(carrySchema)) x: z.infer<typeof carrySchema>) { return carryFor(this.db, "service", ["wants", "requests", "request_messages", "want_lines"])(x) }
 
   // The dashboard keeps the history.
   @Post("history") @HttpCode(200) @Header("cache-control", "no-store")

@@ -56,9 +56,9 @@ The history of the shop names the code and never the partner. Partners are in th
 
 1. The back end runs, and `BACKEND_URL` and `BACKEND_KEY` are set on the dashboard.
 2. The back end has `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `MEDUSA_SECONDS`, and its first look at Medusa has reached its end. **Otherwise the page shows too few orders.** It says up to when all orders are in it, or that nobody can tell. The newest five to ten minutes are always still open.
-3. This dashboard holds no partner. With a single one it goes on alone and logs `partners_not_used`. Nothing moves partners yet. Writing one down anew under the same code doesn't carry the earlier orders over, because a code counts from the moment it was made.
+3. This dashboard holds no partner, or `BACKEND_PARTS` is `partners move`: then it copies them once at its start, with the day each code was made, and logs `partners_moved` ([how a move works](BACK-END.md#how-what-customers-ask-is-switched)). With partners and without that word it goes on alone and logs `partners_not_used`.
 
-**Go back:** take `partners` out of `BACKEND_PARTS`. The dashboard's own list is empty then, and the partners stay in the back end, unseen, until it is put back.
+**Go back:** take `partners` out of `BACKEND_PARTS`. The dashboard shows its own list again, as it was before the move or empty. Partners added meanwhile stay in the back end, unseen, until it is put back.
 
 - **A partner's own orders.** `sales` keeps no customer's email. For orders whose partner has an email, it asks Medusa for theirs each time the page opens, and says only yes or no. Nothing about it is stored, and a corrected email also holds for earlier orders. When Medusa doesn't answer, the page shows no numbers instead of counting too much.
 - **What differs:** no limit of 2,000 orders, and an amount is rounded to the smallest coin for each order before it is added.
