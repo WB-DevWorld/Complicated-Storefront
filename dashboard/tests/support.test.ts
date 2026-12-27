@@ -132,10 +132,10 @@ it("a request for a price stands in the same list, with what staff need and noth
 }, 60_000)
 
 it("when the dashboard is away the whole message goes to staff by email, and nobody hears that it was lost", async () => {
-  mail.state.mails = []; board.sql("alter table requests rename to gone")
+  mail.state.mails = []; board.kept("alter table requests rename to gone")
   try {
     const { to } = await go("south", "/gh/en/help/send", { topic: "other", name: "Kojo", email: "kojo@example.test", message: "Are you open on Sunday?" }); expect(to).toContain("/help?sent=")
     const [whole] = mailsTo(HOSTS.south.desk); expect(whole).toContain("> Are you open on Sunday?"); expect(whole).toMatch(/Reply-To: kojo@example\.test/i)
     mail.state.mails = []; expect((await go("south", "/gh/en/quote/send", { "q.variant_1": "7", name: "Kojo", business: "", tin: "", email: "kojo@example.test", phone: "+233 20 000 0001", town: "Tema", note: "" })).to).toContain("/quote?sent="); expect(mailsTo(HOSTS.south.desk)[0]).toContain("7 × Paint")
-  } finally { board.sql("alter table gone rename to requests") }
+  } finally { board.kept("alter table gone rename to requests") }
 })

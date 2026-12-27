@@ -99,7 +99,7 @@ describe("with ERPNext", () => {
     expect(w.expected).toBeNull()
     const quiet = erp.sent.length; await rounds(); expect(erp.sent).toHaveLength(quiet)
     const page = await (await platform.go(`/admin/wants?shop=north&want=${w.id}`)).text(); expect(page).toContain("On a Material Request"); expect(page).toContain("make another one by hand")
-    expect((await platform.call("GET", `/history?limit=50&depth=0&where[shop][equals]=${north}`)).body.docs.some((l: { who: string; words: string }) => l.who === "The server" && l.words.includes("Material Request MAT-MR-north"))).toBe(true)
+    await expect.poll(async () => (await platform.call("GET", `/history?limit=50&depth=0&where[shop][equals]=${north}`)).body.docs.some((l: { who: string; words: string }) => l.who === "The server" && l.words.includes("Material Request MAT-MR-north")), { timeout: 10_000 }).toBe(true)
   })
   it("the ordinary way in is closed to everybody, and another shop's owner learns nothing", async () => {
     const person = board.lobby.person("South Owner"); expect((await platform.call("POST", "/staff", { name: "South Owner", person: person.id, shops: [{ shop: south, role: "owner" }] })).status).toBe(201)

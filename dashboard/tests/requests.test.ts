@@ -86,7 +86,7 @@ describe("what customers ask", () => {
     await act(helper, a.ref, { do: "urgent", on: true }); expect((await list(helper))[0]).toMatchObject({ ref: a.ref, urgent: true, who: "Kofi Helper" })
     expect((await look(a.ref))!.stage).toBe("agreed")
     // The day of the yes and the way back are for staff and whoever receives the goods. A no takes both away.
-    const kept = () => board.sql(`select agreed_at is not null, way_back from requests where ref = '${a.ref}'`)[0]
+    const kept = () => board.kept(`select agreed_at is not null, way_back from requests where ref = '${a.ref}'`)[0]
     expect((await act(helper, a.ref, { do: "back", by: "pigeon" })).status).toBe(400); expect((await act(helper, a.ref, { do: "back", by: "collected" })).status).toBe(200); expect(kept()).toMatch(/^t\|collected/)
     await act(helper, a.ref, { do: "stage", to: "refused" }); expect(kept()).toMatch(/^f\|\s*$/); expect((await act(helper, a.ref, { do: "back", by: "brought" })).status).toBe(400); await act(helper, a.ref, { do: "stage", to: "agreed" })
     const q = await ask("No stage here"); expect((await act(helper, q.ref, { do: "stage", to: "agreed" })).status).toBe(400)
@@ -109,7 +109,7 @@ describe("what customers ask", () => {
     // A copy of the shop's own data has the conversations, and the other shop's copy doesn't.
     expect((await owner.call("GET", `/shops/${north}/export`)).body.requests.map((r: { number: string }) => r.number)).toContain(ref); expect(JSON.stringify((await stranger.call("GET", `/shops/${south}/export`)).body)).not.toContain(ref)
     expect((await act(helper, ref, { do: "remove" })).status).toBe(403); expect((await act(owner, ref, { do: "remove" })).status).toBe(200)
-    expect(await look(ref)).toBeNull(); expect(board.sql(`select count(*) from request_messages m left join requests r on r.id = m.request_id where r.id is null`)).toEqual(["0"])
+    expect(await look(ref)).toBeNull(); expect(board.kept(`select count(*) from request_messages m left join requests r on r.id = m.request_id where r.id is null`)).toEqual(["0"])
   })
   it("a shop that keeps nothing here takes nothing", async () => {
     await platform.call("PATCH", `/shops/${south}`, { support: { on: true, list: false }, _status: "published" })

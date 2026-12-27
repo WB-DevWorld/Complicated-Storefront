@@ -6,6 +6,7 @@ import { requestJourney, TODO, wantJourney } from "../journeys"
 import { connected, type Queue, queuesOf, Say, shopOf } from "../orders"
 import { listOf, pulseOf } from "../requests"
 import { waiting } from "../reviews"
+import { NOT_REACHED, NotReached } from "../service"
 import { erpnextOf } from "../want-lines"
 import { type WantView, wantsOf } from "../wants"
 import { KIND } from "./request-words"
@@ -28,12 +29,15 @@ const page = (name: string, ask: Record<string, string>) => `/admin/${name}?${ne
 
 export async function Tasks({ payload, user, shops }: { payload: Payload; user: User; shops: { id: number; key: string; name: string; /** Customers can find it, so it can have orders. */ open: boolean }[] }) {
   const several = shops.length > 1, answers = shops.filter((s) => may(user, s.id, "support.answer")), buys = shops.filter((s) => may(user, s.id, "wants.manage")), packs = connected() ? shops.filter((s) => s.open && sees(user, s.id, "orders.see")) : []
+  let away = false
+  /** While the back end is away the rest still shows. */
+  const orNone = <T,>(list: Promise<T[]>) => list.catch((error: unknown): T[] => { if (!(error instanceof NotReached)) throw error; away = true; return [] })
   const [asked, back, decide, tell, looks] = await Promise.all([
-    Promise.all(answers.map(async (s) => ({ s, ...await listOf(payload, user ?? null, s.id, {}), count: (await pulseOf(payload, user, s.id)).waiting }))),
+    orNone(Promise.all(answers.map(async (s) => ({ s, ...await listOf(payload, user ?? null, s.id, {}), count: (await pulseOf(payload, user, s.id)).waiting })))),
     // Goods that somebody has to look out for, or that came and are not paid back yet.
-    Promise.all(answers.map(async (s) => ({ s, list: (await listOf(payload, user ?? null, s.id, { view: "returns" })).list.filter((r) => r.state !== "waiting") }))),
-    Promise.all(buys.filter((s) => !erpnextOf(s.key)).map(async (s) => ({ s, ...await wantsOf(payload, user, s.id, { view: "decide" }) }))),
-    Promise.all(answers.map(async (s) => ({ s, ...await wantsOf(payload, user, s.id, { view: "tell" }) }))), waiting(payload, user as never),
+    orNone(Promise.all(answers.map(async (s) => ({ s, list: (await listOf(payload, user ?? null, s.id, { view: "returns" })).list.filter((r) => r.state !== "waiting") })))),
+    orNone(Promise.all(buys.filter((s) => !erpnextOf(s.key)).map(async (s) => ({ s, ...await wantsOf(payload, user, s.id, { view: "decide" }) })))),
+    orNone(Promise.all(answers.map(async (s) => ({ s, ...await wantsOf(payload, user, s.id, { view: "tell" }) })))), waiting(payload, user as never),
   ])
   const wishes = (view: WantView, title: string, say: (x: string, one: boolean) => string) => (view === "tell" ? tell : decide).filter((x) => x.list.length).map(({ s, list, more }) => <Group key={`${view}${s.id}`} title={title} shop={several ? s.name : null} link={page("wants", { shop: s.key, view })} all={say(`${n(list.length)}${more ? "+" : ""}`, list.length === 1)}
     list={list.slice(0, FIRST).map((w) => ({ key: String(w.id), to: page("wants", { shop: s.key, view, want: String(w.id) }), name: w.title, more: view === "tell" ? wantJourney({ ...w, auto: false }).short : `${n(w.people)} ${w.people === 1 ? "customer" : "customers"}` }))} />)
@@ -47,9 +51,10 @@ export async function Tasks({ payload, user, shops }: { payload: Payload; user: 
     ...(looks && somewhere(user, "reviews.decide") ? [<Group key="reviews" title="Reviews to look at" link="/admin/collections/reviews?where[state][equals]=waiting" all={`${looks === 1 ? "1 review waits" : `${n(looks)} reviews wait`} for a look`} list={[]} />] : []),
   ]
   return <section className="tasks" aria-label="What waits for you">
+    {away && <p role="alert">{NOT_REACHED}</p>}
     {here}
     {packs.length ? packs.map((s) => <Suspense key={s.id} fallback={<p className="soft" role="status">Looking for orders{several ? ` in ${s.name}` : ""}…</p>}><Packing payload={payload} user={user} shop={s} several={several} /></Suspense>)
-      : here.length === 0 && somewhere(user, ["support.answer", "wants.manage", "reviews.decide"]) && <p className="work-none">No customer waits for you now. New work shows here when you load this page again.</p>}
+      : here.length === 0 && !away && somewhere(user, ["support.answer", "wants.manage", "reviews.decide"]) && <p className="work-none">No customer waits for you now. New work shows here when you load this page again.</p>}
   </section>
 }
 const WORK: [Queue, string][] = [["pack", "Orders to pack"], ["send", "Orders to send or hand over"], ["money", "Payments to check"], ["look", "Orders that need a look"]]

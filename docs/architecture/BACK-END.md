@@ -2,7 +2,7 @@
 
 The one home of our own business logic: what keeps a business record, talks to another system on a schedule, sends messages, or must survive a restart. Until 26 December 2026 it was called the growth service. Why it exists: [the decision](../decisions/nestjs-back-end.md).
 
-**State, 26 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` with their way to the dashboard, spending in `marketing`, and the calculation of profit in `insight`. **Not deployed, and nothing uses it:** the dashboard asks it only once two settings are set. Tested with a real Postgres, the built dashboard and a pretend Medusa, never with the real one. Every other area below is planned.
+**State, 27 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` and what customers ask in `service`, both with their way to the dashboard, spending in `marketing`, and the calculation of profit in `insight`. **Not deployed, and nothing uses it:** the dashboard asks it only once two settings are set. Tested with a real Postgres, the built dashboard and a pretend Medusa, never with the real one. Every other area below is planned.
 
 ## The whole picture
 
@@ -41,8 +41,8 @@ flowchart LR
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in and history |
 | `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
-| `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext | `messages` | Step 2 |
-| `messages` | Every email, once each: who may send, what was sent, what bounced | `platform` only | With step 2, order emails last |
+| `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `platform` only, later `messages` | Built, switched off |
+| `messages` | Every email, once each: who may send, what was sent, what bounced | `platform` only | With step 5. Until then the shop's server sends the answers, because the password of its mail is there |
 | `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `sales` | Spending is built, the rest planned |
 | `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `sales` | Planned |
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
@@ -109,10 +109,10 @@ Each step is one or more small pull requests. The old way stays until the new on
 |---|---|---|---|
 | 0 | The foundation: `platform` and `sales` | Built | Delete the folder |
 | 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, copy, switch | Built, off ([how it moves](#how-the-day-totals-move)). On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
-| 2 | `service`: questions, returns, wishes and the way to ERPNext, with the answers' emails in `messages` | Once step 1 has counted on staging without a fault: until it can be switched on, two copies of this code would drift apart, and the first piece proves hosting without personal data. Best before the first shop switches its help page on, because then there is nothing to move | The same |
+| 2 | `service`: questions, returns, wishes and the way to ERPNext | Built, off ([how it is switched](#how-what-customers-ask-is-switched)), and tried only with made-up customers. Switched on once step 1 has counted on staging without a fault. Best before the first shop keeps its questions, because then there is nothing to move | Empty the setting. What came in meanwhile stays in the back end |
 | 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Before the first partner is written down | The same |
 | 4 | The profit report as a page in the dashboard, first compared by hand with Medusa and ERPNext. The nightly look at Medusa | After the first paid orders | Hide the page |
-| 5 | Order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | After the first paid orders | The shop sends again |
+| 5 | `messages`: the answers' emails first, then order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | After the first paid orders | The shop sends again |
 | 6 | Look again: did the dashboard get simpler? And brands' domains: move them or leave them | Three months after the opening | |
 | Later | `engagement`, `advertising`, `content`, one at a time | Each with its first real use | Each is off in every shop until then |
 
@@ -134,6 +134,20 @@ The shop notices nothing: it goes on sending to the dashboard, which passes ever
 - **The old code** goes one release after the back end has counted on a server without a fault.
 
 `dashboard/tests/backend.test.ts` does all of it with both built apps and compares the page, the pieces sold and the shop's own copy.
+
+## How what customers ask is switched
+
+The shop and staff notice nothing. The shop goes on talking to the dashboard, and staff see the same pages. The dashboard keeps the shops, the staff, their rights, the ready-made answers and the history. It checks each right first and then asks (`dashboard/src/service.ts`).
+
+**Switch on:** the back end runs, `BACKEND_URL` and `BACKEND_KEY` are set, and `BACKEND_PARTS=service` on the dashboard. For the way to ERPNext the back end needs `ERPNEXT_URL` and `ERPNEXT_LOGINS` too; `deploy/dashboard.yml` gives both containers the same ones, and only one of the two sends.
+
+- **Only an empty dashboard switches.** When it holds a single request or wish of its own, it goes on alone and says `service_not_used` at its start. So staff never see half of the list. **Nothing moves what is there yet:** that tool comes before a shop with real questions is switched, with a copy of the database first.
+- **Go back:** empty `BACKEND_PARTS`. The dashboard keeps new requests itself. Those that came in meanwhile stay in the back end, nobody sees them on the page, and nothing copies them back. After the first new request the dashboard doesn't switch on again by itself.
+- **While the back end is away** the shop sends a customer's message to staff by email, as it does without the dashboard. The pages for staff say that what customers ask can't be reached, and the rest goes on.
+- **The history** stays in the dashboard. The back end writes each line down with the change itself, and the dashboard takes it right afterwards, or within a minute. Each line arrives once.
+- **The same tests hold for both ways:** `TEST_BACKEND=1` runs the dashboard's own tests of questions, returns and wishes with the back end beside it. GitHub does both. A change to `backend/` alone doesn't start them, so that has to change in `checks.yml` before this is switched on.
+
+**Until the old code goes,** every change to questions, returns or wishes is made in both places: `dashboard/src/requests.ts`, `wants.ts`, `want-lines.ts`, and `backend/src/service/`. It goes one release after the switch has worked on a server.
 
 ## What we copy from Matlao
 

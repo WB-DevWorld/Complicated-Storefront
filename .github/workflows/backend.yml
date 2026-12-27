@@ -3,10 +3,10 @@ name: Back end
 # touches nothing else but this and documents.
 on:
   pull_request:
-    paths: ["backend/**", "src/settings/measure.ts", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "src/settings/measure.ts", "src/settings/support.ts", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["backend/**", "src/settings/measure.ts", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "src/settings/measure.ts", "src/settings/support.ts", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
