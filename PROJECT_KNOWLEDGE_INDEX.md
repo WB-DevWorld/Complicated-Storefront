@@ -40,7 +40,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Decisions](docs/decisions/README.md) | Every significant decision, why, and what else was looked at |
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
 | [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
-| [NestJS for growth](docs/decisions/nestjs-for-growth.md) | Why marketing, affiliates, advertising and profit figures get a NestJS service, and why nothing that works is rewritten |
+| [One NestJS back end](docs/decisions/nestjs-back-end.md) | Which of our own code belongs in the NestJS back end, what stays in the shop, the dashboard, Medusa and ERPNext, and why |
+| [NestJS for growth](docs/decisions/nestjs-for-growth.md) | Replaced by the row above. Why new growth features got a NestJS service, and what else was looked at |
 | [Product and commerce architecture](docs/decisions/product-and-commerce-architecture.md) | How all teams debated the ideal system: every decision record with its mark, who said yes, who wasn't heard, what was tried, what is still disputed, and what only the owner can decide |
 
 ## Architecture
@@ -49,8 +50,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
-| [The growth service](docs/architecture/GROWTH-SERVICE.md) | The target for growth features: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
-| [The growth service's code](growth/README.md) | Starting it, testing it, adding an area |
+| [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
+| [The back end's code](backend/README.md) | Starting it, testing it, adding an area |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
 | [Themes](docs/architecture/THEMES.md) | Where designs are going: independent design systems on one commerce foundation. Product page, home page and theme settings built, the rest planned |

@@ -22,7 +22,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts, lost and repeated messages around a payment, two shops on one Medusa | **CETECH Medusa's real code** with a pretend Paystack |
 | `tests/cycle/run.sh <folder>` ([what it proves](../quality/WHOLE-CYCLE.md)) | B | One new product from the customers who ask for it to the delivered parcel and a refund. By hand, not on GitHub | **ERPNext, the PIM, the Bridge and CETECH Medusa with their real code**, a pretend Paystack |
 | `pnpm test` in `dashboard/` | B | Roles, brands kept apart, publishing, the shop beside it. The form and the shop's rules agree on every setting (`dashboard/tests/settings.test.ts`, which needs no database) | A real Postgres |
-| `pnpm test` in `growth/` | | The growth service: areas can't reach each other's tables, jobs survive a failure, an order becomes facts without the customer | A real Postgres and a pretend Medusa |
+| `pnpm test` in `backend/` | | The back end: areas can't reach each other's tables, jobs survive a failure, an order becomes facts without the customer | A real Postgres and a pretend Medusa |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
 | `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies | The real image and database |
 | `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |

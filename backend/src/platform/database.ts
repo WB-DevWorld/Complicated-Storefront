@@ -7,7 +7,7 @@ import pg from "pg"
  */
 export const AREAS = ["sales", "marketing", "insight"] as const
 export type Area = (typeof AREAS)[number]
-export const roleOf = (area: Area) => `growth_${area}`
+export const roleOf = (area: Area) => `backend_${area}`
 
 /** One open transaction, with the rights of one area. */
 export type Tx = { query<T extends pg.QueryResultRow>(sql: string, values?: unknown[]): Promise<T[]> }
