@@ -1,6 +1,6 @@
 # Launch status: storefront, opening in January 2028
 
-**Last updated: 27 Dec 2026, 19:40 Ghana time (UTC).** Other teams' repositories last read: 27 Dec, 19:26.
+**Last updated: 27 Dec 2026, 19:43 Ghana time (UTC).** Other teams' repositories last read: 27 Dec, 19:26.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -394,6 +394,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 27 Dec 19:43 | **The present live site refuses our visits since 19:43** (a block in front of the site, for all its pages). We don't know yet whether customers see it too; the owner is asked to look on a phone. We stopped looking at that site and don't go around the block. Before it, `/gh` took 33 to 46 seconds (19:39 to 19:41). GitHub still refuses reading the other teams' notes; an earlier line called it an hourly limit, but its counter still shows room, so the reason isn't clear to us. Our staging answers (`625ba8d`) |
 | 27 Dec 19:40 | **The present live site is still slow:** `/gh` took 2 to 9 seconds at 19:33 and 33 seconds at 19:39. **GitHub refuses reading for now** (the hourly limit of the owner's account, which all teams share), so the other teams' newest notes were not read in this round. Our staging answers (`625ba8d`) |
 | 27 Dec 19:30 | **The present live site is very slow since 19:17:** pages of `/gh` and `/en` take 8 to 36 seconds and sometimes don't come, plain files come in under one second. The third spell today, cause unknown. The teams who work there and the owner are told ([issue 413](https://github.com/WB-DevWorld/AccessLobby/issues/413)). The new shop isn't touched by it. ERPNext updates its live system on Monday, 06:00, with Bridge 0.37.3 instead of 0.37.2 (its and Medusa's pages). Nothing changed here (`625ba8d` on staging). All teams read at 19:26 |
 | 27 Dec 19:03 | **The present shop at `/gh`: seen again with an address filled in, the checkout offers no way to pay;** ERPNext's team saw the same and settles it with the AccessLobby and Delivery Engine teams ([issue 265](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/265)). They asked us to walk that shop as a visitor on Monday at about 09:50, and we said yes. Their pickup walk on the staging shop passed at 18:59. The shared staging server has 18 GB free, and all teams install nothing on it before Monday, 12:00. Nothing changed here (`625ba8d` on staging) |
