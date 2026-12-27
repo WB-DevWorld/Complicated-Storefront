@@ -276,11 +276,11 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 
 Then look at the logs: `backend-database` says that the database is there, `storefront-backend` says which tables it made, and with `BACKEND_URL` the dashboard says `totals_handed_over` within a minute or two. That Dokploy passes `COMPOSE_PROFILES` on is **not tested**: if no `storefront-backend` appears, that is why.
 
-**Switch it off:** empty `BACKEND_URL` and `BACKEND_KEY`, and Deploy. The dashboard counts by itself again. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
+**Switch it off:** empty `BACKEND_URL` and `BACKEND_KEY`, and Deploy. The dashboard counts by itself again, from what it had before. What the back end counted in between is missing there. It is not lost: it stays in the back end's database, and both parts show once the back end is switched on again. Nothing copies it back to the dashboard. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
 
 **When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, after each release and every 24 hours. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
 
-**Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`.
+**Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`. **After any restore, of either database, deploy once more:** a restored database is a new one that every login may open, and `backend-database` shuts it again at each deploy.
 
 ## The newsletter's list software
 
