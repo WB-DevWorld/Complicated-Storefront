@@ -126,6 +126,29 @@ Each line needs the one before it, except where it says "beside".
 
 What opens on Monday is a simple shop: single pieces, card and Mobile Money through Paystack, delivery in Ghana, guests or signed-in customers. Everything in P2, and rows 16, 17, 19 to 21, 23, 24, 26 and 29, stays off that day.
 
+## What "after the opening" means now
+
+Written 27 December 2026, 20:15 UTC. Our documents say in 36 places that something waits until after the opening. That meant a few days, so as not to disturb 28 December. With the opening in January 2028 it would mean a year. This is our proposal, sorted from the documents. **The other teams have not been asked yet:** they are busy with the two WooCommerce shops until Monday 28 December, 11:00 UTC, and nobody installs on the shared staging server before 12:00. We ask them after that.
+
+**1. No longer needs to wait.** It was held back only to keep the opening quiet. To staging first, each with its own tests.
+
+| What | Who | Next step |
+|---|---|---|
+| A promotion that ends while a customer pays (M11 of the requests), and the message for a placed order (M9) | Medusa | Ask which release holds them and when it reaches staging |
+| Finding a guest's order by number and phone; a guest's order in a later account; a new email address taken over from the sign-in | Medusa, then this shop | The same question. Then we try both halves together |
+| "Collected" and "Ready to collect" | Medusa, Bridge | The same question |
+| Hour and town checked by the system; single open days | Medusa | Review of their draft; then we read the open days |
+| Categories sent to the shop; shared stock of packs and loose pieces | Bridge, Medusa | Ask for a date. Packs stay off until it is repaired |
+| Pictures that stay in our copies after they were taken down | This shop | Build the repair |
+| A copy of the dashboard's database before each release, made from outside | This project, hosting | Build it |
+| Names and values of facts in each language | PIM, Bridge | Ask for a date |
+
+**2. Waits for a decision or a person, whatever the date.** Paying the rider, delivery abroad and a dollar shop, trade prices, commission and points, reviews, support, the newsletter and visitor counting on a live shop. Each needs the owner's word, a named person or approved page texts.
+
+**3. Waits for the plan of the platform for January 2028.** Independent themes, moving more to the new back end, a payment setting for each new shop, and the wider kinds of product. Building these before the owner has chosen the direction could mean building them twice.
+
+**4. Really needs customers.** Looking again after three months whether the back end is worth its place, and moving visitors from the earlier shop.
+
 ## Where a page says more, or less, than the code
 
 - The Bridge's list of jobs says "Done" for parts that are built and switched off.
