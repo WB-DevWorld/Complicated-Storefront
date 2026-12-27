@@ -271,7 +271,7 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | Stop releases to staging | Repository variable `STAGING_RELEASES` = `off`; for the dashboard `DASHBOARD_RELEASES`. Or disable the workflows "Release to staging" and "Release dashboard to staging" under Actions. A release that has started still finishes |
 | The server's Docker crashed or restarted | Our containers start again by themselves. If they don't, start the existing ones in Dokploy, databases first. Don't clean up before they run: a clean-up removes stopped containers and their images |
 | A service must stay off | Stop it in Dokploy, and stop it again whenever Docker has restarted: `restart: always` brings a stopped container back then |
-| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green |
+| Release to staging again after that | Undo it. The next green merge is released by itself. To catch up at once, start both workflows by hand with the newest commit of `main` whose "Checks" are green. The shop's also takes an earlier green one, if it is newer than what staging runs, so that later work can wait |
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Close payment](#close-payment) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
