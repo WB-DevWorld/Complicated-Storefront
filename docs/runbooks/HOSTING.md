@@ -273,7 +273,7 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 | `BACKEND_DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can be changed later |
 | `BACKEND_KEY` | New and random, 32 characters or more |
 | `BACKEND_URL` | `http://storefront-backend:3300`. Leave it out at first to run the back end without anybody using it |
-| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there, and only while no shop keeps questions ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, on the same condition and once orders are read. `profit`: the page Sales and profit, once orders are read. Several with a space between |
+| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there. `move` beside it copies what the dashboard already holds, once ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, in the same way and once orders are read. `profit`: the page Sales and profit, once orders are read. Several with a space between |
 | `MEDUSA_SECONDS` | `300`: the back end reads new and changed orders from Medusa every five minutes, with the dashboard's `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`. Leave it out at first. The first look reads every order, 100 at a time |
 | `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | Leave them out: the shop's server emails staff's answers. [When and how](../architecture/CUSTOMER-SUPPORT.md) |
 
@@ -301,7 +301,7 @@ A Compose service of its own, deployed by hand. **Not yet:** its server is not c
 | Stop releases of the dashboard | Repository variable `DASHBOARD_RELEASES` = `off` |
 | Payment must stop at once | [Close payment](#close-payment) |
 | Take the shop off the website | "Switch the shop's path on or off", `off` |
-| Which release runs | `https://<hosting name>/healthz` |
+| Which release runs | `https://<hosting name>/healthz`. The dashboard's says about the back end too: `off`, `on` or `away` |
 | A 403 with a `ray` in a check | Look it up in Cloudflare, Security, Events: it may be Cloudflare's rule, not the shop. Seen once on staging on 24 December, after several quick runs of the check; cause not found |
 | Logs | Dokploy, the service, Logs. Each error is one JSON line with an `event` |
 

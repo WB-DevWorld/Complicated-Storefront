@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto"
-import type { CollectionConfig } from "payload"
+import type { CollectionConfig, Payload } from "payload"
 import { REFERRAL_CODE } from "@/settings/referrals"
 import { idOf, inShopsWith, isOwner, may, onlyShopWith, refuse, shopsWith, somewhere } from "./access"
 import { note } from "./history"
@@ -9,12 +9,15 @@ import { partnersElsewhere } from "./partners"
 /**
  * Each shop's partners, and the code that each puts in links to the shop. Which orders a code brought
  * is asked from Medusa (src/orders.ts), and shown under Referral partners. With BACKEND_PARTS=partners the back end
- * keeps them instead, and this list stays empty (src/partners.ts). What a partner earns is not
+ * keeps them instead (src/partners.ts). What a partner earns is not
  * here, nor worked out here: docs/architecture/REFERRALS.md.
  */
 const LENGTH = 8, LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // without I, O, 0 and 1, which people mix up
 const newCode = () => Array.from({ length: LENGTH }, () => LETTERS[randomInt(LETTERS.length)]).join("")
 const day = (x: unknown) => (typeof x === "string" && x ? x.slice(0, 10) : null)
+
+/** Two lists would each hold half. While the back end keeps them, this one is empty, or stays as it was when it was moved. */
+const onlyThere = async (payload: Payload) => { if (await partnersElsewhere(payload)) refuse("Referral partners are added and changed on their own page, under Referral partners.", 409) }
 
 export const Referrers: CollectionConfig = {
   slug: "referrers",
@@ -32,8 +35,7 @@ export const Referrers: CollectionConfig = {
   },
   hooks: {
     beforeChange: [async ({ req, data, originalDoc, operation }) => {
-      // Two lists would each hold half. This one is empty while the back end keeps them.
-      if (await partnersElsewhere(req.payload)) refuse("Referral partners are added and changed on their own page, under Referral partners.", 409)
+      await onlyThere(req.payload)
       // Neither moves nor changes: orders carry the code already.
       const shop = idOf(originalDoc?.shop) ?? idOf(data.shop)
       if (!shop) refuse("Choose a shop first", 400)
@@ -42,6 +44,7 @@ export const Referrers: CollectionConfig = {
       if (operation === "create" && (await req.payload.count({ collection: "referrers", where: { shop: { equals: shop }, code: { equals: code } }, overrideAccess: true, req })).totalDocs) refuse("Another partner of this shop has this code. Choose another, or leave it empty.", 409)
       return { ...data, shop, code, changedBy: req.user?.id ?? null }
     }],
+    beforeDelete: [({ req }) => onlyThere(req.payload)],
     // The history names the code, and never the person: a line there can't be taken out again.
     afterChange: [async ({ req, doc, previousDoc, operation }) => {
       const until = day(doc.until), words = operation === "create" ? `Made the referral code ${doc.code}` : until === day(previousDoc.until) ? `Changed the partner with the referral code ${doc.code}` : until ? `Set ${until} as the last day of the referral code ${doc.code}` : `Took the last day off the referral code ${doc.code}`

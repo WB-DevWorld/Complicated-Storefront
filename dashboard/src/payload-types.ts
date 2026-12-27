@@ -502,7 +502,7 @@ export interface Shop {
      */
     list?: boolean | null;
     /**
-     * A product that is sold out, another size or kind, or something you don't sell yet. The same wish of many people is one line under Asked for, with how many want it. When a sold-out product can be bought again, each of them hears it by email, once. It takes no money and keeps nothing aside.
+     * Goes together with the box above, where the requests are kept. A product that is sold out, another size or kind, or something you don't sell yet. The same wish of many people is one line under Asked for, with how many want it. When a sold-out product can be bought again, each of them hears it by email, once. It takes no money and keeps nothing aside.
      */
     wanted?: boolean | null;
   };

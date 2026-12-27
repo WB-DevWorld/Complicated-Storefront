@@ -1,3 +1,4 @@
+export { carryFor, carrySchema } from "./carry.js"
 export { type Area, Database, type Tx } from "./database.js"
 export { FromDashboard } from "./door.js"
 export { type Event, event, Events } from "./events.js"
