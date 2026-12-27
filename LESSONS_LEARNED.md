@@ -82,6 +82,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
 - ["After the opening" had come to mean a year](#after-the-opening-had-come-to-mean-a-year)
 - [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
 - [Building was put off because switching on had to wait](#building-was-put-off-because-switching-on-had-to-wait)
@@ -578,6 +579,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### A checking script that started itself without end
+
+1. **Context.** On 27 December 2026 one of our AI agents wrote a new script to check a live website, and saved it under the name of an older helper.
+2. **Challenge.** The site became slow. The agent reported it as somebody else's fault, and gave a count of its visits that was far too low.
+3. **Root cause.** The new script called a second, that called a third, and the third still called the old name. They started each other without end for about three quarters of an hour. The count came only from the output the agent could see.
+4. **Action.** The site's log and the list of running programs showed the truth, and the agent reported its own mistake.
+5. **Outcome.** The flood is over. GitHub's hourly limit, which all teams share, was used up the same evening, very likely by the same scripts.
+6. **What we learned.** A check can be the attack. When something breaks just after you changed something, you are the first suspect.
+7. **Do.** Look whether a file name is taken before you write. A script that visits a site calls no other script, runs once at a time, has a fixed number of requests, and stops when the site is slow. Try it against a local server and look at the running programs after its first run. When a site gets slow, stop your own programs first, then look. Count requests at the server, not from what the script printed.
 
 ### "After the opening" had come to mean a year
 
