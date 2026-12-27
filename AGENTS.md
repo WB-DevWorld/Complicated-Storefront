@@ -2,7 +2,7 @@
 
 Read [the status file](docs/status/LAUNCH-STATUS.md) first. Everything else is in [the knowledge index](PROJECT_KNOWLEDGE_INDEX.md).
 
-1. **Building has started.** On 24 December 2026 the owner asked for the CETECH shop with full retail, quantity prices and online checkout. It opens on 28 December 2026. What we need from the other teams is in [the requests](docs/plan/REQUESTS-TO-TEAMS.md). Production, real payments, keys and anything customers see still wait for the owner.
+1. **Building has started.** On 24 December 2026 the owner asked for the CETECH shop with full retail, quantity prices and online checkout. It opens in January 2028, together with the platform (the owner, 27 December 2026); no day is named. What we need from the other teams is in [the requests](docs/plan/REQUESTS-TO-TEAMS.md). Production, real payments, keys and anything customers see still wait for the owner.
 2. **The other repositories belong to other teams.** Read them; never edit them. Write what we need from a team in our status file.
 3. **This repository is public.** No keys, server addresses, personal names or business figures. In documents, say "the owner".
 4. **One owner for each fact.** The PIM owns product content; ERPNext owns prices, stock and the books; Medusa owns baskets, checkout and orders; AccessLobby owns who a person is. The storefront keeps no second copy of any of them.
