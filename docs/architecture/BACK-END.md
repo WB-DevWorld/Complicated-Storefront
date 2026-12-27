@@ -109,7 +109,7 @@ Each step is one or more small pull requests. The old way stays until the new on
 |---|---|---|---|
 | 0 | The foundation: `platform` and `sales` | Built | Delete the folder |
 | 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, copy, switch | Built, off ([how it moves](#how-the-day-totals-move)). On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
-| 2 | `service`: questions, returns, wishes and the way to ERPNext, with the answers' emails in `messages` | Built next, off. Best before the first shop switches its help page on, because then there is nothing to move | The same |
+| 2 | `service`: questions, returns, wishes and the way to ERPNext, with the answers' emails in `messages` | Once step 1 has counted on staging without a fault: until it can be switched on, two copies of this code would drift apart, and the first piece proves hosting without personal data. Best before the first shop switches its help page on, because then there is nothing to move | The same |
 | 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Before the first partner is written down | The same |
 | 4 | The profit report as a page in the dashboard, first compared by hand with Medusa and ERPNext. The nightly look at Medusa | After the first paid orders | Hide the page |
 | 5 | Order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | After the first paid orders | The shop sends again |
