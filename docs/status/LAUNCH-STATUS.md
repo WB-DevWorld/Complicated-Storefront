@@ -1,6 +1,6 @@
 # Launch status: storefront, opening in January 2028
 
-**Last updated: 27 Dec 2026, 20:19 Ghana time (UTC).** Other teams' repositories last read: 27 Dec, 19:58.
+**Last updated: 27 Dec 2026, 20:21 Ghana time (UTC).** Other teams' repositories last read: 27 Dec, 19:58.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -394,6 +394,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 27 Dec 20:21 | **Switching accounts works on staging, tried 20:18 to 20:20 by our sign-in thread:** the second person lands on `/intl` and sees no orders and an empty basket of the first; `/atlas` and `/furniture` not tried ([367](https://github.com/WB-DevWorld/AccessLobby/issues/367)). Correction to 20:19: our notice about the earlier shop stays for now, because `/gh` goes on selling until January 2028 and gets new orders; checking it is a new step, 3c, before the opening day |
 | 27 Dec 20:19 | **AccessLobby's backup of the live CETECH shop at `/gh` is finished and proven, by its team (20:14);** with the owner's yes it now removes the old orders and customer accounts there, and the shop is closed to visitors meanwhile. So our plan that old orders stay readable at `/gh` no longer holds: we asked for that backup to be kept until the owner has decided ([413](https://github.com/WB-DevWorld/AccessLobby/issues/413)), and our shop's line about the earlier shop must change before January 2028. **The three launch links for our shops' sign-in are set on staging** ([367](https://github.com/WB-DevWorld/AccessLobby/issues/367)); their test is asked of our sign-in thread. Open here: 324, 325, 326. Staging and Medusa answer, unchanged |
 | 27 Dec 20:10 | Two small repairs from the sorted list may go ahead and are handed out: a dashboard release that stops safely when the copy of its database fails, and pictures that were taken down. Nothing goes to staging before Monday, 12:00 UTC |
 | 27 Dec 20:09 | The sorted list of waiting work is checked against the platform's plan for January 2028: its third group stays waiting, and in every direction the paid test order comes first ([the list](READINESS.md#what-after-the-opening-means-now)) |
