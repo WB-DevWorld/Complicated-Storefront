@@ -128,7 +128,7 @@ What opens on Monday is a simple shop: single pieces, card and Mobile Money thro
 
 ## What "after the opening" means now
 
-Written 27 December 2026, 20:15 UTC. Our documents say in 36 places that something waits until after the opening. That meant a few days, so as not to disturb 28 December. With the opening in January 2028 it would mean a year. This is our proposal, sorted from the documents. **The other teams have not been asked yet:** they are busy with the two WooCommerce shops until Monday 28 December, 11:00 UTC, and nobody installs on the shared staging server before 12:00. We ask them after that.
+Written 27 December 2026, 20:09 UTC. Our documents say in 36 places that something waits until after the opening. That meant a few days, so as not to disturb 28 December. With the opening in January 2028 it would mean a year. This is our proposal, sorted from the documents. **The other teams have not been asked yet:** they are busy with the two WooCommerce shops until Monday 28 December, 11:00 UTC, and nobody installs on the shared staging server before 12:00. We ask them after that.
 
 **1. No longer needs to wait.** It was held back only to keep the opening quiet. To staging first, each with its own tests.
 
