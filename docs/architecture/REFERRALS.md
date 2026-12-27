@@ -9,7 +9,7 @@ Rewarding people who bring customers, and customers who come back. **Two parts a
 | Fact | Owner | Why there |
 |---|---|---|
 | Which link brought an order | The order itself, in Medusa: `metadata.referral_code` and `metadata.referral_at` | It travels with the order, so nobody keeps a second list |
-| Which codes exist in a shop, and whose they are | The operator dashboard, under Referral partners | Each shop's own staff make and stop them |
+| Which codes exist in a shop, and whose they are | The operator dashboard, under Referral partners. Once it is switched, [the back end](#kept-by-the-back-end), on the same page | Each shop's own staff make and stop them |
 | A partner's rate, what they have earned, what was paid to them | ERPNext: its Sales Partner has a code of up to 8 characters and a rate, and works the commission out on the order and the invoice | It is money in the books, with tax to keep back and returned goods to take off |
 | Points, levels, expiry | ERPNext's Loyalty Program (the owners' earlier direction: loyalty starts in ERPNext) | Points are a debt of the company, and the till must see the same balance |
 | A discount for the friend who was invited | A promotion in Medusa | Medusa works out every price. Not before [M11](../plan/REQUESTS-TO-TEAMS.md) is live: read [Discounts](DISCOUNTS.md) |
@@ -48,6 +48,24 @@ With `money.see`, it also shows the goods of the paid orders: after discounts, w
 
 The history of the shop names the code and never the partner. Partners are in the file with the shop's own data, and come back with [a shop from a copy](../runbooks/HOSTING.md).
 
+## Kept by the back end
+
+**Built and tested on one computer with made-up partners and orders, off everywhere.** With `BACKEND_PARTS=partners` on the dashboard, [the back end](BACK-END.md) keeps the partners and works out the table above from the orders it knows. The page, the permission, the shop's own copy and the history stay in the dashboard, which checks the right and then asks. Partners are then added and changed on the page itself, no longer in the general form.
+
+**Switch on** only when all of this is true:
+
+1. The back end runs, and `BACKEND_URL` and `BACKEND_KEY` are set on the dashboard.
+2. The back end has `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `MEDUSA_NOTICE_KEY`, Medusa sends it its notices, and orders from before that were read in. **Otherwise the page shows too few orders.** It says how many orders of the time it counted from: compare that with the orders page.
+3. This dashboard holds no partner. With a single one it goes on alone and logs `partners_not_used`. Nothing moves partners yet. Writing one down anew under the same code doesn't carry the earlier orders over, because a code counts from the moment it was made.
+
+**Go back:** take `partners` out of `BACKEND_PARTS`. The dashboard's own list is empty then, and the partners stay in the back end, unseen, until it is put back.
+
+- **A partner's own orders.** `sales` keeps no customer's email. For orders whose partner has an email, it asks Medusa for theirs each time the page opens, and says only yes or no. Nothing about it is stored, and a corrected email also holds for earlier orders. When Medusa doesn't answer, the page shows no numbers instead of counting too much.
+- **What differs:** no limit of 2,000 orders, and an amount is rounded to the smallest coin for each order before it is added.
+- **While the back end is away,** the page says so, and so does the download of the shop's own copy, which would not be whole. Following links and ordering don't need it.
+- **[A shop from a copy](../runbooks/HOSTING.md)** doesn't bring these partners back: they are in the back end's database. Nothing for that is built.
+- **Until the old code goes,** a rule about what counts is changed in both places: `referredOf()` in `dashboard/src/orders.ts` and `backend/src/partners/partners.service.ts`.
+
 ## Matlao
 
 Matlao can put `matlao_click` on links to a shop and take reports of paid orders and refunds, each counted once ([issue 240](https://github.com/WB-DevWorld/Complicated-Storefront/issues/240)). It is a second kind of mark, for sales that Matlao brought, and not built here. Its team reports two decisions of the owner from 13 December 2026 that hold **for Matlao**: no reward for inviting during its pilot, and no commission for creators or affiliates on its shop sales until that shop takes real payments.
@@ -67,4 +85,4 @@ Leave it out to switch it off. Cookies that are there already then count for not
 | A customer's own link on the account page, and who came by it | The owner's decision on what a customer gets for it: a link without a reward behind it is decoration. It also needs a limit, or people would invite themselves |
 | Points, paying with points, memberships, badges | The design is in [Points and memberships](POINTS-AND-MEMBERSHIPS.md) |
 
-In the code: `src/lib/referral.ts`, `src/settings/referrals.ts`, `dashboard/src/referrers.ts`, `referredOf()` in `dashboard/src/orders.ts`, `dashboard/src/components/referrals.tsx`. Tests: `dashboard/tests/referrers.test.ts`, `tests/web/referrals.test.ts`, `tests/unit/referral.test.ts`, and with Medusa's real code in `tests/real/order.test.ts`.
+In the code: `backend/src/partners/`, `dashboard/src/partners.ts`, `src/lib/referral.ts`, `src/settings/referrals.ts`, `dashboard/src/referrers.ts`, `referredOf()` in `dashboard/src/orders.ts`, `dashboard/src/components/referrals.tsx`. Tests: `dashboard/tests/referrers.test.ts` and `dashboard/tests/partners.test.ts` (both ways side by side), `backend/tests/partners.test.ts`, `tests/web/referrals.test.ts`, `tests/unit/referral.test.ts`, and with Medusa's real code in `tests/real/order.test.ts`.

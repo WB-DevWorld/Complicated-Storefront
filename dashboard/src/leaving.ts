@@ -2,6 +2,7 @@ import type { Endpoint } from "payload"
 import { sees } from "./access"
 import { shutShops } from "./brands"
 import { note } from "./history"
+import { partnersOf } from "./partners"
 import { rowsIn, worksIn } from "./people"
 import { published } from "./publish"
 import { conversations } from "./requests"
@@ -32,7 +33,7 @@ export const leaving: Endpoint = {
     if (!shop) return new Response(null, { status: 404 })
     const texts = { ...mine, draft: true, locale: "all", sort: "name" } as const
     const [records, pages, articles, topics, menus, pictures, reviews, history, referrers, staff, shut] = [await published(payload), await payload.find({ ...texts, collection: "pages" }), await payload.find({ ...texts, collection: "articles" }), await payload.find({ ...mine, collection: "topics", locale: "all", sort: "name" }), await payload.find({ ...texts, collection: "menus" }),
-      await payload.find({ ...mine, collection: "pictures", locale: "all", sort: "id" }), await payload.find({ ...mine, collection: "reviews", sort: "said" }), await payload.find({ ...mine, collection: "history", sort: "createdAt" }), await payload.find({ ...mine, collection: "referrers", sort: "code" }), await worksIn(payload, id), await shutShops(payload)]
+      await payload.find({ ...mine, collection: "pictures", locale: "all", sort: "id" }), await payload.find({ ...mine, collection: "reviews", sort: "said" }), await payload.find({ ...mine, collection: "history", sort: "createdAt" }), await partnersOf(payload, id), await worksIn(payload, id), await shutShops(payload)]
     const totals = await orNothing(allOf(payload, id))
     // Half a copy would look like a whole one.
     if (!totals) return new Response("The day totals can't be read right now, so the copy would not be whole. Try again in a few minutes.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } })
@@ -50,7 +51,7 @@ export const leaving: Endpoint = {
       reviews: reviews.docs.map((r) => ({ product: r.product, title: r.title, stars: r.stars, words: r.words, name: r.name, language: r.lang, sent: r.said, state: r.state, reason: r.reason ?? null, answer: r.answer ?? null })),
       // Only for somebody who may read them on the page too.
       ...(sees(user, id, "support.answer") ? { requests: await conversations(payload, id), readyAnswers: (await payload.find({ ...mine, collection: "ready-answers", sort: "name" })).docs.map((a) => ({ name: a.name, words: a.words })) } : {}),
-      referralPartners: referrers.docs.map((r) => ({ code: r.code, name: r.name, email: r.email ?? null, until: r.until ?? null, note: r.note ?? null, made: r.createdAt })),
+      referralPartners: referrers.toSorted((a, b) => (a.code < b.code ? -1 : 1)).map((r) => ({ code: r.code, name: r.name, email: r.email ?? null, until: r.until ?? null, note: r.note ?? null, made: r.createdAt })),
       ...(sees(user, id, SEEING) ? { askedFor: (await Promise.all((["open", "over"] as const).map((view) => wantsOf(payload, user, id, { view, most: 10_000 })))).flatMap((x) => x.list.map(({ id: _, ...w }) => w)) } : {}),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),
       staff: staff.map((p) => ({ name: p.name, roles: rowsIn(p, id).map((r) => (r.role === "custom" ? roleIn(made, id, r.role, r.custom)?.name ?? r.role : r.role)), until: lastEnd(rowsIn(p, id)) })),
