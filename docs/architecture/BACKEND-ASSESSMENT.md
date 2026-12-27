@@ -1,6 +1,6 @@
 # Is today's back end good enough?
 
-Assessed on 26 December 2026 at `625ba8d`, because the owner asked whether to move to NestJS. **VERIFIED** in the code unless a line says otherwise. The other teams' systems were read, not run. The decision that follows from it: [NestJS for growth](../decisions/nestjs-for-growth.md).
+Assessed on 26 December 2026 at `625ba8d`, because the owner asked whether to move to NestJS. **VERIFIED** in the code unless a line says otherwise. The other teams' systems were read, not run. The decision, taken again the same day: [one NestJS back end](../decisions/nestjs-back-end.md). It goes further than this page does: customers' questions, wishes, totals and referral partners move out of the dashboard, because they are processes and not texts.
 
 **In short: good for selling, not made for growth features.** What sells is sound and stays. Campaigns, affiliates, advertising and profit need three things that nobody has built here: a lasting record, work that survives a restart, and a door for people who are not staff.
 

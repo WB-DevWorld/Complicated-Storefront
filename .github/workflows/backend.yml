@@ -1,22 +1,22 @@
-name: Growth service
+name: Back end
 # Its own checks, because it is an app of its own that no shop uses yet. checks.yml stays out when a change
 # touches nothing else but this and documents.
 on:
   pull_request:
-    paths: ["growth/**", ".github/workflows/growth.yml"]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["growth/**", ".github/workflows/growth.yml"]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: growth-${{ github.event.pull_request.number || 'main' }}
+  group: backend-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  growth:
+  backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -38,11 +38,11 @@ jobs:
         run: python3 scripts/check_docs.py
       - run: corepack enable
       - run: pnpm install --frozen-lockfile --ignore-workspace
-        working-directory: growth
+        working-directory: backend
       - run: pnpm typecheck && pnpm build
-        working-directory: growth
+        working-directory: backend
       - name: Areas kept apart, jobs, and orders from a pretend Medusa
         run: pnpm test
-        working-directory: growth
+        working-directory: backend
       - run: pnpm audit --prod --audit-level high --ignore-workspace
-        working-directory: growth
+        working-directory: backend

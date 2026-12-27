@@ -1,12 +1,14 @@
 # New growth features get a NestJS service of their own; nothing that works is rewritten
 
-**Chosen** by the builders, 26 December 2026, within the freedom the owner gave that day. The owner may change it. The foundation is built and tested in [`growth/`](../../growth/README.md). It runs on no server, and no shop uses it.
+**Replaced** the same day by [one NestJS home for our own business logic](nestjs-back-end.md): points 1, 3 and 4 stand, point 2 no longer holds for the processes inside the dashboard and the shop. It stays here for its reasons.
+
+**Chosen** by the builders, 26 December 2026, within the freedom the owner gave that day. The owner may change it. The foundation is built and tested in [`backend/`](../../backend/README.md). It runs on no server, and no shop uses it.
 
 **Context.** The owner wants marketing, affiliates, advertising, loyalty, content income and real profit figures on one platform for years to come. They asked whether today's back end can carry that, or whether it should move to a NestJS modular monolith now. [The assessment](../architecture/BACKEND-ASSESSMENT.md) holds what was found.
 
 **Decision.**
 
-1. **Yes to a NestJS modular monolith, for what is new.** One service, one database, clear areas inside. Its shape and rules: [the growth service](../architecture/GROWTH-SERVICE.md).
+1. **Yes to a NestJS modular monolith, for what is new.** One service, one database, clear areas inside. Its shape and rules: [the growth service](../architecture/BACK-END.md).
 2. **No to moving the shop, Medusa, ERPNext, the PIM, the Bridge or the dashboard into it.** Next.js stays the shop. Medusa stays the back end for baskets, checkout, payment, orders and promotions. ERPNext stays the only place for books, stock, points and commission owed.
 3. **Areas are kept apart by the database, not by good intentions.** Each area has its own schema and its own database role, and a test holds the list of who may use whom.
 4. **The launch doesn't wait for it.** It goes to a server after the first paid orders, with its first use: the profit report.
@@ -25,7 +27,7 @@
 |---|---|---|
 | Keep adding to the dashboard (Payload) | No new service. It has a database, roles and tests, and Payload brings a job queue we don't use yet | Public traffic beside staff's keys. All tables are in one schema and any file can read any of them. One queue for database steps, already 24 in three days. **The strongest other choice: if only the profit report is ever wanted, put it there** |
 | Medusa's own modules | They are kept apart by design, with workflows, events and jobs | Another team's repository, shared with Matlao's shop. A fault or a release for a poll would touch checkout. Advertising and content aren't commerce |
-| Matlao's NestJS service | Has advertising, a wallet, referrals, surveys and a revenue report already | Tied to Matlao's own accounts and posts. We copy its best parts instead ([the list](../architecture/GROWTH-SERVICE.md#what-we-copy-from-matlao)) |
+| Matlao's NestJS service | Has advertising, a wallet, referrals, surveys and a revenue report already | Tied to Matlao's own accounts and posts. We copy its best parts instead ([the list](../architecture/BACK-END.md#what-we-copy-from-matlao)) |
 | Everything into NestJS, Medusa and the dashboard too | One technology | Months of rebuilding carts, payments, tax, refunds, drafts and roles that work and are tested, on the way to a first sale. Nothing a customer would notice |
 | Several small services | Each can grow alone | More to run, watch and repair, for a load nobody has yet |
 
@@ -39,4 +41,4 @@
 - Bad: facts about orders exist twice. Medusa's count; ours can be read again at any time.
 - Think again if, three months after the opening, nothing but the profit report uses it: then move that into the dashboard and take the service out. Or if two areas always change together: then they are one area.
 
-**Evidence.** The code in `growth/` and its tests; [the assessment](../architecture/BACKEND-ASSESSMENT.md); Payload's and Medusa's documentation on job queues and module isolation, read 26 December 2026.
+**Evidence.** The code in `backend/` and its tests; [the assessment](../architecture/BACKEND-ASSESSMENT.md); Payload's and Medusa's documentation on job queues and module isolation, read 26 December 2026.
