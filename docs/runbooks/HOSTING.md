@@ -8,7 +8,7 @@
 2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch. A merge that changes only documents starts no checks of the shop and no release: the image holds no documents.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
-5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
+5. **"Live check"** reads the online shops every few hours (planned hourly, GitHub runs it less often) and can be started by hand. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
 7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again. That release still runs as the other copy, so nothing is downloaded. With the full commit of an older release that staging had, it goes back to that one instead, and then puts both later ones on again. Done after a nightly clean-up, that proves the server can fetch an old image from GitHub's registry.
 
@@ -126,7 +126,7 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 
 - **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
 - **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
-- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops every hour.
+- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops, but only every few hours: 5 times in the 24 hours to 27 December 2026.
 
 **Set-up, by the owner, about 15 minutes (an estimate):**
 

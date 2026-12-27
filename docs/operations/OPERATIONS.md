@@ -11,7 +11,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `/healthz` on the hosting name | Browser, router, Dokploy | 200: the release number and whether settings came from the `file`, the `dashboard` or its `copy`. 503: it can't serve |
 | `/healthz/shops`, with the dashboard's key | The same, and the records in use | [How each shop is](../architecture/PUBLISHED-SETTINGS.md#how-each-shop-is) |
 | [The alarm](../runbooks/HOSTING.md#the-alarm), every minute, once the owner has set it up | A phone | The shop, a product page or Medusa doesn't answer |
-| "Live check", every hour | GitHub, Actions | The online shops answer from outside. A red run is an alarm too |
+| "Live check", planned every hour, in practice every few hours | GitHub, Actions | The online shops answer from outside. A red run is an alarm too |
 | "Search engines", every night | GitHub, Actions | Broken links, wrong search data |
 | Log lines with an `event` | Dokploy, the service, Logs | See below. Kept: 5 files of 20 MB for each copy of the shop |
 | `vital` lines | The same log | How fast real visits are |
