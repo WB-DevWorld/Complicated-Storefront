@@ -1,6 +1,6 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
 import { z } from "zod"
-import { FromDashboard, Shape } from "../platform/index.js"
+import { carryFor, carrySchema, Database, FromDashboard, Shape } from "../platform/index.js"
 import { Partners } from "./partners.service.js"
 
 const shop = z.string().regex(/^[a-z0-9-]+$/), person = z.strictObject({ id: z.int().positive(), name: z.string().min(1).max(300) }), code = z.string().max(100)
@@ -17,7 +17,7 @@ type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>
 @Controller("partners")
 @UseGuards(FromDashboard)
 export class PartnersController {
-  constructor(@Inject(Partners) private readonly partners: Partners) {}
+  constructor(@Inject(Partners) private readonly partners: Partners, @Inject(Database) private readonly db: Database) {}
 
   @Post("list") @HttpCode(200) @Header("cache-control", "no-store")
   list(@Body(new Shape(shapes.shop)) { shop }: Of<"shop">) { return this.partners.list(shop) }
@@ -29,6 +29,10 @@ export class PartnersController {
   remove(@Body(new Shape(shapes.remove)) { shop, person, code }: Of<"remove">) { return this.partners.remove(shop, person, code) }
   @Post("report") @HttpCode(200) @Header("cache-control", "no-store")
   report(@Body(new Shape(shapes.report)) x: Of<"report">) { return this.partners.report(x) }
+
+  // What the dashboard had before, moved once.
+  @Post("carry") @HttpCode(200)
+  carry(@Body(new Shape(carrySchema)) x: z.infer<typeof carrySchema>) { return carryFor(this.db, "partners", ["partners"])(x) }
 
   // The dashboard keeps the history.
   @Post("history") @HttpCode(200) @Header("cache-control", "no-store")
