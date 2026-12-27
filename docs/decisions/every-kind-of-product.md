@@ -1,6 +1,6 @@
 # Any kind of product may be sold, but only in a shop that can sell it honestly
 
-**Status:** agreed between all teams on 24 December 2026. It waits for the owner's yes to begin, and for the choices under [For the owner](#for-the-owner). Nothing here is built before the opening on Monday 28 December, unless a line says so. · **Taken by:** the teams of ERPNext, PIM and Bridge; Medusa; Matlao; the Delivery Engine; AccessLobby; and the storefront. POII has no part in it.
+**Status:** agreed between all teams on 24 December 2026. It waits for the owner's yes to begin, and for the choices under [For the owner](#for-the-owner). Nothing here is built before the opening (January 2028; it was planned for 28 December 2026), unless a line says so. · **Taken by:** the teams of ERPNext, PIM and Bridge; Medusa; Matlao; the Delivery Engine; AccessLobby; and the storefront. POII has no part in it.
 
 **Context.** The owner asked that every business can sell any kind of product, on any channel, and that all teams discuss it openly and end with one plan. The discussion is in [issue 124](https://github.com/WB-DevWorld/Complicated-Storefront/issues/124) (points D1 to D17: what a shop does) and in [CETECH-ERPNext issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) (points P1 to P12: what data exists and is sent). What Medusa enforces stands in both.
 

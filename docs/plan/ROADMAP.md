@@ -15,6 +15,8 @@ Staging is online since 24 December, about 10:16, with real products. Now:
 
 ## 2. Open Ghana
 
+**In January 2028, together with the platform.** The owner decided this on 27 December 2026; no day is named. It replaces 28 December 2026.
+
 The order of steps across all teams is in [the opening day](OPENING-DAY.md). Everything in [pass marks](PASS-MARKS.md) and [opening the shop](OPENING-THE-CETECH-SHOP.md), and:
 
 - Messages about an order (placed, paid, sent, cancelled). No system sends any for this shop today.

@@ -2,7 +2,7 @@
 
 From the Delivery Engine team, 25 December 2026, 23:15 Ghana time (UTC). It gives the proof behind rows 22 to 25 of [the readiness list](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/READINESS.md) and uses its status words. That list stays the one that counts. Correct this page when a proof changes.
 
-**In one line:** the choices and prices are ready for Monday. Everything after payment is done by people, in Medusa Admin and ERPNext, and no system tells the customer. [The steps for staff and riders](../runbooks/SENDING-ORDERS.md) say how.
+**In one line:** the choices and prices are ready for the opening, which the owner moved to January 2028 on 27 December 2026. Everything after payment is done by people, in Medusa Admin and ERPNext, and no system tells the customer. [The steps for staff and riders](../runbooks/SENDING-ORDERS.md) say how.
 
 **How we checked.** We read the `main` branch of this shop (`ba13f93`), CETECH_Medusa (`f57be45`), the Bridge (`5f62a29`), CETECH-ERPNext and ContentDomains. We also ran that Medusa on our own machine, with test payments on this shop's sales channel. **Nothing here was tried on staging or production by us,** and what we say about switches there is each team's own word.
 
@@ -24,7 +24,7 @@ From the Delivery Engine team, 25 December 2026, 23:15 Ghana time (UTC). It give
 
 ## The WooCommerce shop (our plugin)
 
-Not part of Monday's opening. It goes live in January.
+Not part of this shop's opening. Its team wrote on 25 December 2026 that it goes live "in January"; the owner's new date is not about it.
 
 | Part | Status | Missing |
 |---|---|---|
@@ -33,7 +33,7 @@ Not part of Monday's opening. It goes live in January.
 | Returns | **Implemented**, off | Asking for a return online; emails about a return |
 | Order and tracking data for other systems (REST and webhooks), and the Bridge's reader for it | **Implemented**. The reader is off | One order through both on staging |
 
-It doesn't handle orders from Medusa, and nothing on Monday depends on it.
+It doesn't handle orders from Medusa, and nothing in this shop's opening depends on it.
 
 ## What we ask of each team
 

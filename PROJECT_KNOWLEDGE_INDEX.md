@@ -27,6 +27,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [History](docs/overview/HISTORY.md) | What happened when, with pull requests |
 | [Glossary](docs/overview/GLOSSARY.md) | Words and names used here |
 | [Status](docs/status/LAUNCH-STATUS.md) | The living record. On `main` it is only as new as the last merge |
+| [Readiness of the whole ecosystem](docs/status/READINESS.md) | One list for every repository: what is built, joined and tested, who owns it, what blocks it, and the way to the opening |
 
 ## Rules and ways of working
 
@@ -114,7 +115,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Roadmap](docs/plan/ROADMAP.md) | What comes next, and what is recommended |
 | [Technical risk register](docs/plan/TECHNICAL-RISKS.md) | Risks of the architecture: how likely, how bad, what holds each back, the sign that it is happening |
 | [Known issues](docs/plan/KNOWN-ISSUES.md) | Open faults, debt and risks |
-| [The opening day](docs/plan/OPENING-DAY.md) | Every step to Monday's opening, across all teams: who, what first, how to check, how to go back |
+| [The opening day](docs/plan/OPENING-DAY.md) | Every step to the opening in January 2028, across all teams: who, what first, how to check, how to go back |
 | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md) | The steps before anybody can pay |
 | [Pass marks](docs/plan/PASS-MARKS.md) | What must pass before a shop opens |
 | [Requests to the teams](docs/plan/REQUESTS-TO-TEAMS.md) | What we need from each team |

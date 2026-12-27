@@ -37,7 +37,7 @@ None of it holds up the opening.
 
 | Lesson | From | What it means here |
 |---|---|---|
-| **Put the time limits of one journey side by side** | AccessLobby 86, [DonLoft](from-donloft.md#20-put-the-time-limits-of-one-journey-side-by-side) | **Read, 26 Dec: true for us.** A started sign-in is forgotten after 10 minutes; the link in AccessLobby's email works for 30. Repaired in [PR 302](https://github.com/WB-DevWorld/Complicated-Storefront/pull/302), for the shop and the dashboard, merging when its checks are green. Still to try: a real sign-up whose email is opened after 10 minutes |
+| **Put the time limits of one journey side by side** | AccessLobby 86, [DonLoft](from-donloft.md#20-put-the-time-limits-of-one-journey-side-by-side) | **Read, 26 Dec: true for us.** A started sign-in is forgotten after 10 minutes; the link in AccessLobby's email works for 30. Repaired in [PR 302](https://github.com/WB-DevWorld/Complicated-Storefront/pull/302), for the shop and the dashboard: merged 26 Dec, not on staging yet. Still to try: a real sign-up whose email is opened after 10 minutes |
 | Test approved changes together before several merge at once, and watch what is left of a shared limit | [POII L-67](https://github.com/WB-DevWorld/POII/issues/446) | `main` runs every check after each merge, so we would see it, but late. Join waiting changes that touch the same pages first |
 | Never show an identifier as a name | [DonLoft](from-donloft.md#22-never-show-an-identifier-as-a-name) | Reviews and referral partners: look for "name, or else" |
 | Say "not confirmed" when an answer was lost | CashNarra 1, POII L-43 | The basket and the order do it since 26 December. Look at the forms: questions, returns, prices |
