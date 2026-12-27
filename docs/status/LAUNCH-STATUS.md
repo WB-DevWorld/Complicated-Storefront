@@ -1,6 +1,6 @@
 # Launch status: storefront, opening in January 2028
 
-**Last updated: 27 Dec 2026, 20:09 Ghana time (UTC).** Other teams' repositories last read: 27 Dec, 19:58.
+**Last updated: 27 Dec 2026, 20:10 Ghana time (UTC).** Other teams' repositories last read: 27 Dec, 19:58.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -394,6 +394,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 27 Dec 20:10 | Two small repairs from the sorted list may go ahead and are handed out: a dashboard release that stops safely when the copy of its database fails, and pictures that were taken down. Nothing goes to staging before Monday, 12:00 UTC |
 | 27 Dec 20:09 | The sorted list of waiting work is checked against the platform's plan for January 2028: its third group stays waiting, and in every direction the paid test order comes first ([the list](READINESS.md#what-after-the-opening-means-now)) |
 | 27 Dec 20:09 | **What waited "until after the opening" is sorted anew,** because that would now mean a year: eight kinds of work no longer need to wait, the rest waits for a decision, the platform's plan or real customers ([the list](READINESS.md#what-after-the-opening-means-now)). It is our proposal; the other teams are asked after Monday, 12:00 UTC. Lesson on checking scripts in review: [325](https://github.com/WB-DevWorld/Complicated-Storefront/pull/325). Staging unchanged |
 | 27 Dec 20:07 | **Correction of our lines from 19:30 to 20:02 about the live site:** the slow spell from 19:17 came from our own checks, which ran out of control; they are stopped since 20:04, and the owner and AccessLobby have the details. Our number of visits was wrong too. GitHub's refusals of that time very likely had the same cause. We send nothing to the live site until it is allowed again, so the visitor's look at the checkout planned for tonight or Monday, 09:50, is open ([issue 413](https://github.com/WB-DevWorld/AccessLobby/issues/413)). Our staging is unchanged (`625ba8d`) |
