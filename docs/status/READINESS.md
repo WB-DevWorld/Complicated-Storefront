@@ -54,7 +54,7 @@
 
 **The order of the work.** M1, M3, M5, M6 and M8 can all start now, beside each other. M9 follows M1. M7 follows M3 and M4. M10 is last. By our estimate M5 takes one to two hours of the owner's time and two to four of ours; the others' times depend on people, so there is no date here.
 
-## P0: what stops Monday
+## P0: what stops the opening
 
 | # | What | Owner and repository | Built | Joined | Tested | Status | Waits for, or risk | Next step | Proof |
 |---|---|---|---|---|---|---|---|---|---|

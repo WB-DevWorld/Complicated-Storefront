@@ -10,7 +10,7 @@ One order of steps for the CETECH shop, across all teams, from the choice of a s
 
 **Before step 12:** no order on production Medusa except the agreed practice order, and no promotions there.
 
-## Before Monday
+## Before the opening day
 
 | # | Step | Who | What must be true before | How to see that it worked | How to go back |
 |---|---|---|---|---|---|
@@ -29,7 +29,7 @@ One order of steps for the CETECH shop, across all teams, from the choice of a s
 
 **Go or no-go, Sunday evening (our proposal):** the owner decides, from this page. A part that isn't proven stays switched off.
 
-## Monday 28 December
+## The opening day
 
 | # | Step | Who | What must be true before | How to see that it worked | How to go back |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@ One order of steps for the CETECH shop, across all teams, from the choice of a s
 | 17 | Open `cetechbpa.com/intl` for everybody. The same switch adds the shop's lines for search engines, its sitemap among them, to `cetechbpa.com/robots.txt` as it goes out; the website's own file isn't edited | Storefront | Step 16. The owner's yes, to both: `/intl`, and those lines | The country page opens for anybody, `/gh` is unchanged, and `robots.txt` holds the shop's lines. The workflow switches itself off if one of its checks fails | The same workflow, `off`. `/intl` answers 404 again, and the lines are gone |
 | 18 | Say that the shop is open | The owner | Step 17 | The status page says "open" with the time. After it, somebody submits `https://cetechbpa.com/intl/sitemap.xml` in Google Search Console and Bing | Close payment, or switch `/intl` off |
 
-## Stays off on Monday
+## Stays off on the opening day
 
 | What | Until |
 |---|---|
