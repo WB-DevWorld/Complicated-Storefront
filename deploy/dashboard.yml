@@ -141,6 +141,11 @@ services:
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
       ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # Off until all three are set: then answers to customers are emailed from here, and no longer by the shop's
+      # server. docs/architecture/CUSTOMER-SUPPORT.md. The passwords and the key are secret.
+      MAIL_SENDERS: ${MAIL_SENDERS:-}
+      MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
+      HELP_LINK_KEY: ${HELP_LINK_KEY:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s
