@@ -1,6 +1,6 @@
 // Rehearses releases of the operator dashboard with its real image, database and compose file:
 //   node tests/release/rehearse-dashboard.mjs <image>
-// A first release, a second one, going back, restoring a copy, restoring one shop only, and the back end beside it:
+// A first release, one whose copy of the database fails, a second one, going back, restoring a copy, restoring one shop only, and the back end beside it:
 // absent, broken, switched on, away, and off again.
 // Needs Docker only.
 import { execFileSync } from "node:child_process"
@@ -8,7 +8,8 @@ import { randomBytes, randomUUID } from "node:crypto"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { back, publish } from "../../deploy/release.mjs"
+import { copied } from "../../deploy/check-copy.mjs"
+import { back, copyFirst, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 
 const real = process.argv[2]
@@ -22,11 +23,23 @@ const dumps = () => compose(["exec", "-T", "backup", "ls", "/backups"]).split("\
 const say = (text) => console.log(`${new Date().toISOString().slice(11, 19)} ${text}`)
 const must = (ok, text) => { if (!ok) throw new Error(`FAILED: ${text}`); say(`ok: ${text}`) }
 
+const health = () => compose(["exec", "-T", "storefront-dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>r.text()).then(t=>console.log(t))"])
+/** The first step of a release, as release-dashboard.yml does it: only the copies. Says what check-copy.mjs says. */
+let marks = 0
+async function first(copies, to) {
+  const mark = `${to}-${++marks}`, step = copyFirst(copies, readFileSync(file, "utf8"), mark)
+  writeFileSync(file, step.text)
+  // Compose itself complains about a copy that fails. The workflow never sees that, only what the dashboard says.
+  try { compose(["up", "-d"]) } catch (error) { if (!/backup.* is unhealthy/.test(String(error.stderr))) throw error }
+  return { copies: step.copies, wrong: await copied("", mark, { get: async () => new Response(health()), pause: () => new Promise((done) => setTimeout(done, 1000)), tries: 60 }) }
+}
+/** The container that serves, and since when: the same words mean that nobody stopped it. */
+const serving = () => run("docker", ["inspect", "--format", "{{.Id}} {{.State.StartedAt}} {{.State.Running}}", compose(["ps", "-aq", "storefront-dashboard"])])
 /** Runs what Dokploy runs, then asks the dashboard itself which release it is. */
 function release(copies) {
   writeFileSync(file, render("dashboard-staging", copies))
   compose(["up", "-d", "--wait", "--wait-timeout", "180"])
-  return JSON.parse(compose(["exec", "-T", "storefront-dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>r.text()).then(t=>console.log(t))"])).release
+  return JSON.parse(health()).release
 }
 /** What the dashboard tells the shop about every draft, by the shop's short name. */
 const drafts = () => Object.fromEntries(JSON.parse(compose(["exec", "-T", "storefront-dashboard", "node", "-e", "fetch('http://127.0.0.1:3000/published',{headers:{authorization:'Bearer '+process.env.SETTINGS_KEY}}).then(r=>r.text()).then(t=>console.log(t))"])).drafts.map((d) => [d.id, JSON.stringify(d)]))
@@ -40,7 +53,7 @@ try {
     writeFileSync(join(folder, "Dockerfile"), `FROM ${real}\nENV RELEASE=${commit(n)}\n`)
     run("docker", ["build", "-q", "-t", `${project}:${n}`, folder])
   }
-  const one = publish({}, commit(1), `${project}:1`), two = publish(one, commit(2), `${project}:2`)
+  const one = publish({}, commit(1), `${project}:1`)
 
   writeFileSync(file, render("dashboard-staging", one))
   let refused = ""
@@ -57,9 +70,19 @@ try {
 
   sql("create table rehearsal (word text); insert into rehearsal values ('before')")
   const earlier = dumps().length
+  // As with a full disk: nothing can be written beside the copies.
+  const before = serving()
+  compose(["exec", "-T", "backup", "chmod", "555", "/backups"])
+  const failed = await first(one, commit(2))
+  must(/copy failed: dashboard/.test(failed.wrong), "a copy that fails stops the release")
+  must(serving() === before && JSON.parse(health()).release === commit(1), "and the old dashboard was never stopped")
+  compose(["exec", "-T", "backup", "chmod", "755", "/backups"])
+  const ready = await first(failed.copies, commit(2))
+  must(ready.wrong === "" && serving() === before && dumps().length === earlier + 1, "repaired, the copy is made while the old dashboard runs")
+  const two = publish(ready.copies, commit(2), `${project}:2`)
   must(release(two) === commit(2), "the second release takes over")
   must(sql("select word from rehearsal") === "before", "the data is still there")
-  must(dumps().length === earlier + 1, "the database was copied before the release")
+  must(dumps().length === earlier + 1, "the database was copied once, before the release")
 
   sql("update rehearsal set word = 'after'")
   must(release(back(two)) === commit(1), "going back runs the release before")
@@ -144,6 +167,11 @@ try {
   inside("backup", ["createdb", "tried"]); inside("backup", ["pg_restore", "--exit-on-error", "-d", "tried", `/backups/${copies().at(-1)}`])
   must(inside("backup", ["psql", "-d", "tried", "-Atc", "select sum(count) from measuring.totals"]) === "5", "that copy can be put back")
   inside("backup", ["dropdb", "tried"])
+  const since = serving(), again = () => first(back(two), commit(2))
+  inside("backup", ["mkdir", "/backups/backend.part"])
+  must(/copy failed: backend$/.test((await again()).wrong) && serving() === since, "a copy of the back end's database that fails stops the release too, and nothing was stopped")
+  inside("backup", ["rmdir", "/backups/backend.part"])
+  must((await again()).wrong === "" && serving() === since, "repaired, both are copied")
   say(`the back end uses ${run("docker", ["stats", "--no-stream", "--format", "{{.MemUsage}}", compose(["ps", "-q", "storefront-backend"])])}`)
 
   compose(["stop", "storefront-backend"])

@@ -207,6 +207,8 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 
 **Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Start "Release dashboard to staging" by hand with the commit. While its address is closed, look in Dokploy: `storefront-dashboard` must be healthy. Once it is open, the workflow reads it from outside (`deploy/check-dashboard.mjs`). It never goes back by itself, because the newer release may have changed the tables.
 
+**A release is two steps,** because Compose stops the old dashboard before a copy in the same step is made. First only the containers that make the copies are renewed, by a commit on the deploy branch that changes nothing else. Each writes a mark into the small volume `copied`, `/healthz` of the dashboard shows it, and `deploy/check-copy.mjs` waits for it up to ten minutes. Only then the new image is released, and the copies are not made again. What staff change in the minute or two between is not in the copy. Not covered: going back (it is one step, as before), a line of the Environment tab changed without Deploy, and a release that changes the containers for the copies or the database themselves. In those the old order holds: the dashboard stops, then the copy is made.
+
 **Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
@@ -225,7 +227,7 @@ The copy goes into an empty database, which then takes the place of the old one.
 
 **Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
 
-**If the copy before a release fails,** the dashboard is already stopped, and going back would first make a copy too. Read `docker compose logs backup`, repair the cause (often a full disk), and deploy again. The shops keep selling with their last settings.
+**If the copy before a release fails,** the workflow stops at "Copy the databases while the old dashboard runs" and says which copy failed. The old dashboard goes on and nothing of the new release has started. Read `docker compose logs backup` (or `backend-backup`), repair the cause (often a full disk), and start the workflow again. When the dashboard is down already it can't tell that the copies are made: tick "down" when starting the workflow. Then the new one still waits for the dashboard's own copy, but not for the back end's.
 
 ### Many brands on one server
 
@@ -283,7 +285,7 @@ Then look at the logs: `backend-database` says that the database is there, `stor
 
 **Switch it off:** empty `BACKEND_URL`, `BACKEND_KEY` and `BACKEND_PARTS`, and Deploy. The dashboard counts by itself again, from what it had before. What the back end counted in between is missing there. It is not lost: it stays in the back end's database, and both parts show once the back end is switched on again. Nothing copies it back to the dashboard. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
 
-**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, after each release and every 24 hours. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
+**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, before each release and every 24 hours. A release waits for that copy too, so its tables never change without one; before its database is first made there is nothing to copy. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
 
 **Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`. **After any restore, of either database, deploy once more:** a restored database is a new one that every login may open, and `backend-database` shuts it again at each deploy.
 

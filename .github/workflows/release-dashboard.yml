@@ -1,7 +1,8 @@
 name: Release dashboard to staging
 # After "Checks" passes on main: build the operator dashboard, rehearse a release with it, publish it
 # and move the branch deploy-dashboard-staging, which Dokploy follows. Once the dashboard has a public
-# address, read it from outside. A failure goes back only by hand, because the newer one may have
+# address, read it from outside. The databases are copied first, while the old dashboard runs: a copy that
+# fails stops the release there. A later failure goes back only by hand, because the newer one may have
 # changed the database's tables.
 # Set-up, going back and restoring: docs/runbooks/HOSTING.md.
 #   DASHBOARD_RELEASES   repository variable; "off" stops these releases
@@ -14,6 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       commit: {description: "The full commit; its checks must have passed on main", type: string, required: true}
+      down: {description: "The dashboard is down already, so don't wait for its word that the copies are made", type: boolean, default: false}
 permissions:
   contents: read
 concurrency:
@@ -63,7 +65,8 @@ jobs:
       - name: Rehearse a release with it
         if: steps.before.outputs.skip != 'yes'
         run: node tests/release/rehearse-dashboard.mjs "$IMAGE:$COMMIT-dashboard"
-      - name: Publish and release
+      - name: Publish
+        id: image
         if: steps.before.outputs.skip != 'yes'
         env: {TOKEN: "${{ github.token }}"}
         run: |
@@ -72,7 +75,16 @@ jobs:
           docker logout ghcr.io
           image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$COMMIT-dashboard")
           docker manifest inspect "$image" > /dev/null
-          node deploy/release.mjs publish dashboard-staging "$COMMIT" "$image"
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+      - name: Copy the databases while the old dashboard runs
+        if: steps.before.outputs.skip != 'yes' && !inputs.down
+        run: |
+          mark=$(node deploy/release.mjs copy dashboard-staging "$COMMIT")
+          if [ -z "$mark" ]; then echo "The first release of all: there is nothing to copy."; else node deploy/check-copy.mjs staging "$mark"; fi
+      - name: Release
+        if: steps.before.outputs.skip != 'yes'
+        env: {IMAGE_NAME: "${{ steps.image.outputs.name }}"}
+        run: node deploy/release.mjs publish dashboard-staging "$COMMIT" "$IMAGE_NAME"
       - name: Read it from outside
         if: steps.before.outputs.skip != 'yes'
         run: node deploy/check-dashboard.mjs staging "$COMMIT"
