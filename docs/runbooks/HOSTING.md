@@ -215,12 +215,12 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
 docker compose exec backup createdb restored
-docker compose exec backup pg_restore --exit-on-error -d restored /backups/<file>
+docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d restored /backups/<file> 2>/dev/null && echo "The copy is good" || echo "STOP: the copy is damaged"
 docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard"
 docker compose up -d storefront-dashboard
 ```
 
-The copy goes into an empty database, which then takes the place of the old one. A damaged file stops at the second command and nothing has changed: `dropdb restored`, and take an older file. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
+The copy goes into an empty database, which then takes the place of the old one. A damaged file says STOP and nothing has changed: don't go on to the next line, `dropdb restored`, and take an older file. The command hides its own error on purpose, because `pg_restore` can print a customer's row in it, and so can the database's log. Never paste either into a chat, an issue or a page. A full disk says STOP too, so look at `df -h` first. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
 
 **Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
 
@@ -252,7 +252,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 ```
 docker compose exec backup createdb earlier
-docker compose exec backup pg_restore -d earlier /backups/<file>
+docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d earlier /backups/<file> 2>/dev/null && echo "The copy is good" || echo "STOP: the copy is damaged"
 docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql
 docker compose exec backup dropdb earlier
 ```

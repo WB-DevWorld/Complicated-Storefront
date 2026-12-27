@@ -29,6 +29,8 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 
 ## 4. After the opening
 
+**Look at each line again.** This list was written when the opening was days away. Since 27 December 2026 it is January 2028, so "after the opening", here and in our other documents, would mean a year of waiting. A line that waited only so as not to disturb the opening can be done now. A line that waits for real customers, the owner or another team still waits. Nobody has sorted them yet.
+
 | What | Needs |
 |---|---|
 | Sales outside Ghana | Dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |

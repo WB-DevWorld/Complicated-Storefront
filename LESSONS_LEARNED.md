@@ -82,6 +82,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- ["After the opening" had come to mean a year](#after-the-opening-had-come-to-mean-a-year)
 - [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
 - [Building was put off because switching on had to wait](#building-was-put-off-because-switching-on-had-to-wait)
 - [A framework with modules doesn't keep modules apart](#a-framework-with-modules-doesnt-keep-modules-apart)
@@ -577,6 +578,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### "After the opening" had come to mean a year
+
+1. **Context.** On 27 December 2026 the owner moved the opening from 28 December 2026 to January 2028. We corrected the date in thirteen documents the same hour.
+2. **Challenge.** Many other lines never named the date. They said "after the opening": repairs, trials and requests to other teams that were put off by a few days so as not to disturb it.
+3. **Root cause.** We searched for the old date, not for the words that hung on it. A wait had been written down without its reason, so nobody could tell which ones still made sense.
+4. **Action.** The [roadmap](docs/plan/ROADMAP.md#4-after-the-opening) now says that each such line must be looked at again, and [the rules for documents](DOCUMENTATION_MAINTENANCE.md#regular-review) say what to do when a date moves.
+5. **Outcome.** The lines are found, not yet sorted. DonLoft's lesson 56 made us look.
+6. **What we learned.** Moving a date silently changes every plan that leans on it.
+7. **Do.** Beside each "wait until", write why and for whom. When a date moves, search for the words as well as the number.
 
 ### An answer that looked only at what was new
 
