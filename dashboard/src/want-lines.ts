@@ -5,6 +5,7 @@ import { type Buyer, MISSING, OPEN_STEPS, SHORT, type Step } from "@/settings/su
 import { idOf, nobody } from "./access"
 import { STEP_WORDS } from "./components/request-words"
 import { note } from "./history"
+import { elsewhere } from "./service"
 import { atOnce } from "./together"
 
 /**
@@ -199,6 +200,7 @@ const tellStaff = (payload: Payload, shop: number, id: number, before: string | 
 const LOCK = 7_204_114
 /** All shops with a login. While another dashboard does it, such as the old one during a release, this one leaves it. */
 export async function sendWants(payload: Payload) {
+  if (await elsewhere(payload)) return // The back end sends its own.
   const { docs } = await payload.find({ ...all, collection: "shops", pagination: false, draft: false, select: { key: true } }), shops = docs.flatMap((s) => { const to = erpnextOf(s.key); return to ? [{ id: s.id, key: s.key, to }] : [] })
   if (!shops.length) return
   const line = await db(payload).pool.connect()

@@ -7,6 +7,7 @@ import { STEP_WORDS } from "./components/request-words"
 import { cell } from "./orders"
 import { begin, messagesOf, NotTaken } from "./requests"
 import { shopCountries } from "./publish"
+import { askService, changeThere, elsewhere, keyOf } from "./service"
 import { atOnce, inLine, sent } from "./together"
 import { linesOf } from "./want-lines"
 
@@ -15,7 +16,7 @@ import { linesOf } from "./want-lines"
  * (requests.ts). This groups those that want the same thing, so that however many people ask, through
  * whichever door, it is bought once. Nothing here buys anything: ERPNext does, and staff note the number
  * of its Material Request. When Medusa has it again, the shop's server says so and each customer hears once.
- * No names here. How it works: docs/architecture/ASKED-FOR.md.
+ * With BACKEND_PARTS=service the back end keeps all this (service.ts). No names here. How it works: docs/architecture/ASKED-FOR.md.
  */
 const closed = { create: nobody, read: nobody, update: nobody, delete: nobody }
 const choice = (list: readonly string[]) => list.map((value) => ({ value, label: value }))
@@ -110,14 +111,22 @@ export type Line = { id: number; title: string; missing: Wanted["missing"]; step
 const UNTOLD = sql`w.step = 'declined' and exists (select 1 from requests u where u.want_id = w.id and u.told is null and u.gone is not true)`
 /** The next wish to decide about, or to tell customers about, after this one: in the list's own order, round and round. */
 export async function nextWant(payload: Payload, user: unknown, shop: number, after: number, view: WantView) {
+  mustSeeWants(user, shop)
+  if (await elsewhere(payload)) return (await askService<{ id: number | null }>("wants/next", { shop: await keyOf(payload, shop), after, view })).id
   const list = (await wantsOf(payload, user, shop, { view: view === "tell" ? "tell" : "decide", most: 200 })).list.map((w) => w.id), at = list.indexOf(after)
   return [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((id) => id !== after) ?? null
 }
 /** How a wish the person just worked on stands now, read again and not taken from the address. */
-export async function wishNow(payload: Payload, user: unknown, shop: number, id: number) { mustSeeWants(user, shop); const w = await oneOf(payload, shop, id); return w ? { id: w.id, title: w.title, step: w.step } : null }
-/** Most asked for first. One person who asked twice counts once, with the larger number. */
-export async function wantsOf(payload: Payload, user: unknown, shop: number, { view = "open", find, page = 1, most = PAGE }: { view?: WantView; find?: string; page?: number; most?: number } = {}) {
+export async function wishNow(payload: Payload, user: unknown, shop: number, id: number) {
   mustSeeWants(user, shop)
+  if (await elsewhere(payload)) return (await askService<{ now: { id: number; title: string; step: Step } | null }>("wants/stands", { shop: await keyOf(payload, shop), id })).now
+  const w = await oneOf(payload, shop, id)
+  return w ? { id: w.id, title: w.title, step: w.step } : null
+}
+/** Most asked for first. One person who asked twice counts once, with the larger number. */
+export async function wantsOf(payload: Payload, user: unknown, shop: number, { view = "open", find, page = 1, most = PAGE }: { view?: WantView; find?: string; page?: number; most?: number } = {}): Promise<{ list: Line[]; more: boolean }> {
+  mustSeeWants(user, shop)
+  if (await elsewhere(payload)) return askService("wants", { shop: await keyOf(payload, shop), view, find, page, most })
   const like = find?.trim() ? `%${find.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null
   const { rows } = await db(payload).execute(sql`with one as (select want_id, coalesce(email, regexp_replace(phone, '\\D', '', 'g')) as who, max(quantity) as pieces, min(needed_by) as needed, min(created_at) as since from requests where shop_id = ${shop} and want_id is not null and gone is not true group by 1, 2),
       sums as (select want_id, count(*)::int as people, sum(pieces)::int as pieces, min(needed) as needed, min(since) as since from one group by 1),
@@ -135,6 +144,11 @@ const requestsOf = async (payload: Payload, want: number, req?: Tx) => (await pa
 /** One wish with the requests that belong to it, without a name or a contact. */
 export async function wantOf(payload: Payload, user: unknown, shop: number, id: number) {
   mustSeeWants(user, shop)
+  const want = await elsewhere(payload) ? (await askService<{ want: Kept | null }>("wants/one", { shop: await keyOf(payload, shop), id })).want : await keptOf(payload, user, shop, id)
+  return want && { ...want, may: may(user, shop, "wants.manage"), answers: may(user, shop, "support.answer") }
+}
+type Kept = NonNullable<Given<ReturnType<typeof keptOf>>>
+async function keptOf(payload: Payload, user: unknown, shop: number, id: number) {
   const want = await oneOf(payload, shop, id)
   if (!want) return null
   const list = await requestsOf(payload, want.id), most = new Map<string, number>()
@@ -144,7 +158,6 @@ export async function wantOf(payload: Payload, user: unknown, shop: number, id: 
   return { ...want, people: most.size, pieces: [...most.values()].reduce((a, b) => a + b, 0), seen: (last as { id: number }).id,
     others: (await wantsOf(payload, user, shop, { most: 200 })).list.filter((x) => x.id !== want.id).map(({ id, title }) => ({ id, title })),
     lines: (await linesOf(payload, { want: want.id })).map(({ line: l }) => ({ ref: l.ref, quantity: l.quantity, customers: l.customers, status: l.status, material: l.material, due: l.due, problem: l.problem })),
-    may: may(user, shop, "wants.manage"), answers: may(user, shop, "support.answer"),
     list: list.map((r) => ({ ref: r.ref, quantity: r.quantity ?? 1, buyer: r.buyer!, place: r.place ?? null, by: r.neededBy ?? null, channel: r.channel!, country: r.country, at: r.createdAt, state: r.state, told: Boolean(r.told), gone: Boolean(r.gone), email: Boolean(r.email) })) }
 }
 type Given<T> = T extends Promise<infer X> ? X : T
@@ -216,6 +229,7 @@ async function writeDown(req: PayloadRequest, shop: number, body: Record<string,
   const doc = await req.payload.findByID({ ...all, collection: "shops", id: shop, draft: false, disableErrors: true }), open = doc ? shopCountries(doc as Parameters<typeof shopCountries>[0]) : [], country = body.country === undefined ? open[0] : open.find((c) => c === body.country)
   if (!doc?.support?.on || !doc.support.list || !doc.support.wanted) refuse("This shop doesn't take such requests yet. Switch it on under Shops, in the part Help.", 409)
   if (!country) refuse("Choose the country the customer is in.", 400)
+  if (await elsewhere(req.payload)) return (await changeThere<{ ref: string }>(req, shop, "wants/write-down", { country, body })).ref
   const into = body.into === undefined ? undefined : await oneOf(req.payload, shop, body.into) ?? refuse("This shop has no such wish.", 404), title = into?.title ?? short(body.title, 300), channel = CHANNELS.find((c) => c === body.channel && c !== "web") ?? refuse("Choose where the customer asked.", 400)
   if (into && !OPEN.includes(into.step)) refuse("That one is finished already. Open it again first.", 409)
   const words = (typeof body.words === "string" ? body.words.replace(/\r\n?/g, "\n").trim() : "") || title, by = day(body.by)
@@ -262,6 +276,7 @@ export const wantEndpoints: Endpoint[] = [
     if (!req.user) return new Response(null, { status: 401 })
     const shop = number(req.routeParams?.id), body = await sent(req), act = typeof body.do === "string" && Object.hasOwn(DO, body.do) ? DO[body.do]! : refuse("Nothing we can do came with this", 400)
     if (!may(req.user, shop, act.need)) refuse(act.need === "support.answer" ? "You may not answer customers in this shop." : "You may not decide about what customers of this shop ask for.")
+    if (await elsewhere(req.payload)) return Response.json(await changeThere(req, shop, "wants/act", { id: number(req.routeParams?.want), body }), { headers: PRIVATE })
     await atOnce(req.payload, async (tx) => {
       const want = await oneOf(req.payload, shop, number(req.routeParams?.want), tx)
       if (!want) refuse("This shop has no such wish.", 404)

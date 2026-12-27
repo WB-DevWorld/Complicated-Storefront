@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { may } from "../access"
 import { requestJourney } from "../journeys"
 import { deskShops, listOf, nextRequest, pulseOf, standsNow, type Request, requestOf, type View, VIEWS } from "../requests"
+import { NotReached } from "../service"
 import { stepLink } from "../todo"
 import { Answer, Button, Decide, Give, Stage } from "./request-actions"
 import { BUYER, CHANNEL, KIND, MISSING_WORDS, STEP_WORDS, TOPIC } from "./request-words"
@@ -20,7 +21,12 @@ const STATE: Record<Request["state"], [Tone, string]> = { waiting: ["part", "Wai
 const State = ({ of }: { of: Request["state"] }) => <Badge tone={STATE[of][0]}>{STATE[of][1]}</Badge>
 const about = (r: { kind: Request["kind"]; topic: Request["topic"]; product: string | null; order: string | null }) => [r.kind === "question" ? TOPIC[r.topic] : KIND[r.kind], r.product, r.order && `order ${r.order}`].filter(Boolean).join(", ")
 
-export async function RequestsPage(props: AdminViewServerProps) {
+/** Without an answer from the back end the page says so. A way on to another page is no fault. */
+export const RequestsPage = (props: AdminViewServerProps) => show(props).catch((error: unknown) => {
+  if (!(error instanceof NotReached)) throw error
+  return <Work props={props} title="Customers' questions"><p role="alert">{error.message}</p></Work>
+})
+async function show(props: AdminViewServerProps) {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req, asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "").trim() || undefined
   // The person's own shops and no other.
   const shops = await deskShops(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], find = asked("find")?.slice(0, 120), ref = asked("request")

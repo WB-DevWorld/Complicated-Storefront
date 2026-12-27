@@ -5,8 +5,8 @@
 const PATIENCE = 4_000 // less than the shop waits for this server
 const said = { wrong: false }
 
-/** The back end didn't answer (0), or not with what was asked for. */
-export class Away extends Error { constructor(readonly status: number, what: string) { super(`the back end answered ${status || "nothing"} to ${what}`) } }
+/** The back end didn't answer (0), or not with what was asked for. `words`: why it refuses, for whoever asked. */
+export class Away extends Error { constructor(readonly status: number, what: string, readonly words?: string) { super(`the back end answered ${status || "nothing"} to ${what}`) } }
 /** For the log: our own words, or only the name of a fault, which could otherwise hold data. */
 export const told = (error: unknown) => (error instanceof Away ? error.message : (error as Error).name)
 
@@ -27,12 +27,15 @@ export function backendOf(): { url: string; key: string } | null {
 export async function askBackend<T>(what: string, body: object, patience = PATIENCE): Promise<T> {
   const to = backendOf()
   if (!to) throw new Away(0, what)
-  let status = 0
+  let status = 0, words: string | undefined
   try {
     const answer = await fetch(`${to.url}/${what}`, { method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(patience), headers: { authorization: `Bearer ${to.key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
     status = answer.status
     if (status === 204) return undefined as T
-    if (answer.ok) return (await answer.json()) as T
+    const said: unknown = await answer.json()
+    if (answer.ok) return said as T
+    // Only a refusal meant for people. NestJS's own answers name the status too.
+    if (status < 500 && said && typeof said === "object" && !("statusCode" in said) && "error" in said && typeof said.error === "string") words = said.error
   } catch { throw new Away(status, what) }
-  throw new Away(status, what)
+  throw new Away(status, what, words)
 }

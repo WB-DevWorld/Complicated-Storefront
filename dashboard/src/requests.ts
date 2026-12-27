@@ -4,9 +4,11 @@ import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest, Where } from "payload"
 import { type AskRequest, type Sought, BUYERS, type Channel, CHANNELS, KINDS, type Mail, MESSAGE, MISSING, type NewRequest, REF, STAGES, type Stage, STATES, type State, type Talk, TOPICS, WAYS_BACK } from "@/settings/support"
 import { idOf, isOwner, may, nobody, owns, refuse, sees, shopsWith } from "./access"
+import { Away, askBackend } from "./backend"
 import { note } from "./history"
 import { worksIn } from "./people"
 import { madeRoles, roleIn, works } from "./rights"
+import { askService, changeThere, elsewhere, keyOf } from "./service"
 import { atOnce, sent } from "./together"
 import { attach, awaited, leave, tellBack, wantedOf } from "./wants"
 
@@ -15,6 +17,7 @@ import { attach, awaited, leave, tellBack, wantedOf } from "./wants"
  * pieces. The shop's server sends them here, and staff answer them on one page. Both lists hold names,
  * emails and customers' words, so the ordinary API gives them to nobody: everything goes through this
  * file, which asks for the permission in that shop and writes down who looked.
+ * With BACKEND_PARTS=service the back end keeps the lists, and this file asks it (service.ts).
  * Nothing here changes an order, takes goods back or pays money. How it works: docs/architecture/CUSTOMER-SUPPORT.md.
  */
 const closed = { create: nobody, read: nobody, update: nobody, delete: nobody }
@@ -118,6 +121,7 @@ const had = async (payload: Payload, shop: number, same: string) => (await paylo
 export async function told(payload: Payload, ask: AskRequest): Promise<{ talk: Talk | null; yes?: boolean }> {
   const open = (await openShops(payload)).get(ask.shop), shop = open?.id
   if (shop === undefined || (ask.do === "new" && ask.wanted && !open?.wanted)) throw new NotTaken(404, "This shop keeps no such requests here")
+  if (await elsewhere(payload)) return askBackend<{ talk: Talk | null; yes?: boolean }>("service/ask", ask).catch((error: unknown) => { throw error instanceof Away && error.words ? new NotTaken(error.status, error.words) : error })
   if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await mailed(payload, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed") }
   if (ask.do === "new") return begin(payload, shop, ask)
   if (ask.do === "back") { await tellBack(payload, shop, ask); return { talk: null, yes: true } }
@@ -172,6 +176,7 @@ async function mailed(payload: Payload, shop: number, message: number, to: "send
 export async function mails(payload: Payload): Promise<{ mails: Mail[]; awaited: Sought[] }> {
   const shops = new Map([...(await openShops(payload))].map(([key, { id }]) => [id, key]))
   if (!shops.size) return { mails: [], awaited: [] }
+  if (await elsewhere(payload)) return askBackend("service/mails", { shops: [...shops.values()] })
   const { docs } = await payload.find({ collection: "request-messages", overrideAccess: true, depth: 1, where: { and: [{ mail: { equals: "waiting" } }, { shop: { in: [...shops.keys()] } }] }, sort: "id", limit: 50 })
   return { mails: docs.flatMap((m) => { const r = m.request; return typeof r === "object" && r.email ? [{ message: m.id, shop: shops.get(idOf(m.shop) as number)!, ref: r.ref, to: r.email, name: r.name, lang: r.lang as Mail["lang"], country: r.country, words: m.words }] : [] }), awaited: await awaited(payload, shops) }
 }
@@ -195,16 +200,28 @@ const UNDER_WAY: Where = { and: [{ kind: { equals: "return" } }, { stage: { in: 
  */
 export async function nextRequest(payload: Payload, user: { id?: unknown } | null, shop: number, after: string, view: View = "waiting") {
   mustSee(user, shop)
+  if (await elsewhere(payload)) return (await askService<{ ref: string | null }>("requests/next", { shop: await keyOf(payload, shop), person: user!.id, after, view })).ref
   const mine: Where = { or: [{ assigned: { exists: false } }, { assigned: { equals: user?.id } }] }, look = async (fits: Where, sort: string[]) => (await payload.find({ ...all, collection: "requests", where: { and: [{ shop: { equals: shop } }, mine, fits] }, sort, limit: 500, select: { ref: true } })).docs.map((r) => r.ref)
   const back = view === "returns" ? await look({ and: [UNDER_WAY, { or: [{ stage: { in: ["arrived", "refunded"] } }, { state: { equals: "waiting" } }] }] }, ["-stage", "updatedAt"]) : [], list = back.some((r) => r !== after) ? back : await look({ state: { equals: "waiting" } }, ["-urgent", "waits"])
   const at = list.indexOf(after)
   return [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((r) => r !== after) ?? null
 }
 /** How something the person just finished stands now, read again and not taken from the address. */
-export const standsNow = async (payload: Payload, user: unknown, shop: number, ref?: string) => { mustSee(user, shop); const r = await byRef(payload, shop, ref); return r ? { ref: r.ref, state: r.state } : null }
-/** One page of a shop's requests: urgent ones first, then whoever has waited longest. No names here: those are on the request's own page. */
-export async function listOf(payload: Payload, user: { id?: unknown } | null, shop: number, { view = "waiting", find, page = 1 }: { view?: View; find?: string; page?: number }) {
+export const standsNow = async (payload: Payload, user: unknown, shop: number, ref?: string) => {
   mustSee(user, shop)
+  if (await elsewhere(payload)) return ref ? (await askService<{ now: { ref: string; state: State } | null }>("requests/stands", { shop: await keyOf(payload, shop), ref })).now : null
+  const r = await byRef(payload, shop, ref)
+  return r ? { ref: r.ref, state: r.state } : null
+}
+type InList = { ref: string; kind: (typeof KINDS)[number]; topic: (typeof TOPICS)[number]; state: State; stage: Stage | null; urgent: boolean; order: string | null; product: string | null; waits: string | null; at: string; who: string | null }
+/** One page of a shop's requests: urgent ones first, then whoever has waited longest. No names here: those are on the request's own page. */
+export async function listOf(payload: Payload, user: { id?: unknown } | null, shop: number, { view = "waiting", find, page = 1 }: { view?: View; find?: string; page?: number }): Promise<{ list: InList[]; more: boolean }> {
+  mustSee(user, shop)
+  if (await elsewhere(payload)) {
+    const { list, more } = await askService<{ list: (Omit<InList, "who"> & { assigned: number | null })[]; more: boolean }>("requests", { shop: await keyOf(payload, shop), person: user!.id, view, find, page }), ids = [...new Set(list.flatMap((r) => r.assigned ?? []))]
+    const names = new Map((ids.length ? (await payload.find({ ...all, collection: "staff", where: { id: { in: ids } }, pagination: false, select: { name: true } })).docs : []).map((p) => [p.id, p.name]))
+    return { list: list.map(({ assigned, ...r }) => ({ ...r, who: assigned === null ? null : names.get(assigned) ?? null })), more }
+  }
   const own: Where = { shop: { equals: shop } }, wanted = find?.trim().replace(/^#/, "")
   const fits: Where = wanted ? { or: [{ ref: { equals: wanted.toUpperCase().replace(/[\s-]/g, "") } }, { order: { equals: wanted } }, { email: { equals: wanted.toLowerCase() } }, { phone: { equals: wanted } }] }
     : view === "mine" ? { and: [{ assigned: { equals: user?.id } }, { state: { not_equals: "closed" } }] } : view === "returns" ? UNDER_WAY : view === "answered" ? { and: [{ state: { equals: view } }, { or: [{ kind: { not_equals: "wanted" } }, { firstAnswer: { exists: true } }] }] } : { state: { equals: view } } // Whoever only waits for something to come back asked nothing: they stand under "Asked for".
@@ -212,8 +229,9 @@ export async function listOf(payload: Payload, user: { id?: unknown } | null, sh
   return { list: docs.map((r) => ({ ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, urgent: Boolean(r.urgent), order: r.order ?? null, product: r.productTitle ?? null, waits: r.waits ?? null, at: r.createdAt, who: typeof r.assigned === "object" ? r.assigned?.name ?? null : null })), more: hasNextPage }
 }
 /** How the shop is doing: who waits now, and how the last 30 days went. `hours`: what the shop promises. */
-export async function pulseOf(payload: Payload, user: unknown, shop: number, hours?: number | null) {
+export async function pulseOf(payload: Payload, user: unknown, shop: number, hours?: number | null): Promise<{ waiting: number; returns: number; late: number | null; answered: number; middle: number | null; yes: number; rated: number }> {
   mustSee(user, shop)
+  if (await elsewhere(payload)) return askService("requests/pulse", { shop: await keyOf(payload, shop), hours: hours || null })
   const where = (w: Where): Where => ({ and: [{ shop: { equals: shop } }, w] }), many = async (w: Where) => (await payload.count({ collection: "requests", overrideAccess: true, where: where(w) })).totalDocs
   const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select count(*)::int as answered, (percentile_cont(0.5) within group (order by extract(epoch from first_answer - created_at)))::float8 as middle, (count(*) filter (where helped))::int as yes, (count(*) filter (where helped is not null))::int as rated
     from requests where shop_id = ${shop} and first_answer is not null and created_at > now() - interval '30 days'`), r = rows[0] as { answered: number; middle: number | null; yes: number; rated: number }
@@ -224,17 +242,29 @@ async function colleagues(payload: Payload, shop: number) {
   const made = await madeRoles(payload, [shop])
   return (await worksIn(payload, shop)).filter((p) => (p.shops ?? []).some((r) => works(r) && idOf(r.shop) === shop && roleIn(made, shop, r.role, r.custom)?.may.includes("support.answer"))).map((p) => ({ id: p.id, name: p.name }))
 }
+/** Somebody to give a request to. */
+async function colleague(req: PayloadRequest, shop: number, id: unknown) {
+  return (await colleagues(req.payload, shop)).find((p) => p.id === id) ?? (isOwner(req.user) && req.user!.id === id ? { id: req.user!.id, name: req.user!.name } : undefined) ?? refuse("This person doesn't answer customers in this shop.", 400)
+}
+const mustOwn = (user: unknown, shop: number) => { if (!owns(user, shop)) refuse("Only the shop's owner deletes what a customer wrote.") }
+/** What is kept about one request, with its messages. */
+async function keptOf(payload: Payload, shop: number, ref: string) {
+  const r = await byRef(payload, shop, ref)
+  if (!r) return null
+  const others = await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { id: { not_equals: r.id } }, { or: [...(r.email ? [{ email: { equals: r.email } }] : []), ...(r.phone ? [{ phone: { equals: r.phone } }] : [])] }] } })
+  const wish = r.want ? await payload.findByID({ ...all, collection: "wants", id: idOf(r.want) as number, disableErrors: true }) : null
+  return { ...r, wish: wish && { id: wish.id, step: wish.step }, assigned: idOf(r.assigned) as number | null | undefined, others: others.totalDocs,
+    list: (await messagesOf(payload, r.id)).map((m) => ({ id: m.id, from: m.from, words: m.words, who: m.who ?? null, at: m.createdAt, mail: m.mail === "sending" && Date.now() - Date.parse(m.updatedAt) > 10 * 60_000 ? "unsure" as const : m.mail ?? null })) }
+}
+type Kept = NonNullable<Awaited<ReturnType<typeof keptOf>>>
 /** Everything about one request. Called only for somebody who is about to see it, so it writes that down first. */
 export async function requestOf(req: PayloadRequest, shop: number, ref: string) {
   mustSee(req.user, shop)
-  const { payload } = req, r = await byRef(payload, shop, ref)
+  const { payload } = req, r = await elsewhere(payload) ? (await askService<{ request: Kept | null }>("requests/one", { shop: await keyOf(payload, shop), ref })).request : await keptOf(payload, shop, ref)
   if (!r) return null
   await note(req, { shop, what: "saw request", words: `Looked at request ${r.ref}` })
-  const [list, staff, ready] = [await messagesOf(payload, r.id), await colleagues(payload, shop), (await payload.find({ ...all, collection: "ready-answers", where: { shop: { equals: shop } }, sort: "name", limit: 200 })).docs]
-  const others = await payload.count({ collection: "requests", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { id: { not_equals: r.id } }, { or: [...(r.email ? [{ email: { equals: r.email } }] : []), ...(r.phone ? [{ phone: { equals: r.phone } }] : [])] }] } })
-  const wish = r.want ? await payload.findByID({ ...all, collection: "wants", id: idOf(r.want) as number, disableErrors: true }) : null
-  return { ...r, wish: wish && { id: wish.id, step: wish.step }, assigned: idOf(r.assigned) as number | undefined, others: others.totalDocs, staff, ready: ready.map((a) => ({ id: a.id, name: a.name, words: a.words })), may: may(req.user, shop, "support.answer"), remove: owns(req.user, shop),
-    list: list.map((m) => ({ id: m.id, from: m.from, words: m.words, who: m.who ?? null, at: m.createdAt, mail: m.mail === "sending" && Date.now() - Date.parse(m.updatedAt) > 10 * 60_000 ? "unsure" as const : m.mail ?? null })) }
+  const [staff, ready] = [await colleagues(payload, shop), (await payload.find({ ...all, collection: "ready-answers", where: { shop: { equals: shop } }, sort: "name", limit: 200 })).docs]
+  return { ...r, assigned: r.assigned ?? undefined, staff, ready: ready.map((a) => ({ id: a.id, name: a.name, words: a.words })), may: may(req.user, shop, "support.answer"), remove: owns(req.user, shop) }
 }
 export type Request = NonNullable<Awaited<ReturnType<typeof requestOf>>>
 
@@ -255,8 +285,7 @@ const DO: Record<string, (x: { req: PayloadRequest; shop: number; r: NonNullable
   urgent: async ({ r, body, set, line }) => { await set({ urgent: body.on === true }); await line(`${body.on === true ? "Marked" : "No longer marks"} request ${r.ref} as urgent`) },
   give: async ({ req, shop, r, body, set, line }) => {
     if (body.to === null) { await set({ assigned: null }); return line(`Nobody has request ${r.ref} now`) }
-    const to = (await colleagues(req.payload, shop)).find((p) => p.id === body.to) ?? (isOwner(req.user) && req.user!.id === body.to ? { id: req.user!.id, name: req.user!.name } : undefined)
-    if (!to) refuse("This person doesn't answer customers in this shop.", 400)
+    const to = await colleague(req, shop, body.to)
     await set({ assigned: to.id }); await line(`Gave request ${r.ref} to ${to.name}`)
   },
   stage: async ({ r, body, set, line }) => {
@@ -280,7 +309,7 @@ const DO: Record<string, (x: { req: PayloadRequest; shop: number; r: NonNullable
     await req.payload.update({ ...all, collection: "request-messages", id: m.id, data: { mail: "waiting" }, req }); await line(`Sent an answer of request ${r.ref} again`)
   },
   remove: async ({ req, shop, r, line }) => {
-    if (!owns(req.user, shop)) refuse("Only the shop's owner deletes what a customer wrote.")
+    mustOwn(req.user, shop)
     await req.payload.delete({ ...all, collection: "request-messages", where: { request: { equals: r.id } }, req })
     await req.payload.delete({ ...all, collection: "requests", id: r.id, req }); await line(`Deleted request ${r.ref} with all its messages`)
   },
@@ -303,6 +332,11 @@ export const requestEndpoints: Endpoint[] = [
     if (!req.user) return new Response(null, { status: 401 })
     const shop = shopIn(req), body = await sent(req), act = typeof body.do === "string" && Object.hasOwn(DO, body.do) ? DO[body.do]! : refuse("Nothing we can do came with this", 400)
     if (!may(req.user, shop, "support.answer")) refuse("You may not answer customers in this shop.")
+    if (await elsewhere(req.payload)) {
+      if (body.do === "remove") mustOwn(req.user, shop)
+      if (body.do === "give" && body.to !== null) body.to = await colleague(req, shop, body.to)
+      return Response.json(await changeThere(req, shop, "requests/act", { ref: String(req.routeParams?.ref), body }), { headers: PRIVATE })
+    }
     await atOnce(req.payload, async (tx) => {
       // One after the other for one request, so that two people can't both take the last word.
       const r = await byRef(req.payload, shop, req.routeParams?.ref, tx)
@@ -315,7 +349,8 @@ export const requestEndpoints: Endpoint[] = [
 ]
 
 /** For the shop's own copy of its data: the whole conversations, oldest first. */
-export async function conversations(payload: Payload, shop: number) {
+export async function conversations(payload: Payload, shop: number): Promise<object[]> {
+  if (await elsewhere(payload)) return askService("requests/all", { shop: await keyOf(payload, shop) })
   const mine = { ...all, where: { shop: { equals: shop } }, sort: "id", pagination: false } as const, [list, said] = [(await payload.find({ ...mine, collection: "requests" })).docs, Map.groupBy((await payload.find({ ...mine, collection: "request-messages" })).docs, (m) => idOf(m.request))]
   return list.map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage ?? null, agreed: r.agreedAt ?? null, goodsComeBack: r.wayBack ?? null, name: r.name, email: r.email ?? null, phone: r.phone ?? null, language: r.lang, country: r.country, product: r.productTitle ?? null, order: r.order ?? null, wanted: r.kind === "wanted" ? { missing: r.missing, pieces: r.quantity, for: r.buyer, place: r.place ?? null, neededBy: r.neededBy ?? null, asked: r.channel, told: r.told ?? null, noLongerNeeded: Boolean(r.gone) } : null, sent: r.createdAt, firstAnswer: r.firstAnswer ?? null, closed: r.closedAt ?? null, helped: r.helped ?? null,
     messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who ?? null, at: m.createdAt, words: m.words })) }))
