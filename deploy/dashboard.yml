@@ -114,6 +114,96 @@ services:
       interval: 5s
       retries: 24
 
+  # The back end (docs/architecture/BACK-END.md) and its worker, in one process. It and the two after it are not there
+  # unless COMPOSE_PROFILES is "backend" in the Environment tab. The dashboard waits for none of them, so it starts and
+  # works when they are missing or broken. No public address, and only this service's own network.
+  storefront-backend:
+    <<: *safe
+    profiles: [backend]
+    image: @IMAGE@
+    init: true
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    working_dir: /app/backend
+    # While its database isn't made yet, or a table can't be, it stops and Docker starts it again.
+    command: ["sh", "-c", "node dist/migrate.js && exec node dist/main.js"]
+    environment:
+      DATABASE_URL: postgres://backend@storefront-dashboard-database:5432/backend
+      PGPASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
+      PORT: "3300"
+      WORKER: inside
+      BACKEND_KEY: ${BACKEND_KEY:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+
+  # Makes the back end's own database and login beside the dashboard's, and stops. The login is no superuser and
+  # can't open the dashboard's database.
+  backend-database:
+    <<: *safe
+    profiles: [backend]
+    # Its work is done once. After a fault, deploy again.
+    restart: "no"
+    image: postgres:16-bookworm
+    cap_drop: [ALL]
+    mem_limit: 64m
+    depends_on:
+      database: {condition: service_healthy}
+    environment:
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      BACKEND_PASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
+    command:
+      - sh
+      - -ec
+      - |
+        [ -n "$$BACKEND_PASSWORD" ] || { echo "Set BACKEND_DATABASE_PASSWORD in the Environment tab" >&2; exit 1; }
+        psql -q -v ON_ERROR_STOP=1 <<'SQL'
+        \getenv password BACKEND_PASSWORD
+        select 'create role backend login createrole' where not exists (select from pg_roles where rolname = 'backend') \gexec
+        alter role backend password :'password';
+        select 'create database backend owner backend' where not exists (select from pg_database where datname = 'backend') \gexec
+        revoke connect on database dashboard, backend from public;
+        SQL
+        echo "The back end's database is there."
+
+  # Copies of the back end's database, in the same place and kept as long. A release of the dashboard doesn't wait for it.
+  backend-backup:
+    <<: *safe
+    profiles: [backend]
+    image: postgres:16-bookworm
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    environment:
+      RELEASE: "@COMMIT@"
+      PGHOST: database
+      PGUSER: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["backups:/backups"]
+    command:
+      - sh
+      - -ec
+      - |
+        while true; do
+          name=/backups/backend-$$(date -u +%Y%m%dT%H%M%SZ)
+          # A copy that failed is written over by the next try.
+          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+            ls -r /backups/backend-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
+          else echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
+          sleep $$pause
+        done
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/copied -mmin -1500)\""]
+      interval: 10s
+      retries: 24
+
 volumes:
   database:
   backups:
