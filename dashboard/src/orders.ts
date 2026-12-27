@@ -64,7 +64,7 @@ const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }
 export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission = "orders.see"): Promise<Shop> {
   if (!user) throw new Say(401, "Sign in first.")
   // The same words for a shop that doesn't exist: nobody learns which numbers are taken.
-  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : "orders"} of this shop.`)
+  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : asked === "reports.see" ? "numbers" : "orders"} of this shop.`)
   const all = { collection: "shops", depth: 0, pagination: false, overrideAccess: true } as const
   const open = (await payload.find({ ...all, draft: false })).docs, shop = open.find((s) => s.id === id)
   if (!shop) throw new Say(404, "There is no such shop.")

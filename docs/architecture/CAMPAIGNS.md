@@ -1,6 +1,6 @@
 # Campaigns
 
-An order can say which campaign brought its customer, so that marketing is judged by orders and not by clicks. **Built, and off in every shop.** It counts no money: what a campaign cost and earned is worked out elsewhere, from these marks.
+An order can say which campaign brought its customer, so that marketing is judged by orders and not by clicks. **Built, and off in every shop.** It counts no money itself. What a campaign cost is written down in the dashboard, under Sales and profit, **with the same words as in its link**, or its orders and its cost don't meet. That page is off too ([how it counts](BACK-END.md#how-the-profit-report-counts)).
 
 ## How to make a link
 
