@@ -11,8 +11,9 @@ import { shopsFile } from "../web/start"
 /** Starts it all, and gives back what stops it. */
 export async function startShop() {
   const photo = await sharp({ create: { width: 2000, height: 2000, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 30 } } }).blur(3).jpeg({ quality: 90 }).toBuffer()
-  const photos = http.createServer((req, res) => { if (req.url?.includes("gone")) { res.writeHead(404); return res.end() } res.writeHead(200, { "content-type": "image/jpeg" }); res.end(photo) }).listen(4950)
+  const photos = http.createServer((req, res) => { if (req.url?.includes("gone")) { res.writeHead(404); return res.end() } res.writeHead(200, { "content-type": "image/jpeg" }); res.end(req.url?.includes("not-a-picture") ? "text" : photo) }).listen(4950)
   const back = medusa(4901, "http://pay.localhost:9922")
+  back.state.picture = "http://127.0.0.1:4950/photo-0.jpg"
   back.state.categories = [{ id: "pcat_1", name: "Paints", handle: "paints", description: "Paint for walls, wood and metal.", parent_category_id: null, rank: 0 }]
   // The same pretend Medusa, with a full page of products that have photographs.
   const patched = http.createServer(async (req, res) => {

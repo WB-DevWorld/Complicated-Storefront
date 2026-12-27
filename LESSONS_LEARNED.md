@@ -41,6 +41,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
 - [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
 - [A short class name that seven designs already used](#a-short-class-name-that-seven-designs-already-used)
 - [A test that failed once had found a page that moves under the finger](#a-test-that-failed-once-had-found-a-page-that-moves-under-the-finger)
@@ -303,6 +304,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### A copy that may be kept for ever can't be taken back
+
+1. **Context.** Our smaller copies of product pictures were marked as good for a year, because their address changes with the picture's.
+2. **Challenge.** A picture that must go, for a legal reason, would have stayed in browsers, in the CDN and on phones for up to a year.
+3. **Root cause.** We had asked "can this answer become wrong?" and not "can we be told to stop showing it?".
+4. **Action.** Copies are kept for a day and then asked for again. A tag made from the original's own version makes that question cheap, and while the original's site is away a copy stays (`src/media/resize.ts`).
+5. **Outcome.** Tests take a picture away and see it go from the server and from a phone. Pages load as fast as before in the speed test. Not yet seen behind the real CDN.
+6. **What we learned.** An address that never changes its content is safe to keep for ever only for things nobody can ask back, such as scripts.
+7. **Do.** Before you write `immutable` on something that belongs to others, say how it is taken back, and by whom.
 
 ### A test that failed once had found a page that moves under the finger
 

@@ -82,7 +82,7 @@ it("opens with one of its products where a banner has no photograph", async () =
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   shop.back.state.more.at(-1).thumbnail = "https://127.0.0.1:9/mat.webp"
   await page.goto(`${site}/shop/gh/en`)
-  const banner = page.locator(".opening .banner").first(), words = (await banner.locator("h2").boundingBox())!, picture = (await banner.locator(".still img").boundingBox())!
+  const banner = page.locator(".opening .banner").first(), words = (await banner.locator("h2").boundingBox())!, picture = (await banner.locator(".still .pic").boundingBox())!
   expect(picture.y + picture.height).toBeLessThanOrEqual(words.y)
   await page.close()
 })
