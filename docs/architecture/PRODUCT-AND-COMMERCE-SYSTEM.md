@@ -148,7 +148,7 @@ All numbers are proposals. Each needs a place where it is measured and a person 
 
 ## From today to there
 
-**Nothing here changes code before the opening on 28 December,** except faults that a team repairs anyway. **No record is built before twenty real products have gone through,** except what can't be added later.
+**Nothing here changes code before the opening** (planned for 28 December 2026 when this was written, moved to January 2028 since), except faults that a team repairs anyway. **No record is built before twenty real products have gone through,** except what can't be added later.
 
 | Step | What | Today | Who |
 |---|---|---|---|

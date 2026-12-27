@@ -4,7 +4,7 @@ Whole journeys, from the owner's list of 25 December 2026. "Tried" means that so
 
 **Where:** *Own machine* is this shop with CETECH Medusa's real code and a pretend Paystack (`tests/real/`). *Pretend* is the shop with a pretend Medusa (`tests/web/`). *Staging* is the hosted staging shop, walked with a browser of a phone's and a computer's size. No real phone was used.
 
-## The opening on 28 December
+## The opening, in January 2028
 
 | Step | Tried | Not tried |
 |---|---|---|
