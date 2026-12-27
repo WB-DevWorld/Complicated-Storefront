@@ -19,6 +19,7 @@ export async function medusaAdmin() {
     const page = (name: string, all: unknown[]) => say(200, { [name]: all.slice(offset, offset + limit), count: all.length, offset, limit })
     const inChannel = (x: Record<string, any>) => careless || x.sales_channels.some((c: { id: string }) => channels.includes(c.id))
     if (about === "orders" && id) { const order = state.orders.find((o) => o.id === id); return order ? say(200, { order }) : say(404, { type: "not_found", message: `Order id not found: ${id}` }) }
+    if (about === "orders" && q.has("id[]")) return page("orders", state.orders.filter((o) => q.getAll("id[]").includes(o.id)))
     if (about === "orders") return page("orders", [...state.orders].sort((a, b) => b.created_at.localeCompare(a.created_at)).filter((o) => careless || (channels.includes(o.sales_channel_id) && !o.is_draft_order
       // Medusa's search also looks through emails, phone numbers and addresses.
       && (!q.get("q") || JSON.stringify(o).includes(q.get("q")!)) && (!q.get("status") || o.status === q.get("status"))

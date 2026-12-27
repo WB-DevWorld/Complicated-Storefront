@@ -1,8 +1,10 @@
 import { randomInt } from "node:crypto"
 import { Inject, Injectable } from "@nestjs/common"
+import { mails, type MailState } from "../messages/index.js"
 import { Database, type Tx } from "../platform/index.js"
+import { keyOf, sentHere } from "./answers.js"
 import { type AskRequest, type Channel, MESSAGE, type NewRequest, type Stage, STAGES, type Talk, type Told, WAYS_BACK } from "./shapes.js"
-import { add, byRef, change, find, inLine, messagesOf, note, type Person, read, refuse, type Request, talking, wishes } from "./store.js"
+import { add, byRef, change, find, history, inLine, messagesOf, note, type Message, type Person, read, refuse, type Request, talking, wishes } from "./store.js"
 import { attach, awaited, leave, tellBack, wantedOf } from "./wishes.js"
 
 const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -23,6 +25,11 @@ async function talkOf(tx: Tx, r: Request): Promise<Talk> {
   const list = await messagesOf(tx, r.id)
   return { ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage, order: r.order, product: r.productTitle, helped: r.helped, full: list.length >= MOST_MESSAGES, wanted: await wantedOf(tx, r),
     list: list.filter((m) => m.from !== "note").map((m) => ({ from: m.from === "staff" ? "shop" : "customer", words: m.words, at: m.createdAt.toISOString() })) }
+}
+/** How far the email of each answer is. What was handed over, `messages` knows. */
+async function mailsOf(tx: Tx, list: Message[]) {
+  const there = await mails.states(tx, list.filter((m) => m.mail === "handed").map(keyOf))
+  return (m: Message): MailState | null => (m.mail === "handed" ? there.get(keyOf(m)) ?? "unsure" : m.mail === "sending" && Date.now() - m.updatedAt.getTime() > UNSURE ? "unsure" : m.mail)
 }
 const had = async (tx: Tx, shop: string, same: string) => (await find(tx, "request_messages", "shop = $1 and same = $2", [shop, same]))[0]
 
@@ -81,11 +88,11 @@ const DO: Record<string, (x: Doing) => Promise<void>> = {
   again: async ({ tx, r, body, line }) => {
     // Only what surely, or perhaps, did not go out. Pressed twice, it is one email.
     const m = (await messagesOf(tx, r.id)).find((x) => x.id === body.message)
-    if (!m || !r.email || !(m.mail === "failed" || (m.mail === "sending" && Date.now() - m.updatedAt.getTime() > UNSURE))) return refuse("This answer is not waiting to be sent again.", 409)
+    if (!m || !r.email || !["failed", "unsure"].includes((await mailsOf(tx, [m]))(m) ?? "") || (m.mail === "handed" && !(await mails.letGo(tx, keyOf(m))))) return refuse("This answer is not waiting to be sent again.", 409)
     await change(tx, "request_messages", m.id, { mail: "waiting" }); await line(`Sent an answer of request ${r.ref} again`)
   },
   /** The dashboard lets only the shop's owner do this. */
-  remove: async ({ tx, r, line }) => { await tx.query("delete from service.requests where id = $1", [r.id]); await line(`Deleted request ${r.ref} with all its messages`) },
+  remove: async ({ tx, r, line }) => { await mails.forget(tx, (await messagesOf(tx, r.id)).map(keyOf)); await tx.query("delete from service.requests where id = $1", [r.id]); await line(`Deleted request ${r.ref} with all its messages`) },
 }
 
 /** Questions, returns and prices for many pieces: from the shop's server, and for staff. Nothing here changes an order, takes goods back or pays money. */
@@ -124,10 +131,10 @@ export class Requests {
   private async mailed(tx: Tx, shop: string, message: number, to: "sending" | "sent" | "failed") {
     return (await tx.query("update service.request_messages set mail = $1, updated_at = now() where id = $2 and shop = $3 and mail = $4 returning id", [to, message, shop, to === "sending" ? "waiting" : "sending"])).length === 1
   }
-  /** Answers that wait to go out by email, oldest first, and what customers wait for, of these shops. */
+  /** Answers that wait for the shop's server to email them, oldest first and only of shops whose answers aren't sent from here, and what customers wait for, of these shops. */
   mails(shops: string[]) {
     return this.as(async (tx) => ({ mails: await tx.query(`select m.id as message, m.shop, r.ref, r.email as to, r.name, r.lang, r.country, m.words from service.request_messages m join service.requests r on r.id = m.request_id
-      where m.mail = 'waiting' and m.shop = any($1) and r.email is not null order by m.id limit 50`, [shops]), awaited: await awaited(tx, shops) }))
+      where m.mail = 'waiting' and m.shop = any($1) and r.email is not null order by m.id limit 50`, [shops.filter((s) => !sentHere().includes(s))]), awaited: await awaited(tx, shops) }))
   }
 
   /** One page of a shop's requests: urgent ones first, then whoever has waited longest. No names here: those are on the request's own page. */
@@ -167,9 +174,9 @@ export class Requests {
     return this.as(async (tx) => {
       const r = await byRef(tx, shop, ref)
       if (!r) return { request: null }
-      const [others] = await tx.query<{ n: number }>("select count(*)::int n from service.requests where shop = $1 and id <> $2 and (email = $3 or phone = $4)", [shop, r.id, r.email, r.phone]), [wish] = r.wantId === null ? [] : await find(tx, "wants", "id = $1", [r.wantId])
+      const mail = await mailsOf(tx, await messagesOf(tx, r.id)), [others] = await tx.query<{ n: number }>("select count(*)::int n from service.requests where shop = $1 and id <> $2 and (email = $3 or phone = $4)", [shop, r.id, r.email, r.phone]), [wish] = r.wantId === null ? [] : await find(tx, "wants", "id = $1", [r.wantId])
       return { request: { ...r, wish: wish ? { id: wish.id, step: wish.step } : null, others: others!.n,
-        list: (await messagesOf(tx, r.id)).map((m) => ({ id: m.id, from: m.from, words: m.words, who: m.who, at: m.createdAt, mail: m.mail === "sending" && Date.now() - m.updatedAt.getTime() > UNSURE ? "unsure" : m.mail })) } }
+        list: (await messagesOf(tx, r.id)).map((m) => ({ id: m.id, from: m.from, words: m.words, who: m.who, at: m.createdAt, mail: mail(m) })) } }
     })
   }
   act(shop: string, ref: string, person: Person, body: Record<string, unknown>) {
@@ -190,8 +197,6 @@ export class Requests {
         wanted: r.kind === "wanted" ? { missing: r.missing, pieces: r.quantity, for: r.buyer, place: r.place, neededBy: r.neededBy, asked: r.channel, told: r.told, noLongerNeeded: r.gone } : null, sent: r.createdAt, firstAnswer: r.firstAnswer, closed: r.closedAt, helped: r.helped, messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who, at: m.createdAt, words: m.words })) }))
     })
   }
-  /** Lines of history that the dashboard hasn't taken yet, oldest first. */
-  history() { return this.as(async (tx) => ({ lines: (await tx.query("select id::text, shop, staff, who, what, words, at from service.history order by id limit 200")).map((r) => read(r)) })) }
-  /** The dashboard has written these down. */
-  async taken(ids: string[]) { await this.as((tx) => tx.query("delete from service.history where id = any($1::bigint[])", [ids])) }
+  history() { return this.as(history.waiting) }
+  taken(ids: string[]) { return this.as((tx) => history.taken(tx, ids)) }
 }

@@ -1,6 +1,6 @@
 # The back end
 
-The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals and for what customers ask. Both are switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
+The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, for what customers ask, for referral partners and for the report on sales and profit. It can read orders from Medusa and email staff's answers itself. All of it is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
 
 ## Start it
 
@@ -42,6 +42,6 @@ await this.db.as("partners", async (tx) => {
 this.events.on(orderChanged, "partners", "check-claims", (tx, { order }) => this.check(tx, order))
 ```
 
-What the dashboard asks for is a controller with `@UseGuards(FromDashboard)`, and each body goes through `new Shape(…)`, which answers 400 to anything that doesn't fit. `measuring` is the example.
+What the dashboard asks for is a controller with `@UseGuards(FromDashboard)`, and each body goes through `new Shape(…)`, which answers 400 to anything that doesn't fit. `measuring` is the example. When staff change something, write a line with `historyOf(area)` in the same transaction: the dashboard keeps the history and fetches it (`dashboard/src/part.ts`). `partners` is the example.
 
 Write `@Inject(Name)` in every constructor: the tests run the source as it is, without the type information that NestJS would otherwise guess from.

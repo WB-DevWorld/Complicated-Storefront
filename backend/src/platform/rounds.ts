@@ -12,9 +12,12 @@ export class Rounds {
   /** `seconds` between two beginnings; 0 or less switches it off. `run` looks after its own transactions. */
   every(name: string, seconds: () => number, run: () => Promise<void>) { this.all.push({ name, seconds, run }) }
 
-  /** Does what is due. A round that takes longer than its pause is never begun a second time beside itself. */
-  async due() {
+  names() { return this.all.map((r) => r.name) }
+
+  /** Does what is due, of all rounds or of one. A round that takes longer than its pause is never begun a second time beside itself. */
+  async due(only?: string) {
     for (const { name, seconds, run } of this.all) {
+      if (only !== undefined && name !== only) continue
       if (!(seconds() > 0)) continue
       const client = await this.db.pool.connect()
       let fine = false
