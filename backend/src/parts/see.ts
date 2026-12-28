@@ -173,7 +173,7 @@ export class See implements OnModuleInit {
       for (const p of parts) { p.paid_at = new Date(at); if (p.state === "waiting") p.state = "ready"; news.changed.add(p.id) }
       if (paid > Number(order.total)) news.trouble ??= "The customer paid more than the order costs"
       const [now] = await tx.query<OrderRow>("select * from parts.orders where id = $1", [o.id])
-      if (now?.division) await this.events.say(tx, orderPaid, { order: o.id, reference: by?.reference ?? null, paidAt: new Date(at).toISOString(), division: now.division })
+      if (now?.division) await this.events.say(tx, orderPaid, { order: o.id, number: o.number, reference: by?.reference ?? null, paidAt: new Date(at).toISOString(), division: now.division })
     }
     if (o.cancelled && !order.cancelled_at) {
       await tx.query("update parts.orders set cancelled_at = now() where id = $1", [o.id])

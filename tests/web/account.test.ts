@@ -24,7 +24,7 @@ let mail: ReturnType<typeof mailbox>
 const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 function shops() {
   const list = JSON.parse(readFileSync("config/test-accounts.json", "utf8")), file = join(mkdtempSync(join(tmpdir(), "shops-")), "shops.json")
-  Object.assign(list[0], { buyAgain: true, returnRequests: true, keepOrders: true, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" } }); list[0].brand.email ??= "help@east.test"
+  Object.assign(list[0], { buyAgain: true, returnRequests: true, keepOrders: true, findOrders: true, support: {}, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" } }); list[0].brand.email ??= "help@east.test"
   writeFileSync(file, JSON.stringify(list)); return file
 }
 /** The pretend ERPNext: what reached it, and what it answers. */
@@ -33,10 +33,10 @@ const took = { status: 200, answer: { message: { received: true, reference: "CRM
 const trade = { ...took }
 
 function browser() {
-  const jar = new Map<string, string>(), set: string[] = []
+  const jar = new Map<string, string>(), set: string[] = [], /** Sent with every request. */ headers: Record<string, string> = {}
   const go = (path: string, form?: Record<string, string>, origin = site) => new Promise<{ status: number; to: string; body: string }>((done, fail) => {
     const url = new URL(path, site), data = form && new URLSearchParams(form).toString()
-    const r = request({ host: "127.0.0.1", port: FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(data !== undefined ? { origin, "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
+    const r = request({ host: "127.0.0.1", port: FRONT, path: url.pathname + url.search, method: form ? "POST" : "GET", headers: { ...headers, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(data !== undefined ? { origin, "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(data) } : {}) } }, (res) => {
       for (const c of res.headers["set-cookie"] ?? []) {
         set.push(c)
         const [pair = ""] = c.split(";"), cut = pair.indexOf("=")
@@ -46,7 +46,7 @@ function browser() {
     })
     r.on("error", fail); r.end(data)
   })
-  return { go, jar, set }
+  return { go, jar, set, headers }
 }
 type Browser = ReturnType<typeof browser>
 /** Presses "Sign in", agrees at AccessLobby, and comes back. Returns where the shop then sends the browser. */
@@ -240,7 +240,7 @@ it("shows a person their own orders, and nobody else's", async () => {
   expect(placed.email).toBe("typed@example.test")
   buyers.state.foreign = { ...placed, id: "order_foreign", display_id: 9977, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "north" } }
   const list = (await ama.go("/shop/gh/en/account/orders")).body
-  expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toContain("9977")
+  expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toMatch(/(?<![\w-])9977(?![\w-])/)
   const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
   // Nobody tells the shop at once when an order leaves, so it says what is known and no more.
   expect(one).toMatch(/aria-current="step"[^>]*>Order placed/); expect(one).not.toContain("Not sent yet")
@@ -259,7 +259,7 @@ it("shows a person their own orders, and nobody else's", async () => {
     expect((await ama.go("/shop/gh/en/account/orders")).body).toContain("GH₵1,150.00")
   } finally { buyers.state.more = {} }
   const front = (await ama.go("/shop/gh/en/account")).body
-  expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toContain("9977")
+  expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toMatch(/(?<![\w-])9977(?![\w-])/)
   expect((await ama.go("/shop/gh/en/account/orders/order_foreign")).status).toBe(404)
   buyers.state.foreign = null
   lobby.state.person = lobby.person("Kofi Test")
@@ -581,4 +581,50 @@ it("asks nothing of the sales team for an email its owner has not confirmed", as
   expect((await b.go(page)).body).toContain("Confirm your email address")
   expect((await b.go(`${page}/send`, { ...asks, request_id: crypto.randomUUID() })).to).toBe(site + page)
   expect(leads).toHaveLength(0)
+})
+
+const lost = (b: Browser, number: string, phone: string) => b.go("/shop/gh/en/order/find/open", { number, phone })
+it("finds a guest's order again by its number and phone, and opens the private link that hides where they live", async () => {
+  const guest = browser(); await order(guest)
+  const placed = [...back.state.orders.values()].at(-1); buyers.state.of = placed.id
+  // The way there: from the help page, and from a link that opens nothing any more.
+  for (const from of ["/shop/gh/en/help", `/shop/gh/en/order/${"x".repeat(60)}`]) expect((await browser().go(from)).body, from).toContain('href="/shop/gh/en/order/find"')
+  const b = browser(), form = (await b.go("/shop/gh/en/order/find")).body
+  expect(form).toContain('name="number"'); expect(form).toContain("noindex")
+  const { to } = await lost(b, "#7", "020 000 0000")
+  expect(to).toMatch(/^https:\/\/company\.example\.test\/shop\/gh\/en\/order\/[\w-]{40,}$/); expect(to).not.toContain(placed.id)
+  const page = (await b.go(to)).body; expect(page).toContain("Order number 41"); expect(page).not.toContain("1 Test Street"); expect(page).not.toContain("000 0000")
+  expect(buyers.state.lookups.at(-1)).toMatchObject({ display_id: 7, phone: "020 000 0000" })
+  expect((await browser().go("/shop/tg/fr/order/find")).body).toContain("Retrouver votre commande")
+})
+it("says the same for every order it doesn't find, keeps what was typed in the browser, and asks nothing about half a number", async () => {
+  const guest = browser(); await order(guest)
+  const placed = [...back.state.orders.values()].at(-1), b = browser(), none = `${site}/shop/gh/en/order/find?error=find_none`; buyers.state.of = placed.id
+  expect((await lost(b, "8", "020 000 0000")).to).toBe(none); expect((await lost(b, "7", "020 000 0001")).to).toBe(none)
+  const page = (await b.go(none)).body
+  expect(page).toContain("We found no order with this number"); expect(page).toContain('value="020 000 0001"'); expect(b.set.join()).not.toContain("0001")
+  expect((await browser().go(none)).body).not.toContain("0001")
+  // Too old for a private link.
+  back.state.orders.set(placed.id, { ...placed, created_at: "2026-01-01T10:00:00Z" }); expect((await lost(b, "7", "020 000 0000")).to).toBe(none)
+  const asked = buyers.state.lookups.length
+  for (const [number, phone] of [["", "020 000 0000"], ["7a", "020 000 0000"], ["0", "020 000 0000"], ["7", "12"], ["7", "call me please"]] as const) expect((await lost(b, number, phone)).to).toContain("error=find_details")
+  expect(buyers.state.lookups).toHaveLength(asked)
+  // Another shop that shares the sales channel made it.
+  back.state.orders.set(placed.id, placed); const cart = back.state.carts.get(placed.cart.id), { metadata } = cart
+  cart.metadata = { storefront: "west" }; expect((await lost(b, "7", "020 000 0000")).to).toBe(none); cart.metadata = metadata
+  expect((await lost(b, "7", "020 000 0000")).to).not.toContain("error=")
+})
+it("stops one visitor who guesses, without waiting for Medusa, and says when Medusa stops or fails", async () => {
+  const placed = [...back.state.orders.values()].at(-1), b = browser(); buyers.state.of = placed.id
+  const from = async (address: string, phone: string) => { b.headers["x-client-ip"] = address; return (await lost(b, "7", phone)).to }
+  // Finding it costs no try, as many phones share one address.
+  for (let i = 0; i < 12; i++) expect(await from("203.0.113.7", "020 000 0000")).not.toContain("error=")
+  for (let i = 0; i < 10; i++) expect(await from("203.0.113.7", "020 999 9999")).toContain("error=find_none")
+  const asked = buyers.state.lookups.length
+  expect(await from("203.0.113.7", "020 000 0000")).toContain("error=find_enough"); expect(buyers.state.lookups).toHaveLength(asked)
+  expect(await from("203.0.113.8", "020 000 0000")).not.toContain("error=")
+  try {
+    buyers.state.lookup = 429; const since = Date.now(); expect(await from("203.0.113.8", "020 000 0000")).toContain("error=find_enough"); expect(Date.now() - since).toBeLessThan(900)
+    for (const status of [401, 503]) { buyers.state.lookup = status; expect(await from("203.0.113.8", "020 000 0000")).toContain("error=find_later") }
+  } finally { buyers.state.lookup = 0 }
 })

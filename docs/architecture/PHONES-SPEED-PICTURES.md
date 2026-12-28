@@ -92,10 +92,11 @@ The shop keeps a short record of every product of a shop and region in memory, a
 
 What it means:
 
+- **Since the filter by size and colour, later on 28 December, a list holds each version's choices, price and stock too.** Measured again: 34 MB at 10,000 products and 172 at 50,000, the longest time nobody else is answered 54 and 105 ms, one category with a size and a shade chosen 5 and 18 ms the first time. The table above is from before that.
 - **Up to about 50,000 products it is quick enough.** Until 28 December every page view sorted and counted all products of the shop again: 0.2 seconds at 50,000, while all other visitors of that copy waited. Now each order of the list is made once for each reading, and each list and its filters are counted once.
 - **What is kept stays small:** at most two things for each product, and what was asked for longest ago goes first. So a choice of filters that nobody made before is still counted, in 61 ms at 50,000.
 - **Every reading asks Medusa 250 times at 50,000,** for each shop, region and copy, at most every five minutes. What that costs Medusa is **UNKNOWN**: measure it on staging first.
-- **Memory:** about 2.7 MB for each 1,000 products, for each shop and region, about 0.6 more once somebody searches, and twice that while a list is renewed. This is the next limit: give a copy more memory before one shop passes about 50,000 products.
+- **Memory:** about 3.4 MB for each 1,000 products, for each shop and region, about 0.6 more once somebody searches, and twice that while a list is renewed. This is the next limit: give a copy more memory before one shop passes about 50,000 products.
 - `tests/unit/large-lists.test.ts` compares the kept lists with sorting and counting everything anew.
 
 **RECOMMENDED:** test with the real Medusa before a shop passes about 20,000 products. Far beyond 50,000, or with many large shops in one process, lists and search must leave the shop's memory, for Postgres in the back end as in [the search over all stores](SEARCH-ALL-STORES.md). That isn't built, and nobody needs it yet.

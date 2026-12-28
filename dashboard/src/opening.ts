@@ -1,5 +1,6 @@
 import { APIError, type Endpoint, type Payload, type PayloadRequest } from "payload"
 import { type Id, idOf, isOwner, isStopped, owns, refuse } from "./access"
+import { whoAsks } from "./auth"
 import { Away, askBackend, backendOf, told, type Who } from "./backend"
 import { note } from "./history"
 import { platformDomain } from "./hosts"
@@ -9,7 +10,8 @@ import { atOnce, sent, together } from "./together"
 
 /**
  * Shops that a business opens by itself (docs/architecture/OPENING-A-STORE.md). The back end makes what a shop needs in
- * Medusa and knows its plan and where its money goes. This file decides who may ask, and makes the shop here.
+ * Medusa and knows its plan and where its money goes. It decides by the person's own number whether they may. This file
+ * looks too, so that nobody is shown what they would be refused, and makes the shop here.
  * Off until BACKEND_PARTS names `opening`, there is a VAULT_KEY for the shop's key and a PLATFORM_DOMAIN for its address.
  */
 export const openingOn = () => (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes("opening") && backendOf() !== null && vaultOn() && Boolean(platformDomain())
@@ -33,12 +35,16 @@ type Of = { business: string; store: string; place: string }
 export async function askOpening<T>(what: string, body: object, patience?: number, who?: Who): Promise<T> {
   try { return await askBackend<T>(what, body, patience, who) } catch (error) {
     if (!(error instanceof Away)) throw error
+    // The back end knows whoever opened the shop, and whom they invited there. A role in this dashboard alone says nothing to it.
+    if (who && error.status === 404 && error.words?.includes("or it isn't yours")) throw new APIError("The part of the platform that keeps money and plans doesn't know you as an owner of this shop yet. Ask whoever opened it to make you an owner there too, on the page /business.", 403, undefined, true)
     if (error.words) throw new APIError(error.words, error.status, undefined, true)
     console.error(JSON.stringify({ event: "opening_away", reason: told(error) }))
     throw new APIError(AWAY, 503, undefined, true)
   }
 }
-/** AccessLobby's number of whoever does it, for the back end's history. */
+/** In the name of the person who is signed in. The back end decides whether they may, and writes their number down. */
+export const askAs = async <T>(req: PayloadRequest, what: string, body: object, patience?: number) => askOpening<T>(what, body, patience, (await whoAsks(req.headers)) ?? refuse("Sign in again.", 401))
+/** The same number, for what this server tells by itself. */
 const by = (req: PayloadRequest) => (req.user as { person?: string } | null)?.person ?? "dashboard"
 
 type Brand = { id: number; name: string; company?: string | null; status: string; opens?: boolean | null; country?: string | null; openers?: unknown[] | null }
@@ -50,9 +56,10 @@ export async function brandsToOpen(payload: Payload, user: unknown, req?: Payloa
   const mine = isOwner(user) ? [] : [{ openers: { equals: id } }]
   return ((await payload.find({ ...all, collection: "brands", where: { and: [{ opens: { equals: true } }, { status: { equals: "active" } }, ...mine] }, sort: "name", pagination: false, req })).docs as Brand[]).filter(approved)
 }
-/** The back end's business for a brand, made there the first time. It hears the brand's names and status on the way. */
+/** The back end's business for a brand, made there the first time. It hears the brand's names, status and openers on the way. */
 async function businessOf(req: PayloadRequest, b: Brand) {
-  return (await askOpening<{ business: string }>("opening/business", { brand: String(b.id), name: b.name, legalName: b.company || null, country: b.country!.toUpperCase(), status: b.status, by: by(req) })).business
+  const ids = (b.openers ?? []).map((x) => idOf(x) as number), { docs } = ids.length ? await req.payload.find({ ...all, collection: "staff", where: { id: { in: ids } }, pagination: false, req }) : { docs: [] }
+  return (await askOpening<{ business: string }>("opening/business", { brand: String(b.id), name: b.name, legalName: b.company || null, country: b.country!.toUpperCase(), status: b.status, by: by(req), openers: docs.map((s) => s.person.toLowerCase()) })).business
 }
 /** After a brand was changed. The shops of a stopped one are closed here already, so nobody waits for the back end. */
 export async function tellBrand(req: PayloadRequest, b: Brand) {
@@ -82,7 +89,7 @@ const PLACES: Record<Limited, [one: string, more: string]> = { people: ["person"
 export async function roomFor(req: PayloadRequest, shop: number, what: Limited): Promise<(now: number) => void> {
   try {
     const found = openingOn() ? await shopOf(req.payload, shop, req) : undefined, of = found ? await storeOfShop(req, found) : null
-    const held = of && (await askOpening<Money["plan"]>("plans/of", { business: of.business, store: of.store })).now, most = held ? held.limits[what] : null
+    const held = of && (await askOpening<{ now: Pick<Held, "name" | "limits"> | null }>("plans/limits", { business: of.business, store: of.store })).now, most = held ? held.limits[what] : null
     return (now) => { if (held && most !== null && now >= most) refuse(`The plan ${held.name} allows ${most || "no"} ${PLACES[what][most === 1 ? 0 : 1]} in this shop. Its owner can choose a larger plan under Money and plan.`, 409) }
   } catch (error) { return () => { throw error } }
 }
@@ -92,7 +99,7 @@ export const stateOf = ({ business, store }: Of) => askOpening<State>("opening/s
 async function connect(req: PayloadRequest, shop: Shop, of: Of) {
   const { totalDocs } = await req.payload.count({ collection: "keys", where: { and: [{ shop: { equals: shop.id } }, { kind: { equals: "medusa" } }] }, overrideAccess: true })
   if (totalDocs && shop.connection?.salesChannelId) return
-  const { connection } = await askOpening<{ connection: { token: string; channel: string } | null }>("opening/connection", { business: of.business, store: of.store })
+  const { connection } = await askAs<{ connection: { token: string; channel: string } | null }>(req, "opening/connection", { store: of.store })
   if (!connection) return
   await atOnce(req.payload, async () => {
     const now = (await shopOf(req.payload, shop.id, req))!, keys = await req.payload.count({ collection: "keys", where: { and: [{ shop: { equals: shop.id } }, { kind: { equals: "medusa" } }] }, overrideAccess: true, req })
@@ -112,7 +119,7 @@ export async function opensWith(req: PayloadRequest, shop: number, at: Record<st
   const s = await stateOf(of)
   if (!s.ready) refuse(`Not published. ${WHY(s)}`, 409)
   // A trial changes nothing.
-  return async () => { if (!req.context.trial) await askOpening("opening/open", { business: of.business, store: of.store, by: by(req), address: `${at.publicOrigin}${at.publicPath ?? ""}` }) }
+  return async () => { if (!req.context.trial) await askAs(req, "opening/open", { store: of.store, address: `${at.publicOrigin}${at.publicPath ?? ""}` }) }
 }
 export const SAYS: Record<Missing, string> = {
   plan: "Choose a plan.", account: "Say where your money goes.", look: "We are looking at your account, because the name on it is another than your business's.",
@@ -134,7 +141,7 @@ const start: Endpoint = { path: "/opening/start", method: "post", handler: async
   const there = async () => (await req.payload.find({ ...all, collection: "shops", where: { key: { equals: key } }, draft: true, limit: 1, req })).docs[0] as Shop | undefined, had = await there()
   if (had && idOf(had.brand) !== brand.id) refuse("Another shop has this short name.", 409)
   const like = process.env.OPENING_LIKE ? (await req.payload.find({ ...all, collection: "shops", where: { key: { equals: process.env.OPENING_LIKE } }, locale: "all", limit: 1 })).docs[0] as { selling?: Record<string, unknown> } | undefined : undefined
-  const business = await businessOf(req, brand), begun = await askOpening<{ store: string }>("opening/begin", { business, by: by(req), key, name, kind: "single", plan: x.plan }, 10_000)
+  const business = await businessOf(req, brand), begun = await askAs<{ store: string }>(req, "opening/begin", { business, key, name, kind: "single", plan: x.plan }, 10_000)
   const id = await together(req, async () => {
     const again = await there()
     if (again) return again.id
@@ -165,25 +172,25 @@ const work: Endpoint = { path: "/:id/opening", method: "post", handler: async (r
   if (x.do !== "look" && isStopped(req.user, id)) refuse("The platform has suspended this company. You can look, and change nothing.")
   const shop = await shopOf(req.payload, id), of = shop ? await storeOfShop(req, shop) : null
   if (!shop || !of) return refuse("This shop wasn't opened here, so the platform owner looks after this.", 409)
-  const { business, place, store } = of, who = by(req), tell = (words: string) => note(req, { shop: id, what: "money", words }), json = (body: object) => Response.json(body, { headers: { "cache-control": "no-store" } })
-  const account = () => ({ business, currency: known(x.currency), bank: known(x.bank), account: digits(x.account) })
+  const { business, place, store } = of, tell = (words: string) => note(req, { shop: id, what: "money", words }), json = (body: object) => Response.json(body, { headers: { "cache-control": "no-store" } })
+  const account = () => ({ place, currency: known(x.currency), bank: known(x.bank), account: digits(x.account) })
   switch (x.do) {
-    case "look": { const s = await stateOf(of); if (s.made.key && s.made.channel) await connect(req, shop, of); return json({ made: Object.values(s.made).every(Boolean), stuck: s.stuck }) }
-    case "name": return json(await askOpening("receiving/look", account(), 15_000))
+    case "look": { const s = await stateOf(of); if (s.made.key && s.made.channel && !isStopped(req.user, id)) await connect(req, shop, of); return json({ made: Object.values(s.made).every(Boolean), stuck: s.stuck }) }
+    case "name": return json(await askAs(req, "receiving/look", account(), 15_000))
     case "add": {
-      const a = await askOpening<Account>("receiving/add", { ...account(), nameThere: known(x.nameThere), by: who }, 15_000)
+      const a = await askAs<Account>(req, "receiving/add", { ...account(), nameThere: known(x.nameThere) }, 15_000)
       await tell(`Added an account at ${a.bank} that ends in ${a.last}`)
       // Somebody who has none yet means this one.
-      const { choices } = await askOpening<{ choices: { place: string }[] }>("receiving/list", { business })
-      if (!choices.some((c) => c.place === place)) { await askOpening("receiving/choose", { business, place, account: a.id, by: who }); await tell(`The shop's money goes to the account that ends in ${a.last}`) }
+      const { choices } = await askAs<{ choices: { place: string }[] }>(req, "receiving/list", { place })
+      if (!choices.length) { await askAs(req, "receiving/choose", { place, account: a.id }); await tell(`The shop's money goes to the account that ends in ${a.last}`) }
       return json({ done: true })
     }
-    case "choose": { const c = await askOpening<{ countsFrom: string; waits: boolean }>("receiving/choose", { business, place, account: known(x.account), by: who, tell: { shop: shop.name.slice(0, 120), key: shop.key, emails: await ownersOf(req, id) } }); await tell(c.waits ? `Asked for another account, from ${c.countsFrom.slice(0, 10)}` : "Chose where the shop's money goes"); return json({ done: true }) }
-    case "take-back": await askOpening("receiving/take-back", { business, place, by: who }); await tell("Took back the change of account"); return json({ done: true })
-    case "plan": { const c = await askOpening<{ countsFrom: string }>("plans/choose", { business, store, plan: known(x.plan), by: who }); await tell(`Chose another plan, from ${c.countsFrom.slice(0, 10)}`); return json({ done: true }) }
-    case "allow": case "stop": if (!platform) refuse("Only the platform owner does this."); await askOpening("receiving/status", { business, account: known(x.account), status: x.do === "allow" ? "usable" : "stopped", by: who }); await tell(x.do === "allow" ? "The platform looked at the account and allows it" : "The platform stopped the account: nothing is sent there"); return json({ done: true })
-    case "settle": if (!platform) refuse("Only the platform owner does this."); await askOpening("plans/settle", { business, by: who, charge: known(x.charge), how: x.how === "paid" ? "paid" : "waived", why: text(x.why, 300) ?? refuse("Write why, in a few words", 400) }); await tell(x.how === "paid" ? "The platform noted that a month is paid" : "The platform let a month go"); return json({ done: true })
-    case "again": if (!platform) refuse("Only the platform owner does this."); await askOpening("opening/again", { business, store }); return json({ done: true })
+    case "choose": { const c = await askAs<{ countsFrom: string; waits: boolean }>(req, "receiving/choose", { place, account: known(x.account), tell: { shop: shop.name.slice(0, 120), key: shop.key, emails: await ownersOf(req, id) } }); await tell(c.waits ? `Asked for another account, from ${c.countsFrom.slice(0, 10)}` : "Chose where the shop's money goes"); return json({ done: true }) }
+    case "take-back": await askAs(req, "receiving/take-back", { place }); await tell("Took back the change of account"); return json({ done: true })
+    case "plan": { const c = await askAs<{ countsFrom: string }>(req, "plans/choose", { store, plan: known(x.plan) }); await tell(`Chose another plan, from ${c.countsFrom.slice(0, 10)}`); return json({ done: true }) }
+    case "allow": case "stop": if (!platform) refuse("Only the platform owner does this."); await askAs(req, "receiving/status", { business, account: known(x.account), status: x.do === "allow" ? "usable" : "stopped" }); await tell(x.do === "allow" ? "The platform looked at the account and allows it" : "The platform stopped the account: nothing is sent there"); return json({ done: true })
+    case "settle": if (!platform) refuse("Only the platform owner does this."); await askAs(req, "plans/settle", { business, charge: known(x.charge), how: x.how === "paid" ? "paid" : "waived", why: text(x.why, 300) ?? refuse("Write why, in a few words", 400) }); await tell(x.how === "paid" ? "The platform noted that a month is paid" : "The platform let a month go"); return json({ done: true })
+    case "again": if (!platform) refuse("Only the platform owner does this."); await askAs(req, "opening/again", { business, store }); return json({ done: true })
     default: return refuse("Nothing we know was asked", 400)
   }
 } }
@@ -202,14 +209,14 @@ export const digitsOf = (currency: string) => new Intl.NumberFormat("en", { styl
 export const amountOf = (x: unknown, currency: string, what: string) => amount(x, digitsOf(currency), 1e12, what)
 /** The plans that businesses choose from. Only the platform owner writes them, and their figures stand nowhere else. */
 const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: async (req) => {
-  const x = await sent(req), who = by(req)
+  const x = await sent(req)
   if (!isOwner(req.user)) refuse("Only the platform owner writes the plans.")
   if (!openingOn()) refuse("Opening shops isn't switched on here.", 409)
-  if (x.do === "offer") { const p = await askOpening<Plan>("plans/change", { by: who, plan: known(x.plan), offered: x.offered === true }); await note(req, { what: "money", words: `${p.offered ? "Offers" : "No longer offers"} the plan ${p.name}` }); return Response.json({ done: true }) }
+  if (x.do === "offer") { const p = await askAs<Plan>(req, "plans/change", { plan: known(x.plan), offered: x.offered === true }); await note(req, { what: "money", words: `${p.offered ? "Offers" : "No longer offers"} the plan ${p.name}` }); return Response.json({ done: true }) }
   if (x.do === "rate") {
     const base = known(x.base), currency = known(x.currency), rate = typeof x.rate === "string" && /^\d{1,9}(\.\d{1,6})?$/.test(x.rate.trim()) ? Number(x.rate) : 0
     if (!rate) refuse("Write a number such as 12.35, without a sign or a comma", 400)
-    await askOpening("plans/rate", { by: who, base, currency, rate }); await note(req, { what: "money", words: `Said that 1 ${base} is ${rate} ${currency} for the plans` }); return Response.json({ done: true })
+    await askAs(req, "plans/rate", { base, currency, rate }); await note(req, { what: "money", words: `Said that 1 ${base} is ${rate} ${currency} for the plans` }); return Response.json({ done: true })
   }
   const name = text(x.name, 80) ?? refuse("Write the plan's name, with at most 80 letters", 400), words = typeof x.words === "string" && x.words.trim().length <= 500 ? x.words.trim() : refuse("The words about it may have at most 500 letters", 400)
   const currency = typeof x.currency === "string" && /^[A-Z]{3}$/.test(x.currency) ? x.currency : refuse("Write the currency with three capital letters, such as GHS", 400), digits = digitsOf(currency)
@@ -219,14 +226,14 @@ const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: 
   }
   if (terms.introPrice > terms.price) refuse("The lower price is above the price for each month.", 400)
   if (terms.introPrice && !terms.introMonths) refuse("Write for how many months the lower price counts.", 400)
-  const p = await askOpening<Plan>(x.plan ? "plans/change" : "plans/make", { by: who, name, words, terms, ...(x.plan ? { plan: known(x.plan) } : {}) })
+  const p = await askAs<Plan>(req, x.plan ? "plans/change" : "plans/make", { name, words, terms, ...(x.plan ? { plan: known(x.plan) } : {}) })
   await note(req, { what: "money", words: `${x.plan ? "Changed" : "Wrote"} the plan ${p.name}` })
   return Response.json({ done: true })
 } }
 export const openingStart = start, openingWork = work, openingPlans = writePlans
 export type Waiting = { stores: { key: string; business: string; why: string[] }[]; accounts: { id: string; bank: string | null; last: string | null; nameThere: string | null; business: string; stores: { key: string; name: string }[] }[] }
-export const plansWritten = async () => (await askOpening<{ plans: Plan[] }>("plans/all", {})).plans
-export const whatWaits = () => askOpening<Waiting>("opening/waiting", {})
+export const plansWritten = async (req: PayloadRequest) => (await askAs<{ plans: Plan[] }>(req, "plans/all", {})).plans
+export const whatWaits = (req: PayloadRequest) => askAs<Waiting>(req, "opening/waiting", {})
 
 /** In what Paystack pays out in each country where it works (paystack.com/docs/api, 28 December 2026). A plan's own currency says nothing about that. */
 const PAID_OUT: Record<string, string> = { GH: "GHS", NG: "NGN", KE: "KES", ZA: "ZAR", CI: "XOF" }
@@ -238,13 +245,13 @@ export type Bank = { code: string; name: string; way: "bank" | "mobile_money" }
 export async function moneyOf(req: PayloadRequest, shop: Shop): Promise<Money | null> {
   const of = await storeOfShop(req, shop)
   if (!of) return null
-  const [state, list, plan] = await Promise.all([stateOf(of), askOpening<Pick<Money, "accounts" | "choices">>("receiving/list", { business: of.business }), askOpening<Money["plan"]>("plans/of", { business: of.business, store: of.store })])
+  const [state, list, plan] = await Promise.all([stateOf(of), askAs<Pick<Money, "accounts" | "choices">>(req, "receiving/list", { place: of.place }), askAs<Money["plan"]>(req, "plans/of", { store: of.store })])
   const { country } = await req.payload.findByID({ ...all, collection: "brands", id: idOf(shop.brand) as number, req }) as Brand, currency = moneyThere(country)
   // Without the list of banks the rest of the page still helps.
-  const banks = currency ? await askOpening<{ banks: Bank[] }>("receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
-  return { of, state, ...list, choices: list.choices.filter((c) => c.place === of.place), plan, banks, currency }
+  const banks = currency ? await askAs<{ banks: Bank[] }>(req, "receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
+  return { of, state, ...list, plan, banks, currency }
 }
 /** What a business of this country can choose from, with what it costs there. */
-export const plansOffered = async (country: string) => (await askOpening<{ plans: Plan[] }>("plans/offered", { kind: "single", country: country.toUpperCase() })).plans
+export const plansOffered = async (req: PayloadRequest, country: string) => (await askAs<{ plans: Plan[] }>(req, "plans/offered", { kind: "single", country: country.toUpperCase() })).plans
 export type Rates = { rates: { base: string; currency: string; rate: number; at: string }[]; /** Without these, some plans can't be offered everywhere. */ missing: { base: string; currency: string }[] }
-export const ratesSaid = () => askOpening<Rates>("plans/rates", {})
+export const ratesSaid = (req: PayloadRequest) => askAs<Rates>(req, "plans/rates", {})

@@ -1,6 +1,6 @@
 # Order emails
 
-**Built, and switched off in every shop.** A customer gets one email when an order is placed, and one when it is [ready to collect](#ready-to-collect). It is a stopgap: CETECH's Medusa team will send such messages itself later ([request M9](../plan/REQUESTS-TO-TEAMS.md)). Tested with CETECH Medusa's real code and a pretend mail service. It has never sent a real email.
+**Built, and switched off in every shop.** A customer gets one email when an order is placed, and one when it is [ready to collect](#ready-to-collect). A shop can also tell them when it is [paid by hand, sent, cancelled or paid back](#paid-sent-cancelled-paid-back). Medusa tells the shop what happened, and the shop writes the email ([request M9](../plan/REQUESTS-TO-TEAMS.md)). Tested with CETECH Medusa's real code and a pretend mail service. It has never sent a real email.
 
 ## How it works
 
@@ -19,14 +19,14 @@ The notice still matters, because a customer may pay and close the browser. Pays
 | An order is never lost or delayed | Medusa has made the order before the shop hears of it. No page waits for an email |
 | Never the same email twice | An order is marked before sending, where both copies of the shop see it. Medusa is asked to try again only when the mail service said no or was never reached. When the line drops after the message was handed over, nobody can know, so it is not sent again |
 | Little is kept | A fingerprint of the order's id, on the shop's server, for a day. No address, no email text, and no address in the log |
-| The email says little | No postal address, no phone number, and never "paid": a Mobile Money order is placed before it is paid |
+| The email says little | No postal address, no phone number, and the email about a new order never says "paid": a Mobile Money order is placed before it is paid |
 
 Two limits to know:
 
-- **An email can be missing.** Medusa tries three times within seconds and then stops, and without its notice somebody who closes the browser gets none. The order page therefore still asks people to write down their number.
+- **An email can be missing.** Medusa tells of a new order three times within seconds and then stops (its other notices come again for about a day), and without its notice somebody who closes the browser gets none. The order page therefore still asks people to write down their number.
 - **An email is lost when a copy of the shop stops in the middle of sending it.** Nobody can know whether it went out, so it is not sent again.
 
-**Mobile Money sent by hand.** That order isn't paid when it is made, so its one email says so and leads to [the page that shows how to pay](MOBILE-MONEY-BY-HAND.md). No second email follows when staff confirm.
+**Mobile Money sent by hand.** That order isn't paid when it is made, so its one email says so and leads to [the page that shows how to pay](MOBILE-MONEY-BY-HAND.md). When staff confirm, a second email says so, where the shop has [`news`](#paid-sent-cancelled-paid-back); without it none follows.
 
 ## Ready to collect
 
@@ -38,7 +38,24 @@ A customer who picks an order up has to know when to come. The order's page says
 
 The email says which goods wait, where to come, and until when they are kept, if ERPNext said a day. **Where to come** is the store's address with its opening hours and the way there, in every language. It comes from the shop's own setting "Store" (`signals.place`), one address for each shop. Nothing from ERPNext or Medusa says where the goods stand, so when they wait anywhere else, staff must tell the customer. A shop without that setting names only the delivery choice, in English: fill it in before switching the email on. CETECH's live record has none yet (26 December); its staging records do. No prices. An order that is ready in two parts gets two emails. Medusa doesn't tell a shop which goods are in a fulfilment, so each email lists what is packed and not collected yet; when somebody also packed something by hand, it lists nothing and says that a part is ready.
 
-**It waits for Medusa's team.** They built the notice on 26 December ([their issue 67](https://github.com/WB-DevWorld/CETECH_Medusa/issues/67)). It is on no server and comes after the opening, once `CETECH_ORDER_WEBHOOK_TOPICS` names it. Tried here with a notice we signed ourselves, on a real Medusa with goods set aside by the real ERPNext and Bridge. Without the notice nothing is sent: staff tell the customer, as before.
+**Medusa's notice** is in its January release ([their issue 67](https://github.com/WB-DevWorld/CETECH_Medusa/issues/67)), on staging since 28 December 2026 and not on production. It comes once `CETECH_ORDER_WEBHOOK_TOPICS` on their server names it. Tried here with a notice we signed ourselves, on a real Medusa with goods set aside by the real ERPNext and Bridge. Without the notice nothing is sent: staff tell the customer, as before.
+
+## Paid, sent, cancelled, paid back
+
+**Built, off in every shop.** Tested with the real code of Medusa's January release and a pretend mail service. A shop has these emails when its record says `"news": true` in `orderEmails`, and Medusa names the topics. Without `news` the shop takes such a notice and does nothing.
+
+| Medusa's topic | The email says | None goes out |
+|---|---|---|
+| `order.paid` | The payment is confirmed | For every order that was paid as it was made: its first email went out at that moment. So it is for Mobile Money that staff confirm |
+| `order.sent` | It is on its way, or a part of it; which goods and how many; each tracking number, with a link only when it begins with `https://` or `http://` | When the parcel was taken back or has arrived, or the customer picks the order up |
+| `order.canceled` | It is cancelled, and what became of the money: nothing was paid; how much was paid back; or that not all of it is back yet. For Mobile Money by hand that was never confirmed: "If you sent money, please tell us", because staff may not have found it | |
+| `order.refunded` | How much was paid back for this order so far | |
+
+- **The shop believes Medusa's data and not the notice.** It reads the order again. When the order doesn't show yet what the notice says, the shop answers 503 and Medusa tells it again.
+- **When staff chose not to tell the customer** (`no_notification`), nothing goes out, about goods to collect either.
+- **Never twice:** each parcel, payment and refund has its own mark, kept for a day like [the others](#where-the-marks-are). Medusa stops asking after about a day too.
+- **A tracking number is only in the notice.** Medusa gives it to no shop later. The order's page therefore doesn't show it. While an email waits to be handed to [the back end](#sent-by-the-back-end), its note holds the number.
+- **"So far" for refunds** is the sum, because Medusa gives a shop the sum and not each refund. Two refunds within a minute may therefore both name the same sum.
 
 ## Where the marks are
 
@@ -86,7 +103,7 @@ Somebody who has lost the link needs help from staff. Finding an order by its nu
 
 Medusa asks only three times within seconds, and nobody asks again for a customer who comes back from paying. So a shop whose emails go to the back end writes a small note **before** its first try, and removes it when the back end has the email. Every minute (`ORDER_EMAILS_AGAIN_SECONDS`) it tries again what is still noted, also after a restart, for 12 hours. It reads the order from Medusa anew each time.
 
-- **The notes** stand in the same folder as [the marks](#where-the-marks-are) and end in `.owed`. A note holds the shop, the order's number in Medusa, which goods stand ready, the sales channel and the time. Nothing of the customer.
+- **The notes** stand in the same folder as [the marks](#where-the-marks-are) and end in `.owed`. A note holds the shop, the order's number in Medusa, which goods stand ready or what else happened (with a parcel's tracking number), the sales channel and the time. Nothing of the customer.
 - **Two copies of the shop** can try the same note. The mark and the back end's own key make it one email.
 - **One shop's fault doesn't hold up others:** after two that fail, the rest of that shop waits for the next minute.
 - **What is still lost:** an order that the shop never heard of, because Medusa's notice never came and the customer closed the browser. And everything noted, if the server's disk is lost.
@@ -103,13 +120,13 @@ Emails to staff about a customer's form (help, returns, prices) still go out fro
 
 ## What the log says
 
-`order_email_sent`, `order_email_handed_over` (the back end keeps it and sends it), `order_email_failed` (not sent by the shop, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order), `order_email_too_old` (never handed over within 12 hours), `order_emails_owed_failed` (the notes can't be read; tried again in a minute). Each names the shop and the order, and `"kind":"ready"` when it is about collecting.
+`order_email_sent`, `order_email_handed_over` (the back end keeps it and sends it), `order_email_failed` (not sent by the shop, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order), `order_email_too_old` (never handed over within 12 hours), `order_emails_owed_failed` (the notes can't be read; tried again in a minute). Each names the shop and the order, and a `kind` when it is not about a new order: `ready`, `paid`, `sent`, `cancelled` or `refunded`.
 
 ## Switching it on
 
 It needs the owner's yes, because customers get real emails.
 
-1. **Medusa's notice, when it is there.** Their team has built it for this shop's sales channel and will release it after the opening, with the owner's approval. It needs `CETECH_ORDER_WEBHOOK_URL` (`<the shop's public address>/order-placed`) and `CETECH_ORDER_WEBHOOK_SECRET` on their server. Until then leave `noticeKeyEnv` out: customers who come back from paying get the email, and the others don't.
+1. **Medusa's notice, when it is there.** It is in their January release, on staging since 28 December 2026. Production waits for the owner's approval. It needs `CETECH_ORDER_WEBHOOK_URL` (`<the shop's public address>/order-placed`) and `CETECH_ORDER_WEBHOOK_SECRET` on their server, and `CETECH_ORDER_WEBHOOK_TOPICS` for everything but a new order: `order.paid,order.ready_to_collect,order.sent,order.canceled,order.refunded`. Until then leave `noticeKeyEnv` out: customers who come back from paying get the email, and the others don't.
 2. **The mail service:** an address for the sender, for example `orders@`, with its own password. Not the account's API key, which opens every address. The domain must be ready for sending (DKIM, Return-Path, DMARC).
 3. **The shop server's settings,** typed by the owner: the password, and the same secret as in step 1. Add them before the record changes.
 4. **Both copies must already run a release with the marks' folder in its image,** so put this step in a later release than the one that brings this page. After it, look for a volume that ends in `order-email-marks` in Dokploy.
@@ -119,7 +136,9 @@ It needs the owner's yes, because customers get real emails.
 "orderEmails": { "host": "smtp.example.com", "port": 465, "from": "orders@example.com", "passwordEnv": "ORDER_MAIL_PASSWORD", "noticeKeyEnv": "ORDER_NOTICE_KEY" }
 ```
 
-6. Try it on staging with your own address: one order in each language, one where the browser is closed right after paying, and one whose return page is opened again right after a restart. No second email may come.
+   `"news": true` beside these adds [the four later emails](#paid-sent-cancelled-paid-back); in the dashboard it is the checkbox in the same place. The copies must run a release that knows it.
+
+6. Try it on staging with your own address: one order in each language, one where the browser is closed right after paying, and one whose return page is opened again right after a restart. No second email may come. With `news`: send one parcel with a tracking number, cancel an order, and pay a part back.
 
 To switch it off, remove the part.
 
@@ -127,4 +146,4 @@ To switch it off, remove the part.
 
 The [request to return something](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something), the [help page](CUSTOMER-SUPPORT.md) and [asking for a price](BUYING-AS-A-BUSINESS.md#asking-for-a-price) use `post.ts`, `once.ts` and the settings here. Keep those, or take them out too.
 
-Once Medusa sends its own messages: delete `src/order-email/`, `dashboard/src/app/mails/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, the lines about the marks in `deploy/render.mjs`, `deploy/compose.yml` and the `Dockerfile`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.
+Once something else sends the emails: delete `src/order-email/`, `dashboard/src/app/mails/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, the lines about the marks in `deploy/render.mjs`, `deploy/compose.yml` and the `Dockerfile`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.

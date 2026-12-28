@@ -13,12 +13,17 @@ import { session, signedInHere } from "./session"
 /** The key as a PEM, or on one line for a server's settings page: the same key in base64, without the PEM's first and last line. */
 const privateKey = (text: string) => text.includes("BEGIN") ? createPrivateKey(text) : createPrivateKey({ key: Buffer.from(text.trim(), "base64"), format: "der", type: "pkcs8" })
 const part = (x: unknown) => Buffer.from(JSON.stringify(x)).toString("base64url")
-/** With `take`, the note asks for one order instead of a sign-in. Medusa takes neither in the other's place. */
-export function note(shop: Storefront, personId: string, keyText: string, now = Date.now(), take?: { order: string; email?: string }) {
+/** What the shop says, signed and good for one minute. `aud` is what it is for: Medusa takes no kind in another's place. */
+function signed(shop: Storefront, keyText: string, aud: string, body: object, now = Date.now()) {
   const at = Math.floor(now / 1000)
-  const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud: take ? "medusa-order-claim" : "medusa-customer", sub: personId, iat: at, exp: at + 60, jti: randomUUID(), ...take })}`
+  const text = `${part({ alg: "ES256", kid: shop.id, typ: "JWT" })}.${part({ iss: shop.id, aud, iat: at, exp: at + 60, jti: randomUUID(), ...body })}`
   return `${text}.${sign("sha256", Buffer.from(text), { key: privateKey(keyText), dsaEncoding: "ieee-p1363" }).toString("base64url")}`
 }
+/** With `take`, the note asks for one order instead of a sign-in. */
+export const note = (shop: Storefront, personId: string, keyText: string, now = Date.now(), take?: { order: string; email?: string }) =>
+  signed(shop, keyText, take ? "medusa-order-claim" : "medusa-customer", { sub: personId, ...take }, now)
+/** For a guest's order by its number and phone (find-order.ts). It names nobody. */
+export const findNote = (shop: Storefront, keyText: string) => signed(shop, keyText, "medusa-order-lookup", {})
 const claims = (token: string) => JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as { actor_id?: string; exp?: number }
 
 /** Why a signed-in person has no customer record here, or can't use it. The last three only in a shop with rules for customers of other shops (src/settings/access.ts). */

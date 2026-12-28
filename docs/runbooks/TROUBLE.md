@@ -195,8 +195,9 @@ Never refund a second time because the first is slow.
 ### "Delete my data"
 
 1. Make sure who asks, as in [Always](#always). Answer that you have it, and by when.
-2. Give it to whoever decides. **There is no agreed way yet across Medusa and ERPNext** ([what we hold](../security/SECURITY-AND-PRIVACY.md#personal-data)), and invoices usually have to be kept. So promise an answer, and not that everything will be deleted.
-3. What is ours can go at once: the conversation in the dashboard (the shop's owner deletes it), and their review.
+2. Give it to whoever decides. Invoices usually have to be kept, so promise an answer, and not that everything will be deleted.
+3. What is ours can go at once: the conversation in the dashboard (the shop's owner deletes it), and their review. Once it is switched on, the platform's owner does all of our part on [one page](../architecture/ONE-PERSONS-DATA.md#doing-it), which also gives them a copy.
+4. The other systems are [done by hand](../architecture/ONE-PERSONS-DATA.md#what-stays-to-do-by-hand). **Their teams haven't agreed to it yet**, and a lawyer has to confirm what must stay.
 
 ### Somebody pretends to be the shop
 

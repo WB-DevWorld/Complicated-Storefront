@@ -53,7 +53,7 @@ it("takes one order of two sellers through both hands, in the browser", async ()
   // Ama comes from where they work, packs and sends, on a phone.
   await a.goto(`${ORIGIN}/business/${pots}`); await a.getByRole("link", { name: "Orders" }).click(); await a.getByRole("heading", { name: "Your orders in Host market" }).waitFor(); await a.getByRole("link", { name: /To send \(1\)/ }).waitFor(); await picture(a, "list-phone")
   await a.getByRole("link", { name: `Order ${o.number}` }).click(); await a.getByText("Pack these goods").waitFor(); await a.getByText("Ama Test").waitFor(); await a.getByText("0200000000").waitFor(); await picture(a, "to-send-phone")
-  expect(await a.content()).not.toMatch(/variant_cloth|Fine Cloth|37\.50|184\.48|somebody@example/); expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  expect(await a.content()).not.toMatch(/variant_cloth|Fine Cloth|37\.50|184\.48|somebody@example/); expect(await a.content()).not.toContain(", variant_pots"); expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await a.emulateMedia({ media: "print" }); expect(await a.getByRole("button", { name: "I have sent this" }).isVisible()).toBe(false); expect(await a.getByText("Ama Test").isVisible()).toBe(true); await picture(a, "slip"); await a.emulateMedia({ media: null })
   await a.getByLabel("Who takes it").fill("Rider Joe"); await a.getByLabel("Tracking number").fill("T-1"); await a.getByRole("button", { name: "I have sent this" }).click()
   await a.getByText("Everything has gone out").waitFor(); await a.getByText(/with Rider Joe, number T-1/).waitFor(); await becomes(o.ama, "sent"); await picture(a, "sent-phone")

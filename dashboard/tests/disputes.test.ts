@@ -2,11 +2,11 @@
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { KEY, ORIGIN, startDashboard } from "./start"
 
 const id = (kind: string, n: number) => `${kind}_00000000-0000-4000-8000-00000000000${n}`, buyer = "buyer@example.test"
-let board: Awaited<ReturnType<typeof startDashboard>>, browser: Browser, seller: Page, staff: Page, boss: Page, app: string
+let board: Awaited<ReturnType<typeof startDashboard>>, browser: Browser, seller: Page, staff: Page, boss: Page, app: string, sto: string, host: string
 const contexts: BrowserContext[] = [], medusa = createServer((request, answer) => {
   // Only whose email is on an order. The other questions fail, and what was asked for waits, as it would for real.
   const ids = new URL(request.url!, "http://medusa").searchParams.getAll("id[]"); answer.writeHead(ids.length ? 200 : 503, { "content-type": "application/json" }).end(JSON.stringify({ orders: ids.map((x) => ({ id: x, email: buyer })) }))
@@ -19,16 +19,18 @@ const sees = (p: Page, words: string) => p.getByText(words).first().waitFor()
 
 beforeAll(async () => {
   await new Promise<void>((done) => medusa.listen(0, "127.0.0.1", done))
-  board = await startDashboard({ BACKEND_PARTS: "sellers", MEDUSA_URL: `http://127.0.0.1:${(medusa.address() as AddressInfo).port}`, MEDUSA_ADMIN_KEY: "test-only" }, true)
+  board = await startDashboard({ BACKEND_PARTS: "registry sellers", MEDUSA_URL: `http://127.0.0.1:${(medusa.address() as AddressInfo).port}`, MEDUSA_ADMIN_KEY: "test-only" }, true)
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
   const platform = await board.signIn(board.owner), ama = board.lobby.person("Ama Pots"), clerk = board.lobby.person("Efua Clerk"), sql = board.back!.sql, north = (await platform.call("GET", "/shops?draft=true&depth=0")).body.docs.find((s: { key: string }) => s.key === "north").id
   const role = await platform.call("POST", "/roles/save", { shop: north, name: "Sellers", permissions: ["sellers.manage"] }); expect((await platform.call("POST", "/staff", { name: "Efua Clerk", person: clerk.id, shops: [{ shop: north, role: "custom", custom: role.body.id }] })).status).toBe(201)
-  sql(`insert into registry.businesses (id, name, country) values ('${id("biz", 1)}', 'Host', 'GH'), ('${id("biz", 2)}', 'Ama Pots', 'GH'); insert into registry.stores (id, business, key, name, kind, status) values ('${id("sto", 1)}', '${id("biz", 1)}', 'north', 'The north market', 'marketplace', 'open')`)
-  sql(`insert into registry.places (id, business, host, store, name, handle, status) values ('${id("plc", 1)}', '${id("biz", 2)}', '${id("biz", 1)}', '${id("sto", 1)}', 'Ama Pots', 'ama-pots', 'active')`)
+  // The dashboard hands its shops over by itself.
+  await vi.waitFor(() => { [sto, host] = (sql("select id || ' ' || business from registry.stores where key = 'north'")[0] ?? "").split(" ") as [string, string]; if (!host) throw new Error("Nothing was handed over") }, { timeout: 30_000, interval: 300 })
+  sql(`update registry.stores set kind = 'marketplace', status = 'open', name = 'The north market' where key = 'north'; insert into registry.businesses (id, name, country) values ('${id("biz", 2)}', 'Ama Pots', 'GH')`)
+  sql(`insert into registry.places (id, business, host, store, name, handle, status) values ('${id("plc", 1)}', '${id("biz", 2)}', '${host}', '${sto}', 'Ama Pots', 'ama-pots', 'active')`)
   app = id("app", 1)
-  sql(`insert into sellers.stores (store, business, trial) values ('${id("sto", 1)}', '${id("biz", 1)}', true)`)
-  sql(`insert into sellers.applications (id, store, business, number, status, seller, place, approved_at, name, person, person_name) values ('${app}', '${id("sto", 1)}', '${id("biz", 1)}', 1, 'approved', '${id("biz", 2)}', '${id("plc", 1)}', now(), 'Ama Pots', '${ama.id}', 'Ama Pots'); insert into registry.people (business, place, person, name, owner, given_by) values ('${id("biz", 2)}', '${id("plc", 1)}', '${ama.id}', 'Ama Pots', true, 'test')`)
-  for (const n of [1, 2, 3]) sql(`insert into parts.orders (id, number, business, store, currency, total, test, placed_at, paid_at) values ('order_${n}', ${100 + n}, '${id("biz", 1)}', '${id("sto", 1)}', 'GHS', 12050, true, now(), now()); insert into parts.parts (id, order_id, number, business, host, store, place, currency, placed_at, test, goods, goods_tax, delivery, delivery_tax, state, paid_at, sent_at, delivered_at, return_days) values ('${id("prt", n)}', 'order_${n}', ${100 + n}, '${id("biz", 2)}', '${id("biz", 1)}', '${id("sto", 1)}', '${id("plc", 1)}', 'GHS', now(), true, 10000, 0, 2050, 0, 'delivered', now(), now(), now(), 14)`)
+  sql(`insert into sellers.stores (store, business, trial) values ('${sto}', '${host}', true)`)
+  sql(`insert into sellers.applications (id, store, business, number, status, seller, place, approved_at, name, person, person_name) values ('${app}', '${sto}', '${host}', 1, 'approved', '${id("biz", 2)}', '${id("plc", 1)}', now(), 'Ama Pots', '${ama.id}', 'Ama Pots'); insert into registry.people (business, place, person, name, owner, given_by) values ('${id("biz", 2)}', '${id("plc", 1)}', '${ama.id}', 'Ama Pots', true, 'test')`)
+  for (const n of [1, 2, 3]) sql(`insert into parts.orders (id, number, business, store, currency, total, test, placed_at, paid_at) values ('order_${n}', ${100 + n}, '${host}', '${sto}', 'GHS', 12050, true, now(), now()); insert into parts.parts (id, order_id, number, business, host, store, place, currency, placed_at, test, goods, goods_tax, delivery, delivery_tax, state, paid_at, sent_at, delivered_at, return_days) values ('${id("prt", n)}', 'order_${n}', ${100 + n}, '${id("biz", 2)}', '${host}', '${sto}', '${id("plc", 1)}', 'GHS', now(), true, 10000, 0, 2050, 0, 'delivered', now(), now(), now(), 14)`)
   seller = await page(await board.signIn(ama)); staff = await page(await board.signIn(clerk)); boss = await page(platform)
 })
 afterAll(async () => { for (const c of contexts) await c.close(); await browser?.close(); await board?.stop(); medusa.close() })
@@ -41,6 +43,9 @@ it("answers only the shop's server, and only about the customer's own order", as
 
 it("takes a dispute from the customer's words over the seller's offer to its end", async () => {
   await seller.goto(`${ORIGIN}/selling/${app}?see=disputes`); await sees(seller, "There are none.")
+  // From the page of the place too. Somebody else's place looks like one that doesn't exist.
+  expect((await seller.goto(`${ORIGIN}/business/${id("plc", 2)}/disputes`))!.status()).toBe(404)
+  await seller.goto(`${ORIGIN}/business/${id("plc", 1)}`); await seller.getByRole("link", { name: "Disputes", exact: true }).click(); await seller.waitForURL((u) => u.href === `${ORIGIN}/selling/${app}?see=disputes`); await sees(seller, "There are none.")
   const dispute = await open(1); expect(dispute).toMatch(/^dsp_/); expect((await ask({ do: "open", part: id("prt", 1), about: "other", words: "x" })).body.error).toContain("open dispute")
   await seller.reload(); await picture(seller, "seller-disputes"); await seller.getByRole("link", { name: "1: It is broken or faulty" }).click(); await sees(seller, "Two pots are <b>broken</b>"); await sees(seller, "GH₵120.50")
   await seller.getByLabel("Offer to pay back, in GHS").fill("200"); await seller.getByRole("button", { name: "Make this offer" }).click(); await sees(seller, "not more than the customer asked for")
@@ -53,13 +58,13 @@ it("lets staff decide, both ask the platform again, and the platform end it", as
   const dispute = await open(2), at = `${ORIGIN}/admin/sellers?shop=north&see=disputes`
   await staff.goto(at); await staff.getByRole("link", { name: "2: It is broken" }).click(); await sees(staff, "You can decide after that"); expect(await staff.getByRole("button", { name: "Decide" }).count()).toBe(0)
   await seller.goto(`${ORIGIN}/selling/${app}?see=disputes&dispute=${dispute}`); await seller.getByLabel("The customer and the store read this").fill("They were whole"); await seller.getByRole("button", { name: "Send", exact: true }).click(); await sees(seller, "“They were whole”")
-  await staff.reload(); await staff.getByLabel("The customer gets back, in GHS").fill("20"); await staff.getByLabel("Why? Both of them read it.").fill("One was broken"); await picture(staff, "staff-dispute"); await staff.getByRole("button", { name: "Decide" }).click(); await sees(staff, "Carried out")
+  await staff.reload(); await staff.getByLabel("The customer gets back, in GHS").fill("20"); await staff.getByLabel("Why? Both of them read it.").fill("One was broken"); await picture(staff, "staff-dispute"); await staff.getByRole("button", { name: "Decide" }).click(); await sees(staff, "It was decided. Until it is carried out")
   await seller.reload(); await seller.getByRole("heading", { name: "The store has decided" }).waitFor(); expect(await seller.content()).not.toContain("Efua"); await picture(seller, "seller-decided")
   await seller.getByLabel("Why the decision is wrong").fill("The picture is of another pot"); await seller.getByRole("button", { name: "Ask the platform to look again" }).click(); await sees(seller, "Waits for the platform")
   await staff.reload(); await sees(staff, "The platform decides this."); expect(await staff.getByRole("button", { name: "Decide" }).count()).toBe(0)
-  await boss.goto(`${at}&dispute=${dispute}`); await boss.getByLabel("The customer gets back, in GHS").fill("0"); await boss.getByLabel("Why? Both of them read it.").fill("It is another pot"); await boss.getByRole("button", { name: "Decide" }).click(); await sees(boss, "Over"); await picture(boss, "platform-dispute")
+  await boss.goto(`${at}&dispute=${dispute}`); await boss.getByLabel("The customer gets back, in GHS").fill("0"); await boss.getByLabel("Why? Both of them read it.").fill("It is another pot"); await boss.getByRole("button", { name: "Decide" }).click(); await boss.getByText("Over", { exact: true }).first().waitFor(); await picture(boss, "platform-dispute")
   // A letter that didn't go out: staff see it, and say that they have told the seller.
-  board.back!.sql(`insert into sellers.dispute_letters (key, store, business, dispute, side, what, starts, problem) values ('dispute|x', '${id("sto", 1)}', '${id("biz", 1)}', '${dispute}', 'seller', 'final', false, 'no address')`)
+  board.back!.sql(`insert into sellers.dispute_letters (key, store, business, dispute, side, what, starts, problem) values ('dispute|x', '${sto}', '${host}', '${dispute}', 'seller', 'final', false, 'no address')`)
   await staff.reload(); await sees(staff, "Not sent: we have no address"); await picture(staff, "staff-letters"); await staff.getByRole("button", { name: "I have told them" }).click(); await sees(staff, "Told in another way")
   const said = (await ask({ do: "order", order: "order_2" })).body.parts[0].disputes[0]; expect(said).toMatchObject({ state: "over", decided_by: "platform", amount: 0 }); expect(JSON.stringify(said)).not.toMatch(/Efua|Ama Pots|Owner/)
   await staff.goto(at); await picture(staff, "staff-disputes")

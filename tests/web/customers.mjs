@@ -4,7 +4,7 @@ import http from "node:http"
 import { compactVerify } from "jose"
 
 export function customers(port, to, publicKey) {
-  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: /** @type {any} */ (null), more: {}, refuse: 0, claims: /** @type {any[]} */ ([]) }
+  const state = { customers: new Map(), carts: new Map(), addresses: new Map(), foreign: /** @type {any} */ (null), more: {}, refuse: 0, claims: /** @type {any[]} */ ([]), /** What the shop asked for by number, and how Medusa answers in place of a search. */ lookups: /** @type {any[]} */ ([]), lookup: 0, of: "" }
   const jwt = (o) => `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600, ...o })).toString("base64url")}.s`
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
@@ -29,6 +29,17 @@ export function customers(port, to, publicKey) {
         if (taken ? taken !== mine : !fits) return send({ type: "not_found", message: "No order to take." }, 404)
         state.claims.push(c); state.carts.set(cart, mine); return send({ order_id: c.order })
       } catch { return send({ type: "unauthorized" }, 401) }
+    }
+    // As its January release answers (its issue 76). The number is looked for among the orders this pretend has made.
+    if (path === "/store/orders/lookup") {
+      try {
+        const { payload } = await compactVerify(body.note, publicKey), c = JSON.parse(new TextDecoder().decode(payload))
+        if (c.aud !== "medusa-order-lookup" || c.sub || c.exp - c.iat > 60) throw new Error()
+      } catch { return send({ type: "unauthorized" }, 401) }
+      state.lookups.push(body)
+      if (state.lookup === 429) return send({ type: "too_many_tries", message: "Too many tries. Try again later." }, 429)
+      if (state.lookup) return send({ type: "unavailable" }, state.lookup)
+      return state.of && body.display_id === 7 && body.phone.replace(/\D/g, "").endsWith("200000000") ? send({ order_id: state.of }) : send({ type: "not_found", message: "No order found with this number and phone." }, 404)
     }
     const who = req.headers.authorization ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null
     if (path === "/store/customers" && req.method === "POST") {
