@@ -18,7 +18,7 @@ This page is public, so it describes protections and not the state of any runnin
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
 | Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
-| Forms too large for memory, or never finished | Each request's stated length is checked before Next.js hears of it: 100,000 bytes for a form, the picture's limit where a customer sends one, 48 MB for all visitors together, 30 seconds for a form to arrive | `src/lib/bodies.ts` |
+| Forms too large for memory, or never finished | Each request's stated length is checked before Next.js hears of it: 100,000 bytes for a form, the picture's limit where a customer sends one, 48 MB for all visitors together, of which pictures get 32 MB, 12 MB for one visitor (three pictures at once), 30 seconds for a form without a picture to arrive | `src/lib/bodies.ts` |
 | One visitor using up a shop's daily messages | A daily limit for each visitor on help messages and wishes, below the shop's own | `src/lib/help.ts`, `src/lib/wanted.ts` |
 | The same words sent twice opening somebody else's conversation | Each form carries a mark that chance made. The same form sent twice is one message; two people with the same words are two | `src/lib/requests.ts` |
 | Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/limit.ts` |
