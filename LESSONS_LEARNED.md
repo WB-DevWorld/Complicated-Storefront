@@ -22,12 +22,14 @@ Some lessons stand in the file under another subject than here.
 
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
+- [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
 - [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
+- [The measurement had tidied up first](#the-measurement-had-tidied-up-first)
 - [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
 - [A random number that held the forbidden one](#a-random-number-that-held-the-forbidden-one)
 - [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
@@ -257,6 +259,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
 6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
 7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
+
+### The measurement had tidied up first
+
+1. **Context.** On 28 December 2026 a second thread measured the [search over all stores](docs/architecture/SEARCH-ALL-STORES.md) again, with its own load test.
+2. **Challenge.** The commonest word took 11 seconds there, and a third of a second in our own measurement.
+3. **Root cause.** Our script had Postgres count its tables (`analyze`) before it timed anything. A real server does that by itself only a while later, and until then it plans blindly.
+4. **Action.** The filling now has the tables counted itself, and the script no longer does. The same look showed that Postgres spent up to 0.13 seconds on compiling statements that ran for a few thousandths, so the search switches that off.
+5. **Outcome.** Straight after a first filling with 500,000 offers the commonest word takes 0.33 seconds, and a word that nothing has takes 6 instead of 130 thousandths.
+6. **What we learned.** Each step that a measurement takes and the real thing doesn't can hide a fault.
+7. **Do.** Time the first use after a filling, with nothing done by hand in between.
 
 ### Made-up products that were nearly all the same
 
@@ -1015,3 +1027,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** All tests pass on an empty Postgres server of its own.
 6. **What we learned.** An empty database on a used server is not a new server. A first installation would have failed.
 7. **Do.** After joining work with database steps, run the back end's tests once on a fresh server (`initdb` in an empty folder, another port, `TEST_DATABASE_URL`).
+
+### Due now, and yet half a millisecond away
+
+1. **Context.** On 28 December 2026 a test of the trade requests failed on GitHub, and in about one of fifty runs on a busy computer.
+2. **Challenge.** A request was set to be tried "now", and the sender that looked right afterwards found nothing to send.
+3. **Root cause.** The column is a `timestamptz(3)`. Postgres rounds to whole milliseconds, also upwards, so the time that was written lay up to half a millisecond after the `now()` it came from.
+4. **Action.** The sender in `backend/src/service/trade.ts` looks one millisecond ahead.
+5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
+6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
+7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.

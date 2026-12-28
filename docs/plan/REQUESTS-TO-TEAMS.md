@@ -103,7 +103,7 @@ Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 is decided 
 | D9 **C** | A channel that our platform can open by itself, and the seller's place on a quote | Stores will open without a person. Channels stand in a set of rules that is published by hand | An agreed way, and which rules a new channel begins with |
 | D10 **C** | A server for Delivery HQ in staging. The owner decides its cost | It runs nowhere, so nothing was tried between two running systems | An address and a pair of test keys |
 
-D4 to D10 are for stores of our platform and none is urgent for today's shops. **They were not sent yet:** they wait until the opening of 28 December is over and the shared server is free. How we use HQ: [the contract](../architecture/DELIVERIES.md#the-contract-with-delivery-hq).
+D4 to D10 are for stores of our platform and none is urgent for today's shops. **They were not sent yet:** they wait until the WooCommerce shops have opened and that team is free. How we use HQ: [the contract](../architecture/DELIVERIES.md#the-contract-with-delivery-hq).
 
 ## 7. Whoever runs cetechbpa.com
 
