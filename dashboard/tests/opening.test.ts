@@ -118,6 +118,23 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1)).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
 }, 60_000)
 
+it("holds a shop to the people and domains of its plan, and takes nothing away", async () => {
+  // The owner and Kofi work there already.
+  const id = (await shopNamed("ama-clay")).id, two = await makePlan("Two people", { price: 1, trialDays: 0, introMonths: 0, introPrice: 0, limits: { products: null, people: 2, domains: 1 } })
+  const { body: { link } } = await ama.call("POST", "/people/invite", { role: "editor", shops: [id] }); expect((await ama.call("POST", `/shops/${id}/opening`, { do: "plan", plan: two })).status).toBe(200)
+  const late = await accept(link, "Third Person"); expect(late.done.status).toBe(409); expect(said(late.done)).toBe("The plan Two people allows 2 people in this shop. Its owner can choose a larger plan under Money and plan.")
+  const more = await ama.call("POST", "/people/invite", { role: "editor", shops: [id] }); expect(more.status).toBe(409); expect(said(more)).toContain("allows 2 people")
+  // Switched off, Kofi makes room, and comes back only while there is some.
+  const kofi = Number(board.sql("select id from staff where name = 'Kofi Manager'")[0]), off = (x: boolean) => ama.call("POST", "/people/switch", { staff: kofi, shop: id, off: x }); expect((await off(true)).status).toBe(200)
+  expect((await late.c.call("POST", "/invitation/accept", { token: link.split("#")[1] })).status).toBe(200); expect((await off(false)).status).toBe(409)
+  expect((await ama.call("POST", "/domains", { shop: id, host: "www.ama-clay-test.com" })).status).toBe(201); const second = await ama.call("POST", "/domains", { shop: id, host: "shop.ama-clay-test.com" }); expect(second.status).toBe(409); expect(said(second)).toContain("allows 1 web domain of its own")
+  // While the back end is away nobody new comes in, and access can still be taken away.
+  await board.back!.away()
+  try { expect((await off(false)).status).toBe(503); expect((await ama.call("POST", "/people/remove", { staff: kofi, shop: id })).status).toBe(200) } finally { await board.back!.starts() }
+  // The platform's own shops have no plan.
+  expect((await platform.call("POST", "/people/invite", { role: "editor", shops: [(await shopNamed("north")).id] })).status).toBe(200)
+})
+
 it("says so when the back end is away, and leaves the platform's own shops as they were", async () => {
   await board.back!.away()
   try { const id = (await shopNamed("ama-clay")).id, no = await platform.call("POST", `/shops/${id}/opening`, { do: "look" }); expect(no.status).toBe(503); expect(said(no)).toContain("Nothing was changed")

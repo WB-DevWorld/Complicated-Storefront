@@ -26,3 +26,17 @@ A plan with `marketplace` may be chosen by both kinds of store, any other by sin
 ## Switching charges on
 
 `PLANS_CHARGING` is empty, so nobody is charged. With `test` the charges are written and marked as a test. With `yes` they are real. **`yes` needs the owner's yes, prices from the owner, and a way for stores to pay.** Amounts are whole minor units (pesewas, cents), and percentages are hundredths of a percent: 250 is 2.5 percent.
+
+## What a plan limits
+
+| Limit | Counted | Where it holds |
+|---|---|---|
+| People | Everybody with access now, owners too. Not whoever is switched off or whose last day is over | The dashboard, when somebody is invited, accepts, is switched on again or gets a new last day |
+| Web domains | The shop's own domains, also those that don't work yet. Not its first address | The dashboard, when one is added |
+| Products | Nothing yet | Nowhere yet: a shop opened this way has no place to add products |
+
+- **A smaller plan takes nothing away.** Whoever works there stays, and only the next one is refused.
+- **Back end away:** nobody new comes in, and taking access away still works.
+- **The platform's own shops have no plan**, so no limit. The platform owner can also add a person under Staff, past the limit.
+
+Code: `roomFor` in `dashboard/src/opening.ts`. Tried by `dashboard/tests/opening.test.ts`.

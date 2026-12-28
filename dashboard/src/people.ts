@@ -6,6 +6,7 @@ import { endsIn, idOf, isOwner, may, nobody, refuse, sees } from "./access"
 import { sessionOf } from "./auth"
 import { dayOf } from "./components/when"
 import { note } from "./history"
+import { roomFor } from "./opening"
 import { type Permission, PERMISSIONS, READY, type Role, ROLES } from "./permissions"
 import { endOf, type Known, lastEnd, madeRoles, nameOf, roleIn, rolesFor, type Row, withRights, works } from "./rights"
 import { mayGive, MORE } from "./roles"
@@ -92,6 +93,8 @@ const invite: Endpoint = { path: "/people/invite", method: "post", handler: asyn
   if (role !== "custom" && !ROLES.includes(role as Role)) refuse("Choose what the person may do", 400)
   const ids = [...new Set(Array.isArray(shops) ? shops : [])] as number[]
   if (!ids.length || ids.length > 100 || !ids.every((x) => Number.isSafeInteger(x))) refuse("Choose at least one shop", 400)
+  if (!ids.every((s) => may(req.user, s, "staff.manage"))) refuse("You can invite people only to shops where you look after the staff")
+  const rooms = await Promise.all(ids.map((s) => roomFor(req, s, "people")))
   const token = randomBytes(32).toString("base64url"), expiresAt = new Date(Date.now() + DAYS * 86_400_000).toISOString()
   await together(req, async (user) => {
     if (!user || !ids.every((s) => may(user, s, "staff.manage"))) refuse("You can invite people only to shops where you look after the staff")
@@ -100,6 +103,7 @@ const invite: Endpoint = { path: "/people/invite", method: "post", handler: asyn
     const roles = await chosen(req, ids, role, custom)
     if (!roles) return refuse(ids.length > 1 ? "A role that one shop made can be given in that shop only" : "There is no such role in this shop", 400)
     if (!ids.every((s, i) => mayGive(user, s, roles[i]!))) refuse(role === "owner" ? "Only an owner can make somebody else an owner" : MORE)
+    for (const [i, s] of ids.entries()) rooms[i]!(await working(req, s))
     const until = lastDay(day, roles as Known[])
     if (!ids.every((s) => lasts(user, s, until))) refuse(LONGER)
     const { totalDocs: open } = await req.payload.count({ collection: "invitations", where: { and: [{ by: { equals: req.user!.id } }, waitingNow()] }, overrideAccess: true, req })
@@ -130,7 +134,7 @@ const withdraw: Endpoint = { path: "/people/withdraw", method: "post", handler: 
  * last owner stays. The person's work in other shops isn't touched and isn't told.
  */
 const changing = (path: string, change: (args: { asked: Record<string, unknown>; rows: Row[]; req: PayloadRequest; user: unknown; shop: number }) => Promise<Row[]> | Row[], own = false): Endpoint => ({ path, method: "post", handler: async (req) => {
-  const asked = await sent(req), { staff, shop } = asked
+  const asked = await sent(req), { staff, shop } = asked, room = Number.isSafeInteger(shop) && may(req.user, shop, "staff.manage") ? await roomFor(req, shop as number, "people") : null
   await together(req, async (user) => {
     if (!Number.isSafeInteger(staff) || !Number.isSafeInteger(shop) || !may(user, shop, "staff.manage")) refuse("You can change people only in shops where you look after the staff")
     const here = await worksIn(req.payload, shop as number, req), them = here.find((p) => p.id === staff)
@@ -140,6 +144,8 @@ const changing = (path: string, change: (args: { asked: Record<string, unknown>;
     if (them.id !== req.user?.id && !rows.every((r) => { const role = roleIn(made, shop, r.role, r.custom); return !role || mayGive(user, shop, role) })) refuse("This person may do more here than you. Ask an owner.")
     const now = await change({ asked, rows, req, user, shop: shop as number }), owner = (p: Row[]) => p.some((r) => r.role === "owner" && works(r))
     if (!isOwner(user) && owner(rows) && !owner(now) && !here.some((p) => p.id !== staff && owner(rowsIn(p, shop as number)))) refuse("This is the shop's last owner. Make somebody else an owner first.", 409)
+    // Whoever is switched on again, or gets a new last day, takes a place in the plan again.
+    if (!rows.some(works) && now.some(works)) room?.(await working(req, shop as number))
     await req.payload.update({ collection: "staff", id: them.id, data: { shops: [...(them.shops ?? []).filter((s) => idOf(s.shop) !== shop), ...now] as Stored }, depth: 0, overrideAccess: true, req })
   })
   return answer({ done: true })
@@ -183,7 +189,8 @@ const accept: Endpoint = { path: "/invitation/accept", method: "post", handler: 
   const { token } = await sent(req), session = await sessionOf(req.headers)
   if (session.state === "unavailable") refuse("We can't check your sign-in right now. Please try again in a minute.", 503)
   if (session.state !== "active") return refuse("Sign in first", 401)
-  const { person } = session
+  const { person } = session, invited = typeof token === "string" && TOKEN.test(token) ? (await req.payload.find({ collection: "invitations", limit: 1, depth: 0, overrideAccess: true, where: { and: [{ tokenHash: { equals: hashOf(token) } }, waitingNow()] } })).docs[0] : undefined
+  const rooms = new Map(await Promise.all((invited?.shops ?? []).map(async (s) => [idOf(s) as number, await roomFor(req, idOf(s) as number, "people")] as const)))
   await together(req, async () => {
     const opener = await openerOf(req, token), all = { collection: "staff", depth: 0, overrideAccess: true, req } as const
     if (opener) {
@@ -206,6 +213,7 @@ const accept: Endpoint = { path: "/invitation/accept", method: "post", handler: 
     const end = (r: { until?: string | null }) => (r.until ? Date.parse(r.until) : Infinity)
     const missing = found.shops.filter((shop) => !rows.some((r) => idOf(r.shop) === shop && works(r) && end(r) >= end(found) && has(r) && holds(has(r)!, wanted.get(shop)!)))
     if (had?.platform || !missing.length) return refuse("You already have this access. The invitation is still good for somebody else.", 409)
+    for (const s of missing) if (!rows.some((r) => idOf(r.shop) === s && works(r))) rooms.get(s)?.(await working(req, s))
     // What the new role makes needless goes: a line that is over, and one that gives no more and lasts no longer.
     const kept = rows.filter((r) => { const had = has(r); return !(missing.includes(idOf(r.shop) as number) && (!had || !works(r) || (holds(at(r)!, had) && end(r) <= end(found)))) })
     const shops = [...kept, ...missing.map((shop) => ({ shop, role: found.role, custom: found.custom, until: found.until }))] as Stored
@@ -223,6 +231,8 @@ export const rowsIn = (p: { shops?: Row[] | null }, shop: Id) => (p.shops ?? [])
 /** Everybody with a role in this shop. Platform owners need none, and brands aren't told who they are. */
 export const worksIn = async (payload: Payload, shop: number, req?: PayloadRequest): Promise<Worker[]> =>
   (await payload.find({ collection: "staff", where: { and: [{ "shops.shop": { equals: shop } }, { platform: { not_equals: true } }] }, sort: "name", depth: 0, pagination: false, overrideAccess: true, req })).docs as Worker[]
+/** How many have access to this shop now. */
+const working = async (req: PayloadRequest, shop: number) => (await worksIn(req.payload, shop, req)).filter((p) => rowsIn(p, shop).some(works)).length
 /** For the page: one shop's people, roles and open invitations, with nothing about other shops of the same people. */
 export async function peopleOf(payload: Payload, user: unknown, shop: number) {
   if (!sees(user, shop, "staff.manage")) return refuse("You don't look after the staff of this shop")

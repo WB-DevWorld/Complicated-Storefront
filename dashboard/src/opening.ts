@@ -71,6 +71,21 @@ export async function storeOfShop(req: PayloadRequest, shop: Shop): Promise<Of |
   const business = await businessOf(req, b), { store } = await askOpening<{ store: { id: string; place: string } | null }>("opening/find", { business, key: shop.key })
   return store && { business, store: store.id, place: store.place }
 }
+type Limited = "people" | "domains"
+const PLACES: Record<Limited, [one: string, more: string]> = { people: ["person", "people"], domains: ["web domain of its own", "web domains of its own"] }
+/**
+ * Asks how many people or domains the shop's plan allows, and gives the check for it: with how many there are now, it
+ * refuses one more. Asked before a step of the database begins, so that nobody waits there for the back end. When the
+ * back end doesn't answer, only the check refuses: whoever takes somebody's access away never needs it.
+ * A shop that the platform made has no plan and no limit. A smaller plan takes nothing away. It only stops the next one.
+ */
+export async function roomFor(req: PayloadRequest, shop: number, what: Limited): Promise<(now: number) => void> {
+  try {
+    const found = openingOn() ? await shopOf(req.payload, shop, req) : undefined, of = found ? await storeOfShop(req, found) : null
+    const held = of && (await askOpening<Money["plan"]>("plans/of", { business: of.business, store: of.store })).now, most = held ? held.limits[what] : null
+    return (now) => { if (held && most !== null && now >= most) refuse(`The plan ${held.name} allows ${most || "no"} ${PLACES[what][most === 1 ? 0 : 1]} in this shop. Its owner can choose a larger plan under Money and plan.`, 409) }
+  } catch (error) { return () => { throw error } }
+}
 export const stateOf = ({ business, store }: Of) => askOpening<State>("opening/state", { business, store })
 
 /** Locks the shop's key up here as soon as Medusa has made it, and writes down its sales channel. */
