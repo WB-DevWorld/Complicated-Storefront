@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { Language, Storefront } from "@/lib/config"
-import { OWN } from "@/settings/picture"
-import { drawnPath, mayResize, resizedPath, WIDTHS } from "./address"
+import { KEPT, OWN } from "@/settings/picture"
+import { drawnPath, mayResize, resizedPath, resizedUrl, WIDTHS } from "./address"
 
 /** A picture ready for a page: every size it comes in. */
 export type Shown = { src: string; srcSet?: string; width?: number; height?: number; alt?: string }
@@ -15,12 +15,14 @@ type Stored = z.infer<typeof stored>
 const list = <T,>(of: z.ZodType<T>, value: unknown): T[] | undefined =>
   Array.isArray(value) ? value.flatMap((v) => { const r = of.safeParse(v); return r.success ? [r.data] : [] }) : undefined
 
-export function show(shop: Storefront, picture: string | Stored): Shown {
+/** `away`: on a page of another shop, which may have another host, so with the full address. */
+export function show(shop: Storefront, picture: string | Stored, away = false): Shown {
   const p: Stored = typeof picture === "string" ? { url: picture, sizes: [] } : picture
   const last = p.sizes.at(-1)
   if (last) return { src: last.url, srcSet: p.sizes.map((s) => `${s.url} ${s.width}w`).join(", "), width: last.width, height: last.height, alt: p.alt }
   if (!mayResize(shop, p.url)) return { src: p.url, alt: p.alt }
-  return { src: resizedPath(shop, 960, p.url), srcSet: WIDTHS.map((w) => `${resizedPath(shop, w, p.url)} ${w}w`).join(", "), alt: p.alt }
+  const at = away ? resizedUrl : resizedPath
+  return { src: at(shop, 960, p.url), srcSet: WIDTHS.map((w) => `${at(shop, w, p.url)} ${w}w`).join(", "), alt: p.alt }
 }
 
 /** A picture from the dashboard, whose size is known. No size is offered beyond the original. */
@@ -58,7 +60,7 @@ export function picturesOf(product: Held, variant: { id?: string; metadata?: Rec
   const plain = images.length ? images : product.thumbnail ? [product.thumbnail] : []
   // The first picture is Medusa's thumbnail, whatever order the others came in.
   if (product.thumbnail && plain.includes(product.thumbnail)) plain.unshift(...plain.splice(plain.indexOf(product.thumbnail), 1))
-  const all = chosen ?? plain.filter((u) => web.safeParse(u).success).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [], alt: altOf(u) })
+  const all = chosen ?? plain.filter((u) => web.safeParse(u).success || KEPT.test(u)).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [], alt: altOf(u) })
   const own = list(web, field(variant?.metadata, "variant_pictures")) ?? []
   const ofVariant = own.flatMap((u) => all.find((p) => p.url === u) ?? [])
   return (ofVariant.length ? ofVariant : all).map((p) => show(shop, p))

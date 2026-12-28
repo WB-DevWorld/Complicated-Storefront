@@ -60,7 +60,7 @@ A card that is refused first and works on the second try gives one paid order, a
 ## Not settled
 
 1. How the Bridge takes one payment for goods of both companies. On ERPNext's practice system, on 26 December, a basket of two companies became two orders in the right books, and the payment then waited for a person at each of them ("Needs a Person", [Bridge issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)). Staff should expect that. Not tried on staging.
-2. Who is called when something breaks on Monday. Medusa's alerts reach the owner, but no person is named who is called out, there or at ERPNext (24 December, 21:46 and 21:56).
+2. Who is called when something breaks on Monday. Medusa's alerts reach the owner, but no person is named who is called out, there or at ERPNext (24 December, 21:46 and 21:56). Since 28 December [the jobs and the night duty](../operations/SUPPORT-AND-NIGHT-DUTY.md) are written down for our side, still without names.
 3. The hour of steps 7, 9 and 12.
 4. The tester's way in and the lines in `robots.txt` were tried in Cloudflare's own runtime with pretend sites, not on Cloudflare itself.
 5. The way through Dokploy to close payment has not been tried yet. The workflow was, on staging on 25 December: closed after 70 seconds, open again after 130, most of it waiting for a GitHub machine.

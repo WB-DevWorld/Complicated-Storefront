@@ -1,0 +1,208 @@
+// Quarrels about a seller's part of an order, and what buyers say about a seller.
+import { createHash, randomUUID } from "node:crypto"
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
+import { partHeld, partRefunded } from "../src/ledger/index.js"
+import { Parts } from "../src/parts/index.js"
+import { Database, Events } from "../src/platform/index.js"
+import { type Place, Registry, type Right, Rights, type Store } from "../src/registry/index.js"
+import { ratingChanged, Ratings, Sellers } from "../src/sellers/index.js"
+import { Disputes } from "../src/sellers/disputes.service.js"
+import { Letters } from "../src/sellers/letters.js"
+import { orderWith, pretendOrders } from "./medusa-orders.js"
+import { BACKEND_KEY, startBackend } from "./start.js"
+
+let on: Awaited<ReturnType<typeof startBackend>>, medusa: Awaited<ReturnType<typeof pretendOrders>>, db: Database, events: Events, parts: Parts, registry: Registry, market: Store, other: Store
+const people: Record<"ama" | "kofi", { app: string; place: Place }> = {} as never, heard: [string, any][] = []
+const efua = { id: 7, name: "Efua Staff", account: "acc-efua", platform: false }, boss = { id: 1, name: "Platform Boss", account: "acc-boss", platform: true }, buyer = "somebody@example.com", HERE = { country: "gh", lang: "en" }
+
+/** A person's number at AccessLobby, always the same for one name. */
+const pid = (who: string) => createHash("sha256").update(who).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*/, "$1-$2-$3-$4-$5")
+const ask = async (what: string, body: object, key = BACKEND_KEY) => { const a = await fetch(`${on.address}/sellers/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
+const good = async (answer: ReturnType<typeof ask>) => { const a = await answer; expect(a.status, JSON.stringify(a.body)).toBe(200); return a.body }
+const store = (what: string, body: object = {}, shop = "market") => ask(`store/${what}`, { shop, ...body }), customer = (what: string, body: object, email = buyer, shop = "market") => ask(`customer/${what}`, { shop, email, ...body })
+const mine = (who: "ama" | "kofi", what: string, body: object = {}) => ask(`mine/${what}`, { person: { id: pid(who), name: `Person ${who}` }, id: people[who].app, ...body })
+
+beforeAll(async () => {
+  on = await startBackend(); medusa = await pretendOrders(); vi.spyOn(console, "error").mockImplementation(() => {})
+  Object.assign(process.env, { MEDUSA_URL: medusa.url, PARTS_SECONDS: "300" })
+  db = on.app.get(Database); events = on.app.get(Events); parts = on.app.get(Parts, { strict: false }); registry = on.app.get(Registry, { strict: false })
+  for (const [name, e] of Object.entries({ held: partHeld, refunded: partRefunded, rated: ratingChanged })) events.on<object>(e, "sales", `disputes-${name}`, async (_, said) => { heard.push([name, said]) })
+  const open = async (key: string) => {
+    const host = await registry.makeBusiness({ name: `Host of ${key}`, country: "GH", by: "test" }), s = await registry.makeStore({ business: host.id, key, name: key, kind: "marketplace", by: "test" })
+    await registry.changeStore(s.id, { status: "open", by: "test" }); await registry.name(s.id, { system: "medusa", kind: "sales_channel", theirs: `sc_${key}` }, "test")
+    await good(store("settings", { person: boss, open: true, trial: true, commission: 1000 }, key)); await good(store("terms", { person: efua, words: "DRAFT", lawyer: false }, key))
+    return s
+  }
+  market = await open("market"); other = await open("other")
+  for (const who of ["ama", "kofi"] as const) {
+    const person = { id: pid(who), name: `Person ${who}` }, { token } = await good(store("invite", { person: efua })), { id } = await good(ask("mine/accept", { person, token }))
+    people[who] = { app: id, place: null as never }
+    await good(mine(who, "save", { details: { name: who, country: "GH", address: "1 Road", contact: who, email: `${who}@example.com`, phone: "1", goods: "Pots" } })); await good(mine(who, "agree", { terms: (await good(mine(who, "one"))).terms.id }))
+    await good(mine(who, "send", { offer: { commission: 1000, payout_days: 7, new_payout_days: 14, new_days: 90 } })); await good(store("decide", { person: efua, id, do: "approve" }))
+    const place = (await registry.placesIn(market.id)).find((p) => p.name === who)!; people[who].place = place
+    await db.pool.query("insert into engine.links (kind, id, business, medusa, version) values ('version', $1, $2, $3, 1), ('shipping-profile', $4, $2, $5, 1)", [randomUUID(), place.business, `variant_${who}`, place.id, `sp_${who}`])
+  }
+})
+afterAll(async () => { await medusa.stop(); await on.stop() })
+
+const work = async () => { for (let i = 0; i < 4; i++) { await db.pool.query("update platform.jobs set run_after = now() where done_at is null and gave_up_at is null"); while (await events.runOne()); } }
+/** 100.00 of Ama's goods with 20.00 for delivery, and 50.00 with 10.00 of Kofi's. */
+async function order({ delivered = true } = {}) {
+  const id = `order_${randomUUID().slice(0, 8)}`
+  medusa.orders.set(id, orderWith(id, { channel: "sc_market", lines: [{ id: `a_${id}`, variant: "variant_ama", pieces: 2, total: 100 }, { id: `k_${id}`, variant: "variant_kofi", pieces: 1, total: 50 }], deliveries: [{ id: `da_${id}`, profile: "sp_ama", total: 20 }, { id: `dk_${id}`, profile: "sp_kofi", total: 10 }] }))
+  await db.as("parts", (tx) => events.say(tx, { name: "parts.look_again" }, { order: id })); await work()
+  const of = async (who: "ama" | "kofi") => (await parts.ofOrder(id)).find((p) => p.place === people[who].place.id)!, a = await of("ama"), k = await of("kofi")
+  if (delivered) {
+    const whom = { business: a.business, place: a.place }, { parcel } = await parts.send(whom, a.id, null, { lines: [{ line: `a_${id}`, pieces: 2 }], carrier: null, tracking: null })
+    await work(); await parts.arrived(whom, parcel, null); await work(); expect((await of("ama")).state).toBe("delivered")
+  }
+  return { id, a: a.id, k: k.id, now: () => of("ama") }
+}
+const held = async (part: string) => (await db.pool.query("select why from parts.holds where part = $1", [part])).rows.map((r) => r.why)
+const quarrel = async (more: object = {}, how = {}) => { const o = await order(how), { id } = await good(customer("dispute/open", { ...HERE, part: o.a, about: "damaged", words: "Two pots are broken", ...more })); return { ...o, dispute: id as string } }
+const seen = (id: string) => good(store("dispute", { id }))
+const later = async (id: string, what: "answer_by" | "due_at") => { await db.pool.query(`update sellers.disputes set ${what} = now() - interval '1 minute' where id = $1`, [id]); await on.app.get(Disputes, { strict: false }).due() }
+
+it("holds the money from the first word, and pays back what the seller agrees to", async () => {
+  const { id, a, dispute, now } = await quarrel()
+  expect(await held(a)).toEqual(["dispute"]); await work(); expect(heard.filter(([n, s]) => n === "held" && s.part === a)).toHaveLength(1)
+  expect((await customer("dispute/open", { ...HERE, part: a, about: "other", words: "Again" })).status).toBe(409)
+  const { parts: said } = await good(customer("order", { order: id }))
+  expect(said.find((p: any) => p.part === a)).toMatchObject({ seller: { name: "ama", own: false }, mayOpen: false, most: 12000, mayRate: true, rating: null, disputes: [{ id: dispute, state: "answering", asked: 12000, steps: [{ side: "customer", what: "opened", words: "Two pots are broken" }] }] })
+  expect((await good(mine("ama", "disputes"))).disputes[0]).toMatchObject({ id: dispute, number: 1, order_id: id })
+  // Nothing that is kept says who the customer is.
+  expect(JSON.stringify([(await db.pool.query("select * from sellers.disputes")).rows, (await db.pool.query("select * from sellers.dispute_steps")).rows])).not.toContain(buyer)
+  expect((await mine("ama", "answer", { dispute, do: "offer", amount: 12001 })).status).toBe(400)
+  await good(mine("ama", "answer", { dispute, do: "offer", amount: 3000, words: "One of them" })); await good(mine("ama", "answer", { dispute, do: "offer", amount: 6000 }))
+  // The page showed the older offer.
+  expect((await customer("dispute/act", { dispute, do: "accept", amount: 3000 })).status).toBe(409)
+  await good(customer("dispute/act", { dispute, do: "accept", amount: 6000 })); await work()
+  expect(await held(a)).toEqual([]); expect((await now()).refunded).toBe(6000); expect(medusa.refunds.at(-1)).toBe(60)
+  expect(await seen(dispute)).toMatchObject({ state: "over", outcome: "agreed", amount: 6000, paid_back: 6000 })
+  for (const what of ["accept", "withdraw", "say"]) expect((await customer("dispute/act", { dispute, do: what, words: "x", amount: 6000 })).status).toBe(409)
+})
+
+it("lets the store judge after the seller's answer or silence, and carries it out when nobody asks the platform", async () => {
+  const { dispute, a, now } = await quarrel(), judge = (amount: number, person = efua) => store("judge", { person, id: dispute, amount, reason: "The pictures show it" })
+  expect((await judge(5000)).body.error).toContain("still has time")
+  await later(dispute, "answer_by"); expect(await seen(dispute)).toMatchObject({ state: "judging" })
+  expect((await judge(12001)).status).toBe(400); expect((await store("judge", { person: efua, id: dispute, amount: 1, reason: " " })).status).toBe(400)
+  await good(judge(5000)); expect((await judge(1)).status).toBe(409)
+  await work(); expect((await now()).refunded).toBe(0); expect(await held(a)).toEqual(["dispute"])
+  await later(dispute, "due_at"); await later(dispute, "due_at"); await work()
+  expect((await now()).refunded).toBe(5000); expect(await held(a)).toEqual([]); expect(await seen(dispute)).toMatchObject({ outcome: "judged", decided_by: "store", paid_back: 5000 })
+  // Both read the reason and which side decided, and not which person.
+  const read = JSON.stringify(await good(mine("ama", "dispute", { dispute }))); expect(read).toContain("The pictures show it"); expect(read).not.toContain("Efua")
+  expect((await good(ask("history", {}))).lines.map((l: any) => l.words)).toContain("Decided dispute 2")
+})
+
+it("gives the last word to the platform, also over the store", async () => {
+  const { dispute, now } = await quarrel(), judge = (amount: number, person = efua) => store("judge", { person, id: dispute, amount, reason: "Looked at it" })
+  await good(mine("ama", "answer", { dispute, do: "say", words: "They were whole" })); await good(judge(0))
+  // The seller got all they wanted and has nothing to ask for.
+  expect((await mine("ama", "answer", { dispute, do: "appeal", words: "More" })).status).toBe(409); expect((await customer("dispute/act", { dispute, do: "appeal" })).status).toBe(400)
+  await good(customer("dispute/act", { dispute, do: "appeal", words: "Look again" })); expect((await judge(0)).status).toBe(403)
+  await later(dispute, "due_at"); expect((await seen(dispute)).state).toBe("appealed")
+  await good(judge(12000, boss)); await work(); expect(await seen(dispute)).toMatchObject({ state: "over", decided_by: "platform" }); expect((await now()).refunded).toBe(12000)
+  // Where the platform alone judges, the store can't.
+  await good(store("settings", { person: boss, judged_by: "platform" })); expect((await store("settings", { person: efua, judged_by: "store" })).status).toBe(403)
+  const second = await quarrel(); await good(mine("ama", "answer", { dispute: second.dispute, do: "say", words: "No" }))
+  expect((await store("judge", { person: efua, id: second.dispute, amount: 0, reason: "x" })).status).toBe(403); await good(store("settings", { person: boss, judged_by: "store" }))
+  // Both are content: it ends at once.
+  await good(store("judge", { person: efua, id: second.dispute, amount: 100, reason: "x" })); await good(mine("ama", "answer", { dispute: second.dispute, do: "accept" })); await good(customer("dispute/act", { dispute: second.dispute, do: "accept" }))
+  expect(await seen(second.dispute)).toMatchObject({ state: "over", outcome: "judged", paid_back: 100 })
+})
+
+it("never pays back more than is left, and keeps everything open when paying back fails", async () => {
+  const { dispute, a, now } = await quarrel(), whom = { business: people.ama.place.business, place: people.ama.place.id }
+  await parts.refund(whom, a, null, { goods: 9000, delivery: 0 }); await work(); expect((await now()).refunded).toBe(9000)
+  // Another refund is asked for and not there yet: the decision waits for it, together with the hold.
+  medusa.away = true; await parts.refund(whom, a, null, { goods: 500, delivery: 0 })
+  expect((await mine("ama", "answer", { dispute, do: "accept" })).status).toBe(409); expect((await held(a)).sort()).toEqual(["dispute", "refund"]); expect((await seen(dispute)).state).toBe("answering")
+  medusa.away = false; await work(); await good(mine("ama", "answer", { dispute, do: "accept" })); await work()
+  expect((await now()).refunded).toBe(12000); expect(await seen(dispute)).toMatchObject({ amount: 12000, paid_back: 2500 })
+})
+
+it("opens one only for a part that is paid, not closed and still young, and only for whoever bought it", async () => {
+  const o = await order({ delivered: false }), open = (part: string, more: object = {}, email = buyer, shop = "market") => customer("dispute/open", { ...HERE, part, about: "damaged", words: "x", ...more }, email, shop)
+  expect((await open(o.a)).body.error).toContain("wasn't sent"); expect((await open(o.a, {}, "else@example.com")).status).toBe(404); expect((await open(o.a, {}, buyer, "other")).status).toBe(404); expect((await open(`prt_${randomUUID()}`)).status).toBe(404)
+  expect((await open(o.a, { about: "late", amount: 12001 })).status).toBe(400); expect(await held(o.a)).toEqual([])
+  const two = await Promise.all([1, 2].map(() => open(o.a, { about: "late" }))); expect(two.map((x) => x.status).sort()).toEqual([200, 409])
+  await good(customer("dispute/act", { dispute: two.find((x) => x.status === 200)!.body.id, do: "withdraw" })); expect(await held(o.a)).toEqual([]); await good(open(o.a, { about: "late" }))
+  const old = await order(); await db.pool.query("update parts.parts set delivered_at = now() - interval '15 days' where id = $1", [old.a]); expect((await open(old.a)).body.error).toContain("days to open a dispute are over"); expect(await held(old.a)).toEqual([])
+  expect((await customer("order", { order: o.id }, "else@example.com")).status).toBe(404); expect((await customer("order", { order: o.id }, buyer, "other")).status).toBe(404); expect((await customer("order", { order: "order_none" })).status).toBe(404)
+})
+
+it("keeps a dispute from other sellers, other buyers and other stores", async () => {
+  const { dispute, a } = await quarrel(), none = { status: 404, body: { error: "There is no such dispute here." } }
+  expect((await good(mine("kofi", "disputes"))).disputes).toEqual([]); expect(await mine("kofi", "dispute", { dispute })).toEqual(none)
+  for (const what of ["say", "offer", "accept", "appeal"]) expect(await mine("kofi", "answer", { dispute, do: what, words: "x", amount: 1 }), what).toEqual(none)
+  expect((await ask("mine/dispute", { person: { id: pid("kofi"), name: "K" }, id: people.ama.app, dispute })).status).toBe(404)
+  for (const what of ["say", "withdraw", "accept", "appeal"]) expect((await customer("dispute/act", { dispute, do: what, words: "x" }, "else@example.com")).status, what).toBe(404)
+  expect(await store("dispute", { id: dispute }, "other")).toEqual(none); expect(await store("judge", { person: boss, id: dispute, amount: 1, reason: "x" }, "other")).toEqual(none); expect(await store("say", { person: efua, id: dispute, words: "x" }, "other")).toEqual(none); expect((await good(store("disputes", {}, "other"))).disputes).toEqual([])
+  for (const what of ["customer/order", "customer/dispute/open", "customer/dispute/act", "customer/rate", "customer/unrate", "customer/ratings", "store/judge", "mine/answer"]) expect((await ask(what, {}, "wrong")).status, what).toBe(401)
+  await good(customer("rate", { part: a, stars: 1 }))
+  const stranger = await registry.makeBusiness({ name: "Stranger", country: "GH", by: "test" })
+  for (const t of ["disputes", "dispute_steps", "dispute_letters", "ratings"]) for (const whom of [{ business: stranger.id }, { business: other.business, store: other.id }]) expect([t, await db.within(whom, "sellers", (tx) => tx.query(`select 1 from sellers.${t}`))]).toEqual([t, []])
+  await expect(db.as("sellers", (tx) => tx.query("update sellers.dispute_steps set words = 'other'"))).rejects.toThrow("permission denied")
+  await good(customer("unrate", { part: a }))
+  // The registry says who may answer, and who may also give money away.
+  const at = { place: people.ama.place.id }, may = (...rights: Right[]) => on.app.get(Rights).give(pid("helper"), at, { rights }, pid("ama")), sees = () => ask("mine/disputes", { person: { id: pid("helper"), name: "Helper" }, id: people.ama.app })
+  await may("orders.refund"); expect((await sees()).status).toBe(403); await may("seller.disputes"); expect((await sees()).status).toBe(200)
+  const helper = (body: object) => ask("mine/answer", { person: { id: pid("helper"), name: "Helper" }, id: people.ama.app, dispute, ...body }); expect((await helper({ do: "accept" })).status).toBe(403); await good(helper({ do: "say", words: "We look at it" }))
+})
+
+it("counts every real buyer's stars, and shows words only after staff have read them", async () => {
+  const { a, k, id } = await order(), place = people.ama.place.id, ratings = on.app.get(Ratings, { strict: false }), page = () => good(ask("customer/ratings", { shop: "market", place })), staff = (r: string, what: string, text: string, reason: string | null = null) => store("read", { person: efua, id: r, what, text, reason })
+  expect((await customer("rate", { part: k, stars: 5 })).body.error).toContain("once everything has arrived"); expect((await customer("rate", { part: a, stars: 5 }, "else@example.com")).status).toBe(404); expect((await customer("rate", { part: a, stars: 6 })).status).toBe(400)
+  await good(customer("rate", { part: a, stars: 2, words: "Slow, call me on 020" })); expect(await page()).toEqual({ count: 1, stars: 2, words: [] })
+  // The same buyer again: still one rating.
+  await good(customer("rate", { part: a, stars: 4, words: "Slow but good" })); const { ratings: [r] } = await good(store("ratings")); expect(r).toMatchObject({ stars: 4, words_state: "waiting", seller_name: "ama" })
+  const own = async () => (await good(mine("ama", "ratings"))).ratings.find((x: any) => x.id === r.id)
+  expect(await own()).toMatchObject({ stars: 4, words: null }); expect((await mine("ama", "reply", { rating: r.id, words: "Thanks" })).status).toBe(409)
+  expect((await staff(r.id, "words", "Slow, call me on 020")).status).toBe(409); await good(staff(r.id, "words", "Slow but good")); expect((await page()).words).toMatchObject([{ stars: 4, words: "Slow but good", reply: null }])
+  expect((await mine("kofi", "reply", { rating: r.id, words: "Ha" })).status).toBe(404); await good(mine("ama", "reply", { rating: r.id, words: "Thank you" })); expect((await page()).words[0].reply).toBeNull()
+  await good(staff(r.id, "reply", "Thank you")); expect((await page()).words[0].reply).toBe("Thank you")
+  // Refused words disappear, and the stars stay.
+  await good(staff(r.id, "words", "Slow but good", "private")); expect(await page()).toEqual({ count: 1, stars: 4, words: [] }); expect((await staff(r.id, "words", "Slow but good", "few stars")).status).toBe(400)
+  expect((await good(customer("order", { order: id }))).parts.find((p: any) => p.part === a).rating).toEqual({ stars: 4, words: "Slow but good", state: "refused", reason: "private", reply: "Thank you" })
+  await good(customer("rate", { part: a, stars: 3, words: "Slow" })); expect(await own()).toMatchObject({ stars: 3, words: null, reply_state: null })
+  expect((await staff(r.id, "words", "Slow", null)).status).toBe(200); expect((await store("read", { person: efua, id: r.id, what: "words", text: "Slow" }, "other")).status).toBe(404)
+  expect(await ratings.of({ business: market.business, store: market.id }, [place, people.kofi.place.id])).toEqual({ [place]: { count: 1, stars: 3 } }); expect(await ratings.of({ business: other.business, store: other.id }, [place])).toEqual({})
+  await good(customer("unrate", { part: a })); expect(await page()).toEqual({ count: 0, stars: 0, words: [] }); await work(); expect(heard.filter(([n, s]) => n === "rated" && s.place === place).length).toBeGreaterThan(3)
+  // Paid back in full: nothing was bought.
+  await parts.refund({ business: people.ama.place.business, place }, a, null, { goods: 10000, delivery: 2000 }); await work(); expect((await customer("rate", { part: a, stars: 1 })).body.error).toContain("paid back")
+  expect(on.app.get(Sellers, { strict: false })).toBeDefined()
+})
+
+it("tells each side by email, once, and lets days begin only when the letter was sent", async () => {
+  Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: { name: "The market", address: "https://market.example/shop", host: "127.0.0.1", port: 1, from: "help@market.example" } }), MAIL_PASSWORDS: "market=x" })
+  const letters = on.app.get(Letters, { strict: false }), rows = async (d: string) => (await db.pool.query("select key, address, subject, words, state from messages.mails where key like $1 order by id", [`dispute|${d}|%`])).rows, went = (d: string, state = "sent") => db.pool.query("update messages.mails set state = $2, began_at = now(), done_at = now() where key like $1 and state = 'waiting'", [`dispute|${d}|%`, state])
+  const days = async (d: string) => { const { answer_by, due_at, state } = await seen(d); return { answer_by, due_at, state } }, care = (d: string, key: string, how: string, shop = "market") => store("letter", { person: efua, id: d, key, do: how }, shop)
+  try {
+    const { dispute, id, a } = await quarrel({ words: "SECRET words, call 020" }), [first] = await rows(dispute), number = (await seen(dispute)).order_number
+    // In the queue with the change itself. It names the order and the step, and nothing about the customer.
+    expect(first).toMatchObject({ address: "ama@example.com", subject: "Dispute " + (await seen(dispute)).number + " about order " + number, state: "waiting" }); expect(first.words).toContain(`https://desk.example/selling/${people.ama.app}?see=disputes&dispute=${dispute}`); for (const secret of ["SECRET", "020", buyer]) expect(first.words + first.subject).not.toContain(secret)
+    await letters.due(); expect(await days(dispute)).toEqual({ state: "answering", answer_by: null, due_at: null }); await on.app.get(Disputes, { strict: false }).due(); expect((await seen(dispute)).state).toBe("answering")
+    // Not sent: the days still wait, and a person sees it.
+    await went(dispute, "failed"); await letters.due(); expect(await days(dispute)).toMatchObject({ answer_by: null }); expect((await seen(dispute)).letters).toMatchObject([{ side: "seller", what: "opened", state: "failed" }])
+    expect((await care(dispute, first.key, "again", "other")).status).toBe(404); await good(care(dispute, first.key, "again")); await letters.due(); expect(await rows(dispute)).toHaveLength(1); expect((await care(dispute, first.key, "again")).status).toBe(409); expect((await care(dispute, first.key, "told")).status).toBe(409)
+    await went(dispute); await letters.due(); const by = Date.parse((await days(dispute)).answer_by); expect(by).toBeGreaterThan(Date.now() + 2.9 * 86_400_000); await letters.due(); expect(Date.parse((await days(dispute)).answer_by)).toBe(by)
+    // The customer's address is asked for later, and waits while Medusa is away. No table of ours has it.
+    medusa.away = true; await good(mine("ama", "answer", { dispute, do: "offer", amount: 6000, words: "Call me on 030" })); await letters.due(); expect(await rows(dispute)).toHaveLength(1); expect((await seen(dispute)).letters[1]).toMatchObject({ side: "customer", state: "asking" })
+    medusa.away = false; await letters.due(); await letters.due(); const all = await rows(dispute); expect(all).toHaveLength(2); expect(all[1]).toMatchObject({ address: buyer, subject: "Your dispute about order " + number }); expect(all[1].words).toContain(`https://market.example/shop/gh/en/account/orders/${id}/seller/${a}`); expect(all[1].words).toContain("ama offers to pay you back GHS\u00a060.00"); for (const secret of ["030", "ama@example.com"]) expect(all[1].words).not.toContain(secret)
+    expect(JSON.stringify([(await db.pool.query("select * from sellers.dispute_letters")).rows, (await db.pool.query("select * from sellers.disputes")).rows])).not.toContain(buyer)
+    // Many remarks at once make one letter.
+    for (const words of ["One", "Two"]) await good(customer("dispute/act", { dispute, do: "say", words })); expect((await rows(dispute)).filter((m) => m.key.includes("|said|"))).toHaveLength(1)
+    // Decided: the days to ask again begin when both were told.
+    await good(store("judge", { person: efua, id: dispute, amount: 5000, reason: "x" })); await letters.due(); await db.pool.query("update messages.mails set state = 'sent' where key like $1", [`dispute|${dispute}|%|decided|seller`]); await letters.due(); expect(await days(dispute)).toMatchObject({ state: "decided", due_at: null })
+    await went(dispute); await letters.due(); expect((await days(dispute)).due_at).not.toBeNull(); await later(dispute, "due_at"); await letters.due(); expect((await rows(dispute)).filter((m) => m.key.includes("|over|")).map((m) => m.address).sort()).toEqual(["ama@example.com", buyer]); expect((await seen(dispute)).state).toBe("over")
+    // In French, and told by a person after all.
+    const fr = await quarrel({ lang: "fr" }); await db.pool.query("update messages.mails set state = 'sending', began_at = now() - interval '11 minutes' where key like $1", [`dispute|${fr.dispute}|%`]); const [l] = (await seen(fr.dispute)).letters; expect(l.state).toBe("unsure")
+    await good(care(fr.dispute, l.key, "told")); expect((await days(fr.dispute)).answer_by).not.toBeNull(); expect((await seen(fr.dispute)).letters[0].state).toBe("told")
+    await good(mine("ama", "answer", { dispute: fr.dispute, do: "accept" })); await letters.due(); expect((await rows(fr.dispute)).at(-1)).toMatchObject({ subject: `Votre litige sur la commande ${(await seen(fr.dispute)).order_number}` })
+  } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
+  // Nobody can be told: only a trial takes disputes.
+  const o = await order(), trial = (is: boolean) => db.pool.query("update sellers.stores set trial = $1 where store = $2", [is, market.id]); await trial(false)
+  expect((await customer("dispute/open", { ...HERE, part: o.a, about: "damaged", words: "x" })).body.error).toContain("can't take disputes yet"); expect(await held(o.a)).toEqual([]); expect((await good(customer("order", { order: o.id }))).parts.find((p: any) => p.part === o.a).mayOpen).toBe(false); await trial(true)
+})

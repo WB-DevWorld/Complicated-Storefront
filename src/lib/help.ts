@@ -8,11 +8,11 @@ import { MESSAGE, SHORT, type Topic, TOPICS } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { articlesOf } from "./articles"
 import { secret, type Storefront } from "./config"
-import { atMost } from "./limit"
 import { goTo, type place } from "./page"
 import { pagesOf } from "./pages"
-import { begin, notice, openTalk, rate, samePrint, talkLink, writeOn } from "./requests"
+import { begin, markOf, notice, openTalk, rate, samePrint, talkLink, writeOn } from "./requests"
 import { seal, unseal } from "./session"
+import { togetherAtMost } from "./shared-count"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
 
@@ -51,7 +51,7 @@ export function questionsOf(shop: Storefront, lang: Where["lang"], find = ""): A
 }
 
 // ---- The form ----
-export type Message = { topic: Topic; product?: string; order?: { number: string; own: boolean }; name: string; email?: string; phone?: string; words: string }
+export type Message = { topic: Topic; product?: string; order?: { number: string; own: boolean }; name: string; email?: string; phone?: string; words: string; /** The form it came from. */ mark?: string }
 const EMAIL = /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[^\s@<>,;:"()[\]\\]{2,}$/, PHONE = /^\+?[\d\s().-]{7,24}$/
 /** One line, whatever was sent. */
 const line = (form: FormData, name: string) => String(form.get(name) ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim()
@@ -67,7 +67,7 @@ export function readMessage(shop: Storefront, form: FormData): Message | null {
   const words = String(form.get("message") ?? "").replace(/\r\n?/g, "\n").trim(), product = line(form, "product"), own = helpOrder(shop, line(form, "o"))
   if (!topic || !who || !words || words.length > MESSAGE || typed.length > 40) return null
   const order = own ? { number: String(own.number), own: true } : typed ? { number: typed, own: false } : undefined
-  return { topic, ...who, words, ...(order ? { order } : {}), ...(/^[^\s/?#]{1,200}$/.test(product) ? { product } : {}) }
+  return { topic, ...who, words, mark: markOf(form), ...(order ? { order } : {}), ...(/^[^\s/?#]{1,200}$/.test(product) ? { product } : {}) }
 }
 /** The email to staff, in the shop's own language. `title` is the product's, when the shop still has it. */
 export function helpLetter(w: Pick<Where, "shop" | "lang" | "url">, m: Message, title?: string) {
@@ -83,21 +83,21 @@ export function helpLetter(w: Pick<Where, "shop" | "lang" | "url">, m: Message, 
   }
 }
 
-/** How many messages one person, and everybody together, may send to a shop in a day. Each copy of the shop counts for itself. */
-const DAY = 86_400_000, PERSON = 8, SHOP = 400
-const byPerson = atMost(DAY), byShop = atMost(DAY)
+/** How many messages one person, one internet address and everybody together may send to a shop in a day. Many people of one phone network share an address, but none of them can use up the shop's whole day. Counted over all copies of the shop (shared-count.ts). */
+const DAY = 86_400_000, PERSON = 8, VISITOR = 100, SHOP = 400
+const byPerson = togetherAtMost("help-person", DAY), byVisitor = togetherAtMost("help-visitor", DAY), byShop = togetherAtMost("help-shop", DAY)
 type Outcome = "sent" | "busy" | "failed" | "enough"
 /** Sends it once, however often the same form comes. "sent" is a clear yes of the dashboard, which then gives a number, or else of the mail service. */
-async function tell(w: Where, m: Message, title?: string): Promise<{ how: Outcome; ref?: string | null }> {
+async function tell(w: Where, m: Message, title: string | undefined, visitor: string | null): Promise<{ how: Outcome; ref?: string | null }> {
   const { shop } = w, to = helpTo(shop)
   if (!to) return { how: "failed" }
   const product = m.product ? { handle: m.product, title: (title ?? m.product).slice(0, 300) } : undefined
-  const list = () => begin(shop, { same: samePrint(m.topic, m.product, m.order, m.email, m.phone, m.words), kind: "question", topic: m.topic, name: m.name, email: m.email, phone: m.phone, words: m.words, lang: w.lang, country: w.country, product, order: m.order })
-  const same = createHash("sha256").update(JSON.stringify([m.topic, m.product, m.order, m.email, m.phone, m.words])).digest("hex"), key = `help|${shop.id}|${same}`
+  const list = () => begin(shop, { same: samePrint(m.topic, m.product, m.order, m.email, m.phone, m.words, m.mark), kind: "question", topic: m.topic, name: m.name, email: m.email, phone: m.phone, words: m.words, lang: w.lang, country: w.country, product, order: m.order })
+  const same = createHash("sha256").update(JSON.stringify([m.topic, m.product, m.order, m.email, m.phone, m.words, m.mark])).digest("hex"), key = `help|${shop.id}|${same}`
   let full = false, ref: string | null = null
   try {
     const answer = await once(key, async () => {
-      if (!byPerson(`${shop.id}|${(m.email ?? m.phone!).toLowerCase()}`, PERSON) || !byShop(shop.id, SHOP)) { full = true; return false }
+      if (!await byPerson(`${shop.id}|${(m.email ?? m.phone!).toLowerCase()}`, PERSON) || (visitor && !await byVisitor(`${shop.id}|${visitor}`, VISITOR)) || !await byShop(shop.id, SHOP)) { full = true; return false }
       ref = await list()
       if (ref) await tellStaff(shop, ref, title ?? text(shop.defaultLanguage)[`topic_${m.topic}`])
       else await post(shop, to.by, key, to.address, helpLetter(w, m, title), { answerTo: m.email, person: true })
@@ -120,7 +120,7 @@ export async function tellStaff(shop: Storefront, ref: string, about: string) {
 }
 
 // ---- What somebody typed in a message that didn't go out: back to their own browser only, encrypted, for a short while ----
-const BOXES = ["topic", "number", "name", "email", "phone", "message"] as const
+const BOXES = ["mark", "topic", "number", "name", "email", "phone", "message"] as const
 export type Draft = { fields: Partial<Record<(typeof BOXES)[number], string>>; /** The message had no room, so it has to be written again. */ lost?: true }
 const cookieOf = (shop: Storefront) => `sf_${shop.id}_help`, draftScope = (shop: Storefront) => Buffer.from(`${shop.id}|help-draft`)
 export function sealHelp(shop: Storefront, form: FormData) {
@@ -140,11 +140,11 @@ const sentScope = (shop: Storefront) => `${shop.id}|help`
 export const helpSent = (shop: Storefront, sent: string | undefined) => unseal(sentScope(shop), sent) !== undefined
 
 /** Answers the form. `titleOf` looks up a product's name; without an answer its address has to do. */
-export async function takeMessage(w: Where, form: FormData, titleOf: (handle: string) => Promise<string | undefined>) {
+export async function takeMessage(w: Where, form: FormData, titleOf: (handle: string) => Promise<string | undefined>, visitor: string | null = null) {
   const { shop } = w, here = `${w.url}/help`, done = () => goTo(`${here}?sent=${encodeURIComponent(seal(sentScope(shop), "yes"))}`)
   // A box that no person sees. A program that fills it in learns nothing.
   if (line(form, "website")) return done()
-  const m = readMessage(shop, form), { how, ref } = m ? await tell(w, m, m.product && await titleOf(m.product)) : { how: "details", ref: null }
+  const m = readMessage(shop, form), { how, ref } = m ? await tell(w, m, m.product ? await titleOf(m.product) : undefined, visitor) : { how: "details", ref: null }
   if (how === "sent") { await keep(shop, undefined); return ref ? goTo(`${here}/talk/${talkLink(shop, ref)}?new=1`) : done() }
   await keep(shop, sealHelp(shop, form))
   const about = new URLSearchParams({ ...(m?.product ?? line(form, "product") ? { product: m?.product ?? line(form, "product") } : {}), ...(line(form, "o") ? { o: line(form, "o") } : {}), error: `help_${how}` })
@@ -152,13 +152,13 @@ export async function takeMessage(w: Where, form: FormData, titleOf: (handle: st
 }
 
 // ---- Going on with a conversation ----
-const byTalk = atMost(DAY), TALK = 20
+const byTalk = togetherAtMost("help-talk", DAY), TALK = 20
 /** Answers the form on a conversation's own page. `link` opened it, so whoever sends this may write there. */
 export async function takeMore(w: Where, link: string, form: FormData) {
   const { shop } = w, here = `${w.url}/help/talk/${link}`, ref = openTalk(shop, link), words = String(form.get("message") ?? "").replace(/\r\n?/g, "\n").trim()
   if (!ref) return goTo(`${w.url}/help`)
   if (!words || words.length > MESSAGE) return goTo(`${here}?error=talk_empty#write`)
-  if (!byTalk(`${shop.id}|${ref}`, TALK)) return goTo(`${here}?error=talk_enough#write`)
+  if (!await byTalk(`${shop.id}|${ref}`, TALK)) return goTo(`${here}?error=talk_enough#write`)
   try {
     if (!await writeOn(shop, ref, words)) return goTo(`${w.url}/help`)
   } catch (error) {

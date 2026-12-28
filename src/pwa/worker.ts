@@ -36,6 +36,8 @@ const SHELL = S.prefix + "shell-1", FILES = S.prefix + "files-1", PAGES = S.pref
 const MOST = { [FILES]: 120, [PAGES]: 40, [PICTURES]: 80 };
 // A copy is renewed when somebody opens the page again after this long, so no copy shows a price much older than the one they last saw.
 const FRESH = 600000;
+// A kept picture is asked for again after a day, so one that was taken down goes from this device too.
+const DAY = 86400000;
 const offlineUrl = (lang) => S.base + "/offline?lang=" + lang;
 
 self.addEventListener("install", (event) => event.waitUntil((async () => {
@@ -119,7 +121,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fromCacheFirst(event, FILES, { mode: "cors", credentials: "omit" }));
   } else if (here && url.pathname.startsWith(S.base + "/media/")) {
     // As the browser asked: a picture we could not resize may be sent on to its own site.
-    event.respondWith((async () => (await (await caches.open(PICTURES)).match(request.url)) ?? pictureFromNetwork(event))());
+    event.respondWith((async () => {
+      const had = await (await caches.open(PICTURES)).match(request.url);
+      if (had && !(Date.now() - Date.parse(had.headers.get("date")) < DAY)) event.waitUntil(renewPicture(request.url).catch(() => {}));
+      return had ?? pictureFromNetwork(event);
+    })());
   }
 });
 
@@ -131,6 +137,14 @@ async function pictureFromNetwork(event) {
     event.waitUntil(caches.open(PICTURES).then((c) => c.put(event.request.url, copy)).then(() => trim(PICTURES)).catch(() => {}));
   }
   return answer;
+}
+
+// The kept one is shown meanwhile, and stays when the shop can't be reached.
+async function renewPicture(address) {
+  const answer = await fetch(address, { redirect: "manual" });
+  const cache = await caches.open(PICTURES);
+  if (answer.status === 404 || answer.status === 410) await cache.delete(address);
+  else if (answer.ok) await cache.put(address, answer);
 }
 
 // The page asks for its own copy once it has finished loading, so keeping never slows a visit.

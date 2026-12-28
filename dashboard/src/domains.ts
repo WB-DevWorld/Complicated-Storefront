@@ -7,6 +7,7 @@ import { type Domain, inLine, serviceOn, type Status, STATUSES, step, takeDown, 
 import { cloudflare } from "./cloudflare"
 import { BadHost, cleanHost, isBare, isPlatforms } from "./hosts"
 import { proofName, proofValue } from "./proof"
+import { roomFor } from "./opening"
 import { check, remember } from "./publish"
 
 /**
@@ -120,6 +121,7 @@ export const Domains: CollectionConfig = {
       if ((await req.payload.count({ ...common, where: { and: [own, { host: { equals: host } }, { status: { not_equals: "removed" } }] } })).totalDocs) refuse("This shop has this domain already", 400)
       if ((await req.payload.count({ ...common, where: { held: { equals: host } } })).totalDocs || await typedElsewhere(req.payload, host, shop)) refuse("Another shop here uses this domain. If it is yours, ask the platform owner.", 400)
       if ((await req.payload.count({ ...common, where: { and: [own, { status: { not_equals: "removed" } }] } })).totalDocs >= MOST) refuse(`A shop can have ${MOST} domains. Remove one first.`, 400)
+      ;(await roomFor(req, Number(shop), "domains"))((await req.payload.count({ ...common, where: { and: [own, { status: { not_equals: "removed" } }] } })).totalDocs)
       if ((await req.payload.count({ ...common, where: { and: [own, { createdAt: { greater_than: new Date(Date.now() - 86_400_000).toISOString() } }] } })).totalDocs >= MOST_A_DAY) refuse("Too many domains were added today. Try again tomorrow.", 429)
       return { shop, host, status: "waiting", reason: "Add the TXT record below at the place where you bought the domain.", token: randomBytes(24).toString("base64url"), main: false, wasLive: false, addedBy: req.user?.id ?? null }
     }],

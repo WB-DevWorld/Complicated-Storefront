@@ -35,6 +35,7 @@ import { Said as Said_0f8f53d7b797901486268e7c054e6c99 } from '../../../componen
 import { RoleCell as RoleCell_b016ae6d863a576591047f8f1dd3aee4 } from '../../../components/cells'
 import { PlaceSketch as PlaceSketch_a3b9bd28660729ea9020e1a9991e7c32 } from '../../../components/place-sketch'
 import { MenuTree as MenuTree_dc28ea93ab31984b0f38d1085717d84c } from '../../../components/menu-tree'
+import { AccountSteps as AccountSteps_17542705a64663f70471b7441ef0bf75 } from '../../../components/shop-accounts'
 import { SignOut as SignOut_17673832b0ddccc974c32d32e366d082 } from '../../../components/sign-out'
 import { Icon as Icon_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
 import { Logo as Logo_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
@@ -45,8 +46,13 @@ import { MenuTop as MenuTop_e63ff62df4b8f082dbf4c191f7a5c844 } from '../../../co
 import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../components/names'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
+import { GoodsPage as GoodsPage_bf8ddf43fc7fa77c0fbcbe46506df3bd } from '../../../components/goods'
 import { ProfitPage as ProfitPage_a36aadcfb519fb5684a50f83a8f74502 } from '../../../components/profit'
 import { OverviewPage as OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9 } from '../../../components/overview'
+import { OpenPage as OpenPage_47a1c03bd0cdd943d5aeb9f784bf9e71 } from '../../../components/opening'
+import { PlansPage as PlansPage_47a1c03bd0cdd943d5aeb9f784bf9e71 } from '../../../components/opening'
+import { MoneyPage as MoneyPage_47a1c03bd0cdd943d5aeb9f784bf9e71 } from '../../../components/opening'
+import { DeliveryPage as DeliveryPage_217eb74f3f9ae765d5d5abd60748ffda } from '../../../components/delivery'
 import { SetupPage as SetupPage_8a764a46966371c835266383a9b62119 } from '../../../components/setup'
 import { PeoplePage as PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d } from '../../../components/people'
 import { MinePage as MinePage_3a1f41e744183daec9158ea56fc09479 } from '../../../components/mine'
@@ -55,7 +61,9 @@ import { WantsPage as WantsPage_2d37cd5c761af527a95e86c263a66592 } from '../../.
 import { OrdersPage as OrdersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { CustomersPage as CustomersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { ProductsPage as ProductsPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
+import { OffersPage as OffersPage_04174751c06a26e64a46953ea6c4002f } from '../../../components/offers'
 import { ReferralsPage as ReferralsPage_f64301f5e559255396ea4283e27d34ec } from '../../../components/referrals'
+import { SellersPage as SellersPage_92ee3b558090d0c824ba50c06c57b245 } from '../../../components/sellers'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -97,6 +105,7 @@ export const importMap = {
   "/components/cells#RoleCell": RoleCell_b016ae6d863a576591047f8f1dd3aee4,
   "/components/place-sketch#PlaceSketch": PlaceSketch_a3b9bd28660729ea9020e1a9991e7c32,
   "/components/menu-tree#MenuTree": MenuTree_dc28ea93ab31984b0f38d1085717d84c,
+  "/components/shop-accounts#AccountSteps": AccountSteps_17542705a64663f70471b7441ef0bf75,
   "/components/sign-out#SignOut": SignOut_17673832b0ddccc974c32d32e366d082,
   "/components/login#Icon": Icon_cb279351fc49d14b3b2ca4d3a0df9fee,
   "/components/login#Logo": Logo_cb279351fc49d14b3b2ca4d3a0df9fee,
@@ -107,8 +116,13 @@ export const importMap = {
   "/components/names#Names": Names_3c657cfb548fdcb882edb767d6c274de,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
+  "/components/goods#GoodsPage": GoodsPage_bf8ddf43fc7fa77c0fbcbe46506df3bd,
   "/components/profit#ProfitPage": ProfitPage_a36aadcfb519fb5684a50f83a8f74502,
   "/components/overview#OverviewPage": OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9,
+  "/components/opening#OpenPage": OpenPage_47a1c03bd0cdd943d5aeb9f784bf9e71,
+  "/components/opening#PlansPage": PlansPage_47a1c03bd0cdd943d5aeb9f784bf9e71,
+  "/components/opening#MoneyPage": MoneyPage_47a1c03bd0cdd943d5aeb9f784bf9e71,
+  "/components/delivery#DeliveryPage": DeliveryPage_217eb74f3f9ae765d5d5abd60748ffda,
   "/components/setup#SetupPage": SetupPage_8a764a46966371c835266383a9b62119,
   "/components/people#PeoplePage": PeoplePage_fcc434a6378cd693adc8af5c64e2ed7d,
   "/components/mine#MinePage": MinePage_3a1f41e744183daec9158ea56fc09479,
@@ -117,6 +131,8 @@ export const importMap = {
   "/components/orders#OrdersPage": OrdersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#CustomersPage": CustomersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#ProductsPage": ProductsPage_bf2b2e935659bdf44b639949954913f2,
+  "/components/offers#OffersPage": OffersPage_04174751c06a26e64a46953ea6c4002f,
   "/components/referrals#ReferralsPage": ReferralsPage_f64301f5e559255396ea4283e27d34ec,
+  "/components/sellers#SellersPage": SellersPage_92ee3b558090d0c824ba50c06c57b245,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

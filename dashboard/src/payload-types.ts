@@ -92,6 +92,7 @@ export interface Config {
     'ready-answers': ReadyAnswer;
     wants: Want;
     'want-lines': WantLine;
+    'shop-accounts': ShopAccount;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -124,6 +125,7 @@ export interface Config {
     'ready-answers': ReadyAnswersSelect<false> | ReadyAnswersSelect<true>;
     wants: WantsSelect<false> | WantsSelect<true>;
     'want-lines': WantLinesSelect<false> | WantLinesSelect<true>;
+    'shop-accounts': ShopAccountsSelect<false> | ShopAccountsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -842,6 +844,9 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * A country that goods are sent to from another one also needs a decision about import duty, which the platform owner puts in the server's own file. Until then nobody can pay there.
+     */
     checkoutCountries?:
       | (
           | 'af'
@@ -2570,6 +2575,18 @@ export interface Brand {
    */
   status: 'draft' | 'active' | 'suspended' | 'closed';
   /**
+   * Tick it only after you know who this company is. It then opens shops and takes money without asking you.
+   */
+  opens?: boolean | null;
+  /**
+   * Two letters, such as GH. Its shops sell there first, and it can't be changed after its first shop.
+   */
+  country?: string | null;
+  /**
+   * The easy way is to invite them, under Open a new shop.
+   */
+  openers?: (number | Staff)[] | null;
+  /**
    * Only platform owners see this.
    */
   notes?: string | null;
@@ -3185,7 +3202,8 @@ export interface Invitation {
     | 'editor'
     | 'custom';
   custom?: (number | null) | Role;
-  shops: (number | Shop)[];
+  shops?: (number | Shop)[] | null;
+  brand?: (number | null) | Brand;
   note?: string | null;
   until?: string | null;
   by?: (number | null) | Staff;
@@ -3416,6 +3434,48 @@ export interface WantLine {
   createdAt: string;
 }
 /**
+ * Customers sign in through AccessLobby, and AccessLobby reviews each shop. A new shop can sell to guests at once; its customers get accounts when the review is done. Prepare the request here, check it, then send it. Only for shops of your own companies: AccessLobby takes no others yet.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-accounts".
+ */
+export interface ShopAccount {
+  id: number;
+  shop: number | Shop;
+  /**
+   * AccessLobby doesn't take shops of other companies yet. Their customers order as guests.
+   */
+  ours?: boolean | null;
+  name: string;
+  /**
+   * Your choice, and for good: AccessLobby never gives the same one again, also when it refuses the request. It is no secret.
+   */
+  clientId: string;
+  description?: string | null;
+  /**
+   * Taken from the shop. Accounts work at this address only, so give the shop its lasting address first.
+   */
+  address: string;
+  status?:
+    | (
+        | 'prepared'
+        | 'address_proof_needed'
+        | 'in_review'
+        | 'activating'
+        | 'active'
+        | 'not_approved'
+        | 'suspended'
+        | 'cancelled'
+      )
+    | null;
+  checkedAt?: string | null;
+  proofHost?: string | null;
+  proofValue?: string | null;
+  reason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -3506,6 +3566,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ready-answers';
         value: number | ReadyAnswer;
+      } | null)
+    | ({
+        relationTo: 'shop-accounts';
+        value: number | ShopAccount;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -4261,6 +4325,9 @@ export interface BrandsSelect<T extends boolean = true> {
   contactEmail?: T;
   contactPhone?: T;
   status?: T;
+  opens?: T;
+  country?: T;
+  openers?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4297,6 +4364,7 @@ export interface InvitationsSelect<T extends boolean = true> {
   role?: T;
   custom?: T;
   shops?: T;
+  brand?: T;
   note?: T;
   until?: T;
   by?: T;
@@ -4496,6 +4564,25 @@ export interface WantLinesSelect<T extends boolean = true> {
   due?: T;
   problem?: T;
   tried?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-accounts_select".
+ */
+export interface ShopAccountsSelect<T extends boolean = true> {
+  shop?: T;
+  ours?: T;
+  name?: T;
+  clientId?: T;
+  description?: T;
+  address?: T;
+  status?: T;
+  checkedAt?: T;
+  proofHost?: T;
+  proofValue?: T;
+  reason?: T;
   updatedAt?: T;
   createdAt?: T;
 }

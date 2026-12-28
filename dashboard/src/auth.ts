@@ -1,6 +1,8 @@
 import type { AuthStrategy, Payload, PayloadRequest } from "payload"
 import { type AccessLobby, createAccessLobby, type SignInError } from "@/auth/kit/index.mjs"
+import type { Who } from "./backend"
 import { withRights } from "./rights"
+import { signInFailed } from "@/lib/trouble"
 
 /**
  * Staff sign in with AccessLobby. Signing in gives no access by itself: a person gets in only when
@@ -26,10 +28,16 @@ export function kit(): AccessLobby | null {
     issuer: env.ACCESSLOBBY_ISSUER!, api: env.ACCESSLOBBY_API!, clientId: env.ACCESSLOBBY_CLIENT_ID!, privateKey: env.ACCESSLOBBY_PRIVATE_KEY || undefined,
     origin: env.DASHBOARD_ORIGIN!, cookieSecret: env.DASHBOARD_SECRET!, signedOutPath: "/admin/login", errorPage: refused,
     // `cause` can hold private data, so it stays out of the log.
-    onError: ({ kind, code, requestId }) => console.error(JSON.stringify({ event: "sign_in_failed", kind, code, requestId })),
+    onError: ({ kind, code, requestId }) => { signInFailed(kind); console.error(JSON.stringify({ event: "sign_in_failed", kind, code, requestId })) },
   }))
 }
 export const sessionOf = async (headers: Headers) => (await kit()?.session(new Request("http://dashboard.invalid", { headers: { cookie: headers.get("cookie") ?? "" } }))) ?? { state: "signed-out" as const }
+/** The signed-in person, for the back end: also somebody who isn't staff, such as a business that opens its first store. */
+export async function whoAsks(headers: Headers): Promise<Who | null> {
+  const session = await sessionOf(headers)
+  // The kit doesn't pass on yet whether there was a second step.
+  return session.state === "active" ? { id: session.person.id.toLowerCase(), provenAt: session.signedInAt, second: "unknown" } : null
+}
 
 /** For what a page of ours sends. The browser always names the page a POST comes from, so one without a name is refused too. */
 export const fromOurPage = (headers: Headers) => headers.get("origin") === env.DASHBOARD_ORIGIN && fromHere(headers)

@@ -1,5 +1,4 @@
 import { WhenBack } from "../wanted"
-import { soldLine } from "@/lib/seller"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -9,16 +8,19 @@ import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { designText } from "@/text/designs"
-import { Icon, Notice, Pending } from ".."
+import { Icon, Notice } from ".."
 import { ShopPromises } from "../content"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
+import { SoldBy } from "../sold-by"
 import { AskPrice } from "./ask-price"
 import { Buy } from "./buy"
 import { Description } from "./description"
 import { Fold } from "./fold"
 import { Gallery } from "./gallery"
+import { Fact } from "./fact"
+import { Heed } from "./heed"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
 import { NewRow } from "./new-row"
@@ -26,7 +28,7 @@ import { Products, WaitingRail } from "./product-card"
 import { Recent } from "./recent"
 import { Sending } from "./sending"
 import { Counts, Customers, Nearby } from "./signals"
-import { isColour, Swatch } from "./swatch"
+import { Values } from "./values"
 
 /** Up to so many specifications fit under the picture (`tucked` in designs/shared.ts). */
 const FEW = 8
@@ -45,7 +47,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
     extra.features.length > 0 && { id: "features", title: words.highlights, inside: <ul className="highlights">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },
     x.description && { id: "description", title: t.description, inside: <Description source={x.description} more={look.folded ? undefined : t.readAll} /> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>) },
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>) },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <dl className="asks">{extra.questions.map((q) => <div key={q.question}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl> },
@@ -79,17 +81,17 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           {kind.saleEnds && <p className="soft">{words.ends} <time dateTime={kind.saleEnds.toISOString()}>{kind.saleEnds.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time></p>}
           {price?.everybody && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {price.everybody}. {t.yourPriceMore}</span></p>}
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+          {price?.unit && <p className="soft">{price.unit}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
-        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {soldLine(w, [stock.seller])}</span>}</p>}
+        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · <SoldBy w={w} seller={stock.seller} page={stock.sellerPage} /></span>}</p>}
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
+        <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title: x.title, price: price.now, picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />}
@@ -102,7 +104,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
             <tbody>{x.several.map((kind) => <tr key={kind.id}><td>{kind.title}</td><td>{kind.price}</td>
               <td><input type="number" name={`q.${kind.id}`} aria-label={`${t.quantity}, ${kind.title}`} min={0} max={kind.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} place={x.place} collect={x.collect} seller={stock.seller} />}
         <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}

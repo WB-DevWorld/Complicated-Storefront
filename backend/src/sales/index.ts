@@ -1,4 +1,5 @@
 export { orderChanged } from "./events.js"
 export type { OrderFacts } from "./medusa.js"
 export { SalesModule } from "./sales.module.js"
-export { Sales } from "./sales.service.js"
+export { type Order, Sales } from "./sales.service.js"
+export { type Receiver, Whole, type WholeOrder, wholeOf } from "./whole.js"

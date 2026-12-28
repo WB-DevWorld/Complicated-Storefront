@@ -8,14 +8,14 @@ import { productWords } from "@/seo/words"
 import { SHORT, WORDS } from "@/settings/support"
 import { productsById, shownCode } from "./catalogue"
 import { secret, type Storefront } from "./config"
-import { atMost } from "./limit"
 import { market, NoAnswer, type Product, productsOf, Refused, type Region, type Variant } from "./medusa"
 import { money, quantitySteps } from "./money"
 import { tellStaff } from "./help"
 import { goTo, type place } from "./page"
-import { begin, samePrint, talkLink } from "./requests"
+import { begin, markOf, samePrint, talkLink } from "./requests"
 import { sellerFor } from "./seller"
 import { seal, unseal } from "./session"
+import { togetherAtMost } from "./shared-count"
 import { MOST_PIECES, MOST_SHARED, readShared, writeShared } from "./shared-basket"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
@@ -32,7 +32,7 @@ export type Wanted = { p: Product; v: Variant; quantity: number; name: string; /
 export const LONGEST_NOTE = 1000
 /** In a day: from one email address, from one visitor, and to one shop. Many customers of a phone network share one address. */
 const DAY = 86_400_000, MOST = { address: 5, visitor: 20, shop: 200 }
-const perVisitor = atMost(DAY), perShop = atMost(DAY)
+const perVisitor = togetherAtMost("quote-visitor", DAY), perShop = togetherAtMost("quote-shop", DAY)
 
 /** Where a request goes. Null when it is off, or when no email could leave. */
 export function quotesTo(shop: Storefront): { by: OrderEmail; address: string } | null {
@@ -110,11 +110,11 @@ export function quoteWords(w: Pick<Where, "shop">, currency: string, list: Wante
 }
 
 type Outcome = "sent" | "busy" | "failed" | "enough"
-async function tell(w: Where, currency: string, list: Wanted[], who: Contact, proven: boolean, visitor: string | null, now = Date.now()): Promise<{ how: Outcome; reference: string; /** Its number in the dashboard's list. */ ref?: string | null }> {
+async function tell(w: Where, currency: string, list: Wanted[], who: Contact, proven: boolean, visitor: string | null, mark = "", now = Date.now()): Promise<{ how: Outcome; reference: string; /** Its number in the dashboard's list. */ ref?: string | null }> {
   const { shop } = w, to = quotesTo(shop), inbox = who.email.toLowerCase().replace(/\+[^@]*@/, "@"), day = new Date(now).toISOString().slice(0, 10)
   const fingerprint = (of: unknown) => createHash("sha256").update(JSON.stringify([shop.id, of])).digest("hex")
   // The same request on the same day is the same request, so pressing twice makes one email with one number.
-  const same = fingerprint([day, list.map((l) => [l.v.id, l.quantity]).sort(), who]), reference = `Q-${same.slice(0, 8).toUpperCase()}`
+  const same = fingerprint([day, list.map((l) => [l.v.id, l.quantity]).sort(), who, mark]), reference = `Q-${same.slice(0, 8).toUpperCase()}`
   const log = (event: string, reason?: string) => console[reason ? "error" : "log"](JSON.stringify({ event, storefront: shop.id, reference, reason }))
   if (!to) return { how: "failed", reference }
   const words = quoteWords(w, currency, list, who, proven), only = list.length === 1 ? list[0]! : undefined
@@ -124,7 +124,7 @@ async function tell(w: Where, currency: string, list: Wanted[], who: Contact, pr
   let full = false, ref: string | null = null
   try {
     const how = await once(`quote|${same}`, async () => {
-      if ((visitor && !perVisitor(`${shop.id}|${visitor}`, MOST.visitor, now)) || !perShop(shop.id, MOST.shop, now)) { full = true; return false }
+      if ((visitor && !await perVisitor(`${shop.id}|${visitor}`, MOST.visitor, now)) || !await perShop(shop.id, MOST.shop, now)) { full = true; return false }
       for (let i = 1; i <= MOST.address; i++) {
         let mine = false
         const place = await once(`quote|${fingerprint(inbox)}|${i}`, async () => {
@@ -152,12 +152,12 @@ async function tell(w: Where, currency: string, list: Wanted[], who: Contact, pr
 const KEEP = 15 * 60
 const cookieOf = (shop: Storefront) => `sf_${shop.id}_quote`
 const draftScope = (shop: Storefront) => Buffer.from(`${shop.id}|quote-draft`)
-export type Draft = { fields: Partial<Contact>; noteLost?: true }
+export type Draft = { fields: Partial<Contact>; /** The form it came from. */ mark?: string; noteLost?: true }
 export function sealDraft(shop: Storefront, form: FormData): string {
   const { note, ...rest } = typedIn(form), fields = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.slice(0, 200)]))
-  const whole = lock(draftScope(shop), { fields: { ...fields, note: note.slice(0, LONGEST_NOTE) } })
+  const mark = markOf(form), whole = lock(draftScope(shop), { mark, fields: { ...fields, note: note.slice(0, LONGEST_NOTE) } })
   if (whole.length <= ROOM) return whole
-  const short = lock(draftScope(shop), { fields, noteLost: true })
+  const short = lock(draftScope(shop), { mark, fields, noteLost: true })
   return short.length <= ROOM ? short : lock(draftScope(shop), { fields: {}, noteLost: true })
 }
 export const openDraft = (shop: Storefront, sealed: string | undefined) => unlock<Draft>(draftScope(shop), sealed)
@@ -186,7 +186,7 @@ export async function takeQuote(w: Where, form: FormData, proven: string | null,
   const { list, gone } = found
   // Never send less than was asked for without a word: the page names what is missing.
   if (gone || !list.length) return back("quote_gone")
-  const { how, reference, ref } = await tell(w, found.currency, list, who, proven !== null && proven.toLowerCase() === who.email.toLowerCase(), visitor)
+  const { how, reference, ref } = await tell(w, found.currency, list, who, proven !== null && proven.toLowerCase() === who.email.toLowerCase(), visitor, markOf(form))
   if (how !== "sent") return back(`quote_${how}`)
   jar.set(cookieOf(shop), "", { ...at, maxAge: 0 })
   if (ref) return goTo(`${w.url}/help/talk/${talkLink(shop, ref)}?new=1`)

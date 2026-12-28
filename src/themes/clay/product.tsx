@@ -1,10 +1,12 @@
 import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
+import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import type { z } from "zod"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import type { ProductFacts } from "@/commerce/product"
-import { Icon, Notice, Pending } from "@/components"
+import { Icon, Notice } from "@/components"
 import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
@@ -17,13 +19,13 @@ import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
-import { isColour, Swatch } from "@/components/catalogue/swatch"
+import { Values } from "@/components/catalogue/values"
 import { Promises } from "@/components/content"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
+import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
-import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain, productWords } from "@/seo/words"
@@ -63,7 +65,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
   const lines = specs.reduce((n, g) => n + g.specs.length, 0) + extra.questions.length + x.files.length + x.videos.length, few = lines < FEW
   const about = lines > 0 && <>
     {specs.length > 0 && <Part id="specs" title={t.specs}>{specs.map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</Part>}
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>)}</Part>}
     {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
     {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
     {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}
@@ -90,14 +92,14 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         <Counts w={w} product={x.id} />
         {price?.everybody && <p className="soft">{t.yourPrice}. {t.publicPrice}: {price.everybody}. {t.yourPriceMore}</p>}
         {price?.pack && <p className="soft">{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+        {price?.unit && <p className="soft">{price.unit}</p>}
         {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         <div className="order">
+          <Heed notices={x.notices} title={t.heed} />
           <Buy key={x.variant} steps={x.steps} form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
             bar={price && { title: x.title, price: price.now, picture: shown[0] }} keep={keep} under={<div className="hold">{keep}</div>}
             words={{ bulk: t.bulk, ...x.stepWords, saving: x.steps.some((s) => s.less) ? designText(lang).saving : undefined }} />
@@ -115,14 +117,14 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.description && <Part id="description" title={t.description}><Description source={x.description} more={t.readAll} /></Part>}
         {features.length > 0 && <Part id="features" title={words.features}><ul className="points">{features.map((f, i) => <li key={i}>{f}</li>)}</ul></Part>}
         {promises && <Promises w={w} part={{ ...promises, promises: promises.promises.slice(0, PROMISES) }} />}
-        {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && soldLine(w, [stock.seller])].filter(Boolean).join(" · ")}</p>}
+        {(x.code || stock?.seller) && <p className="soft code">{x.code && `${t.code}: ${x.code}`}{x.code && stock?.seller && " · "}{stock?.seller && <SoldBy w={w} seller={stock.seller} page={stock.sellerPage} />}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
       </div>
     </article>
     <div className="further">
       {about && <div>{about}{few && place}</div>}
       <div>
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} place={x.place} collect={x.collect} seller={stock.seller} />}
         <PageLinks w={w} of={["delivery", "returns"]} />
       </div>
       {!(about && few) && <div>{place}</div>}

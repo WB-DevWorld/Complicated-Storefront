@@ -2,22 +2,23 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { MESSAGE, type Stage as Step, STAGES, type WayBack, WAYS_BACK } from "@/settings/support"
+import { useAwake } from "./awake"
 import { STAGE, WAY_BACK } from "./request-words"
 import { send } from "./send"
 
 /** What staff press on the page of one request. The server decides about each (requests.ts). */
 export function useDo(path: string) {
-  const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
-  const go = async (body: object, to?: string) => {
+  const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), awake = useAwake()
+  const go = async (body: object, to?: string, /** What was answered instead, or nothing when no answer came. */ failed?: (status?: number) => void) => {
     setBusy(true); setBad("")
     try { await send(path, body); if (to) router.push(to); else router.refresh(); return true } catch (e) {
-      setBad((e as Error).message)
+      setBad((e as Error).message); failed?.((e as { status?: number }).status)
       // Somebody else was faster. What they did shows at once, and what was typed here stays.
       if ((e as { status?: number }).status === 409) router.refresh()
       return false
     } finally { setBusy(false) }
   }
-  return { go, busy, bad: bad && <span role="alert" className="desk-bad">{bad}</span> }
+  return { go, busy: busy || !awake, bad: bad && <span role="alert" className="desk-bad">{bad}</span> }
 }
 export function Button({ path, body, label, ask, to, first }: { path: string; body: object; label: string; /** The one next thing on this page. */ first?: boolean; /** Asked first, before something that can't be undone. */ ask?: string; /** Where to go afterwards. */ to?: string }) {
   const { go, busy, bad } = useDo(path)

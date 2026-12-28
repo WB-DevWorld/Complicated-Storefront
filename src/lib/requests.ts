@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import { notSent, post } from "@/order-email/post"
 import { type AskRequest, type Sought, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { backIn } from "./back"
-import { live, publicBase, storefronts, type Storefront } from "./config"
+import { anyStorefront, live, publicBase, storefronts, type Storefront } from "./config"
 import { text } from "./text"
 import { lock, unlock } from "./typed"
 
@@ -16,15 +16,21 @@ const EVERY = 15_000, PATIENCE = 5_000
 const settings = () => ({ url: process.env.SETTINGS_URL, key: process.env.SETTINGS_KEY })
 export const keepsList = (shop: Storefront) => Boolean(shop.support?.list && !shop.preview && settings().url && settings().key)
 
-async function call(init: RequestInit = {}) {
+export async function call(init: RequestInit = {}, path = "/requests") {
   const { url, key } = settings()
-  const answer = await fetch(new URL("/requests", url), { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(PATIENCE), ...init, headers: { authorization: `Bearer ${key}`, ...(init.body ? { "content-type": "application/json" } : {}) } })
+  const answer = await fetch(new URL(path, url), { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(PATIENCE), ...init, headers: { authorization: `Bearer ${key}`, ...(init.body ? { "content-type": "application/json" } : {}) } })
   if (!answer.ok) throw Object.assign(new Error(`The dashboard answered ${answer.status}`), { code: `HTTP_${answer.status}` })
   return answer.json() as Promise<unknown>
 }
 const say = async (ask: AskRequest) => toldSchema.parse(await call({ method: "POST", body: JSON.stringify(ask) }))
 
-/** The same words from the same person about the same thing on one day are one message. */
+/**
+ * A page draws each form with a mark of its own, which goes into the print below. Without it, whoever
+ * guesses what somebody else wrote and sends the same would be given that person's conversation.
+ */
+export const newMark = () => randomBytes(16).toString("base64url")
+export const markOf = (form: FormData) => { const m = form.get("mark"); return typeof m === "string" && /^[\w-]{22}$/.test(m) ? m : "" }
+/** The same words from the same form on one day are one message. */
 export const samePrint = (...parts: unknown[]) => createHash("sha256").update(JSON.stringify([new Date().toISOString().slice(0, 10), ...parts])).digest("base64url")
 /** Puts it in the list and gives its number. Null when the shop keeps none, or when nobody can say that it arrived: then the email to staff has to carry everything. */
 export const begin = async (shop: Storefront, ask: Omit<NewRequest, "do" | "shop">): Promise<string | null> => (await beginNew(shop, ask))?.ref ?? null
@@ -72,7 +78,7 @@ async function tellBack(awaited: Sought[]) {
   if (!awaited.length || Date.now() - looked < LOOK) return
   looked = Date.now()
   for (const list of Map.groupBy(awaited, (a) => `${a.shop}|${a.country}`).values()) {
-    const shop = storefronts().find((s) => s.id === list[0]!.shop)
+    const shop = await anyStorefront(list[0]!.shop).catch(() => undefined)
     if (!shop || !keepsList(shop) || shop.closed) continue
     try { for (const { shop: _, ...back } of await backIn(shop, list[0]!.country, list)) await say({ do: "back", shop: shop.id, ...back }) } catch (error) {
       console.error(JSON.stringify({ event: "back_not_known", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
@@ -83,7 +89,7 @@ async function round() {
   try {
     const { mails, awaited } = mailsSchema.parse(await call())
     for (const m of mails) {
-      const shop = storefronts().find((s) => s.id === m.shop)
+      const shop = await anyStorefront(m.shop).catch(() => undefined)
       if (!shop || !keepsList(shop)) continue
       // Only one of the shop's servers hears yes. One that stops after this leaves "nobody knows", never two emails.
       if (!(await say({ do: "take", shop: m.shop, message: m.message })).yes) continue
@@ -104,6 +110,7 @@ async function round() {
 /** Looks for answers that wait to go out, as long as a shop here keeps its requests in the dashboard. */
 export function followAnswers() {
   if (!settings().url || !settings().key) return
-  const next = () => void setTimeout(() => void (storefronts().some(keepsList) ? round() : Promise.resolve()).finally(next), EVERY).unref()
+  // While shops are loaded one at a time nobody here knows of all, so the dashboard is always asked.
+  const next = () => void setTimeout(() => void (live.each || storefronts().some(keepsList) ? round() : Promise.resolve()).finally(next), EVERY).unref()
   next()
 }

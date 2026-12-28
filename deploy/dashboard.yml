@@ -5,7 +5,8 @@
 # sign-in has been tested. The shops on the same server reach it as storefront-dashboard, a name of
 # its own because other teams' containers share that network. The database is not on it. One copy
 # runs, so a release takes the dashboard away for a moment; the shops don't notice. Every release
-# copies the database first, because the dashboard changes its own tables when it starts.
+# copies the databases first, because the dashboard and the back end change their own tables when they start:
+# deploy/release.mjs changes RELEASE below while the old dashboard still runs, and each copy leaves its mark in `copied`.
 # Set-up, going back and restoring: docs/runbooks/HOSTING.md.
 x-safe: &safe
   # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
@@ -25,6 +26,8 @@ services:
     cap_drop: [ALL]
     mem_limit: 1g
     networks: [default, dokploy-network]@LABELS@
+    # /healthz says from it which copies are made. It never sees the copies themselves.
+    volumes: ["copied:/copied:ro"]
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
@@ -60,10 +63,17 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit). Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
+      OPENING_LIKE: ${OPENING_LIKE:-}
+      # Asks AccessLobby for customer accounts of new shops: docs/architecture/SIGN-IN.md. The key is secret.
+      SHOP_ACCOUNTS: ${SHOP_ACCOUNTS:-}
+      SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
+      # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: @ENVIRONMENT@
 
   database:
     <<: *safe
@@ -93,22 +103,22 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "@COMMIT@"
+      RELEASE: "@MARK@"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
       - |
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
-          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/dashboard || true; echo "wrote $$name.dump"; pause=86400
             # Only after a good copy, and never the newest 7, however old they are.
             ls -r /backups/dashboard-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
+          else rm -f $$name.part; rm -f /tmp/copied; echo "failed $$RELEASE" > /copied/dashboard || true; echo "FAILED, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -136,20 +146,34 @@ services:
       PGPASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
       PORT: "3300"
       WORKER: inside
+      # Jobs side by side, 8 when empty: docs/architecture/BACK-END.md.
+      JOBS_AT_ONCE: ${JOBS_AT_ONCE:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same person as the dashboard's first owner. They may do everything there. Not a secret.
+      OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
       # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
       MEDUSA_URL: ${MEDUSA_URL:-}
       MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
       MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
+      # With seconds, such as 3600, it reads what each shop has in stock. Off when empty.
+      STOCK_SECONDS: ${STOCK_SECONDS:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
       ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # The login of each shop's own server for requests for a trade account, "<shop>=<key>:<secret>". Secret. docs/architecture/SIGN-IN.md.
+      TRADE_LOGINS: ${TRADE_LOGINS:-}
       # Off until all three are set: then answers to customers are emailed from here, and no longer by the shop's
-      # server. docs/architecture/CUSTOMER-SUPPORT.md. The passwords and the key are secret.
+      # server. docs/architecture/CUSTOMER-SUPPORT.md. Order emails that a shop hands over need the first two:
+      # docs/architecture/ORDER-EMAILS.md. The passwords and the key are secret.
       MAIL_SENDERS: ${MAIL_SENDERS:-}
       MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
       HELP_LINK_KEY: ${HELP_LINK_KEY:-}
+      # The same as the dashboard's.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: @ENVIRONMENT@
+      # For the link in a seller's email about a dispute. Not a secret.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-@ORIGIN@}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s
@@ -188,7 +212,8 @@ services:
         SQL
         echo "The back end's database is there."
 
-  # Copies of the back end's database, in the same place and kept as long. A release of the dashboard doesn't wait for it.
+  # Copies of the back end's database, in the same place and kept as long. A release waits for it before it
+  # changes anything else; the containers here don't wait for it.
   backend-backup:
     <<: *safe
     profiles: [backend]
@@ -197,11 +222,11 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
     environment:
-      RELEASE: "@COMMIT@"
+      RELEASE: "@MARK@"
       PGHOST: database
       PGUSER: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
@@ -209,9 +234,11 @@ services:
         while true; do
           name=/backups/backend-$$(date -u +%Y%m%dT%H%M%SZ)
           # A copy that failed is written over by the next try.
-          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/backend || true; echo "wrote $$name.dump"; pause=86400
             ls -r /backups/backend-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
+          # Before the first start there is nothing to lose, so a release may go on.
+          elif [ "$$(psql -d dashboard -Atc "select count(*) from pg_database where datname = 'backend'")" = 0 ]; then echo "$$RELEASE" > /copied/backend || true; echo "no database yet"; pause=60
+          else echo "failed $$RELEASE" > /copied/backend || true; echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -219,9 +246,43 @@ services:
       interval: 10s
       retries: 24
 
+  # Locked copies of both databases, the roles and the settings below, sent to another provider every 15 minutes
+  # (docs/operations/RECOVERY.md). Not there unless COMPOSE_PROFILES has "elsewhere"; with the back end it is
+  # "backend,elsewhere". Nothing waits for it, and it touches neither `backups` nor `copied`.
+  elsewhere:
+    <<: *safe
+    profiles: [elsewhere]
+    image: @ELSEWHERE@
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 384m
+    networks: [default]
+    environment:
+      # The back end's may not be made yet. Any other that is missing is a fault.
+      DATABASES: dashboard backend?
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      COPIES_NAME: @ENVIRONMENT@/dashboard
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # How many MB of this server's disk a copy may take while it is made. It stops before it would take more.
+      COPIES_SPACE: ${COPIES_SPACE:-2000}
+      # Every setting that this file asks for, so that a new server can have them all. deploy/render.mjs writes the list.
+@KEPT@
+
 volumes:
   database:
   backups:
+  copied:
 
 networks:
   # A range of its own. Without one Docker looks for a free one itself, and on the shared staging server

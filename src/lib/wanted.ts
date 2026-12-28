@@ -8,11 +8,11 @@ import { type Buyer, BUYERS, MESSAGE, type Missing, MISSING, MOST_WANTED, SHORT,
 import { shownCode } from "./catalogue"
 import type { Storefront } from "./config"
 import { helpTo, readContacts, tellStaff } from "./help"
-import { atMost } from "./limit"
 import { market, NoAnswer, type Product, product, Refused, type Variant } from "./medusa"
 import { goTo, type place } from "./page"
-import { beginNew, keepsList, leave, openTalk, samePrint, talkLink } from "./requests"
+import { beginNew, keepsList, leave, markOf, openTalk, samePrint, talkLink } from "./requests"
 import { seal, unseal } from "./session"
+import { togetherAtMost } from "./shared-count"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
 
@@ -39,9 +39,9 @@ export async function known({ shop, country, lang }: Pick<Where, "shop" | "count
 }
 
 // ---- The form ----
-export const BOXES = ["missing", "product", "variant", "what", "quantity", "buyer", "place", "by", "name", "email", "phone", "message"] as const
+export const BOXES = ["mark", "missing", "product", "variant", "what", "quantity", "buyer", "place", "by", "name", "email", "phone", "message"] as const
 type Box = (typeof BOXES)[number]
-export type Asked = { missing: Missing; handle?: string; variant?: string; what: string; quantity: number; buyer: Buyer; place?: string; by?: string; name: string; email?: string; phone?: string; words: string }
+export type Asked = { missing: Missing; handle?: string; variant?: string; what: string; quantity: number; buyer: Buyer; place?: string; by?: string; name: string; email?: string; phone?: string; words: string; /** The form it came from. */ mark: string }
 const line = (form: FormData, box: Box) => String(form.get(box) ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim()
 const WHAT = 200
 /** Null unless every part is right. */
@@ -52,7 +52,7 @@ export function readAsked(form: FormData, today = new Date().toISOString().slice
   if (missing === "new" ? !what : !/^[^\s/?#]{1,200}$/.test(handle) || (missing === "version" && !what)) return null
   // A day that has gone by, or that isn't one, is a slip: better asked again than bought for the wrong day.
   if (by && (!/^\d{4}-\d\d-\d\d$/.test(by) || Number.isNaN(Date.parse(by)) || new Date(by).toISOString().slice(0, 10) !== by || by < today)) return null
-  return { ...who, missing, what, quantity, buyer, words, ...(missing !== "new" ? { handle } : {}), ...(missing === "back" && variant ? { variant } : {}), ...(place ? { place } : {}), ...(by ? { by } : {}) }
+  return { ...who, missing, what, quantity, buyer, words, mark: markOf(form), ...(missing !== "new" ? { handle } : {}), ...(missing === "back" && variant ? { variant } : {}), ...(place ? { place } : {}), ...(by ? { by } : {}) }
 }
 
 /** The whole request by email to staff, for when the dashboard can't be reached. */
@@ -64,10 +64,10 @@ export function wantLetter(w: Pick<Where, "shop" | "lang" | "country" | "url">, 
     t.helpMailWrote, ...said.filter(Boolean).map((l) => `> ${l}`), "", `${t.helpMailLanguage} ${w.lang}, ${w.country.toUpperCase()}`, t.wantMailLost, a.email ? t.helpMailEmail : t.helpMailPhone].join("\n") }
 }
 
-/** In a day: from one person, and to one shop. Each copy of the shop counts for itself. */
-const DAY = 86_400_000, PERSON = 20, SHOP = 1000
-const byPerson = atMost(DAY), byShop = atMost(DAY)
-async function send(w: Where, a: Asked, x: Wanted): Promise<{ how: "sent" | "busy" | "failed" | "enough"; ref?: string }> {
+/** In a day: from one person, from one internet address, and to one shop. Counted over all copies of the shop (shared-count.ts). */
+const DAY = 86_400_000, PERSON = 20, VISITOR = 250, SHOP = 1000
+const byPerson = togetherAtMost("wanted-person", DAY), byVisitor = togetherAtMost("wanted-visitor", DAY), byShop = togetherAtMost("wanted-shop", DAY)
+async function send(w: Where, a: Asked, x: Wanted, visitor: string | null): Promise<{ how: "sent" | "busy" | "failed" | "enough"; ref?: string }> {
   const { shop } = w, to = helpTo(shop), t = text(shop.defaultLanguage)
   if (!to) return { how: "failed" }
   const print = samePrint("wanted", a), key = `want|${shop.id}|${createHash("sha256").update(print).digest("hex")}`
@@ -77,7 +77,7 @@ async function send(w: Where, a: Asked, x: Wanted): Promise<{ how: "sent" | "bus
   let full = false, ref: string | undefined
   try {
     const how = await once(key, async () => {
-      if (!byPerson(`${shop.id}|${(a.email ?? a.phone!).toLowerCase()}`, PERSON) || !byShop(shop.id, SHOP)) { full = true; return false }
+      if (!await byPerson(`${shop.id}|${(a.email ?? a.phone!).toLowerCase()}`, PERSON) || (visitor && !await byVisitor(`${shop.id}|${visitor}`, VISITOR)) || !await byShop(shop.id, SHOP)) { full = true; return false }
       const kept = await keep(); ref = kept?.ref
       // Many people wait for the same sold-out product. Staff hear of the first; the list counts the others.
       if (!kept) await post(shop, to.by, key, to.address, wantLetter(w, a, x), { answerTo: a.email, person: true })
@@ -110,7 +110,7 @@ const sentScope = (shop: Storefront) => `${shop.id}|wanted`
 export const wantSent = (shop: Storefront, sent: string | undefined) => unseal(sentScope(shop), sent) !== undefined
 
 /** Answers the form. */
-export async function takeWanted(w: Where, form: FormData) {
+export async function takeWanted(w: Where, form: FormData, visitor: string | null = null) {
   const { shop } = w, here = `${w.url}/wanted`, done = () => goTo(`${here}?sent=${encodeURIComponent(seal(sentScope(shop), "yes"))}`)
   // A box that no person sees. A program that fills it in learns nothing.
   if (form.get("website")) return done()
@@ -129,7 +129,7 @@ export async function takeWanted(w: Where, form: FormData) {
   if (a.missing === "back" && !v) return back("details")
   if (a.missing === "back" && found?.here) { await keepDraft(shop); return goTo(`${w.url}/products/${encodeURIComponent(p!.handle)}?v=${encodeURIComponent(v!.id)}`) }
   const title = found && p ? (a.missing === "back" ? found.title : `${productWords(p, w.country, w.lang).title}: ${a.what}`) : a.what
-  const { how, ref } = await send(w, a, { missing: a.missing, title: title.slice(0, 300), quantity: a.quantity, buyer: a.buyer, place: a.place, by: a.by, handle: p?.handle, product: p?.id, ...(a.missing === "back" && !a.words ? { quiet: true } : {}), ...(a.missing === "back" && v ? { variant: v.id, code: shownCode(v)?.slice(0, SHORT), ...(v.sku && v.sku.length <= SHORT ? { sku: v.sku } : {}) } : {}) })
+  const { how, ref } = await send(w, a, { missing: a.missing, title: title.slice(0, 300), quantity: a.quantity, buyer: a.buyer, place: a.place, by: a.by, handle: p?.handle, product: p?.id, ...(a.missing === "back" && !a.words ? { quiet: true } : {}), ...(a.missing === "back" && v ? { variant: v.id, code: shownCode(v)?.slice(0, SHORT), ...(v.sku && v.sku.length <= SHORT ? { sku: v.sku } : {}) } : {}) }, visitor)
   if (how !== "sent") return back(how)
   await keepDraft(shop)
   return ref ? goTo(`${w.url}/help/talk/${talkLink(shop, ref)}?new=1`) : done()

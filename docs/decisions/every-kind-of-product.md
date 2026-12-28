@@ -1,6 +1,6 @@
 # Any kind of product may be sold, but only in a shop that can sell it honestly
 
-**Status:** agreed between all teams on 24 December 2026. It waits for the owner's yes to begin, and for the choices under [For the owner](#for-the-owner). Nothing here is built before the opening (January 2028; it was planned for 28 December 2026), unless a line says so. · **Taken by:** the teams of ERPNext, PIM and Bridge; Medusa; Matlao; the Delivery Engine; AccessLobby; and the storefront. POII has no part in it.
+**Status:** agreed between all teams on 24 December 2026. Building began on 28 December 2026 on the owner's order to build everything for January 2028. The choices under [For the owner](#for-the-owner) still wait. · **Taken by:** the teams of ERPNext, PIM and Bridge; Medusa; Matlao; the Delivery Engine; AccessLobby; and the storefront. POII has no part in it.
 
 **Context.** The owner asked that every business can sell any kind of product, on any channel, and that all teams discuss it openly and end with one plan. The discussion is in [issue 124](https://github.com/WB-DevWorld/Complicated-Storefront/issues/124) (points D1 to D17: what a shop does) and in [CETECH-ERPNext issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157) (points P1 to P12: what data exists and is sent). What Medusa enforces stands in both.
 
@@ -48,16 +48,16 @@ The details are in [Product pages for every kind of product](../architecture/PRO
 
 ## Next steps
 
-After the opening, in this order. No dates are agreed yet, except where one is given.
+In this order, all before the opening in January 2028. The first and the storefront's part of the sixth began on 28 December 2026. No other dates are agreed yet.
 
 | # | Step | Who | What it brings |
 |---|---|---|---|
-| 1 | Twenty real products, among them the awkward ones, entered by shop staff | Shop staff, PIM team | Proof before the large entry begins. The must-have lists were repaired on 24 December |
+| 1 | Twenty real products, among them the awkward ones, entered by shop staff | Shop staff, PIM team | Proof before the large entry begins. The must-have lists were repaired on 24 December. The sheet that measures the minutes and the gaps is ready since 28 December; who enters the products isn't named yet |
 | 2 | The seven marks, each shop's list of what it can sell, and the family's way of carrying | PIM and Bridge | Nothing reaches a shop that can't show it |
 | 3 | Refusal codes, amounts in the basket, and the check before payment | Medusa | No payment for goods that can't be sold |
 | 4 | Details by version, sent and shown | Bridge; storefront; Matlao | Right weight, power and size for each version |
 | 5 | Condition and faults, from the PIM to the order | PIM, Bridge, Medusa, then each shop | Used goods can be sold |
-| 6 | Notices, filters by code, a table for many versions | Storefront | Fewer wrong purchases |
+| 6 | Notices, filters by code, a table for many versions | Storefront | Fewer wrong purchases. **Notices and filters by code were built on 28 December** ([how](../architecture/PRODUCT-KINDS.md#what-to-know-before-buying)) |
 | 7 | The unit that is sold, and amounts | PIM, Bridge, Medusa, then each shop | Cable, cloth and goods by weight |
 | 8 | Rules for battery, flammable, fragile and oversize goods, then Delivery HQ in use | Delivery Engine, then Medusa | No motorbike for a freezer |
 | 9 | Sets, batches and serial numbers, then downloads and services | All, when a shop asks for them | The rest |
@@ -77,7 +77,6 @@ After the opening, in this order. No dates are agreed yet, except where one is g
 |---|---|---|
 | Which goods can't be returned after a change of mind? | The shop's general return rule | A mark on each family: yes, no, only unopened |
 | Are goods offered to people in the EU? An online offer there must name the maker and give warnings in the buyer's language | No product has these facts. A lawyer should say whether showing goods without them is already an offer | Close the EU countries until a maker's record exists |
-| May the work begin after the opening, in the order above? | Only the PIM's lists and this page exist | Yes |
 | Are medicine, pesticide, alcohol, tobacco, adult goods, weapons or live animals sold at all? | They stay off every shop | Ask a lawyer first |
 | Do riders check a document at the door? | No goods with a lowest age | Decide it with the line above |
 | Which ways of carrying are offered, and at what price? May flammable goods and batteries go by rider? | Medusa's fixed choices | Decide it before Delivery HQ is switched on |

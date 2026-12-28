@@ -41,14 +41,23 @@ const isImage = (image) => /^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)
 /** One public address on the server's router, with its certificate. */
 const route = (name, host, service, more = []) => [["rule", `Host(\`${host}\`)`], ["entrypoints", "websecure"], ["tls.certresolver", "letsencrypt"], ["service", service], ...more].map(([k, v]) => [`http.routers.${name}.${k}`, v])
 
+/** The image of recovery/copies, by the digest that the workflow "Copies elsewhere" gave it on main. */
+export const elsewhere = "ghcr.io/wb-devworld/complicated-storefront@sha256:bc3472229b1a4635c714f2ffee37c6618547113a6ffdd2337aa2787837d4e180"
+/**
+ * Every setting a compose file asks for, by name, to be kept in the copies. COPIES_… itself is left out: whoever starts
+ * a new server types those again, so that a practice can't write among the real copies.
+ */
+export const keptOf = (text) => [...new Set([...[...text.replace(/^\s*#.*$/gm, "").matchAll(/(?<!\$)\$\{([A-Z_]+)/g)].map(([, name]) => name), "COMPOSE_PROFILES"])].filter((name) => !name.startsWith("COPIES_")).sort()
+
 /** The dashboard runs one copy: the newest. The other stays in release.json, to go back to. */
 export function renderDashboard(environment, copies, site = dashboards[environment]) {
   shopsOf(environment)
   if (!site) throw new Error(`no dashboard for ${environment}: name its addresses in deploy/render.mjs`)
-  const { image, commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
-  if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit)) throw new Error(`not a copy: ${image} ${commit}`)
+  const { image, commit, mark = commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
+  if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit) || !/^[0-9a-f]{40}(-\d+)?$/.test(mark)) throw new Error(`not a copy: ${image} ${commit}`)
   const name = "storefront-dashboard", labels = site.open ? [["enable", "true"], ["docker.network", "dokploy-network"], ...route(name, site.host, name), [`http.services.${name}.loadbalancer.server.port`, "3000"]] : []
-  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment],
+  const kept = keptOf(pattern("deploy/dashboard.yml")).map((v) => `      KEEP_${v}: \${${v}:-}`).join("\n")
+  return write("deploy/dashboard.yml", { "@KEPT@": kept, "@ELSEWHERE@": elsewhere, "@ENVIRONMENT@": environment, "@IMAGE@": image, "@MARK@": mark, "@RECORDS@": environments[environment],
     "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId, "@SUBNET@": site.subnet,
     "@LABELS@": labels.length ? `\n    labels:\n${labels.map(([k, v]) => `      - ${JSON.stringify(`traefik.${k}=${v}`)}`).join("\n")}` : "" })
 }
@@ -101,7 +110,7 @@ ${labels.map((l) => `      ${l}`).join("\n")}`
   // "settings" is the one place that lasts, for SETTINGS_COPY and the pictures staff uploaded. The folder is the
   // image's own user's already, so the volume is too, also when a release from before it runs.
   const volumes = [...(brands ? [["settings", "/home/node"]] : []), ...(mails ? [["order-email-marks", marks]] : [])]
-  const fill = { "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
+  const fill = { "@ENVIRONMENT@": environment, "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
     "@MARKS@": volumes.length ? `\n  volumes: [${volumes.map((v) => `"${v.join(":")}"`).join(", ")}]` : "", "@VOLUME@": volumes.length ? `\n\nvolumes:\n${volumes.map(([v]) => `  ${v}:`).join("\n")}` : "",
     "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n"), "@INSIDE@": site?.inside ?? "", "@PREVIEW@": site ? `https://${site.preview}` : "" }
   return write("deploy/compose.yml", fill, brands)

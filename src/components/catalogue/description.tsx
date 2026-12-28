@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from "react"
 import { Email, WithEmail } from "@/components/email"
+import { TextPicture } from "@/media/picture"
 import { decode } from "@/lib/signs"
 
 /**
@@ -59,7 +60,7 @@ export function readDescription(source: string): ReactNode[] {
     if (BREAKS.has(name)) { if (top.inside.length && !NO_TEXT.has(top.tag)) top.inside.push(<br key={key++} />); continue }
     if (name === "img") {
       const src = address(attribute(part, "src"), new Set(["https:"]))
-      if (src && !NO_TEXT.has(top.tag)) top.inside.push(<img key={key++} src={src} alt={attribute(part, "alt")} loading="lazy" decoding="async" referrerPolicy="no-referrer" />)
+      if (src && !NO_TEXT.has(top.tag)) top.inside.push(<TextPicture key={key++} src={src} alt={attribute(part, "alt")} />)
       continue
     }
     if (!kept) continue

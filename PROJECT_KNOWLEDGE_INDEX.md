@@ -13,6 +13,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Know why something is as it is | [Decisions](docs/decisions/README.md) |
 | Put it online, or go back | [Hosting](docs/runbooks/HOSTING.md) |
 | Repair something that is broken | [Operations](docs/operations/OPERATIONS.md), then [hosting, "When something is wrong"](docs/runbooks/HOSTING.md#when-something-is-wrong) |
+| Help a customer who has a problem, or answer the alarm at night | [When there is trouble](docs/runbooks/TROUBLE.md) |
 | Open a shop for customers | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md), [pass marks](docs/plan/PASS-MARKS.md) |
 | Report a security problem | [SECURITY.md](SECURITY.md) |
 | Take something for your own project | [For other teams](docs/lessons/FOR-OTHER-TEAMS.md) |
@@ -41,6 +42,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Independent themes](docs/decisions/independent-themes.md) | Why every theme becomes its own design system, and what was turned down |
 | [Any kind of product](docs/decisions/every-kind-of-product.md) | What all teams agreed about selling every kind of product, how disagreements were settled, who does what next, and what waits for the owner |
 | [One NestJS back end](docs/decisions/nestjs-back-end.md) | Which of our own code belongs in the NestJS back end, what stays in the shop, the dashboard, Medusa and ERPNext, and why |
+| [No shared door for sign-in](docs/decisions/sign-in-door.md) | Turned down. Why every shop has its own registration at AccessLobby, and which stores have no customer accounts |
 | [NestJS for growth](docs/decisions/nestjs-for-growth.md) | Replaced by the row above. Why new growth features got a NestJS service, and what else was looked at |
 | [Product and commerce architecture](docs/decisions/product-and-commerce-architecture.md) | How all teams debated the ideal system: every decision record with its mark, who said yes, who wasn't heard, what was tried, what is still disputed, and what only the owner can decide |
 
@@ -50,7 +52,17 @@ The project in one sentence: one installable web shop that serves many brands, w
 |---|---|
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
-| [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
+| [Stores and sellers](docs/architecture/STORES-AND-SELLERS.md) | What every area of the core builds on, for single-brand stores and marketplaces: records and ids, who owns them, how businesses are kept apart, parts of an order, commission |
+| [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, who may do what for a business, store or seller, rules and what enforces them, the steps there, what we copy from Matlao |
+| [Receiving accounts](docs/architecture/RECEIVING-ACCOUNTS.md) | Where a store's and a seller's money goes: how an account is added and changed, what stops a thief, what must be tried first |
+| [Plans](docs/architecture/PLANS.md) | What a store may use and pays for: terms, free days, limits, monthly charges, how charging is switched on |
+| [Opening a store](docs/architecture/OPENING-A-STORE.md) | How an approved business opens a store without us: the steps, the rules, what is still missing |
+| [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, the pages where sellers and a store's people send, take back and pay back, and what was tried on a real Medusa |
+| [Buying from several sellers at once](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md) | What the customer sees: a delivery for each seller, one payment, an order seller by seller, and returns |
+| [Deliveries](docs/architecture/DELIVERIES.md) | The ways of delivery each seller offers, booking and following a trip, and the contract with the Delivery Engine |
+| [What each seller earned](docs/architecture/SELLER-LEDGER.md) | Dividing a payment between sellers, store and platform, commission, balances, payouts, and the nightly comparison with Paystack |
+| [Offers of outside businesses](docs/architecture/OFFERS.md) | How an outside business puts a product on sale: what is kept with its source, the store's look before anything is shown, who reaches whose rows, what waits for the trial with twenty products |
+| [One id for a business, in every system](docs/architecture/SHARED-IDS.md) | A proposal for AccessLobby, Medusa and ERPNext, with the answers so far: how each finds the same company in the others |
 | [The back end's code](backend/README.md) | Starting it, testing it, adding an area |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |
@@ -67,12 +79,17 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [The shop's own search](docs/architecture/SHOP-SEARCH.md) | What a customer's words find, teaching it words that mean the same, and the page when nothing is found |
-| [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, and switching it on |
+| [Search over all stores](docs/architecture/SEARCH-ALL-STORES.md) | One search over the platform's stores, the same thing in several stores, and a seller's own page: what is kept, how it is filled, and why it needs no search engine |
+| [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, switching it on, and asking for accounts of a new shop |
 | [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
+| [Selling in dollars outside Ghana](docs/architecture/SELLING-ABROAD.md) | Before opening a country abroad: dollar prices, the exact amount charged, import duty, what each team owes, and what the owner still decides |
+| [What sells in a shop](docs/architecture/STORE-REVIEWS.md) | Each shop's and each seller's own review of sales, stock and searches: what it shows, how stock is read, who sees what |
 | [Campaigns](docs/architecture/CAMPAIGNS.md) | Following a campaign link to its order, and which link is credited |
-| [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, and who owns rates, points and payouts |
+| [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, what a partner earns and who approves it, and who owns rates, points and payouts |
+| [Sellers in a store](docs/architecture/SELLERS.md) | How another business comes to sell in a store: invitation, check, terms, suspension, limits, and who decides |
+| [Disputes and ratings of sellers](docs/architecture/DISPUTES-AND-RATINGS.md) | What happens when a customer and a seller don't agree, who judges, when money goes back, and what buyers may say about a seller |
 | [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Customer support](docs/architecture/CUSTOMER-SUPPORT.md) | A shop's help page, the dashboard's list of customers' questions and returns, answering them, who owns support and returns across the teams, and switching it on |
@@ -95,6 +112,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Testing](docs/engineering/TESTING.md) | What each test proves, how to run it, what nobody has tested |
 | [Shopping journeys](docs/quality/JOURNEYS.md) | Which whole journeys were tried, where, with what result, and which were not |
 | [The whole life of a product](docs/quality/WHOLE-CYCLE.md) | From the request to buy it to delivery and refund, through every system: what was walked, who owns each step, what is missing |
+| [Load tests](docs/quality/LOAD-TESTS.md) | How many pages, products, orders and searches one computer carried, measured and calculated, against the targets for January 2028, and what isn't reached |
 | [Standards](docs/quality/STANDARDS.md) | Standards that matter here: state, evidence, gaps |
 
 ## Running it
@@ -104,6 +122,10 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
 | [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md) | The jobs that need a person before a shop opens, who is woken for what, a week on duty, and what the owner decides |
+| [When there is trouble](docs/runbooks/TROUBLE.md) | Steps for each kind: the shop is away, payment, wrong prices, leaked data, a customer's or a bank's complaint, sellers; and words to send |
+| [The practice day](docs/runbooks/PRACTICE-DAY.md) | One day on staging that tries people and steps before a shop opens, and when each part has passed |
+| [Copies elsewhere, and a lost server](docs/operations/RECOVERY.md) | Locked copies with a second provider, how long they are kept, bringing one back. Renting a server and the bucket from code. Built, not switched on |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
@@ -178,7 +200,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 ## What we don't keep, and why
 
 - **A changelog and release notes.** Every pull request says what changed and how it was tested, and [the history](docs/overview/HISTORY.md) sums it up. One shared list would collide with about ten people writing at once. When there are versions that customers or other teams depend on, start release notes on GitHub.
-- **A disaster plan of its own.** It is a section of [operations](docs/operations/OPERATIONS.md), because the shop itself stores almost nothing.
+- **A disaster plan for the shop.** It is a section of [operations](docs/operations/OPERATIONS.md), because the shop itself stores almost nothing. For the databases there is [a page](docs/operations/RECOVERY.md).
 - **Anything private.** This repository is public. Keys, server addresses, customer data and business figures are kept elsewhere by the owner.
 
 ## Last full review

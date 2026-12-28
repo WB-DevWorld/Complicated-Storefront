@@ -46,10 +46,10 @@ it("doesn't hold the page up for a slow answer", async () => {
 })
 const way = (id: string, end: string, amount: number) => ({ id, name: id, amount, type: { code: end, description: "" } })
 const rider = way("rider", "a-delivery-rider", 0), aNext = way("a", "a-delivery-next-day", 50), bNext = way("b", "b-delivery-next-day", 70), pickup = way("p", "a-pickup", 0)
-const mine = (sellers: string[], province?: string) => ({ id: "mine", region_id: "r", currency_code: "ghs", shipping_address: province ? { province } : null,
+const mine = (sellers: string[], province?: string) => ({ id: "mine", region_id: "r", currency_code: "ghs", shipping_address: province ? { province } : null, shipping_methods: [],
   items: sellers.map((x) => ({ product_id: x, variant_id: x, unit_price: 5, metadata: { cetech_seller: { company: x } } })) }) as unknown as Cart
 const sells = () => productFacts.mockImplementation(async (_, ids: string[]) => ids.map((id) => ({ id, metadata: {}, variants: [{ id }] })))
-const names = async (s: Storefront, c: Cart) => (await now(s, "gh", c)).map((o) => o.id)
+const names = async (s: Storefront, c: Cart) => (await now(s, "gh", c)).flatMap((x) => x.options).map((o) => o.id)
 
 it("shows in the basket what the checkout will offer: of the one seller, or of the one who brings goods of both", async () => {
   sells(); deliveries.mockResolvedValue([rider, aNext, bNext, pickup]); const both = { ...shop, delivery: { ...shop.delivery, mixedBy: "b" } } as Storefront
@@ -60,10 +60,10 @@ it("shows in the basket what the checkout will offer: of the one seller, or of t
 })
 it("tells of the rider before there is an address, with the prices of this basket for the rest", async () => {
   sells(); deliveries.mockImplementation(async (_, id: string) => (id === "mine" ? [{ ...aNext, amount: 0 }] : [rider, aNext]))
-  expect((await now(shop, "gh", mine(["a"]))).map((o) => [o.id, o.amount])).toEqual([["a", 0], ["rider", 0]])
+  expect((await now(shop, "gh", mine(["a"]))).flatMap((x) => x.options).map((o) => [o.id, o.amount])).toEqual([["a", 0], ["rider", 0]])
 })
 it("asks again for each view of a basket, and never loses the page over it", async () => {
-  sells(); const c = mine(["x"], "Volta"); expect(await now(shop, "gh", c)).toEqual([choice]); await now(shop, "gh", c); expect(deliveries).toHaveBeenCalledTimes(2); expect(made).toBe(0)
+  sells(); const c = mine(["x"], "Volta"); expect((await now(shop, "gh", c)).map((x) => x.options)).toEqual([[choice]]); await now(shop, "gh", c); expect(deliveries).toHaveBeenCalledTimes(2); expect(made).toBe(0)
   deliveries.mockRejectedValueOnce(new Refused(404, "not_found", "gone")); expect(await now(shop, "gh", c)).toEqual([]); expect(console.error).not.toHaveBeenCalled()
   deliveries.mockRejectedValueOnce(new Error("away")); expect(await now(shop, "gh", c)).toEqual([]); expect(console.error).toHaveBeenCalledOnce()
   // What the checkout would send back has no choices.

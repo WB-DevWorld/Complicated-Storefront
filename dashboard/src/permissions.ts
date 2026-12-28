@@ -16,11 +16,14 @@ export const PERMISSIONS = {
   "reviews.decide": ["Search engines and marketing", "Show or hide customers' reviews"],
   "support.answer": ["Customers' questions", "Read what customers write, with their names and contacts, and answer them"],
   "referrals.manage": ["Search engines and marketing", "Make and stop the referral codes of partners, and see how many orders each brought"],
+  "referrals.approve": ["Search engines and marketing", "Approve what referral partners earned, and hand it on to ERPNext to be paid"],
   "wants.manage": ["Products and stock", "See what customers ask for that the shop doesn't have, without their names, and say how far buying it is"],
+  "offers.decide": ["Products and stock", "Look at what other businesses want to sell in this shop, and let it be shown or send it back"],
   "products.see": ["Products and stock", "See products, prices and stock"],
   "orders.see": ["Orders", "See orders, with the name, phone and address to send them to"],
   "orders.download": ["Orders", "Download orders as a file"],
   "customers.see": ["Customers", "See the list of customers and their emails"],
+  "sellers.manage": ["Sellers", "Invite, check, suspend and close the sellers in this store, and decide what new ones are offered"],
   "money.see": ["Money", "See the amounts of orders: ordered for, received and paid back"],
   "reports.see": ["Reports", "See the numbers from visits to orders"],
   "domains.manage": ["Settings", "Add, choose and remove the shop's domains"],
@@ -31,8 +34,10 @@ export const PERMISSIONS = {
   "data.download": ["Settings", "Download the shop's own data"],
 } as const satisfies Record<string, readonly [area: string, say: string]>
 export type Permission = keyof typeof PERMISSIONS
-/** The areas, each with its permissions, in the order of the list. */
-export const areas = () => [...Map.groupBy(ALL, (p) => PERMISSIONS[p][0])]
+/** The areas, each with its permissions, in the order of the list. `without`: what means nothing in this shop. */
+export const areas = (without: readonly Permission[] = []) => [...Map.groupBy(ALL.filter((p) => !without.includes(p)), (p) => PERMISSIONS[p][0])]
+/** They mean something only in a store where other businesses sell too. Anywhere else nobody reads a word about them. */
+export const OF_SELLERS = ["sellers.manage"] as const satisfies Permission[]
 /** Something a shop has drafts of. Each has `<area>.edit` and `<area>.publish`. */
 export type Area = "shop" | "content" | "menus" | "search"
 /** What each is called in the middle of a sentence. */
@@ -51,6 +56,8 @@ const BRINGS: Partial<Record<Permission, Permission[]>> = {
   "shop.publish": ["shop.edit"], "content.publish": ["content.edit"], "menus.publish": ["menus.edit"], "search.publish": ["search.edit"],
   // Amounts stand beside orders.
   "money.see": ["orders.see"],
+  // Nobody approves an amount they can't see.
+  "referrals.approve": ["money.see"],
   // The file has every name and every amount.
   "orders.download": ["orders.see", "customers.see", "money.see"],
   "roles.manage": ["staff.manage"],
@@ -71,8 +78,8 @@ export function whole(list: readonly unknown[]): Permission[] {
 export const READY = {
   owner: { name: "Store owner", say: "Everything in this shop. Only an owner makes another owner, and this role can't be changed.", may: ALL },
   administrator: { name: "Store administrator", say: "Everything, except over the owners.", may: ALL },
-  manager: { name: "Store manager", say: "Runs the shop day by day: look, content, menus, orders, customers' questions and numbers. Not people, domains or roles.", may: whole([...PUBLISHES, "reviews.decide", "support.answer", "wants.manage", "referrals.manage", "shop.close", "products.see", "orders.download", "reports.see", "history.see"]) },
-  products: { name: "Product manager", say: "Sees products and stock and what customers ask for, writes about products and looks after reviews. Products themselves are changed in the PIM and ERPNext.", may: whole(["wants.manage", "products.see", "content.edit", "reviews.decide", "reports.see"]) },
+  manager: { name: "Store manager", say: "Runs the shop day by day: look, content, menus, orders, customers' questions and numbers. Not people, domains or roles.", may: whole([...PUBLISHES, "reviews.decide", "support.answer", "wants.manage", "offers.decide", "referrals.manage", "shop.close", "products.see", "orders.download", "reports.see", "history.see"]) },
+  products: { name: "Product manager", say: "Sees products and stock and what customers ask for, writes about products, looks after reviews and checks what other businesses want to sell. The shop's own products are changed in the PIM and ERPNext.", may: whole(["wants.manage", "offers.decide", "products.see", "content.edit", "reviews.decide", "reports.see"]) },
   orders: { name: "Order manager", say: "Sees orders, customers, products and amounts, and answers customers.", may: whole(["support.answer", "wants.manage", "orders.see", "customers.see", "products.see", "money.see"]) },
   content: { name: "Content editor", say: "Writes pages and articles as drafts. Somebody else makes them public.", may: whole(["content.edit"]) },
   marketing: { name: "Marketing manager", say: "Publishes content, menus and search words, looks after referral partners, and sees the numbers.", may: whole(["content.publish", "menus.publish", "search.publish", "reviews.decide", "referrals.manage", "reports.see"]) },

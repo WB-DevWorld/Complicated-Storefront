@@ -53,17 +53,17 @@ export const LinePicture = ({ w, line, sizes = "5rem" }: { w: Where; line: Pick<
   <Picture picture={picturesOf({ thumbnail: line.thumbnail }, null, w.shop)[0]} alt="" sizes={sizes} />
 
 export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: string | null, buyer?: Buyer) =>
-  <p>{buyer && <>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}<br /></>}{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
+  <p>{buyer && <>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}<br /></>}{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}, {a.province}{a.postal_code && ` ${a.postal_code}`}<br />{a.phone}{email && <><br /><WithEmail>{email}</WithEmail></>}</p>
 
 /**
  * The order in short, beside the forms. `children` come below the total. While the customer still fills
  * in forms (`edit`), a narrow screen shows one line of it with the total, and the rest when they open
  * that line. It works without scripts: the stylesheet hides the order while the line before it is closed.
  */
-export function Summary({ w, of: c, delivery, delivered, edit, open, children }: {
+export function Summary({ w, of: c, delivery, delivered, edit, open, by, children }: {
   w: Where; of: Pick<Cart, "items" | "currency_code" | "total" | "shipping_total" | "original_shipping_total" | "discount_total" | "promotions"> & Partial<Pick<Cart, "shipping_methods">>
   /** The name of the delivery, once it is chosen. */
-  delivery?: ReactNode; delivered?: boolean; edit?: boolean; /** Opened from the start on a narrow screen too. */ open?: boolean; children?: ReactNode
+  delivery?: ReactNode; delivered?: boolean; /** Who sells each line, when several do. */ by?: Map<string, string>; edit?: boolean; /** Opened from the start on a narrow screen too. */ open?: boolean; children?: ReactNode
 }) {
   const { t, lang, path } = w
   const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c), price = chosen ? s.delivery : undefined
@@ -75,7 +75,7 @@ export function Summary({ w, of: c, delivery, delivered, edit, open, children }:
     <p className="heads" aria-hidden><span>{t.product}</span><span>{t.subtotal}</span></p>
     <ul>{c.items.map((i) => <li key={i.id}>
       <LinePicture w={w} line={i} />
-      <span>{i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}<span className="soft">{i.quantity} × {m(i.unit_price)}</span></span>
+      <span>{i.product_title} {kindOf(i) && <span className="soft">{kindOf(i)}</span>}<span className="soft">{i.quantity} × {m(i.unit_price)}</span>{by?.has(i.id) && <span className="soft">{t.soldBy} {by.get(i.id)}</span>}</span>
       <span>{m(i.original_total ?? i.total)}</span>
     </li>)}</ul>
     <dl>

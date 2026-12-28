@@ -123,8 +123,9 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 | The front page at the public address | customers can't open the shop, whatever the reason |
 | The product list, and the first product on it | a page is broken, or the shop shows no products |
 | Medusa's own health address, if one is given | Medusa doesn't answer |
+| `/health/alerts` on the hosting name | the shop answers, but in the last ten minutes five pages or forms failed, three orders couldn't be made, or signing in failed ten times |
 
-- **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
+- **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again. A message about a fault opens [the steps for whoever is woken](TROUBLE.md), with a button for the shop.
 - **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
 - **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops, but only every few hours: 5 times in the 24 hours to 27 December 2026, and not at all since it was switched off that evening.
 
@@ -136,13 +137,13 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 4. On Android, switch on instant delivery for the topic, and allow the highest priority to ring in "Do not disturb". On an iPhone, look what your Focus settings let through.
 5. In GitHub, Settings, Secrets and variables, Actions: `ALARM_TOPIC` and `ALARM_TOKEN`, and if they aren't there yet `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If Medusa's team names an address that answers 200 when it is well: `MEDUSA_HEALTH_STAGING` and `MEDUSA_HEALTH_PRODUCTION`.
 
-Then start the workflow **"Alarm"**, first for staging. Within about two minutes each phone gets "the alarm is on". Production follows once `/intl` is open to everybody; before that the workflow refuses, because the alarm would ring at once. `off` in the same workflow removes it, for example before planned work.
+Then start the workflow **"Alarm"**, first for staging. Within about two minutes each phone gets "the alarm is on", at every start of the workflow with `on`, so that is also the way to test it. Production follows once `/intl` is open to everybody; before that the workflow refuses, because the alarm would ring at once. `off` in the same workflow removes it, for example before planned work.
 
 **When it rings:** [the shop is down](../operations/OPERATIONS.md#the-shop-is-down).
 
 ## Too many requests
 
-**One visitor who asks too much** is stopped by the shop itself ([`src/lib/limit.ts`](../../src/lib/limit.ts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
+**One visitor who asks too much** is stopped by the shop itself ([`src/lib/visitor-limits.ts`](../../src/lib/visitor-limits.ts); with more than two copies set [`LIMITS_URL`](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
 
 | Who | When there isn't time for everybody |
 |---|---|
@@ -207,7 +208,9 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 
 **Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Start "Release dashboard to staging" by hand with the commit. While its address is closed, look in Dokploy: `storefront-dashboard` must be healthy. Once it is open, the workflow reads it from outside (`deploy/check-dashboard.mjs`). It never goes back by itself, because the newer release may have changed the tables.
 
-**Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
+**A release is two steps,** because Compose stops the old dashboard before a copy in the same step is made. First only the containers that make the copies are renewed, by a commit on the deploy branch that changes nothing else. Each writes a mark into the small volume `copied`, `/healthz` of the dashboard shows it, and `deploy/check-copy.mjs` waits for it up to ten minutes. Only then the new image is released, and the copies are not made again. What staff change in the minute or two between is not in the copy. Not covered: going back (it is one step, as before), a line of the Environment tab changed without Deploy, and a release that changes the containers for the copies or the database themselves. In those the old order holds: the dashboard stops, then the copy is made.
+
+**Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, [copies must go elsewhere too](../operations/RECOVERY.md). They don't hold Postgres's roles. The back end makes its own when it starts, so on a new server deploy once with the profile `backend` before you put its copy back into an empty database.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
 
@@ -225,7 +228,7 @@ The copy goes into an empty database, which then takes the place of the old one.
 
 **Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
 
-**If the copy before a release fails,** the dashboard is already stopped, and going back would first make a copy too. Read `docker compose logs backup`, repair the cause (often a full disk), and deploy again. The shops keep selling with their last settings.
+**If the copy before a release fails,** the workflow stops at "Copy the databases while the old dashboard runs" and says which copy failed. The old dashboard goes on and nothing of the new release has started. Read `docker compose logs backup` (or `backend-backup`), repair the cause (often a full disk), and start the workflow again. When the dashboard is down already it can't tell that the copies are made: tick "down" when starting the workflow. Then the new one still waits for the dashboard's own copy, but not for the back end's.
 
 ### Many brands on one server
 
@@ -275,21 +278,37 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 | `BACKEND_DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can be changed later |
 | `BACKEND_KEY` | New and random, 32 characters or more |
 | `BACKEND_URL` | `http://storefront-backend:3300`. Leave it out at first to run the back end without anybody using it |
-| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there. `move` beside it copies what the dashboard already holds, once ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, in the same way and once orders are read. `profit`: the page Sales and profit, once orders are read. Several with a space between |
+| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there. `move` beside it copies what the dashboard already holds, once ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, in the same way and once orders are read. `profit`: the page Sales and profit, once orders are read. `goods`: the page What sells ([what it needs](../architecture/STORE-REVIEWS.md#switch-it-on-and-off)). `opening`: companies [open their own shops](../architecture/OPENING-A-STORE.md#switching-it-on); **not yet**, it needs the owner's yes, plans and a tried Paystack. `delivery`, beside `opening`: the owners of those shops [set their ways of delivery](../architecture/DELIVERIES.md#the-ways-of-delivery-that-a-seller-offers). `catalogue`: the page [Sellers' offers](../architecture/OFFERS.md), once a shop is a marketplace. `parts`, only beside `registry`: the pages about [each seller's part of an order](../architecture/ORDER-PARTS.md#the-pages), once `PARTS_SECONDS` is set there, and what [a customer who bought from several sellers](../architecture/BUYING-FROM-SEVERAL-SELLERS.md#the-orders-page) sees. Beside those two, `delivery` also shows [the Delivery Engine's trips](../architecture/ORDER-PARTS.md#goods-that-the-delivery-engine-carries) on the same pages, before the first seller's goods are carried. `ledger`, only beside `registry`: the pages about [sellers' money](../architecture/SELLER-LEDGER.md#the-pages). `registry`: the back end learns which brands and shops there are, and gives each its lasting id. The pages at `/business`, about [who may do what](../architecture/BACK-END.md#who-may-do-what), are there from then on. Give the back end the same `OWNER_PERSON_ID` as the dashboard first: without it nobody can invite the first owner. `search`: [the search over all stores](../architecture/SEARCH-ALL-STORES.md), which holds nothing about people. `orders`: staff's orders are asked through the back end; compare one order on staging both ways first, and take the word out to go back. `mail` and `trade`: [order emails](../architecture/ORDER-EMAILS.md#sent-by-the-back-end) and [requests for a trade account](../architecture/SIGN-IN.md), not before the owner's yes. `sellers`: [other businesses in a store](../architecture/SELLERS.md), together with `registry`, whose page says who works for them. Several with a space between |
+| `JOBS_AT_ONCE` | Leave it out: 16 jobs side by side. More only when `/healthz` shows late jobs for many businesses. Each takes a database connection |
 | `MEDUSA_SECONDS` | `300`: the back end reads new and changed orders from Medusa every five minutes, with the dashboard's `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`. Leave it out at first. The first look reads every order, 100 at a time |
+| `STOCK_SECONDS` | `3600`: the back end reads every hour what a shop has in stock, for the page What sells. Leave it out at first |
 | `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | Leave them out: the shop's server emails staff's answers. [When and how](../architecture/CUSTOMER-SUPPORT.md) |
 
 Then look at the logs: `backend-database` says that the database is there, `storefront-backend` says which tables it made, and with `BACKEND_URL` the dashboard says `totals_handed_over` within a minute or two. That Dokploy passes `COMPOSE_PROFILES` on is **not tested**: if no `storefront-backend` appears, that is why.
 
 **Switch it off:** empty `BACKEND_URL`, `BACKEND_KEY` and `BACKEND_PARTS`, and Deploy. The dashboard counts by itself again, from what it had before. What the back end counted in between is missing there. It is not lost: it stays in the back end's database, and both parts show once the back end is switched on again. Nothing copies it back to the dashboard. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
 
-**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, after each release and every 24 hours. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
+**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, before each release and every 24 hours. A release waits for that copy too, so its tables never change without one; before its database is first made there is nothing to copy. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
 
 **Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`. **After any restore, of either database, deploy once more:** a restored database is a new one that every login may open, and `backend-database` shuts it again at each deploy.
 
 ## The newsletter's list software
 
 A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
+
+## When a picture must go
+
+For a picture that may no longer be shown, such as after a complaint about rights. [What happens by itself](../architecture/PHONES-SPEED-PICTURES.md#when-a-picture-is-taken-down) takes up to two days.
+
+1. **The PIM and Bridge team's manager** takes the picture down, which deletes the original and all its sizes in the picture store, and clears the network in front of that store. A picture that never came from the store has to be deleted at the site where it lies. Its address must then answer 404.
+2. **Wait for their line** on [DonLoft issue 122](https://github.com/WB-DevWorld/DonLoft/issues/122): "a picture was taken down", with the date and no address. Empty nothing before it, or the shop fetches the picture and makes its copies again.
+3. **Whoever runs the servers** restarts the shop, which empties its memory. A release does that too.
+4. **Whoever has Cloudflare access** opens Caching, Configuration, Custom purge, Prefix, and gives the host name the Worker fetches from with each shop's picture path, such as `intl.cetechbpa.com/intl/media/`. That empties all resized pictures there; they are made again when somebody looks at them. **Never "Purge everything":** the website shares that zone.
+5. If you know a page that showed it, open the page in a private window: the picture is gone.
+
+Phones and browsers that have the picture already can't be emptied from here. They drop it when they next ask, a day or two after they got it. Search engines keep their own copies: ask for removal in Search Console.
+
+This was agreed with that team on 25 December 2026. Nobody has tried it yet. Later their Bridge sends the shop a signed message, and the shop also reads their list once a day; neither is built here.
 
 ## When something is wrong
 

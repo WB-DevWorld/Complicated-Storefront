@@ -4,9 +4,11 @@ How several companies share one dashboard without seeing or changing each other'
 
 ## Permissions
 
+*This page is about the dashboard's own staff. Who may do what for a business, a marketplace store or a seller's place is kept by [the back end](BACK-END.md#who-may-do-what), with pages of its own.*
+
 A person has permissions **in a shop**, and none anywhere else. Being an administrator of one shop gives nothing in the next one. Only a platform owner may work in every shop.
 
-There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
+There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. `sellers.manage` shows only in a [marketplace](SELLERS.md). Rules to know:
 
 - `<area>.publish` brings `<area>.edit` along. Amounts and the download bring the orders along. Making roles brings looking after staff along.
 - Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, and so are the documents under Menus, "Search engines" is `search`. Pages, articles and topics are `content`. A topic has no draft, so it takes `content.publish`. What somebody sends for a part that isn't theirs is left as it was.
@@ -14,7 +16,7 @@ There are many permissions, such as `content.publish` or `orders.see`. The list,
 - Without `money.see`, no amount leaves the server: not in the list, an order, the counts or the first page.
 - Permissions are read from the database at each request. A change counts for the very next click.
 
-**Never a permission of a shop, whatever its role says:** typed addresses, countries, payments, connections, keys, opening a shop for the first time, brands and other shops. Those are the platform owner's.
+**Never a permission of a shop, whatever its role says:** typed addresses, countries, payments, connections, keys, brands and other shops. Those are the platform owner's. So is opening a shop for the first time, unless a company [opened it by itself](OPENING-A-STORE.md): then the shop's owner publishes it, and says where its money goes.
 
 ## Roles
 
@@ -22,7 +24,7 @@ There are many permissions, such as `content.publish` or `orders.see`. The list,
 |---|---|
 | Store owner | Everything in the shop. Only an owner makes, changes or removes an owner. The role can't be changed |
 | Store administrator | Everything, except over the owners |
-| Store manager | Look, content, menus, search, reviews, referral partners, closing, orders with download, numbers, history. Not people, roles, domains, the rules for customers of other shops or the shop's data |
+| Store manager | Look, content, menus, search, reviews, referral partners, closing, orders with download, numbers, history. Not approving what partners earned, people, roles, domains, the rules for customers of other shops or the shop's data |
 | Product manager | Products, [what customers ask for](ASKED-FOR.md) without their names, drafts of content, reviews, numbers |
 | Order manager, Customer support | Answer [customers' questions](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard); see orders with amounts, customers, products. The order manager also says how far buying [what customers ask for](ASKED-FOR.md) is |
 | Content editor | Drafts of pages and articles |
@@ -53,6 +55,8 @@ A new collection that belongs to a shop gets one line in `dashboard/tests/isolat
 ## A brand
 
 A brand is the company behind one or more shops. The platform owner makes it under Brands and chooses it in the shop's form. A shop without a brand works as before.
+
+With "May open its own shops" and a country, an active brand [opens shops by itself](OPENING-A-STORE.md). The platform owner invites the person who does it. That person works in no shop until they open one, and then owns it. Only the platform owner gives and takes this right.
 
 | Status | What happens |
 |---|---|

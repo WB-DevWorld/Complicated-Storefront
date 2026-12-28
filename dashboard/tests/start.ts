@@ -13,7 +13,7 @@ const until = async (address: string, what: string) => {
   throw new Error(`${what} did not start`)
 }
 /**
- * With TEST_BACKEND=1 the built back end stands beside the dashboard and keeps what customers ask, so that the same
+ * With TEST_BACKEND=1 the built back end stands beside the dashboard and keeps what customers ask and reads the orders, so that the same
  * tests hold for both ways. `sql` then asks its database, in the tables of that area.
  */
 async function backEnd(database: string, extra: Record<string, string>) {
@@ -28,7 +28,7 @@ async function backEnd(database: string, extra: Record<string, string>) {
   const away = () => new Promise<void>((done) => { app.once("exit", () => done()); app.kill() })
   await starts()
   const stop = async () => { await away(); root(`drop database ${database} with (force)`) }
-  return { settings: { BACKEND_URL: `http://127.0.0.1:${port}`, BACKEND_KEY: key, BACKEND_PARTS: "service" }, starts, away, stop, sql: (line: string) => execFileSync("psql", [url.href, "-qAtc", `set search_path = service; ${line}`], { encoding: "utf8" }).trim().split("\n") }
+  return { settings: { BACKEND_URL: `http://127.0.0.1:${port}`, BACKEND_KEY: key, BACKEND_PARTS: "service orders" }, starts, away, stop, sql: (line: string) => execFileSync("psql", [url.href, "-qAtc", `set search_path = service; ${line}`], { encoding: "utf8" }).trim().split("\n") }
 }
 
 /** `extra`: more settings. Change them and call `nextDay` to start again with the new ones. `beside`: with the back end. */
@@ -39,7 +39,7 @@ export async function startDashboard(extra: Record<string, string> = {}, beside 
   const sql = (line: string) => execFileSync("psql", [server, "-qc", line], { stdio: ["ignore", "ignore", "inherit"] })
   sql(`create database ${database}`)
   const url = new URL(server); url.pathname = `/${database}`
-  const back = beside ? await backEnd(`${database}_back`, extra) : null
+  const back = beside ? await backEnd(`${database}_back`, { OWNER_PERSON_ID: owner.id, ...extra }) : null
   let app: ChildProcess
   const start = async () => {
     app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", DOMAIN_SECONDS: "0", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,

@@ -67,6 +67,29 @@ Add this to the shop's record, with the values from its registration:
 
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
+## Asking for accounts of a new shop
+
+**Built, off, and only tried with a pretend AccessLobby (28 December 2026).** AccessLobby reviews every shop ([decision](../decisions/sign-in-door.md)). Under "Customer accounts of new shops" in the dashboard, the platform owner prepares the request, sends it and sees where it stands. The shop sells to guests meanwhile. Only for shops of the owner's own companies: the owner ticks that for each, and where the back end's registry is on, the shop's business must be marked there as an own company too. No answer from the registry is a no.
+
+| Step | What happens |
+|---|---|
+| Prepare | Name, app ID and one line for the reviewer. The address comes from the shop. Nothing is sent |
+| Send | The owner presses the button, after a warning: AccessLobby never changes these values, and never gives an app ID twice. A lost answer can be asked for again |
+| DNS record | The page shows the TXT record. "Check now" asks AccessLobby to look, at most once a minute |
+| Review | A person at AccessLobby reads it. "Check now" shows the newest state |
+| Use | Puts the client into the shop's draft. The owner publishes. The shop's server must also let its sign-in follow the dashboard (`SETTINGS_MAY_SELL`) |
+
+A registration works at one address only. When the shop has moved, the page says so, and a new request is needed.
+
+**Switching it on**, once, by the owner, on staging first:
+
+1. At AccessLobby, under Services and agents, register a **Service** for the organization that runs the platform, and tick "It may ask for sign-in for new shops". That can't be added later. A second person there approves it.
+2. In a terminal inside the dashboard's container, run the command [above](#switching-it-on-for-a-shop) that makes a key pair. Paste the public half on the service's page: only the part inside the outer braces, from `{"kty"` to its closing brace.
+3. Type `SHOP_ACCOUNTS` in the dashboard's Environment tab, on one line: `{"issuer":"…","api":"…","website":"…","clientId":"…","kid":"…"}`. The last two stand on the service's page. The private half goes in `SHOP_ACCOUNTS_KEY`, and nowhere else.
+4. Deploy, and send the first request for a test shop.
+
+The code is `dashboard/src/shop-accounts.ts` and `dashboard/src/lobby-service.ts`. AccessLobby's calls are described on [its issue 397](https://github.com/WB-DevWorld/AccessLobby/issues/397).
+
 ## Customers of an earlier shop
 
 `earlierShop` in the shop's record holds the address of the old shop's account page, and of its page for tracking an order. With it, the sign-in page says that the old password won't work here, and the account pages link to the old orders. Nothing is copied, and nobody is matched by email. Remove it when the old shop's account pages close. Only the server's file sets it, never the dashboard, because customers type a password there.
@@ -84,7 +107,7 @@ An account shows an order's address and phone number, and the private link hides
 | Later or on another device: the confirmed AccessLobby email is the order's | Types the phone number of the order | The email is the order's |
 
 - The phone number is there for a mistyped email at the checkout. Then a stranger has the link and that email address, but not the number. It is also there for a shared phone or an internet café, where somebody else signs in after the guest (AccessLobby asked for this, [issue 397](https://github.com/WB-DevWorld/AccessLobby/issues/397)). The button names the account for the same reason.
-- Five tries with a phone number for each order and hour, in each copy of the shop (a new release starts the count again). Only somebody with one of the other proofs uses them up.
+- Five tries with a phone number for each order and hour, [over all copies that share a store](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts), otherwise in each copy (then a new release starts the count again). Only somebody with one of the other proofs uses them up.
 - Every refusal reads the same, so nobody learns whose order it is. An order that is in an account stays there.
 - Medusa changes only whose order it is. Its email, price, payment and address stay.
 - A shop with rules for customers of other shops asks its question first.
@@ -98,6 +121,20 @@ An account shows an order's address and phone number, and the private link hides
 - The customer's Medusa ID and email come from the sign-in, never from the form. An email its owner has not confirmed sends nothing.
 - Anything but `received: true` counts as not sent. The page then says so and keeps what was typed, in memory, for 15 minutes. Trying again uses the same request number, so ERPNext makes no second Lead.
 - No documents yet. Only the server's file sets it, never the dashboard. No real shop has it until the Bridge's side is on staging and one request has arrived there.
+
+### Kept by the back end
+
+**Built 28 December 2026, off everywhere, and tried only with made-up requests and a pretend Bridge.** Without it, a request that can't reach ERPNext is lost unless the customer tries again. With it, the shop gives the request to the dashboard's door for shops, `/trade`, and [the back end](BACK-END.md) writes it down before anybody says yes (`backend/src/service/trade.ts`). Then it passes the request on by itself.
+
+- **No sign-in is needed later.** The Bridge asks for the shop's own login and takes the customer's Medusa ID and confirmed email as facts from the shop's server. So the back end can send it after the customer has left. It keeps no token.
+- **One number.** The form's `request_id` is the key at every step. Sent twice, by the shop or by the back end, ERPNext has it once. **Both have to use the same login for a shop:** the Bridge refuses a number that came from another store.
+- **It tries 16 times over about a day and a half,** first after 30 seconds, then with growing pauses. When ERPNext refuses the request itself, it stops after three tries. Then it waits for a person, and the log says `trade_request_stopped`.
+- **The customer's page asks anew each time it is opened:** being passed on, tried again, waiting for one of us, or with the sales team and its reference. When nobody can tell, it says that.
+- **When the dashboard or the back end doesn't answer,** or has no login for the shop, the shop sends the request itself, as before.
+- **Staff who answer customers see it** under "Customers' questions": the number, how far it is, and ERPNext's reason. The list names nobody. Opening one stands in the history. They can send it again, and the shop's owner can delete it.
+- **It is kept until the shop's owner deletes it,** like other requests. Deleting it here leaves the Lead in ERPNext, where a person erases it. Delete it here first: a request that still waits would make a new Lead.
+
+**Switch on,** in this order, once the back end runs: `ERPNEXT_URL` and `TRADE_LOGINS` on the back end (`<shop>=<key>:<secret>`, the value the shop's server has in the variable that `keyEnv` names), `trade` in `BACKEND_PARTS` on the dashboard, and `"keep": true` in `tradeRequests` in the server's file. The shop must be published in that dashboard. **Go back:** take `keep` out again. What was kept is still passed on.
 
 ## Testing a real sign-in
 

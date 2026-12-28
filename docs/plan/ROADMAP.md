@@ -21,7 +21,7 @@ The order of steps across all teams is in [the opening day](OPENING-DAY.md). Eve
 
 - Messages about an order (placed, paid, sent, cancelled). No system sends any for this shop today.
 - The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The returns page is in, with 14 days (the owner's choice, 24 December 2026). Left as it is for now (the owner, 26 December), to be looked at again: what happens when the shop sends faulty or wrong goods. Still open: a lawyer's look. The product page, the basket and the payment page link to them once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
-- Somebody who is called when it breaks.
+- Names for the people who help customers and who are called when it breaks. [The jobs](../operations/SUPPORT-AND-NIGHT-DUTY.md), [the steps](../runbooks/TROUBLE.md) and [the practice day](../runbooks/PRACTICE-DAY.md) are written; the owner names the people.
 
 ## 3. Being built now
 
@@ -33,7 +33,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 
 | What | Needs |
 |---|---|
-| Sales outside Ghana | Dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
+| Sales outside Ghana | The shop's part is built and switched off ([how](../architecture/SELLING-ABROAD.md)). The owner's answers to five questions there, the company that sells in dollars, dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
 | Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
 | Asking for a price for a large quantity | Built and switched off ([how](../architecture/BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Order emails, somebody who answers, and the privacy page |
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |

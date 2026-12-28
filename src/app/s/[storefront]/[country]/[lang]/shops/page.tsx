@@ -4,11 +4,12 @@ import { Suspense } from "react"
 import { Icon } from "@/components"
 import { colours } from "@/components/look"
 import { sale } from "@/components/catalogue/offer"
+import { searchesAll } from "@/lib/all-stores"
 import { listing } from "@/lib/catalogue"
 import type { Language, Storefront } from "@/lib/config"
 import { market, NoAnswer, Refused } from "@/lib/medusa"
 import { money } from "@/lib/money"
-import { neighbours } from "@/lib/neighbours"
+import { allNeighbours } from "@/lib/neighbours"
 import { type Params, where } from "@/lib/page"
 import { outside } from "@/media/address"
 import { Picture } from "@/media/picture"
@@ -21,10 +22,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 const FEW = 3
 /** The other shops on the platform that chose to be found, each in its own colours. The page never says who is signed in. */
 export default async function Shops({ params }: { params: Params }) {
-  const w = await where(params), { t, shop } = w, list = neighbours(w)
+  const w = await where(params), { t, shop } = w, list = await allNeighbours(w)
   if (!shop.access?.showsOthers) notFound()
   return <>
     <h1>{t.otherShops}</h1><p className="intro">{t.otherShopsWhy}</p>
+    {list.length > 0 && searchesAll(shop) && <form action={`${w.path}/shops/search`} className="row everywhere"><input type="text" enterKeyHint="search" name="q" maxLength={100} aria-label={t.allWhat} placeholder={t.allWhat} required /><button>{t.allTitle}</button></form>}
     {!list.length && <div className="nothing"><Icon name="grid" /><p>{t.otherShopsNone}</p><p><a className="button" href={w.path}>{t.keepShopping}</a></p></div>}
     <div className="me-shops">{list.map((s) => <section className="panel" key={s.id} style={colours(s.shop)} aria-labelledby={`shop-${s.id}`}>
       <header>{s.shop.brand.logoUrl && <img src={outside(s.shop, s.shop.brand.logoUrl)} alt="" loading="lazy" />}<div><h2 id={`shop-${s.id}`} lang={s.language}>{s.name}</h2><p className="soft">{s.address}</p></div></header>

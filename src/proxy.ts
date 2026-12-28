@@ -1,23 +1,19 @@
-import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
 import { busy } from "./lib/busy"
 import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
-import { allow, atMost, costly, mayRead } from "./lib/limit"
+import { atMost, costly } from "./lib/limit"
 import { askerOf, roomFor } from "./lib/pressure"
-import { previewGate } from "./lib/preview"
+import { ENDED, originalId, previewGate, strangerTo } from "./lib/preview"
 import { noteCampaign } from "./lib/campaign"
 import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
+import { same } from "./lib/same"
 import { visitorOf } from "./lib/visitor-address"
 import { countVisit, measures } from "./measure/tally"
 import { isPerson, opensPage, sourceOf } from "./measure/visitor"
-
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a), y = Buffer.from(b)
-  return x.length === y.length && timingSafeEqual(x, y)
-}
+import { allow, mayRead } from "./lib/visitor-limits"
 
 /** No website may show a shop in a frame, so none can trick its customers. The dashboard may show a draft, beside its form. A browser follows this and not X-Frame-Options when both are there. */
 const framers = (shop: Storefront) => (shop.preview && live.dashboard) || "'none'"
@@ -39,11 +35,11 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
 }
 
 /**
- * A private order link and the newsletter's confirming link are keys to something, so nobody may note them down.
+ * A private order link, the link of a conversation and the newsletter's confirming link are keys to something, so nobody may note them down.
  * "no-transform" stops Cloudflare from adding its visitor counter, which would report the page's address,
  * and the next page learns only which website somebody came from.
  */
-const SECRET_ADDRESS = /^\/s\/[^/]+\/[a-z]{2}\/[a-z]{2}\/(order\/.|newsletter\/?$)/
+const SECRET_ADDRESS = /^\/s\/[^/]+\/[a-z]{2}\/[a-z]{2}\/(order\/.|help\/talk\/.|newsletter\/?$)/
 const KEEP_ADDRESS = { "cache-control": "private, no-store, no-transform", "referrer-policy": "strict-origin" }
 
 /** A visit begins with a page opened from outside the shop. Coming back from paying is not one. */
@@ -66,6 +62,8 @@ function opensIn(shop: Storefront, { headers, cookies }: NextRequest) {
   return `${shop.publicOrigin}${shop.publicPath}/${country}/${languagesFor(shop, country)[0]}`
 }
 
+const PLAIN = { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" }
+
 /** Whom to count. Once an hour the log says that a shop's limits can't work. */
 const mayComplain = atMost(3_600_000)
 function counted(shop: Storefront, request: NextRequest) {
@@ -76,10 +74,18 @@ function counted(shop: Storefront, request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
+  if (pathname === "/healthz" || pathname === "/healthz/shops" || pathname === "/health/alerts") return NextResponse.next()
 
-  const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
-  let found = look()
+  const host = request.headers.get("host") ?? ""
+  // Whoever has no pass learns nothing about a draft, and nobody asks the dashboard for them.
+  if (live.each && strangerTo(host, request.nextUrl, (name) => request.cookies.get(name)?.value)) return new NextResponse(ENDED, { status: 403, headers: { ...PLAIN, "content-security-policy": `frame-ancestors ${live.dashboard ?? "'none'"}` } })
+  const look = async () => resolve(live.each ? await live.each.at(host, pathname) : storefronts(), host, pathname)
+  let found: Awaited<ReturnType<typeof look>>
+  try { found = await look() } catch (error) {
+    if (!live.each) throw error
+    // The dashboard is away, and nobody here has ever had this shop. A search engine must not take that for a shop that is gone.
+    return new NextResponse("We can't open this shop at the moment. Please try again in a minute.", { status: 503, headers: { ...PLAIN, "retry-after": "30" } })
+  }
   // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.
   if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
   // No browser may remember the way from an earlier domain: if the shop goes back to it, the two redirects would send people round and round.
@@ -89,8 +95,8 @@ export async function proxy(request: NextRequest) {
     const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
     if (stop) { stop.headers.set("content-security-policy", `frame-ancestors ${framers(found.storefront)}`); return stop }
     if (!/\/media\/|\/icons\//.test(found.path)) {
-      await live.refresh?.()
-      found = look()
+      await live.refresh?.(originalId(found.storefront.id))
+      found = await look()
       if (found.kind !== "page") return new NextResponse("This draft has changed. Open it again from the dashboard.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
     }
   }
@@ -108,7 +114,7 @@ export async function proxy(request: NextRequest) {
     const visitor = counted(found.storefront, request)
     // Speed reports, page views, open pages and Medusa's notices have their own counts, so they never use up somebody's forms.
     const kind = /\/(vitals|visits|viewing|order-placed)$/.exec(found.path)?.[1] ?? ""
-    if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+    if (visitor && !await allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
   if (request.method === "GET" || request.method === "HEAD") {
     const asker = askerOf(found.storefront.id, found.path, request.nextUrl.searchParams, request.cookies.getAll().map((c) => c.name))
@@ -117,7 +123,7 @@ export async function proxy(request: NextRequest) {
   const read = costly(found.path, request.nextUrl.searchParams)
   if (read) {
     const visitor = counted(found.storefront, request)
-    if (visitor && !mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
+    if (visitor && !await mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
   }
   const at = pathname.replace(/\/+$/, "")
   if (request.method === "GET" && at === found.storefront.publicPath) {

@@ -97,7 +97,9 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 | `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes |
 | `checks.yml` | Changes to more than documents, in pull requests and on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
 | `backend.yml` | Changes to `backend/`, and to what it shares with the shop. `checks.yml` runs too | Types, build and tests of the back end |
-| `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
+| `copies.yml` | Changes to `recovery/` | Builds the image for [copies elsewhere](../operations/RECOVERY.md), loses a server and brings it back. On `main` it publishes the image |
+| `servers.yml` | Changes to `recovery/servers/` | Checks and plans [servers in code](../operations/RECOVERY.md#servers-in-code) with made-up providers. It has no keys and rents nothing |
+| `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records. The dashboard's also every month | A whole release with the real image. The dashboard's then loses a server and builds it again from a copy |
 | `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
 | `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |
 | `payments.yml` | By hand, any time | Closes payment within minutes; opens it again |

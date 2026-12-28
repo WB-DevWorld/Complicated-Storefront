@@ -1,5 +1,6 @@
 "use client"
 import { useRef, useState, type ReactNode } from "react"
+import { Picture } from "@/media/picture"
 import { Arrows } from "../arrows"
 import { Icon } from "../icons"
 
@@ -22,7 +23,7 @@ export function Gallery({ slides, thumbs, large, words }: { slides: ReactNode[];
     <dialog ref={dialog} className="closer" aria-label={words.pictures} onClose={() => setOpen(false)}>
       <button type="button" className="quiet" onClick={() => dialog.current?.close()}><Icon name="close" />{words.close}</button>
       {large.length > 1 && <div className="turn"><button type="button" className="quiet" onClick={() => turn(-1)}>{words.prev}</button><button type="button" className="quiet" onClick={() => turn(1)}>{words.next}</button></div>}
-      {open && <div className="sheet" data-near={near || undefined} onClick={() => setNear(!near)}><img className="pic" src={large[at]} alt="" /></div>}
+      {open && <div className="sheet" data-near={near || undefined} onClick={() => setNear(!near)}><Picture picture={large[at]} alt="" priority /></div>}
     </dialog>
   </div>
 }

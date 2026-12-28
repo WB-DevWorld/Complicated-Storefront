@@ -37,9 +37,11 @@ The shop has no database.
 | `medusa` | `urlEnv`, `publishableKeyEnv`, `customerKeyEnv`: names of variables. `salesChannelId`, `shipsFrom` | same |
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop. A country without prices of its own or borrowed ones is told where the shop sells (the `checkoutCountries` that have a region in Medusa), with a link there. The country chooser puts these countries first too, names the visitor's own only when it is one of them, and keeps every other version one press below; this ends by itself once a region or a `priceCountry` with prices covers it | same |
-| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page | same |
+| `abroad` | The countries abroad that somebody has decided about: who pays import duty, and what an order's goods may be worth. A country abroad that isn't here can't pay. Only the server's file sets it | `src/settings/abroad.ts`, see [SELLING-ABROAD.md](SELLING-ABROAD.md) |
+| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page. `currencies` it takes, and the currency it is really `chargedIn`: [only the server's file](SELLING-ABROAD.md#the-settings) sets these two | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
-| `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. Only the server's file sets these three | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
+| `marketplace` | Several businesses sell here, each with its own deliveries ([what changes](BUYING-FROM-SEVERAL-SELLERS.md)). Off by default; only the server's file sets it | same |
+| `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. `fromMedusa`: whether Medusa's own words and extra days count, off. Only the server's file sets these four | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
@@ -117,6 +119,7 @@ erDiagram
 | `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
 | `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them. [The back end](BACK-END.md#how-the-day-totals-move) keeps them instead once it is switched on | `dashboard/src/totals.ts` |
+| `shop-accounts` | [Requests to AccessLobby](SIGN-IN.md#asking-for-accounts-of-a-new-shop) for customer accounts of a new shop: what was asked and where it stands. Nothing about a customer | `dashboard/src/shop-accounts.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
@@ -138,7 +141,7 @@ erDiagram
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
 | `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
-| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
+| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start`, `…/checkout/amount` | Checkout. `start` goes to the payment page, or first to `amount` when the card is charged in another currency than the basket's |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
 | `…/order/keep` | Puts a guest's order in the signed-in person's account. 404 while `keepOrders` is off |
@@ -152,6 +155,8 @@ erDiagram
 | `…/account/trade` | A business asks for trade prices |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
 | `…/shops` | Other shops that chose to be found. 404 where the shop shows none |
+| `…/shops/search`, `…/shops/offers` | [One search over all of them](SEARCH-ALL-STORES.md), and what each asks for the same product. 404 while it is off |
+| `…/sellers/<handle>` | [One seller](SEARCH-ALL-STORES.md#a-sellers-page) and its goods, in a shop with several. 404 in every other |
 | `…/pages/<name>` | Pages written by staff |
 | `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come, or is over, answers 404. An earlier name leads to the new one |
 | `…/articles/topics/<name>` | The articles about one topic |
@@ -195,7 +200,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
 | `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`, and no number at all when that is only the PIM's own count, such as `PIM-000016`. Search and quick order find both, and the variant's `barcode`, `ean` and `upc` (`numbersOf`), so somebody can type the number under the bars. Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
-| `cetech_delivery`, on a delivery choice | The region it is for, the hour to order by, the dates without delivery, and the time zone. Read already, **not sent yet** |
+| `cetech_delivery`, on a delivery choice | The region it is for, the hour to order by, the dates without delivery, and the time zone. Medusa's staging sends them, its production doesn't yet. Its [short names, French and extra days](DELIVERY-CHOICES.md#medusas-own-words-and-extra-days) are read only with `delivery.fromMedusa` |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search. A row with `channels` is for those shops alone (**Send Each Shop's Own Words** in the Bridge, off): `ownWords` in `src/lib/medusa.ts` takes another shop's out as a product is read. `cetech_words_by_channel` repeats the same words, so we don't read it |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
@@ -205,6 +210,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_units_in_pack` | Pieces in a pack |
 | `cetech_wholesale_from`, on a variant | From how many pieces [wholesale begins](BUYING-AS-A-BUSINESS.md#where-wholesale-begins). The Bridge sends it behind a switch, off. The last step then comes without an end |
 | `cetech_rate` | The day's rate, on the region |
+| `cetech_charge`, in the `data` of a payment session | The exact amount, currency, rate and day of a payment that is charged in another currency than the basket's. Read already, **not agreed and not sent** ([the proposal](SELLING-ABROAD.md#the-amount-on-the-payment)) |
 | `<prefix>_pictures` | Ready-made pictures; the prefix is `media.fieldPrefix` |
 
 ## A request for trade prices
@@ -226,6 +232,8 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
+| `POST SETTINGS_URL/all-stores/<turn, goods, done, search, compare, markets or seller>` with the key | [The search over all stores](SEARCH-ALL-STORES.md): which stores to read, their goods, and questions. `markets` and `seller`: which stores have several sellers, and who one is. Shapes in `src/settings/all-stores.ts`. 404 while it is off, 409 when another server reads that store |
+| `POST SETTINGS_URL/order-parts/<look or return>` with the key | [An order seller by seller](BUYING-FROM-SEVERAL-SELLERS.md#the-orders-page), and a request to send goods back. Shapes in `src/settings/order-parts.ts`. 404 until `BACKEND_PARTS` names `parts`, 409 with the reason when it is refused, 502 when the back end doesn't answer |
 | `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
@@ -257,7 +265,10 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
 | `ADDRESS_FROM` | `router`: every request comes through a router that adds the caller to `x-forwarded-for`. Left out, a shop without an edge key has no limits ([why](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) | Set in `deploy/compose.yml` |
+| `LIMITS_URL` | A Redis in which all copies of the shop [count visitors together](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts). Left out, each copy counts for itself | No. Needed with more than two copies |
 | `ORDER_EMAIL_MARKS` | The folder of marks for [order emails](ORDER-EMAILS.md#where-the-marks-are) | Set by `deploy/render.mjs` when a shop sends them |
+| `ORDER_EMAILS_BY_BACKEND`, `ORDER_EMAILS_AGAIN_SECONDS` | The shops whose [order emails the back end sends](ORDER-EMAILS.md#sent-by-the-back-end), with commas; and the seconds between two tries of what couldn't be handed over, 60 when left out | No |
+| `SETTINGS_ON_DEMAND`, `SETTINGS_CACHE_URL` | `1`: [a shop is loaded when somebody opens it](PUBLISHED-SETTINGS.md), and the cache that several servers share | No |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
 | `BACK_SECONDS` | How often, in seconds, the shop looks whether what customers wait for [is back](ASKED-FOR.md); 300 when left out | No |
 | `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
@@ -269,17 +280,18 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `OWNER_PERSON_ID` | The first platform owner |
 | `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
+| `SHOP_ACCOUNTS`, `SHOP_ACCOUNTS_KEY` | [Asking for customer accounts of a new shop](SIGN-IN.md#asking-for-accounts-of-a-new-shop). Optional. The key is secret |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
 | `ERPNEXT_URL`, `ERPNEXT_LOGINS`, `ERPNEXT_SECONDS` | ERPNext's address with https, each shop's own login to send [what customers ask for](ASKED-FOR.md#sent-to-erpnext-by-itself), and the seconds between rounds, 300 when left out. Off without the first two |
 | `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their texts and menus, and without pictures |
 
-GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
+GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md). `ERRORS_DSN` (secret, off when empty) and `ERRORS_ENVIRONMENT`, in the shop, the dashboard and the back end, say [where faults are collected](../operations/OPERATIONS.md#collected-faults). The settings (`COPIES_…`, `KEEP_…`) and log events of the copies kept elsewhere are in [their page](../operations/RECOVERY.md#settings).
 
 ## The back end
 
-On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`), and `POST /service/…` for [what customers ask](BACK-END.md#how-what-customers-ask-is-switched): `ask` and `mails` with what the shop sends, the rest for staff's pages (`backend/src/service/service.controller.ts`). `POST /partners/list`, `make`, `change`, `remove` and `report` for [referral partners](REFERRALS.md#kept-by-the-back-end), `POST /insight/profit`, and `POST /marketing/spending/write`, `take-back` and `list` for the page Sales and profit. In the dashboard, staff's own changes come to `POST /api/shops/<number>/partners` and `/spending`. `POST /service/carry` and `/partners/carry` take over once what the dashboard held. All of it is a POST, so that no name or number stands in a log of addresses. A refusal that a person should read is `{"error": "…"}`. Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `order_not_understood`, `round_failed`, `wants_not_sent`, `worker_failed`.
+On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`), and `POST /service/…` for [what customers ask](BACK-END.md#how-what-customers-ask-is-switched): `ask` and `mails` with what the shop sends, the rest for staff's pages (`backend/src/service/service.controller.ts`). `POST /partners/list`, `make`, `change`, `remove` and `report` for [referral partners](REFERRALS.md#kept-by-the-back-end), and `earnings`, `terms`, `decide` and `hand-on` there for [what they earn](REFERRALS.md#what-a-partner-earns), `POST /orders/list` and `one` for [staff's orders](BRAND-ORDERS.md#asked-through-the-back-end), which it asks Medusa for and doesn't keep, `POST /messages/add` for [order emails](ORDER-EMAILS.md#sent-by-the-back-end), `POST /insight/profit`, `/insight/goods` and `/insight/goods/here`, and `POST /marketing/spending/write`, `take-back` and `list` for the page Sales and profit. `POST /catalogue/…` for [offers of outside businesses](OFFERS.md) (`backend/src/catalogue/catalogue.controller.ts`). `POST /search/turn`, `goods` and `done` fill [the search over all stores](SEARCH-ALL-STORES.md), and `/search/search` and `compare` answer it. `POST /ledger/…` for [sellers' money](SELLER-LEDGER.md#asking-it), and `POST /parts/…` for [each seller's part of an order](ORDER-PARTS.md#asking-it), `POST /delivery/…` for [deliveries](DELIVERIES.md#asking-it). For [sellers](SELLERS.md): `POST /sellers/store/…` for a store's staff and `/sellers/mine/…` for the people who sell, whose rights are checked there at each question, and `/sellers/customer/…` for customers. The shop asks for them at `POST /sellers` of the dashboard, with `SETTINGS_KEY` (shapes in `src/settings/sellers.ts`). In the dashboard, staff's own changes come to `POST /api/shops/<number>/partners`, `/spending` and `/offers`. A seller's own changes to offers come to `POST /api/selling/<application>/offers/save` and `move`, and pictures to `/pictures`, as bytes. `POST /service/carry` and `/partners/carry` take over once what the dashboard held. `POST /receiving/banks`, `look`, `add`, `list`, `choose` and `take-back` for a business's [receiving accounts](RECEIVING-ACCOUNTS.md), and `main`, `status` and `waiting` for the platform's own people. `POST /plans/offered`, `of` and `choose` for a store's [plan](PLANS.md), and `all`, `make`, `change`, `give`, `settle`, `rates` and `rate` for the platform's own people. `POST /opening/business`, `find`, `free`, `begin`, `state`, `connection`, `again`, `open` and `pause` for a business that [opens a store](OPENING-A-STORE.md), and `waiting` and `stuck` for the platform's own people. All of it is a POST, so that no name or number stands in a log of addresses. A refusal that a person should read is `{"error": "…"}`. Without the key on its server these are 404, with a wrong one 401. For Medusa's payment module, with `QUOTE_KEY`: `POST /medusa/quotes` ([how a payment is divided](ORDER-PARTS.md#how-a-payment-is-divided)). It makes sales channels, keys, stock places, parcels, refunds and delivery choices through Medusa's admin API ([how](BACK-END.md#how-something-is-made-in-medusa)). It books with [Delivery HQ](DELIVERIES.md#the-contract-with-delivery-hq) under `DELIVERY_HQ_URL`. Its log events: `database_lost`, `delivery_not_followed`, `engine_refused`, `job_failed`, `job_gave_up`, `ledger_compared` (as an error when something differs), `order_needs_a_person`, `order_not_understood`, `round_failed`, `wants_not_sent`, `worker_failed`.
 
 ## Log events
 
@@ -289,12 +301,18 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 |---|---|
 | `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
+| `charge_unclear` | A payment in another currency came without its exact amount, or with one that doesn't fit the basket. With `cart` and `provider`. Nobody was sent to pay |
 | `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_name_not_kept` | A name changed at AccessLobby could not be written to Medusa. The page went on |
 | `customer_joined`, `customer_left` | Somebody started or stopped using their account in this shop. With `how`, never with who |
 | `customer_not_on_basket`, `account_left_out_of_checkout`, `own_prices_failed` | A signed-in customer went on as a guest, or with public prices |
 | `sign_in_failed` | A sign-in was refused or broke |
 | `trade_request_not_sent` | A business's request was not taken. Only the answer's status is logged |
+| `trade_request_not_kept` | The dashboard didn't take a business's request to keep it. With the status |
+| `order_email_…` | [What each one means](ORDER-EMAILS.md#what-the-log-says) |
+| `trade_request_failed`, `trade_request_waits`, `trade_request_stopped` | From the back end: ERPNext didn't take a request and it is tried again; no login for that shop yet; it is given up and a person has to look |
+| `message_not_sent`, `message_too_old`, `mail_not_passed_on` | From the back end: an email wasn't sent, or is too old to go out. From the dashboard: it couldn't pass one on. Never to whom |
+| `orders_away` | From the dashboard: the back end didn't answer about staff's orders |
 | `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
 | `help_message_sent`, `help_message_failed` | A customer's message went to staff, or did not. The topic or the mail service's code, never who wrote or what |
 | `request_not_kept`, `requests_unavailable`, `answer_not_sent` | The dashboard did not take a customer's message, can't be asked for answers, or an answer's email didn't go out. Never who or what |
@@ -306,18 +324,27 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
+| `all_stores_not_read`, `all_stores_silent` | A store could not be read for the [search over all stores](SEARCH-ALL-STORES.md), with the store and why, and is tried again; or that search did not answer a page. Never what was searched |
+| `search_unknown_place` | From the back end: a product in Medusa names a seller place that isn't in its store. It is found without its seller |
+| `all_stores_failed` | From the dashboard: the back end didn't answer about that search |
 | `sold_unavailable` | The pieces sold could not be read. The last ones stay |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `draft_not_understood` | From the dashboard: a shop's draft could not be read, so its preview was left out. The other shops and what is public go on |
 | `domain_changed` | From the dashboard: a brand's domain has a new status |
 | `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
 | `totals_handed_over`, `totals_not_handed_over` | From the dashboard: the back end has what was counted before, with the number of rows; or not yet, and it is tried again every minute |
 | `service_not_used` | From the dashboard: `BACKEND_PARTS` names `service`, but it holds requests or wishes of its own, so it goes on keeping them itself. `partners_not_used` says the same of referral partners |
 | `service_moved`, `service_not_moved`, `partners_moved`, `partners_not_moved` | From the dashboard, with `move` in `BACKEND_PARTS`: its own lists were copied to the back end, with how many of each; or the back end refused, with the reason, and a person has to look at both lists |
-| `service_away`, `mails_not_read`, `service_history_late` | From the dashboard: the back end didn't answer about what customers ask, or its lines for the history couldn't be written yet. Tried again within a minute. For referral partners: `partners_away`, `partners_history_late` |
-| `profit_away` | From the dashboard: the back end didn't answer the page Sales and profit or its form |
+| `plan_without_price` | From the back end: a store owes a month, but its price can't be said in its country's money, because [the rate](PLANS.md#which-currency) is missing. It isn't charged |
+| `account_change_not_told` | From the back end: somebody asked for [another account](RECEIVING-ACCOUNTS.md), and `MAIL_SENDERS` has no `platform`, so no owner got an email. The page and the history show it |
+| `opening_away`, `brand_not_told` | From the dashboard: the back end didn't answer about [opening a shop](OPENING-A-STORE.md), so nothing was changed there; or it didn't hear that a brand was renamed, suspended or closed. It hears it the next time anybody opens one of the company's money pages, and the shops of a suspended brand are closed at once all the same |
+| `service_away`, `mails_not_read`, `service_history_late` | From the dashboard: the back end didn't answer about what customers ask, or its lines for the history couldn't be written yet. Tried again within a minute. For referral partners: `partners_away`, `partners_history_late`. For ways of delivery: `delivery_history_late` |
+| `registry_listed`, `registry_left_out`, `registry_not_listed` | From the dashboard: the back end's registry knows the brands and shops, with how many; or some it couldn't take over, by their short name and why, and a person has to look; or it didn't answer, and is asked again within a minute |
+| `profit_away` | From the dashboard: the back end didn't answer the page Sales and profit or its form, or the page What sells |
+| `stock_not_read`, `product_not_understood` | From the back end: a look at a channel's stock failed, with the channel and the reason, and is tried again within five minutes; or a product of Medusa isn't as we know them, with its number |
 | `backend_settings_wrong` | From the dashboard: `BACKEND_URL` or `BACKEND_KEY` is missing, too short or not an address it may use. The dashboard then does the work itself |
 | `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |
 | `visitor_unknown` | A form or search came, and nobody trustworthy says from whom, so no limit works. At most once an hour for a shop |
