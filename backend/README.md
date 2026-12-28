@@ -1,6 +1,6 @@
 # The back end
 
-The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, for what customers ask, for referral partners and for the report on sales and profit. It can read orders from Medusa and email staff's answers itself. All of it is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
+The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, for what customers ask, for referral partners and for the report on sales and profit. It can read orders from Medusa and email staff's answers, and the order emails that a shop hands over, itself. All of it is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
 
 ## Start it
 
