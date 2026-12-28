@@ -12,7 +12,7 @@ export type Seller = z.infer<typeof seller>
 
 export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "lang", "goods"] as const
 export type Detail = (typeof DETAILS)[number]
-const number = z.number().nullish(), dispute = idShape("dsp"), rating = idShape("rat"), part = idShape("prt"), minor = z.int().min(0).max(1e12)
+const number = z.number().nullish(), dispute = idShape("dsp"), rating = idShape("rat"), part = idShape("prt"), picture = idShape("pic"), data = z.base64().min(1).max(4_000_000), minor = z.int().min(0).max(1e12)
 export const forStore = {
   which: z.strictObject({ shops: z.array(shop).max(1000) }),
   shop: z.strictObject({ shop }),
@@ -27,6 +27,8 @@ export const forStore = {
   judge: z.strictObject({ shop, person: staff, id: dispute, amount: minor, reason: box }),
   say: z.strictObject({ shop, person: staff, id: dispute, words: box }),
   letter: z.strictObject({ shop, person: staff, id: dispute, key: z.string().max(200), do: z.enum(["again", "told"]) }),
+  picture: z.strictObject({ shop, id: dispute, picture }),
+  drop: z.strictObject({ shop, person: staff, id: dispute, picture }),
   /** With a reason the text is refused, without one everybody can read it. */
   read: z.strictObject({ shop, person: staff, id: rating, what: z.enum(["words", "reply"]), text: box, reason: z.enum(["off-topic", "insult", "private", "advert", "fake", "unlawful"]).nullish() }),
   taken: z.strictObject({ ids: z.array(z.string().regex(/^\d{1,18}$/)).max(1000) }),
@@ -41,6 +43,8 @@ export const forSeller = {
   send: z.strictObject({ person: seller, id, offer: z.strictObject({ commission: z.int(), payout_days: z.int(), new_payout_days: z.int(), new_days: z.int() }) }),
   act: z.strictObject({ person: seller, id, do: z.enum(["pause", "resume", "leave"]) }),
   dispute: z.strictObject({ person: seller, id, dispute }),
+  add: z.strictObject({ person: seller, id, dispute, data }),
+  picture: z.strictObject({ person: seller, id, dispute, picture }),
   answer: z.strictObject({ person: seller, id, dispute, do: z.enum(["say", "offer", "accept", "appeal"]), words: box.nullish(), amount: minor.nullish() }),
   reply: z.strictObject({ person: seller, id, rating, words: box.nullable() }),
 }
@@ -50,6 +54,8 @@ export const forCustomer = {
   order: z.strictObject({ ...customer, order: z.string().regex(/^[\w-]{1,100}$/) }),
   open: z.strictObject({ ...customer, part, about: z.enum(["late", "different", "damaged", "other"]), words: box, amount: minor.min(1).nullish(), country: z.string().regex(/^[a-z]{2}$/), lang: z.enum(["en", "fr"]) }),
   act: z.strictObject({ ...customer, dispute, do: z.enum(["say", "accept", "withdraw", "appeal"]), words: box.nullish(), amount: minor.nullish() }),
+  add: z.strictObject({ ...customer, dispute, data }),
+  picture: z.strictObject({ ...customer, dispute, picture }),
   rate: z.strictObject({ ...customer, part, stars: z.int().min(1).max(5), words: box.nullish() }),
   unrate: z.strictObject({ ...customer, part }),
   ratings: z.strictObject({ shop, place: placeId, page: z.int().min(1).max(10_000).default(1) }),

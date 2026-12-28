@@ -11,6 +11,7 @@ import { Ledger, payoutPaid } from "../src/ledger/index.js"
 import { rulesShape } from "../src/ledger/shares.js"
 import { changeAsked } from "../src/receiving/index.js"
 import { Letters } from "../src/sellers/letters.js"
+import { DisputePictures } from "../src/sellers/pictures.service.js"
 import { Waiting } from "../src/sellers/waiting.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
@@ -186,6 +187,32 @@ it("lets nobody of the staff judge, or read a buyer's words, about a seller that
   expect(await store("read", { person: ama, id: r.id, what: "words", text: "Broken", reason: "fake" })).toEqual(own)
   // Somebody who sells here too judges about the others.
   await good(store("judge", { person: { ...efua, account: pid("kofi") }, id: dispute, amount: 0, reason: "x" })); await good(store("read", { person: { ...efua, account: pid("kofi") }, id: r.id, what: "words", text: "Broken" }))
+})
+
+it("shows pictures only to whoever answers or judges, and lets them go 90 days after the end", async () => {
+  const DOT = "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA", { dispute, a } = await quarrel(), none = { status: 404, body: { error: "This picture isn't here any more." } }, count = async () => Number((await db.pool.query("select count(*) n from sellers.dispute_pictures where dispute = $1", [dispute])).rows[0].n)
+  const add = (data = DOT, email = buyer, shop = "market") => customer("dispute/picture/add", { dispute, data }, email, shop), sees = (picture: string, email = buyer) => customer("dispute/picture", { dispute, picture }, email)
+  const { id } = await good(add()), own = await good(mine("ama", "picture-add", { dispute, data: DOT })); expect(await good(sees(id))).toEqual({ data: DOT })
+  // Both sides, and staff. Each reads whose it is.
+  const both = [{ id, side: "customer" }, { id: own.id, side: "seller" }]; expect((await seen(dispute)).pictures).toMatchObject(both); expect((await good(mine("ama", "dispute", { dispute }))).pictures).toMatchObject(both)
+  expect((await good(customer("order", { order: (await parts.part(a))!.order }))).parts.find((p: any) => p.part === a).disputes[0].pictures).toMatchObject(both); expect(await good(mine("ama", "picture", { dispute, picture: id }))).toEqual({ data: DOT }); expect(await good(store("picture", { id: dispute, picture: id }))).toEqual({ data: DOT })
+  // Nobody else, and nobody through another dispute.
+  expect((await sees(id, "else@example.com")).status).toBe(404); expect((await add(DOT, "else@example.com")).status).toBe(404); expect((await add(DOT, buyer, "other")).status).toBe(404); for (const what of ["picture", "picture-drop"]) expect((await mine("kofi", what, { dispute, picture: id })).status, what).toBe(404); expect((await mine("kofi", "picture-add", { dispute, data: DOT })).status).toBe(404)
+  const second = await quarrel(); expect(await store("picture", { id: second.dispute, picture: id })).toEqual(none); expect(await customer("dispute/picture", { dispute: second.dispute, picture: id })).toEqual(none); expect((await store("picture", { id: dispute, picture: id }, "other")).status).toBe(404)
+  const at = { place: people.ama.place.id }; await on.app.get(Rights).give(pid("packer"), at, { rights: ["orders.see"] }, pid("ama")); for (const [what, body] of [["picture", { picture: id }], ["picture-add", { data: DOT }], ["picture-drop", { picture: own.id }]] as const) expect((await ask(`mine/${what}`, { person: { id: pid("packer"), name: "Packer" }, id: people.ama.app, dispute, ...body })).status, what).toBe(403)
+  // Only what the dashboard has drawn again, and not without end.
+  for (const data of [Buffer.from("<svg onload=alert(1)>").toString("base64"), Buffer.from("RIFFxxxxWAVE").toString("base64"), "not base64!"]) expect((await add(data)).status).toBe(400)
+  // Everybody takes away only their own, and only before the decision.
+  expect(await mine("ama", "picture-drop", { dispute, picture: id })).toEqual(none); expect(await customer("dispute/picture/drop", { dispute, picture: own.id })).toEqual(none); await good(customer("dispute/picture/drop", { dispute, picture: id })); expect(await sees(id)).toEqual(none)
+  const six = await Promise.all(Array.from({ length: 8 }, () => add())); expect(six.map((x) => x.status).sort()).toEqual([200, 200, 200, 200, 200, 200, 429, 429]); expect(await count()).toBe(7)
+  await good(mine("ama", "answer", { dispute, do: "say", words: "No" })); await good(store("judge", { person: efua, id: dispute, amount: 5000, reason: "x" })); const [kept, bad] = six.filter((x) => x.status === 200).map((x) => x.body.id)
+  expect((await customer("dispute/picture/drop", { dispute, picture: kept })).body.error).toContain("decided with this picture"); expect((await mine("ama", "picture-drop", { dispute, picture: own.id })).status).toBe(409)
+  // Staff can take away what nobody may keep. That it was there stays.
+  expect((await store("picture-drop", { person: { ...efua, account: pid("ama") }, id: dispute, picture: bad })).status).toBe(403); await good(store("picture-drop", { person: efua, id: dispute, picture: bad })); expect(await sees(bad)).toEqual(none)
+  const steps = (await seen(dispute)).steps.map((s: any) => `${s.side} ${s.what}`); expect(steps.filter((s: string) => s === "customer pictured")).toHaveLength(7); expect(steps).toContain("customer unpictured"); expect(steps.at(-1)).toBe("store unpictured")
+  await good(customer("dispute/act", { dispute, do: "accept" })); await good(mine("ama", "answer", { dispute, do: "accept" })); expect((await seen(dispute)).state).toBe("over"); expect((await add()).status).toBe(409); expect((await sees(kept)).status).toBe(200)
+  const pictures = on.app.get(DisputePictures, { strict: false }), ended = (days: number) => db.pool.query("update sellers.disputes set ended_at = now() - make_interval(days => $2) where id = $1", [dispute, days]); await good(customer("dispute/picture/add", { dispute: second.dispute, data: DOT }))
+  await ended(89); await pictures.clear(); expect(await count()).toBe(6); await ended(91); await pictures.clear(); expect(await count()).toBe(0); expect((await seen(dispute)).pictures).toEqual([]); expect((await seen(second.dispute)).pictures).toHaveLength(1)
 })
 
 it("tells each side by email, once, and lets days begin only when the letter was sent", async () => {

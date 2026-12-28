@@ -1,4 +1,5 @@
 "use client"
+import { useRouter } from "next/navigation"
 import { type FormEvent, Fragment, useState } from "react"
 import type { Settings } from "../sellers"
 import { useAwake } from "./awake"
@@ -46,6 +47,20 @@ export function Say({ path, body, name, label, words = "words", first }: Send & 
   return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; void go({ ...body, [words]: typed(form, words) }).then((ok) => { if (ok) form.reset() }) }}>
     <label>{name} <textarea name={words} rows={3} maxLength={3000} required /></label>
     <span className="people-do"><button className={`btn btn--style-${first ? "primary" : "secondary"} btn--size-medium`} disabled={busy}>{label}</button></span>{bad}</form>
+}
+/** Goes as soon as it is chosen. The server draws it again, which leaves out where it was taken. */
+export function AddPicture({ path }: { path: string }) {
+  const router = useRouter(), awake = useAwake(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
+  async function add(file: File) {
+    setBusy(true); setBad("")
+    try {
+      if (file.size > 15_000_000) throw new Error("This picture is too large. 15 MB is the most.")
+      const answer = await fetch(path, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file }).catch(() => { throw new Error("No connection. Please try again.") })
+      if (!answer.ok) throw new Error((await answer.json().catch(() => null) as { errors?: { message?: string }[] } | null)?.errors?.[0]?.message ?? "This picture didn’t come through. Please try again.")
+      router.refresh()
+    } catch (e) { setBad((e as Error).message) } finally { setBusy(false) }
+  }
+  return <div className="people-form"><label>Add a picture <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif" disabled={!awake || busy} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void add(file) }} /><small className="soft">{busy ? "It is on its way…" : "Six at most."}</small></label>{bad && <span role="alert" className="desk-bad">{bad}</span>}</div>
 }
 /** An amount and why. Staff decide with it, and a seller offers. */
 export function Amount({ path, body, most, digits, currency, name, why, words, label, ask, needed }: Send & { most: number; digits: number; currency: string; name: string; why: string; words: string; label: string; ask: string; needed?: boolean }) {
