@@ -12,7 +12,7 @@ import { sent } from "./together"
  * What a seller writes about their own offers (docs/architecture/OFFERS.md). Whether this person may do this
  * for the seller is asked at each request, and the place comes from that answer, never from the page.
  */
-export type Mine = Offer & { state: "draft" | "live" | "paused" | "ended"; answer: string | null; stuck: boolean; changed: boolean }
+export type Mine = Omit<Offer, "versions"> & { versions: (Offer["versions"][number] & { /** What customers can still have. Null: not known. */ left: number | null })[]; /** When the shop was last asked. */ leftAt: string | null; state: "draft" | "live" | "paused" | "ended"; answer: string | null; stuck: boolean; changed: boolean }
 
 /** Whoever may change offers sees them too. */
 export const seesOffers = (x: ForSeller) => offersOn() && x.seller.place !== null && (x.may.includes("offers.see") || mayWrite(x))

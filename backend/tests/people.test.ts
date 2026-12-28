@@ -1,7 +1,7 @@
 // The pages about people: a link that invites, who may write one, and what each page shows.
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { Database } from "../src/platform/index.js"
+import { type BusinessId, Database, newBusinessId, newStoreId, type StoreId } from "../src/platform/index.js"
 import { ALL_RIGHTS, type At, type Holds, People, Registry, RIGHTS, Rights } from "../src/registry/index.js"
 import { startBackend } from "./start.js"
 
@@ -58,6 +58,17 @@ it("shows on each page what whoever asks may give there, and nothing to a strang
   const clerk = someone("Clerk"); await rights.give(clerk.id, store, { rights: ["sellers.see"] }, boss.id); await expect(people.team(clerk, store)).rejects.toMatchObject(refused(403))
 })
 
+it("says what a page about a store or a place begins with, to somebody who works there and nobody else", async () => {
+  const packer = someone("Packer"); await rights.give(packer.id, seat, { rights: ["orders.see", "orders.send"] }, seller.id, undefined, "Esi Packer")
+  expect(await people.here(packer, seat)).toEqual({ names: { business: "Pots", store: "Market", place: "Kofi's Pots" }, stopped: false, may: ["orders.see", "orders.send"], places: [] })
+  expect(await people.here(boss, store)).toMatchObject({ may: [...ALL_RIGHTS], places: expect.arrayContaining([{ id: seat.place, name: "Kofi's Pots" }]) }); expect((await people.here(seller, seat)).may).toEqual(ALL_RIGHTS.filter((r) => RIGHTS[r] === "place")); expect((await people.here(platform, seat)).may).toEqual(ALL_RIGHTS.filter((r) => RIGHTS[r] === "place"))
+  for (const [who, at] of [[boss, seat], [seller, store], [packer, business], [someone("Nobody"), store]] as const) await expect(people.here(who, at)).rejects.toMatchObject(refused(404))
+  // What a history calls them. Where nobody told a name, the dashboard looks for it by the number.
+  const nobody = randomUUID()
+  expect([await rights.called(packer.id), await rights.called(platform.id), await rights.called(nobody), await rights.called("sellers")]).toEqual(["Esi Packer", platform.id, nobody, "sellers"])
+  await rights.take(packer.id, seat, seller.id)
+})
+
 it("lists every business only to the platform's own people", async () => {
   expect(await people.businesses(platform, "", 1)).toMatchObject({ businesses: [{ name: "Host", owners: 1, stores: [{ id: store.store, name: "Market" }] }, { name: "Pots", owners: 0, stores: [] }], more: false })
   expect((await people.businesses(platform, "mark", 1)).businesses.map((b) => b.name)).toEqual(["Host"]); expect((await people.businesses(platform, "%", 1)).businesses).toEqual([]); expect((await people.businesses(platform, "", 2)).businesses).toEqual([])
@@ -70,4 +81,15 @@ it("still shows the people of a business that was stopped, and lets nobody there
   await registry.changeBusiness(business.business as never, { status: "suspended", by })
   expect(await people.team(boss, business)).toMatchObject({ stopped: true, give: { owner: false, rights: [] } }); await expect(invite(boss, business, { owner: true })).rejects.toMatchObject(refused(403))
   await registry.changeBusiness(business.business as never, { status: "active", by })
+})
+
+it("lets only the platform's owner say which companies are their own", async () => {
+  const id = business.business as BusinessId, shop = store.store as StoreId, clerk = someone("Platform clerk"), among = () => registry.oursAmong([shop, newStoreId()])
+  await rights.staff(clerk.id, ["sellers.see"], platform.id)
+  expect(await among()).toEqual([]); for (const who of [boss, seller, clerk]) await expect(people.setOurs(who, id, true)).rejects.toMatchObject(refused(404))
+  expect((await people.team(boss, business)).ours).toBeNull(); expect((await people.team(platform, business)).ours).toBe(false); expect((await people.team(platform, store)).ours).toBeNull()
+  await people.setOurs(platform, id, true); await people.setOurs(platform, id, true); expect(await among()).toEqual([shop]); expect((await people.team(platform, business)).ours).toBe(true); expect((await people.team(boss, business)).ours).toBeNull()
+  // A change of the name by the brand's own staff leaves it alone.
+  await registry.changeBusiness(id, { legalName: "Another Name Ltd", by: boss.id }); expect(await among()).toEqual([shop])
+  await people.setOurs(platform, id, false); expect(await among()).toEqual([]); await expect(people.setOurs(platform, newBusinessId(), true)).rejects.toMatchObject(refused(404)); await rights.staff(clerk.id, [], platform.id)
 })

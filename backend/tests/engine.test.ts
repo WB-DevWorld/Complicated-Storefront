@@ -86,8 +86,7 @@ it("makes a seller's way of delivery in the store's own place, once, and changes
   await want("channel", store, { name: "Ways", kind: "marketplace", pay: null }); await want("delivery-option", one!, facts); await work()
   // Neither the store's place nor the seller's goods are there yet.
   expect(heard.map((h) => h.kind)).toEqual(["channel"])
-  const profile = real ? (await (await fetch(`${admin.url}/admin/shipping-profiles`, { method: "POST", headers: { authorization: `Basic ${Buffer.from(`${admin.key}:`).toString("base64")}`, "content-type": "application/json" }, body: JSON.stringify({ name: place, type: "seller" }) })).json() as any).shipping_profile.id : "sp_ways"
-  await db.pool.query("insert into engine.links (kind, id, business, medusa, version) values ('shipping-profile', $1, $2, $3, 1)", [place, business, profile])
+  await want("shipping-profile", place, {}); await work(); const profile = heard.find((h) => h.kind === "shipping-profile")!.medusa
   await want("stock-place", store, { name: "Ways", country: "gh", city: null }); await want("delivery-option", two!, { ...facts, name: "Slow", code: "ama-delivery-standard", regions: [], freeFrom: null })
   admin.cutAfter = "POST /admin/shipping-options"; await work(); admin.cutAfter = null; await work(); await want("delivery-option", one!, facts); await work()
   const from = heard.find((h) => h.kind === "stock-place")!.medusa, made = (id: string) => heard.findLast((h) => h.id === id)!.medusa

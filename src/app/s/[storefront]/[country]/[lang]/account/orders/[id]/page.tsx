@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { cache } from "react"
+import { cache, Suspense } from "react"
 import { hasCustomers, orderOf } from "@/auth/customer"
 import { Area, dayOf, Marks, Steps } from "@/auth/area"
 import { CollectBy, Back, CantCheck, customerPart } from "@/auth/parts"
@@ -9,6 +9,8 @@ import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
 import { LinePicture } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
+import { OrderSellers } from "@/components/order-sellers"
+import { OrderParts } from "@/components/order-parts"
 import { ReturnLink } from "@/components/returns"
 import { buyerOf } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
@@ -16,6 +18,7 @@ import { sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
 import { money } from "@/lib/money"
+import { partsOf } from "@/lib/order-parts"
 import { orderLink } from "@/lib/order-link"
 import { where } from "@/lib/page"
 import { mayWrite } from "@/lib/reviews"
@@ -40,9 +43,9 @@ export default async function PastOrder({ params }: Props) {
   const here = `${path}/account/orders/${id}`
   const s = await signedIn(w, here)
   if (s.state !== "active") return <CantCheck w={w} path={here} />
-  return customerPart(w, async () => { const o = await found(shop, s.person, id); return o && { o, momo: await unpaidMomo(shop, o) } }, (got) => {
+  return customerPart(w, async () => { const o = await found(shop, s.person, id); if (!o) return o; const [momo, parts] = await Promise.all([unpaidMomo(shop, o), partsOf(shop, o)]); return { o, momo, parts } }, (got) => {
     if (!got) notFound()
-    const { o, momo } = got
+    const { o, momo, parts } = got
     const m = (n: number) => money(n, o.currency_code, lang)
     const a = o.shipping_address, buyer = buyerOf(o), { off, codes, delivery } = sums(o, true)
     return <Area w={w} title={`${t.orderNo} ${o.display_id}`} at="/orders">
@@ -51,6 +54,7 @@ export default async function PastOrder({ params }: Props) {
         <Steps w={w} o={o} /><CollectBy w={w} o={o} />{o.fulfillment_status !== "delivered" && o.fulfillment_status !== "canceled" && <p className="soft">{t.stepsNote}</p>}
         {momo && <p className="me-pay"><a className={o.payment_status === "canceled" ? undefined : "button"} href={`${orderLink(path, shop, o.id)}/pay`}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</a></p>}
       </section>
+      {parts && <OrderParts w={w} o={o} parts={parts} here={here} returns={shop.returnRequests} />}
       <div className="me-beside">
         <section className="panel me-bought"><h2>{t.ordered}</h2>
           <ul>{o.items.map((i) => { const to = i.product_handle && `${path}/products/${encodeURIComponent(i.product_handle)}`; return <li key={i.id}>
@@ -67,7 +71,8 @@ export default async function PastOrder({ params }: Props) {
         <div>
           {a?.address_1 && <section className="panel"><h2>{t.deliverTo}</h2><address>{a.first_name} {a.last_name}<br />{a.address_1}{a.address_2 && <><br />{a.address_2}</>}<br />{a.city}{a.province && `, ${a.province}`}<br />{a.phone}</address></section>}
           {buyer && <section className="panel"><h2>{t.buyerFor}</h2><p>{buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p></section>}
-          <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={here} />}<HelpWithOrder w={w} o={o} /></div>
+          <Suspense><OrderSellers w={w} o={o} here={here} /></Suspense>
+          <div className="panel me-then"><BuyAgain w={w} items={o.items} />{!momo && !parts?.some((p) => p.known) && <ReturnLink w={w} o={o} here={here} />}<HelpWithOrder w={w} o={o} /></div>
         </div>
       </div>
     </Area>

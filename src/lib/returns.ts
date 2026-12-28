@@ -7,6 +7,7 @@ import { kindOf, type Line, type PastOrder } from "./medusa"
 import { stillOpen } from "./order-link"
 import { tellStaff } from "./help"
 import { goTo, type place } from "./page"
+import { askSeller, type Part, partsOf } from "./order-parts"
 import { begin, samePrint, talkLink } from "./requests"
 import { seal, unseal } from "./session"
 import { text } from "./text"
@@ -34,6 +35,8 @@ export function returnsTo(shop: Storefront): { by: OrderEmail; address: string }
   try { secret(shop.orderEmails.passwordEnv, shop) } catch { return null }
   return { by: shop.orderEmails, address: shop.brand.email }
 }
+/** Whether the page with the form opens at all. Where several businesses sell, the seller is asked, and no email has to leave. */
+export const takesReturns = (shop: Storefront) => returnsTo(shop) !== null || (shop.marketplace && shop.returnRequests)
 /** For half a year, as long as an order's private link opens. How long goods may come back is in the shop's own terms, and staff decide. */
 export const mayAsk = (shop: Storefront, o: Returnable) => Boolean(returnsTo(shop)) && o.items.length > 0 && !/^(canceled|refunded)$/.test(o.payment_status ?? "") && stillOpen(o.created_at)
 
@@ -145,4 +148,28 @@ export async function takeReturn(w: Where, o: Returnable & { email?: string | nu
   }
   await keepDraft(shop, o, form)
   return goTo(`${here}?error=return_details`)
+}
+
+/** The lines of one seller's part that can still come back, with so many of each as can. */
+export const canGoBack = (p: Part): Line[] => p.items.flatMap((i) => { const quantity = p.known?.lines.find((l) => l.line === i.id)?.back ?? 0; return quantity > 0 ? [{ ...i, quantity }] : [] })
+/** The same for one seller's part, which goes to that seller. `here` is the form's page. A form sent again with the same `key` asks once. */
+export async function takeSellerReturn(w: Where, o: Returnable, part: Part, form: FormData, here: string) {
+  const { shop } = w, id = part.known!.id, own = { ...o, items: canGoBack(part) }, asked = readReturn(form, own.items), key = String(form.get("key") ?? ""), to = (more: Record<string, string>) => goTo(`${here}?${new URLSearchParams({ part: id, ...more })}`)
+  if (!asked || !UUID.test(key)) { await keepDraft(shop, own, form); return to({ error: "return_details" }) }
+  const { lines, reason, condition, note } = asked
+  const how = await askSeller(shop, { order: o.id, part: id, lines: lines.map((l) => ({ line: l.item.id, pieces: l.quantity })), reason: reason === "late" ? "other" : reason, ...(condition ? { condition } : {}), ...(note ? { note } : {}), key })
+  if (how === "sent") { await forgetDraft(shop); return to({ sent: seal(scope(shop, o), "yes") }) }
+  await keepDraft(shop, own, form)
+  // Nobody knows whether it arrived: the page sends the same key again.
+  return to(how === "failed" ? { error: "return_failed", again: key } : { error: "return_over" })
+}
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+/** The form of either kind. One that names a part goes to its seller, and never to staff instead. */
+export async function answerReturn(w: Where, o: Returnable & Pick<PastOrder, "currency_code"> & { email?: string | null }, form: FormData, here: string, signedIn: boolean) {
+  const asked = w.shop.marketplace && form.get("part")
+  if (!asked) return mayAsk(w.shop, o) ? takeReturn(w, o, form, here, signedIn) : goTo(here)
+  const part = (await partsOf(w.shop, o))?.find((p) => p.known?.id === asked)
+  if (part) return w.shop.returnRequests ? takeSellerReturn(w, o, part, form, here) : goTo(here)
+  await keepDraft(w.shop, o, form)
+  return goTo(`${here}?${new URLSearchParams({ part: String(asked), error: "return_failed", again: String(form.get("key") ?? "") })}`)
 }

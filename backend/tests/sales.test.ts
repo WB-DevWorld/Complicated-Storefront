@@ -72,5 +72,5 @@ it("loses nothing while Medusa is away", async () => {
 
 it("says how it is, and that jobs wait", async () => {
   const answer = await fetch(`${on.address}/healthz`)
-  expect(answer.status).toBe(200); expect(await answer.json()).toEqual({ ok: true, release: "development", jobs: { late: 0, gaveUp: 0 } })
+  expect(answer.status).toBe(200); expect(await answer.json()).toEqual({ ok: true, release: "development", jobs: { late: 0, lateFor: 0, oldestSeconds: 0, gaveUp: 0 } })
 })

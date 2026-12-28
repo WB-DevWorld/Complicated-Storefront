@@ -19,14 +19,17 @@ export async function migrate(url = process.env.DATABASE_URL, say: (line: string
     await client.query("create table if not exists platform.migrations (name text primary key, print text not null, ran_at timestamptz not null default now())")
     const files = (area: string) => { const at = new URL(`${area}/`, FOLDER); return existsSync(at) ? readdirSync(at).filter((f) => f.endsWith(".sql")).sort().map((f) => ({ name: `${area}/${f}`, at: new URL(f, at) })) : [] }
     for (const f of files("platform")) await once(f)
-    for (const area of AREAS) {
-      const role = roleOf(area)
+    // All roles first: an area may let in one that comes after it.
+    for (const role of AREAS.map(roleOf)) {
       // Roles belong to the whole server, so another database may have made it already, even in this moment.
       await client.query(`do $$ begin create role ${role} nologin; exception when duplicate_object or unique_violation then null; end $$`)
       await client.query(`grant ${role} to current_user with inherit false, set true`)
+    }
+    for (const area of AREAS) {
+      const role = roleOf(area)
       await client.query(`create schema if not exists ${area}`)
       await client.query(`grant usage on schema ${area}, platform to ${role}`)
-      await client.query(`grant execute on function platform.add_job(text, jsonb) to ${role}`)
+      await client.query(`grant execute on function platform.add_job(text, jsonb), platform.add_job(text, jsonb, text, text) to ${role}`)
       // Rows, not tables: only a migration changes how a table is made.
       await client.query(`alter default privileges in schema ${area} grant select, insert, update, delete on tables to ${role}`)
       await client.query(`alter default privileges in schema ${area} grant usage on sequences to ${role}`)

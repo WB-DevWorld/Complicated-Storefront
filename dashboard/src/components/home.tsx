@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { ServerProps } from "payload"
 import { Suspense } from "react"
 import { DESIGNS, type Design } from "@/settings/brand"
-import { idOf, isOwner, isStopped, may, sees, shopsWith } from "../access"
+import { idOf, isOwner, isStopped, may, opensShops, sees, shopsWith } from "../access"
 import { shutShops } from "../brands"
 import { EDITS, type Permission, PUBLISHES, READS } from "../permissions"
 import { ON_PEOPLE } from "./people"
@@ -40,6 +40,11 @@ export async function Home({ payload, user }: ServerProps) {
     <h2>{named.length > 1 ? "Your shops" : named[0]!.name}</h2>
     <p>{named.every((s) => sees(user, s.id, "orders.see")) ? "You look after the orders of" : "You work in"} {named.map((s) => s.name).join(", ")}.</p>
     {rest}
+  </div></Page>
+  if (!owner && !settings.length && opensShops(user)) return <Page><div className="desk-empty">
+    <h1>Open your first shop</h1>
+    <p>Your company is approved. Choose a name and a plan, and you get a shop of your own. Nobody sees it until you publish it.</p>
+    <p><Link className="btn btn--style-primary btn--size-medium" href="/admin/open">Open a shop</Link></p>
   </div></Page>
   if (!owner && !settings.length) return <Page><div className="desk-empty">
     <h1>No shop is open to you</h1>

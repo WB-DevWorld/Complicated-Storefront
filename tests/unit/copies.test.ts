@@ -1,5 +1,7 @@
 import { expect, test } from "vitest"
 import { choose, fits, places, present, roomFor, settingsOf, stamp } from "../../recovery/copies/plan.mjs"
+import { publish } from "../../deploy/release.mjs"
+import { render } from "../../deploy/render.mjs"
 
 // The rest of the copies is tried with a real database and a real bucket: recovery/try-copies.mjs.
 test("the first copy of a day and of a month is kept longer", () => {
@@ -42,4 +44,13 @@ test("a copy stops before it fills the disk", () => {
   expect(() => fits(roomFor(GB, false), 2 * GB, 9 * GB)).not.toThrow()
   expect(() => fits(roomFor(GB, true), 2 * GB, 9 * GB)).toThrow("COPIES_SPACE allows 2048 MB")
   expect(() => fits(roomFor(GB, false), 2 * GB, 2.5 * GB)).toThrow("are free")
+})
+
+test("every setting the dashboard's service asks for is in its copies, and nothing waits for them", () => {
+  const text = render("dashboard-staging", publish({}, "1".repeat(40), "x/y:1")), [before = "", rest = ""] = text.split("\n  elsewhere:\n"), service = rest.split("\n\n")[0]!
+  const asked = new Set([...before.matchAll(/(?<!\$)\$\{([A-Z_]+)/g)].map(([, name]) => name))
+  expect(asked.size).toBeGreaterThan(25)
+  for (const name of [...asked, "DASHBOARD_SUBNET", "COMPOSE_PROFILES"]) expect(service).toContain(`\n      KEEP_${name}: \${${name}:-}`)
+  expect(service).not.toContain("KEEP_COPIES_"); expect(service).toContain("profiles: [elsewhere]"); expect(service).not.toMatch(/RELEASE|volumes|depends_on/)
+  expect(before).not.toMatch(/^\s+elsewhere: \{condition/m)
 })

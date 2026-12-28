@@ -68,6 +68,9 @@ export class Whole {
   /** Whether this email is on the order. Asked for a yes or no, and never kept. */
   async boughtBy(id: string, email: string) { return email.trim() !== "" && (await this.medusa.emails([id])).get(id) === email.trim().toLowerCase() }
 
+  /** The order's email, for a letter that somebody is about to send. */
+  async emailOf(id: string) { const all = await this.medusa.emails([id]); if (!all.has(id)) throw new Error("Medusa didn't answer for this order"); return all.get(id) || null }
+
   async receiver(id: string): Promise<Receiver | null> {
     const sent = await this.medusa.ask(`orders/${encodeURIComponent(id)}`, { fields: "id,shipping_address.*" }), a = sent && receiver.parse(sent.order).shipping_address
     return a ? { name: [a.first_name, a.last_name].filter(Boolean).join(" "), company: a.company || null, phone: a.phone || null, address: [a.address_1, a.address_2, a.postal_code].filter((x): x is string => Boolean(x)), town: a.city || null, region: a.province || null, country: a.country_code?.toUpperCase() || null } : null

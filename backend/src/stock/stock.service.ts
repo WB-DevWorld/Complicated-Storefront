@@ -37,13 +37,24 @@ export class Stock implements OnModuleInit {
    */
   of(channel: string, from: string, before: string): Promise<Shelf> {
     return this.as(async (tx) => {
-      await tx.query("insert into stock.channels as c (channel) values ($1) on conflict (channel) do update set asked_at = now() where c.asked_at < now() - interval '1 day'", [channel])
+      await this.follow(tx, channel)
       const [state] = await tx.query<{ read_at: Date | null; days: number }>("select read_at, (select count(*)::int from stock.days d where d.channel = c.channel and d.day >= $2 and d.day < $3) days from stock.channels c where channel = $1", [channel, from, before])
       const kinds = await tx.query<Held>(`select product, variant, title, handle, on_sale, made_at, categories, variant_title, sku, counted, backorder, placed, available::float8, first_day::text, seen_in_stock, coalesce(o.n, 0)::int out_days
         from stock.variants v left join (select variant, count(*) n from stock.out_days where channel = $1 and day >= $2 and day < $3 group by variant) o using (variant) where channel = $1 order by product, variant`, [channel, from, before])
       return { readAt: state!.read_at, daysRead: state!.days, kinds }
     })
   }
+
+  /** The pieces that customers can still have of these alone, by `sku`. One that Medusa doesn't count at a place of this channel is left out. Asking follows the channel, as with `of`. */
+  left(channel: string, skus: string[]): Promise<{ readAt: Date | null; pieces: Map<string, number> }> {
+    return this.as(async (tx) => {
+      await this.follow(tx, channel)
+      const [state] = await tx.query<{ read_at: Date | null }>("select read_at from stock.channels where channel = $1", [channel])
+      const rows = await tx.query<{ sku: string; available: number }>("select sku, available::float8 from stock.variants where channel = $1 and sku = any($2) and counted and placed", [channel, skus])
+      return { readAt: state!.read_at, pieces: new Map(rows.map((r) => [r.sku, r.available])) }
+    })
+  }
+  private follow(tx: Tx, channel: string) { return tx.query("insert into stock.channels as c (channel) values ($1) on conflict (channel) do update set asked_at = now() where c.asked_at < now() - interval '1 day'", [channel]) }
 
   /** Reads what is due, one channel after another. One that fails holds up no other. */
   private async look() {

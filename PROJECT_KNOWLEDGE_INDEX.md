@@ -57,7 +57,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Receiving accounts](docs/architecture/RECEIVING-ACCOUNTS.md) | Where a store's and a seller's money goes: how an account is added and changed, what stops a thief, what must be tried first |
 | [Plans](docs/architecture/PLANS.md) | What a store may use and pays for: terms, free days, limits, monthly charges, how charging is switched on |
 | [Opening a store](docs/architecture/OPENING-A-STORE.md) | How an approved business opens a store without us: the steps, the rules, what is still missing |
-| [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, and what was tried on a real Medusa |
+| [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, the pages where sellers and a store's people send, take back and pay back, and what was tried on a real Medusa |
+| [Buying from several sellers at once](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md) | What the customer sees: a delivery for each seller, one payment, an order seller by seller, and returns |
 | [Deliveries](docs/architecture/DELIVERIES.md) | The ways of delivery each seller offers, booking and following a trip, and the contract with the Delivery Engine |
 | [What each seller earned](docs/architecture/SELLER-LEDGER.md) | Dividing a payment between sellers, store and platform, commission, balances, payouts, and the nightly comparison with Paystack |
 | [Offers of outside businesses](docs/architecture/OFFERS.md) | How an outside business puts a product on sale: what is kept with its source, the store's look before anything is shown, who reaches whose rows, what waits for the trial with twenty products |
@@ -88,6 +89,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Campaigns](docs/architecture/CAMPAIGNS.md) | Following a campaign link to its order, and which link is credited |
 | [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, what a partner earns and who approves it, and who owns rates, points and payouts |
 | [Sellers in a store](docs/architecture/SELLERS.md) | How another business comes to sell in a store: invitation, check, terms, suspension, limits, and who decides |
+| [Disputes and ratings of sellers](docs/architecture/DISPUTES-AND-RATINGS.md) | What happens when a customer and a seller don't agree, who judges, when money goes back, and what buyers may say about a seller |
 | [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Customer support](docs/architecture/CUSTOMER-SUPPORT.md) | A shop's help page, the dashboard's list of customers' questions and returns, answering them, who owns support and returns across the teams, and switching it on |
@@ -122,7 +124,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md) | The jobs that need a person before a shop opens, who is woken for what, a week on duty, and what the owner decides |
 | [When there is trouble](docs/runbooks/TROUBLE.md) | Steps for each kind: the shop is away, payment, wrong prices, leaked data, a customer's or a bank's complaint, sellers; and words to send |
 | [The practice day](docs/runbooks/PRACTICE-DAY.md) | One day on staging that tries people and steps before a shop opens, and when each part has passed |
-| [Copies elsewhere, and a lost server](docs/operations/RECOVERY.md) | Locked copies with a second provider, how long they are kept, bringing one back. Built, not switched on |
+| [Copies elsewhere, and a lost server](docs/operations/RECOVERY.md) | Locked copies with a second provider, how long they are kept, bringing one back. Renting a server and the bucket from code. Built, not switched on |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |

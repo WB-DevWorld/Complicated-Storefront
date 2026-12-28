@@ -2,33 +2,34 @@ import { notFound } from "next/navigation"
 import type { AdminViewServerProps } from "payload"
 import { isOwner, may } from "../access"
 import { NotReached } from "../part"
-import { DETAILS, type ForStore, type marketsOf as Markets, marketsOf, sellerOf, sellersOf, sellersOn } from "../sellers"
+import { DETAILS, disputeOf, disputesOf, type ForStore, type marketsOf as Markets, marketsOf, ratingsOf, sellerOf, sellersOf, sellersOn } from "../sellers"
 import { Back } from "./orders"
 import { Button } from "./request-actions"
 import { Invite, OfferForm, PlatformForm, TermsForm, WithReason } from "./seller-actions"
+import { DisputeOf, Disputes, RatingsRead } from "./seller-disputes"
 import { countryOf, DETAIL, DRAFT, percent, SIDE, STATE, stepOf, TONE } from "./seller-words"
 import { dayOf, timeOf } from "./when"
 import { Badge, Card, Facts, n, Pick, PickShop, Table, Work } from "./work"
 
 /** For a marketplace's staff: who sells here, who wants to, and what new ones are offered. */
-const VIEWS = [["", "Sellers"], ["terms", "Terms and settings"]] as const
+const VIEWS = [["", "Sellers"], ["disputes", "Disputes"], ["ratings", "Ratings"], ["terms", "Terms and settings"]] as const
 type Shop = Awaited<ReturnType<typeof Markets>>[number]
 type Inside = { shop: Shop; path: string; link: (more?: Record<string, string>) => string; writes: boolean; boss: boolean }
 
 export async function SellersPage(props: AdminViewServerProps) {
   if (!await sellersOn()) notFound()
   const { initPageResult: { req: { payload, user } }, searchParams } = props, asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "")
-  const shops = await marketsOf(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], see = asked("see"), one = asked("seller")
+  const shops = await marketsOf(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], see = asked("see"), one = asked("seller"), quarrel = asked("dispute")
   if (!shop) return <Work props={props} title="Sellers"><p>In none of the shops you look after do other businesses sell, or they can't be reached right now.</p></Work>
   const link: Inside["link"] = (more = {}) => `/admin/sellers?${new URLSearchParams({ shop: shop.key, ...more })}`, x: Inside = { shop, path: `/shops/${shop.id}/sellers`, link, writes: may(user, shop.id, "sellers.manage"), boss: isOwner(user) }
   let content: React.ReactNode
-  try { content = one ? <One x={x} s={await sellerOf(shop.key, one)} /> : see === "terms" ? await settings(x) : await list(x) } catch (error) {
+  try { content = one ? <One x={x} s={await sellerOf(shop.key, one)} /> : quarrel ? <DisputeOf path={x.path} back={link({ see: "disputes" })} d={await disputeOf(shop.key, quarrel)} writes={x.writes} boss={x.boss} /> : see === "disputes" ? <Disputes list={(await disputesOf(shop.key)).disputes} link={(id) => link({ see: "disputes", dispute: id })} seller /> : see === "ratings" ? <RatingsRead path={x.path} list={await ratingsOf(shop.key)} writes={x.writes} /> : see === "terms" ? await settings(x) : await list(x) } catch (error) {
     // What the back end says is for whoever asked: it can't be reached, or there is no such seller.
     if (!(error instanceof NotReached) && !(error instanceof Error && "isPublic" in error && error.isPublic)) throw error
-    content = <>{one && <Back to={link()}>All sellers</Back>}<p role="alert" className="desk-bad">{error.message}</p></>
+    content = <>{one && <Back to={link()}>All sellers</Back>}{quarrel && <Back to={link({ see: "disputes" })}>All disputes</Back>}<p role="alert" className="desk-bad">{error.message}</p></>
   }
   return <Work props={props} title={`Sellers in ${shop.name}`}>
-    {!one && <div className="work-picks"><PickShop shops={shops} now={shop.key} page="/admin/sellers" more={see ? { see } : {}} link={(key) => link({ shop: key, ...(see ? { see } : {}) })} />
+    {!one && !quarrel && <div className="work-picks"><PickShop shops={shops} now={shop.key} page="/admin/sellers" more={see ? { see } : {}} link={(key) => link({ shop: key, ...(see ? { see } : {}) })} />
       <Pick label="What to see" list={VIEWS.map(([to, name]) => ({ name, to: link(to ? { see: to } : {}), now: to === see }))} /></div>}
     {content}</Work>
 }
