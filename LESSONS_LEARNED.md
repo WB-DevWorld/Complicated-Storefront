@@ -80,6 +80,7 @@ Some lessons stand in the file under another subject than here.
 - [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
 - [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
 - [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
+- [The way back asked for a yes that nobody could give at night](#the-way-back-asked-for-a-yes-that-nobody-could-give-at-night)
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
@@ -621,6 +622,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** Rehearsed in Cloudflare's own Worker runtime. Its free plan has a daily limit, which is in [the runbook](docs/runbooks/HOSTING.md).
 6. **What we learned.** Read which plan a feature needs before you design around it.
 7. **Do.** Write the limit of each outside service next to the design that depends on it.
+
+### The way back asked for a yes that nobody could give at night
+
+1. **Context.** On 28 December 2026 the steps for night duty were written by following each one as a person who has just been woken.
+2. **Challenge.** "Going back is allowed" stood in the plan. But the workflow that takes production back to the release before, and the one that takes the shop off its address, each want a link to the owner's yes before they start.
+3. **Root cause.** The rule was made for the way forward, and the way back sits in the same form. Whoever built it could always ask.
+4. **Action.** The owner is asked for one standing yes for the night, in writing, whose link stands in the private list. The workflows stay as they are. ([Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md#what-the-owner-decides))
+5. **Outcome.** Written, not yet given by the owner and not tried by a person.
+6. **What we learned.** A guard on a dangerous step also guards the step that ends the danger, unless somebody looks from the other side.
+7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
 
 ## Public repository and secrets
 

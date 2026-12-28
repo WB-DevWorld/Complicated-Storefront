@@ -13,6 +13,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Know why something is as it is | [Decisions](docs/decisions/README.md) |
 | Put it online, or go back | [Hosting](docs/runbooks/HOSTING.md) |
 | Repair something that is broken | [Operations](docs/operations/OPERATIONS.md), then [hosting, "When something is wrong"](docs/runbooks/HOSTING.md#when-something-is-wrong) |
+| Help a customer who has a problem, or answer the alarm at night | [When there is trouble](docs/runbooks/TROUBLE.md) |
 | Open a shop for customers | [Opening the CETECH shop](docs/plan/OPENING-THE-CETECH-SHOP.md), [pass marks](docs/plan/PASS-MARKS.md) |
 | Report a security problem | [SECURITY.md](SECURITY.md) |
 | Take something for your own project | [For other teams](docs/lessons/FOR-OTHER-TEAMS.md) |
@@ -112,6 +113,9 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
 | [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
+| [Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md) | The jobs that need a person before a shop opens, who is woken for what, a week on duty, and what the owner decides |
+| [When there is trouble](docs/runbooks/TROUBLE.md) | Steps for each kind: the shop is away, payment, wrong prices, leaked data, a customer's or a bank's complaint, sellers; and words to send |
+| [The practice day](docs/runbooks/PRACTICE-DAY.md) | One day on staging that tries people and steps before a shop opens, and when each part has passed |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
