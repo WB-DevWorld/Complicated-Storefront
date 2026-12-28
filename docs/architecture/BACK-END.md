@@ -44,11 +44,12 @@ flowchart LR
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, what other systems call them, and who may do what there ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. The other areas ask it whose their rows are. The dashboard tells it of brands and shops with `BACKEND_PARTS=registry`, off until then |
 | `sales` | What Medusa says about orders. It only reads there | `registry` | Built, switched off |
-| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place. `opening` asks for them |
+| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place, for parcels and refunds, and for ways of delivery |
 | `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry`, `messages` | Built, tried with a pretend Paystack only |
 | `plans` | What a store may use and pays for, and what it owes for each month ([how](PLANS.md)) | `registry` | Built. No plan exists until the owner types one, and charging is off |
 | `opening` | How far a store is that a business opens by itself, and what Medusa is told about who is paid there ([how](OPENING-A-STORE.md)) | `registry`, `engine`, `receiving`, `plans` | Built. The dashboard's pages for it are switched off |
 | `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `ledger`, `sales` | Built, switched off. No seller's account is known yet, so no payment can be divided |
+| `delivery` | The ways of delivery that sellers offer, and the trips that the Delivery Engine makes with a part's goods ([how](DELIVERIES.md)) | `registry`, `engine`, `parts`, `sales` | Built, switched off. Delivery HQ is on no server yet |
 | `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
@@ -59,6 +60,7 @@ flowchart LR
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
 | `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
+| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). Planned: disputes and ratings of sellers | `platform`, `registry`. Later the parts of an order | Built, switched off: no store takes sellers yet |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
 | `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `platform` only; `registry` and `catalogue` once they exist | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
 
@@ -154,9 +156,9 @@ What it refuses stands in the dashboard's log as `registry_left_out`, with the r
 
 ### Who may do what
 
-**VERIFIED** on 28 December 2026 by `backend/tests/rights.test.ts`. No page uses it yet. The dashboard's own roles for shops go on as before.
+**VERIFIED** on 28 December 2026 by `backend/tests/rights.test.ts`, `backend/tests/people.test.ts` and, in a browser, `dashboard/tests/business.test.ts`, on one computer and on no server. The dashboard's own [roles for shops](BRANDS-AND-STAFF.md) go on as before, and the two know nothing of each other yet.
 
-A person is AccessLobby's number and nothing else. Somebody gives them something for a whole business, for one store or for one seller place: everything, as an owner, or single rights, with a last day if wanted. The names are in `backend/src/registry/rights.ts`. Add one with the code that asks for it.
+A person is AccessLobby's number, with the name they had at their last visit so that others know who it is. Somebody gives them something for a whole business, for one store or for one seller place: everything, as an owner, or single rights, with a last day if wanted. The names are in `backend/src/registry/rights.ts`. Add one with the code that asks for it.
 
 ```ts
 // Whose it is, for db.within. Refuses otherwise: 404 to somebody with nothing there, 403 to somebody who works there.
@@ -173,9 +175,23 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | Address | What it does |
 |---|---|
 | `registry/mine` | Where this person has anything, with the names for a menu, and whether they are the platform's |
-| `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Only for whoever decides about its people |
+| `registry/businesses` | Every business with its stores and how many owners it has. Only for the platform's people |
+| `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Beside them who reaches it from above, the open invitations, what whoever asks may give, and what a business has inside. Only for whoever decides about its people |
+| `registry/people/invite`, `registry/people/withdraw` | Makes a link that gives one person something there, or ends it |
+| `registry/invitation/look`, `registry/invitation/accept` | What a link offers, for whoever has it and without a person; and taking it |
 | `registry/people/give`, `registry/people/take` | Gives a person exactly this in place of what they had there, or takes it away. Anybody may take away their own |
 | `registry/staff` | The platform's staff. Only for its owner |
+
+**The pages.** One set for a business, a store and a seller's place, in the dashboard's own server but outside its staff pages, because most who use them are no staff there. They are there while `BACKEND_PARTS` names `registry`. No area makes a second page for this: link to `/business/` and the id.
+
+| Page | What is on it |
+|---|---|
+| `/business` | Where I work, what I may do there, and stopping. For the platform's people also every business, to find the ones without an owner. The platform's owner finds it in the dashboard's menu |
+| `/business/` and an id | Who works there, what each may do and until when, changing and removing them, inviting somebody, links nobody has used |
+| `/business/invitation` | What a link offers, and accepting it after signing in |
+
+- **An invitation link** works once and for seven days, and shows only when it is made. We send no email. The database keeps its fingerprint. Its secret stands behind the `#`, so it reaches no log, and the page takes it out of the address. It is worth nothing once whoever made it may no longer give what is in it. An invitation never replaces what somebody has.
+- **A new right** needs its words for people in `dashboard/src/components/right-words.ts`. The test fails without them.
 
 ### The order of database steps
 
