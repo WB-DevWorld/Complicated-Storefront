@@ -5,7 +5,6 @@ import { z } from "zod"
 import { keepOwn } from "@/media/own"
 import { type Address, addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
 import { ALONE, namesAlone, namesIn, ownName, type Role, rolesOf } from "./key-names"
-import { needsDoor } from "./door"
 import { previewId } from "./preview"
 import { open } from "./vault"
 
@@ -82,7 +81,7 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
   const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
   // The help page opens nothing by itself: its form needs the order emails, which have their own rule above.
   const support = (raw as { support?: unknown }).support === undefined ? ours?.support : published.support
-  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), campaigns: ours?.campaigns, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, abroad: ours?.abroad ?? {}, payments: published.payments.map(({ currencies: _, chargedIn: __, ...p }) => { const own = ours?.payments.find((x) => x.provider === p.provider); return { ...p, ...(own?.currencies && { currencies: own.currencies }), ...(own?.chargedIn && { chargedIn: own.chargedIn }) } }), delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}), ...(ours?.delivery.fromMedusa ? { fromMedusa: true } : {}) } }
+  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), campaigns: ours?.campaigns, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, keepOrders: ours?.keepOrders ?? false, findOrders: ours?.findOrders ?? false, abroad: ours?.abroad ?? {}, payments: published.payments.map(({ currencies: _, chargedIn: __, ...p }) => { const own = ours?.payments.find((x) => x.provider === p.provider); return { ...p, ...(own?.currencies && { currencies: own.currencies }), ...(own?.chargedIn && { chargedIn: own.chargedIn }) } }), delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}), ...(ours?.delivery.fromMedusa ? { fromMedusa: true } : {}) } }
   // Money sent by hand reaches an account that this record doesn't name, so for whom it is taken is decided with the server's file alone.
   if (s.payments.some((p) => p.provider === MOMO) && !ours?.payments.some((p) => p.provider === MOMO)) {
     s.payments = s.payments.filter((p) => p.provider !== MOMO)
@@ -97,7 +96,6 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
 
 /** A shop whose keys this server doesn't have would answer every visitor with an error. A key counts when it was typed here, or came locked with the record and opens. */
 function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
-  needsDoor(s)
   const theirs = namesIn(ours), missing: string[] = []
   for (const [role, name] of rolesOf(s)) {
     if (!name || process.env[name]) continue

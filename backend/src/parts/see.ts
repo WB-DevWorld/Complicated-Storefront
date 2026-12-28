@@ -17,6 +17,8 @@ export const REFERENCE = "core-"
 export const RETURN_DAYS = 14
 /** Seconds between two rounds. This area does nothing without it. */
 const seconds = () => Number(process.env.PARTS_SECONDS) || 0
+/** Milliseconds in which the news of a new order has surely reached us, however many come at once. */
+const TOLD_WITHIN = 600_000
 
 /**
  * Reads an order from Medusa and brings our rows in line with it. This is the only way in which a payment, a parcel or
@@ -44,16 +46,19 @@ export class See implements OnModuleInit {
     this.rounds.every("parts.close", seconds, () => this.close())
   }
 
-  /** Orders that nobody told us of, such as those from before this area was switched on. */
+  /**
+   * Orders that nobody told us of, such as those from before this area was switched on. The newest wait for a later round:
+   * we are told of them, and when thousands come at once they may still stand in line. Asked for here too, each would be read twice.
+   */
   private async earlier() {
-    const began = new Date()
+    const until = new Date(Date.now() - TOLD_WITHIN)
     for (;;) {
-      const [at] = await this.db.as("parts", (tx) => tx.query<{ placedAt: string; id: string }>(`select placed_at as "placedAt", id from parts.reach where id is not null`)), some = await this.whole.after(at ?? null, 200), last = some.at(-1)
+      const [at] = await this.db.as("parts", (tx) => tx.query<{ placedAt: string; id: string }>(`select placed_at as "placedAt", id from parts.reach where id is not null`)), some = await this.whole.after(at ?? null, until, 200), last = some.at(-1)
       await this.db.as("parts", async (tx) => {
         const had = new Set((await tx.query<{ id: string }>("select id from parts.orders where id = any($1)", [some.map((o) => o.id)])).map((o) => o.id))
         for (const { id } of some) if (!had.has(id)) await this.events.say(tx, lookAgain, { order: id })
         if (last) await tx.query("insert into parts.reach (placed_at, id) values ($1, $2) on conflict (the_one) do update set placed_at = excluded.placed_at, id = excluded.id", [last.placedAt, last.id])
-        else await tx.query("insert into parts.reach (complete_at) values ($1) on conflict (the_one) do update set complete_at = excluded.complete_at", [began])
+        else await tx.query("insert into parts.reach (complete_at) values ($1) on conflict (the_one) do update set complete_at = excluded.complete_at", [until])
       })
       if (!last) return
     }
@@ -168,7 +173,7 @@ export class See implements OnModuleInit {
       for (const p of parts) { p.paid_at = new Date(at); if (p.state === "waiting") p.state = "ready"; news.changed.add(p.id) }
       if (paid > Number(order.total)) news.trouble ??= "The customer paid more than the order costs"
       const [now] = await tx.query<OrderRow>("select * from parts.orders where id = $1", [o.id])
-      if (now?.division) await this.events.say(tx, orderPaid, { order: o.id, reference: by?.reference ?? null, paidAt: new Date(at).toISOString(), division: now.division })
+      if (now?.division) await this.events.say(tx, orderPaid, { order: o.id, number: o.number, reference: by?.reference ?? null, paidAt: new Date(at).toISOString(), division: now.division })
     }
     if (o.cancelled && !order.cancelled_at) {
       await tx.query("update parts.orders set cancelled_at = now() where id = $1", [o.id])

@@ -11,7 +11,6 @@ import { Icon, Notice } from "@/components"
 import { Products } from "@/components/catalogue/product-card"
 import { WithEmail } from "@/components/email"
 import { forSale } from "@/lib/catalogue"
-import { signInOf } from "@/lib/door"
 import { market, NoAnswer, type PastOrder, Refused } from "@/lib/medusa"
 import { one, type Params, type place, type Search, where } from "@/lib/page"
 import { ratesFor } from "@/lib/rates"
@@ -26,8 +25,7 @@ const LATEST = 3, AGAIN = 4
 export default async function Account({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, country, lang, t, path } = w
-  const auth = signInOf(shop)
-  if (!auth) notFound()
+  if (!shop.signIn) notFound()
   const s = await signedIn(w, `${path}/account`)
   if (s.state !== "active") return <CantCheck w={w} path={`${path}/account`} />
   const { person, organization } = s, asked = await searchParams
@@ -60,7 +58,7 @@ export default async function Account({ params, searchParams }: { params: Params
         {near[0] ? <address>{near[0].first_name} {near[0].last_name}<br />{near[0].address_1}<br />{near[0].city}{near[0].province && `, ${near[0].province}`}</address> : <p>{t.pointAddresses}</p>}
         <p><Link href={`${path}/account/addresses`} prefetch={false}>{near.length ? `${t.addressesAll} (${near.length})` : t.addAddress}</Link></p></section>}
       <section className="panel"><h2><Icon name="quality" />{t.safety}</h2><p>{t.safetyBody}</p>
-        <ul><li><a href={`${auth.website}/identity#account-settings`}>{t.detailsAt}</a></li><li><a href={`${auth.website}/security`}>{t.safetyGo}</a></li></ul></section>
+        <ul><li><a href={`${shop.signIn.website}/identity#account-settings`}>{t.detailsAt}</a></li><li><a href={`${shop.signIn.website}/security`}>{t.safetyGo}</a></li></ul></section>
       {tradeForm(w) && <section className="panel"><h2><Icon name="payment" />{t.trade}</h2><p>{t.tradeWhy}</p><p><Link href={`${path}/account/trade`} prefetch={false}>{t.tradeGo}</Link></p></section>}
       {organization && <Business w={w} organization={organization} />}
       <EarlierOrders w={w} />

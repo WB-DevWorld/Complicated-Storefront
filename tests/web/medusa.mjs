@@ -10,7 +10,7 @@ const told = (goods) => [
   ["so_rider", RIDER, 0, "delivery-rider", "Nothing is added to this order for delivery. We tell you the rider's price before your order leaves, and you pay the rider yourself when it arrives."],
 ].map(([id, name, amount, code, description]) => ({ id, name, amount, type: { code: `co-${code}`, description } }))
 export function medusa(port, payOrigin) {
-  const state = { sellers: /** @type {Record<string, any[]> | null} */ (null), calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, busy: 0, patience: "1", auto: false, free: false, few: false, ends: false, /** Why a payment does not start: Medusa's code. */ starts: "", /** Medusa told another request that the total changed. */ heard: false,  kind: "4L", rider: false, near: false, told: false, /** `metadata.cetech_delivery` of those choices, by their id. */ says: /** @type {Record<string, unknown>} */ ({}), /** Another price for one piece. */ each: 0, pickup: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), /** Mobile Money sent by hand, by the order's id. */ momo: new Map(), source: 0, /** What the payment says it really takes, for a basket in dollars. */ charge: /** @type {Record<string, unknown> | null} */ (null), picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), /** Only what is in `more`, without the usual tin of paint. */ own: false, categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
+  const state = { sellers: /** @type {Record<string, any[]> | null} */ (null), calls: /** @type {{ method?: string, path: string, body: any, key: any }[]} */ ([]), down: false, busy: 0, mixes: false, patience: "1", auto: false, free: false, few: false, ends: false, /** Why a payment does not start: Medusa's code. */ starts: "", /** Medusa told another request that the total changed. */ heard: false,  kind: "4L", rider: false, near: false, told: false, /** `metadata.cetech_delivery` of those choices, by their id. */ says: /** @type {Record<string, unknown>} */ ({}), /** Another price for one piece. */ each: 0, pickup: false, made: /** @type {string | null} */ (null), paid: false, paidCarts: new Set(), gone: new Set(), facts: /** @type {Record<string, unknown>} */ ({}), carts: new Map(), orders: new Map(), /** Mobile Money sent by hand, by the order's id. */ momo: new Map(), source: 0, /** What the payment says it really takes, for a basket in dollars. */ charge: /** @type {Record<string, unknown> | null} */ (null), picture: /** @type {string | null} */ (null), more: /** @type {any[]} */ ([]), /** Only what is in `more`, without the usual tin of paint. */ own: false, categories: /** @type {any[]} */ ([]), collections: /** @type {any[]} */ ([]) }
   const tiers = [[1, 120], [10, 110]]
   const priceOf = (q) => state.each || tiers.findLast(([from]) => q >= from)[1]
   const region = { id: "reg_gh", currency_code: "ghs", metadata: null, countries: [{ iso_2: "gh" }] }
@@ -28,6 +28,8 @@ export function medusa(port, payOrigin) {
   const view = (c) => {
     const items = c.lines.map((l) => ({ id: l.id, variant_id: l.variant, product_id: "prod_1", product_title: "Paint", variant_title: state.kind, product_handle: "paint", thumbnail: state.picture, quantity: l.quantity, unit_price: state.free ? 0 : c.region === "reg_us" ? 9 : priceOf(l.quantity), total: state.free ? 0 : (c.region === "reg_us" ? 9 : priceOf(l.quantity)) * l.quantity }))
     for (const i of items) { const p = offerOf(i.variant_id); if (p) { const price = p.variants[0].calculated_price.calculated_amount; Object.assign(i, { product_id: p.id, product_title: p.title, product_handle: p.handle, variant_title: p.variants[0].title, unit_price: price, total: price * i.quantity }) } }
+    // As the real one does (2.24.3): adding more of a line writes one of its taxes over another. Its total stays right.
+    if (state.mixes) for (const [n, i] of items.entries()) i.tax_lines = [c.lines[n].mixed ? "GETFUND" : "VAT", "NHIL", "GETFUND"].map((code) => ({ code, rate: 2.5 }))
     // TEN takes a tenth off the goods, SHIP makes delivery free, and `auto` takes a tenth off for everybody.
     const codes = c.codes ?? [], tenth = codes.includes("TEN") || state.auto, original_shipping_total = c.option && !["so_rider", "so_pickup"].includes(c.option) ? 50 : (c.ways ?? []).reduce((n, w) => n + w.amount, 0), free = codes.includes("SHIP") && Boolean(c.option)
     for (const i of items) { i.original_total = i.total; if (tenth) i.total *= 0.9 }
@@ -96,7 +98,7 @@ export function medusa(port, payOrigin) {
         // As the real one does: only a line without metadata joins one of the same variant, and only then is the whole quantity checked.
         const same = body.metadata ? undefined : c.lines.find((l) => l.variant === body.variant_id && !l.metadata)
         if (same && same.quantity + body.quantity > 20) return send({ type: "not_allowed", message: "Some variant does not have the required inventory" }, 400)
-        if (same) same.quantity += body.quantity; else c.lines.push({ id: `line_${c.lines.length + 1}`, variant: body.variant_id, quantity: body.quantity, metadata: body.metadata })
+        if (same) { same.quantity += body.quantity; same.mixed = state.mixes } else c.lines.push({ id: `line_${c.lines.length + 1}`, variant: body.variant_id, quantity: body.quantity, metadata: body.metadata })
       }
     } else if (m[2] === "promotions") {
       const unknown = body.promo_codes.find((x) => !["TEN", "SHIP"].includes(x))
@@ -112,7 +114,7 @@ export function medusa(port, payOrigin) {
       if (byHand && !state.momo.has(order.id)) { order.payment_status = "authorized"; state.momo.set(order.id, { status: "awaiting_payment", ends: Date.now() + 900_000, extended: false, account: { name: "Test Account", number: "0200000000", network: "Test Network" } }) }
       c.completed_at = "now"
       return send({ type: "order", order })
-    } else if (req.method === "POST") { tidy(c); const metadata = { ...c.metadata }; for (const [k, v] of Object.entries(body.metadata ?? {})) if (v === "") delete metadata[k]; else metadata[k] = v; Object.assign(c, body, { metadata }); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
+    } else if (req.method === "POST") { tidy(c); if (body.region_id) for (const l of c.lines) delete l.mixed; const metadata = { ...c.metadata }; for (const [k, v] of Object.entries(body.metadata ?? {})) if (v === "") delete metadata[k]; else metadata[k] = v; Object.assign(c, body, { metadata }); if (c.option === "so_rider" && c.shipping_address?.province !== "Greater Accra") c.option = null }
     send({ cart: view(c) })
   }).listen(port)
   return { state, server }

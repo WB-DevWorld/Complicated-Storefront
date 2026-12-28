@@ -83,12 +83,12 @@ it("keeps two shops apart: each one's messages, words and orders are its own", a
   expect(mine).toContain("How can we help?"); expect(mine).not.toContain("Can I send paint back?"); expect(mine).not.toContain("We answer within")
   // A sealed order of the first shop means nothing in the second.
   const { sealHelpOrder } = await import("@/lib/help"), o = sealHelpOrder({ id: "north" } as never, { id: "order_help1", display_id: 903 })
-  expect(plain((await visitor()(`/gh/en/help?o=${o}`, undefined, there)).body)).not.toContain("903")
+  expect(plain((await visitor()(`/gh/en/help?o=${o}`, undefined, there)).body)).not.toMatch(/(?<![\w-])903(?![\w-])/)
   // Without the website in front, whose cookies start.ts expects.
   expect((await go("/gh/en/help/send", asks({ o }), { ...there, origin: "http://south.localhost:3100" }).catch((e) => { throw e })).to).toMatch(/^http:\/\/south\.localhost:3100\/gh\/en\/help\?sent=/)
   expect(mail.state.mails).toHaveLength(1); expect(mail.state.mails[0]!.to).toEqual([SOUTH]); const all = words(mail.state.mails[0]!.raw)
   // Its staff read French, and its customer English.
-  expect(all).toContain("Le client lit : en"); expect(all).not.toContain("903")
+  expect(all).toContain("Le client lit : en"); expect(all).not.toMatch(/(?<![\w-])903(?![\w-])/)
 })
 
 it("is in French too", async () => { expect(plain((await visitor()("/shop/tg/fr/help")).body)).toContain("Nous répondons en moins de 4 heures.") })

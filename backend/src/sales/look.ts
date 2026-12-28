@@ -42,9 +42,9 @@ export class Look implements OnModuleInit {
       const { ids, next }: { ids: string[]; next: Date | null } = await this.medusa.paidOrders(at)
       await again(ids); await reached("payments_until", next); at = next
     }
-    // A part of a payment, and money owed after an order got cheaper, can move neither time. Both only happen while what was paid isn't what the order costs.
+    // A part of a payment, and money owed after an order got cheaper, can move neither time. Both only happen while what was paid isn't what the order costs, before or after money was paid back.
     await again((await this.as((tx) => tx.query<{ id: string }>(`select id from sales.orders where placed_at > now() - make_interval(days => $1)
-      and paid - refunded <> case when cancelled then 0 else total end order by id`, [UNSETTLED_DAYS]))).map((r) => r.id))
+      and paid - refunded <> case when cancelled then 0 else total end and (cancelled or paid <> total) order by id`, [UNSETTLED_DAYS]))).map((r) => r.id))
     await this.as((tx) => tx.query("update sales.look set complete_until = greatest(complete_until, $1), finished_at = clock_timestamp()", [settled]))
   }
 }

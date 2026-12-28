@@ -92,6 +92,7 @@ export interface Config {
     'ready-answers': ReadyAnswer;
     wants: Want;
     'want-lines': WantLine;
+    'shop-accounts': ShopAccount;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -124,6 +125,7 @@ export interface Config {
     'ready-answers': ReadyAnswersSelect<false> | ReadyAnswersSelect<true>;
     wants: WantsSelect<false> | WantsSelect<true>;
     'want-lines': WantLinesSelect<false> | WantLinesSelect<true>;
+    'shop-accounts': ShopAccountsSelect<false> | ShopAccountsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -2514,13 +2516,9 @@ export interface Shop {
       offline?: boolean | null;
     };
     /**
-     * Without the door and without a client number, customers order as guests.
+     * Leave the client number empty and customers order as guests.
      */
     signIn?: {
-      /**
-       * For a shop on any web address. Nothing else has to be filled in here, and what stands below then doesn't count. It works once the shop's server has the door's settings; until then the server refuses the shop and says so.
-       */
-      door?: boolean | null;
       clientId?: string | null;
       issuer?: string | null;
       api?: string | null;
@@ -2550,6 +2548,10 @@ export interface Shop {
        * Without it, only customers who come back from paying get the email.
        */
       noticeKeyEnv?: string | null;
+      /**
+       * It needs the key above, and Medusa must be told to send these notices (CETECH_ORDER_WEBHOOK_TOPICS there).
+       */
+      news?: boolean | null;
     };
     /**
      * This records single visits, not only totals. So the shop's privacy page must say first what is recorded, why and for how long. Then add the shop as a website in Umami and copy its number here. Leave both empty and the shop server's own file decides.
@@ -3440,6 +3442,48 @@ export interface WantLine {
   createdAt: string;
 }
 /**
+ * Customers sign in through AccessLobby, and AccessLobby reviews each shop. A new shop can sell to guests at once; its customers get accounts when the review is done. Prepare the request here, check it, then send it. Only for shops of your own companies: AccessLobby takes no others yet.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-accounts".
+ */
+export interface ShopAccount {
+  id: number;
+  shop: number | Shop;
+  /**
+   * AccessLobby doesn't take shops of other companies yet. Their customers order as guests.
+   */
+  ours?: boolean | null;
+  name: string;
+  /**
+   * Your choice, and for good: AccessLobby never gives the same one again, also when it refuses the request. It is no secret.
+   */
+  clientId: string;
+  description?: string | null;
+  /**
+   * Taken from the shop. Accounts work at this address only, so give the shop its lasting address first.
+   */
+  address: string;
+  status?:
+    | (
+        | 'prepared'
+        | 'address_proof_needed'
+        | 'in_review'
+        | 'activating'
+        | 'active'
+        | 'not_approved'
+        | 'suspended'
+        | 'cancelled'
+      )
+    | null;
+  checkedAt?: string | null;
+  proofHost?: string | null;
+  proofValue?: string | null;
+  reason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -3530,6 +3574,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ready-answers';
         value: number | ReadyAnswer;
+      } | null)
+    | ({
+        relationTo: 'shop-accounts';
+        value: number | ShopAccount;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -3936,7 +3984,6 @@ export interface ShopsSelect<T extends boolean = true> {
         signIn?:
           | T
           | {
-              door?: T;
               clientId?: T;
               issuer?: T;
               api?: T;
@@ -3961,6 +4008,7 @@ export interface ShopsSelect<T extends boolean = true> {
               from?: T;
               passwordEnv?: T;
               noticeKeyEnv?: T;
+              news?: T;
             };
         visitors?:
           | T
@@ -4526,6 +4574,25 @@ export interface WantLinesSelect<T extends boolean = true> {
   due?: T;
   problem?: T;
   tried?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shop-accounts_select".
+ */
+export interface ShopAccountsSelect<T extends boolean = true> {
+  shop?: T;
+  ours?: T;
+  name?: T;
+  clientId?: T;
+  description?: T;
+  address?: T;
+  status?: T;
+  checkedAt?: T;
+  proofHost?: T;
+  proofValue?: T;
+  reason?: T;
   updatedAt?: T;
   createdAt?: T;
 }

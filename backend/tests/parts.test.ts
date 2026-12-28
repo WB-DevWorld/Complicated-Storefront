@@ -9,6 +9,7 @@ import { type BusinessId, Database, Events, type PlaceId, Rounds, type StoreId }
 import { type Place, Registry, Rights, type Store } from "../src/registry/index.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { Whole } from "../src/sales/index.js"
+import { wholeOf } from "../src/sales/whole.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 import { PAYSTACK_KEY, pretendPaystack } from "./paystack.js"
 
@@ -312,9 +313,16 @@ it("does nothing while it is switched off, and catches up afterwards", async () 
   const { id, made } = await order(); expect(await partsOf(id)).toEqual({})
   process.env.PARTS_SECONDS = "300"
   await db.as("sales", (tx) => tx.query("select 1")); on.medusa.orders.set(id, made)
-  await db.pool.query("insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ($1, 'sc_market', now(), 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())", [id])
+  await db.pool.query("insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ($1, 'sc_market', now() - interval '11 minutes', 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())", [id])
+  // One that came just now: its own news is on the way, so it isn't asked for a second time.
+  await db.pool.query("insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('order_just_now', 'sc_market', now(), 'GHS', 0, 0, 0, 0, 0, 0, 0, false, now())")
+  const again = async () => (await db.pool.query("select 1 from platform.jobs where handler like '%look-again' and said->>'order' = 'order_just_now'")).rowCount
   expect(await parts.completeUntil()).toBeNull(); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.earlier"); await work()
   expect((await partsOf(id)).ama.state).toBe("ready"); expect(await parts.completeUntil()).toBeInstanceOf(Date)
+  expect(await again()).toBe(0); expect(Date.now() - (await parts.completeUntil())!.getTime()).toBeGreaterThanOrEqual(600_000)
+  // Later it is asked for like every other, in case the news never came.
+  await db.pool.query("update sales.orders set placed_at = now() - interval '10 minutes 1 second' where id = 'order_just_now'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.earlier")
+  expect(await again()).toBe(1)
 })
 
 it("answers the dashboard only, for a person who may, and only what has the right shape", async () => {
@@ -367,6 +375,9 @@ it("shows a customer each seller's part, and takes a return for it", async () =>
   // The customer's own words go half a year after the return ended.
   await parts.decideReturn(of(kofi), made.body.return, person, { to: "refuse", answer: "It is meant to hum" }); expect((await seen()).kofi.returns).toMatchObject([{ state: "refused", answer: "It is meant to hum" }])
   await db.pool.query("update parts.returns set ended_at = now() - interval '181 days'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.close"); expect((await parts.one(of(kofi), k.id)).returns).toMatchObject([{ note: null, condition: "opened" }])
+  // What was emptied for the customer (privacy.ts) stays empty when the order is read from Medusa again.
+  await db.pool.query("update parts.returns set note = null, answer = null"); await db.pool.query("update parts.parcels set carrier = null, tracking = null"); await look(id)
+  expect(await parts.one(of(kofi), k.id)).toMatchObject({ returns: [{ note: null, answer: null }], parcels: [{ carrier: null, tracking: null }] })
 })
 
 it("divides by the sellers' real accounts and the store's plan, and only while each account counts", async () => {
@@ -434,3 +445,9 @@ it("lets a seller pay back only what is theirs still, and keeps payouts away fro
 })
 /** What the ledger says belongs to a seller. */
 const ledgerOf = async (p: Place) => (await on.app.get(Ledger, { strict: false }).balances("platform", market.id, true)).sellers.find((s) => s.place === p.id)?.balance ?? 0
+
+it("names goods once, and their version only when it says more", () => {
+  const sent = orderWith("order_names", { channel: "sc", lines: ["Default variant", "Clay pot", "Large"].map((_, i) => ({ id: `i${i}`, variant: "v", pieces: 1, total: 1 })), deliveries: [] })
+  sent.items.forEach((x: Record<string, unknown>, i: number) => Object.assign(x, { product_title: "Clay pot", variant_title: ["Default variant", "Clay pot", "Large"][i] }))
+  expect(wholeOf(sent)!.lines.map((l) => l.title)).toEqual(["Clay pot", "Clay pot", "Clay pot, Large"])
+})

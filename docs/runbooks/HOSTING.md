@@ -143,7 +143,7 @@ Then start the workflow **"Alarm"**, first for staging. Within about two minutes
 
 ## Too many requests
 
-**One visitor who asks too much** is stopped by the shop itself ([`src/lib/limit.ts`](../../src/lib/limit.ts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
+**One visitor who asks too much** is stopped by the shop itself ([`src/lib/visitor-limits.ts`](../../src/lib/visitor-limits.ts); with more than two copies set [`LIMITS_URL`](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
 
 | Who | When there isn't time for everybody |
 |---|---|
@@ -243,7 +243,6 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 | `SETTINGS_KEY` | The key that the shops and the dashboard both know. It switches the link between them on |
 | `SETTINGS_URL`, `PREVIEW_ORIGIN` | The dashboard's address and the address for drafts. Filled in from `deploy/render.mjs`; type them only to use others |
 | `SETTINGS_MAY_SELL` | The shops whose payment and sign-in follow the dashboard. `*` for all |
-| `SIGN_IN_DOOR`, `SIGN_IN_DOOR_KEY` | [The platform's sign-in door](../architecture/SIGN-IN.md#the-door-for-shops-on-any-domain). Leave them out until AccessLobby has registered it |
 | `SETTINGS_COPY` | Filled in, `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
 | `VAULT_KEY` | Opens brands' keys that come locked from the dashboard. The same there, 32 characters or more |
 | `PLATFORM_EDGE_KEY` | Opens a road for brands' own domains, see below |
@@ -267,7 +266,7 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 
 ## The back end beside the dashboard
 
-[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Staging comes next, for the day totals only.
+[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Staging comes next, for the day totals only. **[Switching everything on](SWITCHING-ON.md) is the order for all the rest,** with what each step needs, what to look at after it, and the way back.
 
 **Before the first time:** ask on AccessLobby issue 367 whether the shared server has room for 256 MB of memory more. The image grows by 33 MB. It needs no network of its own.
 
@@ -344,4 +343,5 @@ The dashboard has its own, with its real database: a missing setting, two releas
 ```
 docker build -f dashboard/Dockerfile -t dashboard:rehearsal .
 node tests/release/rehearse-dashboard.mjs dashboard:rehearsal
+node tests/release/switch-on.mjs dashboard:rehearsal
 ```

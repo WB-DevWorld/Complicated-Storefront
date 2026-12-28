@@ -10,6 +10,8 @@ export const orderEmailSettings = z.object({
   passwordEnv: z.string().min(1),
   /** Names the variable with the secret Medusa signs its notices with. Left out, only a customer who comes back from paying gets the email. */
   noticeKeyEnv: z.string().min(1).optional(),
+  /** Also when Mobile Money is confirmed, a parcel leaves, the order is cancelled, or money goes back. It needs the notices: Medusa's CETECH_ORDER_WEBHOOK_TOPICS names which of them come. */
+  news: z.boolean().optional(),
 }).optional()
 
 /**
