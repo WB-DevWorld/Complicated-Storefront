@@ -39,13 +39,13 @@ flowchart LR
 | Area | Owns | May use | State |
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
-| `registry` | Businesses, stores, seller places and their terms, their lasting ids, and what other systems call them ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. Nothing fills it yet |
-| `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built, switched off |
-| `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
-| `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `messages` | Built, switched off |
+| `registry` | Businesses, stores, seller places and their terms, their lasting ids, what other systems call them, and who may do what there ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. The other areas ask it whose their rows are. The dashboard tells it of brands and shops with `BACKEND_PARTS=registry`, off until then |
+| `sales` | What Medusa says about orders. The only area that talks to Medusa | `registry` | Built, switched off |
+| `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
+| `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
-| `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `sales` | Spending is built, with its form in the dashboard, switched off. The rest is planned |
-| `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `sales` | Referral partners and what each code brought are built, switched off. Claims, approval and the list to pay out are planned |
+| `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `registry` | Spending is built, with its form in the dashboard, switched off. The rest is planned |
+| `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `registry`, `sales` | Referral partners and what each code brought are built, switched off. Claims, approval and the list to pay out are planned |
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
@@ -60,7 +60,8 @@ An area is made when its first feature is built, never empty in advance. The are
 | Rule | Enforced by |
 |---|---|
 | An area reaches only its own tables | Postgres: each transaction runs with the area's own role. `backend/tests/platform.test.ts` tries to break it |
-| Work for one business reaches no row of another | Postgres: row rules, put up with `platform.wall`. `backend/tests/registry.test.ts` attacks them, and fails when a table has none and isn't on its list. The areas from before the registry are still on that list |
+| Work for one business reaches no row of another | Postgres: row rules, put up with `platform.wall`. `backend/tests/registry.test.ts` fails when a table has none and isn't on its list. `backend/tests/walls.test.ts` attacks every table with two businesses, and fails when a new table has no rows there |
+| No address answers one shop with what is another's, and somebody else's id is answered like one that nobody has | `backend/tests/addresses.test.ts` asks every address so. It fails for a new address until it has a line |
 | Only listed files may reach all businesses at once (`db.as`) | `FOR_ALL` in `backend/tests/areas.test.ts` |
 | A table points to no other area's tables, except the registry's | The same test |
 | An area uses another only through its `index.ts`, and only if the list allows it | `backend/tests/areas.test.ts` |
@@ -80,7 +81,7 @@ An area is made when its first feature is built, never empty in advance. The are
 
 ## Businesses, stores and seller places
 
-**VERIFIED** on 28 December 2026 by `backend/tests/registry.test.ts`, on one computer. Code: `backend/src/registry/`, `backend/src/platform/ids.ts`, `backend/migrations/registry/`.
+**VERIFIED** on 28 December 2026 by `backend/tests/registry.test.ts` and `backend/tests/walls.test.ts`, on one computer; a filled database from before was brought up to date there as well. Code: `backend/src/registry/`, `backend/src/platform/ids.ts`, `backend/migrations/registry/`.
 
 | Record | Its id | Statuses |
 |---|---|---|
@@ -111,6 +112,47 @@ await this.db.within({ business }, "sellers", async (tx) => { …; await this.re
 ```
 
 Write the `where` all the same: the wall is the second line, and an index needs it. An id from an address or a form is a question: look up whose it is before you work for it.
+
+### The tables from before the registry
+
+Orders, day totals, questions, wishes, partners, spending and emails name a shop by its short name, or a sales channel in Medusa. The database adds `business` and `store` itself (`registry.mark`, a trigger on each table), so no writing of a row can leave them out or name the wrong ones.
+
+| The row names | Its store |
+|---|---|
+| A shop's short name, which only the dashboard's server sends | The store with this `key`. A name the registry doesn't know gets a store of the platform's own business. `Registry.giveStore` hands it to its real business later, once, and every row in every area goes along |
+| A sales channel: orders and spending | The store this channel belongs to in `registry.names`. Until somebody says so, both are empty and only the platform's own work sees the row; it is filled in by itself afterwards |
+
+**The channel decides, not the shop's name on an order.** A customer's own browser can write that name. It only chooses between stores of the business that the channel belongs to. For one shop's work use `registry.inShop(shop, area, work)`: it reaches that store's rows and no others.
+
+### Where the registry gets brands and shops from
+
+With `BACKEND_PARTS=registry` the dashboard sends its whole list of brands and shops soon after its start, within a minute of any change, and once an hour (`dashboard/src/listed.ts` to `backend/src/registry/listed.ts`). The registry follows, one record at a time, so that one that can't be taken over holds nothing up.
+
+| In the dashboard | In the registry |
+|---|---|
+| A brand, active or being set up; suspended; closed | A business that is `active`; `suspended`; `closed`. The country is where the goods of its first shop leave from, `ZZ` while nobody has said it |
+| A shop without a brand | A store of the platform's own business, until it gets a brand |
+| Public; closed for now, or taken back; never public | `open`; `paused`; `preparing`. What the platform suspended or closed in the registry stays so |
+| The short name | `key`. It can change only while the store is `preparing` |
+| The sales channel | A row in `registry.names`. Two shops of one brand may share one. Of different brands, neither gets it |
+
+What it refuses stands in the dashboard's log as `registry_left_out`, with the reason: a shop that moves to another brand, a second sales channel for one shop, a channel that two brands share. A person has to decide those. **Once a shop's channel is known, reports for it with any other channel are refused.**
+
+### Who may do what
+
+**VERIFIED** on 28 December 2026 by `backend/tests/rights.test.ts`. No page uses it yet. The dashboard's own roles for shops go on as before.
+
+A person is AccessLobby's number and nothing else. Somebody gives them something for a whole business, for one store or for one seller place: everything, as an owner, or single rights, with a last day if wanted. The names are in `backend/src/registry/rights.ts`. Add one with the code that asks for it.
+
+```ts
+// Whose it is, for db.within. Refuses otherwise: 404 to somebody with nothing there, 403 to somebody who works there.
+const where = await this.rights.must(who.id, "offers.edit", { place })
+```
+
+- **Of a business its owner reaches everything, and nothing of another.** A store's owner has no right in the place of an outside seller, and a seller none in the store.
+- **Nobody gives or takes away more than they have,** only an owner decides about owners, and the last owner can't leave. A program that gives a right, such as an area that approves a seller, has to check by itself.
+- **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing.
+- **The platform's owner** is `OWNER_PERSON_ID`, the same setting as the dashboard's. They alone decide about the platform's staff, who reach every business with the rights they were given.
 
 ### The order of database steps
 

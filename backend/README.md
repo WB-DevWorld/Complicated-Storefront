@@ -30,6 +30,7 @@ That login makes and drops databases, so never point it at a server that holds a
 2. A folder in `src/` with a module and an `index.ts`. Others may use only what `index.ts` gives out.
 3. A folder in `migrations/` with `0001_….sql`. All its tables are in the schema of the same name. Never change a file that has run. Rows of a business get [its columns and the wall](../docs/architecture/BACK-END.md#a-table-with-a-businesss-rows).
 4. One line in `src/app.module.ts`, and one in `MAY_USE` in `tests/areas.test.ts` with the areas it uses.
+5. Rows of two shops for its tables in `tests/two-shops.ts`, and a line for each of its addresses in `tests/addresses.test.ts`. Both tests fail until they are there.
 
 ```ts
 // All or nothing, only this area's tables, and of them only what this business may reach.

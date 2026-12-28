@@ -15,7 +15,7 @@ it("takes a signed notice, reads the order from Medusa and keeps the facts witho
   on.medusa.orders.set("order_1", orderOf("order_1"))
   expect((await on.notice("order.placed", "order_1")).status).toBe(204)
   await work()
-  expect(await sales.order("order_1")).toEqual({ id: "order_1", number: 41, status: "pending", payment: "captured", channel: "sc_one", shop: "north", placedAt: "2026-12-20T10:00:00.000Z", currency: "GHS", cancelled: false,
+  expect(await sales.order("order_1")).toEqual({ id: "order_1", business: null, store: null, number: 41, status: "pending", payment: "captured", channel: "sc_one", shop: "north", placedAt: "2026-12-20T10:00:00.000Z", currency: "GHS", cancelled: false,
     goods: 7500, delivery: 2050, tax: 1910, discount: 1000, total: 11460, paid: 11460, refunded: 0, referral: { code: "AMA12345", at: "2026-12-19T08:00:00.000Z" },
     campaign: { source: "facebook", medium: null, name: "paint week", at: "2026-12-20T09:00:00.000Z" } })
   expect(told).toEqual(["order_1"])
