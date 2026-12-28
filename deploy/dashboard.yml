@@ -71,6 +71,9 @@ services:
       SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
+      # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: @ENVIRONMENT@
 
   database:
     <<: *safe
@@ -166,6 +169,9 @@ services:
       MAIL_SENDERS: ${MAIL_SENDERS:-}
       MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
       HELP_LINK_KEY: ${HELP_LINK_KEY:-}
+      # The same as the dashboard's.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: @ENVIRONMENT@
       # For the link in a seller's email about a dispute. Not a secret.
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-@ORIGIN@}
     healthcheck:

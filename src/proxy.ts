@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
 import { busy } from "./lib/busy"
 import { closedPage, stillOpen } from "./lib/closed"
@@ -10,14 +9,10 @@ import { ENDED, originalId, previewGate, strangerTo } from "./lib/preview"
 import { noteCampaign } from "./lib/campaign"
 import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
+import { same } from "./lib/same"
 import { visitorOf } from "./lib/visitor-address"
 import { countVisit, measures } from "./measure/tally"
 import { isPerson, opensPage, sourceOf } from "./measure/visitor"
-
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a), y = Buffer.from(b)
-  return x.length === y.length && timingSafeEqual(x, y)
-}
 
 /** No website may show a shop in a frame, so none can trick its customers. The dashboard may show a draft, beside its form. A browser follows this and not X-Frame-Options when both are there. */
 const framers = (shop: Storefront) => (shop.preview && live.dashboard) || "'none'"
@@ -78,7 +73,7 @@ function counted(shop: Storefront, request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
+  if (pathname === "/healthz" || pathname === "/healthz/shops" || pathname === "/health/alerts") return NextResponse.next()
 
   const host = request.headers.get("host") ?? ""
   // Whoever has no pass learns nothing about a draft, and nobody asks the dashboard for them.

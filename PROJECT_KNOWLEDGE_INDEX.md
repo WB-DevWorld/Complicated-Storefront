@@ -85,7 +85,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
 | [Selling in dollars outside Ghana](docs/architecture/SELLING-ABROAD.md) | Before opening a country abroad: dollar prices, the exact amount charged, import duty, what each team owes, and what the owner still decides |
-| [What sells in a shop](docs/architecture/STORE-REVIEWS.md) | Each shop's own review of sales, stock and searches: what it shows, how stock is read, who sees what |
+| [What sells in a shop](docs/architecture/STORE-REVIEWS.md) | Each shop's and each seller's own review of sales, stock and searches: what it shows, how stock is read, who sees what |
 | [Campaigns](docs/architecture/CAMPAIGNS.md) | Following a campaign link to its order, and which link is credited |
 | [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, what a partner earns and who approves it, and who owns rates, points and payouts |
 | [Sellers in a store](docs/architecture/SELLERS.md) | How another business comes to sell in a store: invitation, check, terms, suspension, limits, and who decides |
@@ -112,6 +112,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Testing](docs/engineering/TESTING.md) | What each test proves, how to run it, what nobody has tested |
 | [Shopping journeys](docs/quality/JOURNEYS.md) | Which whole journeys were tried, where, with what result, and which were not |
 | [The whole life of a product](docs/quality/WHOLE-CYCLE.md) | From the request to buy it to delivery and refund, through every system: what was walked, who owns each step, what is missing |
+| [Load tests](docs/quality/LOAD-TESTS.md) | How many pages, products, orders and searches one computer carried, measured and calculated, against the targets for January 2028, and what isn't reached |
 | [Standards](docs/quality/STANDARDS.md) | Standards that matter here: state, evidence, gaps |
 
 ## Running it

@@ -142,7 +142,7 @@ export function productMeta(w: Where, p: Product): Metadata {
   const priced = p.variants.some((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   const full = !words.seoTitle && priced ? short(fill(seoText(w.lang).productTitle, values(w, words.title)), w) : null
   return page(w, {
-    title: full ? { absolute: full } : words.seoTitle ?? words.title, preview: words.title, image: p.thumbnail,
+    title: full ? { absolute: full } : words.seoTitle ?? words.title, preview: words.title, image: outside(w.shop, p.thumbnail ?? undefined),
     description: describe(words.metaDescription ?? words.description, fill(seoText(w.lang).productDescription, values(w, words.title))),
     // Without words of its own in this language, the page is a copy of the version it was written in.
     url: written ? w.url + tail : versionUrl(w.shop, main, tail),

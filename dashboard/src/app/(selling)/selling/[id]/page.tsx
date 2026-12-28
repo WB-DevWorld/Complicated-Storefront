@@ -12,6 +12,7 @@ import { countries } from "countries-list"
 import { businessesOn } from "../../../../businesses"
 import { DETAILS, type ForSeller, myDispute, myDisputes, myPlace, myRatings, type Selling, sellerNow, sellersOn } from "../../../../sellers"
 import { moneyOn } from "../../../../money"
+import { goodsOn } from "../../../../goods"
 import { soldOn } from "../../../../sold"
 import { SellingOffers } from "../../../../components/selling-offers"
 import { seesOffers } from "../../../../selling-offers"
@@ -36,11 +37,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
     // What is owed stays owed, so this one stays after the end too.
     const money = a.place && x.may.includes("money.see") && moneyOn() && <a href={`/business/${a.place}/money`}>Money</a>
+    const sells = here && x.may.includes("reports.see") && goodsOn() && businessesOn() && <a href={`/business/${a.place}/sells`}>What sells</a>
     const orders = a.place && x.may.includes("orders.see") && soldOn() && <a href={`/business/${a.place}/orders`}>Orders</a>
     return <>
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
-      {(shown.length > 0 || people || money || orders) && <nav className="tabs" aria-label="Your place">{shown.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{orders}{money}{people}</nav>}
+      {(shown.length > 0 || sells || people || money || orders) && <nav className="tabs" aria-label="Your place">{shown.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{orders}{sells}{money}{people}</nav>}
       {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} x={x} offer={String(asked.offer ?? "")} />
         : tab === "disputes" ? await quarrels(x, person, quarrel) : tab === "ratings" ? <MyRatings id={id} r={await myRatings(person, id)} replies={x.may.includes("seller.disputes")} />
         : !sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}

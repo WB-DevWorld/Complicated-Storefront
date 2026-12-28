@@ -69,7 +69,7 @@ Add this to the shop's record, with the values from its registration:
 
 ## Asking for accounts of a new shop
 
-**Built, off, and only tried with a pretend AccessLobby (28 December 2026).** AccessLobby reviews every shop ([decision](../decisions/sign-in-door.md)). Under "Customer accounts of new shops" in the dashboard, the platform owner prepares the request, sends it and sees where it stands. The shop sells to guests meanwhile. Only for shops of the owner's own companies: the owner ticks that for each.
+**Built, off, and only tried with a pretend AccessLobby (28 December 2026).** AccessLobby reviews every shop ([decision](../decisions/sign-in-door.md)). Under "Customer accounts of new shops" in the dashboard, the platform owner prepares the request, sends it and sees where it stands. The shop sells to guests meanwhile. Only for shops of the owner's own companies: the owner ticks that for each, and where the back end's registry is on, the shop's business must be marked there as an own company too. No answer from the registry is a no.
 
 | Step | What happens |
 |---|---|

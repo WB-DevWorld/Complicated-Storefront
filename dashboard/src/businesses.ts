@@ -50,8 +50,8 @@ export type Here = { names: Names; stopped: boolean; may: string[]; places: { id
 export const hereOf = ({ who }: Now, at: object) => ask<Here>("here", { at }, who)
 export const teamOf = ({ who }: Now, at: object) => ask<Team>("people", { at }, who)
 export const businessesFor = ({ who }: Now, find: string, page: number) => ask<Listed>("businesses", { find, page }, who)
-/** Which of these stores belong to one of the platform owner's own companies. Any other doesn't, or isn't known. */
-export const oursAmong = async (stores: string[]) => (stores.length ? (await ask<{ stores: string[] }>("ours/among", { stores })).stores : [])
+/** Which of these shops, by their short names, belong to one of the platform owner's own companies. Any other doesn't, or isn't known. */
+export const oursAmong = async (keys: string[]) => (keys.length ? (await ask<{ keys: string[] }>("ours/among", { keys })).keys : [])
 
 /** All that these pages can press. `req.user` is empty for most who come, and never asked here. */
 export const businessEndpoint: Endpoint = { path: "/business/:what", method: "post", handler: async (req) => {

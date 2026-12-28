@@ -9,13 +9,16 @@ import { Registry } from "./registry.service.js"
  */
 export const RIGHTS = {
   "seller.see": "place", "seller.profile": "place", "seller.people": "place", "seller.disputes": "place", "seller.close": "place",
-  "orders.see": "place", "orders.send": "place", "orders.refund": "place", "offers.see": "place", "offers.edit": "place", "money.see": "place",
+  "orders.see": "place", "orders.send": "place", "orders.refund": "place", "offers.see": "place", "offers.edit": "place", "money.see": "place", "reports.see": "place",
   "sellers.see": "store", "sellers.invite": "store", "sellers.decide": "store", "offers.decide": "store", "disputes.decide": "store", "ratings.moderate": "store",
   "payouts.propose": "store", "payouts.approve": "store", "ledger.correct": "store", "ledger.rules": "store", "store.people": "store", "orders.rules": "store",
 } as const satisfies Record<string, "place" | "store">
 export type Right = keyof typeof RIGHTS
 export const ALL_RIGHTS = Object.keys(RIGHTS) as [Right, ...Right[]]
 const looks = (right: Right) => right.endsWith(".see")
+/** What goes on at a place that was suspended or closed: its paid orders are finished, its customers are answered, and it can leave (docs/architecture/SELLERS.md). */
+const FINISHES: readonly Right[] = ["orders.send", "orders.refund", "seller.disputes", "seller.profile", "seller.close"]
+const STOPPED = "This is suspended or closed. You can look at everything, but not change it."
 /** Who may decide about the people there. */
 const PEOPLE = { place: "seller.people", store: "store.people" } as const
 
@@ -56,13 +59,13 @@ export class Rights {
       const found = await this.look(t, person, at)
       if (!found) return refuse(NONE, 404)
       if (!found.has(right)) return refuse("You may not do this. Ask the owner.", 403)
-      if (found.stopped && !looks(right)) return refuse("This business is suspended or closed. You can look at everything, but not change it.", 403)
+      if (found.stops(right)) return refuse(STOPPED, 403)
       return found.where
     })
   }
   /** The same as a yes or no, for a page that leaves out what isn't allowed. */
   async may(person: string, right: Right, at: At, tx?: Tx): Promise<boolean> {
-    return this.do(tx, async (t) => { const f = await this.look(t, person, at); return Boolean(f?.has(right) && (looks(right) || !f.stopped)) })
+    return this.do(tx, async (t) => { const f = await this.look(t, person, at); return Boolean(f?.has(right) && !f.stops(right)) })
   }
   /** Where this person has anything, for the first page and the menu. The platform's own staff aren't in it: they reach everything. */
   mine(person: string, tx?: Tx) { return this.do(tx, (t) => t.query<Mine>(`select ${COLUMNS}, ${NAMES} as names from registry.people where person = $1 and ${STILL} order by business, store nulls first, place nulls first`, [person])) }
@@ -74,7 +77,7 @@ export class Rights {
   here(person: string, at: At, tx?: Tx): Promise<{ where: Where; stopped: boolean; may: Right[] }> {
     return this.do(tx, async (t) => {
       const f = await this.look(t, person, at) ?? refuse(NONE, 404)
-      return { where: f.where, stopped: f.stopped, may: ALL_RIGHTS.filter((r) => f.has(r) && (looks(r) || !f.stopped) && (!f.where.place || RIGHTS[r] === "place")) }
+      return { where: f.where, stopped: f.stopped, may: ALL_RIGHTS.filter((r) => f.has(r) && !f.stops(r) && (!f.where.place || RIGHTS[r] === "place")) }
     })
   }
   /** The one who owns the platform, and none of its staff. */
@@ -89,7 +92,7 @@ export class Rights {
   /** Everybody with something exactly here. Also those whose last day is over. */
   people(at: At, tx?: Tx) { return this.do(tx, async (t) => { const w = await this.where(t, at) ?? refuse(NONE, 404); return t.query<Held>(`select ${COLUMNS} from registry.people where business = $1 and store is not distinct from $2 and place is not distinct from $3 order by owner desc, given_at, id`, scope(w)) }) }
 
-  /** For a person who looks after the people there: whose it is, and what they may give. Also while the business is stopped, because this only shows. */
+  /** For a person who looks after the people there: whose it is, and what they may give. Also while it is stopped, because this only shows. */
   decides(who: string, at: At, tx?: Tx): Promise<{ where: Where; stopped: boolean; give: { owner: boolean; rights: Right[] } }> {
     return this.do(tx, async (t) => {
       const mine = await this.look(t, who, at)
@@ -156,7 +159,7 @@ export class Rights {
   private async look(t: Tx, person: string, at: At) {
     const where = isPerson(person) ? await this.where(t, at) : null
     if (!where) return null
-    if (platformOwner(person)) return { where, stopped: false, owner: true, has: (_: Right) => true }
+    if (platformOwner(person)) return { where, stopped: false, owner: true, has: (_: Right) => true, stops: (_: Right) => false }
     const [staff] = await t.query<{ rights: Right[] }>(`select rights from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person])
     // In its own store a business is the seller too, so rights over the store count at its own place. At another seller's place they don't: that is another business.
     const rows = await t.query<{ owner: boolean; rights: Right[] }>(`select owner, rights from registry.people where person = $4 and ${COVERS} and ${STILL}`, [...scope(where, true), person])
@@ -165,8 +168,9 @@ export class Rights {
     // Whoever owns only a place has nothing to say about the store it is in.
     const has = (right: Right) => ours.has(right) || ((owner || all.has(right)) && !("place" in at && RIGHTS[right] === "store"))
     // The platform's own staff go on working for a business that was stopped.
-    const stopped = (await this.registry.business(where.business, t))!.status !== "active" && !staff
-    return { where, stopped, owner, has }
+    const business = (await this.registry.business(where.business, t))!.status !== "active" && !staff, place = where.place && !staff ? (await this.registry.place(where.place, t))!.status : "active"
+    const seat = place === "suspended" || place === "closed"
+    return { where, stopped: business || seat, owner, has, stops: (right: Right) => !looks(right) && (business || (seat && !FINISHES.includes(right))) }
   }
   /** One change of people at a time for one business, so that two owners can't both leave in the same moment. */
   private async turn(t: Tx, person: string, at: At) {
@@ -180,7 +184,7 @@ export class Rights {
     if (!isPerson(by)) return
     const mine = await this.look(t, by, at)
     if (!mine) return refuse(NONE, 404)
-    if (mine.stopped) refuse("This business is suspended or closed. You can look at everything, but not change it.", 403)
+    if (mine.stopped) refuse(STOPPED, 403)
     if (!mine.has("place" in at ? PEOPLE.place : PEOPLE.store)) refuse("You may not decide about the people here. Ask the owner.", 403)
     for (const x of what) if (x && !mine.owner && (x.owner || x.rights.some((r) => !mine.has(r)))) refuse(x.owner ? "Only an owner decides about owners" : "You can't give or take away more than you may do yourself", 403)
   }

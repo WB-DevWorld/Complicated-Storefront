@@ -1029,6 +1029,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
 7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.
 
+### "200" from a place that kept nothing
+
+1. **Context.** On 28 December 2026 our own few lines that send faults to GlitchTip were ready, and every test with a pretend GlitchTip passed.
+2. **Challenge.** The real one answered "200", with a number for each fault, and its list stayed empty.
+3. **Root cause.** GlitchTip only puts a fault in a queue when it answers. We had started it without the part that empties the queue.
+4. **Action.** Started the way the monitoring starts it, all faults were there. The page says which setting it needs.
+5. **Outcome.** We know that our faults arrive in the real thing, in groups and with the line of code.
+6. **What we learned.** "Accepted" is a promise, and nobody hears when it is broken.
+7. **Do.** End a try where a person would look, and not at the answer to the request.
+
 ### A database step that only worked where everything had run before
 
 1. **Context.** On 28 December 2026 several finished pieces of the back end were joined. All 320 tests passed on our computer, and on GitHub 33 files of them failed.

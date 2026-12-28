@@ -30,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     return <>
       <div className="head"><h1>{to}</h1></div><p className="soft">{kindOf(names)}</p>
       {!("business" in at) && <Ways id={id} may={(r) => give.owner || give.rights.includes(r)} />}
-      {stopped && <Box title="This business is suspended or closed" tone="bad"><p>You can look at everything here and change nothing.</p></Box>}
+      {stopped && <Box title="This is suspended or closed" tone="bad"><p>You can look at everything here and change nothing.</p></Box>}
       <Box title="Who works here">{people.length ? <ul className="plain people">{people.map((p) => <li key={p.person}><div className="person">
         <p><b>{said(p)}</b> {p.owner && <Badge tone="on">Owner</Badge>} {over(p) && <Badge tone="off">Ended</Badge>}</p><What x={p} />
         {mayChange(p) && <><details><summary>Change what {p.person === me ? "you" : "they"} may do</summary><ChangeForm id={id} person={p.person} give={give} now={p} /></details>

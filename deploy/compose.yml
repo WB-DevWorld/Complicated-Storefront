@@ -45,6 +45,9 @@ x-shop: &shop
     VAULT_KEY: ${VAULT_KEY:-}
     # Shops, by id with commas, whose order emails the back end sends: docs/architecture/ORDER-EMAILS.md. Empty: this server does.
     ORDER_EMAILS_BY_BACKEND: ${ORDER_EMAILS_BY_BACKEND:-}
+    # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+    ERRORS_DSN: ${ERRORS_DSN:-}
+    ERRORS_ENVIRONMENT: @ENVIRONMENT@
 #end of many-brands
 @SECRETS@
   healthcheck:

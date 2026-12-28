@@ -1,5 +1,6 @@
 import type { CollectionConfig, Endpoint, Field, PayloadRequest } from "payload"
 import { idOf, isOwner, ownerOnly, refuse } from "./access"
+import { businessesOn, oursAmong } from "./businesses"
 import { inLine } from "./domain-steps"
 import { note } from "./history"
 import { type Application, LobbyError, lobbyService, SAYS } from "./lobby-service"
@@ -34,6 +35,13 @@ async function addressOf(req: PayloadRequest, shop: unknown): Promise<string> {
   return origin + (record.publicPath ?? "")
 }
 const callback = (address: string) => `${address}/account/callback`, afterwards = (address: string) => `${address}/account/signed-out`
+
+/** Where the registry is on, it has to agree with the tick. No answer from it is a no. */
+async function ownCompanys(req: PayloadRequest, shop: unknown) {
+  if (!businessesOn()) return
+  const { key } = await req.payload.findByID({ collection: "shops", id: shop as number, draft: true, depth: 0, overrideAccess: true, req, select: { key: true } })
+  if (!(await oursAmong([key])).includes(key)) refuse("The list of businesses doesn't say that this shop belongs to one of your own companies. Mark its company there first, under Businesses and their people.", 409)
+}
 
 const plain: Record<string, string> = {
   client_id_taken: "This app ID is used already, or was sent before with other values. An app ID can't be used twice: prepare a new request with another one.",
@@ -86,7 +94,10 @@ const endpoints: Endpoint[] = [
     if (!l.ours) refuse("Tick first that the shop belongs to one of your own companies. AccessLobby takes no others yet.", 409)
     const lobby = service(), address = await addressOf(req, idOf(l.shop))
     if (address !== l.address) { await write(req, l.id, { address }); refuse("The shop's address has changed since you prepared this. Look at the new one below, then send it.", 409) }
-    try { await write(req, l.id, heard(await lobby.request({ clientId: l.clientId, name: l.name, ...(l.description ? { description: l.description } : {}), redirectUri: callback(address), logoutUri: afterwards(address), visibility: "hidden", admission: "authenticated_open" }))) }
+    await ownCompanys(req, idOf(l.shop))
+    // What was sent is written down again with the answer: somebody may have saved other words meanwhile.
+    const { clientId, name, description } = l
+    try { await write(req, l.id, { clientId, name, description, address, ...heard(await lobby.request({ clientId, name, ...(description ? { description } : {}), redirectUri: callback(address), logoutUri: afterwards(address), visibility: "hidden", admission: "authenticated_open" })) }) }
     catch (error) { if (!(error instanceof LobbyError)) throw error; refuse(inWords(error), 502) }
   }),
   button("look", async (req, l) => {

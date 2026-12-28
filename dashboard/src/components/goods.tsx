@@ -1,24 +1,18 @@
 import { notFound } from "next/navigation"
 import type { AdminViewServerProps } from "payload"
-import { goodsOf, goodsOn, type GoodsReport } from "../goods"
+import { goodsOf, goodsOn } from "../goods"
 import { PERIODS, Say, type Shop, shopsWithOrders, wish } from "../orders"
 import { major, shopFor } from "../profit"
 import { orNothing, report, WORDS_DAYS } from "../totals"
+import { pieces, STOCK, WHY } from "./goods-words"
 import { price } from "./orders"
 import { dayOf, timeOf } from "./when"
 import { Badge, Card, type Column, n, Pick, PickShop, Table, Tiles, Work } from "./work"
 
 /** What sells in a shop, what doesn't, and what customers wanted and couldn't have. It says what it doesn't know. */
 const TOP = 10
-const pieces = (x: number) => (x === 1 ? "1 piece" : `${n(x)} pieces`), people = (x: number) => (x === 1 ? "1 customer" : `${n(x)} customers`)
+const people = (x: number) => (x === 1 ? "1 customer" : `${n(x)} customers`)
 const money = (list: { currency: string; amount: number }[] | null) => list?.map((a) => price(major(a.amount, a.currency), a.currency)).join(" and ") || "–"
-const STOCK = { all: ["In stock", "on"], some: ["Partly sold out", "part"], none: ["Sold out", "bad"] } as const
-const WHY: Record<GoodsReport["doubts"][number]["why"], (kinds: string[]) => string> = {
-  none: () => "It is on sale and has no variant, so nobody can buy it",
-  place: (k) => `Stock is counted, but no number was ever entered where this shop sells from: ${k.join(", ")}`,
-  never: (k) => `Counted, and never in stock in all the time we looked: ${k.join(", ")}`,
-  mixed: (k) => `Some variants are counted and these are not, so they never sell out: ${k.join(", ")}`,
-}
 
 export async function GoodsPage(props: AdminViewServerProps) {
   if (!goodsOn()) notFound()

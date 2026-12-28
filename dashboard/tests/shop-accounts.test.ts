@@ -1,11 +1,11 @@
 // Asking AccessLobby for customer accounts of a new shop, with a pretend AccessLobby that checks the service's signature: nothing goes out before the platform owner sends it.
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { pretendLobbyService } from "./pretend-lobby-service"
 import { published, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
 let board: Awaited<ReturnType<typeof startDashboard>>, lobby: Awaited<ReturnType<typeof pretendLobbyService>>, platform: Caller, ama: Caller, north: number, south: number, line: number
-const extra: Record<string, string> = {}
+const extra: Record<string, string> = { REGISTRY_SECONDS: "1" }
 const next = async (id = line) => (await platform.call("GET", `/shop-accounts/${id}/next`)).body
 const press = (what: string, id = line, who = platform) => who.call("POST", `/shop-accounts/${id}/${what}`, {})
 /** As if the last look were a while ago. */
@@ -15,7 +15,7 @@ const history = async (shop: number) => ((await platform.call("GET", `/history?d
 const publicSignIn = async () => (await published()).body.storefronts.find((s: { id: string }) => s.id === "north").signIn
 
 beforeAll(async () => {
-  lobby = await pretendLobbyService(); board = await startDashboard(extra); platform = await board.signIn(board.owner)
+  lobby = await pretendLobbyService(); board = await startDashboard(extra, true); platform = await board.signIn(board.owner)
   const { docs } = (await platform.call("GET", "/shops?draft=true&depth=0")).body, find = (key: string) => docs.find((s: { key: string }) => s.key === key).id
   north = find("north"); south = find("south")
   const open = await platform.call("PATCH", `/shops/${north}`, { address: { publicOrigin: "https://north.example.com", hosts: [{ host: "north.example.com" }], ours: true }, selling: { ratesUrl: null }, _status: "published" }); expect(open.status, said(open)).toBe(200)
@@ -47,6 +47,12 @@ it("sends it once the owner has said that the shop is their own company's, and s
   const early = await press("send"); expect(early.status).toBe(409); expect(said(early)).toContain("your own companies"); expect(lobby.calls).toEqual([])
   expect((await platform.call("PATCH", `/shop-accounts/${line}`, { ours: true })).status).toBe(200)
   lobby.state.down = true; const away = await press("send"); expect(away.status).toBe(502); expect(said(away)).toContain("doesn't answer"); expect((await next()).status).toBe("prepared"); lobby.state.down = false
+  // Where the registry is on, the tick isn't enough: the shop's business has to be marked there too, and no answer is a no.
+  extra.BACKEND_PARTS = "registry"; await board.nextDay(); platform = await board.signIn(board.owner)
+  await vi.waitFor(() => { if (board.back!.sql("select count(*) from registry.stores where key = 'north'")[0] !== "1") throw new Error("Not handed over") }, { timeout: 30_000, interval: 300 })
+  board.back!.sql("update registry.businesses set ours = false"); const outside = await press("send"); expect(outside.status).toBe(409); expect(said(outside)).toContain("Mark its company there first")
+  await board.back!.away(); expect((await press("send")).status).toBeGreaterThanOrEqual(500); await board.back!.starts()
+  expect(lobby.apps.size).toBe(0); expect((await next()).status).toBe("prepared"); board.back!.sql("update registry.businesses set ours = true where id = (select business from registry.stores where key = 'north')")
   // Two presses at once are one request.
   const both = await Promise.all([press("send"), press("send")]); expect(both.map((a) => a.status).sort()).toEqual([200, 409])
   const { address } = (await platform.call("GET", `/shop-accounts/${line}?depth=0`)).body
