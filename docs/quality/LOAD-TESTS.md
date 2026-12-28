@@ -27,7 +27,7 @@ Each file begins with its settings, such as `RATES` or `ORDERS`. The last two ne
 | 1,000 stores | All 1,000 in the settings of every test. With 50 of them visited, as above. With all of them visited, one copy with the image's memory made 10 pages a second, not 20 (97 ms of processor time for a page, because lists are read again). With 2,500 MB, before this change: 20, not 30 | | **Yes** |
 | 500,000 products over 1,000 shops | One copy with the image's memory (256 MB for its own objects) showed the list of all 1,000 shops, one after the other, and never took more than 339 MB. The first page of a shop took 0.2 seconds. It keeps about 58,000 products and reads the others again when somebody asks. To keep all 500,000 a copy needs 2,500 MB and takes 2.0 GB | | **Yes** |
 | 500,000 products in one shop | The list takes 1.4 GB. Reading it takes 18 seconds and 2,500 questions to Medusa. A page of all products takes 3.3 seconds, a search 1.1 | | **No.** See below |
-| 20,000 orders in an hour | All 20,000 in **24 minutes** with two workers, 13.7 a second, every count exact. One worker: 8.9 a second (500 orders). At a steady 5.6 a second one worker was done with an order after 0.8 seconds, 95% within 1.7. With a Medusa that takes 150 ms for an answer, one worker made 2.8 a second, which is too few, and three made 8.0 | | **Yes**, with a quick Medusa or several workers |
+| 20,000 orders in an hour | All 20,000 in **under 10 minutes** (579 s) with two workers, 35 a second, every count exact. One worker: 49 a second (1,000 orders). At a steady 5.6 a second one worker was done with an order after 0.7 seconds, 95% within 1.4. With a Medusa that takes 150 ms for an answer, one worker made 16 a second and two made 30. Measured again with [the change below](#orders); before it 24 minutes | | **Yes**, also with a slow Medusa |
 | One store with 200 sellers | Orders of two sellers each, and one order with goods of all 200. No order was lost or doubled, also when a notice came twice | | **Yes** |
 | Search over 500,000 offers | A usual word 33 to 44 ms, the most common one 206, ten words 395. With 20 people asking at once: 67 mixed answers a second, 95% within 0.7 seconds | | **Yes** for usual words |
 
@@ -65,10 +65,18 @@ Times in ms, without drawing the page. In a copy of the shop, one with 10,000 pr
 
 ### Orders
 
-- **An order's money comes last.** Each order is three jobs or four, and new jobs stand behind all that wait. After 1,300 of the 1,463 seconds every order was read, and none was in the ledger yet.
-- **All stores stand in one line.** One order of another store, told of last, waited until the end like the rest.
-- **What limits it is waiting for Medusa,** two or three questions for each order, one after the other in each worker. The workers used 18 ms of processor time for an order, Postgres 36.
-- The oldest job waited 935 seconds. The back end took in about 1,000 notices a second.
+Measured again on 28 December 2026 on the same kind of computer, after [stores began to take turns](../architecture/BACK-END.md) (PR 377).
+
+| | Before | Now |
+|---|---|---|
+| 20,000 orders at once, two workers | 24 minutes | under 10 minutes |
+| One worker, Medusa takes 30 ms / 150 ms | 8.9 / 2.8 orders a second | 49 / 16 |
+| One order of another store, told of last | waited until the end like the rest | 1 to 2 seconds |
+| Questions to Medusa for an order | two or three | one. With 20,000 waiting 1.5, because the parts of an order ask again when they had to wait |
+
+- **An order's money no longer comes last.** Orders reach the ledger while others still wait.
+- **What limits it now** is still waiting for Medusa when it is slow, and otherwise the computer: the workers used 15 ms of processor time for an order, Postgres 46. The four cores were shared with the test itself.
+- The back end took in about 1,000 notices a second.
 
 ### Search over all stores
 
