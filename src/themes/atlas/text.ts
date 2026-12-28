@@ -76,9 +76,8 @@ const en = {
   aboutList: "About this list",
   higher: "Up to",
   each: "each",
+  pieces: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
   lookAround: "Look around the shop, or go on from what you saved.",
-  notYet: "Delivery is added when you choose it at the checkout.",
-  forOthers: "Send this on",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: typeof en = {
@@ -156,9 +155,8 @@ const fr: typeof en = {
   aboutList: "À propos de cette liste",
   higher: "Retour à",
   each: "l’unité",
+  pieces: (n) => `${n} ${n < 2 ? "article" : "articles"}`,
   lookAround: "Parcourez la boutique, ou repartez de vos articles enregistrés.",
-  notYet: "La livraison s’ajoute quand vous la choisissez en passant commande.",
-  forOthers: "Envoyer ce panier",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const atlasText = (language: Language) => all[language]

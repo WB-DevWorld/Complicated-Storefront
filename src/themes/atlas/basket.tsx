@@ -37,7 +37,7 @@ function Full({ facts: { w, update, next }, basket: b }: { facts: BasketFacts; b
   const { t, path, lang } = w, words = atlasText(lang), pieces = b.lines.reduce((n, i) => n + i.quantity, 0)
   const line = (id: string, name: string) => ({ action: update, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
-    <header className="cart-head"><h1>{t.basket}</h1><p>{words.products(pieces)}</p><Link href={`${path}/products`} prefetch={false}>{t.keepShopping}<Icon name="next" /><Pending /></Link></header>
+    <header className="cart-head"><h1>{t.basket}</h1><p>{words.pieces(pieces)}</p><Link href={`${path}/products`} prefetch={false}>{t.keepShopping}<Icon name="next" /><Pending /></Link></header>
     <div className="cart">
       <div className="cart-lines">
         <ul aria-label={t.items}>{b.lines.map((i) => <li key={i.id} className="cart-line">
@@ -62,7 +62,6 @@ function Full({ facts: { w, update, next }, basket: b }: { facts: BasketFacts; b
           <Code w={w} codes={b.sum.codes} at="basket" />
           {b.closed ? <p className="notice" role="status">{t.paymentsClosed}</p>
             : <p className="goon"><span aria-hidden><small>{t.total}</small><b>{b.sum.total}</b></span><Link className="button" href={next} prefetch={false}>{t.checkout}<Mark name="arrow" /></Link></p>}
-          {b.sum.delivery.price === null && !b.closed && <p className="soft">{words.notYet}</p>}
           {b.sold && <p className="soft">{b.sold}</p>}
           {b.told.length > 0 && <p className="soft">{b.told.join(" ")}</p>}
           <PayMarks w={w} label={words.payments} />
