@@ -28,12 +28,22 @@ const ways = (body: string) => [...body.matchAll(/<li class="card"><a href="([^"
 const at = (id: string, tail: string) => `http://${id}.localhost:${SHOP}/gh/en/products/${tail}`
 const thing = (id: string, title: string, price: number, more: object = {}) => ({ id, title, handle: id, description: null, thumbnail: null, images: [], metadata: null, created_at: "2026-01-01T00:00:00Z", categories: [], variants: [{ id: `variant_${id}`, title: "One", sku: `SKU-${id}`, manage_inventory: false, allow_backorder: false, calculated_price: { calculated_amount: price, currency_code: "ghs" }, prices: [] }], ...more })
 
-/** With PICTURES=folder: the two pages as people see them. */
+/** Makes birch a store with several sellers, and lets another business sell there. Returns its place. */
+function market() {
+  const sql = (line: string) => board.back!.sql(`set search_path = registry; ${line}`).at(-1)!, ids = (kind: string) => `'${kind}_' || gen_random_uuid()`
+  sql("select registry.store_of(x) from unnest(array['amber', 'birch']) x; update stores set status = 'open'; update stores set kind = 'marketplace' where key = 'birch'; update places set name = 'Birch House', handle = 'birch' where store = (select id from stores where key = 'birch')")
+  const business = (name: string) => sql(`insert into businesses (id, name, country) values (${ids("biz")}, '${name}', 'GH') returning id`)
+  const place = (of: string, name: string, handle: string) => sql(`insert into places (id, store, business, host, name, handle, joined_at) select ${ids("plc")}, id, '${of}', business, '${name}', '${handle}', '2026-03-05' from stores where key = 'birch' returning id`)
+  const lights = business("Lights"); sql(`insert into names (system, kind, theirs, business) values ('erpnext', 'company', 'Lights Ltd', '${lights}')`); place(lights, "Lights", "lights")
+  return place(business("Esi Trading"), "Esi Trading", "esi-trading")
+}
+
+/** With PICTURES=folder: the pages as people see them. */
 async function pictures(folder: string) {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" })
   for (const [size, width] of [["wide", 1280], ["phone", 390]] as const) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
-    for (const id of ["amber", "birch"]) for (const [name, path] of [["search", "search?q=ladder+lamp+paint"], ["offers", "offers?shop=birch&product=paint"]]) { await page.goto(`http://${id}.localhost:${SHOP}/gh/en/shops/${path}`); await page.screenshot({ path: join(folder, `${id}-${name}-${size}.png`), fullPage: true }) }
+    for (const [id, name, path] of [["amber", "search", "shops/search?q=ladder+lamp+paint"], ["birch", "search", "shops/search?q=ladder+lamp+paint"], ["amber", "offers", "shops/offers?shop=birch&product=paint"], ["birch", "offers", "shops/offers?shop=birch&product=paint"], ["birch", "seller", "sellers/esi-trading"], ["birch", "sold-by", "products/basket"]] as const) { await page.goto(`http://${id}.localhost:${SHOP}/gh/en/${path}`); await page.screenshot({ path: join(folder, `${id}-${name}-${size}.png`), fullPage: true }) }
   }
   await browser.close()
 }
@@ -54,6 +64,7 @@ beforeAll(async () => {
   backs[2]!.state.more = [thing("chair", "Garden chair", 150)]
   backs[3]!.state.more = [thing("secret", "Ladder nobody may find", 10)]
   board = await startDashboard(settings, true)
+  const place = market(); backs[1]!.state.more.push(thing("basket", "Woven basket", 60, { metadata: { core: { place } } }), thing("mat", "Woven mat", 30, { metadata: { core: { place } } }))
   await starts()
 })
 afterAll(async () => { if (shop) await stops(); for (const b of backs ?? []) b.server.close(); await board?.stop(); rmSync(dir, { recursive: true }) })
@@ -90,9 +101,29 @@ it("shows a product of several stores once, and compares what each asks", async 
   const page = await visit("amber", "/gh/en/shops/offers?shop=birch&product=paint"), order = [...page.body.matchAll(/<h2>([^<]+House)<\/h2>/g)].map((m) => m[1])
   expect([page.status, order]).toEqual([200, ["Birch House", "Amber House"]])
   for (const words of ["GH₵95.00", "GH₵120.00", "Sold by Seller Ltd", `href="${at("birch", "paint")}"`]) expect(page.body).toContain(words)
-  if (process.env.PICTURES) await pictures(process.env.PICTURES)
   // An address somebody made up, and a store that may not be named.
   expect([(await visit("amber", "/gh/en/shops/offers?shop=birch")).status, (await visit("amber", "/gh/en/shops/offers?shop=dune&product=secret")).status]).toEqual([404, 404])
+})
+
+it("shows who sells in a store with several sellers, and never a word of it in the others", async () => {
+  const links = (body: string) => [...new Set([...body.matchAll(/href="\/gh\/en\/products\/([\w-]+)"/g)].map((m) => m[1]!))].sort(), get = (id: string, path: string) => visit(id, `/gh/en/${path}`)
+  await until(async () => (await get("birch", "sellers/esi-trading")).status === 200)
+  const product = (await get("birch", "products/basket")).body
+  expect(product).toMatch(/<a [^>]*href="\/gh\/en\/sellers\/esi-trading"[^>]*>Sold by Esi Trading through Birch House<\/a>/)
+  const page = (await get("birch", "sellers/esi-trading")).body
+  expect(links(page)).toEqual(["basket", "mat"]); for (const words of ["<h1>Esi Trading</h1>", "Sells in this shop since March 2026"]) expect(page).toContain(words)
+  // A company that ERPNext names, and the store's own, whose goods name nobody.
+  expect((await get("birch", "products/lamp")).body).toContain('href="/gh/en/sellers/lights"'); expect(links((await get("birch", "sellers/lights")).body)).toEqual(["lamp"])
+  const own = (await get("birch", "sellers/birch")).body
+  expect(own).toContain("The shop’s own company"); expect(links(own)).toContain("ladder"); for (const other of ["lamp", "basket", "paint"]) expect(links(own)).not.toContain(other)
+  // A company that the registry doesn't know is named as before, and has no page.
+  const paint = (await get("birch", "products/paint")).body
+  expect(paint).toContain("Sold by Seller Ltd through Birch House"); expect(paint).not.toContain("/sellers/")
+  expect((await get("birch", "sellers/nobody")).status).toBe(404)
+  // Another store shows nothing of it. The search over all stores names the seller's goods like any others.
+  expect([(await get("amber", "sellers/esi-trading")).status, (await get("amber", "sellers/amber")).status]).toEqual([404, 404]); expect((await get("amber", "products/ring")).body).not.toContain("/sellers/")
+  expect(ways(await search("amber", "woven"))).toHaveLength(2)
+  if (process.env.PICTURES) await pictures(process.env.PICTURES)
 })
 
 it("goes on without the back end, and says so", async () => {
@@ -100,6 +131,9 @@ it("goes on without the back end, and says so", async () => {
   const page = await visit("amber", "/gh/en/shops/search?q=ladder")
   expect(page.status).toBe(200); expect(page.body).toContain("We can’t search the other shops just now")
   expect((await visit("amber", "/gh/en/search?q=ring")).body).toContain("Ring wrench")
+  // Somebody who wasn't asked for a moment ago. The product itself is still sold.
+  const seller = await visit("birch", "/gh/en/sellers/somebody"); expect(seller.status).toBe(200); expect(seller.body).toContain("We can’t show this seller just now")
+  expect((await visit("birch", "/gh/en/products/mat")).body).toContain("GH₵30.00")
   await board.back!.starts()
   expect(ways(await search("amber", "ladder"))).toHaveLength(1)
   expect(log).not.toContain("ladder")
