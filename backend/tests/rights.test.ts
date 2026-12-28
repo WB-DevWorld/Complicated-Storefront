@@ -74,6 +74,17 @@ it("lets a suspended business only look, and the platform's staff go on", async 
   await rights.staff(staff, [], owner); expect(await has(staff, rival)).toEqual([]); expect(await rights.isPlatform(staff)).toBe(false)
 })
 
+it("lets a suspended or closed place finish what is open, and begin nothing", async () => {
+  const seller = await person(seat), id = (seat as { place: never }).place, staff = randomUUID(); await rights.staff(staff, ["offers.edit"], owner)
+  for (const status of ["suspended", "closed"] as const) {
+    await registry.changePlace(id, { status, by })
+    expect(await has(seller, seat), status).toEqual(held("place").filter((r) => r.endsWith(".see") || ["orders.send", "orders.refund", "seller.disputes", "seller.profile", "seller.close"].includes(r)))
+    await expect(rights.must(seller, "offers.edit", seat)).rejects.toMatchObject(refused(403)); expect((await rights.must(seller, "orders.refund", seat)).place).toBe(id); await expect(rights.give(randomUUID(), seat, { rights: ["offers.edit"] }, seller)).rejects.toMatchObject(refused(403))
+    expect((await rights.here(seller, seat)).stopped).toBe(true); expect((await rights.decides(seller, seat)).give).toEqual({ owner: false, rights: [] }); expect(await has(staff, seat)).toEqual(["offers.edit"])
+  }
+  await registry.changePlace(id, { status: "active", by }); expect(await has(seller, seat)).toEqual(held("place")); await rights.staff(staff, [], owner)
+})
+
 it("shows a business only its own people, and belongs to the caller's own change", async () => {
   const seen = await db.within({ business: sellerBusiness! }, "registry", (tx) => tx.query<{ business: string }>("select distinct business from registry.people")); expect(seen).toEqual([{ business: sellerBusiness }])
   expect(await db.within({ business: sellerBusiness! }, "registry", (tx) => tx.query("select * from registry.staff"))).toEqual([])
