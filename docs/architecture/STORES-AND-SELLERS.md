@@ -13,7 +13,7 @@ One core carries two kinds of store: a **single-brand store**, which sells its o
 | Business | A company or trader. It may own stores, sell in others' stores, or both | `biz_` | `registry` |
 | Store | A shop with its own address, look and rules. `kind` is `single` or `marketplace` | `sto_` | `registry` |
 | Seller place | The right of one business to sell in one store, with a status | `plc_` | `registry` |
-| Terms of a place | Commission and days until payout, from a day on. Rows are only added | | `registry` |
+| Terms of a place | Commission and days until payout, from a day on. Rows are only added. The only home of both: a longer wait for a new seller is a row here too | | `registry` |
 | Person's rights | What a person may do on the platform, for a business, in a store or in a place | | `registry` |
 | Receiving account | Where a business's money goes. Only the payment service's code and the last digits, never the whole number | `rcv_` | `receiving` |
 | Plan | What a store may use and what it pays for that | | `plans` |
@@ -39,7 +39,7 @@ One core carries two kinds of store: a **single-brand store**, which sells its o
 | Store | `preparing`, `open`, `paused`, `suspended`, `closed` | Its business; `suspended` by the platform |
 | Place | `active`, `paused`, `suspended`, `closed` | The seller pauses; the store or the platform suspends |
 
-No place exists before approval: an application belongs to `sellers`. Something may be sold only while the business, the store **and** the place are active or open. `registry` answers that question in one function, and nobody works it out again. When the answer changes, it says `registry.selling`. Suspending stops new sales. Orders already paid are still delivered and refunded.
+No place exists before approval: an application belongs to `sellers`. Something may be sold only while the business, the store **and** the place are active or open. `registry` answers that question in one function, and nobody works it out again. When the answer changes, it says `registry.selling`. Suspending stops new sales and new payouts, and the balance stays. Orders already paid are still delivered and refunded. A paused or closed seller is still paid what is owed.
 
 ## Which area may use which
 
@@ -53,7 +53,7 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `plans` | `registry` |
 | `catalogue` | `registry`, `engine` |
 | `opening` | `registry`, `engine`, `receiving`, `plans` |
-| `ledger` | `platform` only: it gets terms and amounts handed to it |
+| `ledger` | `registry`, only to hear when a place may no longer sell. Terms and amounts are handed to it |
 | `parts` | `registry`, `engine`, `receiving`, `sales`, `ledger` |
 | `sellers` | `registry`, `parts` |
 | `search` | `registry`, `catalogue` |
@@ -64,7 +64,7 @@ Each pull request adds its own area to `AREAS` in `backend/src/platform/database
 ## Keeping businesses apart
 
 1. **Two columns.** Every row that belongs to somebody has `business`: whose data it is. In a marketplace a row that the store's owner may see too also has `host`: the business that owns the store. In a single-brand store both are the same. Where useful it has `store` and `place` as well.
-2. **The database refuses the rest.** Each such table has row level security, with one rule: `business` or `host` is the business in `app.business`. The setting is made for one transaction. Without it, no row is seen. The platform's own work sets `app.scope` to `platform`, and that is written in the history.
+2. **The database refuses the rest.** Each such table has row level security, with one rule: `business` or `host` is the business in `app.business`. The setting is made for one transaction, which can be narrowed further to one store or place (`app.store`, `app.place`). Without it, no row is seen. The platform's own work sets `app.scope` to `platform`. What a person or program changes that way is written in the history.
 3. **What the store's owner must not see goes into a table without `host`:** a seller's costs, drafts, bank details and other stores.
 4. **The code asks for it.** A transaction for an area can't begin without saying for whom: a business or the platform. `registry` publishes the pattern.
 5. **A function that runs with its owner's rights (`security definer`) passes by these rules.** It checks the business itself, or it isn't used.
@@ -99,7 +99,7 @@ The events are given out by `ledger` and said by `parts`:
 | `orderPaid` | The payment is confirmed. It carries each part with its amounts, commission and share, as they were in the quote that was really paid |
 | `partRefunded` | Money really went back, not when it was promised. With the refund's id and its goods, delivery and tax |
 | `partDelivered`, `partClosed` | With the time |
-| `partHeld` | A quarrel holds a part's money, or lets it go again |
+| `partHeld` | An open return or quarrel holds a part's money, or lets it go again. `sellers` tells `parts`, and only `parts` says it |
 
 An event names the part and what can't change any more. The same event may come twice, and they may come in any order.
 
@@ -129,7 +129,7 @@ A seller gets the name, address and phone number that a delivery needs, only for
 
 ## Building it side by side
 
-- **Database steps merge one after another,** in the order that `registry` gives. Each area has its own folder and changes no other area's tables.
+- **Database steps merge one after another,** in any order once `registry` is in. Each area has its own folder and changes no other area's tables. A table may point to the ids in `registry`, and to no other area's.
 - **Everything arrives switched off,** with its word in `BACKEND_PARTS`.
 - **Until another area is merged,** put a small file with the functions you need between you and it, with the names from this page, and one made-up answer for tests.
 - **A change to this page** goes to its keeper first when it touches an id, an event, a status, a column of rule 1 or the direction of an arrow. Everything else inside an area is decided by whoever builds it.
