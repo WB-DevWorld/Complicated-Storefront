@@ -2,7 +2,7 @@
 
 How a business that isn't one of our own companies puts a product on sale in a store: what is kept, who sees it when, and what waits. The code is `backend/src/catalogue/`.
 
-**State, 28 December 2026: built and tested on one computer, switched off, on no server.** It has no screen yet, sends nothing to Medusa yet, and knows no seller until the registry of businesses, stores and seller places is there (`backend/src/catalogue/places.ts` answers "none").
+**State, 28 December 2026: built and tested on one computer, switched off, on no server.** The store's page for looking at offers is there, the seller's own page isn't. It sends nothing to Medusa yet. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
 
 **What it is not.** Our own companies' products come from the PIM and ERPNext through the Bridge. They are never entered here, and an outsider's goods never go into the PIM or ERPNext.
 
@@ -32,6 +32,8 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 
 **Only new goods, by the piece.** The database refuses another condition, because a used phone would look new. Whether goods may be sold at all (medicine, for example) is judged by the person who looks: no list of forbidden kinds is built yet.
 
+**Where the store looks:** the dashboard's page **Sellers' offers** (`dashboard/src/offers.ts`), for whoever has the permission `offers.decide` in that shop: owners, administrators, store managers and product managers. It shows what waits, the longest first, and beside each change what shoppers see now. A seller's picture opens only as a part of an offer that waits in that shop. The page is there when `BACKEND_PARTS` on the dashboard names `catalogue`, and it shows a shop whose short name the registry knows as a store.
+
 ## Rules, and what enforces them
 
 | Rule | Enforced by |
@@ -39,7 +41,7 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 | Nobody reaches another business's rows, whatever a query forgets | Row rules in the database (`backend/migrations/catalogue/0001_offers.sql`). A transaction says for whom it works. `backend/tests/catalogue.test.ts` tries every table |
 | The store's owner sees an offer only once its seller has asked | The same rules |
 | What was said is never changed or deleted | The area's role has no right to |
-| Whose a place is comes from the registry, never from the question | `Places`. A wrong number is answered like a missing one: 404 |
+| Whose a place is comes from the registry, never from the question | `Offers.at` and `Offers.in`. A wrong number is answered like a missing one: 404 |
 | The history names no price and no word of the seller | The test |
 
 **Known limit.** Once an offer was let through, the database would also give the store's owner the seller's newer words that wait. Our code doesn't show them before the seller asks.
@@ -52,14 +54,16 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 | `Offers.shown(ids)` | What anybody may see of each offer. One that may not be seen is left out, also when its place may not sell |
 | `Offers.after(id, limit)` | Offers on sale in the order of their ids, to go through all of them |
 
-`matched` is false for every offer: nothing decides yet that two sellers offer the very same thing. `inStock` is the last count we know. Medusa will keep the real one.
+`matched` is false for every offer: nothing decides yet that two sellers offer the very same thing. `inStock` is the last count the seller gave. Medusa keeps the real one, and the page of a product should ask Medusa. `item` is Medusa's number, null until the offer is there: before that it can't be bought.
 
 ## What is left
 
 | | Waits for |
 |---|---|
-| Real places, rights and `registry.selling` | The registry |
-| The editor's page in the dashboard, with uploading pictures | Next here |
-| Sending an offer to Medusa, and reading stock back | The part of the back end that writes to Medusa |
+| Which person may edit which place | The rights in the registry |
+| The seller's own page: writing offers and uploading pictures | The seller screens at `/selling` |
+| Sending an offer to Medusa. Built and tried on a local copy, comes next | The part of the back end that writes to Medusa |
+| Reading the real stock back for the seller's page | Next here, after the page |
+| The shop showing an offer's pictures from the dashboard | The shop's part |
 | More details, by kind of product; what each store can sell | The trial with twenty products |
 | Many products from a file; joining the same product of two sellers | After those |

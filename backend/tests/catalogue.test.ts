@@ -1,21 +1,21 @@
 // Offers of outside businesses: what a seller may do, what the store decides, what a shopper sees, and who reaches whose.
 import { randomUUID } from "node:crypto"
-import { afterAll, beforeAll, expect, it, vi } from "vitest"
+import { afterAll, beforeAll, expect, it } from "vitest"
 import { isBarcode } from "../src/catalogue/codes.js"
 import { offerChanged, Offers, type Shown } from "../src/catalogue/index.js"
-import { type Place, Places } from "../src/catalogue/places.js"
-import { Database, Events } from "../src/platform/index.js"
+import { Database, Events, type StoreId, type Whom } from "../src/platform/index.js"
+import { type Place, Registry } from "../src/registry/index.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
-let on: Awaited<ReturnType<typeof startBackend>>, db: Database, offers: Offers
-const host = `biz_${randomUUID()}`, store = `sto_${randomUUID()}`, places = new Map<string, Place>()
-/** A business that sells in the marketplace. */
-const seller = () => { const p = { id: `plc_${randomUUID()}`, business: `biz_${randomUUID()}`, store, host, shop: "north", selling: true }; places.set(p.id, p); return p }
-const ama = seller(), kofi = seller()
+let on: Awaited<ReturnType<typeof startBackend>>, db: Database, offers: Offers, registry: Registry
+let host: string, store: StoreId, ama: Place, kofi: Place
 beforeAll(async () => {
-  on = await startBackend(); db = on.app.get(Database); offers = on.app.get(Offers)
-  vi.spyOn(on.app.get(Places), "place").mockImplementation(async (id) => places.get(id) ?? null)
-  vi.spyOn(on.app.get(Places), "store").mockImplementation(async (id) => (id === store ? { id, host, shop: "north" } : null))
+  on = await startBackend(); db = on.app.get(Database); offers = on.app.get(Offers); registry = on.app.get(Registry)
+  const business = async (name: string) => (await registry.makeBusiness({ name, country: "GH", by: "test" })).id
+  const owner = await business("Host"), made = await registry.makeStore({ business: owner, key: "north", name: "North", kind: "marketplace", by: "test" }); host = owner; store = made.id
+  await registry.changeStore(store, { status: "open", by: "test" })
+  const seller = async (handle: string) => registry.makePlace({ store, business: await business(handle), name: handle, handle, by: "test" })
+  ama = await seller("ama"); kofi = await seller("kofi")
 })
 afterAll(() => on.stop())
 
@@ -28,7 +28,7 @@ const one = async (p: Place, offer: string) => (await ask("one", { place: p.id, 
 /** A change by whoever looked at the newest. */
 const save = async (p: Place, offer: string, what: object) => ask("save", { place: p.id, person, offer, revision: (await one(p, offer)).revision, what })
 const move = async (p: Place, offer: string, to: string) => ask("move", { place: p.id, person, offer, revision: (await one(p, offer)).revision, to })
-const decide = async (p: Place, offer: string, release = true, words?: string) => ask("decide", { store, person: clerk, offer, revision: (await one(p, offer)).revision, release, words })
+const decide = async (p: Place, offer: string, release = true, words?: string) => ask("decide", { shop: "north", person: clerk, offer, revision: (await one(p, offer)).revision, release, words })
 const live = async (p: Place, what?: object) => { const offer = await make(p, what); expect((await move(p, offer, "ask")).status).toBe(200); expect((await decide(p, offer)).status).toBe(200); return offer }
 const shown = async (offer: string): Promise<Shown | undefined> => (await offers.shown([offer]))[0]
 
@@ -39,9 +39,9 @@ it("answers only the dashboard, and never repeats what was typed", async () => {
 
 it("shows an offer only after the seller asked and a person of the store let it", async () => {
   const offer = await make(ama); expect(offer).toMatch(/^off_/); expect(await shown(offer)).toBeUndefined()
-  expect((await ask("waiting", { store })).body.offers).toEqual([]); expect((await ask("look", { store, offer })).status).toBe(404)
+  expect((await ask("waiting", { shop: "north" })).body.offers).toEqual([]); expect((await ask("look", { shop: "north", offer })).status).toBe(404)
   expect((await move(ama, offer, "ask")).status).toBe(200)
-  expect((await ask("waiting", { store })).body.offers).toMatchObject([{ id: offer, name: "Clay Pot", place: ama.id }]); expect(await shown(offer)).toBeUndefined()
+  expect((await ask("waiting", { shop: "north" })).body.offers).toMatchObject([{ id: offer, name: "Clay Pot", place: ama.id, seller: "ama" }]); expect(await shown(offer)).toBeUndefined()
   expect((await decide(ama, offer, false)).body.error).toMatch(/what has to change/)
   expect((await decide(ama, offer, false, "Whose photo is this?")).status).toBe(200); expect(await one(ama, offer)).toMatchObject({ state: "draft", asked: null, answer: "Whose photo is this?" })
   await move(ama, offer, "ask"); expect((await decide(ama, offer)).status).toBe(200)
@@ -63,7 +63,7 @@ it("lets prices and stock count at once, and words only after another look", asy
   expect((await save(kofi, offer, { name: "Miracle pot", pictures: [other], versions: [{ id: small.id, stock: "5" }, { choice: "Huge", price: "3000", stock: "1" }] })).status).toBe(200)
   expect(await shown(offer)).toMatchObject({ title: "Clay Pot", picture, price: 1000, from: true, versions: [{ choice: "Small", inStock: true }, { choice: "Large" }] })
   expect(await one(kofi, offer)).toMatchObject({ name: "Miracle pot", changed: true, state: "live" })
-  await move(kofi, offer, "ask"); expect((await ask("look", { store, offer })).body).toMatchObject({ offer: { name: "Miracle pot" }, shown: { title: "Clay Pot" } })
+  await move(kofi, offer, "ask"); expect((await ask("look", { shop: "north", offer })).body).toMatchObject({ offer: { name: "Miracle pot" }, shown: { title: "Clay Pot" } })
   await decide(kofi, offer); expect(await shown(offer)).toMatchObject({ title: "Miracle pot", picture: other, versions: [{}, {}, { choice: "Huge" }] }); expect((await one(kofi, offer)).changed).toBe(false)
   expect((await move(kofi, offer, "ask")).status).toBe(400)
   // Not on sale without a price, and not with nothing left.
@@ -76,7 +76,7 @@ it("pauses, goes back on sale and ends, and is gone when the place may not sell"
   const offer = await live(ama, { ...whole, versions: [{ price: "5", stock: "1" }] })
   await move(ama, offer, "pause"); expect(await shown(offer)).toBeUndefined(); expect((await move(ama, offer, "pause")).status).toBe(409)
   await move(ama, offer, "resume"); expect(await shown(offer)).toBeDefined()
-  places.set(ama.id, { ...ama, selling: false }); expect(await shown(offer)).toBeUndefined(); places.set(ama.id, ama)
+  await registry.changePlace(ama.id, { status: "paused", by: "test" }); expect(await shown(offer)).toBeUndefined(); await registry.changePlace(ama.id, { status: "active", by: "test" })
   await move(ama, offer, "end"); expect(await shown(offer)).toBeUndefined()
   for (const again of [await move(ama, offer, "resume"), await save(ama, offer, { name: "Again" })]) expect(again.status).toBe(409)
 })
@@ -102,15 +102,14 @@ it("lets a seller reach nothing of another, and answers as if it wasn't there", 
   const offer = await live(kofi, { ...whole, versions: [{ price: "5", stock: "1" }] }), { revision } = await one(kofi, offer), none = { status: 404, body: { error: "There is no such offer here." } }
   expect(await ask("one", { place: ama.id, offer })).toEqual(none)
   expect(await ask("save", { place: ama.id, person, offer, revision, what: { name: "Mine" } })).toEqual(none); expect(await ask("move", { place: ama.id, person, offer, revision, to: "end" })).toEqual(none)
-  expect(await ask("look", { store: `sto_${randomUUID()}`, offer })).toEqual(none); expect(await ask("list", { place: `plc_${randomUUID()}` })).toEqual(none)
+  expect(await ask("look", { shop: "elsewhere", offer })).toEqual(none); expect(await ask("list", { place: `plc_${randomUUID()}` })).toEqual(none)
   expect((await ask("list", { place: ama.id })).body.offers.map((o: { id: string }) => o.id)).not.toContain(offer)
 })
 
 it("keeps businesses apart in the database too, whatever a query forgets", async () => {
   const mine = await live(ama, { ...whole, versions: [{ price: "5", stock: "1" }] }), draft = await make(ama, { name: "Secret plan" })
-  const TABLES = ["products", "versions", "sources", "said", "offers", "offer_versions", "figures"], as = <T>(business: string | null, work: (q: (sql: string) => Promise<{ id: string }[]>) => Promise<T>) => db.as("catalogue", async (tx) => { if (business) await tx.query("select set_config('app.business', $1, true)", [business]); return work((sql) => tx.query(sql)) })
+  const TABLES = ["products", "versions", "sources", "said", "offers", "offer_versions", "figures", "history"], as = <T>(business: string, work: (q: (sql: string) => Promise<{ id: string }[]>) => Promise<T>) => db.within({ business } as Whom, "catalogue", async (tx) => work((sql) => tx.query(sql)))
   for (const table of TABLES) {
-    expect(await as(null, (q) => q(`select * from catalogue.${table}`)), table).toEqual([])
     expect(await as(`biz_${randomUUID()}`, (q) => q(`select * from catalogue.${table}`)), table).toEqual([])
     expect((await as(ama.business, (q) => q(`select * from catalogue.${table} where business <> '${ama.business}'`))), table).toEqual([])
     expect((await as(ama.business, (q) => q(`select * from catalogue.${table}`))).length, table).toBeGreaterThan(0)
@@ -135,10 +134,12 @@ it("knows where each value came from, and what stood there before", async () => 
 it("says that shoppers may see something else exactly when they may", async () => {
   const events = on.app.get(Events), heard: string[] = []
   events.on(offerChanged, "catalogue", "test", async (_, { offer }) => { heard.push(offer) })
-  const told = async (work: () => Promise<unknown>) => { await work(); while (await events.runOne()); return heard.splice(0).length }
+  while (await events.runOne());
+  heard.length = 0
+  const told = async (work: () => Promise<unknown>) => { await work(); while (await events.runOne()); return heard.splice(0).filter((o) => o === offer).length }
   const offer = await make(ama, { ...whole, versions: [{ price: "5", stock: "1" }] }), { id } = (await one(ama, offer)).versions[0]
   expect(await told(() => save(ama, offer, { versions: [{ id, price: "6" }] }))).toBe(0); expect(await told(() => move(ama, offer, "ask"))).toBe(0)
-  for (const [work, times] of [[() => decide(ama, offer), 1], [() => save(ama, offer, { versions: [{ id, price: "7" }] }), 1], [() => save(ama, offer, { name: "Other words" }), 0], [() => move(ama, offer, "pause"), 1], [() => save(ama, offer, { versions: [{ id, stock: "9" }] }), 0], [() => move(ama, offer, "resume"), 1], [() => move(ama, offer, "end"), 1]] as const) expect(await told(work), String(work)).toBe(times)
+  for (const [work, times] of [[() => decide(ama, offer), 1], [() => save(ama, offer, { versions: [{ id, price: "7" }] }), 1], [() => save(ama, offer, { name: "Other words" }), 0], [() => move(ama, offer, "pause"), 1], [() => save(ama, offer, { versions: [{ id, stock: "9" }] }), 0], [() => move(ama, offer, "resume"), 1], [() => registry.changePlace(ama.id, { status: "paused", by: "test" }), 1], [() => registry.changePlace(ama.id, { status: "active", by: "test" }), 1], [() => move(ama, offer, "end"), 1]] as const) expect(await told(work), String(work)).toBe(times)
 })
 
 it("tells the history without a price or a word of the seller", async () => {

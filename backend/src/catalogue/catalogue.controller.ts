@@ -23,9 +23,9 @@ export class CatalogueController {
 
   // The store's side: nothing of an outside business is shown before a person looked at it.
   @Post("waiting") @HttpCode(200) @Header("cache-control", "no-store")
-  waiting(@Body(new Shape(shapes.waiting)) { store }: Of<"waiting">) { return this.offers.waiting(store) }
+  waiting(@Body(new Shape(shapes.waiting)) { shop }: Of<"waiting">) { return this.offers.waiting(shop) }
   @Post("look") @HttpCode(200) @Header("cache-control", "no-store")
-  look(@Body(new Shape(shapes.look)) { store, offer }: Of<"look">) { return this.offers.look(store, offer) }
+  look(@Body(new Shape(shapes.look)) { shop, offer }: Of<"look">) { return this.offers.look(shop, offer) }
   @Post("decide") @HttpCode(200) @Header("cache-control", "no-store")
   decide(@Body(new Shape(shapes.decide)) x: Of<"decide">) { return this.offers.decide(x) }
 

@@ -1,29 +1,28 @@
-import { randomUUID } from "node:crypto"
-import { Inject, Injectable } from "@nestjs/common"
-import { Database, decimalsOf, Events, historyOf, type Person, refuse, type Tx } from "../platform/index.js"
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
+import { Database, decimalsOf, Events, historyOf, newId, type Person, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
+import { type Place, Registry, selling } from "../registry/index.js"
 import { type Code, CODES } from "./codes.js"
 import { offerChanged } from "./events.js"
-import { type Place, Places } from "./places.js"
 import type { Of, What } from "./shapes.js"
 
 type State = "draft" | "live" | "paused" | "ended"
-type Offer = { id: string; product: string; place: string; business: string; store: string; host: string; handle: string; language: string; currency: string; state: State; asked: Date | null; released: string | null; answer: string | null; condition: "new"; revision: number; updated: Date }
+type Offer = { id: string; product: string; place: PlaceId; business: string; store: string; host: string; handle: string; language: string; currency: string; state: State; asked: Date | null; released: string | null; answer: string | null; item: string | null; refused: string | null; condition: "new"; revision: number; updated: Date }
 type Version = { offer: string; id: string; code: string | null; price: string | null; stock: number | null; released: boolean; off: boolean }
 type Value = { offer: string; version: string | null; code: Code; value: unknown }
 type Texts = { name?: string; description?: string; brand?: string; pictures?: string[] }
 
 /** What the seller and the store's staff see. `changed`: words or pictures that shoppers don't see yet. */
-export type Told = Texts & { id: string; product: string; handle: string; language: string; currency: string; state: State; asked: string | null; answer: string | null; changed: boolean; revision: number; updated: string
+export type Told = Texts & { id: string; product: string; handle: string; language: string; currency: string; state: State; asked: string | null; answer: string | null; /** Medusa didn't take it. A person of the platform has to look. */ stuck: boolean; changed: boolean; revision: number; updated: string
   versions: { id: string; choice?: string; barcode?: string; code: string | null; /** Whole minor units. */ price: number | null; stock: number | null; off: boolean; /** Shoppers can see it. */ released: boolean }[] }
 /** What anybody may see. `price`: of the cheapest version in stock, or of the cheapest one. `from`: others cost more. */
-export type Shown = { offer: string; store: string; place: string; product: string; /** A person or a proven code says that others sell this very thing. Nothing decides that yet. */ matched: false; handle: string; language: string; title: string; description: string | null; brand: string | null; categories: string[]; codes: string[]; picture: string; pictures: string[]
+export type Shown = { offer: string; store: string; place: PlaceId; product: string; /** A person or a proven code says that others sell this very thing. Nothing decides that yet. */ matched: false; handle: string; language: string; title: string; description: string | null; brand: string | null; categories: string[]; codes: string[]; picture: string; pictures: string[]
   /** Medusa's number of it. Null until `engine` has made it there. */ item: string | null; condition: "new"; price: number; was: null; from: boolean; currency: string; inStock: boolean; versions: { id: string; choice: string | null; barcode: string | null; price: number; inStock: boolean }[] }
 
-const OFFER = `id, product, place, business, store, host, handle, language, currency, state, asked_at as asked, released::text, answer, condition, revision, updated_at as updated`
+const OFFER = `id, product, place, business, store, host, handle, language, currency, state, asked_at as asked, released::text, answer, item, refused, condition, revision, updated_at as updated`
 const history = historyOf("catalogue"), MOST_VERSIONS = 100
 const CHANGED = "Somebody changed this offer meanwhile. Load the page again, and look first what is there now.", NONE = "There is no such offer here.", ENDED = "This offer has ended. Make a new one."
 const empty = (x: string | null | undefined) => (x === undefined ? undefined : x?.trim() || null)
-const newId = (kind: "prd" | "ver" | "off") => `${kind}_${randomUUID()}`, tail = (id: string) => id.replaceAll("-", "").slice(-10)
+const tail = (id: string) => id.replaceAll("-", "").slice(-10)
 const slug = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "") || "offer"
 
 /** An amount as people write it, 12.50, in whole minor units. Never rounded: a digit too many is a typing error. */
@@ -43,30 +42,36 @@ function countOf(typed: string): number {
  * was ever said is overwritten: shoppers see what was said up to the last release.
  */
 @Injectable()
-export class Offers {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Places) private readonly places: Places) {}
-  /** For one business, or for the platform's own work. The database shows nothing without it. */
-  private readonly as = <T>(whom: { business: string } | "platform", work: (tx: Tx) => Promise<T>) => this.db.as("catalogue", async (tx) => {
-    await tx.query("select set_config('app.business', $1, true), set_config('app.scope', $2, true)", whom === "platform" ? ["", whom] : [whom.business, ""])
-    return work(tx)
-  })
-  /** For the seller of a place. */
-  private async at<T>(id: string, work: (tx: Tx, place: Place) => Promise<T>) {
-    const place = await this.places.place(id) ?? refuse(NONE, 404)
-    return this.as(place, (tx) => work(tx, place))
+export class Offers implements OnModuleInit {
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry) {}
+  /** A place that may not sell now can still prepare its offers. `shown` asks whether it may. */
+  onModuleInit() {
+    this.events.on(selling, "catalogue", "place", async (tx, { place }) => {
+      for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and state = 'live' order by id", [place])) await this.events.say(tx, offerChanged, { offer: id })
+    })
+  }
+
+  /** For the seller of a place. `shop`: the store's short name, for the dashboard's history. */
+  private async at<T>(id: PlaceId, work: (tx: Tx, place: Place & { shop: string }) => Promise<T>) {
+    const place = await this.registry.place(id) ?? refuse(NONE, 404), { key: shop } = (await this.registry.store(place.store))!
+    return this.db.within({ business: place.business }, "catalogue", (tx) => work(tx, { ...place, shop }))
   }
   /** For the business that owns a store. */
-  private async in<T>(id: string, work: (tx: Tx, shop: string) => Promise<T>) {
-    const store = await this.places.store(id) ?? refuse(NONE, 404)
-    return this.as({ business: store.host }, (tx) => work(tx, store.shop))
+  private async in<T>(shop: string, work: (tx: Tx, store: StoreId) => Promise<T>) {
+    const store = await this.registry.storeByKey(shop) ?? refuse(NONE, 404)
+    return this.db.within({ business: store.business }, "catalogue", (tx) => work(tx, store.id))
+  }
+  /** What a person of the store reads: the offer, and who sells it. */
+  private async asked(offers: Offer[], told: Told[]) {
+    return Promise.all(told.map(async (o, i) => ({ ...o, place: offers[i]!.place, seller: (await this.registry.place(offers[i]!.place))!.name })))
   }
 
   // ---- The seller ----
 
-  list(place: string) {
+  list(place: PlaceId) {
     return this.at(place, async (tx, place) => ({ offers: await this.told(tx, await tx.query<Offer>(`select ${OFFER} from catalogue.offers where place = $1 order by state = 'ended', updated_at desc, id`, [place.id])) }))
   }
-  one(place: string, id: string) { return this.at(place, async (tx, place) => (await this.told(tx, [await this.own(tx, place, id)]))[0]!) }
+  one(place: PlaceId, id: string) { return this.at(place, async (tx, place) => (await this.told(tx, [await this.own(tx, place, id)]))[0]!) }
 
   make({ place: at, person, currency, language, what }: Of<"make">) {
     if (!empty(what.name)) refuse("The product needs a name")
@@ -126,22 +131,22 @@ export class Offers {
   // ---- The store ----
 
   /** What sellers have asked this store to look at, the longest waiting first. */
-  waiting(store: string) {
-    return this.in(store, async (tx) => {
-      const offers = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where store = $1 and asked_at is not null order by asked_at, id`, [store]), told = await this.told(tx, offers)
-      return { offers: told.map((o, i) => ({ ...o, place: offers[i]!.place, business: offers[i]!.business })) }
+  waiting(shop: string) {
+    return this.in(shop, async (tx, store) => {
+      const offers = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where store = $1 and asked_at is not null order by asked_at, id`, [store])
+      return { offers: await this.asked(offers, await this.told(tx, offers)) }
     })
   }
   /** One of them, beside what shoppers see now. */
-  look(store: string, id: string) {
-    return this.in(store, async (tx) => {
-      const [offer] = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where id = $1 and store = $2 and asked_at is not null`, [id, store])
-      if (!offer) return refuse(NONE, 404)
-      return { offer: { ...(await this.told(tx, [offer]))[0]!, place: offer.place, business: offer.business }, shown: (await this.shownIn(tx, [id]))[0] ?? null }
+  look(shop: string, id: string) {
+    return this.in(shop, async (tx, store) => {
+      const offers = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where id = $1 and store = $2 and asked_at is not null`, [id, store])
+      if (!offers.length) refuse(NONE, 404)
+      return { offer: (await this.asked(offers, await this.told(tx, offers)))[0]!, shown: (await this.shownIn(tx, [id]))[0] ?? null }
     })
   }
-  decide({ store, person, offer: id, revision, release, words }: Of<"decide">) {
-    return this.in(store, async (tx, shop) => {
+  decide({ shop, person, offer: id, revision, release, words }: Of<"decide">) {
+    return this.in(shop, async (tx, store) => {
       const [offer] = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where id = $1 and store = $2 for update`, [id, store])
       if (!offer) return refuse(NONE, 404)
       if (offer.revision !== revision) refuse(CHANGED, 409)
@@ -165,20 +170,20 @@ export class Offers {
     })
   }
 
-  history() { return this.as("platform", history.waiting) }
-  taken(ids: string[]) { return this.as("platform", (tx) => history.taken(tx, ids)) }
+  history() { return this.db.as("catalogue", history.waiting) }
+  taken(ids: string[]) { return this.db.as("catalogue", (tx) => history.taken(tx, ids)) }
 
   // ---- Other areas ----
 
   /** The public view of each offer that a shopper may see. One that may not be seen is left out. */
   async shown(ids: string[]): Promise<Shown[]> {
-    const all = await this.as("platform", (tx) => this.shownIn(tx, ids)), places = [...new Set(all.map((o) => o.place))]
-    const open = new Set((await Promise.all(places.map((id) => this.places.place(id)))).flatMap((p) => (p?.selling ? p.id : [])))
+    const all = await this.db.as("catalogue", (tx) => this.shownIn(tx, ids)), places = [...new Set(all.map((o) => o.place))]
+    const open = new Set((await Promise.all(places.map((id) => this.registry.place(id)))).flatMap((p) => (p?.sells ? p.id : [])))
     return all.filter((o) => open.has(o.place))
   }
   /** The offers on sale in the order of their ids, to go through all of them. */
   async after(id: string | null, limit: number) {
-    return (await this.as("platform", (tx) => tx.query<{ id: string }>("select id from catalogue.offers where state = 'live' and ($1::text is null or id > $1) order by id limit $2", [id, limit]))).map((o) => o.id)
+    return (await this.db.as("catalogue", (tx) => tx.query<{ id: string }>("select id from catalogue.offers where state = 'live' and ($1::text is null or id > $1) order by id limit $2", [id, limit]))).map((o) => o.id)
   }
 
   // ---- Inside ----
@@ -226,7 +231,7 @@ export class Offers {
       if (!was) {
         id = newId("ver"); was = { id, code: null, price: null, stock: null, off: false, released: false }
         await tx.query("insert into catalogue.versions (id, business, product, place) select $1, $2, $3, coalesce(max(place), 0) + 1 from catalogue.versions where product = $3", [id, offer.business, offer.product])
-        await tx.query("insert into catalogue.offer_versions (offer, version, place, business, host) values ($1, $2, $3, $4, $5)", [offer.id, id, offer.place, offer.business, offer.host]); did.add("versions")
+        await tx.query("insert into catalogue.offer_versions (offer, version, place, business) values ($1, $2, $3, $4)", [offer.id, id, offer.place, offer.business]); did.add("versions")
       }
       await say("choice", id!, v.choice, was.choice); await say("barcode", id!, v.barcode, was.barcode)
       const typed = { code: empty(v.code), price: empty(v.price), stock: empty(v.stock) }
@@ -235,7 +240,8 @@ export class Offers {
       if (next.code !== null && !next.off && (next.code !== was.code || was.off) && (await tx.query("select 1 from catalogue.offer_versions where place = $1 and lower(code) = lower($2) and not off and not (offer = $3 and version = $4)", [offer.place, next.code, offer.id, id])).length) refuse(`You use the code ${next.code} for something else already`, 409)
       if (next.code !== was.code) did.add("codes")
       if (next.off !== was.off) did.add("versions")
-      for (const [kind, name] of [["price", "prices"], ["stock", "stock"]] as const) if (next[kind] !== was[kind]) {
+      for (const [kind, name] of [["price", "prices"], ["stock", "stock"]] as const) if (next[kind] !== was[kind] || (kind === "stock" && typed.stock)) {
+        // A count is what lay on the shelf at that moment. Medusa has sold some since, so the same number again is news.
         await tx.query("insert into catalogue.figures (business, offer, version, what, currency, amount, source) values ($1, $2, $3, $4, $5, $6, $7)", [offer.business, offer.id, id, kind, kind === "price" ? offer.currency : null, next[kind], await from()]); did.add(name)
       }
       await tx.query("update catalogue.offer_versions set code = $3, price = $4, stock = $5, off = $6 where offer = $1 and version = $2", [offer.id, id, next.code, next.price, next.stock, next.off])
@@ -258,7 +264,7 @@ export class Offers {
     const ids = offers.map((o) => o.id), now = await this.values(tx, ids, false), seen = await this.values(tx, ids, true), versions = await this.versions(tx, ids)
     return offers.map((o) => {
       const list = versions.get(o.id) ?? [], open = list.filter((v) => !v.off), same = (version?: string) => JSON.stringify(Object.entries(now(o.id, version)).sort()) === JSON.stringify(Object.entries(seen(o.id, version)).sort())
-      return { id: o.id, product: o.product, handle: o.handle, language: o.language, currency: o.currency, state: o.state, asked: o.asked?.toISOString() ?? null, answer: o.answer, revision: o.revision, updated: o.updated.toISOString(),
+      return { id: o.id, product: o.product, handle: o.handle, language: o.language, currency: o.currency, state: o.state, asked: o.asked?.toISOString() ?? null, answer: o.answer, stuck: o.refused !== null, revision: o.revision, updated: o.updated.toISOString(),
         changed: !same() || open.some((v) => !v.released || !same(v.id)), ...now(o.id),
         versions: list.map((v) => ({ id: v.id, ...now(o.id, v.id), code: v.code, price: v.price === null ? null : Number(v.price), stock: v.stock, off: v.off, released: v.released })) }
     })
@@ -270,7 +276,7 @@ export class Offers {
       const open = (versions.get(o.id) ?? []).filter((v) => v.released && !v.off && v.price !== null).map((v) => ({ v, is: said(o.id, v.id), price: Number(v.price), inStock: (v.stock ?? 0) > 0 })), x = said(o.id)
       if (!open.length || !x.name || !x.pictures) return []
       const there = open.filter((v) => v.inStock), prices = (there.length ? there : open).map((v) => v.price), price = Math.min(...prices)
-      return [{ offer: o.id, store: o.store, place: o.place, product: o.product, matched: false as const, handle: o.handle, language: o.language, title: x.name, description: x.description ?? null, brand: x.brand ?? null, categories: [], codes: open.flatMap(({ v, is }) => [v.code, is.barcode].flatMap((c) => c ?? [])), picture: x.pictures[0]!, pictures: x.pictures, item: null, condition: o.condition,
+      return [{ offer: o.id, store: o.store, place: o.place, product: o.product, matched: false as const, handle: o.handle, language: o.language, title: x.name, description: x.description ?? null, brand: x.brand ?? null, categories: [], codes: open.flatMap(({ v, is }) => [v.code, is.barcode].flatMap((c) => c ?? [])), picture: x.pictures[0]!, pictures: x.pictures, item: o.item, condition: o.condition,
         price, was: null, from: prices.some((p) => p !== price), currency: o.currency, inStock: there.length > 0, versions: open.map(({ v, is, price, inStock }) => ({ id: v.id, choice: is.choice ?? null, barcode: is.barcode ?? null, price, inStock })) }]
     })
   }
