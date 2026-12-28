@@ -21,7 +21,7 @@ The order of steps across all teams is in [the opening day](OPENING-DAY.md). Eve
 
 - Messages about an order (placed, paid, sent, cancelled). No system sends any for this shop today.
 - The words of the delivery, returns, privacy and contact pages, and the facts in them: the seller's legal name, the address, the phone and email. Drafts are with the owner. The returns page is in, with 14 days (the owner's choice, 24 December 2026). Left as it is for now (the owner, 26 December), to be looked at again: what happens when the shop sends faulty or wrong goods. Still open: a lawyer's look. The product page, the basket and the payment page link to them once they exist ([how](../architecture/PUBLISHED-SETTINGS.md)).
-- Somebody who is called when it breaks.
+- Names for the people who help customers and who are called when it breaks. [The jobs](../operations/SUPPORT-AND-NIGHT-DUTY.md), [the steps](../runbooks/TROUBLE.md) and [the practice day](../runbooks/PRACTICE-DAY.md) are written; the owner names the people.
 
 ## 3. Being built now
 

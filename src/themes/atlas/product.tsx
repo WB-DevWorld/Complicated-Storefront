@@ -115,7 +115,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
       </div>
 
       <div className="terms">
-        <Seller w={w} seller={stock?.yes ? stock.seller : undefined} />
+        <Seller w={w} seller={stock?.yes ? stock.seller : undefined} page={stock?.sellerPage} />
         {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock?.seller} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
         <Confidence w={w} ask={x.ask} policies={policies} />
         <Pays w={w} />
