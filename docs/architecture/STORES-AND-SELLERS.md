@@ -101,6 +101,8 @@ The events are given out by `ledger` and said by `parts`:
 | `partDelivered`, `partClosed` | With the time |
 | `partHeld` | An open return or quarrel holds a part's money, or lets it go again. `sellers` tells `parts`, and only `parts` says it |
 
+Every other area hears `parts.changed`, which names the part, and asks what is there now. How a part goes from paid to closed: [each seller's part of an order](ORDER-PARTS.md).
+
 An event names the part and what can't change any more. The same event may come twice, and they may come in any order.
 
 **The ledger** has entries whose lines add up to nothing in each currency: what one account gains, another gives. Nothing is changed or deleted, and a mistake is answered by a second entry. Each entry carries what caused it as a unique key, so a repeated event books nothing.
@@ -112,7 +114,8 @@ An event names the part and what can't change any more. The same event may come 
 **When a payment needs the core.** The division is worked out in one place only, `ledger`, because a sum worked out twice will differ once.
 
 - **A store with one place never needs the core to sell.** `engine` puts its receiving account and the platform's fee into Medusa beforehand. The ledger books what the payment service really divided, and says so when that isn't what it would have worked out.
-- **A basket in a marketplace gets a quote before the customer pays.** Medusa's payment module asks `parts` once, when the payment begins, with the basket, the payment session and the amount. The answer is kept by payment session and never changes. When the parts don't add up to the amount, or the core doesn't answer within about two seconds, the payment doesn't begin. The customer keeps the basket and can try again. Money is never divided by a guess, and nothing asks the core after the quote.
+- **A basket in a marketplace gets a quote before the customer pays.** Medusa's payment module asks `parts` once, when the payment begins, with the basket, the payment session and the amount. The answer is kept under a reference of its own, which is also the payment's name at the payment service, and never changes. When the parts don't add up to the amount, or the core doesn't answer within about two seconds, the payment doesn't begin. The customer keeps the basket and can try again. Money is never divided by a guess, and nothing asks the core after the quote.
+- **Tried on 28 December** on a real Medusa 2.24.3 with a pretend payment service, for both kinds of store, also with the core away, too slow and answering nonsense ([what was seen](ORDER-PARTS.md#what-was-tried-on-a-real-medusa)).
 - **What Medusa keeps about accounts and fees must not be readable with a store key.** That is tried on a real Medusa for products, baskets, orders and channels, with every field asked for by name.
 
 ## Who sees what

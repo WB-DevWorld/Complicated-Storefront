@@ -55,7 +55,7 @@ it("opens with whole sentences, and never with a heading", () => {
 })
 it("knows an author by the specification's code, whatever its name says", () => {
   const of = (list: object[]) => authorsOf(product({ cetech_specifications: list }))
-  expect(of([{ code: "author", name: "Auteur", value: "Ama" }, { code: "author", name: "Auteur", value: "Kofi" }, { code: "author", name: "Auteur", value: "Ama" }])).toEqual({ field: "Auteur", names: ["Ama", "Kofi"] })
+  expect(of([{ code: "author", name: "Auteur", value: "Ama" }, { code: "author", name: "Auteur", value: "Kofi" }, { code: "author", name: "Auteur", value: "Ama" }])).toEqual({ field: "author", names: ["Ama", "Kofi"] })
   expect(of([{ code: "colour", name: "Author", value: "Red" }])).toBeUndefined()
 })
 it("says 20% for a price that is 20% lower, and never more than it is", () => {
