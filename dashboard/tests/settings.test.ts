@@ -19,7 +19,8 @@ import { Topics } from "../src/topics"
 // ---- The differences we want, each with its reason. A line that is no longer needed fails too. ----
 /** The shop knows it, and the form doesn't. A name stands for everything under it. */
 const ONLY_IN_THE_SHOP: Record<string, string> = {
-  keepOrders: "Waits for a call that Medusa doesn't have on staging yet. Only the server's file may",
+  keepOrders: "Needs the shop's own channels in Medusa's settings. Only the server's file may",
+  findOrders: "Needs the shop's key in Medusa's settings. Only the server's file may",
   "campaigns.days": "An order then says which campaign brought it, so the privacy page must say so first. Only the server's file may",
   tryCheckout: "Opens the checkout of a test shop. Only the server's file may",
   marketplace: "Several businesses sell there. Only the server's file may, until a payment can be divided",

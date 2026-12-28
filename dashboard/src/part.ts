@@ -68,7 +68,7 @@ export function partOf(name: string, { own, away, seconds = () => 60, also }: { 
     return true
   }
   /** Asks for staff. What the back end refuses, they read in its own words. */
-  async function ask<T>(what: string, body: object, patience?: number, who?: Who): Promise<T> {
+  async function ask<T>(what: string, body: object, patience?: number, /** Whose rights the back end looks at. */ who?: Who): Promise<T> {
     try { return await askBackend<T>(`${name}/${what}`, body, patience, who) } catch (error) {
       if (!(error instanceof Away)) throw error
       if (error.words) throw new APIError(error.words, error.status, undefined, true)

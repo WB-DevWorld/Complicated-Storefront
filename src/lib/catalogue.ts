@@ -1,7 +1,7 @@
 import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
 import { find, meant, type Words, wordsOf } from "./find"
-import { LISTS, PRICES, remember, rememberEach } from "./keep"
+import { GOODS, LISTS, PRICES, remember, rememberEach } from "./keep"
 import { sellerFor, sellerKey } from "./seller"
 import { sizesOf } from "./sizes"
 import { call, type Category, type Collection, inOrder, isAvailable, ownWords, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
@@ -93,7 +93,7 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
-const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, LISTS, () => readIndex(s, region))
+const index = (s: Storefront, region: Region) => remember(`products|${s.id}|${region.id}`, GOODS, () => readIndex(s, region))
 /** The whole index, to look several things up at once. */
 export const products = index
 

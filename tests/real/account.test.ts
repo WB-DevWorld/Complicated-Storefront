@@ -23,7 +23,7 @@ beforeAll(async () => {
   front = edge({ port: FRONT, to: APP, host: `east-host.localhost:${APP}`, path: "/shop", key: "test-only-edge-key" })
   const [shop] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
   const east = { ...shop, publicOrigin: site, hosts: [`east-host.localhost:${APP}`], signIn: { ...shop.signIn, issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}` },
-    buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
+    keepOrders: true, findOrders: true, buyAgain: true, returnRequests: true, quoteRequests: true, buyerDetails: true, brand: { ...shop.brand, email: "help@shop.test" }, orderEmails: { host: "localhost", port: 9466, from: FROM, passwordEnv: "MAIL_PASSWORD" },
     payments: [{ provider: "pp_system_default", label: { en: "Test", fr: "Test" } }, { provider: "pp_momo_momo", label: { en: "Send it yourself", fr: "Envoyer soi-même" } }] }
   // Beside it a second shop, with rules for customers of other shops.
   writeFileSync(records, JSON.stringify([east, { ...east, id: "open", publicPath: "/shop/open", access: { sharedSignIn: true } }]))
@@ -130,21 +130,22 @@ it("gives an approved business customer their own prices, nobody else, and only 
     await call(`/admin/customer-groups/${group.id}/customers`, "POST", { add: [customer.id] })
     const hers = (await ama(at)).body
     expect(hers).toContain("GH₵390.00"); expect(hers).toContain("Your business price")
-    // The public steps are not hers, and what search engines read stays the public price.
+    // Her own price for five is there, the public steps are not hers, and what search engines read stays the public price.
+    expect(hers).toContain("GH₵370.00")
     expect(hers).not.toContain("GH₵420.00"); expect(hers).toMatch(/"price":450/); expect(hers).not.toMatch(/"price":390/)
     expect((await ama(`${page}/search?q=grinder`)).body).toContain("GH₵390.00")
-    // A request for a price for many: staff see her own price and that the sign-in knows the address, and nobody else gets either.
+    // A request for a price for many: staff see her own price for that many and that the sign-in knows the address, and nobody else gets either.
     const ask = `${page}/quote?p=${variant.replace("variant_", "")}.500`, form = { [`q.${variant}`]: "500", name: "Akua", business: "Akua Ltd", tin: "", phone: "+233 20 000 0000", town: "Tema", note: "" }
-    expect((await ama(ask)).body).toContain("GH₵390.00"); expect((await kofi(ask)).body).not.toContain("GH₵390.00")
+    expect((await ama(ask)).body).toContain("GH₵370.00"); expect((await kofi(ask)).body).not.toContain("GH₵370.00")
     expect((await ama((await ama(`${page}/quote/send`, { ...form, email: shopper.email })).to)).body).toContain("We have your request")
     expect((await guest(`${page}/quote/send`, { ...form, email: `guest${mark}@example.test` })).to).toContain("sent=")
     const [hersTold, guestTold] = mail.state.mails.filter((m) => m.raw.includes("asks for a price")).map((m) => m.raw.replace(/=\r\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString()))
-    expect(hersTold).toContain("has a business price. For one: GH₵390.00"); expect(hersTold).toContain("the email address is confirmed"); expect(hersTold).toContain("500 × ")
+    expect(hersTold).toContain("has a business price. For this many, each: GH₵370.00"); expect(hersTold).toContain("the email address is confirmed"); expect(hersTold).toContain("500 × ")
     expect(guestTold).toContain("for this many, each: GH₵420.00"); expect(guestTold).toContain("Nobody has checked")
     // Asked right after her, so an answer kept from her visit would show here.
     for (const other of [kofi, guest]) for (const path of [at, `${page}/search?q=grinder`, page]) {
       const { body } = await other(path)
-      expect(body, path).not.toContain("GH₵390.00"); expect(body, path).not.toContain("Your business price")
+      expect(body, path).not.toMatch(/GH₵3[79]0\.00/); expect(body, path).not.toContain("Your business price")
       if (path !== page) expect(body, path).toContain("GH₵450.00")
     }
     await ama(`${page}/basket/add`, { variant, handle: "angle-grinder", quantity: "5" })
@@ -202,4 +203,35 @@ it("says in the account that an order paid by hand waits for its money, and lead
   expect((await go(pay)).body).toContain("We are checking your payment")
   await call(`/admin/momo/${all.find((p: { order_id: string }) => p.order_id === id).id}/confirm`, "POST", {})
   const last = await mine(); expect(last).toContain("Payment: </span>Paid<"); expect(last).not.toContain("Not confirmed yet"); expect(last).not.toContain(pay)
+}, 60_000)
+
+it("finds a guest's order by its number and phone, and puts it in the account they make later, once", async () => {
+  const guest = browser(), own = aPhone(), about = `later${mark}@example.test`
+  await toPay(guest, { phone: own, email: about }); expect((await pay(guest)).to).toBe(`${site}${page}/order`)
+  const number = (await guest(`${page}/order`)).body.match(/Order number: <strong>(\d+)</)![1]!, find = (go: Go, no: string, phone: string) => go(`${page}/order/find/open`, { number: no, phone }), none = `${site}${page}/order/find?error=find_none`
+  // Another device, with the number written another way.
+  const other = browser(), found = (await find(other, number, own.replace(/^\+233 ?/, "0"))).to
+  expect(found).toMatch(/\/order\/[\w-]{40,}$/)
+  const link = found.split("/").at(-1)!, open = (await other(found)).body; expect(open).toContain(`Order number ${number}`); expect(open).not.toContain("1 Test Street")
+  expect((await find(other, number, aPhone())).to).toBe(none); expect((await find(other, "99999999", own)).to).toBe(none)
+  // Somebody else with the link gets nothing. The buyer does, with the confirmed email and the phone number.
+  const keep = (go: Go, phone: string) => go(`${page}/order/keep`, { link, phone })
+  const stranger = browser(); await signIn(stranger, someone("Yaw Stranger")); expect((await keep(stranger, own)).to).toContain("keep=no")
+  await signIn(other, lobby.person("Ama Later", { email: about })); expect(await orders(other)).toEqual([])
+  const kept = (await keep(other, own)).to, id = kept.split("/").at(-1)!; expect(kept).toMatch(/\/account\/orders\/order_\w+$/)
+  expect(await orders(other)).toEqual([id]); expect((await call(`/admin/orders/${id}?fields=email`)).order.email).toBe(about)
+  // It is theirs now, also for the browser that made it.
+  await signIn(guest, someone("Mawuli Shared")); expect((await keep(guest, own)).to).toContain("keep=no"); expect(await orders(guest)).toEqual([])
+  // The fifth wrong try stops the order's number for an hour, for the right phone too.
+  for (let i = 0; i < 4; i++) await find(browser(), number, aPhone())
+  expect((await find(browser(), number, own)).to).toContain("error=find_enough")
+}, 90_000)
+
+it("takes an order the browser has just made with one press, and no more than the shop's own channel allows", async () => {
+  const go = browser(), person = someone("Akosua Now")
+  await toPay(go, { email: person.email }); await pay(go)
+  const link = (await go(`${page}/order`)).body.match(/order\/([\w-]{40,})"/)![1]!
+  await signIn(go, person, `${page}/order/${link}`); expect((await go(`${page}/order/${link}`)).body).not.toContain('name="phone"')
+  const { to } = await go(`${page}/order/keep`, { link }); expect(to).toMatch(/account\/orders\/order_/)
+  expect(await orders(go)).toEqual([to.split("/").at(-1)])
 }, 60_000)

@@ -15,6 +15,8 @@ export function paystack(port, medusaUrl, secretKey) {
       all.set(reference, { ...JSON.parse(raw), reference, status: "abandoned" })
       return send({ status: true, data: { reference, access_code: "a", authorization_url: `http://pay.localhost:${port}/page/${reference}` } })
     }
+    // Paying back. Medusa first asks which refunds there are, and here none was ever made without it.
+    if (req.url.startsWith("/refund")) return send({ status: true, data: req.method === "GET" ? [] : { ...JSON.parse(raw), id: Date.now(), status: "pending" } })
     const found = all.get(req.url.match(/^\/transaction\/verify\/(\w+)/)?.[1])
     send(found ? { status: true, data: view(found) } : { status: false, message: "Not found" })
   }).listen(port)

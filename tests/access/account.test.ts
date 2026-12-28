@@ -189,6 +189,18 @@ it.each(designNames.filter((d) => d !== "market"))("has no fault in the %s desig
   expect(found).toEqual([])
 }, 60_000)
 
+it.each(designNames)("has no fault where a guest looks for a lost order, in the %s design", async (design) => {
+  const shop = await withAccounts(design, { findOrders: true }), found: string[] = [], context = await visitor(SCREENS.phone)
+  try {
+    for (const viewport of Object.values(SCREENS)) { await page.setViewportSize(viewport); found.push(...await look("/order/find", "Find your order", `${design}, ${viewport.width}px, a lost order`)) }
+    await page.setViewportSize(SCREENS.phone)
+    await tabTo('[name="number"]'); await page.keyboard.type("99"); await tabTo('[name="phone"]'); await page.keyboard.type("020 111 1111"); await page.keyboard.press("Enter")
+    await page.waitForURL("**?error=find_none"); found.push(...await faults(`${design}, no such order`))
+    expect(await page.inputValue('[name="number"]')).toBe("99")
+  } finally { await context.close(); await shop.stop() }
+  expect(found).toEqual([])
+}, 60_000)
+
 it.each(designNames)("has no fault where a guest keeps an order in an account, in the %s design", async (design) => {
   const shop = await withAccounts(design, { keepOrders: true, buyAgain: true }), found: string[] = [], context = await visitor(SCREENS.phone), { country_code: _, address_2: __, ...typed } = place
   const send = (path: string, form: Record<string, string>) => page.evaluate(async ([to, body]) => void (await fetch(to, { method: "POST", body: new URLSearchParams(body), redirect: "manual" })), [home + path, form] as const)

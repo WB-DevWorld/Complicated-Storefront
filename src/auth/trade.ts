@@ -1,5 +1,5 @@
 import type { Storefront } from "@/lib/config"
-import { makeCart, NoAnswer, pricesFor, type Product, Refused, type Region } from "@/lib/medusa"
+import { makeCart, NoAnswer, pricesFor, type Product, Refused, type Region, stepsFor } from "@/lib/medusa"
 import { asKnownCustomer, hasCustomers } from "./customer"
 import { session } from "./session"
 
@@ -26,12 +26,20 @@ async function forPerson<T>(shop: Storefront, work: (token: string) => Promise<T
 
 export async function ownPrices(shop: Storefront, region: Region, list: Product[]): Promise<Product[]> {
   if (!list.length) return list
-  const own = await forPerson(shop, (token) => pricesFor(shop, token, region.id, list.map((p) => p.id)))
-  return own ? list.map((p) => ({ ...p, variants: p.variants.map((v) => {
-    const mine = own.get(v.id), all = v.calculated_price?.calculated_amount
-    if (!mine || mine.calculated_amount === all) return v
-    // The public quantity prices are not this person's, and Medusa does not tell us theirs.
-    return { ...v, calculated_price: mine, prices: [], ...(all === undefined ? {} : { public_amount: all }) }
+  const ids = list.map((p) => p.id), found = await forPerson(shop, async (token) => {
+    // The table of quantities is an extra: without it the price itself is still right, and so is the basket.
+    const [own, steps] = await Promise.all([pricesFor(shop, token, region.id, ids), stepsFor(shop, token, region.id, ids).catch((error: unknown) => {
+      if (!(error instanceof NoAnswer || error instanceof Refused)) throw error
+      console.error(JSON.stringify({ event: "own_steps_failed", storefront: shop.id, reason: error.name })); return null
+    })])
+    return { own, steps }
+  })
+  return found ? list.map((p) => ({ ...p, variants: p.variants.map((v) => {
+    const mine = found.own.get(v.id), all = v.calculated_price?.calculated_amount, other = Boolean(mine && mine.calculated_amount !== all), steps = found.steps?.get(v.id)
+    if (!other && !steps) return v
+    // Everybody's quantity prices are not this person's. Where Medusa doesn't tell us theirs, the page shows none.
+    const prices = (steps ?? []).map((x) => ({ ...x, currency_code: region.currency_code, price_list_id: null, rules_count: 0 }))
+    return { ...v, prices, ...(steps?.length ? { own_steps: true as const } : {}), ...(other ? { calculated_price: mine, ...(all === undefined ? {} : { public_amount: all }) } : {}) }
   }) })) : list
 }
 

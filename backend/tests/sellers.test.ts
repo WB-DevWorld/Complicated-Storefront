@@ -175,6 +175,30 @@ it("writes the history without a name of any seller, and keeps no link", async (
   await db.as("sellers", (tx) => tx.query("update sellers.invitations set expires_at = now() - interval '1 minute'")); expect((await mine("accept", "late", { token })).status).toBe(410)
 })
 
+it("lets nobody of the staff decide in favour of a seller that is their own or that they work for", async () => {
+  const id = await apply("twice"), own = { id: 9, name: "Twice", account: pid("twice"), platform: false }, refused = (a: { status: number; body: { error: string } }) => { expect(a.status, JSON.stringify(a.body)).toBe(403); expect(a.body.error).toContain("Somebody else has to decide") }
+  // Also not as somebody of the platform.
+  for (const person of [own, { ...own, platform: true }]) refused(await store("decide", { id, do: "approve" }, person))
+  expect(await stateOf(id)).toBe("waiting"); expect((await store("decide", { id, do: "approve" })).status).toBe(200)
+  for (const limits of ["lifted", "kept"]) refused(await store("limits", { id, limits }, own))
+  expect((await mine("one", "twice", { id })).body.limits).toMatchObject({ isNew: true, offers: expect.any(Number) })
+  await store("decide", { id, do: "suspend", reason: "x" }); refused(await store("decide", { id, do: "resume" }, own)); expect(await stateOf(id)).toBe("suspended"); await store("decide", { id, do: "resume" })
+  // The same for whoever has only a small right there. They can still suspend: otherwise a seller could keep staff from it by giving them one.
+  const place = await placeOf(id), helper = { id: 10, name: "Helper", account: pid("helper"), platform: false }
+  await on.app.get(Rights).give(helper.account, { place: place.id }, { rights: ["seller.see"] }, "test"); refused(await store("limits", { id, limits: "lifted" }, helper))
+  expect((await store("decide", { id, do: "suspend", reason: "x" }, helper)).status).toBe(200); refused(await store("decide", { id, do: "resume" }, helper))
+  // The business comes back with a new application. Only the approval finds out that it is the one the helper works for, and undoes itself.
+  await store("decide", { id, do: "close", reason: "x" }); await on.app.get(Rights).give(helper.account, { place: place.id }, { rights: ["seller.see"] }, "test")
+  const again = await apply("twice"); refused(await store("decide", { id: again, do: "approve" }, helper)); expect(await stateOf(again)).toBe("waiting"); expect(await registry.place(place.id)).toMatchObject({ status: "closed" })
+  expect((await store("decide", { id: again, do: "approve" })).status).toBe(200)
+  // The platform can make a place without an application. The registry says whose it is.
+  const { store: market } = place, made = await registry.makeBusiness({ name: "By hand", country: "GH", by: "test" }), byHand = await registry.makePlace({ store: market, business: made.id, name: "By hand", handle: "by-hand", by: "test" })
+  await on.app.get(Rights).give(helper.account, { place: byHand.id }, { rights: ["seller.see"] }, "test")
+  const judges = (person: typeof own) => sellers.at("market", (tx) => sellers.apart(tx, person, { place: byHand.id })); await expect(judges(helper)).rejects.toThrow("Refused"); await judges(own)
+  // Refused, and sent back by themselves.
+  const no = await apply("twice-more"), self = { ...own, account: pid("twice-more") }; await store("decide", { id: no, do: "refuse", reason: "x" }); refused(await store("decide", { id: no, do: "return", reason: "x" }, self))
+})
+
 it("knows no sellers in a store of one business, and says which stores are marketplaces", async () => {
   expect((await ask("store/which", { shops: ["market", "alone", "nowhere"] })).body).toEqual({ shops: ["market"] })
   for (const [what, body] of [["list", {}], ["settings", { open: true, person: boss }], ["invite", { person: staff }]] as const) expect((await store(what, body, null, "alone")).status, what).toBe(409)

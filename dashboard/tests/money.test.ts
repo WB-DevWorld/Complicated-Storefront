@@ -47,6 +47,12 @@ it("takes a payout from one person to the next, in the browser", async () => {
   expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360); expect(await a.locator("main button").count()).toBe(0); expect(await a.content()).not.toMatch(/Efua|Kofi|Fine Cloth/)
 }, 60_000)
 
+it("shows the store's people what the store owes for its plan, and no seller", async () => {
+  sql(`with e as (insert into ledger.entries (id, cause, kind, business, host, store, currency, test, happened_at) values ('led_plan', 'plan 1', 'plan_charge', 'biz_${uuid(1)}', 'biz_${uuid(1)}', '${store}', 'GHS', true, now()) returning id)
+    insert into ledger.lines (entry, account, business, host, store, currency, test, amount) select e.id, x.account, x.business, 'biz_${uuid(1)}', '${store}', 'GHS', true, x.amount from e, (values ('platform', null, 15000), ('plan', 'biz_${uuid(1)}', -15000)) x (account, business, amount)`)
+  expect((await read(first, `/business/${store}/money`)).words).toMatch(/Not paid yet for the store’s plan\s+GHS\s150\.00/); expect((await read(ama, `/business/${pots}/money`)).words).not.toMatch(/150\.00|plan/)
+})
+
 it("books a correction only after a second person's yes", async () => {
   const f = await show(first), s = await show(second)
   await f.goto(`${ORIGIN}/business/${store}/money?seller=${cloth}`); await f.locator("summary", { hasText: "Ask for a correction" }).click(); await f.getByLabel(/The store gets it/).check(); await f.getByLabel("Amount").fill("12.345"); await f.getByLabel("Why").fill("Broken on the way"); await f.getByRole("button", { name: "Ask for this correction" }).click(); await f.getByText("Write an amount above nothing, such as 12.50").waitFor()

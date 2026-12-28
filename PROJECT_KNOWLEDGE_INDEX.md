@@ -98,7 +98,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Asking for what a shop doesn't have](docs/architecture/ASKED-FOR.md) | A sold-out, missing or new product: how a customer asks, how equal wishes become one line for whoever buys, "back in stock" emails, and switching it on |
 | [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
 | [Mobile Money sent by hand](docs/architecture/MOBILE-MONEY-BY-HAND.md) | Orders that are made first and paid after, what the customer sees until staff confirm, and what must be decided before it is switched on |
-| [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
+| [Order emails](docs/architecture/ORDER-EMAILS.md) | The emails about an order: placed, ready, paid, sent, cancelled, paid back; and the private link that lets a guest follow it: what they promise, switching them on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |
 | [The dashboard](dashboard/README.md) | Staff roles, publishing, adding a shop, running it |
@@ -120,6 +120,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
+| [Switching everything on](docs/runbooks/SWITCHING-ON.md) | The order in which the back end's parts go on in staging, what each step needs, and the way back |
 | [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
 | [Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md) | The jobs that need a person before a shop opens, who is woken for what, a week on duty, and what the owner decides |
@@ -186,6 +187,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 |---|---|
 | Start the shop on your own computer | [Development](docs/engineering/DEVELOPMENT.md#start-the-shop) |
 | Release to staging and production, and go back | [Hosting](docs/runbooks/HOSTING.md#how-a-change-reaches-customers) |
+| Switch the parts of the back end on or off in staging | [Switching everything on](docs/runbooks/SWITCHING-ON.md) |
 | Rehearse a release | [Hosting](docs/runbooks/HOSTING.md#rehearse-it-on-your-own-computer) |
 | Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |

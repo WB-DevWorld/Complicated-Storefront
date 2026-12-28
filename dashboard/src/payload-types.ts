@@ -2544,6 +2544,10 @@ export interface Shop {
        * Without it, only customers who come back from paying get the email.
        */
       noticeKeyEnv?: string | null;
+      /**
+       * It needs the key above, and Medusa must be told to send these notices (CETECH_ORDER_WEBHOOK_TOPICS there).
+       */
+      news?: boolean | null;
     };
     /**
      * This records single visits, not only totals. So the shop's privacy page must say first what is recorded, why and for how long. Then add the shop as a website in Umami and copy its number here. Leave both empty and the shop server's own file decides.
@@ -3999,6 +4003,7 @@ export interface ShopsSelect<T extends boolean = true> {
               from?: T;
               passwordEnv?: T;
               noticeKeyEnv?: T;
+              news?: T;
             };
         visitors?:
           | T

@@ -36,6 +36,7 @@ A plan with `marketplace` may be chosen by both kinds of store, any other by sin
 | Products | What the store sells itself: on sale, paused, or waiting for somebody to show it. Not its sellers' offers | The back end, when a product is put on sale or somebody asks for it ([offers](OFFERS.md#from-draft-to-shop)) |
 
 - **A smaller plan takes nothing away.** Whoever works there stays, and only the next one is refused.
+- **Asked by the dashboard's server for itself** (`plans/limits`), because an administrator who invites somebody has no right to see the plan. It says only the plan's name and limits.
 - **Back end away:** nobody new comes in, and taking access away still works.
 - **The platform's own shops have no plan**, so no limit. The platform owner can also add a person under Staff, past the limit.
 

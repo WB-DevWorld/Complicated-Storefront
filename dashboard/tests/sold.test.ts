@@ -21,7 +21,8 @@ async function order(way?: string) {
   const id = `order_${randomUUID().slice(0, 8)}`
   medusa.orders.set(id, orderWith(id, { channel: "sc_market", lines: [{ id: `a_${id}`, variant: "variant_pots", pieces: 2, total: 99.98, tax: 13.04 }, { id: `k_${id}`, variant: "variant_cloth", pieces: 3, total: 37.5, tax: 4.89 }], deliveries: [{ id: `da_${id}`, profile: "sp_pots", total: 30, tax: 3.91 }, { id: `dk_${id}`, profile: "sp_cloth", total: 17, tax: 2.22 }], payment: { data: { paystackTxRef: id, paystackTxData: { domain: "test" } } } }))
   if (way) medusa.orders.get(id)!.shipping_methods[0].name = way
-  sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now(), 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())`)
+  // Nobody tells of it here, so the round finds it, and that leaves the last ten minutes alone.
+  sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now() - interval '11 minutes', 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())`)
   const part = (place: string) => vi.waitFor(() => { const [x] = sql(`select id from parts.parts where order_id = '${id}' and place = '${place}' and state = 'ready'`); expect(x).toMatch(/^prt_/); return x! }, { timeout: 15_000, interval: 200 })
   return { id, number: medusa.orders.get(id)!.display_id as number, ama: await part(pots), kofi: await part(cloth) }
 }
@@ -52,7 +53,7 @@ it("takes one order of two sellers through both hands, in the browser", async ()
   // Ama comes from where they work, packs and sends, on a phone.
   await a.goto(`${ORIGIN}/business/${pots}`); await a.getByRole("link", { name: "Orders" }).click(); await a.getByRole("heading", { name: "Your orders in Host market" }).waitFor(); await a.getByRole("link", { name: /To send \(1\)/ }).waitFor(); await picture(a, "list-phone")
   await a.getByRole("link", { name: `Order ${o.number}` }).click(); await a.getByText("Pack these goods").waitFor(); await a.getByText("Ama Test").waitFor(); await a.getByText("0200000000").waitFor(); await picture(a, "to-send-phone")
-  expect(await a.content()).not.toMatch(/variant_cloth|Fine Cloth|37\.50|184\.48|somebody@example/); expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  expect(await a.content()).not.toMatch(/variant_cloth|Fine Cloth|37\.50|184\.48|somebody@example/); expect(await a.content()).not.toContain(", variant_pots"); expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await a.emulateMedia({ media: "print" }); expect(await a.getByRole("button", { name: "I have sent this" }).isVisible()).toBe(false); expect(await a.getByText("Ama Test").isVisible()).toBe(true); await picture(a, "slip"); await a.emulateMedia({ media: null })
   await a.getByLabel("Who takes it").fill("Rider Joe"); await a.getByLabel("Tracking number").fill("T-1"); await a.getByRole("button", { name: "I have sent this" }).click()
   await a.getByText("Everything has gone out").waitFor(); await a.getByText(/with Rider Joe, number T-1/).waitFor(); await becomes(o.ama, "sent"); await picture(a, "sent-phone")

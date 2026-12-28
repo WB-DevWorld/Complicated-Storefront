@@ -50,7 +50,7 @@ flowchart LR
 | `opening` | How far a store is that a business opens by itself, and what Medusa is told about who is paid there ([how](OPENING-A-STORE.md)) | `registry`, `engine`, `receiving`, `plans` | Built. The dashboard's pages for it are switched off |
 | `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `receiving`, `plans`, `ledger`, `sales` | Built, switched off |
 | `delivery` | The ways of delivery that sellers offer, and the trips that the Delivery Engine makes with a part's goods ([how](DELIVERIES.md)) | `registry`, `engine`, `parts`, `sales` | Built, switched off. Delivery HQ is on no server yet |
-| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
+| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry`, `plans` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, requests for a trade account, and the way of the last two to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers and for disputes with sellers and [order emails](ORDER-EMAILS.md#sent-by-the-back-end), switched off: until then the shop's server sends them |
@@ -60,7 +60,7 @@ flowchart LR
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
 | `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry`, `engine`, `plans`, `stock` | Built, with the store's pages in the dashboard, switched off |
-| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). [Disputes with sellers and ratings of them](DISPUTES-AND-RATINGS.md) | `platform`, `registry`, `parts`, `messages` | Built, switched off: no store takes sellers yet |
+| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). [Disputes with sellers and ratings of them](DISPUTES-AND-RATINGS.md) | `platform`, `registry`, `parts`, `messages`, `ledger` (its event of a payout) | Built, switched off: no store takes sellers yet |
 | `stock` | What each sales channel has in stock, as Medusa said at the last look, and the days without. Medusa stays the owner | `registry` | Built, switched off ([how it reads](STORE-REVIEWS.md#how-stock-is-read)) |
 | `insight` | Revenue generated, revenue attributed, profit; what sells and what is missing. Reads from all, and nothing reads from it | All others | Both reports are built, with their pages in the dashboard, switched off. Profit waits for costs. [What sells](STORE-REVIEWS.md) uses the lines of `parts` as soon as it reads orders |
 | `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `registry`; `catalogue` once it says that two sellers offer the same thing | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
@@ -86,7 +86,7 @@ An area is made when its first feature is built, never empty in advance. The are
 | No transaction stays open while another system is asked | `events.onAsking` for a job that asks. That a job uses it: review |
 | One business's jobs don't hold up another's | [Lanes and turns](#jobs-and-whose-turn-it-is), and `backend/tests/platform.test.ts` |
 | Amounts are whole minor units beside a currency. Two currencies are never added | `minorOf` in `backend/src/platform/money.ts`; the sums: review |
-| Only the dashboard's server gets in, with the key in `BACKEND_KEY`. The dashboard checks a person's right first | `FromDashboard` in `backend/src/platform/door.ts`. Every area that answers the dashboard uses it |
+| Only the dashboard's server gets in, with the key in `BACKEND_KEY`. The dashboard checks a person's right first. Where money, plans, orders of sellers or people are changed, the back end decides [once more by itself](#who-may-do-what) | `FromDashboard` in `backend/src/platform/door.ts`. Every area that answers the dashboard uses it |
 | Who asks comes from the dashboard's server, as AccessLobby's number for the person, and never from the browser or in the question itself. A request that names nobody gets nothing | `@Who()` in `backend/src/platform/who.ts`, `whoAsks` in `dashboard/src/auth.ts`. That a call for a person uses it: review |
 | No name, email, phone or address without a written reason | `sales` never keeps one, and a test holds the exact list of what it asks for. For the partners' report it asks Medusa for the email on an order, only to say whether it is the partner's own. Names and addresses on staff's orders pass through and stand in no table and no log |
 | A report never shows a part of the orders as if it were all | `Sales.completeUntil()` says up to when every order is here. That a report asks it: review |
@@ -209,7 +209,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 | Figure | How |
 |---|---|
-| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back |
+| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back. The total is what was ordered: Medusa takes refunds off its own, and `sales` puts them back |
 | Attributed | The generated amount of orders credited to a campaign's or partner's link opened in the 30 days before the order. The newer link counts, so an order is credited once |
 | Before marketing | Generated, less the cost of goods, payment fees, packing, delivery and commission |
 | Spent | What staff wrote down for a campaign. An entry for several days is spread evenly over them. Orders of a campaign without an entry have an unknown cost, not none: write 0 for a free one |
@@ -258,7 +258,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 20,000 orders at once with two workers: all done in 579 seconds, 34.6 a second, every count exact, and the other store's order after 2 seconds. With one database for both workers, Postgres did most of the work.
 
-**Seen there, not repaired.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. It costs time and changes nothing else.
+**Seen there, repaired afterwards.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. Since then that round leaves orders of the last 10 minutes to a later one, longer than those 20,000 took. The load wasn't measured again.
 
 **One question for a new order.** `sales` reads an order that it doesn't know yet with its lines, when `parts` is on, and keeps that answer in `sales.copies` for a day at most, without anything about the customer. `parts` takes it for an order that it has never seen, if the order's facts haven't changed since. For everything that happens later it asks Medusa itself, so an older answer never undoes a newer one.
 

@@ -15,6 +15,20 @@ An approved business chooses a name and a plan and adds an account. The back end
 
 `POST /opening/state` says how far a store is: what is made, and in `missing` why nobody can pay: `plan`, `account`, `look`, `stopped` or `currency`. `connection` gives the dashboard's server the key and the channel.
 
+### Who may
+
+The back end decides, by the number of the person who is signed in ([rights](BACK-END.md#who-may-do-what)). The dashboard looks first, so that nobody is shown a button that would be refused. VERIFIED by `backend/tests/own-store.test.ts`.
+
+| What | Who |
+|---|---|
+| Begin a store | A person the business named as an opener (`opening.openers`), and the platform's owner. The dashboard names them all whenever it speaks of the brand, from its field "Who opens its shops" |
+| Open and pause it, fetch its key | `store.open` at the store |
+| See and choose [the plan](PLANS.md) | `plan.see` and `plan.change` at the store |
+| See and change [the account](RECEIVING-ACCOUNTS.md) | `account.see` and `account.change` at the place that is paid |
+| Write plans and rates, allow or stop an account, settle a month, ask Medusa again, see what waits | The platform's owner only |
+
+Four addresses take no person, because the dashboard's server asks them for itself: `opening/business`, `opening/find`, `opening/state` and `plans/limits`. They say no price, account or key. Above each stands why. **Don't add one of another kind beside them.**
+
 ## In the dashboard
 
 | Who | Page | What they do |
@@ -42,7 +56,7 @@ The dashboard needs all of these, or the pages stay away: `opening` in `BACKEND_
 
 - **Only an active business opens a store**, and at most five by itself (`OPENING_STORES`). The platform can make more for it in the registry.
 - **A short name** has 2 to 40 small letters, digits and single lines, because it becomes part of an address. Names such as `admin` and `pay` are the platform's.
-- **Whoever opens a store becomes its owner** in [the registry](BACK-END.md#businesses-stores-and-seller-places), of this store only. The dashboard keeps its own list of who works in a shop. Taking somebody out there doesn't take them out of the registry yet, so do both. An owner who was added only in the dashboard can't set deliveries, because the back end decides that by the registry.
+- **Whoever opens a store becomes its owner** in [the registry](BACK-END.md#businesses-stores-and-seller-places), of this store only. The dashboard keeps its own list of who works in a shop. Taking somebody out there doesn't take them out of the registry yet, so do both. An owner who was added only in the dashboard can't change the account, the plan or deliveries, or publish the shop the first time. The page tells them so: whoever opened the shop makes them an owner on the page `/business` too.
 - **Asking twice makes nothing twice.** The same short name of the same business gives the store that is there.
 - **Nobody can pay in a store that isn't open.** Whenever the account, the plan, or the right to sell changes, the back end tells Medusa's sales channel who is paid and what the platform takes. When one of them is missing, it takes the account away. So a suspended business stops selling without anybody touching its store.
 - **A payment never waits for the back end.** Medusa reads what stands in its own channel, under `core`: `receiving`, `percent`, `fixed`, `currency`, `label` (the store's short name, which marks its payments at Paystack) and `returnTo`.

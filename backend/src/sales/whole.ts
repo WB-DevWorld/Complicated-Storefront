@@ -39,7 +39,7 @@ export function wholeOf(sent: unknown): WholeOrder | null {
   if (!o.sales_channel_id) return null
   return {
     id: o.id, number: Number(o.display_id) || null, channel: o.sales_channel_id, shop: said(o.metadata?.storefront), basket: o.cart?.id ?? null, placedAt: o.created_at, currency, cancelled: o.status === "canceled",
-    lines: o.items.map((i) => ({ id: i.id, product: i.product_id ?? null, variant: i.variant_id ?? null, title: [i.product_title || i.title, i.variant_title === "Default variant" ? null : i.variant_title].filter(Boolean).join(", ") || i.id, pieces: i.quantity, total: i.total, tax: i.tax_total })),
+    lines: o.items.map((i) => ({ id: i.id, product: i.product_id ?? null, variant: i.variant_id ?? null, title: [i.product_title || i.title, ["Default variant", i.product_title].includes(i.variant_title) ? null : i.variant_title].filter(Boolean).join(", ") || i.id, pieces: i.quantity, total: i.total, tax: i.tax_total })),
     deliveries: o.shipping_methods.map((m) => ({ id: m.id, name: m.name ?? "", option: m.shipping_option_id ?? null, profile: m.shipping_option?.shipping_profile_id ?? null, total: m.total, tax: m.tax_total })),
     payments: o.payment_collections.flatMap((c) => c.payments).map((p) => {
       const tx = p.data?.paystackTxData as { domain?: unknown } | undefined, mode = tx?.domain ?? p.data?.matlaoMode
@@ -102,9 +102,9 @@ export class Whole implements OnModuleInit {
     return new Map(z.object({ items: list(z.object({ id: z.string(), variant_sku: text })) }).parse(sent?.order ?? {}).items.flatMap((i) => (i.variant_sku ? [[i.id, i.variant_sku] as const] : [])))
   }
 
-  /** The numbers of the orders we know, in the order they were placed, after one of them. For an area that is switched on later than `sales`. */
-  after(last: { placedAt: string; id: string } | null, limit: number): Promise<{ id: string; placedAt: string }[]> {
+  /** The numbers of the orders we know, in the order they were placed, after one of them and until a moment. For an area that is switched on later than `sales`. */
+  after(last: { placedAt: string; id: string } | null, until: Date, limit: number): Promise<{ id: string; placedAt: string }[]> {
     return this.db.as("sales", async (tx) => (await tx.query<{ id: string; at: string }>(`select id, to_char(placed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') at from sales.orders
-      where (placed_at, id) > ($1::timestamptz, $2) order by placed_at, id limit $3`, [last?.placedAt ?? "-infinity", last?.id ?? "", limit])).map((r) => ({ id: r.id, placedAt: r.at })))
+      where (placed_at, id) > ($1::timestamptz, $2) and placed_at < $3 order by placed_at, id limit $4`, [last?.placedAt ?? "-infinity", last?.id ?? "", until, limit])).map((r) => ({ id: r.id, placedAt: r.at })))
   }
 }

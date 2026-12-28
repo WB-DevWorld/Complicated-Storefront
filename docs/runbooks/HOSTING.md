@@ -143,7 +143,7 @@ Then start the workflow **"Alarm"**, first for staging. Within about two minutes
 
 ## Too many requests
 
-**One visitor who asks too much** is stopped by the shop itself ([`src/lib/limit.ts`](../../src/lib/limit.ts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
+**One visitor who asks too much** is stopped by the shop itself ([`src/lib/visitor-limits.ts`](../../src/lib/visitor-limits.ts); with more than two copies set [`LIMITS_URL`](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
 
 | Who | When there isn't time for everybody |
 |---|---|
@@ -266,7 +266,7 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 
 ## The back end beside the dashboard
 
-[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Staging comes next, for the day totals only.
+[The back end](../architecture/BACK-END.md) is in the dashboard's image and in its Compose service, and does not run until it is switched on. **On no server yet.** Staging comes next, for the day totals only. **[Switching everything on](SWITCHING-ON.md) is the order for all the rest,** with what each step needs, what to look at after it, and the way back.
 
 **Before the first time:** ask on AccessLobby issue 367 whether the shared server has room for 256 MB of memory more. The image grows by 33 MB. It needs no network of its own.
 
@@ -343,4 +343,5 @@ The dashboard has its own, with its real database: a missing setting, two releas
 ```
 docker build -f dashboard/Dockerfile -t dashboard:rehearsal .
 node tests/release/rehearse-dashboard.mjs dashboard:rehearsal
+node tests/release/switch-on.mjs dashboard:rehearsal
 ```

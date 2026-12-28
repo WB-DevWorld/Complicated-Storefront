@@ -173,3 +173,18 @@ test("the first release of all makes the branch, and going back only ever moves 
   expect(git("rev-list", "--count", "deploy-production")).toBe("5")
   expect(git("show", "deploy-production:compose.yml")).toContain(image(1)); expect(git("branch", "--list").split(/\s+/)).toEqual(["deploy-dashboard-staging", "deploy-production"])
 })
+
+test("every setting of the back end reaches it on the server, or is left out for a reason", () => {
+  const LEFT_OUT = {
+    // Real money. Staging must not be able to use a live key, whatever is typed there.
+    RECEIVING_LIVE: "real accounts", LEDGER_LIVE: "real money",
+    PAYSTACK_URL: "only for tests",
+    // Doors for Medusa, which can't reach the back end: it is only on its own service's network.
+    MEDUSA_NOTICE_KEY: "a door for Medusa", QUOTE_KEY: "a door for Medusa",
+  }
+  const names = [...readFileSync("backend/.env.example", "utf8").matchAll(/^(?:# )?([A-Z][A-Z0-9_]+)=/gm)].map(([, name]) => name!)
+  const file: string = render("dashboard-staging", publish({}, c(1), image(1))), service = file.slice(file.indexOf("\n  storefront-backend:"), file.indexOf("\n  backend-database:"))
+  const reach = new Set([...service.matchAll(/^ {6}([A-Z][A-Z0-9_]+):/gm)].map(([, name]) => name!))
+  expect(names.length).toBeGreaterThan(30)
+  expect(names.filter((name) => !reach.has(name)).sort()).toEqual(Object.keys(LEFT_OUT).sort())
+})
