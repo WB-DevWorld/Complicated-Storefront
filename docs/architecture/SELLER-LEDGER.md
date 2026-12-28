@@ -29,7 +29,7 @@ An example: goods 100.00, delivery 20.00, tax 5.00, commission 10%, the platform
 
 ## Rules that can change without new code
 
-Paystack and a lawyer haven't answered yet who bears a refund, and whether a seller's share may wait. So these are settings of each store (`ledger.rules`). Only the platform's staff change them, and old ones stay on record.
+Paystack and a lawyer haven't answered yet who bears a refund, and whether a seller's share may wait. So these are settings of each store (`ledger.rules`). Only the platform's staff change them, on a page of their own, and old ones stay on record.
 
 | Setting | Choices, the usual one first | Meaning |
 |---|---|---|
@@ -80,8 +80,8 @@ For the dashboard's server, which names the person in `x-person` ([who may do wh
 | `POST /ledger/payouts/approve`, `/paid`, `/stop` | | `payouts.approve` in the store |
 | `POST /ledger/corrections` | Corrections | `money.see` in the store |
 | `POST /ledger/corrections/ask`, `/decide` | | `ledger.correct` in the store |
-| `POST /ledger/rules` | A store's rules | `money.see` in the store |
-| `POST /ledger/rules/set` | | The platform's own staff, with `ledger.rules` |
+| `POST /ledger/rules` | A store's rules, and whether this person may change them | `money.see` in the store |
+| `POST /ledger/rules/set`, with the rules looked at as `was` | Refuses when somebody else changed them meanwhile | The platform's own staff, with `ledger.rules` |
 | `POST /ledger/compared`, `/explain` | The last comparisons and open differences | The platform's own staff, whatever their rights |
 
 ## The pages
@@ -92,6 +92,7 @@ They are part of [the pages for the people of a business](BACK-END.md#who-may-do
 |---|---|---|
 | `/business/<store>/money` | The store's people | What waits for somebody comes first: payouts to approve or to pay, and corrections. Then each seller's money, the store's own, and what is finished. `?seller=<place>` shows one seller, prepares a payout and asks for a correction |
 | `/business/<place>/money` | Those who sell there | Their balance, payouts and every movement. Nothing to press |
+| `/business/<store>/money/rules` | The store's people read, the platform's staff change | [The rules](#rules-that-can-change-without-new-code) in words. What is saved counts for payments from then on |
 | `/business/compared` | The platform's staff | Where our books and Paystack differ, with a place to write down why |
 
 The page never sends money. After the approval it says whom to pay how much, and a person writes down the bank's reference. Each page says so when only test payments are counted.
@@ -109,4 +110,4 @@ Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`,
 - **UNKNOWN: does a payment with several receivers follow the same rule for a small share as one with a single receiver?** Only that one is documented. Try both with a test account.
 - **Not built: paying out what a store itself has left.** Payouts are for sellers. With `later`, or without a receiving account, the store's money waits in the main account and its balance says how much.
 - **UNKNOWN: tax on commission.** The ledger books none.
-- **Not built:** a page for changing the rules, sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.
+- **Not built:** sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.

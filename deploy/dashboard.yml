@@ -237,6 +237,39 @@ services:
       interval: 10s
       retries: 24
 
+  # Locked copies of both databases, the roles and the settings below, sent to another provider every 15 minutes
+  # (docs/operations/RECOVERY.md). Not there unless COMPOSE_PROFILES has "elsewhere"; with the back end it is
+  # "backend,elsewhere". Nothing waits for it, and it touches neither `backups` nor `copied`.
+  elsewhere:
+    <<: *safe
+    profiles: [elsewhere]
+    image: @ELSEWHERE@
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 384m
+    networks: [default]
+    environment:
+      # The back end's may not be made yet. Any other that is missing is a fault.
+      DATABASES: dashboard backend?
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      COPIES_NAME: @ENVIRONMENT@/dashboard
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # How many MB of this server's disk a copy may take while it is made. It stops before it would take more.
+      COPIES_SPACE: ${COPIES_SPACE:-2000}
+      # Every setting that this file asks for, so that a new server can have them all. deploy/render.mjs writes the list.
+@KEPT@
+
 volumes:
   database:
   backups:
