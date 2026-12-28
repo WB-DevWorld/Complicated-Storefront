@@ -83,3 +83,10 @@ it("changes nothing at home", async () => {
   expect(pay).not.toContain("Import duty"); expect(pay).not.toContain("Charged in"); expect(pay).toContain(`value="${test.provider}"`)
   expect((await go(`${home}/checkout/start`, { ...start, total: "170" })).to).toMatch(/^http:\/\/pay\.localhost/)
 })
+
+it("names at the foot of the page only the ways a customer there is offered", async () => {
+  const foot = async (country: string) => { const { body } = await visitor()(`/shop/${country}/en`); return body.slice(body.indexOf('<footer class="foot"')).split("</footer>")[0]! }
+  const home = await foot("gh"), abroad = await foot("us")
+  for (const way of [paystack, test]) expect(home).toContain(`<li>${way.label.en}</li>`)
+  expect(abroad).toContain(`<li>${paystack.label.en}</li>`); expect(abroad).not.toContain(test.label.en)
+})

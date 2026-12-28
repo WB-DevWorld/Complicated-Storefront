@@ -14,6 +14,7 @@ import { designText } from "@/text/designs"
 import settings from "@/themes/folio/settings"
 import { valuesOf } from "@/themes/settings"
 import { Brand, Icon } from ".."
+import { PayNames } from "@/components/catalogue/pay-marks"
 import { ArticleCards } from "../articles"
 import { Arrows } from "../arrows"
 import { BasketCount } from "../basket-count"
@@ -245,7 +246,6 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
   const { shop, country, lang, t, path } = w, { foot } = navOf(w, categories)
   const { phone, whatsapp, email, tagline } = shop.brand
   const follow = (shop.brand.sameAs ?? []).flatMap((href) => { const name = Object.entries(NETWORKS).find(([host]) => new RegExp(`(^|\\.)${host}$`).test(new URL(href).hostname))?.[1]; return name ? [{ name, href }] : [] })
-  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   const Part = ({ name, on, children }: { name: string; on?: Foot["on"]; children: ReactNode }) => <details data-on={on}><summary><h2>{name}</h2><Icon name="next" /></summary><ul>{children}</ul></details>
   return <footer className="foot">
     <div className="wrap cols">
@@ -260,6 +260,6 @@ export function FolioFooter({ w, categories }: { w: Where; categories: Branch[] 
       </Part>}
       {follow.length > 0 && <Part name={designText(lang).follow}>{follow.map(({ name, href }) => <li key={href}><a href={href} rel="noopener">{name}</a></li>)}</Part>}
     </div>
-    <div className="wrap last"><p>© {new Date().getFullYear()} {shop.name}</p><Brand shop={shop} href={path} />{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>
+    <div className="wrap last"><p>© {new Date().getFullYear()} {shop.name}</p><Brand shop={shop} href={path} /><PayNames w={w} /></div>
   </footer>
 }

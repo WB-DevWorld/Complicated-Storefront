@@ -24,7 +24,7 @@ export default async function Offers({ params, searchParams }: Props) {
     <div className="same"><Picture picture={pictureOf(stores, first)} alt="" sizes="8rem" /><div><p className="soft">{t.offersTitle}</p><h1 lang={stores.get(first.store)!.language}>{first.title}</h1>{first.brand && <p className="soft">{first.brand}</p>}</div></div>
     <p className="intro">{t.offersWhy}</p>
     <ul className="offers">{offers.map((x) => { const s = stores.get(x.store)!; return <li className="panel" key={`${x.store} ${x.currency}`}>
-      <div><h2>{s.name}</h2>{s.own && <p className="soft">{t.allThis}</p>}{x.seller && x.seller.title.toLowerCase() !== s.name.toLowerCase() && <p className="soft">{t.soldBy} {x.seller.title}</p>}</div>
+      <div><h2>{s.name}</h2>{s.own && <p className="soft">{t.allThis}</p>}{x.seller && x.seller.toLowerCase() !== s.name.toLowerCase() && <p className="soft">{t.soldBy} {x.seller}</p>}</div>
       <p><Price w={w} x={x} /></p><p className={`stock ${x.inStock ? "yes" : "no"}`}>{x.inStock ? t.inStock : t.outOfStock}</p>
       <a className="button" href={wayTo(stores, x)} hrefLang={s.language}>{t.offersGo}<span className="unseen">: {s.name}</span></a>
     </li> })}</ul>

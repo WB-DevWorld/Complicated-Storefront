@@ -1,0 +1,39 @@
+name: Copies elsewhere
+# Builds the image that sends locked copies of databases to another provider, and tries it with a real Postgres and a
+# real bucket: a copy is made, the server is lost, and everything comes back. On main the image is then published, for
+# deploy/ to name by its digest. docs/operations/RECOVERY.md.
+on:
+  pull_request:
+    paths: ["recovery/**", ".github/workflows/copies.yml"]
+  push:
+    branches: [main]
+    paths: ["recovery/copies/**", ".github/workflows/copies.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: copies-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, packages: write}
+    env:
+      IMAGE: ghcr.io/wb-devworld/complicated-storefront:copies-16-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --prod --ignore-workspace
+        working-directory: recovery/copies
+      - run: pnpm audit --prod --audit-level high --ignore-workspace
+        working-directory: recovery/copies
+      - run: docker build --build-arg POSTGRES=16 -t "$IMAGE" recovery/copies
+      - run: node recovery/try-copies.mjs "$IMAGE"
+      - name: Publish, and say the digest
+        if: github.event_name == 'push'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push -q "$IMAGE"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"

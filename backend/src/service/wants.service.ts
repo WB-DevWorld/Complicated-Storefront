@@ -10,7 +10,7 @@ import { isOpen, wantIn } from "./wishes.js"
 
 export const WANT_VIEWS = ["open", "decide", "tell", "over"] as const
 export type WantView = (typeof WANT_VIEWS)[number]
-type Line = { id: number; title: string; missing: Missing; step: Step; code: string | null; material: string | null; expected: string | null; people: number; pieces: number; untold: number; toCall: number; known: boolean; needed: string | null; since: string; buyers: Buyer[] }
+type Line = { id: number; title: string; missing: Missing; step: Step; code: string | null; material: string | null; expected: string | null; people: number; pieces: number; untold: number; toCall: number; known: boolean; needed: string | null; since: string; buyers: Buyer[]; product: string | null; variant: string | null }
 const FITS: Record<WantView, string> = { open: "w.step not in ('here', 'declined')", over: "w.step in ('here', 'declined')", decide: "w.step = 'asked'",
   // We can't get it, and somebody who asked hasn't heard.
   tell: "w.step = 'declined' and exists (select 1 from service.requests u where u.want_id = w.id and u.told is null and not u.gone)" }
@@ -21,7 +21,7 @@ async function listOf(tx: Tx, shop: string, { view, find: sought, page, most }: 
   const rows = await tx.query<Omit<Line, "since"> & { since: Date }>(`with one as (select want_id, coalesce(email, regexp_replace(phone, '\\D', '', 'g')) as who, max(quantity) as pieces, min(needed_by) as needed, min(created_at) as since from service.requests where shop = $1 and want_id is not null and not gone group by 1, 2),
       sums as (select want_id, count(*)::int as people, sum(pieces)::int as pieces, min(needed) as needed, min(since) as since from one group by 1),
       kinds as (select want_id, array_agg(distinct buyer) as buyers from service.requests where shop = $1 and want_id is not null and not gone group by 1)
-    select w.id, w.title, w.missing, w.step, w.code, w.material, w.expected, s.people, s.pieces, s.needed, s.since, k.buyers, (w.variant is not null or w.code is not null) as known,
+    select w.id, w.title, w.missing, w.step, w.code, w.material, w.expected, s.people, s.pieces, s.needed, s.since, k.buyers, w.product, w.variant, (w.variant is not null or w.code is not null) as known,
       (select count(*)::int from service.requests u where u.want_id = w.id and u.told is null and not u.gone) as untold,
       (select count(*)::int from service.requests u where u.want_id = w.id and u.told is not null and not u.gone and u.state = 'waiting' and u.email is null) as "toCall"
     from service.wants w join sums s on s.want_id = w.id join kinds k on k.want_id = w.id

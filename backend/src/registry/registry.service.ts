@@ -46,6 +46,8 @@ export class Registry {
   storeByKey(key: string, tx?: Tx) { return this.one<Store>(tx, `${STORES} where s.key = $1`, [key]) }
   place(id: PlaceId, tx?: Tx) { return this.one<Place>(tx, `${PLACES} where p.id = $1`, [id]) }
   storesOf(business: BusinessId, tx?: Tx) { return this.do(tx, (t) => t.query<Store>(`${STORES} where s.business = $1 order by s.made_at, s.id`, [business])) }
+  /** Every store where several businesses may sell. */
+  marketplaces(tx?: Tx) { return this.do(tx, (t) => t.query<Store>(`${STORES} where s.kind = 'marketplace' order by s.made_at, s.id`)) }
   placesIn(store: StoreId, tx?: Tx) { return this.do(tx, (t) => t.query<Place>(`${PLACES} where p.store = $1 order by p.joined_at, p.id`, [store])) }
   placesOf(business: BusinessId, tx?: Tx) { return this.do(tx, (t) => t.query<Place>(`${PLACES} where p.business = $1 order by p.joined_at, p.id`, [business])) }
 
