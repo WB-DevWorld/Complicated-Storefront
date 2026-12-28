@@ -34,7 +34,7 @@ export async function accessLobby(port, clientId) {
       return html('<input name="username"><input name="password" type="password">')
     }
     if (url.pathname.endsWith("/logout")) {
-      if (req.method === "POST") { res.writeHead(303, { location: url.searchParams.get("post_logout_redirect_uri"), "set-cookie": "who=; Path=/; Max-Age=0" }); return res.end() }
+      if (req.method === "POST") { const back = new URL(url.searchParams.get("post_logout_redirect_uri")); if (url.searchParams.has("state")) back.searchParams.set("state", url.searchParams.get("state")); res.writeHead(303, { location: back.href, "set-cookie": "who=; Path=/; Max-Age=0" }); return res.end() }
       return html("Sign out?")
     }
     const bearer = req.headers.authorization?.startsWith("Bearer ") ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")) : null

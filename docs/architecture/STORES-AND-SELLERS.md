@@ -2,7 +2,7 @@
 
 One core carries two kinds of store: a **single-brand store**, which sells its own goods, and a **marketplace**, where several businesses sell in one store. This page is the agreement between the people who build the parts side by side. It says which records exist, who owns them, how they refer to each other, and what happens to an order's money.
 
-**State, 28 December 2026: a design. Nothing on this page is built unless a line says so.** Each part's own pull request changes its line. It is the working direction since the owner ordered building to start on 28 December. Where this page and the code disagree, tell the thread that keeps it, and don't build around it.
+**State, 28 December 2026: a design. Nothing on this page is built unless a line says so.** Each part's own pull request changes its line. **Built on 28 December, in no server's use yet:** ids, `registry` with the terms and people's rights, and rules 1 to 7 of [keeping businesses apart](#keeping-businesses-apart). How: [the back end](BACK-END.md#businesses-stores-and-seller-places). It is the working direction since the owner ordered building to start on 28 December. Where this page and the code disagree, tell the thread that keeps it, and don't build around it.
 
 **Tried by hand** on 27 December on a throwaway copy of our Medusa (2.24.3): the lines marked *tried*.
 
@@ -71,7 +71,7 @@ Each pull request adds its own area to `AREAS` in `backend/src/platform/database
 6. **A wrong id is answered like a missing one:** 404, never 403.
 7. **Each new table and each new address gets a line in the attack test**, in the same pull request.
 
-Tables from before keep their column with the shop's short name or sales channel and get `business` and `store` beside it. They hold no data on any server, so this is a plain database step now and an expensive one later.
+Tables from before keep their column with the shop's short name or sales channel and get `business` and `store` beside it. That is done, and the database fills them in by itself. An order belongs to the business of its sales channel; the shop's name on it only chooses among that business's stores.
 
 **A person** is AccessLobby's number for them, as text. The dashboard's server says who is asking, and `registry` says what that person may do. A business or place in an address or a form is a question, never a proof.
 

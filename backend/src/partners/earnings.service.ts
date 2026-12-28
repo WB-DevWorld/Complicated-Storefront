@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
-import { Database, historyOf, type Person, refuse, type Tx } from "../platform/index.js"
+import { historyOf, type Person, refuse, type Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import { type OrderFacts, Sales } from "../sales/index.js"
 import { type Decided, type Earned, earningOf, OPEN, type State, type Terms } from "./earnings.js"
 import { NONE } from "./partners.service.js"
@@ -22,8 +23,8 @@ const payable = (lines: Line[]) => [...Map.groupBy(lines.filter((l) => !l.handed
 /** What partners earn by their terms, the decisions of staff about it, and what they handed on to ERPNext. Nothing is paid here. */
 @Injectable()
 export class Earnings {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Sales) private readonly sales: Sales) {}
-  private readonly as = <T>(work: (tx: Tx) => Promise<T>) => this.db.as("partners", work)
+  constructor(@Inject(Registry) private readonly registry: Registry, @Inject(Sales) private readonly sales: Sales) {}
+  private readonly in = <T>(shop: string, work: (tx: Tx) => Promise<T>) => this.registry.inShop(shop, "partners", work)
 
   /** Whoever changes something about a partner's money waits here for the one before. */
   private async hold(tx: Tx, shop: string, code: string) {
@@ -55,7 +56,8 @@ export class Earnings {
 
   /** For staff: of one partner every order and what became of it, or of all partners only how much there is to do. */
   async report({ code, ...where }: Where & { code?: string | undefined }) {
-    const { partners, kept, handed } = await this.as(async (tx) => {
+    await this.registry.sameBusiness(where.shop, where.channel)
+    const { partners, kept, handed } = await this.in(where.shop, async (tx) => {
       const partners = await tx.query<Partner>(`select ${PARTNER} from partners.partners where shop = $1 and ($2::text is null or code = $2) order by name, id`, [where.shop, code ?? null])
       if (code && !partners.length) refuse(NONE, 404)
       const handed = code ? await tx.query<{ currency: string; amount: number; reference: string; by: string; at: Date }>("select currency, amount::float8, reference, who as by, at from partners.handed where partner = $1 order by id desc", [partners[0]!.id]) : []
@@ -72,11 +74,11 @@ export class Earnings {
 
   /** New terms, beside the old ones. They never reach back to an order that was decided about. */
   setTerms(shop: string, person: Person, code: string, { from, rate, waitingDays }: Terms) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const p = await this.hold(tx, shop, code), [last] = await tx.query<Terms>("select from_day::text as from, rate, waiting_days as \"waitingDays\" from partners.terms where partner = $1 order by id desc limit 1", [p.id])
       if (last && last.from === from && last.rate === rate && last.waitingDays === waitingDays) return { done: true }
       if ((await tx.query("select 1 from partners.lines where partner = $1 and (placed_at at time zone 'UTC')::date >= $2 limit 1", [p.id, from])).length) refuse("An order from that day or later was decided about already. Choose a later day.", 409)
-      await tx.query("insert into partners.terms (partner, from_day, rate, waiting_days, staff, who) values ($1, $2, $3, $4, $5, $6)", [p.id, from, rate, waitingDays, person.id, person.name])
+      await tx.query("insert into partners.terms (shop, partner, from_day, rate, waiting_days, staff, who) values ($1, $2, $3, $4, $5, $6, $7)", [shop, p.id, from, rate, waitingDays, person.id, person.name])
       await note(tx, shop, person, `Set ${rate / 100}% after ${waitingDays === 1 ? "1 day" : `${waitingDays} days`} for the referral code ${code}, for orders from ${from}`)
       return { done: true }
     })
@@ -84,10 +86,11 @@ export class Earnings {
 
   /** All of these decisions or none. Each is taken only while it still says what the person saw, and the same again changes nothing. */
   async decide({ code, ...where }: Where & { code: string }, person: Person, items: Item[]) {
-    const [seen, before] = await this.as(async (tx) => { const p = (await tx.query<Partner>(`select ${PARTNER} from partners.partners where shop = $1 and code = $2`, [where.shop, code]))[0] ?? refuse(NONE, 404); return [p, await this.kept(tx, [p])] as const })
+    await this.registry.sameBusiness(where.shop, where.channel)
+    const [seen, before] = await this.in(where.shop, async (tx) => { const p = (await tx.query<Partner>(`select ${PARTNER} from partners.partners where shop = $1 and code = $2`, [where.shop, code]))[0] ?? refuse(NONE, 404); return [p, await this.kept(tx, [p])] as const })
     // Medusa is asked before anything is held.
     const { found, until, now, own } = await this.worked(where, [seen], before), facts = new Map<string, { o: OrderFacts; earned: Earned }>(found.map((x) => [x.o.id, x]))
-    return this.as(async (tx) => {
+    return this.in(where.shop, async (tx) => {
       const p = await this.hold(tx, where.shop, code)
       if (p.id !== seen.id || p.email !== seen.email || p.until !== seen.until) refuse(CHANGED, 409)
       const kept = await this.kept(tx, [p]), lines = kept.lines.get(p.id) ?? [], done = { approve: 0, leave: 0 }
@@ -114,7 +117,7 @@ export class Earnings {
   /** Staff wrote it into ERPNext, which books and pays. The same again with the same number changes nothing. */
   async handOn({ code, ...where }: Where & { code: string }, person: Person, { currency, amount, upTo, reference }: { currency: string; amount: number; upTo: string; reference: string }) {
     const { shop } = where, seen = await this.report({ ...where, code }), back = seen.partners[0]!.orders!.some((o) => o.state === "change" && o.amount < 0 && o.currency === currency)
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const p = await this.hold(tx, shop, code), [had] = await tx.query<{ partner: number; currency: string; amount: number }>("select partner, currency, amount::float8 from partners.handed where shop = $1 and reference = $2", [shop, reference])
       if (had) return had.partner === p.id && had.currency === currency && had.amount === amount ? { done: true } : refuse("This number of ERPNext stands beside another payment already.", 409)
       if (back) refuse("Goods of an approved order came back since. Approve what that takes off first.", 409)
@@ -122,7 +125,7 @@ export class Earnings {
       if (!now || now.amount !== amount || now.upTo !== upTo || amount <= 0) refuse(CHANGED, 409)
       const [made] = await tx.query<{ id: string }>("insert into partners.handed (shop, partner, currency, amount, reference, staff, who) values ($1, $2, $3, $4, $5, $6, $7) on conflict (shop, reference) do nothing returning id::text", [shop, p.id, currency, amount, reference, person.id, person.name])
       if (!made) return refuse("This number of ERPNext stands beside another payment already.", 409)
-      await tx.query("insert into partners.handed_lines (line, handed) select unnest($1::bigint[]), $2", [lines.filter((l) => !l.handed && l.decision !== "left").map((l) => l.id), made.id])
+      await tx.query("insert into partners.handed_lines (shop, line, handed) select $1, unnest($2::bigint[]), $3", [shop, lines.filter((l) => !l.handed && l.decision !== "left").map((l) => l.id), made.id])
       await note(tx, shop, person, `Handed on to ERPNext what was approved for the referral code ${code}, as ${reference}`)
       return { done: true }
     })

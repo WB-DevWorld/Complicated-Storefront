@@ -2,6 +2,7 @@
 -- Nothing in these four tables is ever changed: a mistake is put right by a new row. Only terms go, with a partner of whom nothing was decided yet.
 create table partners.terms (
   id bigint generated always as identity primary key,
+  shop text not null,
   partner integer not null references partners.partners(id) on delete cascade,
   -- For orders placed on this day (UTC) or later, until newer terms begin.
   from_day date not null,
@@ -53,7 +54,10 @@ create table partners.handed (
 );
 create index handed_of_partner on partners.handed (partner);
 create table partners.handed_lines (
+  shop text not null,
   line bigint primary key references partners.lines(id),
   handed bigint not null references partners.handed(id)
 );
+-- Whose each row is, from the shop's short name (migrations/registry/0002_shops.sql).
+select registry.mark('partners.terms', 'shop'), registry.mark('partners.lines', 'shop'), registry.mark('partners.handed', 'shop'), registry.mark('partners.handed_lines', 'shop');
 revoke update, delete on partners.terms, partners.lines, partners.handed, partners.handed_lines from backend_partners;

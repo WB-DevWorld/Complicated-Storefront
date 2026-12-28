@@ -1,11 +1,14 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
-import { Database, Events, type Tx } from "../platform/index.js"
+import { type BusinessId, Database, Events, type StoreId, type Tx } from "../platform/index.js"
+import { Registry, storeChanged } from "../registry/index.js"
 import { orderNoticed } from "./events.js"
 import { Medusa, type OrderFacts } from "./medusa.js"
 import { clock, keep } from "./store.js"
 
-type Row = { id: string; number: number | null; status: string | null; payment: string | null; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null; campaign_source: string | null; campaign_medium: string | null; campaign_name: string | null; campaign_at: Date | null }
-const factsIn = (r: Row): OrderFacts => ({ id: r.id, number: r.number, channel: r.channel, shop: r.shop, placedAt: r.placed_at.toISOString(), currency: r.currency, cancelled: r.cancelled, status: r.status, payment: r.payment,
+/** An order as we keep it. `business` and `store`: whose it is, by its sales channel; null while nobody has said whose the channel is. */
+export type Order = OrderFacts & { business: BusinessId | null; store: StoreId | null }
+type Row = { business: BusinessId | null; store: StoreId | null;  id: string; number: number | null; status: string | null; payment: string | null; channel: string; shop: string | null; placed_at: Date; currency: string; cancelled: boolean; goods: string; delivery: string; tax: string; discount: string; total: string; paid: string; refunded: string; referral_code: string | null; referral_at: Date | null; campaign_source: string | null; campaign_medium: string | null; campaign_name: string | null; campaign_at: Date | null }
+const factsIn = (r: Row): Order => ({ id: r.id, business: r.business, store: r.store, number: r.number, channel: r.channel, shop: r.shop, placedAt: r.placed_at.toISOString(), currency: r.currency, cancelled: r.cancelled, status: r.status, payment: r.payment,
   goods: Number(r.goods), delivery: Number(r.delivery), tax: Number(r.tax), discount: Number(r.discount), total: Number(r.total), paid: Number(r.paid), refunded: Number(r.refunded),
   referral: r.referral_code ? { code: r.referral_code, at: r.referral_at?.toISOString() ?? null } : null,
   campaign: r.campaign_source ? { source: r.campaign_source, medium: r.campaign_medium, name: r.campaign_name, at: r.campaign_at?.toISOString() ?? null } : null })
@@ -13,9 +16,16 @@ const factsIn = (r: Row): OrderFacts => ({ id: r.id, number: r.number, channel: 
 /** What was sold, for every other area. They ask here and never read our tables. */
 @Injectable()
 export class Sales implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Medusa) private readonly medusa: Medusa) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Medusa) private readonly medusa: Medusa, @Inject(Registry) private readonly registry: Registry) {}
 
-  onModuleInit() { this.events.on(orderNoticed, "sales", "read-order", (tx, { order }) => this.read(tx, order)) }
+  onModuleInit() {
+    this.events.on(orderNoticed, "sales", "read-order", (tx, { order }) => this.read(tx, order))
+    // Orders may be here before anybody says whose their channel is. The database looks again whenever a row is touched.
+    this.events.on(storeChanged, "sales", "whose-orders", async (tx, { store }) => {
+      const s = await this.registry.store(store, tx), channel = await this.registry.nameOf(store, "medusa", "sales_channel", tx)
+      if (s) await tx.query("update sales.orders set channel = channel where (channel = $1 or shop = $2) and store is distinct from $3", [channel, s.key, store])
+    })
+  }
 
   /** Keeps a notice from Medusa. The same one again changes nothing. */
   noticed(notice: { id: string; topic: string; order: { id: string } }) {
@@ -33,12 +43,12 @@ export class Sales implements OnModuleInit {
     if (o) await keep(tx, this.events, [o], asked)
   }
 
-  order(id: string): Promise<OrderFacts | null> {
+  order(id: string): Promise<Order | null> {
     return this.db.as("sales", async (tx) => { const [row] = await tx.query<Row>("select * from sales.orders where id = $1", [id]); return row ? factsIn(row) : null })
   }
 
   /** Orders placed in one sales channel from one moment until before another, oldest first. */
-  ordersIn(channel: string, from: Date, before: Date): Promise<OrderFacts[]> {
+  ordersIn(channel: string, from: Date, before: Date): Promise<Order[]> {
     return this.db.as("sales", async (tx) => (await tx.query<Row>("select * from sales.orders where channel = $1 and placed_at >= $2 and placed_at < $3 order by placed_at, id", [channel, from, before])).map(factsIn))
   }
 
