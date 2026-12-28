@@ -3,6 +3,7 @@ import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
+import { PayNames } from "@/components/catalogue/pay-marks"
 import { BasketCount, BasketTotal } from "../basket-count"
 import type { Branch } from "../catalogue/tree"
 import { FooterLinks, ShopLinks, ShopNotice } from "../content"
@@ -81,7 +82,6 @@ function Drawer({ w, categories }: { w: Where; categories: Branch[] }) {
 export function StudioFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w, { foot } = navOf(w, categories)
   const { phone, whatsapp, email, tagline } = shop.brand
-  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     <div className="wrap crest"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}</div>
     <div className="wrap columns">
@@ -97,6 +97,6 @@ export function StudioFooter({ w, categories }: { w: Where; categories: Branch[]
         <li><a href={listOfCountries(shop)}>{t.shopIn} {countryName(country, lang)}. {t.changeCountry}</a></li>
       </ul></div>
     </div>
-    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
+    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayNames w={w} /></div></div>
   </footer>
 }

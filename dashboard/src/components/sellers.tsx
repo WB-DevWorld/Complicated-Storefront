@@ -50,7 +50,7 @@ async function list({ shop, path, link, writes, boss }: Inside) {
 async function settings({ shop, path, writes, boss }: Inside) {
   const { settings: s, terms } = await sellersOf(shop.key), who = (x: string) => (x === "store" ? "This store. The platform can overrule it" : "Only the platform")
   return <><div className="pair">
-    <Card title="What new sellers are offered" icon="money"><p>Each seller agrees to these figures when they apply, and keeps them. A change here is only for those who come later.</p>{writes ? <OfferForm key={JSON.stringify(s)} path={`${path}/settings`} now={s} /> : <Facts list={[["Commission", percent(s.commission)], ["Payout", `${s.payout_days} days after delivery`]]} />}</Card>
+    <Card title="What new sellers are offered" icon="money"><p>Each seller agrees to these figures when they apply, and keeps them. A change here is only for those who come later.</p>{writes ? <OfferForm path={`${path}/settings`} now={s} /> : <Facts list={[["Commission", percent(s.commission)], ["Payout", `${s.payout_days} days after delivery`]]} />}</Card>
     <Card title="Who decides" icon="staff">{boss ? <PlatformForm path={`${path}/settings`} now={s} /> : <><Facts list={[["New sellers", s.open ? "Can be invited" : "Not now"], ["Who checks them", who(s.checked_by)], ["Who judges disputes", who(s.judged_by)]]} /><p className="soft">Only the platform owner changes this.</p></>}</Card></div>
     <Card title="Terms for sellers" icon="pages">
       {terms ? <><Facts list={[["Public now", `Version ${terms.version}, since ${dayOf(terms.published_at)}`], ["Checked by a lawyer", terms.lawyer ? "Yes, as staff said when they published it" : <Badge key="b" tone="bad">No: this is a draft</Badge>], ["Present sellers agree by", dayOf(terms.due_at)]]} />

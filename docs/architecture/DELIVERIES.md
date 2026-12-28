@@ -21,12 +21,14 @@ How goods reach the customer: the ways of delivery that each seller offers, and 
 
 ## The ways of delivery that a seller offers
 
-One row for each way (`dlo_`): name, description, kind, country, regions, price, and whether it is on. The engine makes it in Medusa as a delivery choice on the seller's own shipping profile, so it carries only that seller's goods, in a zone of its own, so one seller's regions never touch another's. It waits until the store has its stock place and the seller its first goods there.
+One row for each way (`dlo_`): name, description, kind, country, regions, price, hour, days, and whether it is on. The engine makes it in Medusa as a delivery choice on the seller's own shipping profile, so it carries only that seller's goods, in a zone of its own, so one seller's regions never touch another's. It waits until the store has its stock place and the seller its first goods there.
 
 - **Kinds:** `pickup`, `standard`, `same-day`, `next-day`, `station` and `rider`. The end of the choice's code in Medusa says which, as the shop reads it (`src/lib/delivery.ts`).
 - **Names carry meaning,** because an order keeps nothing but the name. A pickup begins with "Pick up". When the customer pays the rider, the name says "paid to the rider" and the price is 0. Anything else is refused.
 - **Regions** are compared letter by letter by Medusa, so take the names from the shop's address form.
 - **Free from an amount** works only in a store with one seller. Medusa counts the whole basket, so in a marketplace one seller's goods would make another's delivery free. When a store becomes a marketplace, the amount is taken away.
+- **The hour and the days:** `before` is the hour to order by (`17:00`), only for `same-day` and `next-day`, and `off` the weekdays without delivery. The shop gets both in `metadata.cetech_delivery` of the choice, as it [reads them from CETECH's Medusa](DELIVERY-CHOICES.md). The hour is counted from the order, on the clock of the country that the store sends from. Same-day delivery goes away after its hour only while a next-day choice stands beside it.
+- **Whose choice it is** stands in `metadata.core.place`, the same id as on the offer. The shop needs it, because Medusa lists the choices of every seller of the store and never tells the shop a product's shipping profile. A choice without it belongs to the store's own goods.
 
 ## A trip with the Delivery Engine
 
