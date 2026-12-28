@@ -53,7 +53,11 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
 | [Stores and sellers](docs/architecture/STORES-AND-SELLERS.md) | What every area of the core builds on, for single-brand stores and marketplaces: records and ids, who owns them, how businesses are kept apart, parts of an order, commission |
 | [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, who may do what for a business, store or seller, rules and what enforces them, the steps there, what we copy from Matlao |
+| [Receiving accounts](docs/architecture/RECEIVING-ACCOUNTS.md) | Where a store's and a seller's money goes: how an account is added and changed, what stops a thief, what must be tried first |
+| [Plans](docs/architecture/PLANS.md) | What a store may use and pays for: terms, free days, limits, monthly charges, how charging is switched on |
+| [Opening a store](docs/architecture/OPENING-A-STORE.md) | How an approved business opens a store without us: the steps, the rules, what is still missing |
 | [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, and what was tried on a real Medusa |
+| [Deliveries](docs/architecture/DELIVERIES.md) | The ways of delivery each seller offers, booking and following a trip, and the contract with the Delivery Engine |
 | [What each seller earned](docs/architecture/SELLER-LEDGER.md) | Dividing a payment between sellers, store and platform, commission, balances, payouts, and the nightly comparison with Paystack |
 | [Offers of outside businesses](docs/architecture/OFFERS.md) | How an outside business puts a product on sale: what is kept with its source, the store's look before anything is shown, who reaches whose rows, what waits for the trial with twenty products |
 | [One id for a business, in every system](docs/architecture/SHARED-IDS.md) | A proposal for AccessLobby, Medusa and ERPNext, not sent yet: how each finds the same company in the others |
