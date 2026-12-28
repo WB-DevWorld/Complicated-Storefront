@@ -112,8 +112,10 @@ const pictures = [1, 2].map((id) => ({ id, hash: String(id).repeat(64), width: i
 /** What an article can point to besides the first. */
 const second = { id: 2, name: "second", title: { en: "second", fr: "second" }, date: "2026-01-01T00:00:00.000Z", body: { en: text("second"), fr: text("second") } }
 const made = () => JSON.parse(JSON.stringify(complete(toRecord(form.shop, [form.page], [form.article, second], pictureBook(pictures), {}, [form.topic, second])))) as Any
+/** With the platform's door, a shop needs no sign-in of its own, and what stands in those fields doesn't count. */
+const DOOR = "connection.signIn.door"
 /** The form has a second place for a few settings, which counts only while the first is empty. */
-const uploads = entries.filter((e) => e.field.type === "upload")
+const uploads = entries.filter((e) => e.field.type === "upload" || e.path === DOOR)
 
 function changes(a: unknown, b: unknown, at: Path = []): Path[] {
   if (a === b) return []
@@ -123,6 +125,11 @@ function changes(a: unknown, b: unknown, at: Path = []): Path[] {
 
 // ---- The shop's rules ----
 const rules = z.toJSONSchema(storefrontSchema, { io: "input", unrepresentable: "any" }) as Any
+{
+  // Two ways to sign in, of which a shop has one. For this comparison they are one list of settings.
+  const { anyOf, ...rest } = rules.properties.signIn
+  rules.properties.signIn = { ...rest, type: "object", properties: Object.assign({}, ...anyOf.map((way: Any) => way.properties)) }
+}
 const kindOf = (branch: Any): string | undefined => branch.properties?.kind?.const
 const choice = (node: Any): Any[] | undefined => { const all = node.oneOf ?? node.anyOf; return all?.every(kindOf) ? all : undefined }
 /** What an editor writes is turned into blocks by src/record.ts, not typed in fields. It counts as one setting here. */
@@ -168,7 +175,7 @@ function note(e: Entry): Path[] {
   const places = changes(a, b)
   for (const record of [a, b]) for (const p of places) {
     const value = at(record, p)
-    if (value === undefined) continue
+    if (value === undefined || (e.path === DOOR && p.at(-1) !== "door")) continue
     const path = settingAt(record, p)
     if (path === undefined) { unknown.add(`${e.path}, written as ${p.join(".")}`); continue }
     const name = e.field.type === "array" || e.field.type === "blocks" ? path.replace(/\[[^\]]*\]$/, "") + LIST : path
@@ -180,7 +187,7 @@ function note(e: Entry): Path[] {
 }
 for (const e of entries) {
   if (note(e).length) continue
-  // The address of a logo counts only while no picture is chosen.
+  // The address of a logo counts only while no picture is chosen, and a sign-in of the shop's own only without the door.
   for (const u of uploads) u.put(null)
   if (!note(e).length) unused.push(e.path)
   for (const u of uploads) u.put(u.values[0])
@@ -230,12 +237,13 @@ describe("a shop's settings, in the form and in the shop", () => {
   it("reads both, so that nothing below passes over an empty list", () => { expect(entries.length).toBeGreaterThan(100); expect(known.length).toBeGreaterThan(100) })
   it("has a field for every setting of the shop", () => expect(beside(known.filter((s) => !s.path.endsWith(LIST) && !reached.has(s.path)).map((s) => s.path), ONLY_IN_THE_SHOP)).toEqual(none))
   it("writes nothing that the shop doesn't know", () => expect([...unknown]).toEqual([]))
+  it("sends the door alone, without a sign-in of the shop's own", () => expect(made().signIn).toEqual({ door: true }))
   it("asks for nothing that changes nothing", () => expect(beside(unused, ONLY_IN_THE_FORM)).toEqual(none))
   it("has the same choices and the same limits", () => expect(beside(known.filter((s) => s.path.endsWith(LIST) || reached.has(s.path)).flatMap(differences), OTHER_LIMITS)).toEqual(none))
   it("takes nothing in a field that the shop then refuses", () => {
     const refused: string[] = []
     for (const e of entries.filter((e) => e.field.type === "text" || e.field.type === "textarea")) {
-      const covered = e.path === "look.logoUrl"
+      const covered = e.path === "look.logoUrl" || (e.path.startsWith("connection.signIn.") && e.path !== DOOR)
       if (covered) for (const u of uploads) u.put(null)
       for (const v of TYPED.filter((v) => takes(e.field, v))) {
         e.put(null); const without = made(); e.put(e.field.localized ? { en: v, fr: v } : e.field.hasMany ? [v] : v)
