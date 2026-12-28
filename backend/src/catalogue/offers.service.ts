@@ -79,7 +79,7 @@ export class Offers implements OnModuleInit {
     if (!o.item) await this.engine.want(tx, { ...of, kind: "shipping-profile", id: o.place, facts: {} })
     await this.engine.want(tx, { ...of, kind: "offer", id, facts: {
       store: o.store, place: o.place, seller: at.name, handle: o.handle, language: o.language, title: x.name!, description: x.description ?? null, pictures: x.pictures ?? [], currency: o.currency, onSale: o.state === "live" && at.sells && open,
-      versions: versions.map((v) => ({ id: v.id, name: said(id, v.id).choice ?? null, price: v.price === null ? null : Number(v.price), off: v.off, counted: { which: counts.get(v.id)?.which ?? "0", pieces: Number(counts.get(v.id)?.pieces ?? 0) } })),
+      versions: versions.map((v) => ({ id: v.id, name: said(id, v.id).choice ?? null, code: v.code, price: v.price === null ? null : Number(v.price), off: v.off, counted: { which: counts.get(v.id)?.which ?? "0", pieces: Number(counts.get(v.id)?.pieces ?? 0) } })),
     } })
   }
 

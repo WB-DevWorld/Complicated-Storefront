@@ -8,13 +8,14 @@ import { type Ask, type Division, Ledger, orderPaid, partClosed, partDelivered, 
 import { Paystack, paystackNow } from "../src/ledger/paystack.js"
 import { spread, takenOf, USUAL } from "../src/ledger/shares.js"
 import { Database, Events, type Event, Rounds, type Whom } from "../src/platform/index.js"
-import { Registry } from "../src/registry/index.js"
+import { chargeMade, chargeSettled } from "../src/plans/index.js"
+import { Registry, Rights } from "../src/registry/index.js"
 import { freshDatabase } from "./start.js"
 
 let fresh: Awaited<ReturnType<typeof freshDatabase>>, db: Database, events: Events, registry: Registry, ledger: Ledger, payouts: Payouts, compare: Compare
 beforeAll(async () => {
   fresh = await freshDatabase(); process.env.DATABASE_URL = fresh.url
-  db = new Database(); events = new Events(db); registry = new Registry(db, events); ledger = new Ledger(db, events, registry); payouts = new Payouts(db, registry); compare = new Compare(db, new Rounds(db), ledger)
+  db = new Database(); events = new Events(db); registry = new Registry(db, events); ledger = new Ledger(db, events, registry); payouts = new Payouts(db, registry, events, new Rights(db, registry)); compare = new Compare(db, new Rounds(db), ledger)
   ledger.onModuleInit()
 })
 afterAll(async () => { await db.onApplicationShutdown(); await fresh.drop() })
@@ -325,4 +326,18 @@ it("books what a store with one seller was really given, and says when its plan 
 it("uses no live key unless this server may touch real money", () => {
   vi.stubEnv("PAYSTACK_SECRET_KEY", ""); expect(paystackNow()).toBeNull(); vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_x"); expect(paystackNow()?.test).toBe(true)
   vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_live_x"); expect(paystackNow()).toBeNull(); vi.stubEnv("LEDGER_LIVE", "yes"); expect(paystackNow()?.test).toBe(false)
+})
+
+it("books what a store owes for its plan apart from its sales, until the plans say it is settled", async () => {
+  const m = await market(), about = { store: m.store.id, business: m.host.business, currency: "GHS", test: true } as const, month = { firstDay: "2026-12-01", until: "2027-01-01" }
+  const plan = async () => (await ledger.balances("platform", m.store.id)).plan, charge = (amount: number) => ({ id: `chg_${randomUUID()}`, amount, ...about }), [one, two] = [charge(15_000), charge(9000)]
+  await done(chargeMade, { ...one, ...month }); await done(chargeMade, { ...one, ...month }); expect(await plan()).toEqual([{ currency: "GHS", balance: -15_000 }]); expect(await storeHas(m)).toBe(0)
+  // The next sale gives the store its whole share: the debt isn't kept back.
+  const d = await ledger.divide(ask(m, [part(m.own, 50_000, { account: null })])); expect(d.share).toBe(50_000)
+  // Settled before it is booked: that waits and comes again.
+  await say(chargeSettled, { ...two, how: "waived" }); expect(await work()).toEqual([expect.stringContaining("isn't booked yet")]); expect(await plan()).toEqual([{ currency: "GHS", balance: -15_000 }]); await forget()
+  await done(chargeMade, { ...two, ...month }); await done(chargeSettled, { ...two, how: "waived" }); await done(chargeSettled, { ...one, how: "paid" }); await done(chargeSettled, { ...one, how: "paid" }); expect(await plan()).toEqual([])
+  const sums = await db.as("ledger", (tx) => tx.query("select account, sum(amount)::int sum from ledger.lines where store = $1 group by 1 order by 1", [m.store.id])); expect(sums).toEqual([{ account: "cash", sum: 15_000 }, { account: "plan", sum: 0 }, { account: "platform", sum: 15_000 }])
+  // A seller of the store learns nothing of it.
+  expect((await ledger.balances({ business: m.a.business, store: m.store.id, place: m.a.id } as Whom, m.store.id)).plan).toBeNull()
 })

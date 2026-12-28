@@ -10,14 +10,14 @@ export const seller = z.strictObject({ id: z.string().regex(/^[0-9a-f]{8}(-[0-9a
 export type Staff = z.infer<typeof staff>
 export type Seller = z.infer<typeof seller>
 
-export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "goods"] as const
+export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "lang", "goods"] as const
 export type Detail = (typeof DETAILS)[number]
 const number = z.number().nullish(), dispute = idShape("dsp"), rating = idShape("rat"), part = idShape("prt"), minor = z.int().min(0).max(1e12)
 export const forStore = {
   which: z.strictObject({ shops: z.array(shop).max(1000) }),
   shop: z.strictObject({ shop }),
   one: z.strictObject({ shop, id }),
-  settings: z.strictObject({ shop, person: staff, open: z.boolean().optional(), checked_by: z.enum(["store", "platform"]).optional(), judged_by: z.enum(["store", "platform"]).optional(), trial: z.boolean().optional(), new_days: number, new_offers: number, new_orders: number, payout_days: number, new_payout_days: number, commission: number, dispute_days: number, answer_days: number, appeal_days: number }),
+  settings: z.strictObject({ shop, person: staff, open: z.boolean().optional(), checked_by: z.enum(["store", "platform"]).optional(), judged_by: z.enum(["store", "platform"]).optional(), trial: z.boolean().optional(), emails: z.boolean().optional(), new_days: number, new_offers: number, new_orders: number, payout_days: number, new_payout_days: number, commission: number, dispute_days: number, answer_days: number, appeal_days: number }),
   terms: z.strictObject({ shop, person: staff, words: z.string().max(200_000), lawyer: z.boolean(), days: z.number().nullish() }),
   invite: z.strictObject({ shop, person: staff, note: box.nullish() }),
   withdraw: z.strictObject({ shop, person: staff, invitation: z.int().positive() }),

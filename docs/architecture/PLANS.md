@@ -36,6 +36,7 @@ A plan with `marketplace` may be chosen by both kinds of store, any other by sin
 | Products | Nothing yet | Nowhere yet: a shop opened this way has no place to add products |
 
 - **A smaller plan takes nothing away.** Whoever works there stays, and only the next one is refused.
+- **Asked by the dashboard's server for itself** (`plans/limits`), because an administrator who invites somebody has no right to see the plan. It says only the plan's name and limits.
 - **Back end away:** nobody new comes in, and taking access away still works.
 - **The platform's own shops have no plan**, so no limit. The platform owner can also add a person under Staff, past the limit.
 

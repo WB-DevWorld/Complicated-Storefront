@@ -34,16 +34,22 @@ function counted(place: string) {
   added.set(place, { day, many })
 }
 
-async function whose(headers: Headers, id: unknown, only?: "see"): Promise<{ person: Selling; place: string; store: string }> {
-  if (!await sellersOn() || !offersOn()) refuse("There is nothing here.", 404)
+/** Whoever asks from a page of `/selling`, and the place where they sell, with what they may do there. */
+export async function atPlace(headers: Headers, id: unknown): Promise<{ person: Selling; place: string; x: ForSeller }> {
+  if (!await sellersOn()) refuse("There is nothing here.", 404)
   const now = await sellerNow(headers)
   if (now.state === "unavailable") refuse("We can't check your sign-in right now. Please try again in a minute.", 503)
   if (!now.person) return refuse("Sign in first", 401)
   if (typeof id !== "string" || !/^app_[0-9a-f-]{36}$/.test(id)) refuse("There is nothing here.", 404)
-  const x = await myPlace(now.person, id as string), { seller, store } = x
+  const x = await myPlace(now.person, id as string), { seller } = x
   if (!seller.place || seller.state === "closed") return refuse("You have no place in this store now.", 409)
+  return { person: now.person, place: seller.place, x }
+}
+async function whose(headers: Headers, id: unknown, only?: "see"): Promise<{ person: Selling; place: string; store: string }> {
+  if (!offersOn()) refuse("There is nothing here.", 404)
+  const { person, place, x } = await atPlace(headers, id)
   if (only ? !seesOffers(x) : !mayWrite(x)) return refuse("You may not change the offers here. Ask the owner.", 403)
-  return { person: now.person, place: seller.place, store: store.key }
+  return { person, place, store: x.store.key }
 }
 /** Only the parts that a page may send. The back end looks at what is in them. */
 const part = (x: Record<string, unknown>, ...names: string[]) => Object.fromEntries(names.flatMap((n) => (x[n] === undefined ? [] : [[n, x[n]]])))

@@ -27,7 +27,8 @@ Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, and c
 - `metadata.company` is the seller. `metadata.owner_name` is the business that owns the goods.
 - **All product metadata is public.** Never ask a team to put something private there.
 - Tried on Medusa 2.24.3, and easy to get wrong (LL-070): with a sale and quantity prices together, the lower one is charged. You can't read when a sale ends. Listing by `category_id` leaves out child categories. You can't filter by metadata. Part quantities are rounded without a word. A stock change does not move `updated_at`, so a copy you refresh by date misses it.
-- Until packs are repaired ([issue 63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63), after the opening), a pack and loose pieces in one basket can sell more than the stock. Packs stay off.
+- Before Medusa's January release (`c72c2a7`, [issue 63](https://github.com/WB-DevWorld/CETECH_Medusa/issues/63)), a pack and loose pieces in one basket can sell more than the stock. Packs stay off until that release is on production.
+- Since that release Medusa leaves same-day delivery out of its choices while it can't arrive today. Before, only the shop did.
 - A product appears only after the Bridge sends it **and** a person publishes it. An empty shop is usually this, not a fault.
 
 ## Basket and delivery

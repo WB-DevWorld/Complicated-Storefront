@@ -17,6 +17,7 @@ Whoever pays something out asks `ReceivingAccounts.accountFor(place, moment)`. I
 
 | Rule | Where |
 |---|---|
+| **Only a person with `account.change` at the place changes anything there**, and one with `account.see` looks. The back end asks [the registry](BACK-END.md#who-may-do-what) itself, and writes that person's number down. An account belongs to the whole business, so whoever may choose at one of its stores sees all its accounts, by bank and last digits | `receiving.controller.ts` |
 | The whole number goes to Paystack once. It is in no table, no log and no address of a page | The controller takes it in the body only; the test searches the tables and the log |
 | **A changed account counts after three days** (`RECEIVING_WAIT_DAYS`, never less than one). Until then the business and the platform can take it back. So a thief who gets into somebody's sign-in is seen before money moves. The first account of a place counts at once | `choose`, `takeBack` |
 | **Every owner of the shop gets an email** when a change is asked for. It is kept in the same step as the change. It needs a sender `platform` in `MAIL_SENDERS`; without one the log says `account_change_not_told` | `tellOwners` |

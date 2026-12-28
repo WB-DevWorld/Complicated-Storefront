@@ -1,4 +1,4 @@
-export { orderPaid, partClosed, partDelivered, partHeld, partRefunded } from "./events.js"
+export { orderPaid, partClosed, partDelivered, partHeld, partRefunded, payoutPaid } from "./events.js"
 export { LedgerModule } from "./ledger.module.js"
 export { Ledger } from "./ledger.service.js"
 export { Payouts } from "./payouts.service.js"

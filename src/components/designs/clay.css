@@ -173,7 +173,7 @@
   .card .cost { order: 1; margin-top: auto; padding: 0 2.75rem 0 0; }
   .card .cost .soft { font-size: 0.75rem; }
   .card .price { font-size: 0.9rem; }
-  .card .cost div:not(:has(.bulk)) { display: none; }
+  .card .cost div:not(:has(.bulk), .state) { display: none; }
   .bulk { background: none; padding: 0; color: var(--soft); font: 400 0.75rem/1.3 var(--body); white-space: nowrap; }
   .act { position: absolute; z-index: 3; right: 7px; bottom: 51px; padding: 0; }
   .beside-each-other .act { position: static; opacity: 1; }

@@ -348,3 +348,4 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 /* ---- Sellers ---- */
 .seller-why { width: 100%; } .seller-why summary { width: fit-content; padding: 8px 14px; border: 1px solid var(--theme-elevation-250); border-radius: 7px; font-weight: 600; font-size: 13.5px; cursor: pointer; } .seller-why[open] summary { margin-bottom: 12px; }
 .people-form.seller-terms { max-width: 52rem; } .seller-words { white-space: pre-wrap; max-width: 80ch; max-height: 28rem; overflow: auto; padding: 14px 16px; margin-top: 10px; border: 1px solid var(--theme-elevation-150); border-radius: 8px; }
+.held { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .held li { display: grid; gap: 4px; } .held pre { margin: 8px 0 0; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14px; background: var(--theme-elevation-50); border-radius: 8px; }

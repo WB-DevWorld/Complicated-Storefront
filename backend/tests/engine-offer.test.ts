@@ -23,8 +23,8 @@ beforeAll(async () => {
 beforeEach(() => { heard = []; admin.cutAfter = null })
 afterAll(async () => { await admin.stop(); await on.stop() })
 
-type V = { id: string; name: string | null; price: number | null; off: boolean; counted: { which: string; pieces: number } }
-const version = (name: string | null, price: number | null, pieces: number, more: Partial<V> = {}): V => ({ id: `ver_${randomUUID()}`, name, price, off: false, counted: { which: "1", pieces }, ...more })
+type V = { id: string; name: string | null; code: string | null; price: number | null; off: boolean; counted: { which: string; pieces: number } }
+const version = (name: string | null, price: number | null, pieces: number, more: Partial<V> = {}): V => ({ id: `ver_${randomUUID()}`, name, code: null, price, off: false, counted: { which: "1", pieces }, ...more })
 const offer = (versions: V[], more: object = {}) => { const id = `off_${randomUUID()}`; return { id, facts: { store, place, seller: "Kofi Pots", handle: `pot-${id.slice(-10)}`, language: "en", title: "Clay Pot", description: "Fired twice.", pictures: ["a".repeat(64)], currency: "GHS", onSale: true, versions, ...more } } }
 const FIELDS = "id,title,status,metadata,thumbnail,images.url,images.rank,sales_channels.id,shipping_profile.id,options.values.value,variants.id,variants.sku,variants.title,variants.variant_rank,variants.options.value,variants.prices.amount,variants.prices.currency_code,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.stocked_quantity"
 const inMedusa = async (handle: string) => {
@@ -66,6 +66,13 @@ it("gives Medusa the pictures in the seller's order, by addresses that only the 
   await want("offer", id, { ...facts, pictures: [a, c, b] }); await work(); expect(await now()).toEqual([a, a, c, b].map(at))
   await want("offer", id, { ...facts, pictures: [b] }); await work(); expect(await now()).toEqual([b, b].map(at))
   await want("offer", id, { ...facts, pictures: [] }); await work(); expect(await now()).toEqual([null])
+})
+
+it("keeps the seller's own code beside our id, also when only the code changes", async () => {
+  const v = version(null, 500, 3, { code: "POT-1" }), { id, facts } = offer([v]), said = async () => (await get(`products?handle=${facts.handle}&fields=variants.metadata`)).products[0].variants[0].metadata.core
+  await want("offer", id, facts); await work(); expect(await said()).toEqual({ counted: "1", code: "POT-1" })
+  await want("offer", id, { ...facts, versions: [{ ...v, code: "POT-2" }] }); await work(); expect(await said()).toEqual({ counted: "1", code: "POT-2" }); expect((await inMedusa(facts.handle)).variants[0].stock).toEqual([3])
+  await want("offer", id, { ...facts, versions: [{ ...v, code: null }] }); await work(); expect((await said()).code ?? null).toBeNull()
 })
 
 it("sets a count once, so that what Medusa sold since isn't put back on the shelf", async () => {

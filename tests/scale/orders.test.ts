@@ -28,7 +28,7 @@ const leavesOf = (id: string) => sellersOf(id).map((s, i) => ({ s, goods: 1000 +
 const totalOf = (id: string) => leavesOf(id).reduce((n, l) => n + l.goods + l.delivery, 0)
 function orderOf(id: string) {
   const leaves = leavesOf(id), goods = leaves.reduce((n, l) => n + l.goods, 0) / 100, delivery = leaves.reduce((n, l) => n + l.delivery, 0) / 100, total = totalOf(id) / 100, now = new Date().toISOString()
-  return { id, display_id: Number(/\d+$/.exec(id)![0]) + 1, status: "pending", payment_status: "captured", currency_code: "ghs", sales_channel_id: id.startsWith("order_o") ? "sc_other" : "sc_market", created_at: now, updated_at: now, cart: { id: `cart_${id}` }, metadata: null,
+  return { id, display_id: Number(/\d+$/.exec(id)![0]) + 1, status: "pending", payment_status: "captured", currency_code: "ghs", sales_channel_id: channelOf(id), created_at: now, updated_at: now, cart: { id: `cart_${id}` }, metadata: null,
     item_total: goods, item_tax_total: 0, shipping_total: delivery, shipping_tax_total: 0, discount_total: 0, tax_total: 0, total, fulfillments: [],
     items: leaves.map((l, i) => ({ id: `line_${id}_${i}`, product_id: `prod_${l.s}`, variant_id: `variant_${l.s}`, product_title: "Goods", variant_title: "Default variant", quantity: 1, total: l.goods / 100, tax_total: 0 })),
     shipping_methods: leaves.map((l, i) => ({ id: `way_${id}_${i}`, name: "Delivery", shipping_option_id: `so_${l.s}`, total: l.delivery / 100, tax_total: 0, shipping_option: { shipping_profile_id: `sp_${l.s}` } })),
@@ -36,8 +36,10 @@ function orderOf(id: string) {
 }
 const medusa = createServer((q, r) => { asked++; const id = /^\/admin\/orders\/(\w+)/.exec(q.url!)?.[1]; setTimeout(() => { r.writeHead(id ? 200 : 404, { "content-type": "application/json" }); r.end(JSON.stringify(id ? { order: orderOf(id) } : {})) }, MEDUSA_MS) })
 
+/** Which store an order is in. Medusa's notice names it too, and the stores take turns by it. */
+const channelOf = (id: string) => (id.startsWith("order_o") ? "sc_other" : "sc_market")
 const notice = async (order: string, id: string = randomUUID()) => {
-  const body = JSON.stringify({ id, topic: "order.placed", order: { id: order } }), time = String(Math.floor(Date.now() / 1000))
+  const body = JSON.stringify({ id, topic: "order.placed", order: { id: order, sales_channel_id: channelOf(order) } }), time = String(Math.floor(Date.now() / 1000))
   const a = await fetch(`http://127.0.0.1:${PORT}/medusa/notices`, { method: "POST", body, headers: { "content-type": "application/json", "x-medusa-timestamp": time, "x-medusa-signature": createHmac("sha256", KEY).update(`${time}.${body}`).digest("base64") } })
   if (a.status !== 204) throw new Error(`A notice was answered ${a.status}`)
 }
@@ -120,7 +122,7 @@ it(`takes ${ORDERS} notices at once, loses none and doubles none`, async () => {
   })
   const memory = workers.map((w) => memoryOf(w.pid).most), rate = ORDERS / seconds, other = (await tookOf(last[0]!))[0]!, jobs = (await db.query("select count(*)::int n, max(attempts) most from platform.jobs")).rows[0]!
   lines.push(`${ORDERS} orders in ${seconds.toFixed(0)} s: ${rate.toFixed(1)} a second. Oldest job waited ${most.toFixed(0)} s. ${(jobs.n / ORDERS).toFixed(1)} jobs and ${(asked / ORDERS).toFixed(1)} questions to Medusa for an order; no job was tried more than ${jobs.most} time(s).`,
-    `The other store's one order, told of last, waited ${other.toFixed(0)} s: every store's orders stand in one line.`,
+    `The other store's one order, told of last, waited ${other.toFixed(0)} s: the stores take turns.`,
     `Processor time for an order: workers ${(Object.values(cpu).reduce((a, b) => a + b, 0) / ORDERS * 1000).toFixed(1)} ms, Postgres ${((base.cpu() - postgres) / ORDERS * 1000).toFixed(1)} ms. Memory of a worker: ${memory.join(", ")} MB. Other work, this test and Postgres: ${others.toFixed(1)} cores, load ${load.toFixed(1)}`)
   console.log([`${machine()}. ${WORKERS} worker(s), ${SELLERS} sellers in one store, Medusa ${MEDUSA_MS} ms. MEASURED:`, ...lines, `CALCULATED: 20,000 orders would take ${(20_000 / rate / 60).toFixed(0)} minutes at this speed. The target is ${GOAL.toFixed(1)} a second.`].join("\n"))
   await stopWorkers(); await exact(told)

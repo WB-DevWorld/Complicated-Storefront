@@ -16,23 +16,25 @@ export type OrderFacts = {
 const amount = z.union([z.number(), z.string()])
 const answer = z.object({
   id: z.string(), display_id: z.union([z.number(), z.string()]).nullish(), /** Medusa sends it without being asked. */ payment_status: z.string().nullish(), sales_channel_id: z.string(), created_at: z.string(), status: z.string(), currency_code: z.string().regex(/^[a-z]{3}$/i), metadata: z.record(z.string(), z.unknown()).nullish(),
-  item_total: amount, item_tax_total: amount, shipping_total: amount, shipping_tax_total: amount, discount_total: amount, total: amount,
+  item_total: amount, item_tax_total: amount, shipping_total: amount, shipping_tax_total: amount, discount_total: amount, total: amount, credit_line_total: amount.nullish(),
   payment_collections: z.array(z.object({ captured_amount: amount.nullish(), refunded_amount: amount.nullish() })).nullish(),
 })
 // Nothing about the customer is asked for here, so nothing can be kept by mistake.
-export const FIELDS = "id,display_id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,payment_collections.captured_amount,payment_collections.refunded_amount"
+export const FIELDS = "id,display_id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,credit_line_total,payment_collections.captured_amount,payment_collections.refunded_amount"
 const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null)
 const time = (x: unknown) => { const t = text(x); return t && !Number.isNaN(Date.parse(t)) ? t : null }
 
 export function factsOf(sent: unknown): OrderFacts {
   const o = answer.parse(sent), currency = o.currency_code.toUpperCase(), minor = (x: unknown) => minorOf(x, currency)
   const sum = (of: "captured_amount" | "refunded_amount") => (o.payment_collections ?? []).reduce((all, c) => all + minor(c[of] ?? 0), 0)
+  // Medusa takes off its total what was paid back, as a credit. Here the total is what was ordered, because `refunded` says the rest: taken off twice, half an order would count as a whole one.
+  const refunded = sum("refunded_amount"), back = Math.min(minor(o.credit_line_total ?? 0), refunded)
   // The tax is put together from its two parts, so that goods, delivery and tax add up to what was sold, to the last unit.
   const taxes = { goods: minor(o.item_tax_total), delivery: minor(o.shipping_tax_total) }
   const m = o.metadata, code = text(m?.referral_code), source = text(m?.campaign_source)
   return { id: o.id, number: Number(o.display_id) || null, channel: o.sales_channel_id, shop: text(o.metadata?.storefront), placedAt: o.created_at, currency, cancelled: o.status === "canceled", status: o.status, payment: o.payment_status ?? null,
-    goods: minor(o.item_total) - taxes.goods, delivery: minor(o.shipping_total) - taxes.delivery, tax: taxes.goods + taxes.delivery, discount: minor(o.discount_total), total: minor(o.total),
-    paid: sum("captured_amount"), refunded: sum("refunded_amount"), referral: code ? { code, at: time(m?.referral_at) } : null,
+    goods: minor(o.item_total) - taxes.goods, delivery: minor(o.shipping_total) - taxes.delivery, tax: taxes.goods + taxes.delivery, discount: minor(o.discount_total), total: minor(o.total) + back,
+    paid: sum("captured_amount"), refunded, referral: code ? { code, at: time(m?.referral_at) } : null,
     campaign: source ? { source, medium: text(m?.campaign_medium), name: text(m?.campaign_name), at: time(m?.campaign_at) } : null }
 }
 
@@ -86,6 +88,18 @@ export class Medusa {
   async emails(ids: string[]): Promise<Map<string, string>> {
     const answer = await this.ask("orders", [["fields", "id,email"], ["limit", String(Medusa.AT_ONCE)], ...ids.map((id) => ["id[]", id])])
     return new Map(z.array(z.object({ id: z.string(), email: z.string().nullish() })).parse(answer?.orders).map((o) => [o.id, (o.email ?? "").trim().toLowerCase()]))
+  }
+
+  /** The orders with exactly this email, given in small letters, for somebody who asks about themselves. Medusa's search also finds it inside other words, so each is compared. */
+  async ordersWith(email: string): Promise<{ id: string; number: number | null; shop: string | null; placedAt: string }[]> {
+    const found = new Map<string, { id: string; number: number | null; shop: string | null; placedAt: string }>(), shape = z.object({ count: z.number(), orders: z.array(z.object({ id: z.string(), email: z.string().nullish(), display_id: z.union([z.number(), z.string()]).nullish(), created_at: z.string(), metadata: z.record(z.string(), z.unknown()).nullish() })) })
+    for (let offset = 0; ;) {
+      const { count, orders } = shape.parse(await this.ask("orders", { q: email, fields: "id,email,display_id,created_at,metadata", order: "created_at", limit: String(BATCH), offset: String(offset) }))
+      for (const o of orders) if ((o.email ?? "").trim().toLowerCase() === email) found.set(o.id, { id: o.id, number: Number(o.display_id) || null, shop: text(o.metadata?.storefront), placedAt: o.created_at })
+      offset += orders.length
+      if (offset >= count) return [...found.values()]
+      if (!orders.length) throw new Error("Medusa says there is more and sends nothing")
+    }
   }
 
   /** The orders whose own record changed at this moment or later, the oldest change first. `next`: where the next page begins, null after the last. */

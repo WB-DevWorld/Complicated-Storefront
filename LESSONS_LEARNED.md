@@ -21,13 +21,16 @@ Some lessons stand in the file under another subject than here.
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
+- [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
+- [Fifteen settings that no server would ever have received](#fifteen-settings-that-no-server-would-ever-have-received)
 - [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
 - [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [A refund counted twice, and a customer's total that didn't add up](#a-refund-counted-twice-and-a-customers-total-that-didnt-add-up)
 - [A delivery that stayed after its goods had left the basket](#a-delivery-that-stayed-after-its-goods-had-left-the-basket)
 - [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
@@ -245,6 +248,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
 7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
 
+### A refund counted twice, and a customer's total that didn't add up
+
+1. **Context.** On 28 December 2026 a walk through a whole purchase paid back GHS 49.99 of an order.
+2. **Challenge.** The customer's page then showed a total of 134.49 under lines that add up to 184.48, and nothing explained it.
+3. **Root cause.** Medusa writes a credit for each refund and takes it off the order's `total`, while the lines keep their prices. We knew this for cancelled orders only. The reports and partners' shares compared "paid less paid back" with that smaller total, so an order that was half paid back counted as a whole one.
+4. **Action.** The shop, the staff's order page and the back end's `sales` add Medusa's `credit_line_total` again: the total is what was ordered. What was paid back stands in a line of its own, and for the customer also what is left.
+5. **Outcome.** An order of GHS 114.60 with half of it paid back counts as half, in a test that failed before.
+6. **What we learned.** The earlier lesson about `total` named the surprise, but nobody looked for other places that read it. Our pretend Medusa kept the total after a refund, so every test agreed with us.
+7. **Do.** When Medusa's meaning of a field surprises you, search for every place that reads the field, on the same day.
+
 ### A delivery that stayed after its goods had left the basket
 
 1. **Context.** On 28 December 2026 the checkout learned to take [goods of several sellers](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md), each with a delivery of its own.
@@ -301,9 +314,9 @@ Some lessons stand in the file under another subject than here.
 2. **Problem.** The email must not say how much a customer asks for, so the test looks for "500" in it. This time "500" was there.
 3. **Cause.** The test read the whole email, also the line `Message-ID`, which the mail program fills with random figures and letters. Now and then these hold "500".
 4. **Solution.** The test leaves that one line out and still reads all the rest.
-5. **Outcome.** Nothing was wrong with the email or with the change.
+5. **Outcome.** Nothing was wrong with the email or with the change. The same day the number 903 stood in a page's random `nonce` and failed a test of the help page; it now looks for the number standing alone.
 6. **Do.** When a test looks for something that must not be there, choose words that random numbers can't make, or leave the random part out by name. Read what a test found before you run it again.
-7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list".
+7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list". `tests/web/help.test.ts`, "keeps two shops apart".
 
 ### A name on the order that the customer could write
 
@@ -1023,6 +1036,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** A pretend answer written from the documentation proves only that we agree with ourselves.
 7. **Do.** Look at one real answer before writing the pretend one, and let one test read the final result from the real system.
 
+### Two people who decide, and one who gains
+
+1. **Context.** Payouts and corrections in the [seller ledger](docs/architecture/SELLER-LEDGER.md) need two people. A review on 28 December 2026 looked at who the second one may be.
+2. **Challenge.** The rule was kept by comparing the second person with the first. It said nothing about somebody who works for the store and for the seller who gets the money.
+3. **Root cause.** One person can have rights in several businesses. Each right was checked alone, and nobody asked what they mean together.
+4. **Action.** Whoever works for the seller's business can't approve, mark as paid or decide a correction there, the platform's staff included. The comparison with Paystack now asks for a right of its own.
+5. **Outcome.** Tests try each of these with a person who has both.
+6. **What we learned.** "Two people" is only half of the rule. The other half is that neither decides about their own money.
+7. **Do.** Where money moves, ask of each person who decides: does any of it go to them?
+
 ### Five seconds for the clocks, and a question nobody was asked
 
 1. **Context.** On 26 December 2026 AccessLobby registered two more test shops, so one real account could go from shop to shop for the first time.
@@ -1052,6 +1075,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
 6. **What we learned.** A restore on the same server proves the file, not the recovery.
 7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### A test that passed only before three in the afternoon
+
+1. **Context.** On 28 December 2026 our tests ran against the real code of Medusa's January release for the first time.
+2. **Challenge.** One failed: the product page and the basket no longer told of same-day delivery.
+3. **Root cause.** The new Medusa leaves same-day delivery out by itself after its hour, and the test ran at about five. It asked that the shop always tells of same-day delivery, if only as "too late".
+4. **Action.** The test now compares both sides at that moment: the checkout offers same-day delivery exactly when the pages tell of it and don't call it too late.
+5. **Outcome.** Written to hold before and after the hour. Run so far in the evening only.
+6. **What we learned.** A morning run would have been green, and the next evening's red would have looked like somebody else's fault.
+7. **Do.** Where a rule depends on the hour, let the test work out what is right now, or set the clock. When another system's release is tried, try it past its hours too.
 
 ### "Saved." that nobody had time to read
 
@@ -1093,6 +1126,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
 7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.
 
+### A test that waited for words that were there already
+
+1. **Context.** On 28 December 2026 the browser test of disputes ran out of time in 2 of 19 runs, always beside other tests.
+2. **Challenge.** It never failed alone, so nobody could say where it hung. A limit of nine seconds for each step and a busy computer showed it in the first of ten runs.
+3. **Root cause.** After pressing "Decide", the test waited for "Carried out". The hint beside the button says "it is carried out by itself", and the search ignores capitals. So it waited for nothing, and the seller's page was sometimes loaded before the decision was saved.
+4. **Action.** It waits for a sentence that only stands there afterwards.
+5. **Outcome.** Ten of ten runs pass on the same busy computer.
+6. **What we learned.** Waiting for words proves something only if they weren't on the page before.
+7. **Do.** After a press, wait for what is new. When a test hangs by chance, give each step a short limit, and it names the step.
+
 ### Fair turns that made one store wait for itself
 
 1. **Context.** On 28 December 2026 a load test showed that the orders of all stores stood in one line. We gave the reading of an order the turn of its store.
@@ -1102,3 +1145,23 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 16.3 orders a second with the slow Medusa and 46.3 with a quick one, and the other store still waits only a second or two.
 6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
 7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.
+
+### Fifteen settings that no server would ever have received
+
+1. **Context.** By 28 December 2026 many parts of the back end were built side by side, each switched on by a setting of its own. All were tested and described, and none ran on a server.
+2. **Challenge.** Writing down one order for switching them on showed that 20 settings in `backend/.env.example` were not named in `deploy/dashboard.yml`. Fifteen of them are needed there. Typed on the server, they would have done nothing, and nothing would have said so.
+3. **Root cause.** Compose hands a container only the names its file lists. Every test starts the back end itself, with the settings it needs, so none of them reads that file.
+4. **Action.** The file names 15 of them now, and five stay out on purpose. `tests/unit/release.test.ts` fails when a new setting is neither there nor on a short list of exceptions with their reasons, and `tests/release/switch-on.mjs` switches everything on and off with the real image and compose file.
+5. **Outcome.** The whole order passed on one computer. No server has run it yet.
+6. **What we learned.** "Built, tested and switched off" says nothing about whether it can be switched on.
+7. **Do.** Whoever adds a setting adds it to the example file, and the test asks for the rest. Before many parts go on, walk the way on and the way back with the files that the server gets.
+
+### The question that moved the lists while it was answered
+
+1. **Context.** On 28 December 2026 we built [one person's data](docs/architecture/ONE-PERSONS-DATA.md), which asks the back end first and then the dashboard's own lists.
+2. **Challenge.** Straight after a move to the back end was switched on, a customer's question was found only as "the old copy", and the back end said that it had nothing.
+3. **Root cause.** The dashboard moves its lists when somebody first needs them. That was our own question, one step after the back end had answered. In real use an erasure would have left the moved copy behind and said "Done".
+4. **Action.** `dashboard/src/privacy.ts` lets a move finish before it asks anybody.
+5. **Outcome.** The test that switches the move on finds and erases both copies.
+6. **What we learned.** Work that starts by itself at the first use changes what the first question sees.
+7. **Do.** Whatever reads both sides of a move has to settle first which side counts, and has a test that begins right after the switch.

@@ -1,6 +1,7 @@
 import { Email } from "@/components/email"
 import type { Metadata } from "next"
 import Link from "next/link"
+import { findsOrders } from "@/auth/find-order"
 import { KeepOrder } from "@/auth/keep-order"
 import { CollectBy, progress, word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
@@ -30,7 +31,7 @@ export default async function Follow({ params, searchParams }: { params: Promise
   const { phone, email } = shop.brand
   const contact = (phone || email) && <p>{t.mailAsk} {phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>
   const { link } = await params, id = openOrder(shop, link), o = id ? await followedOrder(shop, id) : null
-  if (!o || !stillOpen(o.created_at)) return <div className="panel"><h1>{t.linkEnded}</h1><p>{t.linkEndedBody}</p>{contact}</div>
+  if (!o || !stillOpen(o.created_at)) return <div className="panel"><h1>{t.linkEnded}</h1><p>{t.linkEndedBody}</p>{findsOrders(shop) && <p><Link className="button" href={`${w.path}/order/find`} prefetch={false}>{t.findOrder}</Link></p>}{contact}</div>
   // Only for an order that isn't paid is Medusa asked for the email, which opens its Mobile Money. The page never shows it.
   const whole = /^(authorized|canceled)$/.test(o.payment_status ?? "") ? await order(shop, o.id) : null, momo = whole && (await unpaidMomo(shop, whole))
   const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status)

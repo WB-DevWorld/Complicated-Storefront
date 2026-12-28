@@ -114,6 +114,18 @@ An account shows an order's address and phone number, and the private link hides
 
 **Not switched on anywhere.** Medusa's half is built and tested there, but not on staging on 26 December 2026. Before switching it on: Medusa says so on the issue, `keepOrders` goes in the staging shop's record, and one real order is taken into a new account.
 
+
+## Finding a guest's order again
+
+With `"findOrders": true` in the shop's record, a guest who lost the private link types the order number and the phone number given at the checkout, at `…/order/find`. The help page and a link that opens nothing lead there. The customer gets the order's private link, which hides the address and the phone number. Off by default. Only the server's file sets it. The code is `src/auth/find-order.ts`.
+
+- It needs `medusa.customerKeyEnv`, but no sign-in. Our server signs a note (`aud` `medusa-order-lookup`), and Medusa's `POST /store/orders/lookup` compares the two ([its issue 76](https://github.com/WB-DevWorld/CETECH_Medusa/issues/76)). Without the note anybody could ask from a browser.
+- A wrong number, a wrong phone, another shop's order and one older than half a year give the same answer.
+- Medusa stops an order number after 5 wrong tries in an hour, and the whole shop after 100. So that one visitor can't use up the shop's 100, ours stops an internet address after 10 wrong tries in an hour, in each copy of the shop. That needs the visitor's address (`edgeKeyEnv`, or `ADDRESS_FROM=router`). Finding an order costs no try, because many phones share one address.
+- What was typed stays in the visitor's own browser, encrypted, for ten minutes. It is never in the page's address or a log.
+
+**Switching both on:** Medusa's `SHOP_SIGN_IN_KEYS` holds the shop's public key. For `keepOrders` it also names the shop's sales channels, as `"channels": ["sc_..."]` beside the key; without them that call answers 503. Then set the two words in the shop's record. Tested with Medusa's January code (`c72c2a7`) on a machine of our own; not yet on staging.
+
 ## Asking for trade prices
 
 `tradeRequests` in the shop's record names two variables: the address of the ERPNext server, and a key there that can do nothing but receive these requests (`key:secret`). With it, and with customers switched on, the account page offers a form for a business. The shop's server passes the request to the Bridge, which makes a Lead for the sales team. They decide in ERPNext; the shop decides nothing.

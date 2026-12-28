@@ -26,6 +26,7 @@ import * as migration_20261228_092718_sign_in_door from './20261228_092718_sign_
 import * as migration_20261228_093000_shop_changes from './20261228_093000_shop_changes';
 import * as migration_20261228_101122_opening_shops from './20261228_101122_opening_shops';
 import * as migration_20261228_163630_shop_accounts from './20261228_163630_shop_accounts';
+import * as migration_20261228_172617_order_news from './20261228_172617_order_news';
 
 export const migrations = [
   {
@@ -166,6 +167,11 @@ export const migrations = [
   {
     up: migration_20261228_163630_shop_accounts.up,
     down: migration_20261228_163630_shop_accounts.down,
-    name: '20261228_163630_shop_accounts'
+    name: '20261228_163630_shop_accounts',
+  },
+  {
+    up: migration_20261228_172617_order_news.up,
+    down: migration_20261228_172617_order_news.down,
+    name: '20261228_172617_order_news'
   },
 ];

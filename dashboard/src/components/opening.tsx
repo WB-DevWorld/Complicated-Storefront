@@ -30,7 +30,7 @@ export async function OpenPage(props: AdminViewServerProps) {
   const frame = (inside: React.ReactNode) => <Work props={props} title="Open a new shop">{inside}</Work>
   if (!openingOn()) return frame(<p>{owner ? "Not switched on. The back end, a VAULT_KEY and a PLATFORM_DOMAIN come first: docs/architecture/OPENING-A-STORE.md." : "This isn't switched on here. Ask the platform owner for a new shop."}</p>)
   const plans: Record<number, Plan[]> = {}
-  try { const of = new Map(await Promise.all([...new Set(brands.map((b) => b.country!))].map(async (c) => [c, await plansOffered(c)] as const))); for (const b of brands) plans[b.id] = of.get(b.country!)! } catch (error) { return frame(<Trouble error={error} />) }
+  try { const of = new Map(await Promise.all([...new Set(brands.map((b) => b.country!))].map(async (c) => [c, await plansOffered(req, c)] as const))); for (const b of brands) plans[b.id] = of.get(b.country!)! } catch (error) { return frame(<Trouble error={error} />) }
   return frame(<>
     {!brands.length ? <p>{owner ? "No company may open shops by itself yet. Under Brands, open a company, tick “May open its own shops” and choose its country." : "You can’t open a shop now. The platform approves a company first, and then invites somebody who opens its shops."}</p>
       : !brands.some((b) => plans[b.id]!.length) ? <p>{owner ? "There is no plan to choose yet. The platform’s owner writes the plans and their prices first." : "Shops can’t be opened yet, because there is no plan to choose. The platform owner knows."}</p>
@@ -44,11 +44,11 @@ const WAY: Record<Way, string> = { month: "Each month", share: "Share of sales",
 const asTyped = (p: Plan): Written => { const t = p.terms, d = digitsOf(t.currency), n = (x: number | null) => (x === null ? "" : String(x)); return { id: p.id, name: p.name, words: p.words, currency: t.currency, price: typed(t.price, d), percent: typed(t.percent, 2), fixed: typed(t.fixed, d), trialDays: String(t.trialDays), introMonths: t.introMonths ? String(t.introMonths) : "", introPrice: typed(t.introPrice, d), marketplace: t.marketplace, products: n(t.limits.products), people: n(t.limits.people), domains: n(t.limits.domains) } }
 /** The platform owner's: what businesses choose from, and what stands still until somebody of the platform looks. */
 export async function PlansPage(props: AdminViewServerProps) {
-  const { user } = props.initPageResult.req, frame = (inside: React.ReactNode) => <Work props={props} title="Plans">{inside}</Work>
+  const { req } = props.initPageResult, { user } = req, frame = (inside: React.ReactNode) => <Work props={props} title="Plans">{inside}</Work>
   if (!isOwner(user)) return frame(<p>Only the platform owner writes the plans.</p>)
   if (!openingOn()) return frame(<p>Not switched on. The back end, a VAULT_KEY and a PLATFORM_DOMAIN come first: docs/architecture/OPENING-A-STORE.md.</p>)
   let plans: Plan[], waits: Waiting, money: Rates
-  try { [plans, waits, money] = await Promise.all([plansWritten(), whatWaits(), ratesSaid()]) } catch (error) { return frame(<Trouble error={error} />) }
+  try { [plans, waits, money] = await Promise.all([plansWritten(req), whatWaits(req), ratesSaid(req)]) } catch (error) { return frame(<Trouble error={error} />) }
   const at = (key: string) => `/admin/money?shop=${encodeURIComponent(key)}`
   return frame(<>
     {(waits.stores.length > 0 || waits.accounts.length > 0) && <Card title="Waits for you" icon="setup"><ul>

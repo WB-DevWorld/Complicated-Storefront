@@ -9,9 +9,9 @@ import { Registry } from "./registry.service.js"
  */
 export const RIGHTS = {
   "seller.see": "place", "seller.profile": "place", "seller.people": "place", "seller.disputes": "place", "seller.close": "place",
-  "orders.see": "place", "orders.send": "place", "orders.refund": "place", "offers.see": "place", "offers.edit": "place", "money.see": "place", "reports.see": "place",
+  "orders.see": "place", "orders.send": "place", "orders.refund": "place", "offers.see": "place", "offers.edit": "place", "money.see": "place", "account.see": "place", "account.change": "place", "reports.see": "place",
   "sellers.see": "store", "sellers.invite": "store", "sellers.decide": "store", "offers.decide": "store", "disputes.decide": "store", "ratings.moderate": "store",
-  "payouts.propose": "store", "payouts.approve": "store", "ledger.correct": "store", "ledger.rules": "store", "store.people": "store", "orders.rules": "store",
+  "payouts.propose": "store", "payouts.approve": "store", "ledger.correct": "store", "ledger.rules": "store", "store.people": "store", "orders.rules": "store", "plan.see": "store", "plan.change": "store", "store.open": "store",
 } as const satisfies Record<string, "place" | "store">
 export type Right = keyof typeof RIGHTS
 export const ALL_RIGHTS = Object.keys(RIGHTS) as [Right, ...Right[]]
@@ -71,6 +71,13 @@ export class Rights {
   mine(person: string, tx?: Tx) { return this.do(tx, (t) => t.query<Mine>(`select ${COLUMNS}, ${NAMES} as names from registry.people where person = $1 and ${STILL} order by business, store nulls first, place nulls first`, [person])) }
   async isPlatform(person: string, tx?: Tx): Promise<boolean> {
     return platformOwner(person) || this.do(tx, async (t) => (await t.query(`select 1 from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person])).length > 0)
+  }
+  /** What isn't about one business, such as our books beside Paystack's: for the platform's owner, and its staff who were given this right. */
+  async mustPlatform(person: string, right: Right, tx?: Tx): Promise<void> {
+    if (platformOwner(person)) return
+    const [staff] = await this.do(tx, (t) => t.query<{ rights: Right[] }>(`select rights from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person]))
+    if (!staff) refuse(NONE, 404)
+    if (!staff!.rights.includes(right)) refuse("You may not do this. Ask the owner.", 403)
   }
 
   /** For a page about one store or place: what this person may do there now. Every address decides again by itself. */

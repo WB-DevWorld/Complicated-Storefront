@@ -19,10 +19,10 @@ export const sellersOn = () => elsewhere(undefined as never)
 
 export type State = "filling" | "waiting" | "refused" | "withdrawn" | "active" | "paused" | "suspended" | "closed"
 export type Judge = "store" | "platform"
-export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
+export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; emails: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
 export type Terms = { id: number; version: number; words: string; lawyer: boolean; due_at: string; published_at: string }
 export type Offer = Pick<Settings, "payout_days" | "new_payout_days" | "new_days"> & { commission: number | null }
-export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "goods"] as const
+export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "lang", "goods"] as const
 export type Details = Record<(typeof DETAILS)[number], string | null>
 /** `store`, `seller` and `place` are the registry's numbers. The last two come with the approval. */
 type Seller = Details & { id: string; store: string; seller: string | null; place: string | null; number: number; state: State; stopped_by: Judge | null; lapsed: boolean; ended_by: "seller" | Judge | null; reason: string | null
@@ -98,7 +98,7 @@ const as = (person: { id: string; name: string | null }) => ({ id: person.id, na
 /** Who asks, from their own session. */
 export async function sellerNow(headers: Headers) { const session = await sessionOf(headers); return session.state === "active" ? { state: session.state, person: as(session.person) } : { state: session.state, person: null } }
 export type Selling = NonNullable<Awaited<ReturnType<typeof sellerNow>>["person"]>
-export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State }[] }>("mine/list", { person })).sellers
+export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State; place: string | null }[] }>("mine/list", { person })).sellers
 export const myPlace = (person: Selling, id: string) => ask<ForSeller>("mine/one", { person, id })
 
 export const myDisputes = async (person: Selling, id: string) => (await ask<{ disputes: Dispute[] }>("mine/disputes", { person, id })).disputes

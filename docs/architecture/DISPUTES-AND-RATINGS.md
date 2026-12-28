@@ -20,6 +20,7 @@ Only for goods of other businesses in a [marketplace](SELLERS.md). What the stor
 - **The part's money waits** from the first word to the end. `parts` holds it, in the same database transaction.
 - **An agreement ends it at once:** the customer accepts the seller's offer, or the seller pays back all that was asked. Reading and answering needs the right `seller.disputes`, and offering or paying `orders.refund` too ([who may do what](BACK-END.md#who-may-do-what)).
 - **The platform's word is final.** It can also decide in place of the store. In a store where `judged_by` is the platform, staff can only read and write.
+- **Nobody judges their own seller**, or one they work for. [What that covers](SELLERS.md#who-decides).
 - **Money goes back through `parts`,** from the goods first and then from the delivery, never more than is left. If another refund is still on its way, ending the dispute is refused and can be tried again. A decision that time carries out is tried again every 15 minutes, and `dispute_not_carried_out` stands in the log.
 
 The three numbers of days are settings of the store, under Sellers, Terms and settings. *They are the builders' choice, like the owner's possible answer on who judges.*
@@ -29,7 +30,7 @@ The three numbers of days are settings of the store, under Sellers, Terms and se
 Code: `backend/src/sellers/letters.ts`. The area `messages` sends them, each once.
 
 - **Who gets one:** the seller about a new dispute and when it is withdrawn, the customer about an offer, both about a decision and its end, and each about what the other side or staff wrote. Many remarks within an hour make one email.
-- **What is in it:** the order, the step, an amount and a link. Never what somebody wrote, and never how to reach the other side. Customers read English or French, as they used the shop. Sellers read English, like their screens.
+- **What is in it:** the order, the step, an amount and a link. Never what somebody wrote, and never how to reach the other side. Customers read English or French, as they used the shop. Sellers read the language they chose under Your details, or that of their country.
 - **Nobody's days run without a word to them.** The seller's 3 days begin when the mail service has taken the email, and the days to ask the platform when both emails were taken. Until then the date is empty, and the pages say so.
 - **When an email doesn't go out,** the days don't begin. The dispute's page in the dashboard shows each email and what became of it. Staff can send it again, or say that they have told the person in another way, and then the days begin. An email that bounces later isn't seen.
 - **The customer's address isn't kept.** A round asks Medusa for it each minute, through `parts`, just before the email goes into the queue. While Medusa is away it tries again, and `dispute_letter_waits` stands in the log.

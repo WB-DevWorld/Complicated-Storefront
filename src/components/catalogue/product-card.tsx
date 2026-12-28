@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { kindOf } from "@/commerce/extras"
 import { authorsOf, brandOf, shownCode } from "@/lib/catalogue"
+import { stateOf } from "@/lib/condition"
 import { isAvailable, market, type Product, type Variant } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import { about, type place } from "@/lib/page"
@@ -39,7 +40,7 @@ function few(p: Product, t: Selling["w"]["t"]) {
   const chosen = p.variants.length < 2 ? [] : (p.options ?? []).filter((o) => !isPackChoice(o.title)).map((o) => ({ name: o.title, value: [...new Set(p.variants.flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))].join(", ") }))
   return [...chosen, ...specifications(p, t).flatMap((g) => g.specs)].filter((x) => x.value).slice(0, FACTS)
 }
-function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Product; first?: boolean; fresh?: boolean; canPay: boolean }) {
+function Card({ p, version, first, fresh, canPay, w, currency, rates }: Selling & { p: Product; version?: string; first?: boolean; fresh?: boolean; canPay: boolean }) {
   const { country, lang, t, path } = w
   const priced = p.variants.filter((v) => v.calculated_price).sort((a, b) => a.calculated_price!.calculated_amount - b.calculated_price!.calculated_amount)
   const low = priced[0]
@@ -51,12 +52,12 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   const unit = kindOf(low, lang).unit
   const kinds = canPay ? offered(w.shop, country, currency, p) : []
   const { full, kind, second, facts } = cardOf(w.shop.brand.design), has = inStock(w.shop, currency, p), sku = p.variants.length === 1 && shownCode(p.variants[0]!)
-  const off = sale(low), [picture, other] = picturesOf(p, null, w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
+  const off = sale(low), [picture, other] = picturesOf(p, p.variants.find((v) => v.id === version), w.shop), wide = "(min-width: 640px) 15rem, 50vw", group = kind && p.categories?.at(-1)?.name
   // Only the colours somebody can have now.
   const colours = (p.options ?? []).filter((o) => isColour(o.title)).flatMap((o) => [...new Set(p.variants.filter(isAvailable).flatMap((v) => v.options?.find((x) => x.option_id === o.id)?.value ?? []))])
   const dots = colours.filter(plainColour).slice(0, DOTS)
-  const known = facts ? few(p, t) : []
-  return <li className="card"><Link href={here} prefetch={false}>
+  const known = facts ? few(p, t) : [], state = stateOf(p)?.said
+  return <li className="card"><Link href={version ? `${here}?v=${encodeURIComponent(version)}` : here} prefetch={false}>
     <span className="pics"><Picture picture={picture} alt="" sizes={wide} priority={first} />{second && other && <Picture picture={other} alt="" sizes={wide} />}</span>
     {maker && <span className="soft maker">{maker}</span>}
     <h3>{title}</h3>
@@ -68,6 +69,7 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
       {amount === undefined ? <span className="soft">{t.noPrice}</span> : <>
         {priced.at(-1)!.calculated_price!.calculated_amount > amount && <span className="soft">{t.from} </span>}
         {off && <s className="was"><span className="unseen">{t.priceBefore}: </span>{money(off.was, currency, lang)}</s>} <span className="price">{money(amount, currency, lang)}</span>{unit && <span className="soft unit">{` /\u00a0${unit}`}</span>}
+        {state && <div className="state">{state}</div>}
         {low?.public_amount !== undefined && <div className="soft">{t.yourPrice}</div>}
         {local && <div className="soft">{t.about} {local}</div>}
         {step && step.amount < amount && <div><span className="bulk">{money(step.amount, currency, lang)} {t.bulkFrom} {step.from}{step.to === null ? "+" : ` – ${step.to}`}</span></div>}
@@ -86,10 +88,10 @@ function Card({ p, first, fresh, canPay, w, currency, rates }: Selling & { p: Pr
   </li>
 }
 /** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */
-export async function Products({ list, rail, first, fresh, ...selling }: Selling & { list: Product[]; rail?: boolean; first?: boolean; fresh?: boolean }) {
+export async function Products({ list, versions, rail, first, fresh, ...selling }: Selling & { list: Product[]; /** The version to show and open, by the product's id, where a filter means one. */ versions?: Map<string, string>; rail?: boolean; first?: boolean; fresh?: boolean }) {
   const canPay = (await market(selling.w.shop, selling.w.country))?.canPay ?? false
   const slide = rail && slides(selling.w.shop.brand.design), { t } = selling.w
-  return <><ul className={rail ? `grid rail${slide ? " slide" : ""}` : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} first={first && i === 0} fresh={fresh} canPay={canPay} {...selling} />)}</ul>{slide && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
+  return <><ul className={rail ? `grid rail${slide ? " slide" : ""}` : "grid"}>{list.map((p, i) => <Card key={p.id} p={p} version={versions?.get(p.id)} first={first && i === 0} fresh={fresh} canPay={canPay} {...selling} />)}</ul>{slide && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
 }
 export function WaitingRail() {
   return <ul className="grid rail" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <li className="card" key={i}><a><span className="pic wait" /><h3><span className="wait">&nbsp;</span></h3><span className="wait">&nbsp;</span></a></li>)}</ul>

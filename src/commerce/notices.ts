@@ -1,4 +1,5 @@
 import { inWords, specificationsOf, specificationValue } from "@/lib/catalogue"
+import { NEW_WORDS } from "@/lib/condition"
 import type { Product } from "@/lib/medusa"
 
 /**
@@ -11,7 +12,7 @@ import type { Product } from "@/lib/medusa"
  */
 const NO = ["no", "non", "false"], NONE = ["none", "none found", "nothing", "aucun", "aucune", "rien"]
 const NOTICES: Record<string, string[]> = {
-  condition: ["new", "neuf"], condition_grade: [], known_faults: [...NONE, ...NO], parts_changed: [...NONE, ...NO],
+  condition: NEW_WORDS, condition_grade: [], known_faults: [...NONE, ...NO], parts_changed: [...NONE, ...NO],
   not_in_the_box: [...NONE, ...NO], battery_included: ["yes", "oui", "true", "needs none", "sans pile"], assembly: NO, custom_made: NO,
   hazards: NONE, safety_words: NONE, protective_gear: [...NONE, "nothing special", "rien de spécial"], small_parts: NO, age_limit: [], age_from_months: ["0"], prescription: NO,
   drinking_water: ["yes", "oui", "true"], food_safe: ["yes", "oui", "true"], sterile: ["yes", "oui"],

@@ -45,6 +45,8 @@ it("shows no word about sellers in a store of one business, or to whoever doesn'
 it("goes from the first setting to a seller who sells, in the browser", async () => {
   const boss = await context(platform), staff = await context(clerk), ama = board.lobby.person("Ama Pots"), visitor = await context(); open.push(boss, staff, visitor)
   const b = await boss.newPage(); await b.goto(`${ORIGIN}/admin/sellers?shop=north&see=terms`); for (const box of ["New sellers can be invited", "A trial with sellers we know"]) { await b.getByRole("checkbox", { name: box }).click(); await expect.poll(() => b.getByRole("checkbox", { name: box }).isChecked(), { timeout: 10_000 }).toBe(true) } await picture(b, "platform")
+  // Emails need a sender first, and this store has none.
+  await b.getByRole("checkbox", { name: "Sellers get emails" }).click(); await b.getByText("no sender").waitFor(); expect((await act(clerk, "settings", { emails: true })).status).toBe(403); expect(board.back!.sql("select count(*) from sellers.stores where emails")).toEqual(["0"])
   const s = await staff.newPage(); await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByText("Before anybody can be invited").waitFor(); await s.getByRole("link", { name: "Terms and settings" }).first().click()
   s.on("dialog", (d) => void d.accept())
   await s.getByLabel("Commission of the store, in percent").fill("12.5"); await s.getByRole("button", { name: "Save" }).click()
@@ -60,11 +62,11 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   await v.reload(); await v.getByRole("button", { name: "Begin" }).click(); await v.getByRole("heading", { name: "1. Who you are" }).waitFor(); await picture(v, "filling")
   await v.getByRole("button", { name: "Send to the store" }).click(); await v.getByText("Still missing").waitFor()
   for (const [box, words] of [["Name customers see", "Ama Pots"], ["Address", "1 Clay Road, Accra"], ["Email", "ama@example.test"], ["Phone", "+233200000001"], ["What you want to sell", "Clay pots <b>by hand</b>"]] as const) await v.getByLabel(box).fill(words)
-  await v.getByLabel("Country").selectOption("GH"); await v.getByRole("button", { name: "Save" }).click(); await v.getByText("Saved.").waitFor()
+  await v.getByLabel("Country").selectOption("GH"); await v.getByLabel("The language we write to you in").selectOption("fr"); await v.getByRole("button", { name: "Save" }).click(); await v.getByText("Saved.").waitFor()
   await v.getByText("This is a draft.").waitFor(); await v.getByLabel("I have read these terms").check(); await v.getByRole("button", { name: "Agree to the terms" }).click(); await v.getByText("You have agreed to these terms.").waitFor()
   await v.getByText("12.5% of each sale").waitFor(); await v.getByRole("button", { name: "Send to the store" }).click(); await v.getByRole("heading", { name: "The store is checking" }).waitFor(); await picture(v, "waiting")
 
-  await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByText("1 application waits").waitFor(); await picture(s, "list"); await s.getByRole("link", { name: "Ama Pots" }).click(); await s.getByText("Clay pots <b>by hand</b>").waitFor(); await picture(s, "check")
+  await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByText("1 application waits").waitFor(); await picture(s, "list"); await s.getByRole("link", { name: "Ama Pots" }).click(); await s.getByText("Clay pots <b>by hand</b>").waitFor(); await s.getByText("French", { exact: true }).waitFor(); await picture(s, "check")
   await s.locator("summary", { hasText: "Send back" }).click(); await s.getByLabel("What has to change?").fill("Add your company"); await s.getByRole("button", { name: "Send back" }).click(); await s.getByText("Said to the seller").waitFor()
   await v.reload(); await v.getByText("“Add your company”").first().waitFor(); await v.getByLabel("Company, as registered").fill("Ama Pots Ltd"); await v.getByRole("button", { name: "Save" }).click(); await v.getByText("Saved.").waitFor(); await v.getByRole("button", { name: "Send to the store" }).click(); await v.getByRole("heading", { name: "The store is checking" }).waitFor()
   await s.reload(); await s.getByRole("button", { name: "Approve" }).click(); await s.getByText("Sells", { exact: true }).waitFor(); await picture(s, "approved")
