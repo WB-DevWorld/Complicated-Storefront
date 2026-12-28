@@ -993,3 +993,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The two tests fail with the old forms and pass with the new ones.
 6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
 7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.
+
+### A database step that only worked where everything had run before
+
+1. **Context.** On 28 December 2026 several finished pieces of the back end were joined. All 320 tests passed on our computer, and on GitHub 33 files of them failed.
+2. **Challenge.** GitHub said `role "backend_sellers" does not exist`.
+3. **Root cause.** Each area's role was made just before that area's own steps. A step of `messages` gives the sellers' role a right, and `messages` comes before `sellers`. Our Postgres still had the role from earlier runs, because roles belong to the whole server.
+4. **Action.** `backend/src/migrate.ts` makes the roles of all areas first, then runs the steps.
+5. **Outcome.** All tests pass on an empty Postgres server of its own.
+6. **What we learned.** An empty database on a used server is not a new server. A first installation would have failed.
+7. **Do.** After joining work with database steps, run the back end's tests once on a fresh server (`initdb` in an empty folder, another port, `TEST_DATABASE_URL`).
