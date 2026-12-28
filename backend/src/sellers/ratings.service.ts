@@ -90,6 +90,7 @@ export class Ratings {
       const r = await one(tx, id)
       // The very text that staff read, and not one that was put there meanwhile.
       if (r[x.what] === null || r[x.what] !== x.text) refuse("This was changed meanwhile. Load the page again.", 409)
+      await this.sellers.apart(tx, person, { place: r.place })
       await tx.query(`update sellers.ratings set ${x.what}_state = $2, ${x.what}_reason = $3 where id = $1`, [id, x.reason ? "refused" : "shown", x.reason ?? null])
       await history.note(tx, shop, person, "sellers", `${x.reason ? "Refused" : "Let through"} ${x.what === "words" ? "a buyer's words about a seller" : "a seller's answer to a buyer"}`)
       return { done: true }

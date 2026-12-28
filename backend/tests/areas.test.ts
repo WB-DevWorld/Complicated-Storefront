@@ -29,7 +29,7 @@ const MAY_USE: Record<string, string[]> = {
   insight: ["registry", "engine", "sales", "marketing", "measuring", "parts", "stock"],
   catalogue: ["registry", "engine", "stock"],
   search: ["registry"],
-  sellers: ["registry", "parts", "messages"],
+  sellers: ["registry", "parts", "ledger", "messages"],
 }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))

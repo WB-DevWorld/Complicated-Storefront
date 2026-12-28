@@ -225,6 +225,8 @@ export class Parts {
     const read = async (t: Tx) => (await t.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.order_id = $1 order by p.id`, [order])).map(factOf)
     return tx ? this.db.inside(tx, "parts", read) : this.db.as("parts", read)
   }
+  /** Returns that a customer has asked for and nobody has decided yet. */
+  returnsAsked(id: string, tx: Tx): Promise<{ id: string; at: Date }[]> { return this.db.inside(tx, "parts", (t) => t.query("select id, asked_at at from parts.returns where part = $1 and state = 'asked' order by asked_at, id", [id])) }
   /** Whether a customer who is signed in with this email bought it. The order is asked, and nothing is kept. */
   async boughtBy(id: string, email: string) { const p = await this.part(id); return p ? this.whole.boughtBy(p.order, email) : false }
   /** Whom to write to about this part. Asked of Medusa each time, and never kept. Null: the order has no email. */
