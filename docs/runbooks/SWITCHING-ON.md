@@ -2,7 +2,7 @@
 
 The one order in which the parts of [the back end](../architecture/BACK-END.md) go on beside the operator dashboard, and off again. What each setting means is in [Hosting](HOSTING.md#the-back-end-beside-the-dashboard).
 
-**State, 28 December 2026: rehearsed on one computer, switched on nowhere.** `node tests/release/switch-on.mjs <image>` walks all of it with the dashboard's real image, compose file and databases: from nothing to everything on, back step by step, on again in one go, and off in one go. **Not tried:** Dokploy, the real Medusa, Paystack, the Delivery Engine, and signing in to the pages while everything is on. Production isn't part of this.
+**State, 28 December 2026: rehearsed on one computer, switched on nowhere.** `node tests/release/switch-on.mjs <image>` walks all of it with the dashboard's real image, compose file and databases: from nothing to everything on, back step by step, on again in one go, and off in one go. **Not tried:** Dokploy, the real Medusa, Paystack, the Delivery Engine, and signing in to the pages with `profit` and `goods` on. With the other words on together, a walk through the pages with a real Medusa on one computer passed the same day. Production isn't part of this.
 
 ## How each step goes
 
@@ -24,7 +24,7 @@ The one order in which the parts of [the back end](../architecture/BACK-END.md) 
 | 5 | `PARTS_SECONDS=300` and the word `parts` | Steps 2 and 3. Medusa's team agrees **before anybody presses** Sent or Pay back on these pages: that writes there. By itself this only reads | The earlier orders stand under `/business/<store>/orders` after about five minutes | Take the word out and empty the seconds. Orders that came meanwhile are taken up when it is on again |
 | 6 | The words `sellers catalogue` | Step 2. Medusa's team agrees before the first offer is approved, because that makes a product there | Sellers and Sellers' offers are in the menu. Nobody can apply until the owner opens a store under Sellers, Terms and settings | Take both words out. What was written stays. Products that were made stay in Medusa: take them off sale there |
 | 7 | The word `ledger` | Step 2. To compare with Paystack too: `PAYSTACK_SECRET_KEY` (a **test** key), `LEDGER_SOURCES=cetech-shop`, `LEDGER_COMPARE=yes`. It only reads there | `/business/<store>/money` opens. With the comparison, `ledger_compared` in the log after 02:00 UTC. For a store with several sellers, choose under "How money is handled here" **before the first sale**: as it comes, Paystack gives each seller their share with the payment, and nothing is left to pay out later | Take the word out and empty the three |
-| 8 | `RECEIVING_KEY` (a **test** key), `PLANS_CHARGING=test`, `PLATFORM_DOMAIN`, `OPENING_LIKE=cetech`, and the words `opening delivery` | **The owner's yes.** `VAULT_KEY` on the dashboard and the shop. [The platform's addresses](../architecture/DOMAINS.md) lead to the shop. Medusa's team agrees, because every new store gets a sales channel and a key there. The shop named in `OPENING_LIKE` has its countries and ways to pay. One plan is written and offered | An approved company sees the page Open a shop. Try one made-up company from the invitation to a published shop | Take both words out and empty the four. Shops that were opened stay, and nobody can open another |
+| 8 | `RECEIVING_KEY` (a **test** key), `PLANS_CHARGING=test`, `PLATFORM_DOMAIN`, `OPENING_LIKE=cetech`, and the words `opening delivery` | **The owner's yes.** `VAULT_KEY` on the dashboard and the shop. [The platform's addresses](../architecture/DOMAINS.md) lead to the shop. Medusa's team agrees, because every new store gets a sales channel and a key there. The shop named in `OPENING_LIKE` has its countries and ways to pay. One plan is written and offered | An approved company sees the page Open a shop. Try one made-up company from the invitation to a published shop. It can't sell yet: see the known limits | Take both words out and empty the four. Shops that were opened stay, and nobody can open another |
 
 Steps 2 and 4 to 7 need no key, except for the comparison in 7. Two of them may share one Deploy when the owner is short of time; then look at both.
 
@@ -34,14 +34,14 @@ Steps 2 and 4 to 7 need no key, except for the comparison in 7. Two of them may 
 |---|---|
 | The words `service`, `partners`, `move`, `trade`, `mail`, and `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | The owner's yes: customers' names and messages would move to the back end, or emails would leave from it |
 | `DELIVERY_SECONDS` and the keys of Delivery HQ | Delivery HQ runs on no server yet |
-| `marketplace` in a shop's record | [A payment that can be divided](../architecture/BUYING-FROM-SEVERAL-SELLERS.md#switching-it-on). Medusa must also be able to ask the back end how to divide it, and today no other container can reach it |
+| `marketplace` in a shop's record | [A payment that can be divided](../architecture/BUYING-FROM-SEVERAL-SELLERS.md#switching-it-on). Medusa must also be able to ask the back end how to divide it, and today no other container can reach it: that needs `QUOTE_KEY` here, the same value as `CORE_QUOTE_KEY` at Medusa, and `CORE_URL` there. Customers also need a sign-in in that shop, or nobody can open a dispute or rate a seller |
 | `PLANS_CHARGING=yes`, a live key anywhere | The owner's yes. `RECEIVING_LIVE` and `LEDGER_LIVE` are left out of staging's file, so a live key does nothing there |
 
 ## Known limits
 
 - **Shops of different brands in one sales channel.** The orders there belong to nobody, and the log names the shops under `registry_left_out`. Staging's shops share one channel, so give them all the same brand or none before step 2.
-- **A way of delivery** reaches Medusa only once that seller's first goods are there. Then it goes by itself.
-- **A seller's receiving account** has no page yet, and without one nobody can pay for their goods.
+- **A way of delivery** reaches Medusa only once that seller's first goods are there. Then it goes by itself, though the set-up calls that step done before.
+- **Pages that are still being built:** a seller's receiving account (without one nobody can pay for their goods), a seller's ways of delivery in a marketplace, adding products to a store of one business, and opening a marketplace.
 - **New goods** show in the shop's lists after up to five minutes.
 
 ## Everything off at once
