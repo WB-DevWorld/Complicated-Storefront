@@ -78,7 +78,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Brands' own domains](docs/architecture/DOMAINS.md) | Proving a domain, its certificate, choosing it as a shop's address, addresses from the platform, and switching it all on |
 | [Search and AI answers](docs/architecture/SEARCH-AND-AI.md) | Search rules, structured data, moving from an old shop |
 | [The shop's own search](docs/architecture/SHOP-SEARCH.md) | What a customer's words find, teaching it words that mean the same, and the page when nothing is found |
-| [Search over all stores](docs/architecture/SEARCH-ALL-STORES.md) | One search over the platform's stores, a seller's goods, the same thing in several stores: what is kept, how it is filled, and why it needs no search engine |
+| [Search over all stores](docs/architecture/SEARCH-ALL-STORES.md) | One search over the platform's stores, the same thing in several stores, and a seller's own page: what is kept, how it is filled, and why it needs no search engine |
 | [Sign-in and accounts](docs/architecture/SIGN-IN.md) | AccessLobby in the shop, switching it on, and the door for shops on any domain |
 | [One account, many shops](docs/architecture/CUSTOMERS-ACROSS-SHOPS.md) | Being found by other shops, shared sign-in, and what their customers may do |
 | [Discounts](docs/architecture/DISCOUNTS.md) | Before anybody makes a promotion in Medusa, or switches on discount codes |

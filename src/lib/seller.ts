@@ -25,6 +25,14 @@ export function sellerFor(s: Storefront, currency: string, p: Pick<Product, "met
   const entry = all[channel]?.[currency.toLowerCase()]
   return entry ? { sold: true, name: named(entry), code: coded(entry) } : { sold: false, name: null }
 }
+/**
+ * Whose goods these are, in one word to compare: the seller place of another business, which our back end writes on its
+ * offers (`core.place`), or what ERPNext calls the company. Undefined: nobody is named, so it is the shop's own company.
+ */
+export function sellerKey(s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null): { by: "place" | "company"; is: string } | undefined {
+  const place = word((p.metadata?.core as Meta)?.place), { code, name } = sellerFor(s, currency, p, v), company = code ?? name
+  return place ? { by: "place", is: place } : company ? { by: "company", is: company } : undefined
+}
 /** The seller Medusa wrote on a line of a basket or an order. */
 export const sellerOn = (l: Pick<Line, "metadata">) => named(l.metadata?.cetech_seller)
 

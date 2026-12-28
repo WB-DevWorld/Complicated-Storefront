@@ -156,6 +156,7 @@ erDiagram
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
 | `…/shops` | Other shops that chose to be found. 404 where the shop shows none |
 | `…/shops/search`, `…/shops/offers` | [One search over all of them](SEARCH-ALL-STORES.md), and what each asks for the same product. 404 while it is off |
+| `…/sellers/<handle>` | [One seller](SEARCH-ALL-STORES.md#a-sellers-page) and its goods, in a shop with several. 404 in every other |
 | `…/pages/<name>` | Pages written by staff |
 | `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come, or is over, answers 404. An earlier name leads to the new one |
 | `…/articles/topics/<name>` | The articles about one topic |
@@ -231,7 +232,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
-| `POST SETTINGS_URL/all-stores/<turn, goods, done, search or compare>` with the key | [The search over all stores](SEARCH-ALL-STORES.md): which stores to read, their goods, and questions. Shapes in `src/settings/all-stores.ts`. 404 while it is off, 409 when another server reads that store |
+| `POST SETTINGS_URL/all-stores/<turn, goods, done, search, compare, markets or seller>` with the key | [The search over all stores](SEARCH-ALL-STORES.md): which stores to read, their goods, and questions. `markets` and `seller`: which stores have several sellers, and who one is. Shapes in `src/settings/all-stores.ts`. 404 while it is off, 409 when another server reads that store |
 | `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
@@ -315,6 +316,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
 | `all_stores_not_read`, `all_stores_silent` | A store could not be read for the [search over all stores](SEARCH-ALL-STORES.md), with the store and why, and is tried again; or that search did not answer a page. Never what was searched |
+| `search_unknown_place` | From the back end: a product in Medusa names a seller place that isn't in its store. It is found without its seller |
 | `all_stores_failed` | From the dashboard: the back end didn't answer about that search |
 | `sold_unavailable` | The pieces sold could not be read. The last ones stay |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
