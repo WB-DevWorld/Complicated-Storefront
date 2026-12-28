@@ -17,7 +17,8 @@ x-listmonk: &listmonk
   mem_limit: 512m
   environment: &listmonk-settings
     LISTMONK_app__address: 0.0.0.0:9000
-    LISTMONK_db__host: database
+    # Not "database": the app is on the shared network too, where another team's container may have that name.
+    LISTMONK_db__host: newsletter-database
     LISTMONK_db__port: "5432"
     LISTMONK_db__user: newsletter
     LISTMONK_db__password: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in the Environment tab}
@@ -103,6 +104,7 @@ services:
     <<: *safe
     image: postgres:17-bookworm
     mem_limit: 512m
+    networks: {default: {aliases: [newsletter-database]}}
     environment:
       POSTGRES_USER: newsletter
       POSTGRES_DB: newsletter
@@ -146,6 +148,47 @@ services:
       test: ["CMD", "test", "-f", "/tmp/copied"]
       interval: 5s
       retries: 24
+
+  # Locked copies of the list, its pictures and the settings above, at another provider (docs/operations/RECOVERY.md). Not
+  # there unless COMPOSE_PROFILES has "elsewhere". Nothing waits for it.
+  elsewhere:
+    <<: *safe
+    profiles: [elsewhere]
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:5d50f4aa495369f47215cf02f997dafb2f230b9fa22027052a243cdceaf299b6
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 384m
+    volumes: [{type: volume, source: uploads, target: /uploads, read_only: true, volume: {nocopy: true}}]
+    environment:
+      DATABASES: newsletter
+      FOLDERS: uploads=/uploads
+      PGHOST: database
+      PGUSER: newsletter
+      PGDATABASE: newsletter
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      COPIES_NAME: ${COPIES_NAME:-production/newsletter}
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # Every setting that this file asks for. tests/unit/copies.test.ts complains when one is missing.
+      KEEP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      KEEP_ADMIN_USER: ${ADMIN_USER:-}
+      KEEP_BOUNCE_KEY: ${BOUNCE_KEY:-}
+      KEEP_COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      KEEP_DATABASE_PASSWORD: ${DATABASE_PASSWORD:-}
+      KEEP_EMAILS_PER_DAY: ${EMAILS_PER_DAY:-}
+      KEEP_NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
+      KEEP_NEWSLETTER_HOST: ${NEWSLETTER_HOST:-}
+      KEEP_NEWSLETTER_KEY: ${NEWSLETTER_KEY:-}
+      KEEP_NEWSLETTER_LISTS: ${NEWSLETTER_LISTS:-}
+      KEEP_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      KEEP_SMTP_USER: ${SMTP_USER:-}
 
 configs:
   setup:

@@ -53,10 +53,13 @@ export async function Home({ payload, user }: ServerProps) {
   </div></Page>
 
   const ask = { depth: 0, pagination: false, overrideAccess: false, user } as const
-  const texts = { ...ask, draft: true, limit: 500, sort: "-updatedAt", select: { title: true, name: true, shop: true, _status: true, updatedAt: true, changedBy: true } } as const
-  const [shops, main, pages, articles, menus, records, shut, now] = await Promise.all([
+  const LAST = 8, texts = { ...ask, draft: true, limit: LAST, sort: "-updatedAt", select: { title: true, name: true, shop: true, _status: true, updatedAt: true, changedBy: true } } as const
+  // Every text that is not public yet, however many there are: a shop's count would be too low if this stopped somewhere.
+  const waiting = { ...ask, draft: true, where: { _status: { not_equals: "published" } }, select: { shop: true } } as const
+  const [shops, main, pages, articles, menus, records, shut, now, ...drafts] = await Promise.all([
     payload.find({ ...ask, collection: "shops", sort: "name", draft: true }), payload.find({ ...ask, collection: "shops", draft: false }),
     payload.find({ ...texts, collection: "pages" }), payload.find({ ...texts, collection: "articles" }), payload.find({ ...texts, collection: "menus", select: { name: true, shop: true, _status: true, updatedAt: true, changedBy: true } }), latest(payload), shutShops(payload), openRecords(payload),
+    payload.find({ ...waiting, collection: "pages" }), payload.find({ ...waiting, collection: "articles" }), payload.find({ ...waiting, collection: "menus" }),
   ])
   const troubled = (await payload.find({ ...ask, collection: "domains", where: { or: [{ missingSince: { exists: true } }, { status: { equals: "failed" } }] } })).docs
   const marks = shops.docs.flatMap((s) => idOf(s.look?.logo) ?? [])
@@ -67,12 +70,12 @@ export async function Home({ payload, user }: ServerProps) {
     ...pages.docs.map((d) => ({ what: "Page", name: d.title || d.name || "No title yet", href: `/admin/collections/pages/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
     ...articles.docs.map((d) => ({ what: "Article", name: d.title || d.name || "No title yet", href: `/admin/collections/articles/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
     ...menus.docs.map((d) => ({ what: "Menu", name: d.name || "No name yet", href: `/admin/collections/menus/${d.id}`, shop: nameOf.get(idOf(d.shop)) ?? "", ...of(d) })),
-  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8)
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, LAST)
   // Only the names of the people behind the changes this person may see.
   const by = [...new Set(changes.flatMap((c) => c.by ?? []))]
   const people = new Map(by.length ? (await payload.find({ collection: "staff", where: { id: { in: by } }, depth: 0, pagination: false, overrideAccess: true, select: { name: true } })).docs.map((p) => [p.id as unknown, p.name]) : [])
   const asked = heard.at ? Math.round((Date.now() - heard.at) / 1000) : null, connected = asked !== null && asked <= 60
-  const begun = (docs: Doc[], shop: unknown) => docs.filter((d) => idOf(d.shop) === shop && d._status !== "published").length
+  const [ofPages, ofArticles, ofMenus] = drafts.map(({ docs }) => Map.groupBy(docs as Doc[], (d) => idOf(d.shop) as unknown)), begun = (of: typeof ofPages, shop: unknown) => of?.get(shop)?.length ?? 0
 
   return <Page>
     <header className="desk-top"><h1>Your work</h1></header>
@@ -90,7 +93,7 @@ export async function Home({ payload, user }: ServerProps) {
         const stands = standing(now.find((r) => r.id === s.key)), link = draftLink(s, undefined), record = records.get(s.id) as Doc | undefined
         const address = record?.publicOrigin ? record.publicOrigin + (record.publicPath ?? "") : null
         const steps = record ? stepsOf(record, owner) : [], open_ = steps.filter((x) => !x.done), done = steps.length - open_.length
-        const notYet = new Intl.ListFormat("en").format([begun(pages.docs, s.id) && count(begun(pages.docs, s.id), "page", "pages"), begun(articles.docs, s.id) && count(begun(articles.docs, s.id), "article", "articles"), begun(menus.docs, s.id) && count(begun(menus.docs, s.id), "menu", "menus")].filter((x) => typeof x === "string"))
+        const notYet = new Intl.ListFormat("en").format([begun(ofPages, s.id) && count(begun(ofPages, s.id), "page", "pages"), begun(ofArticles, s.id) && count(begun(ofArticles, s.id), "article", "articles"), begun(ofMenus, s.id) && count(begun(ofMenus, s.id), "menu", "menus")].filter((x) => typeof x === "string"))
         return <li key={s.id} className="desk-shop">
           <Front name={s.name} logo={logos.get(idOf(s.look?.logo)) ?? s.look?.logoUrl ?? undefined} colours={s.look} design={s.look?.design as Design} />
           <div className="desk-shop__body">

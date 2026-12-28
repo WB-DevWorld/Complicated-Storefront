@@ -30,7 +30,9 @@ beforeAll(async () => {
   Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening delivery", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
     // Nobody answers at that port. What was to go out is read in the database.
     MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
-  board = await startDashboard(settings, true); platform = await board.signIn(board.owner); bank.state.names.set(NUMBER, "AMA CLAY WORKS")
+  board = await startDashboard(settings, true)
+  // Everybody here has just typed their password. What happens otherwise is in accounts.test.ts.
+  board.lobby.state.ago = 0; platform = await board.signIn(board.owner); bank.state.names.set(NUMBER, "AMA CLAY WORKS")
   brand = (await platform.call("POST", "/brands", { name: "Ama Clay Works", status: "active", opens: true, country: "gh" })).body.doc.id
   plan = await makePlan("Small"); await makePlan("Small", { price: 0, percent: 400, trialDays: 0, introMonths: 0, introPrice: 0 }); await makePlan("Small", { price: 7000, percent: 0 })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
