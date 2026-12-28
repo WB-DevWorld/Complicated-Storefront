@@ -8,7 +8,7 @@ import { AREAS } from "../src/platform/database.js"
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], parts: ["registry", "engine", "ledger", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], insight: ["registry", "sales", "marketing"], catalogue: ["registry"], search: [] }
+const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], parts: ["registry", "engine", "ledger", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], insight: ["registry", "sales", "marketing"], catalogue: ["registry"], search: [], sellers: ["registry"] }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))
@@ -36,6 +36,7 @@ function breaks(files: typeof code, rules = MAY_USE) {
 /** Files that may use `db.as`, which reaches every business at once, and why. */
 const FOR_ALL = new Map([
   ["catalogue/offers.service.ts", "Search goes through the public offers of all stores. A seller and a store go through `within`"],
+  ["sellers/whose.ts", "Finds the store of a person's application or of a link, and nothing else"],
   ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"], ["registry/rights.ts", "The same. It finds out whose it is, and lets nobody else through"], ["registry/people.ts", "The same, and a link names nobody"], ["registry/listed.ts", "The dashboard names every brand and shop at once"],
   ["measuring/totals.service.ts", "One batch has the visits of every shop"], ["partners/partners.service.ts", "The dashboard takes the history of every shop"], ["service/requests.service.ts", "The same, and the emails that wait in every shop"], ["service/answers.ts", "Emails of every shop"],
   ["marketing/spending.service.ts", "Goes by the sales channel, whose business may not be known yet"],

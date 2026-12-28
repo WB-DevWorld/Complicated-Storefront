@@ -8,6 +8,8 @@ import { BACKEND_KEY, orderOf, startBackend } from "./start.js"
 
 /** Stands in what the shop "south" has written, so that an answer to anybody else that has it is a leak. */
 export const SECRET = "Southern secret"
+/** Who sells in each, by the number that AccessLobby would give. */
+export const SELLER = { north: "00000000-0000-4000-8000-00000000000a", south: "00000000-0000-4000-8000-00000000000b" }
 export const same = () => randomBytes(32).toString("base64url")
 
 /** Areas whose rows belong to a seller and not to a store, and the test that tries every one of their tables. */
@@ -22,7 +24,7 @@ export async function twoShops() {
   const post = async (what: string, body: object, key = BACKEND_KEY, as?: string) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { ...(as ? { "x-person": as } : {}), authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, text: await a.text() } }
   const ask = async (what: string, body: object) => { const a = await post(what, body); if (a.status > 299) throw new Error(`${what} ${a.status} ${a.text}`); return a.text ? JSON.parse(a.text) : null }
   const work = async () => { const events = on.app.get(Events); while (await events.runOne()); }
-  const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; place: string; offer: string }>
+  const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; place: string; offer: string; app: string; invitation: number }>
   for (const shop of ["north", "south"] as const) {
     const words = shop === "south" ? SECRET : "Hello", code = shop === "south" ? "SECRET22" : "AMA222", entry = randomUUID()
     await ask("measuring/add", { batch: randomUUID(), totals: [{ shop, day, country: "gh", steps: { visit: 3 }, sources: {}, emptyFor: { [words.toLowerCase()]: 5 }, sold: { [`${shop}_product`]: 4 }, reads: { [`articles/${words.toLowerCase().replace(" ", "-")}`]: 2 } }] })
@@ -42,7 +44,7 @@ export async function twoShops() {
       await tx.query("insert into service.want_lines (shop, ref, asked, quantity, customers) values ($1, $2, $3, 1, 1)", [shop, `ref-${shop}`, words])
       await tx.query("select messages.add_mail($1, $2, 'a@example.com', 's', $3)", [`k|${shop}`, shop, words])
       const [row] = await tx.query<{ want: number; message: number }>("select (select id from service.wants where shop = $1) want, (select max(m.id) from service.request_messages m where m.shop = $1 and m.\"from\" = 'staff') message", [shop])
-      made[shop] = { seller: "", part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: `loose-${shop}`, payout: randomUUID(), correction: randomUUID(), ref, entry, code, want: Number(row!.want), message: Number(row!.message), place: "", offer: "" }
+      made[shop] = { seller: "", part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: `loose-${shop}`, payout: randomUUID(), correction: randomUUID(), ref, entry, code, want: Number(row!.want), message: Number(row!.message), place: "", offer: "", app: "", invitation: 0 }
     })
   }
   await work()
@@ -58,6 +60,16 @@ export async function twoShops() {
     const place = (await registry.store(whom[shop].store))!.own, seller = { id: "prs_1", name: "Esi Seller" }
     const { offer } = await ask("catalogue/make", { place, person: seller, currency: "GHS", language: "en", what: { name: shop === "south" ? SECRET : "Hello", description: "A thing", pictures: ["a".repeat(64)], versions: [{ price: "1", stock: "1" }] } })
     await ask("catalogue/move", { place, person: seller, offer, revision: 1, to: "ask" }); Object.assign(made[shop], { place, offer })
+  }
+  // Sellers in both, as they join: one has applied, and one link is open.
+  for (const shop of ["north", "south"] as const) {
+    const words = shop === "south" ? SECRET : "Hello", staff = { ...person, account: "acc-efua", platform: true }, seller = { id: SELLER[shop], name: words }
+    await registry.changeStore(whom[shop].store as never, { kind: "marketplace", by })
+    await ask("sellers/store/settings", { shop, person: staff, open: true, trial: true, commission: 1000 }); await ask("sellers/store/terms", { shop, person: staff, words, lawyer: false })
+    const { token } = await ask("sellers/store/invite", { shop, person: staff, note: words }), { id } = await ask("sellers/mine/accept", { person: seller, token })
+    await ask("sellers/mine/save", { person: seller, id, details: { name: words, country: "GH", address: words, contact: words, email: "seller@example.com", phone: "1", goods: words } })
+    await ask("sellers/mine/agree", { person: seller, id, terms: (await ask("sellers/mine/one", { person: seller, id })).terms.id }); await ask("sellers/mine/send", { person: seller, id, offer: { commission: 1000, payout_days: 7, new_payout_days: 14, new_days: 90 } })
+    await ask("sellers/store/invite", { shop, person: staff, note: words }); Object.assign(made[shop], { app: id, invitation: (await ask("sellers/store/list", { shop })).invitations[0].id })
   }
   // One owner of each business, and a helper of each.
   const owners = { north: randomUUID(), south: randomUUID() }, helpers = { north: randomUUID(), south: randomUUID() }, rights = on.app.get(Rights)
