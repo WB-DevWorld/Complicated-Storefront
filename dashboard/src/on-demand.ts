@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { sql } from "@payloadcms/db-postgres"
-import type { Payload, Where } from "payload"
+import type { Payload, PayloadRequest, Where } from "payload"
 import { type Address, hostsNow, type Storefront } from "@/lib/config"
 import { madeFor, namesAlone } from "@/lib/key-names"
 import { type Card, type ChangesAnswer, type ChangesAsk, type One, type ShopsAsk } from "@/settings/on-demand"
@@ -33,12 +33,17 @@ async function addressesOf(payload: Payload, where?: Where): Promise<Placed[]> {
   })
 }
 const nowAt = (a: Address) => { try { return hostsNow(a) } catch { return a.hosts } }
-/** The public shops that have something to do with these host names, whether they use them now or did before. */
-async function around(payload: Payload, hosts: string[]) {
+/** The shops that have something to do with these host names, whether they use them now or did before. With `req`: as the change under way has them. */
+export async function near(payload: Payload, hosts: string[], req?: PayloadRequest): Promise<Id[]> {
   if (!hosts.length) return []
-  const { docs } = await payload.find({ collection: "domains", ...all, select: { shop: true }, where: { host: { in: hosts } } })
-  return addressesOf(payload, { or: [{ id: { in: docs.map((d) => idOf(d.shop)!) } }, { "address.hosts.host": { in: hosts } }, { "address.former.host": { in: hosts } }, { "address.publicOrigin": { in: hosts.flatMap((h) => [`https://${h}`, `http://${h}`]) } }] })
+  const { docs } = await payload.find({ collection: "domains", ...all, req, select: { shop: true }, where: { host: { in: hosts } } })
+  const { docs: typed } = await payload.find({ collection: "shops", ...all, req, select: { key: true }, where: { or: [{ "address.hosts.host": { in: hosts } }, { "address.former.host": { in: hosts } }, { "address.publicOrigin": { in: hosts.flatMap((h) => [`https://${h}`, `http://${h}`]) } }] } })
+  return [...new Set([...docs.map((d) => idOf(d.shop)!), ...typed.map((s) => s.id)])]
 }
+/** Every host name that a record has anything to do with. */
+export const allHosts = (r: Partial<Address>) => [...new Set([...nowAt({ ...r, hosts: r.hosts ?? [] } as Address), ...(r.formerHosts ?? [])])]
+/** The public ones among them, in order. */
+const around = async (payload: Payload, hosts: string[]) => { const ids = await near(payload, hosts); return ids.length ? addressesOf(payload, { id: { in: ids } }) : [] }
 const keysOf = (a: { hosts: string[]; publicPath: string }) => a.hosts.map((h) => h + a.publicPath)
 const plain = ({ id, publicOrigin, publicPath, hosts, formerHosts }: Address): Address => ({ id, publicOrigin, publicPath, hosts, formerHosts })
 
@@ -47,7 +52,7 @@ type Told = { shop: Id; record: Record<string, unknown> & { id: string; closed?:
 /** What is public of these shops now, exactly as `published` has it, and what each has to be compared with in the others. */
 export async function publicOf(payload: Payload, shops: unknown[]): Promise<Told[]> {
   const open = await records({ payload, draft: false, shop: shops }), shut = await shutShops(payload)
-  const near = await around(payload, [...new Set(open.flatMap(({ record: r }) => [...nowAt({ ...r, hosts: r.hosts ?? [] } as Address), ...((r.formerHosts as string[] | undefined) ?? [])]))]), names = await namesOf(payload, open)
+  const near = await around(payload, open.flatMap((x) => allHosts(x.record))), names = await namesOf(payload, open)
   return open.map(({ shop, record }) => {
     const former = record.formerHosts as string[] | undefined, path = record.publicPath as string, hosts = (record.hosts ?? []) as string[]
     const place = near.findIndex((x) => x.shop === shop), before = near.slice(0, Math.max(0, place)), others = near.filter((x) => x.shop !== shop)

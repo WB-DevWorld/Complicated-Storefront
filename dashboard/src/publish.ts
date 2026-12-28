@@ -9,6 +9,7 @@ import { idOf, isOwner, may, refuse } from "./access"
 import { platformDomain, serverHosts, typedHosts, under } from "./hosts"
 import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
+import { allHosts, near, publicOf } from "./on-demand"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
 import { type Area, AREAS } from "./permissions"
 import { accessRecord, areasOf, butAddress, complete, draftMenus, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
@@ -70,7 +71,7 @@ export async function published(payload: Payload) {
 }
 
 /** One shop's record, as its servers are told it, or as the latest draft. */
-export const recordOf = async (payload: Payload, shop: unknown, draft: boolean) => (draft ? await records({ payload, draft, shop }) : (await told(payload)).filter((x) => x.shop === shop))[0]?.record
+export const recordOf = async (payload: Payload, shop: unknown, draft: boolean) => (draft ? await records({ payload, draft, shop }) : await publicOf(payload, [shop]))[0]?.record
 
 /** Each shop's latest draft in the shop's own form, by its number. */
 export const drafts = async (payload: Payload) => new Map((await records({ payload, draft: true })).map((x) => [x.shop, x.record]))
@@ -100,8 +101,8 @@ export async function inOne(req: PayloadRequest, shop: unknown, work: () => Prom
  */
 export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   if (req.context.later) return
-  const all = await records({ payload: req.payload, req, draft: false })
-  const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
+  if (!shop) return
+  const found = (await records({ payload: req.payload, req, draft: false, shop })).find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
   if (req.user && !isOwner(req.user)) {
     if (!before) refuse("The platform owner publishes a shop the first time.")
@@ -117,6 +118,9 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   if (begun.some((x) => !had.has(x))) refuse(`Not published. “${begun.find((x) => !had.has(x))}” still has lines that begin with ${MARK}. They say what to write there: put your own words in their place, or take them out.`, 400)
   await essentials(req, mine)
   try { parseStorefronts([mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
+  // Only a shop that has to do with one of these host names can stand in the way, so thousands of others are not read.
+  const beside = await near(req.payload, [...allHosts(mine), ...allHosts(found.typed)], isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]))
+  const all = beside.some((id) => id !== shop) ? await records({ payload: req.payload, req, draft: false, shop: [shop, ...beside] }) : [found]
   const others: Storefront[] = all.filter((x) => x.shop !== shop).flatMap((x) => { try { return parseStorefronts([x.record]) } catch { return [] } })
   try { parseStorefronts([...others, mine]) } catch (error) { refuse(`Not published. ${plainly(error)}`, 400) }
   // The address behind a shop's own domain stays that shop's: it goes back there when the domain stops working.
