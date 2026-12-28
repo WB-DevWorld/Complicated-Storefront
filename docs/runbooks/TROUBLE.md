@@ -60,7 +60,7 @@ What to do for each kind, step by step. For whoever answers customers, whoever p
 
 | It names | What it means | Do |
 |---|---|---|
-| "Orders that aren't made" | Three or more customers reached the end, and got no order. Some may have paid | **Close payment at once,** then [customers can't pay](#customers-cant-pay) from step 1. Look for [paid without an order](#paid-and-no-order) since the time in the alarm |
+| "Orders that aren't made" | Three times or more a customer reached the end and got no order. Some may have paid | **Close payment at once,** then [customers can't pay](#customers-cant-pay) from step 1. Look for [paid without an order](#paid-and-no-order) since the time in the alarm |
 | "Pages or forms that fail" | Five or more pages or forms ended in a fault of ours | Read the newest lines in the shop's log. A release in the last hours: go back, as in [the shop is away](#the-shop-is-away), step 4. None: open the front page, a product, the basket and the search yourself. If only one page fails and nobody loses money, it can wait until the morning |
 | "Signing in" | Ten or more sign-ins failed | [Can't sign in](#cant-sign-in), step 3. Guests can order, so nobody needs to be woken for it at night |
 
