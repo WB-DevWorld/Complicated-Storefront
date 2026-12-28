@@ -40,6 +40,7 @@ The shop has no database.
 | `abroad` | The countries abroad that somebody has decided about: who pays import duty, and what an order's goods may be worth. A country abroad that isn't here can't pay. Only the server's file sets it | `src/settings/abroad.ts`, see [SELLING-ABROAD.md](SELLING-ABROAD.md) |
 | `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page. `currencies` it takes, and the currency it is really `chargedIn`: [only the server's file](SELLING-ABROAD.md#the-settings) sets these two | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
+| `marketplace` | Several businesses sell here, each with its own deliveries ([what changes](BUYING-FROM-SEVERAL-SELLERS.md)). Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. Only the server's file sets these three | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
@@ -233,6 +234,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
 | `POST SETTINGS_URL/all-stores/<turn, goods, done, search, compare, markets or seller>` with the key | [The search over all stores](SEARCH-ALL-STORES.md): which stores to read, their goods, and questions. `markets` and `seller`: which stores have several sellers, and who one is. Shapes in `src/settings/all-stores.ts`. 404 while it is off, 409 when another server reads that store |
+| `POST SETTINGS_URL/order-parts/<look or return>` with the key | [An order seller by seller](BUYING-FROM-SEVERAL-SELLERS.md#the-orders-page), and a request to send goods back. Shapes in `src/settings/order-parts.ts`. 404 until `BACKEND_PARTS` names `parts`, 409 with the reason when it is refused, 502 when the back end doesn't answer |
 | `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |

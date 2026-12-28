@@ -16,6 +16,8 @@ export const REASON: Record<string, string> = { mind: "Changed their mind", faul
 export const CONDITION: Record<string, string> = { not_here: "They never came", unopened: "Not opened", opened: "Opened", damaged: "Damaged" }
 const WHY: Record<string, string> = { return: "For goods that came back", "not-sent": "For goods that weren’t sent", goodwill: "Part of the price", dispute: "After a complaint", medusa: "Paid back in Medusa" }
 export const whyOf = (why: string) => WHY[why] ?? why
+/** The customer comes for the goods. The ways of delivery begin so in every shop (docs/architecture/DELIVERIES.md), and the shop's order page reads it the same way. */
+export const picksUp = (x: { deliveryBy: string | null }) => /^pick up\b/i.test(x.deliveryBy ?? "")
 /** The number a customer says, or the end of Medusa's own where there is none. */
 export const orderOf = (x: Pick<Short, "number" | "order">) => `Order ${x.number ?? x.order.slice(-8)}`
 export const piecesOf = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "piece" : "pieces"}`

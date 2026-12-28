@@ -76,6 +76,7 @@ They are part of [the pages for the people of a business](BACK-END.md#who-may-do
 - **Everybody sees and presses only what their rights allow.** With `orders.see` alone there is nothing to press. Another seller's part, and the store's page for a seller, are answered as if they didn't exist.
 - **A seller sees of the customer** the name, company, phone and address of the delivery, and no email, nothing about other sellers' goods, and not what the whole order cost. It shows only while goods may be on their way, there or back. It is asked from Medusa each time, so it is missing while Medusa is away.
 - **Pressing again never sends or pays twice.** The form makes a number for each thing that is done and keeps it while no answer came. The back end does the same number once.
+- **Goods that the customer picks up** have the words for it: "Ready to collect" in place of sending. The way of delivery's name begins with "Pick up".
 - **"Being written down"** shows until Medusa has it. The page looks again by itself.
 - **Who did it** comes into the store's history in the dashboard, with the person's name and the order's number, and nothing about the customer.
 

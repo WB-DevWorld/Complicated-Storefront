@@ -226,6 +226,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
 7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
 
+### A delivery that stayed after its goods had left the basket
+
+1. **Context.** On 28 December 2026 the checkout learned to take [goods of several sellers](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md), each with a delivery of its own.
+2. **Challenge.** A basket held one seller's goods and delivery. The goods were taken out and another seller's put in. Medusa 2.24.3 then charged both deliveries.
+3. **Root cause.** When goods leave, Medusa clears away deliveries that nothing needs, but only when the basket has more than one. A single one stays. Medusa also accepts a delivery of a seller who has nothing in the basket.
+4. **Action.** Before a payment the shop compares the deliveries on the basket with what its goods need. When they differ the customer chooses again, and the shop has Medusa work the basket out afresh, which removes the stray one.
+5. **Outcome.** `tests/real/sellers.test.ts` does it on the real Medusa and pays the right amount. The same test showed that Medusa gives a basket's lines in another order each time, so the shop sorts the sellers itself.
+6. **What we learned.** The system that takes the order doesn't promise that a basket makes sense.
+7. **Do.** Check what is charged against what is in the basket just before the payment, and try removing things, not only adding them.
+
 ### What a store's key can read in Medusa
 
 1. **Context.** On 28 December 2026 the [back end](docs/architecture/BACK-END.md#how-something-is-made-in-medusa) began to make sales channels, and wanted to keep there who receives a store's money.

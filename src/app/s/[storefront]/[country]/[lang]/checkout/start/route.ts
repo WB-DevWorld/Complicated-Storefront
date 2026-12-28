@@ -2,10 +2,8 @@ import { chargedIn, waysToPay } from "@/lib/abroad"
 import { attachCustomer, mayDo } from "@/auth/customer"
 import { session } from "@/auth/session"
 import { MOMO, paymentsClosed } from "@/lib/config"
-import { addressDone, choicesFor, looked } from "@/lib/basket"
+import { addressDone, choicesFor, daysPromised, looked, stillToChoose } from "@/lib/basket"
 import { cart, type Cart, doubled, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
-import { dayPromised } from "@/lib/arrives"
-import { clockOf } from "@/lib/delivery"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { read } from "@/lib/session"
 import { countBasket } from "@/measure/tally"
@@ -34,11 +32,10 @@ export async function POST(request: Request, { params }: { params: Params }) {
     const { stop, ...basket } = await looked(w.shop, w.country, c)
     if (stop) return goTo(`${w.url}/basket?error=${stop}`)
     // So may the ways to pay for delivery.
-    const way = c.shipping_methods[0]!.shipping_option_id
-    const chosen = (await choicesFor(w.shop, c, basket)).find((o) => o.id === way)
-    if (!chosen) return goTo(`${w.url}/checkout/delivery?error=delivery_again`)
+    const choices = await choicesFor(w.shop, c, basket), again = stillToChoose(w.shop, c, choices)
+    if (again) return goTo(w.url + again)
     // The page may have been open past the hour: then the customer sees the new day first.
-    const day = form.get("day"), clock = clockOf(w.shop, chosen, w.t, w.lang), promised = clock && dayPromised(clock, Date.now())
+    const day = form.get("day"), promised = daysPromised(w, choices, Date.now())
     if (day && promised && day !== promised) return goTo(`${w.url}/checkout/pay?error=day`)
     // A price or a delivery charge may have moved since the page was shown.
     const moved = goTo(`${w.url}/checkout/pay?error=total`)

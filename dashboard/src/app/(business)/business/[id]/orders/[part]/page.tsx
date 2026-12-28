@@ -9,7 +9,7 @@ import { Button } from "../../../../../../components/request-actions"
 import { countryOf } from "../../../../../../components/seller-words"
 import { LookAgain } from "../../../../../../components/setup-look"
 import { PiecesForm, Print, ReceivedForm, RefundForm } from "../../../../../../components/sold-actions"
-import { CONDITION, orderOf, PARCEL, PARCEL_TONE, piecesOf, REASON, REFUND, REFUND_TONE, RETURN, RETURN_TONE, STATE, STATE_TONE, whyOf } from "../../../../../../components/sold-words"
+import { CONDITION, orderOf, PARCEL, PARCEL_TONE, picksUp, piecesOf, REASON, REFUND, REFUND_TONE, RETURN, RETURN_TONE, STATE, STATE_TONE, whyOf } from "../../../../../../components/sold-words"
 import { differs, STATUS, TRIP, TRIP_TONE } from "../../../../../../components/trip-words"
 import { dayOf, timeOf } from "../../../../../../components/when"
 import { Badge } from "../../../../../../components/work"
@@ -51,8 +51,8 @@ function Next({ p, trips }: Of) {
   const asked = p.returns.some((r) => r.state === "asked"), coming = p.returns.some((r) => r.state === "agreed")
   const says: ReactNode = asked ? "A customer wants to send something back. Say yes or no below." : taken ? (trips.some((t) => t.trouble) ? "The delivery needs your help. See below what is wrong." : "Pack these goods. The Delivery Engine takes them, and writes down here what becomes of them.") : coming ? "Something is coming back. Press below once it is here: then the customer gets the money." : p.state === "sent" && p.parcels.every((x) => x.state !== "sent" || carries(trips, x)) ? "The Delivery Engine has it, and writes down here when it arrives." : {
     waiting: "Don’t send anything yet. This order isn’t paid, and shows under “To send” by itself once it is.",
-    ready: p.parcels.some((x) => x.state === "back") ? "A parcel came back. Send it again, or cancel what is in it." : p.parcels.some((x) => x.state === "sent" || x.state === "delivered") ? "Some of it has gone out. Pack and send the rest." : "Pack these goods, send them, and then write below what you sent.",
-    sent: "Everything has gone out. Say below when it arrived, or if it came back.", delivered: "The customer has it. There is nothing to do unless they want to send something back.",
+    ready: p.parcels.some((x) => x.state === "back") ? "A parcel came back. Send it again, or cancel what is in it." : p.parcels.some((x) => x.state === "sent" || x.state === "delivered") ? "Some of it has gone out. Pack and send the rest." : picksUp(p) ? "Pack these goods. The customer comes for them once you press below that they are ready." : "Pack these goods, send them, and then write below what you sent.",
+    sent: picksUp(p) ? "The customer reads that the goods can be collected. Say below when they have them." : "Everything has gone out. Say below when it arrived, or if it came back.", delivered: "The customer has it. There is nothing to do unless they want to send something back.",
     closed: "This order is finished. Nothing more can come back.", cancelled: "Nothing of it is sent. What was paid went back to the customer." }[p.state]
   return <Box title="What to do now" tone={["ready"].includes(p.state) || asked || coming ? "part" : undefined}><p>{says}</p>{p.held.length > 0 && <p className="soft">The seller’s money for this order waits until {p.held.includes("return") ? "the return" : "what is open about it"} is settled.</p>}</Box>
 }
@@ -88,8 +88,9 @@ const fresh = (p: Full, trips: Trip[]) => { const back = total([...p.parcels.fil
 function Send({ p, at, may, trips, carried }: Of) {
   const lines = fresh(p, trips)
   if (p.state !== "ready" || !lines.length) return null
-  return <div className="no-print"><Box title="Send it">{!may.send ? <p>Somebody who may send orders goes on from here.</p> : <><p>{carried && "Only if you send it yourself, without the Delivery Engine. "}Write down what you sent. You can send some now and the rest later.</p>
-    <PiecesForm key={lines.map((l) => `${l.id} ${l.most}`).join()} path="/sold/send" body={{ at, part: p.id }} lines={lines} start="all" about="parcel" label="I have sent this" main={!carried} /></>}</Box></div>
+  const pick = picksUp(p)
+  return <div className="no-print"><Box title={pick ? "Ready to collect?" : "Send it"}>{!may.send ? <p>Somebody who may send orders goes on from here.</p> : <><p>{carried && "Only if you send it yourself, without the Delivery Engine. "}{pick ? "The customer comes for these goods. Say what is packed and can be collected." : "Write down what you sent. You can send some now and the rest later."}</p>
+    <PiecesForm key={lines.map((l) => `${l.id} ${l.most}`).join()} path="/sold/send" body={{ at, part: p.id }} lines={lines} start="all" about={pick ? undefined : "parcel"} label={pick ? "Ready to collect" : "I have sent this"} main={!carried} /></>}</Box></div>
 }
 
 function Parcels(x: Of) {
@@ -99,11 +100,11 @@ function Parcels(x: Of) {
 function OneParcel({ x, p, at, may, trips }: Of & { x: Parcel }) {
   const theirs = carries(trips, x), booked = total(waiting(trips))
   const again = x.lines.map((l) => ({ id: l.line, name: "", most: Math.min(l.pieces, p.lines.find((y) => y.id === l.line)?.left ?? 0) })).filter((l) => l.most > 0)
-  return <div className="person"><p><b><What p={p} lines={x.lines} /></b> <Badge tone={PARCEL_TONE[x.state]}>{PARCEL[x.state]}</Badge></p>
+  return <div className="person"><p><b><What p={p} lines={x.lines} /></b> <Badge tone={PARCEL_TONE[x.state]}>{x.state === "sent" && picksUp(p) ? "Ready to collect" : PARCEL[x.state]}</Badge></p>
     <p className="soft">Written down on {dayOf(x.at)}{x.carrier && `, with ${x.carrier}`}{x.tracking && (/^https:\/\//.test(x.tracking) ? <>, <a href={x.tracking} target="_blank" rel="noreferrer nofollow">where it is now</a></> : `, number ${x.tracking}`)}</p>{x.problem && <p className="desk-bad">{x.problem}</p>}
-    {may.send && x.state === "sent" && !x.arrived && !theirs && <><Button path="/sold/arrived" body={{ at, parcel: x.id }} label="It arrived" ask="Has the customer got it? The days for sending goods back begin now." />
-      <WithWords path="/sold/came-back" body={{ at, parcel: x.id }} label="It came back" say="Why?" name="why" more="Such as: nobody was there. Then you can send it again." /></>}
-    {may.send && x.state === "back" && p.state === "ready" && again.length > 0 && !again.some((l) => booked.has(l.id)) && <details><summary>Send it again</summary><PiecesForm path="/sold/send" body={{ at, part: p.id }} lines={again} fixed start="all" about="parcel" label="I have sent it again" /></details>}</div>
+    {may.send && x.state === "sent" && !x.arrived && !theirs && <><Button path="/sold/arrived" body={{ at, parcel: x.id }} label={picksUp(p) ? "It was collected" : "It arrived"} ask="Has the customer got it? The days for sending goods back begin now." />
+      <WithWords path="/sold/came-back" body={{ at, parcel: x.id }} label={picksUp(p) ? "Nobody collected it" : "It came back"} say="Why?" name="why" more={picksUp(p) ? "Such as: they didn’t come in time. Then you can offer it again or cancel it." : "Such as: nobody was there. Then you can send it again."} /></>}
+    {may.send && x.state === "back" && p.state === "ready" && again.length > 0 && !again.some((l) => booked.has(l.id)) && <details><summary>Send it again</summary><PiecesForm path="/sold/send" body={{ at, part: p.id }} lines={again} fixed start="all" about={picksUp(p) ? undefined : "parcel"} label={picksUp(p) ? "Ready to collect again" : "I have sent it again"} /></details>}</div>
 }
 
 /** What the Delivery Engine does with these goods. */

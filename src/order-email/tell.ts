@@ -2,7 +2,7 @@ import { anyStorefront, type Storefront } from "@/lib/config"
 import { pickedUp } from "@/lib/delivery"
 import { placedOrder } from "@/lib/medusa"
 import { stateOf, unpaidMomo } from "@/lib/momo"
-import { soldBy } from "@/lib/sold-by"
+import { soldBy, soldEach } from "@/lib/sold-by"
 import { handOver, handsOver, surelyNotKept } from "./hand-over"
 import { letter, readyLetter } from "./letter"
 import { marked, once } from "./once"
@@ -81,7 +81,8 @@ export const emailOrder = (shop: Storefront, id: string, from: Owed["from"], at?
   // Made before it is paid. Once it is cancelled there is nothing left to ask for.
   const momo = await unpaidMomo(shop, o), unpaid = Boolean(momo && !/^(rejected|over)$/.test(stateOf(momo, o.payment_status)))
   if (momo && !unpaid) return { skip: "cancelled before it was paid" }
-  return { letter: letter(shop, o, await soldBy(shop, o), { unpaid }) }
+  const each = await soldEach(shop, o), sellers = [...new Set(each.values())]
+  return { letter: letter(shop, o, sellers, { unpaid, by: shop.marketplace && sellers.length > 1 ? each : undefined }) }
 })
 
 /**

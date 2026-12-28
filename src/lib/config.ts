@@ -74,6 +74,8 @@ export const storefrontSchema = z.object({
   abroad: abroadSettings,
   /** For a test shop with no way to pay: the basket and the checkout open all the same, and the last step says that nobody can pay. Only the server's file sets it. */
   tryCheckout: z.boolean().default(false),
+  /** Several businesses sell here. A basket then has one delivery for each of them, and says whose the goods are. Only the server's file sets it. */
+  marketplace: z.boolean().default(false),
   /** How customers may pay for delivery. Medusa sets the prices and where each choice is offered; this can only leave choices out. */
   delivery: z.object({
     /** The agreed fee with the order, the rider directly, or both: then the customer chooses. Picking up is always offered. */

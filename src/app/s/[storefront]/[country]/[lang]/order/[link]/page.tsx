@@ -6,9 +6,11 @@ import { CollectBy, progress, word } from "@/auth/parts"
 import { BuyAgain } from "@/components/again"
 import { Summary } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
+import { OrderParts } from "@/components/order-parts"
 import { ReturnLink } from "@/components/returns"
 import { followedOrder, order } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
+import { partsOf, sellersOf } from "@/lib/order-parts"
 import { openOrder, stillOpen } from "@/lib/order-link"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { soldLine } from "@/lib/seller"
@@ -33,12 +35,13 @@ export default async function Follow({ params, searchParams }: { params: Promise
   const whole = /^(authorized|canceled)$/.test(o.payment_status ?? "") ? await order(shop, o.id) : null, momo = whole && (await unpaidMomo(shop, whole))
   const pay = momo && o.payment_status === "authorized" ? t.momoUnpaid : word(t, "pay", o.payment_status)
   const ship = progress(t, o)
-  const sellers = await soldBy(shop, o), keep = one((await searchParams).keep)
-  return <div className="till">
-    <div className="panel">{keep === "later" && <p className="notice" role="alert">{t.keepOrderLater}</p>}<h1>{t.orderNo} {o.display_id}</h1>
+  const [sellers, parts] = await Promise.all([soldBy(shop, o), partsOf(shop, o)]), keep = one((await searchParams).keep), here = `${w.path}/order/${link}`
+  const told = <div className="panel">{keep === "later" && <p className="notice" role="alert">{t.keepOrderLater}</p>}<h1>{t.orderNo} {o.display_id}</h1>
       <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
       {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{momo && <p><Link className={o.payment_status === "canceled" ? undefined : "button"} href={`${w.path}/order/${link}/pay`} prefetch={false}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</Link></p>}{ship && ship !== pay && <p>{t.status}: <strong>{ship}</strong></p>}<CollectBy w={w} o={o} />
-      <p className="soft">{t.linkPrivate}</p>{contact}<KeepOrder w={w} o={o} refused={keep === "no"} /><BuyAgain w={w} items={o.items} />{!momo && <ReturnLink w={w} o={o} here={`${w.path}/order/${link}`} />}<HelpWithOrder w={w} o={o} /></div>
-    <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
+      <p className="soft">{t.linkPrivate}</p>{contact}<KeepOrder w={w} o={o} refused={keep === "no"} /><BuyAgain w={w} items={o.items} />{!momo && !parts?.some((p) => p.known) && <ReturnLink w={w} o={o} here={here} />}<HelpWithOrder w={w} o={o} /></div>
+  return <div className="till">
+    {parts ? <div>{told}<OrderParts w={w} o={o} parts={parts} here={here} returns={shop.returnRequests} /></div> : told}
+    <Summary w={w} of={o} delivered by={parts && parts.length > 1 ? sellersOf(parts, t.sellerOther) : undefined}>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
   </div>
 }

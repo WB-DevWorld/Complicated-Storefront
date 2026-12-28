@@ -17,9 +17,10 @@ const picture = async (p: Page, name: string) => { if (process.env.PICTURES) awa
 const sql = (line: string) => board.back!.sql(line)
 
 /** Two pots of Ama's and three cloths of Kofi's in one order, paid with one payment: GHS 99.98 and 37.50, and 30 and 17 for delivery. */
-async function order() {
+async function order(way?: string) {
   const id = `order_${randomUUID().slice(0, 8)}`
   medusa.orders.set(id, orderWith(id, { channel: "sc_market", lines: [{ id: `a_${id}`, variant: "variant_pots", pieces: 2, total: 99.98, tax: 13.04 }, { id: `k_${id}`, variant: "variant_cloth", pieces: 3, total: 37.5, tax: 4.89 }], deliveries: [{ id: `da_${id}`, profile: "sp_pots", total: 30, tax: 3.91 }, { id: `dk_${id}`, profile: "sp_cloth", total: 17, tax: 2.22 }], payment: { data: { paystackTxRef: id, paystackTxData: { domain: "test" } } } }))
+  if (way) medusa.orders.get(id)!.shipping_methods[0].name = way
   sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now(), 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())`)
   const part = (place: string) => vi.waitFor(() => { const [x] = sql(`select id from parts.parts where order_id = '${id}' and place = '${place}' and state = 'ready'`); expect(x).toMatch(/^prt_/); return x! }, { timeout: 15_000, interval: 200 })
   return { id, number: medusa.orders.get(id)!.display_id as number, ama: await part(pots), kofi: await part(cloth) }
@@ -76,6 +77,13 @@ it("takes one order of two sellers through both hands, in the browser", async ()
   const b = await show(boss); await b.goto(`${ORIGIN}/business`); await b.getByRole("link", { name: "Host Ltd" }).waitFor(); await b.goto(`${ORIGIN}/business/${store}`); await b.getByRole("link", { name: "Orders" }).click(); await b.getByLabel("Order number").fill(`#${o.number}`); await b.getByRole("button", { name: "Find" }).click()
   await b.getByText(/Clay Pots/).waitFor(); await b.getByText(/Fine Cloth/).waitFor(); expect(await b.getByRole("link", { name: `Order ${o.number}` }).count()).toBe(2); await picture(b, "store")
 }, 120_000)
+
+it("says ready to collect for goods that the customer picks up", async () => {
+  const o = await order("Pick up at Clay Pots"), a = await show(ama); await a.goto(`${ORIGIN}/business/${pots}/orders/${o.ama}`)
+  await a.getByText("The customer comes for them").waitFor(); expect(await a.getByLabel("Who takes it").count()).toBe(0); expect(await a.getByRole("button", { name: "I have sent this" }).count()).toBe(0)
+  await a.getByRole("button", { name: "Ready to collect" }).click(); await a.getByText("can be collected. Say below").waitFor(); await becomes(o.ama, "sent"); await picture(a, "collect")
+  await a.getByRole("button", { name: "It was collected" }).click(); await a.getByText("The customer has it").waitFor(); await becomes(o.ama, "delivered")
+}, 60_000)
 
 it("sends a parcel again that came back, and pays some of the price back once", async () => {
   const o = await order(), a = await show(ama); await a.goto(`${ORIGIN}/business/${pots}/orders/${o.ama}`)
