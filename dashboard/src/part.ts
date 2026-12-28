@@ -1,6 +1,6 @@
 import { sql } from "@payloadcms/db-postgres"
 import { APIError, type CollectionSlug, type Payload, type PayloadRequest } from "payload"
-import { Away, askBackend, backendOf, told } from "./backend"
+import { Away, askBackend, backendOf, told, type Who } from "./backend"
 import { inLine, note } from "./history"
 import { atOnce } from "./together"
 
@@ -68,8 +68,8 @@ export function partOf(name: string, { own, away, seconds = () => 60, also }: { 
     return true
   }
   /** Asks for staff. What the back end refuses, they read in its own words. */
-  async function ask<T>(what: string, body: object, patience?: number): Promise<T> {
-    try { return await askBackend<T>(`${name}/${what}`, body, patience) } catch (error) {
+  async function ask<T>(what: string, body: object, patience?: number, who?: Who): Promise<T> {
+    try { return await askBackend<T>(`${name}/${what}`, body, patience, who) } catch (error) {
       if (!(error instanceof Away)) throw error
       if (error.words) throw new APIError(error.words, error.status, undefined, true)
       console.error(JSON.stringify({ event: `${name}_away`, reason: told(error) }))

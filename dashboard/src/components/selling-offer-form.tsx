@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { useAwake } from "./awake"
+import { askWords } from "./offer-words"
 import { send } from "./send"
 
 type Version = { /** Of this page only. */ key: string; id?: string; choice?: string; barcode?: string; code?: string | null; price?: string; stock?: number | null; off?: boolean; released?: boolean }
@@ -10,7 +11,7 @@ type Picture = { hash: string; /** One that was chosen just now shows from this 
 const MOST = 12
 let made = 0
 
-type Props = { id: string; now?: Now; /** It waits for the store already. */ asked?: boolean; currencies: string[] }
+type Props = { /** Where it is sent, and the list without its last part. */ api: string; list: string; /** The store's own goods. `release`: this person puts them on sale without asking anybody. */ own?: { release: boolean }; now?: Now; /** It waits already for whoever decides. */ asked?: boolean; currencies: string[] }
 /** With each saved change comes a new form, so that nobody types into what is old. What was answered stays. */
 export function OfferForm(props: Props) {
   const [bad, setBad] = useState(""), [done, setDone] = useState(false)
@@ -18,7 +19,7 @@ export function OfferForm(props: Props) {
 }
 
 /** One offer, new or being changed. The back end holds the rules and says in words what it refuses, so a draft may have gaps. */
-function Boxes({ id, now, asked, currencies, bad, setBad, done, setDone }: Props & { bad: string; setBad: (x: string) => void; done: boolean; setDone: (x: boolean) => void }) {
+function Boxes({ api, list, own, now, asked, currencies, bad, setBad, done, setDone }: Props & { bad: string; setBad: (x: string) => void; done: boolean; setDone: (x: boolean) => void }) {
   const router = useRouter(), awake = useAwake(), form = useRef<HTMLFormElement>(null)
   const [pictures, setPictures] = useState<Picture[]>(() => (now?.pictures ?? []).map((hash) => ({ hash })))
   const [versions, setVersions] = useState<Version[]>(() => now?.versions.map((v) => ({ ...v, key: v.id! })) ?? [{ key: "first" }])
@@ -32,13 +33,13 @@ function Boxes({ id, now, asked, currencies, bad, setBad, done, setDone }: Props
       setBusy((b) => b + 1)
       try {
         if (file.size > 15_000_000) throw new Error(`${file.name} is too large. 15 MB is the most.`)
-        const answer = await fetch(`/api/selling/${id}/pictures`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file }).catch(() => { throw new Error("No connection. Please try again.") }), said = await answer.json().catch(() => null) as { hash?: string; errors?: { message?: string }[] } | null
+        const answer = await fetch(`/api${api}/pictures`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file }).catch(() => { throw new Error("No connection. Please try again.") }), said = await answer.json().catch(() => null) as { hash?: string; errors?: { message?: string }[] } | null
         if (!answer.ok || !said?.hash) throw new Error(said?.errors?.[0]?.message ?? "This picture didn't come through. Please try again.")
         const hash = said.hash; setPictures((all) => (all.some((p) => p.hash === hash) ? all : [...all, { hash, here: URL.createObjectURL(file) }]))
       } catch (e) { setBad((e as Error).message) } finally { setBusy((b) => b - 1) }
     }
   }
-  async function save(toStore: boolean) {
+  async function save(show: boolean) {
     const f = new FormData(form.current!), box = (name: string) => String(f.get(name) ?? "")
     const what = { name: box("name"), description: box("description"), brand: box("brand"), pictures: pictures.map((p) => p.hash), versions: versions.map((v) => (v.off ? { id: v.id, off: true } : {
       ...(v.id ? { id: v.id } : {}), off: false, choice: several || v.choice ? box(`choice ${v.key}`) : undefined, code: box(`code ${v.key}`), barcode: box(`barcode ${v.key}`), price: box(`price ${v.key}`),
@@ -46,10 +47,10 @@ function Boxes({ id, now, asked, currencies, bad, setBad, done, setDone }: Props
       ...(box(`stock ${v.key}`).trim() ? { stock: box(`stock ${v.key}`) } : {}) })) }
     setBusy((b) => b + 1); setBad("")
     try {
-      const said = await send<{ offer?: string; revision?: number }>(`/selling/${id}/offers/save`, now ? { offer: now.id, revision: now.revision, what } : { currency, what })
-      setDone(true); if (!now) return router.push(`/selling/${id}?see=offers&offer=${said.offer}`)
-      // It is saved in any case, also when something is still missing for the store.
-      router.refresh(); if (toStore) { await send(`/selling/${id}/offers/move`, { offer: now.id, revision: said.revision, to: "ask" }); router.refresh() }
+      const said = await send<{ offer?: string; revision?: number }>(`${api}/offers/save`, now ? { offer: now.id, revision: now.revision, what } : { currency, what })
+      setDone(true); if (!now) return router.push(`${list}offer=${said.offer}`)
+      // It is saved in any case, also when something is still missing.
+      router.refresh(); if (show) { await (own?.release ? send(`${api}/offers/release`, { offer: now.id, revision: said.revision }) : send(`${api}/offers/move`, { offer: now.id, revision: said.revision, to: "ask" })); router.refresh() }
     } catch (e) { setBad((e as Error).message) } finally { setBusy((b) => b - 1) }
   }
   const at = (i: number, to: number) => { change(); setPictures((all) => { const next = [...all], [p] = next.splice(i, 1); next.splice(to, 0, p!); return next }) }
@@ -59,7 +60,7 @@ function Boxes({ id, now, asked, currencies, bad, setBad, done, setDone }: Props
     <label>Description <textarea name="description" rows={7} maxLength={5000} defaultValue={now?.description} /><small>What it is made of, how large it is, what comes with it.</small></label>
     <label>Brand (if it has one) <input name="brand" maxLength={80} defaultValue={now?.brand} autoComplete="off" /></label>
     <fieldset><legend>Pictures</legend>
-      {pictures.length > 0 && <ul className="offer-pictures">{pictures.map((p, i) => <li key={p.hash}><img src={p.here ?? `/api/selling/${id}/offers/${now?.id}/pictures/${p.hash}`} alt={`Picture ${i + 1}`} />
+      {pictures.length > 0 && <ul className="offer-pictures">{pictures.map((p, i) => <li key={p.hash}><img src={p.here ?? `/api${api}/offers/${now?.id}/pictures/${p.hash}`} alt={`Picture ${i + 1}`} />
         <span>{i > 0 && <button type="button" className="btn btn--style-secondary btn--size-small" onClick={() => at(i, 0)} aria-label={`Show picture ${i + 1} first`}>First</button>}<button type="button" className="btn btn--style-secondary btn--size-small" aria-label={`Remove picture ${i + 1}`} onClick={() => { change(); setPictures((all) => all.filter((x) => x !== p)) }}>Remove</button></span></li>)}</ul>}
       {pictures.length < MOST ? <label>Add pictures <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif" multiple disabled={!awake || busy > 0} onChange={(e) => { const files = [...e.target.files ?? []]; e.target.value = ""; void add(files) }} /><small>Your own photos, {MOST} at most. The first one shows in lists.</small></label> : <p className="soft">{MOST} pictures are the most.</p>}
     </fieldset>
@@ -77,7 +78,7 @@ function Boxes({ id, now, asked, currencies, bad, setBad, done, setDone }: Props
     </fieldset>)}
     <span className="people-do"><button type="button" className="btn btn--style-secondary btn--size-small" onClick={() => { change(); setVersions((all) => [...all, { key: `new-${++made}` }]) }}>Add a version, such as another size or colour</button></span>
     {off.length > 0 && <fieldset><legend>Not for sale any more</legend><ul className="plain">{off.map((v) => <li key={v.key}>{v.choice ?? "The first one"} <button type="button" className="btn btn--style-secondary btn--size-small" onClick={() => set(v.key, { off: false })}>Bring it back</button></li>)}</ul></fieldset>}
-    {now?.state === "live" && <p className="soft">A new price or number of pieces counts as soon as you save. Customers see new words, pictures and versions after the store has looked.</p>}
-    <span className="people-do"><button className="btn" disabled={!awake || busy > 0}>{busy > 0 ? "One moment" : "Save"}</button>{now && !asked && <button className="btn btn--style-secondary" name="ask" disabled={!awake || busy > 0}>Save and ask the store to look</button>}{done && <span role="status">Saved.</span>}</span>{bad && <span role="alert" className="desk-bad">{bad}</span>}
+    {now?.state === "live" && <p className="soft">A new price or number of pieces counts as soon as you save. {own ? "Customers see new words, pictures and versions only after the other button." : "Customers see new words, pictures and versions after the store has looked."}</p>}
+    <span className="people-do"><button className="btn" disabled={!awake || busy > 0}>{busy > 0 ? "One moment" : "Save"}</button>{now && (!asked || own?.release) && <button className="btn btn--style-secondary" name="ask" disabled={!awake || busy > 0}>{askWords(own, now.state)}</button>}{done && <span role="status">Saved.</span>}</span>{bad && <span role="alert" className="desk-bad">{bad}</span>}
   </form>
 }

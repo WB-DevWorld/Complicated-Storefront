@@ -15,7 +15,7 @@ import { moneyOn } from "../../../../money"
 import { goodsOn } from "../../../../goods"
 import { soldOn } from "../../../../sold"
 import { SellingOffers } from "../../../../components/selling-offers"
-import { seesOffers } from "../../../../selling-offers"
+import { mayWrite, seesOffers } from "../../../../selling-offers"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
@@ -43,7 +43,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
       {(shown.length > 0 || sells || people || money || orders) && <nav className="tabs" aria-label="Your place">{shown.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{orders}{sells}{money}{people}</nav>}
-      {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} x={x} offer={String(asked.offer ?? "")} />
+      {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} offer={String(asked.offer ?? "")} desk={{ api: `/selling/${id}`, list: `/selling/${id}?see=offers&`, place: a.place!, store, writes: mayWrite(x) }} />
         : tab === "disputes" ? await quarrels(x, person, quarrel) : tab === "ratings" ? <MyRatings id={id} r={await myRatings(person, id)} replies={x.may.includes("seller.disputes")} />
         : !sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>

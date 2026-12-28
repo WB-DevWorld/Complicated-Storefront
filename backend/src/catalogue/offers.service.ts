@@ -1,7 +1,8 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { Engine, engineDone, engineRefused } from "../engine/index.js"
-import { type Place, placeChanged, Registry, selling } from "../registry/index.js"
+import { Plans } from "../plans/index.js"
+import { type Place, placeChanged, Registry, Rights, selling } from "../registry/index.js"
 import { Stock } from "../stock/index.js"
 import { type Code, CODES } from "./codes.js"
 import { offerChanged } from "./events.js"
@@ -25,6 +26,7 @@ export type Shown = { offer: string; store: string; place: PlaceId; product: str
 const OFFER = `id, product, place, business, store, host, handle, language, currency, state, asked_at as asked, released::text, answer, item, refused, condition, revision, updated_at as updated`
 const history = historyOf("catalogue"), MOST_VERSIONS = 100
 const CHANGED = "Somebody changed this offer meanwhile. Load the page again, and look first what is there now.", NONE = "There is no such offer here.", ENDED = "This offer has ended. Make a new one."
+const FROM_PIM = "The products of this store come from the PIM. They are made and changed there."
 const empty = (x: string | null | undefined) => (x === undefined ? undefined : x?.trim() || null)
 const tail = (id: string) => id.replaceAll("-", "").slice(-10)
 const slug = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "") || "offer"
@@ -47,7 +49,7 @@ function countOf(typed: string): number {
  */
 @Injectable()
 export class Offers implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Engine) private readonly engine: Engine, @Inject(Stock) private readonly stock: Stock) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Plans) private readonly plans: Plans, @Inject(Engine) private readonly engine: Engine, @Inject(Stock) private readonly stock: Stock) {}
   /** A place that may not sell now can still prepare its offers. `shown` asks whether it may. */
   onModuleInit() {
     this.events.on(selling, "catalogue", "place", async (tx, { place }) => {
@@ -96,6 +98,28 @@ export class Offers implements OnModuleInit {
   /** What a person of the store reads: the offer, and who sells it. */
   private async asked(offers: Offer[], told: Told[]) {
     return Promise.all(told.map(async (o, i) => ({ ...o, place: offers[i]!.place, seller: (await this.registry.place(offers[i]!.place))!.name })))
+  }
+
+  // ---- A store that sells its own goods ----
+
+  /** The place where a store sells itself, and what this person may do with its goods there. `ours`: a company of the platform's owner, whose products come from the PIM. */
+  async ownOf(person: string, store: StoreId) {
+    const { may } = await this.rights.here(person, { store })
+    if (!may.includes("offers.see") && !may.includes("offers.edit")) refuse("You may not see the products here. Ask the owner.", 403)
+    const { own, key, name, business } = (await this.registry.store(store))!, edit = may.includes("offers.edit")
+    return { place: own, shop: key, name, ours: (await this.registry.business(business))!.ours, may: { edit, release: edit && may.includes("offers.decide") } }
+  }
+  /** Shows goods of the store itself at once: whoever decides for the store what is sold has nobody else to ask. */
+  async release(person: string, { store, name, offer: id, revision }: Of<"release">) {
+    const { place: at, ours, may } = await this.ownOf(person, store)
+    if (!may.release) refuse("You may not decide what is sold here. Ask the owner.", 403)
+    if (ours) refuse(FROM_PIM, 409)
+    return this.at(at, async (tx, place) => {
+      const offer = await this.own(tx, place, id, revision)
+      if (offer.state === "ended") refuse(ENDED, 409)
+      if (offer.state !== "draft" && !(await this.told(tx, [offer]))[0]!.changed) refuse("Customers see everything already.")
+      return this.show(tx, place.shop, offer, { id: null, name })
+    })
   }
 
   // ---- The seller ----
@@ -197,17 +221,21 @@ export class Offers implements OnModuleInit {
         return { done: true }
       }
       // It was whole when the seller asked, and may have been changed since.
-      const missing = missingIn((await this.told(tx, [offer]))[0]!)
-      if (missing.length) refuse(`This can't be shown yet. Missing: ${missing.join(", ")}`)
-      if (offer.state === "draft") await this.roomFor(tx, offer)
-      const [last] = await tx.query<{ id: string }>("select max(id)::text id from catalogue.said where product = $1", [offer.product])
-      await tx.query("update catalogue.offer_versions set released = true where offer = $1 and not off", [offer.id])
-      const state = offer.state === "draft" ? "live" : offer.state
-      await this.moved(tx, offer, { asked_at: null, answer: null, released: last!.id, state })
-      if (state === "live") await this.events.say(tx, offerChanged, { offer: offer.id })
-      await history.note(tx, shop, person, "offers", `Let the offer ${offer.handle} be shown`)
-      return { done: true }
+      return this.show(tx, shop, offer, person)
     })
+  }
+  /** From now on shoppers see all that was said up to now. */
+  private async show(tx: Tx, shop: string, offer: Offer, person: { id: number | null; name: string }) {
+    const missing = missingIn((await this.told(tx, [offer]))[0]!)
+    if (missing.length) refuse(`This can't be shown yet. Missing: ${missing.join(", ")}`)
+    if (offer.state === "draft") await this.roomFor(tx, offer)
+    const [last] = await tx.query<{ id: string }>("select max(id)::text id from catalogue.said where product = $1", [offer.product])
+    await tx.query("update catalogue.offer_versions set released = true where offer = $1 and not off", [offer.id])
+    const state = offer.state === "draft" ? "live" : offer.state
+    await this.moved(tx, offer, { asked_at: null, answer: null, released: last!.id, state })
+    if (state === "live") await this.events.say(tx, offerChanged, { offer: offer.id })
+    await history.note(tx, shop, person, "offers", `Let the offer ${offer.handle} be shown`)
+    return { done: true }
   }
 
   history() { return this.db.as("catalogue", history.waiting) }
@@ -241,13 +269,17 @@ export class Offers implements OnModuleInit {
     return offer
   }
 
-  /** A new seller has only so many offers at once: those on sale or paused, and those that wait for the store. */
+  /**
+   * A new seller has only so many offers at once: those on sale or paused, and those that wait for the store. For a
+   * store's own goods its plan says how many. A smaller plan takes nothing off sale. It only stops the next one.
+   */
   private async roomFor(tx: Tx, { id, place }: Offer) {
-    const { offers: most } = await this.registry.limitsOf(place, tx)
+    const { own, store } = (await this.registry.place(place, tx))!, most = own ? await this.plans.limitOf(store, "products", tx) : (await this.registry.limitsOf(place, tx)).offers
     if (most === null) return
     // One after the other, or two asked at the same moment would each find the last free one.
     await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`catalogue offers ${place}`])
     const [had] = await tx.query<{ n: number }>("select count(*)::int n from catalogue.offers where place = $1 and id <> $2 and (state in ('live', 'paused') or (state = 'draft' and asked_at is not null))", [place, id])
+    if (had!.n >= most && own) refuse(`This store's plan allows ${most || "no"} ${most === 1 ? "product" : "products"}. End one first, or its owner can choose a larger plan under Money and plan.`, 409)
     if (had!.n >= most) refuse(`A new seller can have ${most} ${most === 1 ? "offer" : "offers"} at once in this store. End one first, or ask the store for more.`, 409)
   }
 
