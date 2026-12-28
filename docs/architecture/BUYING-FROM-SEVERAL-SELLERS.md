@@ -8,9 +8,9 @@ What a customer sees in a store where several businesses sell: whose each produc
 
 ## Switching it on
 
-`"marketplace": true` in the shop's record. Only the server's file sets it, and the dashboard can't. It says how the shop reads goods and deliveries; whether a business may sell there is still decided in [the registry](BACK-END.md). `returnRequests` adds the form to send goods back. For parcels and returns the dashboard also needs `parts` in `BACKEND_PARTS`.
+`"marketplace": true` in the shop's record. A business that [opens a marketplace](OPENING-A-STORE.md#a-marketplace) has it from the start. For another shop the platform owner ticks "This shop is a marketplace" under Connections, or it stands in the server's file. The shop's server follows the dashboard only for shops named in `SETTINGS_MAY_SELL`. It says how the shop reads goods and deliveries; whether a business may sell there is still decided in [the registry](BACK-END.md). `returnRequests` adds the form to send goods back. For parcels and returns the dashboard also needs `parts` in `BACKEND_PARTS`.
 
-**Go back:** take it out. Orders that were made stay as they are, and are shown as one.
+**Go back:** take it out where it was set. Not ticked in the dashboard, the file decides. Orders that were made stay as they are, and are shown as one.
 
 **Never switch it on before a payment can be divided.** Medusa would then take one undivided payment for everybody's goods.
 
