@@ -1,9 +1,9 @@
 import Link from "next/link"
-import { atMost } from "@/lib/limit"
 import { claimOrder, NoAnswer, order, type PastOrder, Refused } from "@/lib/medusa"
 import { sealOrder, stillOpen } from "@/lib/order-link"
 import { goTo, type place } from "@/lib/page"
 import { read } from "@/lib/session"
+import { togetherAtMost } from "@/lib/shared-count"
 import { hasCustomers, hasOrder, NoCustomer, orderNote, strangerTo } from "./customer"
 import type { Person } from "./kit/index.mjs"
 import { Stranger } from "./parts"
@@ -26,8 +26,8 @@ const justMade = (at: string | undefined, now = Date.now()) => now - Date.parse(
 const ownBrowser = async (w: Where, o: { id: string; created_at?: string }) => justMade(o.created_at) && (await read(w.shop, "order", w.country)) === o.id
 /** The last nine digits, so that +233 20… and 020… are one number. */
 const digits = (phone: string | null | undefined) => (phone ?? "").replace(/\D/g, "").slice(-9)
-/** Wrong numbers for one order, each hour, in each copy of the shop. Only somebody with one of the other two proofs counts, so a stranger can't use them up. */
-const tries = atMost(3_600_000), TRIES = 5
+/** Wrong numbers for one order, each hour, over all copies of the shop (shared-count.ts). Only somebody with one of the other two proofs counts, so a stranger can't use them up. */
+const tries = togetherAtMost("keep-order", 3_600_000), TRIES = 5
 const sameEmail = (person: Person, o: PastOrder) => !!person.emailVerified && !!person.email && person.email.toLowerCase() === o.email?.toLowerCase()
 export const samePhone = (a: string | null | undefined, b: string | null | undefined) => digits(a).length === 9 && digits(a) === digits(b)
 
@@ -65,8 +65,8 @@ export async function keepOrder(w: Where, person: Person, id: string, link: stri
     const o = await order(shop, id) as PastOrder | null
     if (!o || !stillOpen(o.created_at)) return goTo(`${back}?keep=no`)
     const own = await ownBrowser(w, o), mine = sameEmail(person, o)
-    const knows = () => tries(`${shop.id}|${id}`, TRIES) && samePhone(phone, o.shipping_address?.phone)
-    if (!(own && mine) && !((own || mine) && knows())) return goTo(`${back}?keep=no`)
+    const knows = async () => await tries(`${shop.id}|${id}`, TRIES) && samePhone(phone, o.shipping_address?.phone)
+    if (!(own && mine) && !((own || mine) && await knows())) return goTo(`${back}?keep=no`)
     await claimOrder(shop, await orderNote(shop, person, id, own ? undefined : person.email ?? undefined))
   } catch (error) {
     // Their email isn't confirmed, or has another account: the account page says which, and what to do.

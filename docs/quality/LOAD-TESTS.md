@@ -12,6 +12,7 @@ By hand, one at a time, on a computer that does nothing else. GitHub's checks ne
 |---|---|---|
 | `pnpm test:scale pages` | the shop | One copy of the shop with 1,000 shops in its settings. Visitors come at a fixed rate that rises step by step, and don't wait for each other: of 100 pages 15 home pages, 35 lists, 40 products, 10 searches. A page counts from when it should have been asked for. `COPIES=2` measures two copies |
 | `pnpm test:scale products` | the shop | 50,000 to 200,000 products in one shop. Then 1,000 shops with 500 each, opened one after the other in one copy |
+| `REDIS=<path of redis-server> pnpm test:scale copies` | the shop | Five copies of the shop (`COPIES`). One visitor sends 350 forms, spread over all of them: with a store that the copies share, while it hangs, is gone and is back, and without one |
 | `pnpm test:scale orders` | `backend/` | Notices of orders into the built back end with its worker and a real Postgres: at a steady rate, and all at once. One marketplace has 200 sellers. At the end every order, part, amount and ledger entry is counted |
 | `pnpm test:scale search` | `backend/` | 500,000 offers of 1,000 stores in [the search over all stores](../architecture/SEARCH-ALL-STORES.md), typical questions alone and 20 at once, and Postgres' plan for the slowest |
 
@@ -29,6 +30,7 @@ Each file begins with its settings, such as `RATES` or `ORDERS`. The last two ne
 | 500,000 products in one shop | The list takes 1.4 GB. Reading it takes 18 seconds and 2,500 questions to Medusa. A page of all products takes 3.3 seconds, a search 1.1 | | **No.** See below |
 | 20,000 orders in an hour | All 20,000 in **24 minutes** with two workers, 13.7 a second, every count exact. One worker: 8.9 a second (500 orders). At a steady 5.6 a second one worker was done with an order after 0.8 seconds, 95% within 1.7. With a Medusa that takes 150 ms for an answer, one worker made 2.8 a second, which is too few, and three made 8.0 | | **Yes**, with a quick Medusa or several workers |
 | One store with 200 sellers | Orders of two sellers each, and one order with goods of all 200. No order was lost or doubled, also when a notice came twice | | **Yes** |
+| Limits that hold over all copies (measured with the pull request that added `LIMITS_URL`) | A visitor may send 60 forms a minute. Of 350, spread over five copies, **60** got through, also with 100 at the same moment. While the store hung or was gone, 300 got through (60 in each copy) and no page failed. The longest anybody waited because the store hung was 0.22 seconds. When it was back: 60 again | | **Yes** |
 | Search over 500,000 offers | A usual word 33 to 44 ms, the most common one 206, ten words 395. With 20 people asking at once: 67 mixed answers a second, 95% within 0.7 seconds | | **Yes** for usual words |
 
 "Passed" for pages means: 95 of 100 visitors had their page within a second and nothing went wrong. Visitors whom the shop [asked to come back in a moment](../runbooks/HOSTING.md#too-many-requests) count as not served.

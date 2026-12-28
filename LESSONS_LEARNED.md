@@ -195,7 +195,7 @@ Some lessons stand in the file under another subject than here.
 1. **Context.** While one shop is loaded at a time, the shop's server asks a shared cache and gives up after a short while.
 2. **Challenge.** Under load it gave up on answers that had already arrived.
 3. **Root cause.** The server itself was busy. When it came back to its work, the time limit's turn came before the reading of the answer.
-4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-cache.ts`), and gives up only then.
+4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-store.ts`), and gives up only then.
 5. **Outcome.** The test with thousands of shops passes, and a cache that is really away is still left quickly.
 6. **What we learned.** A time limit measures the one who waits too, not only the other side.
 7. **Do.** Let a program read what has arrived before it calls the other side slow.

@@ -28,10 +28,10 @@ describe("the link to confirm", () => {
   })
   it("never shows it", () => expect(Buffer.from(passFor(a, "ama@example.test"), "base64url").toString("latin1")).not.toContain("ama"))
 })
-it("counts again after a day", () => {
+it("counts again after a day", async () => {
   const ask = (email: string, now: number) => mayAsk(a, a.newsletter, email, null, now)
-  expect([ask("x@a.test", 1), ask("X+b@a.test", 1), ask("x@a.test", 1), ask("y@a.test", 1), ask("z@a.test", 1)]).toEqual(["send", "send", "quiet", "send", "full"])
-  expect(ask("x@a.test", DAY + 1)).toBe("send")
+  expect([await ask("x@a.test", 1), await ask("X+b@a.test", 1), await ask("x@a.test", 1), await ask("y@a.test", 1), await ask("z@a.test", 1)]).toEqual(["send", "send", "quiet", "send", "full"])
+  expect(await ask("x@a.test", DAY + 1)).toBe("send")
 })
 it("escapes a shop's name in the email, in both languages", () => {
   for (const lang of ["en", "fr"] as const) {

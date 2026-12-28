@@ -267,6 +267,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
 | `ADDRESS_FROM` | `router`: every request comes through a router that adds the caller to `x-forwarded-for`. Left out, a shop without an edge key has no limits ([why](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) | Set in `deploy/compose.yml` |
+| `LIMITS_URL` | A Redis in which all copies of the shop [count visitors together](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts). Left out, each copy counts for itself | No. Needed with more than two copies |
 | `ORDER_EMAIL_MARKS` | The folder of marks for [order emails](ORDER-EMAILS.md#where-the-marks-are) | Set by `deploy/render.mjs` when a shop sends them |
 | `ORDER_EMAILS_BY_BACKEND`, `ORDER_EMAILS_AGAIN_SECONDS` | The shops whose [order emails the back end sends](ORDER-EMAILS.md#sent-by-the-back-end), with commas; and the seconds between two tries of what couldn't be handed over, 60 when left out | No |
 | `SETTINGS_ON_DEMAND`, `SETTINGS_CACHE_URL` | `1`: [a shop is loaded when somebody opens it](PUBLISHED-SETTINGS.md), and the cache that several servers share | No |

@@ -2,9 +2,9 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { hostname } from "node:os"
 import { join } from "node:path"
-import { createClient } from "@redis/client"
 import { type Kept, keptSchema } from "@/settings/on-demand"
 import { say } from "./published"
+import { openShared } from "./shared-store"
 
 /**
  * Where a server that loads one shop at a time keeps the records it has taken (on-demand.ts): in a cache that
@@ -13,7 +13,7 @@ import { say } from "./published"
  * waited for: what is slow, broken or somebody else's counts as not there. A record holds only names of keys
  * and locked keys.
  */
-const PATIENCE = 200, PAUSE = 5_000, WEEK = 7 * 86_400_000
+const WEEK = 7 * 86_400_000
 export type Store = {
   /** From the shared cache alone. */
   shared: (id: string) => Promise<Kept | null>
@@ -34,27 +34,8 @@ export function unsign(key: string, name: string, text: string | null | undefine
 }
 export const sign = (key: string, name: string, value: unknown) => { const json = JSON.stringify(value); return `${createHmac("sha256", key).update(`${name}|${json}`).digest("base64url")}.${json}` }
 
-type Client = Pick<ReturnType<typeof createClient>, "get" | "set" | "del" | "isReady">
-/** Asks the cache, for a fifth of a second at most. After a fault nobody asks it for a while, so no visitor waits for a cache that hangs. When this server itself was busy, an answer that is already here is read first (setImmediate). */
-function quickly(client: Client) {
-  let away = 0
-  return async <T>(work: (c: Client) => Promise<T>): Promise<T | null> => {
-    if (Date.now() < away || !client.isReady) return null
-    let timer: NodeJS.Timeout | undefined
-    try { return await Promise.race([work(client), new Promise<never>((_, no) => { timer = setTimeout(() => setImmediate(() => no(new Error(`no answer in ${PATIENCE} ms`))), PATIENCE) })]) } catch (error) {
-      away = Date.now() + PAUSE
-      say("settings_cache_failed", { reason: (error as Error).message.slice(0, 200) })
-      return null
-    } finally { clearTimeout(timer) }
-  }
-}
-
 export function openStore({ key, cache, copy }: { key: string; cache?: string; copy?: string }): Store & { close: () => void } {
-  const client = cache ? createClient({ url: cache, disableOfflineQueue: true, socket: { connectTimeout: 2000, reconnectStrategy: (tries) => Math.min(tries * 500, PAUSE) } }) : null
-  // Without a listener, a cache that goes away would end the whole process.
-  client?.on("error", (error: Error) => say("settings_cache_away", { reason: (error.message || error.name).slice(0, 200) }))
-  void client?.connect().catch(() => { /* said above; it goes on trying */ })
-  const ask = client && quickly(client as Client)
+  const cached = cache ? openShared(cache, (what, reason) => { if (what !== "ready") say(`settings_cache_${what}`, { reason }) }) : null, ask = cached?.ask
   // Another environment in the same cache has another key, and never meets these.
   const name = (id: string) => `shop-record:1:${createHash("sha256").update(`cache|${key}`).digest("hex").slice(0, 12)}:${id}`
   const folder = copy && `${copy}.shops`, path = (id: string) => join(/*turbopackIgnore: true*/ folder!, `${id}.json`)
@@ -77,6 +58,6 @@ export function openStore({ key, cache, copy }: { key: string; cache?: string; c
     // No shop can have this name.
     readList: async () => unsign(key, name("_list"), (ask && await ask((c) => c.get(name("_list")))) as string | null) ?? await readFrom("_list"),
     keepList: async (list) => { await Promise.all([ask?.((c) => c.set(name("_list"), sign(key, name("_list"), list), { expiration: { type: "PX", value: WEEK } })), write("_list", list)]) },
-    close: () => { try { client?.destroy() } catch { /* it never opened */ } },
+    close: () => cached?.close(),
   }
 }
