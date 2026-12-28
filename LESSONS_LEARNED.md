@@ -1154,3 +1154,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The test that switches the move on finds and erases both copies.
 6. **What we learned.** Work that starts by itself at the first use changes what the first question sees.
 7. **Do.** Whatever reads both sides of a move has to settle first which side counts, and has a test that begins right after the switch.
+
+### The name that went back to "Delivery"
+
+1. **Context.** On 28 December 2026 the walk through a whole order used the sellers' page for ways of delivery for the first time.
+2. **Challenge.** A name typed right after the page opened was lost without a word, and the ready-made name was saved.
+3. **Root cause.** The form shows before its script is there. A box whose words React holds (`value` with `onChange`) goes back to React's words when the script starts. Our button waited for the script, the boxes didn't.
+4. **Action.** In `dashboard/src/components/delivery-actions.tsx` the boxes keep their own words (`defaultValue`, `defaultChecked`), and the script reads once what was chosen before it came.
+5. **Outcome.** `dashboard/tests/selling-ways.test.ts` holds the scripts back, types and chooses, lets them come, and finds everything kept. Without the repair it fails.
+6. **What we learned.** On a fast computer nobody types that early, so tests don't see it. On a slow phone people do.
+7. **Do.** Let boxes in a form keep their own words. Where React has to hold them, keep the box shut until the script is there. Other forms of the dashboard still hold theirs and weren't looked at.
