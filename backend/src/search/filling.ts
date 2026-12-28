@@ -65,8 +65,8 @@ export class Filling implements OnModuleInit {
     })
   }
 
-  done({ store, turn, sold }: z.infer<typeof doneShape>) {
-    return this.db.as("search", async (tx) => {
+  async done({ store, turn, sold }: z.infer<typeof doneShape>) {
+    await this.db.as("search", async (tx) => {
       await this.mine(tx, store, turn)
       await tx.query("delete from search.goods g where store = $1 and not exists (select 1 from search.met m where m.turn = $2 and m.currency = g.currency and m.item = g.item)", [store, turn])
       await tx.query("delete from search.met where turn = $1", [turn])
@@ -74,6 +74,8 @@ export class Filling implements OnModuleInit {
       await tx.query("insert into search.sold_in (store, country, currency) select $1, * from unnest($2::text[], $3::text[]) on conflict do nothing", [store, sold.map((s) => s.country), sold.map((s) => s.currency)])
       await tx.query("update search.stores set read_at = now(), turn = null, turn_at = null where store = $1", [store])
     })
+    // Apart, because it may take a second, and the store is read whether this works or not.
+    await this.db.as("search", (tx) => tx.query("select search.count_anew()")).catch((error: Error) => console.error(JSON.stringify({ event: "search_not_counted", reason: error.message })))
   }
 
   /** The seller places that these goods name. One that isn't in this store counts as not named. */
