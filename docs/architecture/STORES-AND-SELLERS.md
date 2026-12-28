@@ -13,7 +13,7 @@ One core carries two kinds of store: a **single-brand store**, which sells its o
 | Business | A company or trader. It may own stores, sell in others' stores, or both | `biz_` | `registry` |
 | Store | A shop with its own address, look and rules. `kind` is `single` or `marketplace` | `sto_` | `registry` |
 | Seller place | The right of one business to sell in one store, with a status | `plc_` | `registry` |
-| Terms of a place | Commission and days until payout, from a day on. Rows are only added | | `registry` |
+| Terms of a place | Commission and days until payout, from a day on. Rows are only added. The only home of both: a longer wait for a new seller is a row here too | | `registry` |
 | Person's rights | What a person may do on the platform, for a business, in a store or in a place | | `registry` |
 | Receiving account | Where a business's money goes. Only the payment service's code and the last digits, never the whole number | `rcv_` | `receiving` |
 | Plan | What a store may use and what it pays for that | | `plans` |
@@ -39,7 +39,7 @@ One core carries two kinds of store: a **single-brand store**, which sells its o
 | Store | `preparing`, `open`, `paused`, `suspended`, `closed` | Its business; `suspended` by the platform |
 | Place | `active`, `paused`, `suspended`, `closed` | The seller pauses; the store or the platform suspends |
 
-No place exists before approval: an application belongs to `sellers`. Something may be sold only while the business, the store **and** the place are active or open. `registry` answers that question in one function, and nobody works it out again. When the answer changes, it says `registry.selling`. Suspending stops new sales. Orders already paid are still delivered and refunded.
+No place exists before approval: an application belongs to `sellers`. Something may be sold only while the business, the store **and** the place are active or open. `registry` answers that question in one function, and nobody works it out again. When the answer changes, it says `registry.selling`. Suspending stops new sales and new payouts, and the balance stays. Orders already paid are still delivered and refunded. A paused or closed seller is still paid what is owed.
 
 ## Which area may use which
 
@@ -53,8 +53,8 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `plans` | `registry` |
 | `catalogue` | `registry`, `engine` |
 | `opening` | `registry`, `engine`, `receiving`, `plans` |
-| `parts` | `registry`, `engine`, `sales` |
-| `ledger` | `registry`, `receiving`, `parts` |
+| `ledger` | `registry`, only to hear when a place may no longer sell. Terms and amounts are handed to it |
+| `parts` | `registry`, `engine`, `receiving`, `sales`, `ledger` |
 | `sellers` | `registry`, `parts` |
 | `search` | `registry`, `catalogue` |
 | `insight` | Everything, as today |
@@ -64,7 +64,7 @@ Each pull request adds its own area to `AREAS` in `backend/src/platform/database
 ## Keeping businesses apart
 
 1. **Two columns.** Every row that belongs to somebody has `business`: whose data it is. In a marketplace a row that the store's owner may see too also has `host`: the business that owns the store. In a single-brand store both are the same. Where useful it has `store` and `place` as well.
-2. **The database refuses the rest.** Each such table has row level security, with one rule: `business` or `host` is the business in `app.business`. The setting is made for one transaction. Without it, no row is seen. The platform's own work sets `app.scope` to `platform`, and that is written in the history.
+2. **The database refuses the rest.** Each such table has row level security, with one rule: `business` or `host` is the business in `app.business`. The setting is made for one transaction, which can be narrowed further to one store or place (`app.store`, `app.place`). Without it, no row is seen. The platform's own work sets `app.scope` to `platform`. What a person or program changes that way is written in the history.
 3. **What the store's owner must not see goes into a table without `host`:** a seller's costs, drafts, bank details and other stores.
 4. **The code asks for it.** A transaction for an area can't begin without saying for whom: a business or the platform. `registry` publishes the pattern.
 5. **A function that runs with its owner's rights (`security definer`) passes by these rules.** It checks the business itself, or it isn't used.
@@ -81,7 +81,7 @@ Tables from before keep their column with the shop's short name or sales channel
 - **Each place has its own shipping profile.** Medusa then refuses an order until every seller's delivery is chosen, and adds the fees *(tried)*. With one profile for all, the second delivery replaces the first and a fee is lost *(tried)*.
 - **Medusa's codes are ours:** the `sku` is the id of the offer's version, and the handle ends in a part of the offer's id. Medusa refuses the same handle, SKU, barcode or category address twice, also in different stores *(tried)*. The seller's own code and barcode stay in `catalogue`.
 - **Categories are visible with every store's key** *(tried)*. The shop shows only those that the core names for the store.
-- **Only `engine` writes to Medusa**, apart from the Bridge. Another area says what it wants with the event `engine.wanted`, and hears `engine.done` or `engine.refused`. `engine` keeps the links and looks regularly whether Medusa still agrees. `sales` goes on reading orders.
+- **Only `engine` writes to Medusa**, apart from the Bridge. Another area says what it wants with the event `engine.wanted`, and hears `engine.done` or `engine.refused`. Each area that needs a new kind of thing in Medusa adds one file to `engine`. `engine` keeps the links and looks regularly whether Medusa still agrees. `sales` goes on reading orders.
 - **Nobody of a business or seller gets a login or key for Medusa.** It has no walls inside.
 
 ## An order, its parts and its money
@@ -92,14 +92,16 @@ Tables from before keep their column with the shop's short name or sales channel
 
 **The parts of an order add up to the order**, to the last minor unit: goods, less discounts, plus delivery and tax. A test holds this. A discount counts against the seller of the line, unless the store pays for it, and then the part says so.
 
-| Event | Said when | Carries |
-|---|---|---|
-| `parts.paid` | The payment is confirmed | Part, place, currency, amounts, terms |
-| `parts.cancelled` | Not sent and not wanted any more | Part, amounts |
-| `parts.sent`, `parts.delivered` | | Part, time |
-| `parts.refunded` | Money really went back, not when it was promised | Part, refund's id, amounts of goods, delivery and tax |
+The events are given out by `ledger` and said by `parts`:
 
-An event names the part and what can't change any more. For everything else the listener asks. The same event may come twice.
+| Event | Said when |
+|---|---|
+| `orderPaid` | The payment is confirmed. It carries each part with its amounts, commission and share, as they were in the quote that was really paid |
+| `partRefunded` | Money really went back, not when it was promised. With the refund's id and its goods, delivery and tax |
+| `partDelivered`, `partClosed` | With the time |
+| `partHeld` | An open return or quarrel holds a part's money, or lets it go again. `sellers` tells `parts`, and only `parts` says it |
+
+An event names the part and what can't change any more. The same event may come twice, and they may come in any order.
 
 **The ledger** has entries whose lines add up to nothing in each currency: what one account gains, another gives. Nothing is changed or deleted, and a mistake is answered by a second entry. Each entry carries what caused it as a unique key, so a repeated event books nothing.
 
@@ -107,7 +109,11 @@ An event names the part and what can't change any more. For everything else the 
 
 **We never hold a seller's money.** The payment service divides each payment between the receiving accounts. Three questions are open, and code must not hide them: who pays when a divided payment is refunded, whether a share can wait until delivery, and what the law asks for. Until they are answered, payments are divided only with test keys, and the setting that allows it for real is off.
 
-**Payment must work while the core is away.** So Medusa never asks the core in the middle of a checkout. `engine` puts each place's receiving account and commission into Medusa beforehand, where no store key can read them. If they are missing for a place, its goods can't be paid for. The way to do this is to be proven first, by `engine` and `parts`.
+**When a payment needs the core.** The division is worked out in one place only, `ledger`, because a sum worked out twice will differ once.
+
+- **A store with one place never needs the core to sell.** `engine` puts its receiving account and the platform's fee into Medusa beforehand. The ledger books what the payment service really divided, and says so when that isn't what it would have worked out.
+- **A basket in a marketplace gets a quote before the customer pays.** Medusa's payment module asks `parts` once, when the payment begins, with the basket, the payment session and the amount. The answer is kept by payment session and never changes. When the parts don't add up to the amount, or the core doesn't answer within about two seconds, the payment doesn't begin. The customer keeps the basket and can try again. Money is never divided by a guess, and nothing asks the core after the quote.
+- **What Medusa keeps about accounts and fees must not be readable with a store key.** That is tried on a real Medusa for products, baskets, orders and channels, with every field asked for by name.
 
 ## Who sees what
 
@@ -123,7 +129,7 @@ A seller gets the name, address and phone number that a delivery needs, only for
 
 ## Building it side by side
 
-- **Database steps merge one after another,** in the order that `registry` gives. Each area has its own folder and changes no other area's tables.
+- **Database steps merge one after another,** in any order once `registry` is in. Each area has its own folder and changes no other area's tables. A table may point to the ids in `registry`, and to no other area's.
 - **Everything arrives switched off,** with its word in `BACKEND_PARTS`.
 - **Until another area is merged,** put a small file with the functions you need between you and it, with the names from this page, and one made-up answer for tests.
 - **A change to this page** goes to its keeper first when it touches an id, an event, a status, a column of rule 1 or the direction of an arrow. Everything else inside an area is decided by whoever builds it.
