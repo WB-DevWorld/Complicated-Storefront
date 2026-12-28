@@ -39,6 +39,12 @@ export async function twoShops() {
     // What staff approve once the waiting days are over, and hand on.
     await db.as("partners", (tx) => tx.query(`with p as (select id from partners.partners where shop = $1), l as (insert into partners.lines (shop, partner, order_id, placed_at, currency, step, decision, base, rate, amount, staff, who) select $1, id, $1, now(), 'GHS', 1, 'counts', 1000, 500, 50, 7, $2 from p returning id),
       h as (insert into partners.handed (shop, partner, currency, amount, reference, staff, who) select $1, id, 'GHS', 50, $2, 7, $2 from p returning id) insert into partners.handed_lines (shop, line, handed) select $1, l.id, h.id from l, h`, [shop, words]))
+    // What each has in stock, with a day without.
+    await db.as("stock", async (tx) => {
+      const channel = `sc_${shop}`
+      await tx.query("insert into stock.channels (channel, read_at) values ($1, now())", [channel]); await tx.query("insert into stock.days (channel, day) values ($1, $2)", [channel, day]); await tx.query("insert into stock.out_days (channel, variant, day) values ($1, $2, $3)", [channel, `${shop}_variant`, day])
+      await tx.query("insert into stock.variants (channel, product, variant, title, on_sale, made_at, categories, counted, backorder, placed, available, first_day, seen_in_stock) values ($1, $2, $3, $4, true, now(), '{}', true, false, true, 0, $5, false)", [channel, `${shop}_product`, `${shop}_variant`, words, day])
+    })
     // What the worker writes: a line for ERPNext and an email.
     await db.as("service", async (tx) => {
       await tx.query("insert into service.want_lines (shop, ref, asked, quantity, customers) values ($1, $2, $3, 1, 1)", [shop, `ref-${shop}`, words])

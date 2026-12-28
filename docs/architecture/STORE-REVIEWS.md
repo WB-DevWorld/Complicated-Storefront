@@ -18,8 +18,8 @@ It isn't the company's analysis over all systems, which is a project of its own.
 
 ## Where the numbers come from
 
-- **Sales, for now:** the pieces of each product in the orders that the shop counted. They were not checked for payment or refunds, so the page shows no amount beside them.
-- **Sales, later:** order lines, less what came back. `insight` asks for them through one small interface, `SoldLines` in `backend/src/insight/goods.service.ts`. The area that keeps each seller's part of an order is to fill it. The answer names its source (`counted` or `orders`), and the page says it in words. With order lines the page shows amounts too, and tells sold-out variants apart.
+- **Sales, from the lines of orders:** paid goods less what came back, without tax and delivery, as [`parts`](ORDER-PARTS.md) keeps them. Orders paid with test money are left out. This is used once `parts` has read every earlier order and the registry knows whose the shop's sales channel is. The page then shows amounts too, and tells sold-out variants apart.
+- **Sales, until then:** the pieces of each product in the orders that the shop counted. They were not checked for payment or refunds, so the page shows no amount beside them. The answer names its source (`orders` or `counted`), and the page says it in words.
 - **Stock:** the area `stock` in the back end asks Medusa every `STOCK_SECONDS`. It works out what a customer can have as Medusa does: the scarcest part decides, reserved pieces don't count, and only the places that the shop sells from. On 28 December 2026 this gave the same numbers as Medusa 2.24.3 itself gave a customer, for boxes cut from single pieces, uncounted goods and goods without a place.
 
 ## How stock is read
@@ -40,17 +40,17 @@ Medusa and ERPNext own the stock. Nobody sells by this copy, and nothing is sent
 | `money.see` as well | What goods brought, once order lines are there |
 | `wants.manage` or `support.answer` as well | How many customers wait, and what they ask for. Never who |
 
-A shop that shares its sales channel with another is refused, as on [the page of profit](BACK-END.md#how-the-profit-report-counts).
+A shop that shares its sales channel with another is refused, as on [the page of profit](BACK-END.md#how-the-profit-report-counts). The back end refuses a channel of another business, and every row of stock carries its business and store ([how that is kept](BACK-END.md#rules-and-what-enforces-them)).
 
 ## Switch it on and off
 
-It needs [the back end](BACK-END.md) with `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `STOCK_SECONDS`, such as `3600`, and `goods` in `BACKEND_PARTS` on the dashboard. The shop must count (Countries and payment), or nothing sold shows. **Go back:** take `goods` out, and empty `STOCK_SECONDS`.
+It needs [the back end](BACK-END.md) with `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `STOCK_SECONDS`, such as `3600`, and `goods` in `BACKEND_PARTS` on the dashboard. The shop must count (Countries and payment), or nothing sold shows. With `PARTS_SECONDS` there as well, sales come from the lines of orders. **Go back:** take `goods` out, and empty `STOCK_SECONDS`.
 
 **Look at first:** 10,000 products are 200 questions to Medusa for each look. That was not tried. When a look fails, the log says `stock_not_read` with the channel, and `product_not_understood` with the product's number.
 
 ## For one seller
 
-The calculation (`backend/src/insight/goods.ts`) takes products and order lines and doesn't ask whose they are, and `SoldLines` already takes a seller's place. What is missing is which products belong to a place, and an address that takes one. Both wait for the register of businesses, stores and sellers.
+Not built yet. The calculation (`backend/src/insight/goods.ts`) doesn't ask whose the goods are, and `Parts.sold` already takes a seller's place. What is missing is an address that takes a place, which products of the stock belong to it, and the page.
 
 ## Where it is
 

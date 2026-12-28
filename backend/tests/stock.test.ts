@@ -1,6 +1,7 @@
 // What each sales channel has in stock: read regularly from a pretend Medusa, whole or not at all.
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
-import { Database, Rounds } from "../src/platform/index.js"
+import { Database, Events, Rounds } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import { Stock } from "../src/stock/index.js"
 import { productOf, startBackend } from "./start.js"
 
@@ -66,6 +67,13 @@ it("keeps two channels apart, and a fault with one holds up no other", async () 
   await look(); expect((await of()).readAt).toBeNull(); expect((await of("sc_two")).kinds.map((k) => k.product)).toEqual(["prod_b", "prod_c"])
   on.medusa.before = () => {}; on.medusa.away = false; await look(); expect((await of()).kinds.map((k) => k.product)).toEqual(["prod_a", "prod_c"])
   wrong.mockRestore()
+})
+
+it("learns whose the stock is, also when that is said only later", async () => {
+  const registry = on.app.get(Registry), store = await registry.houseStore("late"), whose = async () => (await Promise.all(["channels", "variants", "days", "out_days"].map(async (t) => (await db.pool.query(`select distinct store from stock.${t}`)).rows))).flat()
+  put(productOf("prod_a", [{ id: "v_a", parts: [{ at: { sloc_one: [0, 0] } }] }])); await of(); await look(); expect(await whose()).toEqual(Array(4).fill({ store: null }))
+  await registry.name(store.id, { system: "medusa", kind: "sales_channel", theirs: "sc_one" }, "test"); const events = on.app.get(Events); while (await events.runOne());
+  expect(await whose()).toEqual(Array(4).fill({ store: store.id })); await look(); expect((await of()).kinds).toHaveLength(1)
 })
 
 it("counts a day as out of stock only when nobody could buy at any look of it", async () => {

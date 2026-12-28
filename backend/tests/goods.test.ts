@@ -1,16 +1,17 @@
 // What sells and what is missing: the calculation by itself, and the question the dashboard asks.
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { goodsReport, type SoldLine, soldCounted, soldFrom } from "../src/insight/goods.js"
-import { GoodsReports, type SoldLines } from "../src/insight/index.js"
+import { goodsReport, soldCounted, soldFrom } from "../src/insight/goods.js"
 import { Totals } from "../src/measuring/index.js"
-import { Database, Rounds } from "../src/platform/index.js"
+import type { SoldLine } from "../src/parts/index.js"
+import { Database, newId, newPlaceId, Rounds } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import type { Held } from "../src/stock/index.js"
 import { BACKEND_KEY, productOf, startBackend } from "./start.js"
 
-const TODAY = new Date("2026-12-28T12:00:00Z")
+const PLACE = newPlaceId(), TODAY = new Date("2026-12-28T12:00:00Z")
 const held = (product: string, variant: string, more: Partial<Held> = {}): Held => ({ product, variant, title: `Goods ${product}`, handle: product, on_sale: true, made_at: new Date("2026-01-01"), categories: [], variant_title: variant.toUpperCase(), sku: null, counted: true, backorder: false, placed: true, available: 10, first_day: "2026-10-01", seen_in_stock: true, out_days: 0, ...more })
-const line = (product: string, more: Partial<SoldLine> = {}): SoldLine => ({ order: "o1", placedAt: "2026-12-20T10:00:00Z", currency: "GHS", product, variant: `${product}1`, title: product, pieces: 1, goods: 1000, place: null, state: "paid", piecesReturned: 0, refunded: 0, ...more })
+const line = (product: string, more: Partial<SoldLine> = {}): SoldLine => ({ order: "o1", placedAt: "2026-12-20T10:00:00Z", currency: "GHS", product, variant: `${product}1`, title: product, pieces: 1, goods: 1000, place: PLACE, state: "paid", piecesReturned: 0, refunded: 0, ...more })
 const report = (more: Partial<Parameters<typeof goodsReport>[0]> = {}) => goodsReport({ days: 30, from: "2026-11-28", now: new Map(), earlier: new Map(), kinds: [], asked: [], ...more }, TODAY)
 
 it("counts what was paid for and kept, each currency by itself", () => {
@@ -77,15 +78,34 @@ it("answers only the dashboard, and refuses what doesn't fit", async () => {
   expect((await on.app.get(Database).pool.query("select channel from stock.channels")).rows).toEqual([{ channel: "sc_one" }])
 })
 
-it("uses order lines as soon as somebody gives them, and says up to when they are complete", async () => {
-  const at = (ago: number) => `${day(ago)}T10:00:00Z`, asked: unknown[] = [], reports = on.app.get(GoodsReports) as unknown as { lines?: SoldLines }
-  let until: Date | null = null, lines: SoldLine[] | null = [line("prod_a", { variant: "prod_a_one", placedAt: at(2), pieces: 2, goods: 9000 }), line("prod_a", { variant: "prod_a_one", placedAt: at(9) })]
-  reports.lines = { sold: async (of) => { asked.push(of); return lines }, completeUntil: async () => until }
-  try {
-    expect((await call(week)).body).toMatchObject({ source: "orders", complete: false, ordersUntil: null, pieces: 2, earlier: 1, best: [{ product: "prod_a", amounts: [{ currency: "GHS", amount: 9000 }] }] })
-    expect(asked).toEqual([{ channel: "sc_one", shop: "north", from: new Date(day(14)), before: new Date(day(0)) }])
-    until = new Date(day(0)); expect((await call(week)).body).toMatchObject({ complete: true, ordersUntil: until.toISOString() })
-    // A shop whose lines nobody keeps is not a shop without sales.
-    lines = null; expect((await call(week)).body).toMatchObject({ source: "counted", complete: false, ordersUntil: null, pieces: 7 })
-  } finally { delete reports.lines }
+/** An order of a store as the area `parts` keeps it: one line, paid unless said otherwise, placed so many days ago. */
+async function sold(id: string, key: string, ago: number, more: { product?: string | null; pieces?: number; goods?: number; paid?: boolean; test?: boolean; back?: object } = {}) {
+  const store = (await on.app.get(Registry).storeByKey(key))!, at = `${day(ago)}T10:00:00Z`, part = newId("prt"), goods = more.goods ?? 1000, five = [store.business, store.business, store.id, store.own]
+  await on.app.get(Database).as("parts", async (tx) => {
+    await tx.query("insert into parts.orders (id, number, business, store, currency, total, test, placed_at) values ($1, 1, $2, $3, 'GHS', $4, $5, $6)", [id, store.business, store.id, goods, more.test ?? false, at])
+    await tx.query("insert into parts.parts (id, business, host, store, place, order_id, currency, placed_at, paid_at, test, goods, goods_tax, delivery, delivery_tax, state, return_days) values ($1, $2, $3, $4, $5, $6, 'GHS', $7, $8, $9, $10, 0, 0, 0, 'ready', 14)", [part, ...five, id, at, more.paid === false ? null : at, more.test ?? false, goods])
+    await tx.query("insert into parts.lines (id, part, business, host, store, place, product, variant, title, pieces, total, tax) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0)", [`line-${id}`, part, ...five, more.product === undefined ? "prod_a" : more.product, more.product === null ? null : "prod_a_one", more.product === null ? "Paint, mixed by hand" : "Goods prod_a", more.pieces ?? 1, goods])
+  })
+}
+const readUntil = (at: Date) => on.app.get(Database).as("parts", (tx) => tx.query("insert into parts.reach (complete_at) values ($1) on conflict (the_one) do update set complete_at = excluded.complete_at", [at]))
+
+it("uses the lines of orders once they are read, and says up to when they are complete", async () => {
+  const registry = on.app.get(Registry), north = (await registry.storeByKey("north"))!; await registry.houseStore("south")
+  await sold("o1", "north", 2, { pieces: 2, goods: 9000 }); await sold("o2", "north", 9); await sold("o3", "north", 3, { product: null, goods: 500 })
+  // Not paid, not real, today, and another shop's.
+  await sold("o4", "north", 2, { paid: false, pieces: 9 }); await sold("o5", "north", 2, { test: true, pieces: 9 }); await sold("o6", "north", 0, { pieces: 9 }); await sold("o7", "south", 2, { pieces: 9 })
+  // Never read to the end, and then nobody has said whose the channel is: that is no shop without sales.
+  expect((await call(week)).body).toMatchObject({ source: "counted", complete: false, ordersUntil: null, pieces: 7 })
+  await readUntil(new Date(`${day(1)}T12:00:00Z`)); expect((await call(week)).body).toMatchObject({ source: "counted", ordersUntil: null, pieces: 7 })
+  await registry.name(north.id, { system: "medusa", kind: "sales_channel", theirs: "sc_one" }, "test")
+  const { body } = await call(week); expect(body).toMatchObject({ source: "orders", complete: false, ordersUntil: `${day(1)}T12:00:00.000Z`, pieces: 3, earlier: 1 })
+  expect(body.best).toEqual([{ product: "prod_a", title: "Goods prod_a", handle: "prod-a", pieces: 2, earlier: 1, amounts: [{ currency: "GHS", amount: 9000 }], stock: "all" }, { product: null, title: "Paint, mixed by hand", handle: null, pieces: 1, earlier: 0, amounts: [{ currency: "GHS", amount: 500 }], stock: null }])
+  await readUntil(new Date(day(0))); expect((await call(week)).body).toMatchObject({ complete: true, ordersUntil: `${day(0)}T00:00:00.000Z` })
+})
+
+it("refuses another business's sales channel, and follows none that it refused", async () => {
+  const registry = on.app.get(Registry), other = await registry.makeBusiness({ name: "Other", country: "GH", by: "test" }), store = await registry.makeStore({ business: other.id, key: "other", name: "Other", by: "test" })
+  await registry.name(store.id, { system: "medusa", kind: "sales_channel", theirs: "sc_other" }, "test")
+  expect((await call({ ...week, channel: "sc_other" })).status).toBe(404); expect((await call({ ...week, shop: "other" })).status).toBe(404)
+  expect((await on.app.get(Database).pool.query("select channel from stock.channels")).rows).toEqual([{ channel: "sc_one" }])
 })
