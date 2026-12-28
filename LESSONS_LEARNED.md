@@ -108,6 +108,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- ["200" from a place that kept nothing](#200-from-a-place-that-kept-nothing)
+- [Fair turns that made one store wait for itself](#fair-turns-that-made-one-store-wait-for-itself)
 - [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
 - ["After the opening" had come to mean a year](#after-the-opening-had-come-to-mean-a-year)
 - [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
