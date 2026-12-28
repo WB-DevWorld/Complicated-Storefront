@@ -20,6 +20,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
 - [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
 - [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
@@ -173,6 +175,26 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### Medusa left out the amounts, and called an order delivered that wasn't
+
+1. **Context.** On 28 December 2026 we built [each seller's part of an order](docs/architecture/ORDER-PARTS.md). Twenty tests with a pretend Medusa passed.
+2. **Challenge.** On the real Medusa 2.24.3 the first order could not be read at all.
+3. **Root cause.** Medusa works out the amounts of lines and deliveries only when the order's own `total` is among the fields asked for. We asked for the lines' `total` alone, and it left them out without an error. Our pretend one always sent them.
+4. **Action.** We ask for the order's `total` too, and the pretend Medusa now leaves the amounts out like the real one. The code refused the order instead of counting the missing amounts as nothing.
+5. **Outcome.** The whole way passed: one payment for two sellers, parcels, refunds and cancelling. The same trial showed two more surprises. The order's status is "delivered" when one seller's parcel arrived and the other's was never sent. And `total` falls after a refund, while the lines keep their amounts.
+6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
+7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
+
+### What a store's key can read in Medusa
+
+1. **Context.** On 28 December 2026 the [back end](docs/architecture/BACK-END.md#how-something-is-made-in-medusa) began to make sales channels, and wanted to keep there who receives a store's money.
+2. **Challenge.** Medusa's store API lets a caller name linked records in `fields`. A store's key is public, so anybody could have asked for it.
+3. **Root cause.** The documentation doesn't say which linked records are kept back.
+4. **Action.** On a real Medusa 2.24.3 we wrote a mark into a channel's metadata. With the store's key we then asked 13 addresses in 13 ways each for it, as a guest and as a signed-in customer, with a product, a basket, a payment and a finished order that belong to that channel.
+5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
+6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
+7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
 
 ### An order's last change didn't move when it was paid
 

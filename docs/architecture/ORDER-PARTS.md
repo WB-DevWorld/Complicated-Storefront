@@ -1,0 +1,72 @@
+# Each seller's part of an order
+
+A customer pays once, also for goods of several sellers. The area `parts` of [the back end](BACK-END.md) says which goods, delivery, returns and refunds of that order are whose. A single-brand store works the same way: its orders have one part.
+
+**State, 28 December 2026: built, switched off, on no server.** **VERIFIED** by `backend/tests/parts.test.ts` with made-up orders, and once by hand on a real Medusa 2.24.3 of our own with a pretend Paystack ([what we tried](#what-was-tried-on-a-real-medusa)). Never tried with an account at Paystack, not even a test one. Two things are missing before a marketplace can sell: the area that knows sellers' receiving accounts, and a change in Medusa's payment module (M15 in [our requests](../plan/REQUESTS-TO-TEAMS.md)).
+
+## Who knows what
+
+| Fact | Kept by |
+|---|---|
+| The order, its payment, and that goods or money really moved | Medusa. We read the order again after every wish of our own, and believe only that |
+| Whose each line, delivery, parcel, return and refund is | `parts` |
+| What a sale costs a seller, and who got what | [`ledger`](SELLER-LEDGER.md). `parts` tells it, and is never asked back |
+| Who sells in which store, and on which terms | `registry` |
+| The customer's name, phone and address | Medusa. They are asked for when somebody opens a part that is paid and not closed, and never kept here |
+
+**Whose a line is** comes from our own link to Medusa's product version, and a delivery's from the seller's shipping profile. It never comes from the browser. When a link is missing, no part is made, the order stands under `troubles`, and it is tried again until somebody has put it right.
+
+**The parts add up to the order,** to the last pesewa. Medusa rounds only the whole order, so each line is rounded down and the units that are left go to the lines that lost most.
+
+## From paid to closed
+
+| State of a part | Means |
+|---|---|
+| `waiting` | The order isn't paid in full |
+| `ready` | Paid, and something is left to send |
+| `sent`, `delivered` | All of it. Worked out from the parcels each time, so a parcel that comes back takes the part back too |
+| `closed` | The days for returns are over, no return or dispute is open, and no refund is on its way |
+| `cancelled` | Nothing was sent and everything was paid back |
+
+- **Sending.** A part may go in several parcels. Medusa says "delivered" for a whole order when one seller's parcel arrived, so its word for the order is never used.
+- **A parcel that came back** can't be undone in Medusa. The same parcel goes out once more, less what was cancelled meanwhile.
+- **Returns.** Asked, agreed or refused with a reason, received. From the asking on, the ledger hears that the money must wait. The price goes back when the goods are there.
+- **Refunds.** For pieces, or an amount as goodwill. Never more than is left, and one that is on its way counts already. Our number is Medusa's key, so Paystack is asked once however often we ask. All refunds of a part together hold exactly its tax.
+- **Cancelling** pays back what can't be sent, and the delivery when nothing of the part was sent. The goods are free on the shelf again.
+- **Paid back by hand in Medusa.** With one seller it is that seller's. With several it stands under `troubles` until a person says whose it is.
+- **Days for returns:** 14 after delivery. A store can set another number, which counts for new orders.
+
+Who says that a parcel arrived also begins the time until a payout. A seller's own word is weak evidence for that. The area for deliveries should say it, from the carrier's proof.
+
+## How a payment is divided
+
+1. **A store with one seller never asks us.** Its receiving account and the platform's fee stand in the sales channel in Medusa ([`core`](BACK-END.md#how-something-is-made-in-medusa)). So it sells while the back end is away.
+2. **In a marketplace Medusa asks once,** when a payment begins: `POST /medusa/quotes` with the basket as Medusa has it. It waits two seconds.
+3. We find each line's seller, ask the ledger for the shares, keep the answer, and give back `reference`, `shares` and `bearer`. The reference is `core-` and a new UUID, and Paystack's name for the payment.
+4. **Without a good answer no payment begins,** and the basket stays. Nobody guesses. The same when a seller has paused, or has no account or no terms.
+5. When the order comes, its payment's reference finds that division again. Terms that changed meanwhile don't touch it. If the basket isn't the same, a person looks at it.
+
+The shares never go to the shopper's browser. A payment session's data does, so Medusa keeps them inside its own process.
+
+**Open:** what Paystack does when a share is smaller than its fee, who bears the refund of a divided payment, and whether a share may wait until delivery. Until they are answered, divided payments are for test keys only, and the ledger refuses real ones.
+
+## Asking it
+
+For the dashboard's server, with `BACKEND_KEY`: `POST /parts/list`, `one`, `troubles`, `send`, `arrived`, `came-back`, `returns/ask`, `returns/decide`, `returns/received`, `refund`, `cancel`, `claim` and `return-days` (shapes in `backend/src/parts/parts.controller.ts`). `whom` says for which business, and if needed for which store or place. The dashboard has checked that the person may. A part of somebody else is answered 404.
+
+For other areas: `Parts` has the same functions, `hold` for a dispute, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
+
+**Switched on** by `PARTS_SECONDS`, the seconds between two rounds, such as 300. Then it also takes the orders from before. `QUOTE_KEY` opens the door for Medusa's payment module and nothing else.
+
+## What was tried on a real Medusa
+
+28 December 2026, Medusa 2.24.3 with the CETECH shop's own payment module, changed as we ask for in M15. Paystack was a small program that writes down what it gets. The two sellers and all goods were made up.
+
+| Tried | Seen |
+|---|---|
+| One basket of two sellers, GHS 184.48 | One payment. Shares of 121.65, 51.37 and 10.32 for the store. 1.14 stayed with the platform. The order gave two parts with those very shares |
+| The division in the shopper's browser | Not there, neither in the payment nor in the basket. One that the browser sent was thrown away |
+| Two of three pieces sent and delivered, 12.50 paid back, the last piece and the other seller's goods cancelled | Three refunds at Paystack, one for each. The goods were free on the shelf |
+| Our back end away, too slow, or answering nonsense | No payment began, nothing reached Paystack, the basket stayed. A later try worked |
+| A store with one seller while the back end was away | Sold, with its one share, and we weren't asked |
+| A shop that isn't on the platform | Its payments are as before |
