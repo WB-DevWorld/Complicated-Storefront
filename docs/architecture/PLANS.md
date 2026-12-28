@@ -19,6 +19,8 @@ A plan is a price for each month, a share of each sale, free days to try it, and
 
 A plan with `marketplace` may be chosen by both kinds of store, any other by single-brand stores only. What a marketplace takes from its sellers isn't here: those are the terms of a seller place, in the registry.
 
+**Three ways to pay.** A business first chooses a price for each month, a share of each sale, or both, and then a plan of that way (decided by the owner, 28 December 2026). A plan's terms say which way it is: a price, a share, or both. So the owner writes one plan for each way, and may give them the same name. The change of a plan can change the way too. A way without a plan isn't shown.
+
 **Events:** `plans.changed` (other terms count now), `plans.charge_made` and `plans.charge_settled`, for the ledger.
 
 ## Switching charges on

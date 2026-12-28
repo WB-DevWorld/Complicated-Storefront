@@ -32,7 +32,7 @@ beforeAll(async () => {
     MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
   board = await startDashboard(settings, true); platform = await board.signIn(board.owner); bank.state.names.set(NUMBER, "AMA CLAY WORKS")
   brand = (await platform.call("POST", "/brands", { name: "Ama Clay Works", status: "active", opens: true, country: "gh" })).body.doc.id
-  plan = await makePlan("Small")
+  plan = await makePlan("Small"); await makePlan("Small", { price: 0, percent: 400, trialDays: 0 }); await makePlan("Small", { price: 7000, percent: 0 })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 }, 120_000)
 afterAll(async () => { await browser?.close(); await board?.stop(); await medusa?.stop(); await bank?.stop() })
@@ -45,6 +45,9 @@ it("leads an invited company from nothing to a public shop where customers can p
 
   const a = await as(c, 390, "dark"); await a.goto(`${ORIGIN}/admin`); await a.getByRole("heading", { name: "Open your first shop" }).waitFor(); await checked(a, "opening-2-first"); await a.getByRole("link", { name: "Open a shop" }).click()
   await a.getByLabel("The name customers see").fill("Ama's Clay"); await a.getByText("ama-s-clay.shops.test").waitFor(); await a.getByLabel("Its short name").fill("ama-clay"); await checked(a, "opening-3-new")
+  // First how to pay, then the plans of that way only.
+  const plans = a.getByRole("group", { name: "Plan" }); await a.getByRole("radio", { name: /^A fixed price each month/ }).check(); expect(await plans.innerText()).toMatch(/70\.00 a month, and nothing of each sale/); expect(await plans.getByRole("radio").count()).toBe(1)
+  await a.getByRole("radio", { name: /^A share of each sale/ }).check(); expect(await plans.innerText()).toMatch(/Nothing each month, and 4% of each sale/); await a.getByRole("radio", { name: /^A lower price each month/ }).check(); expect(await plans.innerText()).toMatch(/50\.00 a month, and 2% of each sale/); await checked(a, "opening-3-way")
   await a.getByRole("button", { name: "Make the shop" }).click(); await a.waitForURL(/admin\/setup\?shop=ama-clay/).catch(async (e) => { console.log("SEEN", await a.locator(".work").innerText()); throw e }); await a.goto(`${ORIGIN}/admin/setup?shop=ama-clay&step=address`)
   // Medusa's part comes by itself, while the page is open.
   await a.locator('.setup-tasks li[data-done]', { hasText: "place for products and orders" }).waitFor({ timeout: 30_000 }); await checked(a, "opening-4-address")

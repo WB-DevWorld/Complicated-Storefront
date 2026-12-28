@@ -2,7 +2,7 @@ import type { AdminViewServerProps } from "payload"
 import { isOwner, isStopped, owns } from "../access"
 import { forStaff } from "../called"
 import { platformDomain } from "../hosts"
-import { type Account, brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, SAYS, type Waiting, whatWaits } from "../opening"
+import { type Account, brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, SAYS, type Waiting, type Way, wayOf, whatWaits } from "../opening"
 import { setupLink } from "../setup"
 import { InviteOpener, NewAccount, NewShop, PlanChoice, PlanForm, Settle, type Written } from "./opening-actions"
 import { price } from "./orders"
@@ -16,7 +16,7 @@ const share = (percent: number) => `${(percent / 100).toLocaleString("en", { max
 /** What a plan costs, in one line. */
 export const costs = (p: Pick<Plan["terms"], "price" | "percent" | "fixed" | "currency">) => [p.price ? `${minor(p.price, p.currency)} a month` : "Nothing each month", p.percent || p.fixed ? `${[p.percent && share(p.percent), p.fixed && minor(p.fixed, p.currency)].filter(Boolean).join(" and ")} of each sale` : "nothing of each sale"].join(", and ")
 const most = (l: Plan["terms"]["limits"]) => ([["products", "products"], ["people", "people who work in it"], ["domains", "web domains of its own"]] as const).flatMap(([k, words]) => (l[k] === null ? [] : [`${l[k].toLocaleString("en")} ${words}`]))
-const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: p.terms.price ? p.terms.trialDays : 0, most: most(p.terms.limits) })
+const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: p.terms.price ? p.terms.trialDays : 0, most: most(p.terms.limits), way: wayOf(p.terms) })
 const Trouble = ({ error }: { error: unknown }) => { if (!(error instanceof Error && "status" in error)) throw error; return <p role="alert" className="desk-bad">{error.message}</p> }
 
 export async function OpenPage(props: AdminViewServerProps) {
@@ -34,6 +34,7 @@ export async function OpenPage(props: AdminViewServerProps) {
 }
 
 const typed = (amount: number, digits: number) => (amount ? (amount / 10 ** digits).toFixed(digits).replace(/\.0+$/, "") : "")
+const WAY: Record<Way, string> = { month: "Each month", share: "Share of sales", both: "Both" }
 const asTyped = (p: Plan): Written => { const t = p.terms, d = digitsOf(t.currency), n = (x: number | null) => (x === null ? "" : String(x)); return { id: p.id, name: p.name, words: p.words, currency: t.currency, price: typed(t.price, d), percent: typed(t.percent, 2), fixed: typed(t.fixed, d), trialDays: String(t.trialDays), marketplace: t.marketplace, products: n(t.limits.products), people: n(t.limits.people), domains: n(t.limits.domains) } }
 /** The platform owner's: what businesses choose from, and what stands still until somebody of the platform looks. */
 export async function PlansPage(props: AdminViewServerProps) {
@@ -48,7 +49,7 @@ export async function PlansPage(props: AdminViewServerProps) {
       {waits.accounts.map((a) => <li key={a.id}><b>{a.business}</b> added an account at {a.bank} that ends in {a.last}, in the name of <b>{a.nameThere}</b>. {a.stores[0] ? <a href={at(a.stores[0].key)}>Look at it</a> : "It has no shop yet."}</li>)}
       {waits.stores.map((s) => <li key={s.key}><b>{s.key}</b> of {s.business} stands still: {s.why.join(" ")} <a href={at(s.key)}>Look at it</a></li>)}
     </ul></Card>}
-    <Card title="What businesses choose from" icon="setup">{plans.length ? <Table columns={[{ name: "Plan" }, { name: "Costs", label: true }, { name: "State" }, { name: "Do" }]} rows={plans.map((p) => ({ key: p.id, cells: [p.name, `${costs(p.terms)}${p.terms.marketplace ? ". For marketplaces" : ""}`, <Badge key="s" tone={p.offered ? "on" : "part"}>{p.offered ? "Offered" : "Not offered"}</Badge>, <Button key="d" path="/opening/plans" body={{ do: "offer", plan: p.id, offered: !p.offered }} label={p.offered ? "Stop offering" : "Offer it"} />] }))} /> : <p>No plan yet. Nobody can open a shop before there is one.</p>}
+    <Card title="What businesses choose from" icon="setup">{plans.length ? <Table columns={[{ name: "Plan" }, { name: "Way to pay" }, { name: "Costs", label: true }, { name: "State" }, { name: "Do" }]} rows={plans.map((p) => ({ key: p.id, cells: [p.name, ((w) => (w ? WAY[w] : "Free"))(wayOf(p.terms)), `${costs(p.terms)}${p.terms.marketplace ? ". For marketplaces" : ""}`, <Badge key="s" tone={p.offered ? "on" : "part"}>{p.offered ? "Offered" : "Not offered"}</Badge>, <Button key="d" path="/opening/plans" body={{ do: "offer", plan: p.id, offered: !p.offered }} label={p.offered ? "Stop offering" : "Offer it"} />] }))} /> : <p>No plan yet. Nobody can open a shop before there is one.</p>}
       <p className="soft">Shops keep the terms they agreed to. A change counts for whoever chooses the plan afterwards.</p>
       {plans.map((p) => <details key={p.id}><summary>Change {p.name}</summary><PlanForm plan={asTyped(p)} /></details>)}
     </Card>

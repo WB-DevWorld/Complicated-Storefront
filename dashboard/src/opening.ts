@@ -18,6 +18,10 @@ const all = { depth: 0, overrideAccess: true } as const
 
 export type PlanTerms = { currency: string; price: number; percent: number; fixed: number; trialDays: number; marketplace: boolean; limits: { products: number | null; people: number | null; domains: number | null } }
 export type Plan = { id: string; name: string; words: string; offered: boolean; terms: PlanTerms }
+/** How a shop pays for its plan. A business chooses this first, and then a plan of that way. */
+export type Way = "month" | "share" | "both"
+/** Null: it costs nothing, so it stands under every way. */
+export const wayOf = (t: Pick<PlanTerms, "price" | "percent" | "fixed">): Way | null => (t.price ? (t.percent || t.fixed ? "both" : "month") : t.percent || t.fixed ? "share" : null)
 export type Held = PlanTerms & { plan: string; name: string; countsFrom: string; paysFrom: string }
 export type Charge = { id: string; firstDay: string; until: string; amount: number; currency: string; test: boolean; status: "open" | "paid" | "waived" }
 export type Account = { id: string; service: "paystack" | "main"; way: "bank" | "mobile_money" | null; bank: string | null; last: string | null; nameThere: string | null; currency: string; test: boolean; status: "look" | "usable" | "stopped" }

@@ -5,8 +5,16 @@ import { useDo } from "./request-actions"
 import { send } from "./send"
 
 const Bad = ({ children }: { children: string }) => (children ? <p role="alert" className="desk-bad">{children}</p> : null)
-type Shown = { id: string; name: string; words: string; costs: string; trial: number; most: string[] }
-const Plans = ({ plans, now }: { plans: Shown[]; now?: string | null }) => <fieldset className="people-roles"><legend>Plan</legend>{plans.map((p, i) => <label key={p.id}><input type="radio" name="plan" value={p.id} required defaultChecked={now ? p.id === now : i === 0} /> <span><b>{p.name}{p.id === now ? ", the one you have" : ""}</b> <small>{p.costs}.{p.trial > 0 && ` The first ${p.trial} days cost nothing each month.`}{p.most.length > 0 && ` At most ${p.most.join(", ")}.`} {p.words}</small></span></label>)}</fieldset>
+type Shown = { id: string; name: string; words: string; costs: string; trial: number; most: string[]; way: "month" | "share" | "both" | null }
+const WAYS = [["month", "A fixed price each month", "The same every month, whatever you sell."], ["share", "A share of each sale", "Nothing to pay until you sell."], ["both", "A lower price each month, and a smaller share of each sale", "Some of each."]] as const
+/** First how to pay, then the plans of that way. Without two ways to choose from, only the plans. */
+function Plans({ plans, now }: { plans: Shown[]; now?: string | null }) {
+  const ways = WAYS.filter(([w]) => plans.some((p) => p.way === w)), [way, setWay] = useState(plans.find((p) => p.id === now)?.way ?? ways[0]?.[0] ?? null), these = plans.filter((p) => p.way === way || p.way === null)
+  return <>
+    {ways.length > 1 && <fieldset className="people-roles"><legend>How do you want to pay?</legend>{ways.map(([w, name, words]) => <label key={w}><input type="radio" name="way" value={w} checked={way === w} onChange={() => setWay(w)} /> <span><b>{name}</b> <small>{words}</small></span></label>)}</fieldset>}
+    <fieldset className="people-roles" key={way}><legend>Plan</legend>{these.map((p, i) => <label key={p.id}><input type="radio" name="plan" value={p.id} required defaultChecked={these.some((x) => x.id === now) ? p.id === now : i === 0} /> <span><b>{p.name}{p.id === now ? ", the one you have" : ""}</b> <small>{p.costs}.{p.trial > 0 && ` The first ${p.trial} days cost nothing each month.`}{p.most.length > 0 && ` At most ${p.most.join(", ")}.`} {p.words}</small></span></label>)}</fieldset>
+  </>
+}
 const keyOf = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32).replace(/-+$/, "")
 
 export function NewShop({ brands, plans, domain }: { brands: { id: number; name: string }[]; plans: Shown[]; domain: string }) {
@@ -69,7 +77,7 @@ export function PlanForm({ plan }: { plan?: Written }) {
   return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget, x = Object.fromEntries(new FormData(form)); if (await go({ ...x, marketplace: x.marketplace === "on", ...(plan ? { plan: plan.id } : {}) }) && !plan) form.reset() }}>
     {box("name", "Name", { required: true, maxLength: 80 })}{box("words", "A few words about it", { maxLength: 500 })}
     {box("currency", "Currency", { required: true, pattern: "[A-Z]{3}", maxLength: 3 }, "Three capital letters, such as GHS.")}
-    {box("price", "Price for each month", { inputMode: "decimal" }, "Empty: nothing.")}{box("percent", "Share of each sale, in percent", { inputMode: "decimal" })}{box("fixed", "Fixed amount of each sale", { inputMode: "decimal" })}
+    {box("price", "Price for each month", { inputMode: "decimal" }, "Empty: nothing. With a price only, a share only or both, the plan stands under that way to pay. Write one plan for each way you want to offer.")}{box("percent", "Share of each sale, in percent", { inputMode: "decimal" })}{box("fixed", "Fixed amount of each sale", { inputMode: "decimal" })}
     {box("trialDays", "Days without paying the monthly price", { inputMode: "numeric" }, "Once for each company.")}
     <fieldset><legend>At most</legend>{box("products", "Products", { inputMode: "numeric" })}{box("people", "People who work in it", { inputMode: "numeric" })}{box("domains", "Web domains of its own", { inputMode: "numeric" })}<small>Empty: as many as they like. Nothing holds a shop to these limits yet.</small></fieldset>
     <fieldset><legend>Kind of shop</legend><label><input type="checkbox" name="marketplace" defaultChecked={plan?.marketplace} /> Also for a marketplace, where other businesses sell too</label></fieldset>
