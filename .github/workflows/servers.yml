@@ -25,7 +25,7 @@ jobs:
           for part in server bucket; do
             echo "== $part"
             tofu fmt -check -diff
-            tofu init -input=false && cat "recovery/servers/$part/.terraform.lock.hcl"
+            tofu init -input=false -lockfile=readonly
             tofu validate
             tofu test
           done

@@ -55,7 +55,7 @@ run "ssh_for_everybody_is_refused" {
 run "a_private_key_is_refused" {
   command = plan
   variables {
-    dokploy_key = "-----BEGIN OPENSSH PRIVATE KEY-----"
+    dokploy_key = "the half that nobody may see"
   }
   expect_failures = [var.dokploy_key]
 }
