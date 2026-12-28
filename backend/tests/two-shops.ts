@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto"
 import { expect } from "vitest"
 import { Database, Events, newId, type Whom } from "../src/platform/index.js"
 import { Ledger, orderPaid, Payouts } from "../src/ledger/index.js"
-import { Registry, Rights } from "../src/registry/index.js"
+import { People, Registry, Rights } from "../src/registry/index.js"
 import { rulesShape } from "../src/ledger/shares.js"
 import { BACKEND_KEY, orderOf, startBackend } from "./start.js"
 
@@ -64,6 +64,8 @@ export async function twoShops() {
   // One owner of each business, and a helper of each.
   const owners = { north: randomUUID(), south: randomUUID() }, helpers = { north: randomUUID(), south: randomUUID() }, rights = on.app.get(Rights)
   for (const shop of ["north", "south"] as const) { await rights.give(owners[shop], { business: whom[shop].business }, { owner: true }, by); await rights.give(helpers[shop], { store: whom[shop].store }, { rights: ["sellers.see"] }, owners[shop]) }
+  const south = { store: whom.south.store }, who = { id: owners.south, name: SECRET }
+  await on.app.get(People).invite(who, south, { rights: ["sellers.see"] }, SECRET); const invitation = (await on.app.get(People).team(who, south)).invitations[0]!.id
   // A seller of a third business in each, with money that is set aside for a payout, and a correction.
   const ledger = on.app.get(Ledger), payouts = on.app.get(Payouts), events = on.app.get(Events)
   for (const shop of ["north", "south"] as const) {
@@ -85,5 +87,5 @@ export async function twoShops() {
     await payouts.propose("platform", by, { id: payout, place: place.id, currency: "GHS" }); await payouts.correct("platform", by, { id: correction, place: place.id, currency: "GHS", amount: 5, why: words })
   }
   await work(); expect(made.south.want).toBeGreaterThan(0)
-  return { on, db, registry, whom, owners, helpers, made, post, ask, work, day, person, by }
+  return { on, db, registry, whom, owners, helpers, invitation, made, post, ask, work, day, person, by }
 }

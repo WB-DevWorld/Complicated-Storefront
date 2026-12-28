@@ -39,7 +39,7 @@ export async function startDashboard(extra: Record<string, string> = {}, beside 
   const sql = (line: string) => execFileSync("psql", [server, "-qc", line], { stdio: ["ignore", "ignore", "inherit"] })
   sql(`create database ${database}`)
   const url = new URL(server); url.pathname = `/${database}`
-  const back = beside ? await backEnd(`${database}_back`, extra) : null
+  const back = beside ? await backEnd(`${database}_back`, { OWNER_PERSON_ID: owner.id, ...extra }) : null
   let app: ChildProcess
   const start = async () => {
     app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", DOMAIN_SECONDS: "0", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
