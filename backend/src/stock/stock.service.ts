@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
-import { Database, Rounds, type Tx } from "../platform/index.js"
+import { Database, Events, Rounds, type Tx } from "../platform/index.js"
+import { Registry, storeChanged } from "../registry/index.js"
 import { type Kind, Shelves } from "./medusa.js"
 
 /** How often the worker sees whether a channel is due, and how soon it tries again after a failure. */
@@ -18,8 +19,15 @@ export type Shelf = { readAt: Date | null; daysRead: number; kinds: Held[] }
  */
 @Injectable()
 export class Stock implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Shelves) private readonly shelves: Shelves) {}
-  onModuleInit() { this.rounds.every("stock.look", () => Math.min(GLANCE, seconds()), () => this.look()) }
+  constructor(@Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Shelves) private readonly shelves: Shelves) {}
+  onModuleInit() {
+    this.rounds.every("stock.look", () => Math.min(GLANCE, seconds()), () => this.look())
+    // A channel may be followed before anybody says whose it is. The database looks again whenever a row is touched.
+    this.events.on(storeChanged, "stock", "whose-stock", async (tx, { store }) => {
+      const channel = await this.registry.nameOf(store, "medusa", "sales_channel", tx)
+      if (channel) for (const table of ["channels", "variants", "days", "out_days"]) await tx.query(`update stock.${table} set channel = channel where channel = $1 and store is null`, [channel])
+    })
+  }
   private as<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("stock", work) }
 
   /**

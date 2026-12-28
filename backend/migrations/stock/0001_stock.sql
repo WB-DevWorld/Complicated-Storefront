@@ -48,3 +48,9 @@ create table stock.out_days (
   primary key (channel, variant, day)
 );
 create index out_days_by_day on stock.out_days (channel, day);
+
+-- Whose each row is, from its sales channel (migrations/registry/0002_shops.sql). Empty while nobody has said whose the channel is.
+select registry.mark('stock.channels', 'channel');
+select registry.mark('stock.variants', 'channel');
+select registry.mark('stock.days', 'channel');
+select registry.mark('stock.out_days', 'channel');

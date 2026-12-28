@@ -1,15 +1,9 @@
+import type { SoldLine } from "../parts/index.js"
 import { buyable, type Held } from "../stock/index.js"
 
-/** One line of an order, as the area with the order parts will say it. Amounts are whole minor units, after discounts and without tax. */
-export type SoldLine = {
-  order: string; placedAt: string; currency: string; product: string; variant: string; title: string; pieces: number; goods: number
-  /** The seller's place in the store. */ place: string | null
-  /** Not paid yet, paid, or cancelled and never paid. */ state: "waiting" | "paid" | "lost"
-  piecesReturned: number; refunded: number; /** The refund was an amount and not for certain pieces, so this line's part of it is an estimate. */ spread?: boolean | undefined
-}
 export type Amount = { currency: string; amount: number }
 /** What was sold of a product. Without `amounts` nobody knows what it brought. */
-export type SoldOf = { title: string | null; pieces: number; amounts: Amount[] | null; variants: Map<string, number> | null }
+export type SoldOf = { /** Medusa names no product, only a title: a line that staff typed. */ loose?: true; title: string | null; pieces: number; amounts: Amount[] | null; variants: Map<string, number> | null }
 export type SoldGoods = Map<string, SoldOf>
 
 /** From order lines: what was paid for and not brought back. An unpaid line is no sale yet. */
@@ -17,9 +11,9 @@ export function soldFrom(lines: SoldLine[]): SoldGoods {
   const all: SoldGoods = new Map()
   for (const l of lines) {
     if (l.state !== "paid") continue
-    const one = all.get(l.product) ?? { title: l.title, pieces: 0, amounts: [] as Amount[], variants: new Map<string, number>() }, kept = l.pieces - l.piecesReturned, sum = one.amounts?.find((a) => a.currency === l.currency)
-    all.set(l.product, one)
-    one.pieces += kept; one.variants!.set(l.variant, (one.variants!.get(l.variant) ?? 0) + kept)
+    const key = l.product ?? `typed ${l.title}`, one: SoldOf = all.get(key) ?? { ...(l.product === null ? { loose: true as const } : {}), title: l.title, pieces: 0, amounts: [] as Amount[], variants: new Map<string, number>() }, kept = l.pieces - l.piecesReturned, sum = one.amounts?.find((a) => a.currency === l.currency)
+    all.set(key, one)
+    one.pieces += kept; one.variants!.set(l.variant ?? "", (one.variants!.get(l.variant ?? "") ?? 0) + kept)
     if (sum) sum.amount += l.goods - l.refunded; else one.amounts!.push({ currency: l.currency, amount: l.goods - l.refunded })
   }
   for (const one of all.values()) one.amounts!.sort((a, b) => a.currency.localeCompare(b.currency))
@@ -37,7 +31,7 @@ export type Given = {
   asked: Asked[]
 }
 
-type Named = { product: string; title: string | null; handle: string | null }
+type Named = { /** Null: Medusa names none, only a title. */ product: string | null; title: string | null; handle: string | null }
 export type Best = Named & { pieces: number; earlier: number; amounts: Amount[] | null; /** Whether all kinds can be bought, some, or none. Null: not known, or no longer in the shop. */ stock: "all" | "some" | "none" | null }
 export type Slow = Named & { pieces: number; /** Of its fullest kind. */ available: number; /** How long the stock lasts at this pace. Null: none was sold. */ lasts: number | null }
 export type Gone = Named & { /** The kinds that nobody can buy. */ kinds: string[]; /** No kind can be bought. */ whole: boolean; pieces: number; earlier: number; people: number; /** Days of the period on which one of these was out, the longest. */ days: number }
@@ -62,8 +56,8 @@ const sums = (list: Amount[][]) => { const all = new Map<string, number>(); for 
 
 /** What sells, what doesn't, what is missing, and where the stock says two things. It only compares: Medusa and ERPNext own stock. */
 export function goodsReport({ days, from, now, earlier, kinds, asked }: Given, today = new Date()): Goods {
-  const held = Map.groupBy(kinds ?? [], (k) => k.product), nameOf = (product: string): Named => { const k = held.get(product)?.[0]; return { product, title: k?.title ?? now.get(product)?.title ?? earlier.get(product)?.title ?? null, handle: k?.handle ?? null } }
-  const pieces = (of: SoldGoods, product: string) => of.get(product)?.pieces ?? 0, byName = (a: Named, b: Named) => (a.title ?? a.product).localeCompare(b.title ?? b.product) || a.product.localeCompare(b.product)
+  const held = Map.groupBy(kinds ?? [], (k) => k.product), nameOf = (product: string): Named => { const k = held.get(product)?.[0]; return { product: now.get(product)?.loose ? null : product, title: k?.title ?? now.get(product)?.title ?? earlier.get(product)?.title ?? null, handle: k?.handle ?? null } }
+  const pieces = (of: SoldGoods, product: string) => of.get(product)?.pieces ?? 0, byName = (a: Named, b: Named) => (a.title ?? a.product ?? "").localeCompare(b.title ?? b.product ?? "") || (a.product ?? "").localeCompare(b.product ?? "")
   const inKind = (of: SoldGoods, product: string, out: Held[]) => { const v = of.get(product)?.variants; return v ? out.reduce((n, k) => n + (v.get(k.variant) ?? 0), 0) : pieces(of, product) }
 
   const best = [...now].filter(([, s]) => s.pieces > 0).map(([product, s]): Best => {

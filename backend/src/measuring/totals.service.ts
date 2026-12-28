@@ -105,7 +105,7 @@ export class Totals {
 
   /** Pieces of each product in the orders that one shop counted. `insight` asks: no address gives this. */
   async soldIn({ shop, from, before }: SoldIn): Promise<Map<string, number>> {
-    return new Map((await this.db.as("measuring", (tx) => tx.query<{ name: string; n: number }>("select name, sum(count)::float8 n from measuring.totals where shop = $1 and day >= $2 and day < $3 and kind = 'sold' group by name", [shop, from, before]))).map((r) => [r.name, r.n]))
+    return new Map((await this.registry.inShop(shop, "measuring", (tx) => tx.query<{ name: string; n: number }>("select name, sum(count)::float8 n from measuring.totals where shop = $1 and day >= $2 and day < $3 and kind = 'sold' group by name", [shop, from, before]))).map((r) => [r.name, r.n]))
   }
 
   /** Everything of one shop, for its own copy. Searches that few people made stay out: one could be a person's name. */
