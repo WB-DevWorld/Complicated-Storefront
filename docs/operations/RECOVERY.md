@@ -15,12 +15,12 @@ These are the goals for January 2028. The copies below reach the second row's 15
 
 ## What is copied
 
-A small container beside a database, from [`recovery/copies/`](../../recovery/copies/Dockerfile), looks every 15 minutes whether anything changed. If so, it sends one copy: a dump of each database, the list of roles, the settings typed on the server, and a note that says what belongs to it.
+A small container beside a database, from [`recovery/copies/`](../../recovery/copies/Dockerfile), looks every 15 minutes whether anything changed. If so, it sends one copy: a dump of each database, the list of roles, an archive of each folder of files that no database holds, the settings typed on the server, and a note that says what belongs to it.
 
 - **Locked before it leaves.** With [age](https://age-encryption.org), for one or more public keys. The private key is never on a server. Whoever gets the bucket, or the server, can't read a copy.
 - **A key that can only add.** The server can't list, read or delete what it sent, so a break-in there can't destroy the copies. A key that writes can still write over a name, or hide it. So the bucket keeps what was hidden or written over for 14 days more: whoever finds a break-in later than that has lost the newer copies.
 - **Complete or not there.** The note is sent last. A copy without one is not counted.
-- **Proven once a day.** The first copy of a day is restored into an empty Postgres inside the container, and every table's rows are counted, before it is sent. The number of rows of every copy stands in its note.
+- **Proven once a day.** The first copy of a day is restored into an empty Postgres inside the container, and every table's rows are counted, before it is sent. The archives are read once more in every copy. The number of rows of every copy stands in its note.
 - **Never fills the disk.** A copy needs room for the dumps, at most as much as the databases themselves. The daily proof needs twice their size and 300 MB. Before it writes anything it adds that up, and stops with a line in the log when it is more than `COPIES_SPACE` or would leave less than 2 GB free.
 - **Kept by the bucket's own rules:** `recent/` 3 days, `daily/` 35 days, `monthly/` 180 days.
 
@@ -43,9 +43,9 @@ What must be in the copies then, and what is missing today:
 |---|---|
 | The dashboard's database, pictures included, and the back end's: shops, staff's work, questions, requests, partners, sellers | Yes, with the roles and the typed settings. `deploy/dashboard.yml` holds the service |
 | The dashboard's compose file for production | **Missing.** `deploy/render.mjs` makes only the one for staging, so its copies would come with it |
-| The shop's typed settings | **Missing.** The program can keep settings without a database, and no service in `deploy/compose.yml` uses it yet. Until then the owner keeps them in the password manager |
-| The shop's marks of order emails already sent | **Missing.** Without them a customer could get one email twice. No order is lost |
-| The newsletter's list and its pictures | **Missing.** It runs on Postgres 17, so it needs an image of its own from `recovery/copies/` and the same service |
+| The shop's typed settings | **Missing.** The program keeps settings and files without a database too, and no service in `deploy/compose.yml` uses it yet. Until then the owner keeps them in the password manager |
+| The shop's marks of order emails: sent, and still owed | **Missing**, in the same way. Without them a customer could get one email twice, or never. No order is lost |
+| The newsletter's list and its pictures | **Missing.** It runs on Postgres 17, for which the workflow "Copies elsewhere" makes an image of its own. The service is missing in `deploy/newsletter/compose.yml` |
 | Orders, customers and payments, prices and stock | Not ours: the teams of Medusa and ERPNext copy them. Ask both before the opening how often, and when they last brought one back |
 
 **Before the first real order,** in this order: the server; the owner's yes to the bucket and the keys; the missing parts above; copies on; the log says `"proven":true`; one copy brought back on another machine; and somebody is told when copies stop (`COPIES_PING`).
@@ -57,6 +57,7 @@ The full list is at the top of `recovery/copies/keep.mjs`.
 | Setting | What | Secret |
 |---|---|---|
 | `DATABASES`, `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` | What to copy, and how to reach it. `backend?` may not be made yet, and is then named in the log and the note. Any other name that is missing is a fault, and so is one that was there before | The password |
+| `FOLDERS` | Folders of files, as `name=/path`, mounted read-only. A folder that is missing or can't be read is a fault | No |
 | `COPIES_NAME` | Which service this is, such as `staging/dashboard` | No |
 | `COPIES_TO` | Public keys (`age1…`), a space between. Any one of their private keys opens the copies | No |
 | `COPIES_ENDPOINT`, `COPIES_BUCKET`, `COPIES_REGION` | The bucket, by the S3 way | Not on GitHub |
@@ -141,6 +142,8 @@ pg_restore --exit-on-error -U dashboard -d backend backend.dump
 pg_restore --exit-on-error -U dashboard -d dashboard dashboard.dump
 ```
 
+Files come back into their empty volume, with their owners: `tar -xpf <name>.tar -C <the volume>` as root.
+
 Before the service starts, count every table against the copy's note, with the new database's `PGHOST`, `PGUSER` and `PGPASSWORD`: `node check.mjs /work/copy` in the same image.
 
 The roles come without their passwords. The one of `dashboard` is the new database's own, and `backend-database` sets the one of `backend` again at the next deploy, from the settings.
@@ -149,4 +152,4 @@ The roles come without their passwords. The one of `dashboard` is the new databa
 
 ## Try it
 
-`node recovery/try-copies.mjs <image>` takes less than a minute and needs Docker only, after `pnpm install` in `recovery/copies`. It makes a database with roles and protected rows, copies it into a real bucket (SeaweedFS), checks that the server's key can't look and a stranger's key can't open, removes the server, and brings everything back on a new one. The workflow "Copies elsewhere" runs it for every change.
+`node recovery/try-copies.mjs <image>` takes about a minute and needs Docker only, after `pnpm install` in `recovery/copies`. It makes a database with roles and protected rows, copies it into a real bucket (SeaweedFS), checks that the server's key can't look and a stranger's key can't open, removes the server, and brings everything back on a new one. The workflow "Copies elsewhere" runs it for every change.
