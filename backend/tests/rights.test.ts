@@ -86,12 +86,12 @@ it("does the same by its addresses, for the person whom the dashboard names", as
   const boss = await person(seat), friend = await person(), stranger = await person(rival)
   const ask = async (who: string, what: string, body: object) => { const a = await fetch(`${on.address}/registry/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "x-person": who, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
   expect((await ask(boss, "people/give", { at: seat, person: friend, holds: { rights: ["offers.see"], lastDay: "2099-12-31" } })).body).toMatchObject({ person: friend, rights: ["offers.see"], lastDay: "2099-12-31", givenBy: boss })
-  expect((await ask(friend, "mine", {})).body).toMatchObject({ platform: false, held: [{ ...seat, rights: ["offers.see"], names: { business: "Seller", store: null, place: "seller" } }] })
-  expect((await ask(boss, "people", { at: seat })).body.map((x: { person: string }) => x.person)).toEqual(expect.arrayContaining([boss, friend]))
+  expect((await ask(friend, "mine", { name: "Kofi" })).body).toMatchObject({ platform: false, held: [{ ...seat, rights: ["offers.see"], name: "Kofi", names: { business: "Seller", store: "Market", place: "seller" } }] })
+  expect((await ask(boss, "people", { at: seat })).body.people.map((x: { person: string }) => x.person)).toEqual(expect.arrayContaining([boss, friend]))
   // Whoever may only look at offers doesn't see who else works there, and a stranger not even that there is such a place.
   expect((await ask(friend, "people", { at: seat })).status).toBe(403); expect((await ask(stranger, "people", { at: seat })).status).toBe(404)
   // Nobody can say in the body who they are, or give a right that there isn't.
   for (const wrong of [{ by: boss }, { person: "Ama" }, { holds: { rights: ["everything"] } }, { holds: { owner: true, rights: ["offers.see"] } }, { at: { ...seat, ...market } }]) expect((await ask(boss, "people/give", { at: seat, person: friend, holds: { owner: true }, ...wrong })).status, JSON.stringify(wrong)).toBe(400)
-  expect((await ask(boss, "people/take", { at: seat, person: friend })).status).toBe(204); expect((await ask(friend, "mine", {})).body).toEqual({ platform: false, held: [] })
-  expect((await ask(boss, "staff", { person: boss, rights: ["seller.see"] })).status).toBe(404); expect((await ask(owner, "staff", { person: friend, rights: ["seller.see"] })).status).toBe(204); expect((await ask(friend, "mine", {})).body.platform).toBe(true)
+  expect((await ask(boss, "people/take", { at: seat, person: friend })).status).toBe(204); expect((await ask(friend, "mine", { name: "Kofi" })).body).toEqual({ platform: false, held: [] })
+  expect((await ask(boss, "staff", { person: boss, rights: ["seller.see"] })).status).toBe(404); expect((await ask(owner, "staff", { person: friend, rights: ["seller.see"] })).status).toBe(204); expect((await ask(friend, "mine", { name: "Kofi" })).body.platform).toBe(true)
 })
