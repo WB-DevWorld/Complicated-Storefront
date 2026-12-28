@@ -1,7 +1,7 @@
 // Two shops of two businesses in every area: whose rows are whose, and that work for one reaches none of the other.
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { AREAS, type Area } from "../src/platform/database.js"
+import { AREAS, type Area, roleOf } from "../src/platform/database.js"
 import type { Tx, Whom } from "../src/platform/index.js"
 import { Sales } from "../src/sales/index.js"
 import { orderOf } from "./start.js"
@@ -35,6 +35,15 @@ it("changes, deletes and plants nothing in another business's rows, even without
     const south = () => db.within(whom.south, area, (tx) => tx.query<{ row: string }>(`select t::text as row from ${area}.${name} t order by 1`)), before = await south()
     // What decides whose the row is: its shop, or its sales channel.
     const [{ first }] = (await db.pool.query("select split_part(encode(tgargs, 'escape'), '\\', 1) first from pg_trigger where tgrelid = $1::regclass and tgname = 'whose'", [`${area}.${name}`])).rows as [{ first: string }]
+    const [may] = (await db.pool.query("select has_table_privilege($1, $2, 'update') or has_any_column_privilege($1, $2, 'update') or has_table_privilege($1, $2, 'delete') change", [roleOf(area), `${area}.${name}`])).rows as [{ change: boolean }]
+    if (!may.change) {
+      // Rows of this table are only added, so planting is a new row for the other shop.
+      const { rows } = await db.pool.query<{ c: string }>("select quote_ident(attname) c from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped and attidentity = '' and attgenerated = '' and attname not in ('business', 'store')", [`${area}.${name}`]), list = rows.map((r) => r.c)
+      await expect(db.within(whom.north, area, (tx) => tx.query(`insert into ${area}.${name} (${list.join(", ")}) select ${list.map((c) => (c === first ? "$1" : c)).join(", ")} from ${area}.${name}`, [first === "shop" ? "south" : "sc_south"])), `${area}.${name}`).rejects.toThrow(/row-level security/)
+      for (const sql of [`update ${area}.${name} set ${first} = ${first}`, `delete from ${area}.${name}`]) await expect(db.within(whom.north, area, (tx) => tx.query(sql)), sql).rejects.toThrow(/permission denied/)
+      expect(await south(), `${area}.${name}`).toEqual(before)
+      continue
+    }
     await db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = ${first}`))
     // Handing one's own row to the other shop is planting.
     await expect(db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = $1`, [first === "shop" ? "south" : "sc_south"])), `${area}.${name}`).rejects.toThrow(/row-level security/)

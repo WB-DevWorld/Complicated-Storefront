@@ -132,7 +132,7 @@ Under "Customers of other shops", each shop's owner says whether other shops may
 
 ## Referral partners
 
-Under "Referral partners", staff make a code for somebody who sends customers to the shop, copy their link, and see which orders it brought. Nothing here works out or pays a reward. The shop follows such links only once the platform owner ticks it in the shop's settings, under Countries and payment. How it works: [referrals](../docs/architecture/REFERRALS.md).
+Under "Referral partners", staff make a code for somebody who sends customers to the shop, copy their link, and see which orders it brought. While the back end keeps the partners, staff also set what each earns, approve it, and note ERPNext's number for it. Nothing here pays anybody. The shop follows such links only once the platform owner ticks it in the shop's settings, under Countries and payment. How it works: [referrals](../docs/architecture/REFERRALS.md).
 
 ## Why Payload
 

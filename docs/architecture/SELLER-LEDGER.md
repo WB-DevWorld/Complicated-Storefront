@@ -2,13 +2,13 @@
 
 When several businesses sell in one store, one payment belongs to several people. The area `ledger` of [the back end](BACK-END.md) works out who gets what, keeps every movement for ever, prepares payouts, and compares itself each night with Paystack.
 
-**State, 28 December 2026: built and tested on one computer with made-up sellers and a pretend Paystack. On no server. Nothing gives it orders yet. It refuses real payments and sends no money.** Never tried with an account at Paystack, not even a test one.
+**State, 28 December 2026: built and tested on one computer with made-up sellers and a pretend Paystack. On no server. [The parts of an order](ORDER-PARTS.md) tell it what was paid, and one test takes an order all the way from the payment to a seller's payout with both (`backend/tests/payment-to-payout.test.ts`). It refuses real payments and sends no money.** Never tried with an account at Paystack, not even a test one.
 
 ## Who does what
 
 | Fact | Kept by |
 |---|---|
-| Which order parts there are, what was delivered, returned or disputed | `parts` (being built). It tells the ledger by five events and is never asked back |
+| Which order parts there are, what was delivered, returned or disputed | [`parts`](ORDER-PARTS.md). It tells the ledger by five events and is never asked back |
 | Commission, and after how many days a seller is paid | `registry`: the terms of the seller place. `parts` hands them over with the payment |
 | Whether a seller is suspended | `registry`, asked at every payout |
 | What belongs to whom, payouts, corrections, differences from Paystack | `ledger` |
@@ -74,8 +74,8 @@ For the dashboard's server, which names the person in `x-person` ([who may do wh
 
 | Address | Answers | Right |
 |---|---|---|
-| `POST /ledger/balances`, `/payouts`, with `at: {store}` or `at: {place}` | What belongs to each seller and is free; payouts | `money.see` there. A seller sees only their own, and not who decided |
-| `POST /ledger/statement`, with `at: {place}` | Every movement of one seller | `money.see` |
+| `POST /ledger/balances`, `/payouts`, with `at: {store}` or `at: {place}` | What belongs to each seller and is free, with their names and what this person may do; payouts | `money.see` there. A seller sees only their own, and not who decided |
+| `POST /ledger/statement`, with `at: {place}`, or `at: {store, place}` for the store's people | Every movement of one seller | `money.see` there |
 | `POST /ledger/payouts/propose` | | `payouts.propose` in the store |
 | `POST /ledger/payouts/approve`, `/paid`, `/stop` | | `payouts.approve` in the store |
 | `POST /ledger/corrections` | Corrections | `money.see` in the store |
