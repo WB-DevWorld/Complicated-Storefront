@@ -1,6 +1,7 @@
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
-import { APIError } from "payload"
+import config from "@payload-config"
+import { APIError, getPayload } from "payload"
 import { Button } from "../../../../components/request-actions"
 import { Disputes, MyDispute, MyRatings } from "../../../../components/seller-disputes"
 import { countryOf, DETAIL, percent, SIDE, STATE, stepOf, TONE } from "../../../../components/seller-words"
@@ -12,11 +13,13 @@ import { businessesOn } from "../../../../businesses"
 import { DETAILS, type ForSeller, myDispute, myDisputes, myPlace, myRatings, type Selling, sellerNow, sellersOn } from "../../../../sellers"
 import { moneyOn } from "../../../../money"
 import { soldOn } from "../../../../sold"
+import { SellingOffers } from "../../../../components/selling-offers"
+import { seesOffers } from "../../../../selling-offers"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
 /** After the approval. Other parts of selling, such as offers, orders and money, add their page here. */
-const TABS = [["", "How it stands", "seller.see"], ["disputes", "Disputes", "seller.disputes"], ["ratings", "Ratings", "seller.see"], ["details", "Your details", "seller.see"], ["terms", "Terms", "seller.see"]] as const
+const TABS = [["", "How it stands", "seller.see"], ["offers", "Offers", "offers.see"], ["disputes", "Disputes", "seller.disputes"], ["ratings", "Ratings", "seller.see"], ["details", "Your details", "seller.see"], ["terms", "Terms", "seller.see"]] as const
 /** Those that stay after the end, because orders are still to be settled. */
 const LAST = ["", "disputes", "ratings"]
 
@@ -28,7 +31,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return reached(async () => {
     // Somebody else's looks the same as one that doesn't exist.
     const x = await myPlace(person, id).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); throw error }), { seller: a, store } = x
-    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), shown = TABS.filter(([t, , right]) => a.place && x.may.includes(right) && (here || LAST.includes(t))), tab = shown.find(([t]) => t === see)?.[0] ?? ""
+    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), shown = TABS.filter(([t, , right]) => a.place && (t === "offers" ? seesOffers(x) : x.may.includes(right)) && (here || LAST.includes(t))), tab = shown.find(([t]) => t === see)?.[0] ?? shown[0]?.[0] ?? ""
     // Whoever decides about the people here does it on the page that every business has, also after the end.
     const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
     // What is owed stays owed, so this one stays after the end too.
@@ -38,7 +41,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
       {(shown.length > 0 || people || money || orders) && <nav className="tabs" aria-label="Your place">{shown.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{orders}{money}{people}</nav>}
-      {tab === "disputes" ? await quarrels(x, person, quarrel) : tab === "ratings" ? <MyRatings id={id} r={await myRatings(person, id)} replies={x.may.includes("seller.disputes")} />
+      {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} x={x} offer={String(asked.offer ?? "")} />
+        : tab === "disputes" ? await quarrels(x, person, quarrel) : tab === "ratings" ? <MyRatings id={id} r={await myRatings(person, id)} replies={x.may.includes("seller.disputes")} />
         : !sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>
   })

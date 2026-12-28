@@ -2,7 +2,7 @@
 
 How a business that isn't one of our own companies puts a product on sale in a store: what is kept, who sees it when, and what waits. The code is `backend/src/catalogue/`.
 
-**State, 28 December 2026: built and tested on one computer, switched off, on no server.** The store's page for looking at offers is there, the seller's own page isn't. It sends nothing to Medusa yet. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
+**State, 28 December 2026: built and tested on one computer, switched off, on no server.** Sending to Medusa is tried against a local copy of ours. The seller's own pages and the store's page for looking at offers are there. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
 
 **What it is not.** Our own companies' products come from the PIM and ERPNext through the Bridge. They are never entered here, and an outsider's goods never go into the PIM or ERPNext.
 
@@ -34,6 +34,13 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 
 **Where the store looks:** the dashboard's page **Sellers' offers** (`dashboard/src/offers.ts`), for whoever has the permission `offers.decide` in that shop: owners, administrators, store managers and product managers. It shows what waits, the longest first, and beside each change what shoppers see now. A seller's picture opens only as a part of an offer that waits in that shop. The page is there when `BACKEND_PARTS` on the dashboard names `catalogue`, and it shows a shop whose short name the registry knows as a store.
 
+**Where the seller works:** the tab **Offers** of their place at `/selling` (`dashboard/src/selling-offers.ts`, and `components/selling-offers.tsx` and `selling-offer-form.tsx`). Whoever has the right `offers.edit` there writes, and `offers.see` alone only shows. An owner has both. At each request the back end is asked what the person may do there, and the place comes from its answer, never from the page. It needs both `sellers` and `catalogue` in `BACKEND_PARTS`.
+
+- **Money and language** come from the store's record: the money of the countries where people may pay, and the language of its product texts.
+- **Pictures** are drawn again like those of staff, so no place or camera of a phone stays in them. 15 MB at most, and 300 a day for each seller, counted by the running server. They are in no list of the shop's own pictures.
+- **A count is sent only when somebody typed one.** Else each new price would put back pieces that were sold since.
+- **Asking the store saves first**, so nothing that was typed is lost or left out.
+
 **A new seller has a limit** of offers at once, which the store sets ([registry](BACK-END.md)). What is on sale, paused or waiting for the store counts. It is looked at when the seller asks and again when the store lets a new offer through, never for a change of one that is on sale.
 
 ## Rules, and what enforces them
@@ -47,6 +54,21 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 | The history names no price and no word of the seller. A draft that the store never saw isn't in it, not even by name | `Offers.note`, and the test |
 
 **Known limit.** Once an offer was let through, the database would also give the store's owner the seller's newer words that wait. Our code doesn't show them before the seller asks.
+
+## In Medusa
+
+Each change that shoppers can notice asks the [engine](BACK-END.md#how-something-is-made-in-medusa) to bring Medusa to what the store let through (`backend/src/engine/kinds/offer.ts`). The offer is a product of its own in the store's sales channel, and each place has one shipping profile, so that every seller's delivery is chosen and paid.
+
+- **Not on sale is a draft there:** paused, ended, or a place that may not sell. It is published last, when prices and counts are set.
+- **Who sells it** is in the product's `metadata.core`: `place` is the id of the seller's place, `seller` its name, for "Sold by" in the shop. A place that gets another name has its offers sent again.
+- **A version that is taken off stays there without a price**, so nobody can buy it. Without it Medusa couldn't send an order that names it. A change that forgets a version which Medusa has is refused, because Medusa would delete it.
+- **A count is set once.** A seller says how many pieces lie on the shelf, those sold and not yet sent included. Medusa takes off what is sent. A new price must not put sold pieces back, so Medusa's version remembers which count it has. Typing the same number again is a new count. **A gap that is left:** when Medusa goes away between setting a count and remembering which it was, the next try sets it again, and pieces sold in between come back on the shelf.
+- **When Medusa refuses it**, the offer is `stuck`, and the reason is in `catalogue.offers.refused` for the platform's staff.
+- **A checkout that has begun can still be finished** after a pause: Medusa looks only at the stock then. The seller sends it, or it is paid back.
+- **One product in two stores** isn't possible yet. The version's id is the `sku`, and Medusa has each `sku` once.
+- **Pictures** are named by their content in the product's metadata. The shop doesn't show them from there yet.
+
+Odd things of Medusa 2.24.3 that cost time are in [lessons learned](../../LESSONS_LEARNED.md#a-new-version-of-a-product-that-medusa-never-counted).
 
 ## What other areas use
 
@@ -62,9 +84,6 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 
 | | Waits for |
 |---|---|
-| Which person may edit which place | The rights in the registry |
-| The seller's own page: writing offers and uploading pictures | The seller screens at `/selling` |
-| Sending an offer to Medusa. Built and tried on a local copy, comes next | The part of the back end that writes to Medusa |
 | Reading the real stock back for the seller's page | Next here, after the page |
 | The shop showing an offer's pictures from the dashboard | The shop's part |
 | More details, by kind of product; what each store can sell | The trial with twenty products |
