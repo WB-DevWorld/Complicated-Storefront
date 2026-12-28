@@ -158,7 +158,7 @@ it("forgets for whom it worked before the connection is used again", async () =>
 })
 
 /** Tables that belong to nobody, or don't know yet whose they are. Every other table of every area stands behind a wall. */
-const NO_WALL = ["sales.notices", "sales.look", "measuring.batches", "partners.carried", "service.carried"]
+const NO_WALL = ["sales.notices", "sales.look", "measuring.batches", "plans.plans", "plans.terms", "partners.carried", "service.carried"]
 const NOT_YET = ["marketing.spending", "measuring.totals", "messages.mails", "partners.history", "partners.partners", "sales.orders", "service.history", "service.request_messages", "service.requests", "service.want_lines", "service.wants"]
 it("has a wall around every table that isn't on the list", async () => {
   const { rows } = await db.pool.query("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p') and n.nspname not in ('platform', 'public', 'information_schema') and n.nspname not like 'pg\\_%' and not c.relrowsecurity order by 1")
