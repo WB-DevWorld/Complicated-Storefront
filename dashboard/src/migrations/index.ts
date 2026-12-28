@@ -22,7 +22,8 @@ import * as migration_20261226_024331_requests from './20261226_024331_requests'
 import * as migration_20261226_035212_asked_for from './20261226_035212_asked_for';
 import * as migration_20261226_073413_sent_to_erpnext from './20261226_073413_sent_to_erpnext';
 import * as migration_20261226_160703_name_for_staff from './20261226_160703_name_for_staff';
-import * as migration_20261228_093251_opening_shops from './20261228_093251_opening_shops';
+import * as migration_20261228_092718_sign_in_door from './20261228_092718_sign_in_door';
+import * as migration_20261228_101122_opening_shops from './20261228_101122_opening_shops';
 
 export const migrations = [
   {
@@ -146,8 +147,13 @@ export const migrations = [
     name: '20261226_160703_name_for_staff',
   },
   {
-    up: migration_20261228_093251_opening_shops.up,
-    down: migration_20261228_093251_opening_shops.down,
-    name: '20261228_093251_opening_shops'
+    up: migration_20261228_092718_sign_in_door.up,
+    down: migration_20261228_092718_sign_in_door.down,
+    name: '20261228_092718_sign_in_door',
+  },
+  {
+    up: migration_20261228_101122_opening_shops.up,
+    down: migration_20261228_101122_opening_shops.down,
+    name: '20261228_101122_opening_shops'
   },
 ];

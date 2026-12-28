@@ -24,12 +24,16 @@ export function backendOf(): { url: string; key: string } | null {
   return null
 }
 
-export async function askBackend<T>(what: string, body: object, patience = PATIENCE): Promise<T> {
+/** Who asks: a person signed in at AccessLobby, from `whoAsks` in auth.ts and never from what a browser sent. The back end decides by this number what they may do (backend/src/platform/who.ts). */
+export type Who = { id: string; provenAt: Date | null; second: "yes" | "no" | "unknown" }
+const named = (who: Who) => ({ "x-person": who.id, "x-person-second": who.second, ...(who.provenAt ? { "x-person-proven-at": who.provenAt.toISOString() } : {}) })
+
+export async function askBackend<T>(what: string, body: object, patience = PATIENCE, who?: Who): Promise<T> {
   const to = backendOf()
   if (!to) throw new Away(0, what)
   let status = 0, words: string | undefined
   try {
-    const answer = await fetch(`${to.url}/${what}`, { method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(patience), headers: { authorization: `Bearer ${to.key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
+    const answer = await fetch(`${to.url}/${what}`, { method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(patience), headers: { ...(who ? named(who) : {}), authorization: `Bearer ${to.key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
     status = answer.status
     if (status === 204) return undefined as T
     const said: unknown = await answer.json()

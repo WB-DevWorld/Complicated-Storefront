@@ -4873,6 +4873,13 @@
           "notNull": false,
           "default": true
         },
+        "connection_sign_in_door": {
+          "name": "connection_sign_in_door",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "connection_sign_in_client_id": {
           "name": "connection_sign_in_client_id",
           "type": "varchar",
@@ -10332,6 +10339,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": true
+        },
+        "version_connection_sign_in_door": {
+          "name": "version_connection_sign_in_door",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "version_connection_sign_in_client_id": {
           "name": "version_connection_sign_in_client_id",
@@ -28351,6 +28365,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "8850a1b3-035b-4895-a444-c31a4c391574",
+  "id": "50033abe-8f84-413a-8600-f529486db23c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
