@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { expect } from "vitest"
 import { Database, Events, newId, type Whom } from "../src/platform/index.js"
+import { Plans } from "../src/plans/index.js"
 import { Ledger, orderPaid, Payouts } from "../src/ledger/index.js"
 import { People, Registry, Rights } from "../src/registry/index.js"
 import { rulesShape } from "../src/ledger/shares.js"
@@ -124,10 +125,10 @@ export async function twoShops() {
   }
   // Each has an account for its money and a plan, owes a month, and opened its store by itself.
   const terms = { currency: "GHS", price: 100, percent: 0, fixed: 0, trialDays: 0, marketplace: true, limits: { products: null, people: null, domains: null } }
-  const { id: plan } = await ask("plans/make", { by, name: "Plain", words: "", terms }); await ask("plans/change", { by, plan, offered: true })
+  const { id: plan } = await on.app.get(Plans).make({ by, name: "Plain", words: "", terms: { ...terms, introMonths: 0, introPrice: 0 } }); await on.app.get(Plans).change(plan, { by, offered: true })
   for (const shop of ["north", "south"] as const) {
     const { business, store } = whom[shop], { place, account, charge } = made[shop], words = shop === "south" ? SECRET : "Hello"
-    await ask("plans/choose", { business, store, by, plan })
+    await on.app.get(Plans).choose(business, store, { by, plan })
     await db.as("plans", (tx) => tx.query("insert into plans.charges (id, business, store, terms, first_day, until, amount, currency, test) select $1, $2, $3, max(id), '2026-01-01', '2026-02-01', 100, 'GHS', true from plans.terms", [charge, business, store]))
     await db.as("receiving", async (tx) => {
       await tx.query("insert into receiving.accounts (id, business, service, code, test, way, bank, last, name_there, currency, status, made_by) values ($1, $2, 'paystack', $3, true, 'bank', 'A bank', '1234', $4, 'GHS', 'usable', 'test')", [account, business, `ACCT_${shop}`, words])
@@ -135,6 +136,7 @@ export async function twoShops() {
       await tx.query("insert into receiving.looks (business) values ($1)", [business]); await tx.query("insert into receiving.history (business, place, who, what) values ($1, $2, 'test', $3)", [business, place, words])
     })
     await db.as("opening", (tx) => tx.query("insert into opening.openings (store, business, begun_by, country, city, token) values ($1, $2, 'test', 'GH', $3, $4)", [store, business, words, `pk_${shop}`]))
+    await db.as("opening", (tx) => tx.query("insert into opening.openers (business, person) values ($1, $2)", [business, owners[shop]]))
   }
   await work(); expect(made.south.want).toBeGreaterThan(0)
   return { on, db, registry, plan, whom, owners, helpers, invitation, made, post, ask, work, day, person, by }

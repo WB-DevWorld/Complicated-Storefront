@@ -1,8 +1,7 @@
 import type { Endpoint, Payload, PayloadRequest } from "payload"
 import { regionsOf } from "@/lib/regions"
 import { idOf, isStopped, owns, refuse } from "./access"
-import { whoAsks } from "./auth"
-import { amountOf, askOpening, moneyThere, openingOn, storeOfShop } from "./opening"
+import { amountOf, askAs, moneyThere, openingOn, storeOfShop } from "./opening"
 import { partOf } from "./part"
 import { sent } from "./together"
 
@@ -22,8 +21,7 @@ export type Weekday = (typeof WEEKDAYS)[number]
 export type Option = { id: string; name: string; description: string | null; way: Way; country: string; /** None: the whole country. */ regions: string[]; currency: string; price: number; freeFrom: number | null; live: boolean; /** Order by then, such as 17:00, for the day that the way promises. */ before: string | null; /** Weekdays without delivery. */ off: Weekday[]; state: "asked" | "there" | "refused"; problem: string | null }
 type Shop = { id: number; key: string; name: string; brand?: unknown }
 
-const asker = async (req: PayloadRequest) => (await whoAsks(req.headers)) ?? refuse("Sign in again.", 401)
-const optionsIn = async (req: PayloadRequest, of: { store: string; place: string }) => (await askOpening<{ options: Option[] }>("delivery/options", { at: { store: of.store }, place: of.place }, undefined, await asker(req))).options
+const optionsIn = async (req: PayloadRequest, of: { store: string; place: string }) => (await askAs<{ options: Option[] }>(req, "delivery/options", { at: { store: of.store }, place: of.place })).options
 const countryOf = async (payload: Payload, shop: Shop) => ((await payload.findByID({ collection: "brands", id: idOf(shop.brand) as number, depth: 0, overrideAccess: true })) as { country?: string | null }).country!.toUpperCase()
 
 /** For the page. Null: this shop wasn't opened by its business. `currency` null: nothing can be sold in that country yet. */
@@ -59,7 +57,7 @@ const work: Endpoint = { path: "/:id/delivery", method: "post", handler: async (
     if (way !== "rider" && (typeof x.price !== "string" || !x.price.trim())) refuse("Write the price. When it costs nothing, write 0.", 400)
     now = { name, description: line(x.words, 1000, "The words about it") || null, way, country, regions: x.where === "some" ? (chosen as string[]) : [], currency, price, freeFrom: free || null, before, off, live: had?.live ?? true }
   }
-  await askOpening("delivery/options/save", { at: { store: of.store }, id: had?.id ?? null, ...now, place: of.place }, undefined, await asker(req))
+  await askAs(req, "delivery/options/save", { at: { store: of.store }, id: had?.id ?? null, ...now, place: of.place })
   await fetchNow(req.payload)
   return Response.json({ done: true })
 } }
