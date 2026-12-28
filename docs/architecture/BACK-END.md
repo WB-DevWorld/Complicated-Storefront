@@ -170,7 +170,7 @@ const where = await this.rights.must(who.id, "offers.edit", { place })
 
 - **Of a business its owner reaches everything, and nothing of another.** A store's owner has no right in the place of an outside seller, and a seller none in the store.
 - **Nobody gives or takes away more than they have,** only an owner decides about owners, and the last owner can't leave. A program that gives a right, such as an area that approves a seller, has to check by itself.
-- **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing.
+- **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing. At a suspended or closed **seller place** they can also finish what is open: send and pay back orders, answer disputes, change the contact details, and leave. New offers, deliveries and people wait.
 - **The platform's owner** is `OWNER_PERSON_ID`, the same setting as the dashboard's. They alone decide about the platform's staff, who reach every business with the rights they were given.
 
 The dashboard's server asks for the person who is signed in (`askBackend` with `who`). All of them are `POST`, and refuse a request that names nobody with 401:
