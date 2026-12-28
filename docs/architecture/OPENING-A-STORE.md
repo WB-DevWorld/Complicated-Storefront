@@ -31,6 +31,7 @@ An approved business chooses a name and a plan and adds an account. The back end
 - **The key goes from Medusa to the shop's locked keys by itself**, while somebody has one of these pages open. Nobody sees it.
 - **Countries and ways to pay** of a new shop come from the platform's own shop named in `OPENING_LIKE`, for the company's country only. The business can't change them.
 - **Trying to publish changes nothing.** The back end hears of it only when the shop really becomes public.
+- **Customers order as guests.** A shop opened this way has no customer sign-in, and neither the steps nor the plans promise one. Leave its field for the door empty.
 - **Shops that the platform owner made** go on as before. These pages say so.
 
 ## Switching it on
