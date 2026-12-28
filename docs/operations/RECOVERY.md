@@ -2,7 +2,7 @@
 
 How everything we can't fetch again is kept with a second provider, and how it comes back. What each part stores, and what happens when it is lost, is in [operations](OPERATIONS.md#copies-and-recovery).
 
-**State on 28 December 2026: built, and tried on throwaway containers only. On no server, and no copy goes anywhere.** The owner chose Backblaze B2 on 28 December 2026, and opens the account and the bucket. Sending copies away is a later step.
+**State on 28 December 2026: built, and tried on throwaway containers only. On no server, and no copy goes anywhere.** The owner chose Backblaze B2 on 28 December 2026, and opens the account and the bucket. Nothing is switched on before the shop has its own production server: [the plan](#the-plan-for-production).
 
 ## What we promise ourselves
 
@@ -26,6 +26,30 @@ A small container beside a database, from [`recovery/copies/`](../../recovery/co
 
 **The roles are a part of the copy for a reason.** They belong to the whole Postgres and not to one database, so the dump of the back end's database alone can't be restored on a new server: it stops at `role "…" does not exist`. The older copies on the server itself (`backups`) don't hold them; those can be restored only after the back end has started once and made its roles.
 
+## The plan for production
+
+**The owner's decision, 28 December 2026:** when the shop goes live on its own production server, there are locked copies every hour, kept at Backblaze. Nothing is switched on before that server exists. The bucket, its keys and every change on a server need the owner's own yes at that time.
+
+| | Asked for | This plan |
+|---|---|---|
+| How often | Every hour | Every 15 minutes when something changed, so an hour is the most. Nothing is sent while nothing changes. `COPIES_MINUTES=60` would make it hourly, and then up to an hour could be lost |
+| Locked | Yes | Before it leaves the server, for a key that only the owner has |
+| Where | Backblaze | Backblaze B2, in a bucket that the server can only add to |
+| How long | Not said | All of the last 3 days, one a day for 35 days, one a month for 180 days, and 14 days more for what was hidden or written over |
+
+What must be in the copies then, and what is missing today:
+
+| What lives on our servers | In the copies? |
+|---|---|
+| The dashboard's database, pictures included, and the back end's: shops, staff's work, questions, requests, partners, sellers | Yes, with the roles and the typed settings. `deploy/dashboard.yml` holds the service |
+| The dashboard's compose file for production | **Missing.** `deploy/render.mjs` makes only the one for staging, so its copies would come with it |
+| The shop's typed settings | **Missing.** The program can keep settings without a database, and no service in `deploy/compose.yml` uses it yet. Until then the owner keeps them in the password manager |
+| The shop's marks of order emails already sent | **Missing.** Without them a customer could get one email twice. No order is lost |
+| The newsletter's list and its pictures | **Missing.** It runs on Postgres 17, so it needs an image of its own from `recovery/copies/` and the same service |
+| Orders, customers and payments, prices and stock | Not ours: the teams of Medusa and ERPNext copy them. Ask both before the opening how often, and when they last brought one back |
+
+**Before the first real order,** in this order: the server; the owner's yes to the bucket and the keys; the missing parts above; copies on; the log says `"proven":true`; one copy brought back on another machine; and somebody is told when copies stop (`COPIES_PING`).
+
 ## Settings
 
 The full list is at the top of `recovery/copies/keep.mjs`.
@@ -45,6 +69,8 @@ The full list is at the top of `recovery/copies/keep.mjs`.
 What it says in the log, one JSON line each: `copy_sent`; `copy_failed` with the reason and never a row of data; `copy_slow` when a copy takes more than half the time between two. `copy_slow` that stays means that whole dumps no longer fit, and that it is time for the database's own log of changes. The container is unhealthy after an hour without a good copy.
 
 ## Switch it on for the dashboard
+
+Not before [the plan](#the-plan-for-production) says so, and not on staging either.
 
 The service `elsewhere` stands in [`deploy/dashboard.yml`](../../deploy/dashboard.yml), behind the Compose profile of that name. Without the setting it isn't there. Nothing waits for it, and when the bucket is away the dashboard and its releases go on.
 
