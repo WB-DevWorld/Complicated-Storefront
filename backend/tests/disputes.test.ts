@@ -7,7 +7,9 @@ import { Database, Events } from "../src/platform/index.js"
 import { type Place, Registry, type Right, Rights, type Store } from "../src/registry/index.js"
 import { ratingChanged, Ratings, Sellers } from "../src/sellers/index.js"
 import { Disputes } from "../src/sellers/disputes.service.js"
-import { payoutPaid } from "../src/ledger/index.js"
+import { Ledger, payoutPaid } from "../src/ledger/index.js"
+import { rulesShape } from "../src/ledger/shares.js"
+import { changeAsked } from "../src/receiving/index.js"
 import { Letters } from "../src/sellers/letters.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
@@ -247,4 +249,27 @@ it("tells a seller about a new order, its end, a return and a payout, once each,
     await db.pool.query("update sellers.applications set email = null where id = $1", [people.ama.app]); await order({ delivered: false }); expect(await letters("order|")).toHaveLength(3); await db.pool.query("update sellers.applications set email = 'ama@example.com' where id = $1", [people.ama.app])
     await good(on_(false)); await order({ delivered: false }); expect(await letters("order|")).toHaveLength(3)
   } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
+})
+
+it("tells a seller of another account at once, whatever the store's setting, and the old address when the address changes", async () => {
+  const place = people.ama.place, letters = async (what: string) => (await db.pool.query("select key, shop, address, subject, words, hours from messages.mails where key like $1 order by id", [`seller|${what}|%`])).rows, log = vi.spyOn(console, "error").mockImplementation(() => undefined)
+  const asked = async (from: string) => { await db.as("receiving", (tx) => events.say(tx, changeAsked, { place: place.id, business: place.business, from })); await work() }
+  try {
+    // Without a sender nobody can be told. That stands in the log, and nothing waits to go out weeks later.
+    await asked("2027-01-01T10:00:00.000Z"); expect(await letters("account")).toEqual([]); expect(log.mock.calls.flat().join()).toContain("seller_not_told")
+    const sender = (name: string) => ({ name, address: "https://market.example/shop", host: "smtp.example.com", port: 465, from: "orders@example.com" })
+    Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: sender("The Market"), platform: sender("The platform") }), MAIL_PASSWORDS: "market=test-only platform=test-only" })
+    await good(mine("ama", "save", { details: { lang: "fr" } })); for (let i = 0; i < 2; i++) await asked("2027-01-02T10:00:00.000Z")
+    const [l, ...more] = await letters("account"); expect(more).toEqual([]); expect(l).toMatchObject({ shop: "platform", address: "ama@example.com", hours: 72 }); expect(l.subject).toContain("doit aller sur un autre compte"); expect(l.words).toContain("2 janvier 2027"); expect(l.words).toContain(`https://desk.example/business/${place.id}/account`)
+    // The store's own account is told by the area that keeps it.
+    const own = (await registry.place(place.id))!; await db.as("receiving", async (tx) => events.say(tx, changeAsked, { place: (await registry.store(own.store))!.own, business: own.host, from: "2027-01-03T10:00:00.000Z" })); await work(); expect(await letters("account")).toHaveLength(1)
+    // A thief who changes the address first is seen at the old one. Another detail tells nobody.
+    await good(mine("ama", "save", { details: { lang: null, phone: "+233200000099" } })); expect(await letters("address")).toEqual([])
+    await good(mine("ama", "save", { details: { email: "thief@example.com" } })); const [old, ...rest] = await letters("address"); expect(rest).toEqual([]); expect(old).toMatchObject({ address: "ama@example.com", subject: "We write to another address from now on" }); expect(old.words).not.toContain("thief")
+  } finally { log.mockRestore(); await mine("ama", "save", { details: { email: "ama@example.com" } }); for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
+})
+
+it("says to a seller whether the store pays out later or Paystack divides each payment", async () => {
+  expect(await good(mine("kofi", "one"))).toMatchObject({ later: false }); const { store } = (await registry.place(people.kofi.place.id))!, ledger = on.app.get(Ledger, { strict: false })
+  await ledger.setRules(store, rulesShape.parse({ way: "later" }), "test"); expect(await good(mine("kofi", "one"))).toMatchObject({ later: true })
 })

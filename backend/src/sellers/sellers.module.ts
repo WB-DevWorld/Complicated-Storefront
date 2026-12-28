@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common"
+import { LedgerModule } from "../ledger/index.js"
 import { PartsModule } from "../parts/index.js"
 import { CustomerController } from "./customer.controller.js"
 import { Disputes } from "./disputes.service.js"
@@ -12,5 +13,5 @@ import { StoreController } from "./store.controller.js"
 import { Whose } from "./whose.js"
 
 /** Independent sellers inside one store: joining by invitation, the check, the terms, stopping, what a new one may do, disputes with customers, emails to sellers, and ratings by buyers. */
-@Module({ imports: [RegistryModule, PartsModule], controllers: [StoreController, SellerController, CustomerController], providers: [Whose, Sellers, Letters, Disputes, Notices, Ratings], exports: [Sellers, Ratings] })
+@Module({ imports: [RegistryModule, PartsModule, LedgerModule], controllers: [StoreController, SellerController, CustomerController], providers: [Whose, Sellers, Letters, Disputes, Notices, Ratings], exports: [Sellers, Ratings] })
 export class SellersModule {}

@@ -345,7 +345,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `registry_listed`, `registry_left_out`, `registry_not_listed` | From the dashboard: the back end's registry knows the brands and shops, with how many; or some it couldn't take over, by their short name and why, and a person has to look; or it didn't answer, and is asked again within a minute |
 | `profit_away` | From the dashboard: the back end didn't answer the page Sales and profit or its form, or the page What sells |
 | `stock_not_read`, `product_not_understood` | From the back end: a look at a channel's stock failed, with the channel and the reason, and is tried again within five minutes; or a product of Medusa isn't as we know them, with its number |
-| `seller_not_told` | From the back end: a seller has no email address, so [an email about an order, a return or a payout](SELLERS.md#emails-to-sellers) was not sent. What it was about and its number |
+| `seller_not_told` | From the back end: a seller has no email address, or nobody can send it, so [an email](SELLERS.md#emails-to-sellers) was not sent. Which one, and why |
 | `backend_settings_wrong` | From the dashboard: `BACKEND_URL` or `BACKEND_KEY` is missing, too short or not an address it may use. The dashboard then does the work itself |
 | `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |
 | `visitor_unknown` | A form or search came, and nobody trustworthy says from whom, so no limit works. At most once an hour for a shop |

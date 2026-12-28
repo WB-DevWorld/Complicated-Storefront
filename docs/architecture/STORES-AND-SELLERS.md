@@ -58,7 +58,7 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `ledger` | `registry`, only to hear when a place may no longer sell. Terms and amounts are handed to it |
 | `parts` | `registry`, `engine`, `receiving`, `sales`, `ledger` |
 | `delivery` | `registry`, `engine`, `parts`, and `sales` only for product codes. Nothing uses `delivery` |
-| `sellers` | `registry`, `parts`, and `messages` for emails about disputes |
+| `sellers` | `registry`, `parts`, `messages` for emails, and of `ledger` and `receiving` only the rules and events that sellers are told of |
 | `search` | `registry`, `catalogue` |
 | `insight` | Everything, as today |
 

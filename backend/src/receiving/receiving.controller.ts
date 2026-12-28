@@ -1,6 +1,6 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
 import { z } from "zod"
-import { businessId, FromDashboard, idShape, placeId, refuse, Shape, Who } from "../platform/index.js"
+import { businessId, freshly, FromDashboard, idShape, placeId, refuse, Shape, Who } from "../platform/index.js"
 import { Rights } from "../registry/index.js"
 import { ReceivingAccounts } from "./receiving.service.js"
 
@@ -24,17 +24,18 @@ export class ReceivingController {
   constructor(@Inject(ReceivingAccounts) private readonly accounts: ReceivingAccounts, @Inject(Rights) private readonly rights: Rights) {}
   private ours(who: Who) { if (!this.rights.isOwner(who.id)) refuse("Only the platform's owner does this.", 403) }
 
+  // Adding and choosing also need that the person has just proven who they are. Looking and taking back a change don't.
   /** The same for everybody, so it needs a person and no right. */
   @Post("banks") @HttpCode(200)
   async banks(@Who() _: Who, @Body(new Shape(shapes.banks)) x: Of<"banks">) { return { banks: await this.accounts.banks(x.currency) } }
   @Post("look") @HttpCode(200) @Header("cache-control", "no-store")
   async look(@Who() who: Who, @Body(new Shape(shapes.look)) { place, ...x }: Of<"look">) { const { business } = await this.rights.must(who.id, "account.change", { place }); return this.accounts.look(business, x) }
   @Post("add") @HttpCode(200) @Header("cache-control", "no-store")
-  async add(@Who() who: Who, @Body(new Shape(shapes.add)) { place, ...x }: Of<"add">) { const { business } = await this.rights.must(who.id, "account.change", { place }); return this.accounts.add(business, { ...x, by: who.id }) }
+  async add(@Who() who: Who, @Body(new Shape(shapes.add)) { place, ...x }: Of<"add">) { const { business } = await this.rights.must(who.id, "account.change", { place }); freshly(who); return this.accounts.add(business, { ...x, by: who.id }) }
   @Post("list") @HttpCode(200) @Header("cache-control", "no-store")
   async list(@Who() who: Who, @Body(new Shape(shapes.list)) { place }: Of<"list">) { const { business } = await this.rights.must(who.id, "account.see", { place }); return this.accounts.list(business, place) }
   @Post("choose") @HttpCode(200) @Header("cache-control", "no-store")
-  async choose(@Who() who: Who, @Body(new Shape(shapes.choose)) { place, ...x }: Of<"choose">) { const { business } = await this.rights.must(who.id, "account.change", { place }); return this.accounts.choose(business, place, { ...x, by: who.id }) }
+  async choose(@Who() who: Who, @Body(new Shape(shapes.choose)) { place, ...x }: Of<"choose">) { const { business } = await this.rights.must(who.id, "account.change", { place }); freshly(who); return this.accounts.choose(business, place, { ...x, by: who.id }) }
   @Post("take-back") @HttpCode(200) @Header("cache-control", "no-store")
   async takeBack(@Who() who: Who, @Body(new Shape(shapes.takeBack)) { place }: Of<"takeBack">) { const { business } = await this.rights.must(who.id, "account.change", { place }); return this.accounts.takeBack(business, place, who.id) }
 
