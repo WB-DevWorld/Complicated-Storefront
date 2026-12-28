@@ -9,6 +9,7 @@ import { Badge, Facts, n } from "../../../../components/work"
 import { countries } from "countries-list"
 import { businessesOn } from "../../../../businesses"
 import { DETAILS, type ForSeller, myPlace, sellerNow, sellersOn } from "../../../../sellers"
+import { moneyOn } from "../../../../money"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
@@ -26,10 +27,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), tab = TABS.find(([t]) => sees && t === see)?.[0] ?? ""
     // Whoever decides about the people here does it on the page that every business has, also after the end.
     const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
+    // What is owed stays owed, so this one stays after the end too.
+    const money = a.place && x.may.includes("money.see") && moneyOn() && <a href={`/business/${a.place}/money`}>Money</a>
     return <>
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
-      {(here || people) && <nav className="tabs" aria-label="Your place">{here && sees && TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{people}</nav>}
+      {(here || people || money) && <nav className="tabs" aria-label="Your place">{here && sees && TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{money}{people}</nav>}
       {!sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>
   })
