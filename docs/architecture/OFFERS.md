@@ -61,8 +61,8 @@ Each change that shoppers can notice asks the [engine](BACK-END.md#how-something
 
 - **Not on sale is a draft there:** paused, ended, or a place that may not sell. It is published last, when prices and counts are set.
 - **Who sells it** is in the product's `metadata.core`: `place` is the id of the seller's place, `seller` its name, for "Sold by" in the shop. A place that gets another name has its offers sent again.
-- **A version that is taken off stays there without a price**, so nobody can buy it. Without it Medusa couldn't send an order that names it.
-- **A count is set once.** A seller says how many pieces lie on the shelf, those sold and not yet sent included. Medusa takes off what is sent. A new price must not put sold pieces back, so Medusa's version remembers which count it has. Typing the same number again is a new count.
+- **A version that is taken off stays there without a price**, so nobody can buy it. Without it Medusa couldn't send an order that names it. A change that forgets a version which Medusa has is refused, because Medusa would delete it.
+- **A count is set once.** A seller says how many pieces lie on the shelf, those sold and not yet sent included. Medusa takes off what is sent. A new price must not put sold pieces back, so Medusa's version remembers which count it has. Typing the same number again is a new count. **A gap that is left:** when Medusa goes away between setting a count and remembering which it was, the next try sets it again, and pieces sold in between come back on the shelf.
 - **When Medusa refuses it**, the offer is `stuck`, and the reason is in `catalogue.offers.refused` for the platform's staff.
 - **A checkout that has begun can still be finished** after a pause: Medusa looks only at the stock then. The seller sends it, or it is paid back.
 - **One product in two stores** isn't possible yet. The version's id is the `sku`, and Medusa has each `sku` once.

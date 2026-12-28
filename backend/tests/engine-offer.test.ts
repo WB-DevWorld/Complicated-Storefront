@@ -50,8 +50,12 @@ it("follows a change: new words, swapped names, another version, one taken off, 
   const after = await inMedusa(facts.handle); expect(heard.filter((h) => h.why)).toEqual([])
   expect(after).toMatchObject({ id: before.id, title: "Bowl", status: "published", choices: [a.id, "Navy", "Red"].sort() })
   expect(after.variants).toMatchObject([{ id: before.variants[1].id, sku: b.id, title: "Navy", choice: "Navy", prices: ["6 ghs"] }, { sku: c.id, choice: "Red", prices: ["9 ghs"], stock: [4] }, { id: before.variants[0].id, sku: a.id, prices: [], choice: a.id }])
-  await want("offer", id, { ...facts, versions: [{ ...a, name: "Blue" }, { ...b, name: "Red" }] }); await work()
-  expect((await inMedusa(facts.handle)).variants).toMatchObject([{ id: before.variants[0].id, choice: "Blue" }, { id: before.variants[1].id, choice: "Red" }])
+  await want("offer", id, { ...facts, versions: [{ ...a, name: "Blue" }, { ...b, name: "Red" }, { ...c, off: true }] }); await work()
+  expect((await inMedusa(facts.handle)).variants).toMatchObject([{ id: before.variants[0].id, choice: "Blue" }, { id: before.variants[1].id, choice: "Red" }, { choice: c.id }])
+  // One forgotten: refused, and nothing changes. Medusa would delete it, with orders that name it.
+  heard = []; await want("offer", id, { ...facts, title: "Plate", versions: [a, b] }); await work()
+  expect(heard).toMatchObject([{ kind: "offer", id, why: expect.stringContaining("doesn't name") }])
+  expect(await inMedusa(facts.handle)).toMatchObject({ title: "Clay Pot", variants: [{ sku: a.id }, { sku: b.id }, { sku: c.id }] })
 })
 
 it("sets a count once, so that what Medusa sold since isn't put back on the shelf", async () => {

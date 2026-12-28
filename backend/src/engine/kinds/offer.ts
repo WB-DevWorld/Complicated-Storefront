@@ -51,9 +51,11 @@ export const offerKind = kind({
     const option = now.options.find((o) => o.title === CHOICE)
     if (!option) throw new NotTaken("Somebody took the versions of this product apart in Medusa")
 
+    // Medusa deletes the variants that a change doesn't name, also those that somebody has paid for.
+    if (now.variants.some((x) => !facts.versions.some((v) => v.id === x.sku))) throw new NotTaken("This product has a version in Medusa that the offer doesn't name")
     const missing = wanted.filter((w) => !option.values.some((v) => v.value === w))
     if (missing.length) await choices(now.id, option.id, { add: missing.map((value) => ({ value })) })
-    // Medusa takes away the variants that aren't named here, and fails without a word when one comes without its choice.
+    // Medusa fails without a word when one comes without its choice.
     const variants = (there: boolean, more: (v: z.infer<typeof version>) => object) => facts.versions.flatMap((v, i) => {
       const number = now.variants.find((x) => x.sku === v.id)?.id
       return Boolean(number) === there ? [{ ...(number ? { id: number } : { sku: v.id }), title: v.name ?? title, variant_rank: i, options: { [CHOICE]: choiceOf(v) }, ...more(v) }] : []
