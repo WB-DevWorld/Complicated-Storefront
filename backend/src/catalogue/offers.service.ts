@@ -107,7 +107,8 @@ export class Offers implements OnModuleInit {
     const { may } = await this.rights.here(person, { store })
     if (!may.includes("offers.see") && !may.includes("offers.edit")) refuse("You may not see the products here. Ask the owner.", 403)
     const { own, key, name, business } = (await this.registry.store(store))!, edit = may.includes("offers.edit")
-    return { place: own, shop: key, name, ours: (await this.registry.business(business))!.ours, may: { edit, release: edit && may.includes("offers.decide") } }
+    return { place: own, shop: key, name, ours: (await this.registry.business(business))!.ours, may: { edit, release: edit && may.includes("offers.decide") },
+      /** Whether customers find anything of its own. */ sells: (await this.at(own, (tx) => tx.query("select 1 from catalogue.offers where place = $1 and state = 'live' limit 1", [own]))).length > 0 }
   }
   /** Shows goods of the store itself at once: whoever decides for the store what is sold has nobody else to ask. */
   async release(person: string, { store, name, offer: id, revision }: Of<"release">) {

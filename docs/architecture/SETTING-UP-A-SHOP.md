@@ -11,7 +11,7 @@ It is the page **Set up and publish** (`/admin/setup`), in the menu under Shops.
 | Look and contact | Design and colours, logo, picture for phones, contact, one line about the shop | The brand |
 | Pages | Delivery, returns, privacy and contact. A button makes each page with lines that say what to write there | The brand |
 | Home page and links | The home page, a menu at the bottom made from the pages there are, words for search engines, the second language | The brand |
-| Address and products | Address, Medusa key, countries where customers may pay | The platform owner. For a shop that [its company opened](OPENING-A-STORE.md) it is called "Address and money", makes itself, and asks its owner for an account |
+| Address and products | Address, Medusa key, countries where customers may pay | The platform owner. For a shop that [its company opened](OPENING-A-STORE.md) it is called "Address and money", makes itself, and asks its owner for an account, the first products and a way of delivery |
 | Publish | What becomes public, whether anything stands in the way, and one button | The platform owner the first time, or the owner of a shop that its company opened; then whoever may publish |
 
 They stand in `dashboard/src/setup.ts` and are worked out from the latest draft each time. Nothing about them is kept, so somebody can stop anywhere, skip a step, or change a shop the ordinary way in between. Only the design's colours, an address and a Medusa key are **needed to open**. The rest is advice.
