@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { ORIGIN, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
-const settings: Record<string, string> = { BACKEND_PARTS: "registry sellers", REGISTRY_SECONDS: "1" }
+const settings: Record<string, string> = { BACKEND_PARTS: "registry sellers ledger", REGISTRY_SECONDS: "1" }
 let board: Awaited<ReturnType<typeof startDashboard>>, platform: Caller, clerk: Caller, other: Caller, plain: Caller, north: number, south: number, browser: Browser, n = 0
 const add = async (shop: number, permissions: string[]) => {
   const name = `Person ${++n}`, person = board.lobby.person(name), role = await platform.call("POST", "/roles/save", { shop, name: `Role ${n}`, permissions }); expect(role.status).toBe(200)
@@ -71,7 +71,7 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
 
   // Pausing, somebody who helps, and leaving nothing out on a phone.
   await v.getByRole("button", { name: "Pause", exact: true }).click(); await v.getByRole("button", { name: "Sell again" }).click(); await v.getByRole("heading", { name: "You can sell here" }).waitFor()
-  const id = v.url().split("/").at(-1)!; await v.getByRole("link", { name: "People" }).click(); await v.getByRole("heading", { name: "Invite somebody" }).waitFor(); const place = v.url().split("/").at(-1)!; expect(place).toMatch(/^plc_/)
+  const id = v.url().split("/").at(-1)!; await v.getByRole("link", { name: "Money" }).click(); await v.getByRole("heading", { name: /^Your money in/ }).waitFor(); await v.getByText("Nothing was sold yet.").waitFor(); await v.goBack(); await v.getByRole("link", { name: "People" }).click(); await v.getByRole("heading", { name: "Invite somebody" }).waitFor(); const place = v.url().split("/").at(-1)!; expect(place).toMatch(/^plc_/)
   const joins = async (name: string, rights: string[]) => { const c = await board.signIn(board.lobby.person(name)), made = await seller.call("POST", "/business/invite", { id: place, holds: { rights } }); expect((await c.call("POST", "/business/accept", { token: tokenOf(made.body.link) })).status).toBe(200); return c }
   const kwame = await joins("Kwame Help", ["seller.see", "offers.see"]), stands = await read(kwame, `/selling/${id}`); expect(stands.words).toContain("You can sell here"); expect(stands.words).not.toContain("Leave this store"); expect(stands.html).not.toContain(`/business/${place}`)
   expect((await read(kwame, `/selling/${id}?see=details`)).words).not.toContain("Change the rest"); expect((await mine(kwame, "act", { id, do: "leave" })).status).toBe(403)
