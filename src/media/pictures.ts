@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { Language, Storefront } from "@/lib/config"
-import { OWN } from "@/settings/picture"
+import { KEPT, OWN } from "@/settings/picture"
 import { drawnPath, mayResize, resizedPath, WIDTHS } from "./address"
 
 /** A picture ready for a page: every size it comes in. */
@@ -58,7 +58,7 @@ export function picturesOf(product: Held, variant: { id?: string; metadata?: Rec
   const plain = images.length ? images : product.thumbnail ? [product.thumbnail] : []
   // The first picture is Medusa's thumbnail, whatever order the others came in.
   if (product.thumbnail && plain.includes(product.thumbnail)) plain.unshift(...plain.splice(plain.indexOf(product.thumbnail), 1))
-  const all = chosen ?? plain.filter((u) => web.safeParse(u).success).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [], alt: altOf(u) })
+  const all = chosen ?? plain.filter((u) => web.safeParse(u).success || KEPT.test(u)).map((u): Stored => sizes.get(u) ?? { url: u, sizes: [], alt: altOf(u) })
   const own = list(web, field(variant?.metadata, "variant_pictures")) ?? []
   const ofVariant = own.flatMap((u) => all.find((p) => p.url === u) ?? [])
   return (ofVariant.length ? ofVariant : all).map((p) => show(shop, p))

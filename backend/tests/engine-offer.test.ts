@@ -26,7 +26,7 @@ afterAll(async () => { await admin.stop(); await on.stop() })
 type V = { id: string; name: string | null; price: number | null; off: boolean; counted: { which: string; pieces: number } }
 const version = (name: string | null, price: number | null, pieces: number, more: Partial<V> = {}): V => ({ id: `ver_${randomUUID()}`, name, price, off: false, counted: { which: "1", pieces }, ...more })
 const offer = (versions: V[], more: object = {}) => { const id = `off_${randomUUID()}`; return { id, facts: { store, place, seller: "Kofi Pots", handle: `pot-${id.slice(-10)}`, language: "en", title: "Clay Pot", description: "Fired twice.", pictures: ["a".repeat(64)], currency: "GHS", onSale: true, versions, ...more } } }
-const FIELDS = "id,title,status,metadata,sales_channels.id,shipping_profile.id,options.values.value,variants.id,variants.sku,variants.title,variants.variant_rank,variants.options.value,variants.prices.amount,variants.prices.currency_code,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.stocked_quantity"
+const FIELDS = "id,title,status,metadata,thumbnail,images.url,images.rank,sales_channels.id,shipping_profile.id,options.values.value,variants.id,variants.sku,variants.title,variants.variant_rank,variants.options.value,variants.prices.amount,variants.prices.currency_code,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.stocked_quantity"
 const inMedusa = async (handle: string) => {
   const { products } = await get(`products?handle=${handle}&fields=${FIELDS}`); expect(products.length).toBeLessThan(2)
   const p = products[0]; if (!p) return null
@@ -38,7 +38,7 @@ it("waits for the store and the seller's place, then puts the whole offer on sal
   await want("offer", id, facts); await work(); expect(heard).toEqual([]); expect(await inMedusa(facts.handle)).toBeNull()
   await want("channel", store, { name: "North", kind: "marketplace", pay: null }); await work(); await want("stock-place", store, { name: "North", country: "gh", city: null }); await want("shipping-profile", place, {}); await work(); await work()
   const made = Object.fromEntries(heard.map((h) => [h.kind, h.medusa])), there = await inMedusa(facts.handle)
-  expect(there).toMatchObject({ id: made.offer, title: "Clay Pot", status: "published", sales_channels: [{ id: made.channel }], shipping_profile: { id: made["shipping-profile"] }, metadata: { core: { offer: id, store, place, seller: "Kofi Pots", language: "en", pictures: facts.pictures } }, choices: ["Large", "Small"] })
+  expect(there).toMatchObject({ id: made.offer, title: "Clay Pot", status: "published", sales_channels: [{ id: made.channel }], shipping_profile: { id: made["shipping-profile"] }, metadata: { core: { offer: id, store, place, seller: "Kofi Pots", language: "en" } }, choices: ["Large", "Small"] })
   expect(there.variants).toMatchObject([{ sku: small.id, title: "Small", choice: "Small", prices: ["12.5 ghs"], stock: [3] }, { sku: large.id, choice: "Large", prices: ["2000 ghs"], stock: [0] }])
   expect(await engine.ours("offer", there.id)).toEqual({ id, business }); expect(await engine.ours("version", there.variants[1].id)).toEqual({ id: large.id, business })
 })
@@ -56,6 +56,16 @@ it("follows a change: new words, swapped names, another version, one taken off, 
   heard = []; await want("offer", id, { ...facts, title: "Plate", versions: [a, b] }); await work()
   expect(heard).toMatchObject([{ kind: "offer", id, why: expect.stringContaining("doesn't name") }])
   expect(await inMedusa(facts.handle)).toMatchObject({ title: "Clay Pot", variants: [{ sku: a.id }, { sku: b.id }, { sku: c.id }] })
+})
+
+it("gives Medusa the pictures in the seller's order, by addresses that only the shop can open", async () => {
+  const [a, b, c] = ["a", "b", "c"].map((x) => x.repeat(64)) as [string, string, string], v = version(null, 500, 1), { id, facts } = offer([v], { pictures: [a, b, c] }), at = (hash: string) => `own:///${hash}/${facts.handle}.webp`
+  const now = async () => { const p = await inMedusa(facts.handle); return [p.thumbnail, ...p.images.toSorted((x: any, y: any) => x.rank - y.rank).map((i: any) => i.url)] }
+  await want("offer", id, facts); await work(); expect(await now()).toEqual([a, a, b, c].map(at))
+  const { images } = await inMedusa(facts.handle); await want("offer", id, { ...facts, title: "Bowl" }); await work(); if (images[0].id) expect((await inMedusa(facts.handle)).images.map((i: any) => i.id).sort()).toEqual(images.map((i: any) => i.id).sort())
+  await want("offer", id, { ...facts, pictures: [a, c, b] }); await work(); expect(await now()).toEqual([a, a, c, b].map(at))
+  await want("offer", id, { ...facts, pictures: [b] }); await work(); expect(await now()).toEqual([b, b].map(at))
+  await want("offer", id, { ...facts, pictures: [] }); await work(); expect(await now()).toEqual([null])
 })
 
 it("sets a count once, so that what Medusa sold since isn't put back on the shelf", async () => {
