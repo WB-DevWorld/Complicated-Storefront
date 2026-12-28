@@ -134,3 +134,6 @@
   .me-door { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .me-beside { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
 }
+.sold-by ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; } .sold-by li a { display: inline-block; padding-block: 0.35rem; }
+.dispute { display: grid; gap: 1rem; } .dispute > * { margin: 0; min-width: 0; } .dispute-offer { display: grid; gap: 0.75rem; justify-items: start; } .dispute-offer p { margin: 0; }
+.dispute-told { list-style: none; padding: 0; display: grid; gap: 1rem; } .dispute-told li { border-top: 1px solid var(--line); padding-top: 0.75rem; } .dispute-told p, .dispute-told blockquote { margin: 0; overflow-wrap: anywhere; white-space: pre-line; } .dispute-told blockquote { padding-block: 0.25rem; }

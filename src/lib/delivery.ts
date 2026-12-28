@@ -1,5 +1,6 @@
 import { dayAt, type Terms, zoneOf } from "./arrives"
 import type { Language, Storefront } from "./config"
+import { placeOn } from "./seller"
 import { closedDates, daysOf, real, zoneSaid } from "./days-off"
 import type { Delivery, Parcel, PastOrder } from "./medusa"
 import { clock } from "./signals"
@@ -19,10 +20,11 @@ export const offered = (list: Delivery[]) => list.filter((o) => !o.type?.code.en
  * and regions where the rider isn't paid. A delivery inside one region isn't offered to an address in
  * another, which Medusa doesn't check. Before there is an address, ask for "any" region.
  * With goods that have to be collected (`collect`), only picking up is left.
+ * Where several businesses sell, each gets its own choices (`place`): Medusa lists those of all sellers, also of one with nothing in the basket.
  */
-export function offeredFor(s: Pick<Storefront, "delivery">, basket: { companies: string[]; region?: string | null; collect?: boolean }, list: Delivery[], where: "address" | "any" = "address") {
+export function offeredFor(s: Pick<Storefront, "delivery"> & Partial<Pick<Storefront, "marketplace">>, basket: { place?: string | null; companies: string[]; region?: string | null; collect?: boolean }, list: Delivery[], where: "address" | "any" = "address") {
   const { ways, riderRegions, mixedBy } = s.delivery, by = basket.companies.length > 1 ? mixedBy : basket.companies[0]
-  const all = offered(list), own = all.filter((o) => o.type?.code.startsWith(`${by}-`))
+  const all = offered(list).filter((o) => !s.marketplace || placeOn(s, o) === (basket.place ?? null)), own = all.filter((o) => o.type?.code.startsWith(`${by}-`))
   // A seller without choices of its own sends its goods with another's.
   return (own.length ? own : all).filter((o) => {
     if (basket.collect && !byPickup(o)) return false
@@ -52,9 +54,10 @@ export const byPickup = (o: Delivery) => Boolean(o.type?.code.endsWith("-pickup"
 export const byBus = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-station"))
 /** Nothing on the order, and not free: the customer pays the rider. */
 export const byRider = (o: Delivery) => Boolean(o.type?.code.endsWith("-delivery-rider"))
-/** The same on a basket or an order, which keep only the name of the choice. Medusa's guide promises these words in it. */
+/** The same for all of a basket or an order, which keep only the name of the choice. Medusa's guide promises these words in it. */
 export const riderPaid = (c: { shipping_methods?: { name: string; amount: number }[] }) =>
-  Boolean(c.shipping_methods?.some((m) => !Number(m.amount) && /paid to the rider/i.test(m.name)))
+  Boolean(c.shipping_methods?.length && c.shipping_methods.every(toRider))
+export const toRider = (m: { name: string; amount: number }) => !Number(m.amount) && /paid to the rider/i.test(m.name)
 /** The customer comes for it. Its name begins with "Pick up" in Medusa, which has no other word for it on an order. */
 export const pickedUp = (c: { shipping_methods?: { name: string }[] }) => Boolean(c.shipping_methods?.length && c.shipping_methods.every((m) => /^pick up\b/i.test(m.name)))
 type Parcels = Partial<Pick<PastOrder, "fulfillment_status" | "fulfillments" | "shipping_methods">>

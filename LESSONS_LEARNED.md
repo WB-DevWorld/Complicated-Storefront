@@ -21,6 +21,10 @@ Some lessons stand in the file under another subject than here.
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
+- [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
+- [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
+- [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
+- [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
@@ -186,6 +190,26 @@ Some lessons stand in the file under another subject than here.
 
 ## Tests that tell the truth
 
+### An answer that was there, and a time limit that ran out all the same
+
+1. **Context.** While one shop is loaded at a time, the shop's server asks a shared cache and gives up after a short while.
+2. **Challenge.** Under load it gave up on answers that had already arrived.
+3. **Root cause.** The server itself was busy. When it came back to its work, the time limit's turn came before the reading of the answer.
+4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-cache.ts`), and gives up only then.
+5. **Outcome.** The test with thousands of shops passes, and a cache that is really away is still left quickly.
+6. **What we learned.** A time limit measures the one who waits too, not only the other side.
+7. **Do.** Let a program read what has arrived before it calls the other side slow.
+
+### Nobody asked again, and the email was gone
+
+1. **Context.** Order emails were to go from the shop to the back end, which tries for hours. Medusa asks the shop only three times within seconds.
+2. **Challenge.** An order placed while the back end restarted would have stayed without its email. Every part had passed its tests.
+3. **Root cause.** The patient part came after the step that could fail. Nobody was patient about reaching it.
+4. **Action.** The shop writes down what it owes before its first try, and asks again by itself until it is done or 12 hours old (`src/order-email/owed.ts`).
+5. **Outcome.** A test stops the shop and the back end one after the other. Every email arrives, once. Tried on one computer only.
+6. **What we learned.** Trying again helps only from the place where the work is first written down.
+7. **Do.** For each thing that must not be lost, ask who still knows of it when the next program is away.
+
 ### A form that was pressed before its script ran
 
 1. **Context.** On 28 December 2026 GitHub ran the browser test of the pages for sellers for the third time. It had passed twice there and many times on one computer.
@@ -205,6 +229,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The whole way passed: one payment for two sellers, parcels, refunds and cancelling. The same trial showed two more surprises. The order's status is "delivered" when one seller's parcel arrived and the other's was never sent. And `total` falls after a refund, while the lines keep their amounts.
 6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
 7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
+
+### A delivery that stayed after its goods had left the basket
+
+1. **Context.** On 28 December 2026 the checkout learned to take [goods of several sellers](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md), each with a delivery of its own.
+2. **Challenge.** A basket held one seller's goods and delivery. The goods were taken out and another seller's put in. Medusa 2.24.3 then charged both deliveries.
+3. **Root cause.** When goods leave, Medusa clears away deliveries that nothing needs, but only when the basket has more than one. A single one stays. Medusa also accepts a delivery of a seller who has nothing in the basket.
+4. **Action.** Before a payment the shop compares the deliveries on the basket with what its goods need. When they differ the customer chooses again, and the shop has Medusa work the basket out afresh, which removes the stray one.
+5. **Outcome.** `tests/real/sellers.test.ts` does it on the real Medusa and pays the right amount. The same test showed that Medusa gives a basket's lines in another order each time, so the shop sorts the sellers itself.
+6. **What we learned.** The system that takes the order doesn't promise that a basket makes sense.
+7. **Do.** Check what is charged against what is in the basket just before the payment, and try removing things, not only adding them.
 
 ### A new version of a product that Medusa never counted
 
@@ -993,3 +1027,23 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** We know that our faults arrive in the real thing, in groups and with the line of code.
 6. **What we learned.** "Accepted" is a promise, and nobody hears when it is broken.
 7. **Do.** End a try where a person would look, and not at the answer to the request.
+
+### A database step that only worked where everything had run before
+
+1. **Context.** On 28 December 2026 several finished pieces of the back end were joined. All 320 tests passed on our computer, and on GitHub 33 files of them failed.
+2. **Challenge.** GitHub said `role "backend_sellers" does not exist`.
+3. **Root cause.** Each area's role was made just before that area's own steps. A step of `messages` gives the sellers' role a right, and `messages` comes before `sellers`. Our Postgres still had the role from earlier runs, because roles belong to the whole server.
+4. **Action.** `backend/src/migrate.ts` makes the roles of all areas first, then runs the steps.
+5. **Outcome.** All tests pass on an empty Postgres server of its own.
+6. **What we learned.** An empty database on a used server is not a new server. A first installation would have failed.
+7. **Do.** After joining work with database steps, run the back end's tests once on a fresh server (`initdb` in an empty folder, another port, `TEST_DATABASE_URL`).
+
+### Due now, and yet half a millisecond away
+
+1. **Context.** On 28 December 2026 a test of the trade requests failed on GitHub, and in about one of fifty runs on a busy computer.
+2. **Challenge.** A request was set to be tried "now", and the sender that looked right afterwards found nothing to send.
+3. **Root cause.** The column is a `timestamptz(3)`. Postgres rounds to whole milliseconds, also upwards, so the time that was written lay up to half a millisecond after the `now()` it came from.
+4. **Action.** The sender in `backend/src/service/trade.ts` looks one millisecond ahead.
+5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
+6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
+7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.

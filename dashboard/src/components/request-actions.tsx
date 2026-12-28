@@ -9,10 +9,10 @@ import { send } from "./send"
 /** What staff press on the page of one request. The server decides about each (requests.ts). */
 export function useDo(path: string) {
   const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), awake = useAwake()
-  const go = async (body: object, to?: string) => {
+  const go = async (body: object, to?: string, /** What was answered instead, or nothing when no answer came. */ failed?: (status?: number) => void) => {
     setBusy(true); setBad("")
     try { await send(path, body); if (to) router.push(to); else router.refresh(); return true } catch (e) {
-      setBad((e as Error).message)
+      setBad((e as Error).message); failed?.((e as { status?: number }).status)
       // Somebody else was faster. What they did shows at once, and what was typed here stays.
       if ((e as { status?: number }).status === 409) router.refresh()
       return false

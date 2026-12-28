@@ -3,7 +3,7 @@ import type { Instrumentation } from "next"
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
-  const [{ followDomains }, { followWants }, { followHandOver }, { followService }, { followPartners }, { followOffers }, { followListed }, { followSellers }] = await Promise.all([import("./domain-steps"), import("./want-lines"), import("./totals"), import("./service"), import("./partners"), import("./offers"), import("./listed"), import("./sellers")])
+  const [{ followDomains }, { followWants }, { followHandOver }, { followService }, { followPartners }, { followOffers }, { followListed }, { followSellers }, { followSold }, { followDelivery }] = await Promise.all([import("./domain-steps"), import("./want-lines"), import("./totals"), import("./service"), import("./partners"), import("./offers"), import("./listed"), import("./sellers"), import("./sold"), import("./delivery")])
   // Loaded only when the first round is due, so that a start never waits for it.
   const ready = async () => {
     const [{ default: config }, { getPayload }] = await Promise.all([import("@payload-config"), import("payload")])
@@ -17,6 +17,8 @@ export async function register() {
   followOffers(ready)
   followListed(ready)
   followSellers(ready)
+  followSold(ready)
+  followDelivery(ready)
 }
 
 /** One line for each page or request that failed, to be counted, and collected when ERRORS_DSN says where. Next.js prints the error itself beside it. */

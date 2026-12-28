@@ -43,6 +43,8 @@ x-shop: &shop
     PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-@PREVIEW@}
     # Opens the brands' keys that the dashboard sends sealed. The same value as on the dashboard.
     VAULT_KEY: ${VAULT_KEY:-}
+    # Shops, by id with commas, whose order emails the back end sends: docs/architecture/ORDER-EMAILS.md. Empty: this server does.
+    ORDER_EMAILS_BY_BACKEND: ${ORDER_EMAILS_BY_BACKEND:-}
     # The platform's sign-in door (docs/architecture/SIGN-IN.md). Off while empty.
     SIGN_IN_DOOR: ${SIGN_IN_DOOR:-}
     SIGN_IN_DOOR_KEY: ${SIGN_IN_DOOR_KEY:-}

@@ -23,6 +23,15 @@ export function passHolds(id: string, pass: string | null | undefined, now = Dat
 /** What a browser keeps after it followed such a link. */
 export const previewCookie = (id: string) => `sf_${id}_preview`
 
+/** Somebody on the preview address without a pass for the shop that the address names. */
+export function strangerTo(host: string, url: URL, cookie: (name: string) => string | undefined) {
+  const origin = process.env.PREVIEW_ORIGIN
+  if (!origin || host.toLowerCase() !== new URL(origin).host) return false
+  const id = previewId(url.pathname.split("/")[1] ?? "")
+  return !passHolds(id, url.searchParams.get("preview")) && !passHolds(id, cookie(previewCookie(id)))
+}
+export const ENDED = "This preview has ended. Open it again from the dashboard."
+
 /** null lets the visitor in. */
 export function previewGate(shop: Storefront, url: URL, cookie: (name: string) => string | undefined): Response | null {
   const name = previewCookie(shop.id), given = url.searchParams.get("preview")
@@ -36,5 +45,5 @@ export function previewGate(shop: Storefront, url: URL, cookie: (name: string) =
     } })
   }
   if (passHolds(shop.id, cookie(name))) return null
-  return new Response("This preview has ended. Open it again from the dashboard.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
+  return new Response(ENDED, { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
 }

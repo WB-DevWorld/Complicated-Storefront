@@ -74,6 +74,9 @@ it("keeps two businesses apart, on the pages and behind them", async () => {
   }
   expect((await read(seller, `/business/${seat}`)).words).toContain("The place of Pots Ltd as a seller in Host market"); expect((await read(seller, `/business/${seat}`)).words).not.toContain("Approve, suspend and close sellers")
   for (const c of [host, seller, stranger]) { const { words } = await read(c, "/business?find=a"); expect(words).not.toContain("Every business on the platform") }
+  // Only the platform's owner reads and says whose company it is.
+  expect((await read(host, `/business/${north}`)).words).not.toContain("Whose company it is"); for (const c of [host, seller, stranger]) expect((await act(c, "ours", { id: north, ours: true })).status).toBe(404)
+  expect((await read(platform, `/business/${north}`)).words).toContain("An outside company"); expect((await act(platform, "ours", { id: store, ours: true })).status).toBe(404); expect((await act(platform, "ours", { id: north, ours: true })).status).toBe(200); expect((await read(platform, `/business/${north}`)).words).toContain("One of your own companies")
   // Whatever the browser says about who asks doesn't count, nor does the name it gives.
   expect((await act(stranger, "give", { id: north, who: { id: board.owner.id, platform: true }, name: "Boss", person: board.owner.id, holds: { owner: true } })).status).toBe(404)
   expect((await stranger.call("POST", "/business/invite", { id: north, holds: { owner: true } }, { "x-person": board.owner.id })).status).toBe(404)

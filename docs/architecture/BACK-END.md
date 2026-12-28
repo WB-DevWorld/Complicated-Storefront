@@ -2,7 +2,7 @@
 
 The one home of our own business logic: what keeps a business record, talks to another system on a schedule, sends messages, or must survive a restart. Until 26 December 2026 it was called the growth service. Why it exists: [the decision](../decisions/nestjs-back-end.md).
 
-**State, 27 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` and what customers ask in `service`, referral partners in `partners`, emails in `messages`, spending in `marketing`, and the report on sales and profit in `insight`, each with its way to the dashboard. **Not deployed, and nothing uses it:** every piece has a setting, and all are off. Tested with a real Postgres, the built dashboard and a pretend Medusa. Reading orders was also tried by hand against CETECH Medusa's real code on one computer. Every other area below is planned.
+**State, 28 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` and what customers ask in `service`, referral partners in `partners`, emails in `messages`, spending in `marketing`, and the report on sales and profit in `insight`, each with its way to the dashboard. **Not deployed, and nothing uses it:** every piece has a setting, and all are off. Tested with a real Postgres, the built dashboard and a pretend Medusa. Reading orders was also tried by hand against CETECH Medusa's real code on one computer. Every other area below is planned.
 
 ## The whole picture
 
@@ -41,9 +41,9 @@ flowchart LR
 
 | Area | Owns | May use | State |
 |---|---|---|---|
-| `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
+| `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. Jobs are [shared out fairly](#jobs-and-whose-turn-it-is) between businesses. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, what other systems call them, and who may do what there ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. The other areas ask it whose their rows are. The dashboard tells it of brands and shops with `BACKEND_PARTS=registry`, off until then |
-| `sales` | What Medusa says about orders. The only area that reads orders there | `registry` | Built, switched off |
+| `sales` | What Medusa says about orders. The only area that reads orders there. It also [passes staff's orders through](BRAND-ORDERS.md#asked-through-the-back-end) to the dashboard, and keeps nothing of them | `registry` | Built, switched off |
 | `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place, for a seller's shipping profile and offers, for parcels and refunds, and for ways of delivery |
 | `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry`, `messages` | Built, tried with a pretend Paystack only |
 | `plans` | What a store may use and pays for, and what it owes for each month ([how](PLANS.md)) | `registry` | Built. No plan exists until the owner types one, and charging is off |
@@ -52,15 +52,15 @@ flowchart LR
 | `delivery` | The ways of delivery that sellers offer, and the trips that the Delivery Engine makes with a part's goods ([how](DELIVERIES.md)) | `registry`, `engine`, `parts`, `sales` | Built, switched off. Delivery HQ is on no server yet |
 | `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
-| `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
-| `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
+| `service` | What customers ask: questions, returns, wishes, requests for a trade account, and the way of the last two to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
+| `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers and for disputes with sellers and [order emails](ORDER-EMAILS.md#sent-by-the-back-end), switched off: until then the shop's server sends them |
 | `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `registry` | Spending is built, with its form in the dashboard, switched off. The rest is planned |
 | `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `registry`, `sales` | Referral partners, what each code brought, [what that earns them](REFERRALS.md#what-a-partner-earns), approval and the list for ERPNext are built, switched off. Claims without a code are planned |
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
-| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry`, `engine` | Built, with the store's page in the dashboard, switched off |
-| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). Planned: disputes and ratings of sellers | `platform`, `registry`. Later the parts of an order | Built, switched off: no store takes sellers yet |
+| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry`, `engine`, `stock` | Built, with the store's page in the dashboard, switched off |
+| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). [Disputes with sellers and ratings of them](DISPUTES-AND-RATINGS.md) | `platform`, `registry`, `parts`, `messages` | Built, switched off: no store takes sellers yet |
 | `stock` | What each sales channel has in stock, as Medusa said at the last look, and the days without. Medusa stays the owner | `registry` | Built, switched off ([how it reads](STORE-REVIEWS.md#how-stock-is-read)) |
 | `insight` | Revenue generated, revenue attributed, profit; what sells and what is missing. Reads from all, and nothing reads from it | All others | Both reports are built, with their pages in the dashboard, switched off. Profit waits for costs. [What sells](STORE-REVIEWS.md) uses the lines of `parts` as soon as it reads orders |
 | `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `registry`; `catalogue` once it says that two sellers offer the same thing | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
@@ -83,10 +83,12 @@ An area is made when its first feature is built, never empty in advance. The are
 | When the other area must act, say an event; when you need an answer, ask its service | Review |
 | An event is stored in the same transaction as the change it tells of | `Events.say` takes the transaction |
 | What a listener writes happens once. What it does outside may happen twice, so it carries a key | The worker finishes the job in the listener's own transaction. Outside effects: review |
+| No transaction stays open while another system is asked | `events.onAsking` for a job that asks. That a job uses it: review |
+| One business's jobs don't hold up another's | [Lanes and turns](#jobs-and-whose-turn-it-is), and `backend/tests/platform.test.ts` |
 | Amounts are whole minor units beside a currency. Two currencies are never added | `minorOf` in `backend/src/platform/money.ts`; the sums: review |
 | Only the dashboard's server gets in, with the key in `BACKEND_KEY`. The dashboard checks a person's right first | `FromDashboard` in `backend/src/platform/door.ts`. Every area that answers the dashboard uses it |
 | Who asks comes from the dashboard's server, as AccessLobby's number for the person, and never from the browser or in the question itself. A request that names nobody gets nothing | `@Who()` in `backend/src/platform/who.ts`, `whoAsks` in `dashboard/src/auth.ts`. That a call for a person uses it: review |
-| No name, email, phone or address without a written reason | `sales` never keeps one, and a test holds the exact list of what it asks for. For the partners' report it asks Medusa for the email on an order, only to say whether it is the partner's own |
+| No name, email, phone or address without a written reason | `sales` never keeps one, and a test holds the exact list of what it asks for. For the partners' report it asks Medusa for the email on an order, only to say whether it is the partner's own. Names and addresses on staff's orders pass through and stand in no table and no log |
 | A report never shows a part of the orders as if it were all | `Sales.completeUntil()` says up to when every order is here. That a report asks it: review |
 | An email goes out once. Whoever moves it out of "waiting" sends it, and nobody takes over one that is being sent | The database, and `backend/tests/messages.test.ts` |
 | A message from outside is only a hint. The source is asked again | `sales` |
@@ -177,8 +179,10 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 |---|---|
 | `registry/mine` | Where this person has anything, with the names for a menu, and whether they are the platform's |
 | `registry/businesses` | Every business with its stores and how many owners it has. Only for the platform's people |
+| `registry/here` | What a page about one store or place begins with: its names, what this person may do there now, and for the store's people what each seller is called. For anybody who works there. Every other address decides again by itself |
 | `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Beside them who reaches it from above, the open invitations, what whoever asks may give, and what a business has inside. Only for whoever decides about its people |
 | `registry/people/invite`, `registry/people/withdraw` | Makes a link that gives one person something there, or ends it |
+| `registry/ours`, `registry/ours/among` | Whether a business is one of the companies of the platform's owner. Everybody starts as "no", and only the owner (`OWNER_PERSON_ID`) can say so, not the staff and not the business. The second, without a person, takes `stores` and answers those that belong to such a company; a store that isn't in the answer counts as "no". Shared sign-in for customers needs it |
 | `registry/invitation/look`, `registry/invitation/accept` | What a link offers, for whoever has it and without a person; and taking it |
 | `registry/people/give`, `registry/people/take` | Gives a person exactly this in place of what they had there, or takes it away. Anybody may take away their own |
 | `registry/staff` | The platform's staff. Only for its owner |
@@ -190,6 +194,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | `/business` | Where I work, what I may do there, and stopping. For the platform's people also every business, to find the ones without an owner. The platform's owner finds it in the dashboard's menu |
 | `/business/` and an id | Who works there, what each may do and until when, changing and removing them, inviting somebody, links nobody has used |
 | `/business/invitation` | What a link offers, and accepting it after signing in |
+| `/business/`, an id and `/orders` or `/money` | [Orders](ORDER-PARTS.md#the-pages) and [money](SELLER-LEDGER.md#the-pages), for whoever may see them |
 
 - **An invitation link** works once and for seven days, and shows only when it is made. We send no email. The database keeps its fingerprint. Its secret stands behind the `#`, so it reaches no log, and the page takes it out of the address. It is worth nothing once whoever made it may no longer give what is in it. An invitation never replaces what somebody has.
 - **A new right** needs its words for people in `dashboard/src/components/right-words.ts`. The test fails without them.
@@ -227,6 +232,23 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 3. When something we keep is new or different, it says `orderChanged`. Each listening area gets a job of its own.
 4. When something fails, the job waits and tries again, 16 times over about 38 hours. Then it waits for a person, and `/healthz` counts it.
 
+## Jobs, and whose turn it is
+
+**VERIFIED** on 28 December 2026 by `backend/tests/platform.test.ts` and measured on one computer with four cores. Code: `backend/src/platform/events.ts`, `lanes.ts` and `backend/src/work.ts`.
+
+- **Turns.** Each job belongs to a business, and the worker goes round the businesses, one job each. `events.say` finds the business itself: from the work it is said in, or from `business` in the event. A fourth argument names it.
+- **Lanes.** `payment` for what a payment waits for, `usual`, and `bulk` for what may take its time. Each has places of its own, so a full lane doesn't stop another. `events.on(…, "bulk")` puts a listener's jobs there.
+- **Places.** One process does `JOBS_AT_ONCE` jobs side by side, 8 when nothing is said: a quarter for `payment`, a quarter for `bulk`, the rest `usual`. One business never takes more than half of a lane.
+- **A job that asks another system** uses `events.onAsking`: `ask` runs with no transaction open, and `keep` writes the answer and finishes the job in one. If the process stops while it asks, another one takes the job up again after its time limit, so what it asks for must be safe to ask twice.
+
+| Measured | Before | Now |
+|---|---|---|
+| A quick job behind 100 jobs of 0.05 seconds of another business | 5.5 seconds | 4 milliseconds |
+| The same behind 100,000 waiting jobs of another business | Not measured | 42 milliseconds |
+| Empty jobs in a second: of 5,000 businesses, of one | About 4,100, one after the other | About 2,000, about 800 |
+
+Many empty jobs in a row are slower than before, because each choice looks whose turn it is. Real jobs take longer than that choice. `/healthz` gives the late jobs, how many businesses wait for one (`lateFor`), the oldest one's age and those given up.
+
 **Known gaps.** A part of a payment, or a refund that was owed, more than 90 days after the order is missed unless a notice comes. An order that can't be understood stops the look, and its number is in the log (`order_not_understood`): the facts then stand still instead of hiding it. Medusa sends its notices only to the Bridge today, so there are none here yet.
 
 ## How something is made in Medusa
@@ -249,9 +271,9 @@ Each step is one or more small pull requests. The old way stays until the new on
 | 0 | The foundation: `platform` and `sales` | Built | Delete the folder |
 | 1 | `measuring`: day totals leave the dashboard. The smallest piece and without personal data, so it proves the way: the door for the dashboard, copy, switch | Built, off ([how it moves](#how-the-day-totals-move)). On staging when it costs the opening nothing | Empty the setting: the dashboard counts again |
 | 2 | `service`: questions, returns, wishes and the way to ERPNext | Built, off ([how it is switched](#how-what-customers-ask-is-switched)), and tried only with made-up customers. Switched on once step 1 has counted on staging without a fault. Best before the first shop keeps its questions, because then there is nothing to move | Empty the setting. What came in meanwhile stays in the back end |
-| 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Partners and their report are built, off ([how they are switched](REFERRALS.md#kept-by-the-back-end)). Before the first partner is written down, and once orders are read from Medusa. The orders page still asks Medusa | The same |
+| 3 | `partners`: referral partners. The dashboard's orders page and referral report ask `sales` and no longer Medusa | Partners and their report are built, off ([how they are switched](REFERRALS.md#kept-by-the-back-end)). Before the first partner is written down, and once orders are read from Medusa. The orders pages can ask `sales` too: built, off, with [the word `orders`](BRAND-ORDERS.md#asked-through-the-back-end). Products are still asked by the dashboard | The same |
 | 4 | The profit report as a page in the dashboard, and the regular look at Medusa | Both built, off. Shown to staff once compared by hand with Medusa and ERPNext, after the first paid orders | Hide the page |
-| 5 | `messages`: the answers' emails first, then order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | The answers' emails are built, off ([how they are switched](CUSTOMER-SUPPORT.md)). The rest after the first paid orders | The shop sends again |
+| 5 | `messages`: the answers' emails first, then order emails, until Medusa sends its own. Newsletter sign-up, trade requests, requests for a price | The answers' emails ([how they are switched](CUSTOMER-SUPPORT.md)), [order emails](ORDER-EMAILS.md#sent-by-the-back-end) (`mail`) and trade requests (`trade`, [how](SIGN-IN.md)) are built, off. Switched on after the first paid orders | The shop sends again |
 | 6 | Look again: did the dashboard get simpler? And brands' domains: move them or leave them | Three months after the opening | |
 | Later | `engagement`, `advertising`, `content`, one at a time | Each with its first real use | Each is off in every shop until then |
 

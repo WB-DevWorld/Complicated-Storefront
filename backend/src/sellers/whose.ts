@@ -29,5 +29,14 @@ export class Whose {
     return this.db.as("sellers", (tx) => tx.query<Where & { id: string }>(`select id, business, store from sellers.applications p where status = 'approved' and not closed and not lapsed
       and exists (select 1 from sellers.terms t where t.store = p.store and t.due_at < now() and t.version > coalesce((select max(v.version) from sellers.agreed g join sellers.terms v on v.id = g.terms where g.application = p.id), 0))`))
   }
+  /** Disputes in which time has decided something. */
+  async dueDisputes(): Promise<(Where & { id: string })[]> {
+    return this.db.as("sellers", (tx) => tx.query<Where & { id: string }>("select id, business, store from sellers.disputes where (state = 'answering' and answer_by <= now()) or (state = 'decided' and due_at <= now()) order by opened_at limit 500"))
+  }
+  /** Letters about disputes that weren't given to the mail service yet, or of which nobody knows whether they went out. */
+  async openLetters(): Promise<(Where & { key: string; part: string })[]> {
+    return this.db.as("sellers", (tx) => tx.query<Where & { key: string; part: string }>(`select l.key, l.business, l.store, d.part from sellers.dispute_letters l join sellers.disputes d on d.id = l.dispute
+      where l.told_at is null and l.problem is null and (l.handed_at is null or l.made_at > now() - interval '60 days') order by l.handed_at is not null, l.made_at limit 500`))
+  }
   history<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("sellers", work) }
 }

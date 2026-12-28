@@ -33,6 +33,13 @@ export async function once(key: string, send: () => Promise<boolean>, now = Date
   return mark.done ? "sent" : "failed"
 }
 
+/** Whether a mark is there, without making one. */
+export async function marked(key: string, now = Date.now(), folder = process.env.ORDER_EMAIL_MARKS): Promise<boolean> {
+  if (!folder) return (marks.get(key)?.until ?? 0) > now
+  const at = await stat(join(folder, createHash("sha256").update(key).digest("hex"))).catch(gone)
+  return Boolean(at && now - at.mtimeMs <= DAY)
+}
+
 const gone = (error: unknown) => { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; return null }
 
 async function shared(folder: string, key: string, send: () => Promise<boolean>, now: number): Promise<Answer> {

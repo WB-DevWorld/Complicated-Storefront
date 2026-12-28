@@ -187,8 +187,7 @@ export async function copyCart(s: Storefront, c: Cart, { country, lang }: { coun
     for (const i of items) await addLine(s, cart.id, i.variant_id, i.quantity).catch((e) => { if (!(e instanceof Refused)) throw e; leftOut = true })
     return cart
   })
-  const option = c.shipping_methods[0]?.shipping_option_id
-  if (option && items.length) await setDelivery(s, made.id, option).catch((e) => { if (!(e instanceof Refused)) throw e })
+  if (items.length) for (const m of waysOn(s, c)) await setDelivery(s, made.id, m.shipping_option_id).catch((e) => { if (!(e instanceof Refused)) throw e })
   return { id: made.id, leftOut }
 }
 /** How many of each of these can be had now, in one question. A variant this shop does not sell is not in the answer. */
@@ -223,6 +222,9 @@ export const setSecondLine = (s: Storefront, c: Cart, id: string, country: strin
 export const setEmail = (s: Storefront, id: string, email: string) => post(s, `/store/carts/${id}`, { email })
 export const deliveries = async (s: Storefront, id: string) =>
   (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}&fields=%2Bmetadata`)).shipping_options
+/** What was chosen: one delivery, or one for each seller where several sell. */
+export const waysOn = (s: Partial<Pick<Storefront, "marketplace">>, c: Pick<Cart, "shipping_methods">) => (s.marketplace ? c.shipping_methods : c.shipping_methods.slice(0, 1))
+/** Takes the place of what was chosen for the same seller only. */
 export const setDelivery = (s: Storefront, id: string, option_id: string) => post(s, `/store/carts/${id}/shipping-methods`, { option_id })
 export const taxes = async (s: Storefront, id: string) =>
   (await orNull(call<{ tax_split: { taxes: Tax[] } }>(s, `/store/carts/${encodeURIComponent(id)}/tax-split`)))?.tax_split.taxes ?? []
