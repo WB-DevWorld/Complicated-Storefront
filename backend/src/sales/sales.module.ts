@@ -7,6 +7,6 @@ import { StaffOrdersController } from "./staff-orders.controller.js"
 import { StaffOrders } from "./staff-orders.js"
 import { Whole } from "./whole.js"
 
-/** Facts about orders, read from Medusa. The only area that talks to Medusa. */
+/** Facts about orders, read from Medusa. The only area that reads orders there. */
 @Module({ controllers: [NoticesController, StaffOrdersController], providers: [Medusa, Sales, Look, StaffOrders, Whole], exports: [Sales, Whole] })
 export class SalesModule {}
