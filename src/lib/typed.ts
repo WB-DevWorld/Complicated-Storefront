@@ -9,7 +9,7 @@ import { secret, type Storefront } from "./config"
  */
 export const BOXES = ["name", "phone", "email", "address_1", "address_2", "city", "province", "postal_code", "business", "tin"] as const
 export type Box = (typeof BOXES)[number]
-export type Fault = "empty" | "long" | "phone" | "email" | "region"
+export type Fault = "empty" | "long" | "phone" | "email" | "region" | "postcode"
 export type Typed = { values: Partial<Record<Box, string>>; wrong: Partial<Record<Box, Fault>>; keep?: boolean }
 
 /** The longest sealed text that a cookie takes: a browser drops one that is too large. */
