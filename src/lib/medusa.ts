@@ -2,6 +2,7 @@ import { cache } from "react"
 import { decidedFor, waysToPay } from "./abroad"
 import { type Buyer, buyerNote, buyerOf } from "./buyer"
 import { inFile, live, secret, type Storefront } from "./config"
+import { factsFor } from "./delivery-facts"
 import { PRICES, remember } from "./keep"
 import type { RawPrice } from "./money"
 import { readAnswer } from "./signs"
@@ -223,7 +224,7 @@ export const setSecondLine = (s: Storefront, c: Cart, id: string, country: strin
 }
 export const setEmail = (s: Storefront, id: string, email: string) => post(s, `/store/carts/${id}`, { email })
 export const deliveries = async (s: Storefront, id: string) =>
-  (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}&fields=%2Bmetadata`)).shipping_options
+  (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}&fields=%2Bmetadata`)).shipping_options.map((o) => factsFor(s, o))
 /** What was chosen: one delivery, or one for each seller where several sell. */
 export const waysOn = (s: Partial<Pick<Storefront, "marketplace">>, c: Pick<Cart, "shipping_methods">) => (s.marketplace ? c.shipping_methods : c.shipping_methods.slice(0, 1))
 /** Takes the place of what was chosen for the same seller only. */

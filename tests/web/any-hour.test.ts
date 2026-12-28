@@ -56,3 +56,17 @@ it("asks for another choice when the hour of a delivery today passes before the 
   const again = (await other(`${page}/checkout/pay?error=day`)).body; expect(plain(again)).toContain("the delivery comes on another day"); expect(plain(again)).toContain("Pay now and it arrives on Thursday 31 December.")
   expect((await other(`${page}/checkout/start`, form(again))).to).toContain("pay.localhost")
 })
+
+it("shows Medusa's own short name and extra day of delivery only where the record switches them on", async () => {
+  // The first of January is closed by everybody's list, and Medusa opens it again.
+  const says = { so_1: { order_by: "17:00", counted_from: "payment", included: true, arrives: "next_working_day", closed_weekdays: ["sunday"], closed: [{ date: "2027-01-01", name: "New Year" }], open: [{ date: "2027-01-01", name: "" }], timezone: "Africa/Accra", short_name: { en: "On our next round" } } }
+  for (const fromMedusa of [false, true]) {
+    shop = await startShop({ record: { delivery: { ways: ["order"], days: ["mon", "tue", "wed", "thu", "fri", "sat"], closed: ["2027-01-01"], fromMedusa } }, env: clockAt("2026-12-31T09:00:00Z") }); Object.assign(shop.back.state, { told: true, says })
+    const go = visitor(); await go(`${page}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "1" }); await go(`${page}/checkout/save-address`, address)
+    for (const at of ["products/paint", "checkout/delivery"]) {
+      const body = plain((await go(`${page}/${at}`)).body)
+      expect(body, at).toContain(fromMedusa ? "arrives on Friday 1 January." : "arrives on Saturday 2 January."); expect(body.includes("On our next round"), at).toBe(fromMedusa)
+    }
+    await shop.stop()
+  }
+})

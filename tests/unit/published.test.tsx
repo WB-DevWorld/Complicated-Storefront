@@ -98,7 +98,7 @@ describe("records from the dashboard", () => {
     const draft = merge(ours, ours, { storefronts: [], drafts: [north] }, "https://look.test").list.find((s) => s.preview); expect(draft).toMatchObject({ search })
   })
   it("sets how delivery is paid only where the server agrees, and never who brings a mixed basket", () => {
-    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two", days: ["sun"], closed: [] } })
+    const ours = parseStorefronts([{ ...north, delivery: { mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] } }]), rider = published({ ...north, delivery: { ways: ["rider"], mixedBy: "two", days: ["sun"], closed: [], fromMedusa: true } })
     const kept = merge(ours, ours, rider); expect(kept.list[0]!.delivery).toEqual({ ways: ["order", "rider"], mixedBy: "one", days: ["mon"], closed: ["2027-01-01"] }); expect(kept.refused.north).toContain("Delivery:")
     process.env.SETTINGS_MAY_SELL = "north"
     const open = merge(ours, ours, rider), none = merge(ours, ours, published({ ...north, delivery: { ways: [] } })); delete process.env.SETTINGS_MAY_SELL

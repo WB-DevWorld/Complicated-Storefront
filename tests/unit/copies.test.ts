@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { choose, fits, places, present, roomFor, settingsOf, stamp } from "../../recovery/copies/plan.mjs"
+import { choose, fits, foldersOf, places, present, roomFor, settingsOf, stamp } from "../../recovery/copies/plan.mjs"
 import { publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 
@@ -37,6 +37,11 @@ test("a missing database is a fault, unless it may not be made yet", () => {
   expect(() => present(wanted, ["backend"])).toThrow("no database dashboard")
   expect(() => present(["dashbord"], [])).toThrow("no database dashbord")
   expect(() => present(["a?"], [])).toThrow("none of the databases"); expect(present([], [])).toEqual({ names: [], missing: [] })
+})
+
+test("folders are named, and a name can't become a path", () => {
+  expect(foldersOf("marks=/marks  pictures=/a/b")).toEqual([{ name: "marks", path: "/marks" }, { name: "pictures", path: "/a/b" }]); expect(foldersOf()).toEqual([])
+  for (const wrong of ["/marks", "marks=marks", "../x=/marks", "a.b=/marks"]) expect(() => foldersOf(wrong)).toThrow("FOLDERS looks like")
 })
 
 test("a copy stops before it fills the disk", () => {
