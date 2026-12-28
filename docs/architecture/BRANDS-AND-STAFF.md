@@ -14,7 +14,7 @@ There are many permissions, such as `content.publish` or `orders.see`. The list,
 - Without `money.see`, no amount leaves the server: not in the list, an order, the counts or the first page.
 - Permissions are read from the database at each request. A change counts for the very next click.
 
-**Never a permission of a shop, whatever its role says:** typed addresses, countries, payments, connections, keys, opening a shop for the first time, brands and other shops. Those are the platform owner's.
+**Never a permission of a shop, whatever its role says:** typed addresses, countries, payments, connections, keys, brands and other shops. Those are the platform owner's. So is opening a shop for the first time, unless a company [opened it by itself](OPENING-A-STORE.md): then the shop's owner publishes it, and says where its money goes.
 
 ## Roles
 
@@ -53,6 +53,8 @@ A new collection that belongs to a shop gets one line in `dashboard/tests/isolat
 ## A brand
 
 A brand is the company behind one or more shops. The platform owner makes it under Brands and chooses it in the shop's form. A shop without a brand works as before.
+
+With "May open its own shops" and a country, an active brand [opens shops by itself](OPENING-A-STORE.md). The platform owner invites the person who does it. That person works in no shop until they open one, and then owns it. Only the platform owner gives and takes this right.
 
 | Status | What happens |
 |---|---|

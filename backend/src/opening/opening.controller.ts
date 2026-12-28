@@ -39,6 +39,8 @@ export class OpeningController {
   @Post("pause") @HttpCode(200)
   pause(@Body(new Shape(shapes.change)) x: Of<"change">) { return this.openings.pause(x.business, x.store, x.by) }
   // The platform's own people only.
+  @Post("waiting") @HttpCode(200) @Header("cache-control", "no-store")
+  waiting(@Body(new Shape(shapes.stuck)) _: Of<"stuck">) { return this.openings.waiting() }
   @Post("stuck") @HttpCode(200) @Header("cache-control", "no-store")
   stuck(@Body(new Shape(shapes.stuck)) _: Of<"stuck">) { return this.openings.stuck() }
 }

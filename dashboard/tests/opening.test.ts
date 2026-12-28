@@ -93,6 +93,24 @@ it("lets in nobody whom the platform didn't approve", async () => {
   expect(board.back!.sql("select status from registry.businesses where name = 'Efua Books'").at(-1)).toBe("suspended")
 })
 
+it("lets the platform owner write the plans, and shows what waits for them", async () => {
+  for (const x of [{ do: "offer", plan, offered: false }, { name: "Mine", words: "", currency: "GHS" }]) expect((await ama.call("POST", "/opening/plans", x)).status).toBe(403)
+  const p = await as(platform); await p.goto(`${ORIGIN}/admin/plans`); const form = p.locator("form").last()
+  await form.getByLabel("Name", { exact: true }).fill("Growing"); await form.getByLabel("Currency").fill("GHS"); await form.getByLabel("Price for each month").fill("12,50"); await form.getByRole("button", { name: "Write the plan" }).click(); await form.getByRole("alert").filter({ hasText: "without a sign or a comma" }).waitFor()
+  await form.getByLabel("Price for each month").fill("12.50"); await form.getByLabel("Share of each sale").fill("0.07"); await form.getByLabel("Products").fill("40"); await form.getByRole("button", { name: "Write the plan" }).click()
+  const row = p.getByRole("row", { name: /Growing/ }); await row.getByText("Not offered").waitFor(); expect(await row.innerText()).toMatch(/12\.50 a month, and 0\.07% of each sale/); await checked(p, "opening-12-plans")
+  await row.getByRole("button", { name: "Offer it" }).click(); await row.getByRole("button", { name: "Stop offering" }).waitFor(); const id = board.back!.sql("select id from plans.plans where name = 'Growing'").at(-1)!; expect((await back("plans/offered", { kind: "single" })).plans.find((x: { id: string }) => x.id === id).terms).toMatchObject({ price: 1250, percent: 7, fixed: 0, limits: { products: 40, people: null, domains: null } })
+  // What was written comes back as it was typed.
+  await p.getByText("Change Growing").click(); const had = p.locator("details", { hasText: "Change Growing" }); expect(await had.getByLabel("Price for each month").inputValue()).toBe("12.50"); await had.getByLabel("Price for each month").fill("15"); await had.getByRole("button", { name: "Save" }).click(); await p.getByRole("row", { name: /15\.00 a month/ }).waitFor()
+
+  // An account under another name, and a month to pay.
+  const shop = (await shopNamed("ama-clay")).id; bank.state.names.set("0244888888", "KOJO SOMEBODY"); expect((await ama.call("POST", `/shops/${shop}/opening`, { do: "add", currency: "GHS", bank: "MTN", account: "0244888888", nameThere: "KOJO SOMEBODY" })).status).toBe(200)
+  await p.reload(); await p.getByText("KOJO SOMEBODY").waitFor(); await checked(p, "opening-13-waits"); await p.getByRole("link", { name: "Look at it" }).first().click(); await p.getByRole("button", { name: "Allow" }).waitFor()
+  board.back!.sql("insert into plans.charges (id, store, business, first_day, until, amount, currency, test, terms) select 'chg_' || gen_random_uuid(), id, business, '2026-11-01', '2026-12-01', 5000, 'GHS', false, (select max(id) from plans.terms) from registry.stores where key = 'ama-clay'")
+  expect((await ama.call("POST", `/shops/${shop}/opening`, { do: "settle", charge: board.back!.sql("select id from plans.charges").at(-1)!, how: "waived", why: "x" })).status).toBe(403)
+  await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1)).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
+}, 60_000)
+
 it("says so when the back end is away, and leaves the platform's own shops as they were", async () => {
   await board.back!.away()
   try { const id = (await shopNamed("ama-clay")).id, no = await platform.call("POST", `/shops/${id}/opening`, { do: "look" }); expect(no.status).toBe(503); expect(said(no)).toContain("Nothing was changed")

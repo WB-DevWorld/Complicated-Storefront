@@ -31,7 +31,7 @@ const name = () => `${run}-${++n}`
 const account = async (business: BusinessId, nameThere = "AMA CLAY WORKS", currency = "GHS") => { const number = `02440${String(++n).padStart(5, "0")}`; pay.state.names.set(number, nameThere); return (await accounts.add(business, { currency, bank: "230100", account: number, nameThere, by })).id }
 const begin = async (business: BusinessId, x: object = {}) => (await ask("begin", { business, by, key: name(), name: "Ama's Clay", kind: "single", plan, ...x }))
 
-it("answers only the dashboard", async () => { for (const what of ["business", "find", "free", "begin", "state", "connection", "again", "open", "pause", "stuck"]) expect((await post(what, {}, "wrong")).status, what).toBe(401) })
+it("answers only the dashboard", async () => { for (const what of ["business", "find", "free", "begin", "state", "connection", "again", "open", "pause", "stuck", "waiting"]) expect((await post(what, {}, "wrong")).status, what).toBe(401) })
 
 it("knows a brand of the dashboard as one business, and follows its status", async () => {
   const brand = String(Date.now() % 1e9), x = { brand, name: "Ama Clay", legalName: null, country: "GH", status: "active", by }
@@ -66,7 +66,7 @@ it("takes a business from nothing to a store where customers can pay, and tells 
   expect(await code()).not.toBe(was); expect((await core(of.store))[0].receiving).toBe(await code())
   await ask("pause", { ...of, by }); await work(); expect((await core(of.store))[0].receiving).toBeUndefined(); expect((await ask("open", { ...of, by, address: "https://blue.shops.test" })).status).toBe(200); await work(); expect((await core(of.store))[0].receiving).toBe(await code())
   // Who is paying at this moment still finds the way back.
-  await registry.changeBusiness(business, { status: "suspended", by }); await work(); expect(await core(of.store)).toEqual([{ store: of.store, kind: "single", label: expect.any(String) }])
+  await registry.changeBusiness(business, { status: "suspended", by }); await work(); expect(await core(of.store)).toEqual([{ store: of.store, kind: "single", label: expect.any(String), returnTo: "https://blue.shops.test/payment/return" }])
 })
 
 it("makes one store when asked twice at once, keeps names apart, and stops at the most", async () => {
@@ -101,7 +101,7 @@ it.skipIf(real)("tells us when Medusa refuses, and goes on where it stood when a
   // The channel is there, and its key opens another one too, by somebody's hand.
   admin.rows.api_keys!.push({ id: "apk_hand", token: "pk_hand", title: store, type: "publishable", revoked_at: null, sales_channels: [{ id: "sc_else" }] })
   const quiet = console.error; console.error = () => {}; await work(); console.error = quiet
-  expect((await ask("state", of)).body).toMatchObject({ stuck: true, made: { channel: true, key: false, stockPlace: true } }); expect((await ask("stuck", {})).body.stores).toEqual([{ store, business, why: { key: expect.any(String) } }])
+  expect((await ask("state", of)).body).toMatchObject({ stuck: true, made: { channel: true, key: false, stockPlace: true } }); expect((await ask("stuck", {})).body.stores).toEqual([{ store, business, why: { key: expect.any(String) } }]); expect((await ask("waiting", {})).body.stores).toEqual([{ key: expect.any(String), business: expect.any(String), why: [expect.any(String)] }])
   admin.rows.api_keys = admin.rows.api_keys!.filter((k) => k.id !== "apk_hand"); await ask("again", of); await work(); while (await e.runOne());
   expect((await ask("state", of)).body).toMatchObject({ stuck: false, made: { key: true } })
   // Medusa away: everything waits and then goes on by itself.

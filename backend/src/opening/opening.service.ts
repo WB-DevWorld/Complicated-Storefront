@@ -99,7 +99,14 @@ export class Openings implements OnModuleInit {
   }
   async pause(business: BusinessId, id: StoreId, by: string) { await this.storeOf(business, id); return { status: (await this.registry.changeStore(id, { status: "paused", from: ["open", "paused"], by })).status } }
 
-  /** The platform only: stores where Medusa refused something. */
+  /** The platform only: what stops until it looks. Stores where Medusa refused something, and accounts under another name. */
+  async waiting() {
+    const { stores } = await this.stuck(), { accounts } = await this.accounts.waiting(), of = new Map<BusinessId, { name: string; stores: { key: string; name: string }[] }>()
+    for (const id of new Set([...stores, ...accounts].map((x) => x.business))) of.set(id, { name: (await this.registry.business(id))?.name ?? "", stores: (await this.registry.storesOf(id)).map(({ key, name }) => ({ key, name })) })
+    const named = await Promise.all(stores.map(async (s) => ({ key: (await this.registry.store(s.store))?.key ?? "", business: of.get(s.business)!.name, why: Object.values(s.why) })))
+    return { stores: named, accounts: accounts.map((a) => ({ id: a.id, bank: a.bank, last: a.last, nameThere: a.nameThere, business: of.get(a.business)!.name, stores: of.get(a.business)!.stores })) }
+  }
+  /** The same: only the stores. */
   async stuck() { return { stores: await this.db.as("opening", (tx) => tx.query<{ store: StoreId; business: BusinessId; why: Record<string, string> }>("select store, business, stuck as why from opening.openings where stuck <> '{}' order by begun_at limit 200")) } }
 
   private async made(tx: Tx, x: { kind: string; id: string; medusa: string; gave: Record<string, string> }) {

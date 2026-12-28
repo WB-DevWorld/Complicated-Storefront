@@ -157,11 +157,42 @@ const work: Endpoint = { path: "/:id/opening", method: "post", handler: async (r
     case "take-back": await askOpening("receiving/take-back", { business, place, by: who }); await tell("Took back the change of account"); return json({ done: true })
     case "plan": { const c = await askOpening<{ countsFrom: string }>("plans/choose", { business, store, plan: known(x.plan), by: who }); await tell(`Chose another plan, from ${c.countsFrom.slice(0, 10)}`); return json({ done: true }) }
     case "allow": case "stop": if (!platform) refuse("Only the platform owner does this."); await askOpening("receiving/status", { business, account: known(x.account), status: x.do === "allow" ? "usable" : "stopped", by: who }); await tell(x.do === "allow" ? "The platform looked at the account and allows it" : "The platform stopped the account: nothing is sent there"); return json({ done: true })
+    case "settle": if (!platform) refuse("Only the platform owner does this."); await askOpening("plans/settle", { business, by: who, charge: known(x.charge), how: x.how === "paid" ? "paid" : "waived", why: text(x.why, 300) ?? refuse("Write why, in a few words", 400) }); await tell(x.how === "paid" ? "The platform noted that a month is paid" : "The platform let a month go"); return json({ done: true })
     case "again": if (!platform) refuse("Only the platform owner does this."); await askOpening("opening/again", { business, store }); return json({ done: true })
     default: return refuse("Nothing we know was asked", 400)
   }
 } }
-export const openingStart = start, openingWork = work
+
+const whole = (x: unknown, most: number, what: string): number => { const n = typeof x === "string" ? Number(x.trim() || 0) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= most ? n : refuse(`${what}: write a whole number up to ${most.toLocaleString("en")}`, 400) }
+const amount = (x: unknown, digits: number, most: number, what: string): number => {
+  const typed = typeof x === "string" ? x.trim() || "0" : ""
+  // Read by its letters: 0.07 times 100 is not 7 for a computer.
+  const m = /^(\d{1,10})(?:\.(\d+))?$/.exec(typed), n = m && (m[2] ?? "").length <= digits ? Number(`${m[1]}${(m[2] ?? "").padEnd(digits, "0")}`) : NaN
+  return Number.isSafeInteger(n) && n <= most ? n : refuse(`${what}: write a number such as ${digits ? "12.5" : "12"}, without a sign or a comma`, 400)
+}
+const limit = (x: unknown, what: string) => (typeof x === "string" && x.trim() ? whole(x, 10_000_000, what) : null)
+/** How many digits stand behind the point in this currency. */
+export const digitsOf = (currency: string) => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2
+/** The plans that businesses choose from. Only the platform owner writes them, and their figures stand nowhere else. */
+const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: async (req) => {
+  const x = await sent(req), who = by(req)
+  if (!isOwner(req.user)) refuse("Only the platform owner writes the plans.")
+  if (!openingOn()) refuse("Opening shops isn't switched on here.", 409)
+  if (x.do === "offer") { const p = await askOpening<Plan>("plans/change", { by: who, plan: known(x.plan), offered: x.offered === true }); await note(req, { what: "money", words: `${p.offered ? "Offers" : "No longer offers"} the plan ${p.name}` }); return Response.json({ done: true }) }
+  const name = text(x.name, 80) ?? refuse("Write the plan's name, with at most 80 letters", 400), words = typeof x.words === "string" && x.words.trim().length <= 500 ? x.words.trim() : refuse("The words about it may have at most 500 letters", 400)
+  const currency = typeof x.currency === "string" && /^[A-Z]{3}$/.test(x.currency) ? x.currency : refuse("Write the currency with three capital letters, such as GHS", 400), digits = digitsOf(currency)
+  const terms: PlanTerms = {
+    currency, price: amount(x.price, digits, 1e12, "Price for each month"), percent: amount(x.percent, 2, 10_000, "Share of each sale"), fixed: amount(x.fixed, digits, 1e12, "Fixed amount of each sale"), trialDays: whole(x.trialDays, 366, "Days without paying"), marketplace: x.marketplace === true,
+    limits: { products: limit(x.products, "Products"), people: limit(x.people, "People"), domains: limit(x.domains, "Domains") },
+  }
+  const p = await askOpening<Plan>(x.plan ? "plans/change" : "plans/make", { by: who, name, words, terms, ...(x.plan ? { plan: known(x.plan) } : {}) })
+  await note(req, { what: "money", words: `${x.plan ? "Changed" : "Wrote"} the plan ${p.name}` })
+  return Response.json({ done: true })
+} }
+export const openingStart = start, openingWork = work, openingPlans = writePlans
+export type Waiting = { stores: { key: string; business: string; why: string[] }[]; accounts: { id: string; bank: string | null; last: string | null; nameThere: string | null; business: string; stores: { key: string; name: string }[] }[] }
+export const plansWritten = async () => (await askOpening<{ plans: Plan[] }>("plans/all", {})).plans
+export const whatWaits = () => askOpening<Waiting>("opening/waiting", {})
 
 export type Money = { of: Of; state: State; accounts: Account[]; choices: { place: string; account: string; countsFrom: string; counts: boolean }[]; plan: { now: Held | null; next: Held | null; offered: Plan[]; trialUsed: boolean; charges: Charge[] }; banks: Bank[] }
 export type Bank = { code: string; name: string; way: "bank" | "mobile_money" }

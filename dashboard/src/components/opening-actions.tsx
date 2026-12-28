@@ -62,6 +62,23 @@ export function PlanChoice({ path, plans, now }: { path: string; plans: Shown[];
   const { go, busy, bad } = useDo(path)
   return <form className="people-form" onSubmit={(e) => { e.preventDefault(); void go({ do: "plan", plan: new FormData(e.currentTarget).get("plan") }) }}><Plans plans={plans} now={now} /><p className="soft">When this month is charged already, the new plan begins with the next one.</p><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Choose this plan</button>{bad}</form>
 }
+export type Written = { id: string; name: string; words: string; currency: string; price: string; percent: string; fixed: string; trialDays: string; marketplace: boolean; products: string; people: string; domains: string }
+/** One plan of the platform's own. The amounts go as they are typed; the server reads them. */
+export function PlanForm({ plan }: { plan?: Written }) {
+  const { go, busy, bad } = useDo("/opening/plans"), box = (name: keyof Written, label: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}, small = "") => <label>{label} <input name={name} defaultValue={plan?.[name] as string | undefined} autoComplete="off" {...more} />{small && <small>{small}</small>}</label>
+  return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget, x = Object.fromEntries(new FormData(form)); if (await go({ ...x, marketplace: x.marketplace === "on", ...(plan ? { plan: plan.id } : {}) }) && !plan) form.reset() }}>
+    {box("name", "Name", { required: true, maxLength: 80 })}{box("words", "A few words about it", { maxLength: 500 })}
+    {box("currency", "Currency", { required: true, pattern: "[A-Z]{3}", maxLength: 3 }, "Three capital letters, such as GHS.")}
+    {box("price", "Price for each month", { inputMode: "decimal" }, "Empty: nothing.")}{box("percent", "Share of each sale, in percent", { inputMode: "decimal" })}{box("fixed", "Fixed amount of each sale", { inputMode: "decimal" })}
+    {box("trialDays", "Days without paying the monthly price", { inputMode: "numeric" }, "Once for each company.")}
+    <fieldset><legend>At most</legend>{box("products", "Products", { inputMode: "numeric" })}{box("people", "People who work in it", { inputMode: "numeric" })}{box("domains", "Web domains of its own", { inputMode: "numeric" })}<small>Empty: as many as they like. Nothing holds a shop to these limits yet.</small></fieldset>
+    <fieldset><legend>Kind of shop</legend><label><input type="checkbox" name="marketplace" defaultChecked={plan?.marketplace} /> Also for a marketplace, where other businesses sell too</label></fieldset>
+    <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{plan ? "Save" : "Write the plan"}</button>{bad}</form>
+}
+export function Settle({ path, charge }: { path: string; charge: string }) {
+  const { go, busy, bad } = useDo(path), [why, setWhy] = useState(""), press = (how: "paid" | "waived") => () => void go({ do: "settle", charge, how, why })
+  return <span className="people-do"><input value={why} onChange={(e) => setWhy(e.target.value)} aria-label="Why, or how it was paid" placeholder="Why, or how it was paid" maxLength={300} /><button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy || !why.trim()} onClick={press("paid")}>It is paid</button><button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy || !why.trim()} onClick={press("waived")}>Let it go</button>{bad}</span>
+}
 export function InviteOpener({ brands }: { brands: { id: number; name: string }[] }) {
   const [link, setLink] = useState(""), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
   const go = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setBad(""); setLink(""); try { setLink((await send<{ link: string }>("/people/invite-opener", { brand: Number(form.get("brand")), note: form.get("note") })).link) } catch (e) { setBad((e as Error).message) } finally { setBusy(false) } }

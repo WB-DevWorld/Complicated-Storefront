@@ -1,6 +1,6 @@
 # Plans: what a store may use and pays for
 
-A plan is a price for each month, a share of each sale, free days to try it, and limits. **No figure is in the code or in this repository.** The platform's owner types them, and until then there is no plan. The area `plans` in `backend/` keeps them. Code: `backend/src/plans/`, `backend/migrations/plans/`.
+A plan is a price for each month, a share of each sale, free days to try it, and limits. **No figure is in the code or in this repository.** The platform's owner types them in the dashboard, under Plans, and until then there is no plan. The area `plans` in `backend/` keeps them. Code: `backend/src/plans/`, `backend/migrations/plans/`.
 
 **State, 28 December 2026: built, and on no server.** VERIFIED by `backend/tests/plans.test.ts`. Nothing collects the money yet: a charge is a line that says what a store owes.
 

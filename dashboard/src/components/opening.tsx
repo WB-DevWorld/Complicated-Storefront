@@ -2,16 +2,16 @@ import type { AdminViewServerProps } from "payload"
 import { isOwner, isStopped, owns } from "../access"
 import { forStaff } from "../called"
 import { platformDomain } from "../hosts"
-import { type Account, brandsToOpen, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, SAYS } from "../opening"
+import { type Account, brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, SAYS, type Waiting, whatWaits } from "../opening"
 import { setupLink } from "../setup"
-import { InviteOpener, NewAccount, NewShop, PlanChoice } from "./opening-actions"
+import { InviteOpener, NewAccount, NewShop, PlanChoice, PlanForm, Settle, type Written } from "./opening-actions"
 import { price } from "./orders"
 import { Button } from "./request-actions"
 import { dayOf } from "./when"
 import { Badge, Card, Facts, PickShop, Table, type Tone, Work } from "./work"
 
 /** Opening a shop without the platform owner, and a shop's money and plan. What happens is in src/opening.ts and the back end. */
-const minor = (amount: number, currency: string) => price(amount / 10 ** (new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2), currency)
+const minor = (amount: number, currency: string) => price(amount / 10 ** digitsOf(currency), currency)
 const share = (percent: number) => `${(percent / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`
 /** What a plan costs, in one line. */
 export const costs = (p: Pick<Plan["terms"], "price" | "percent" | "fixed" | "currency">) => [p.price ? `${minor(p.price, p.currency)} a month` : "Nothing each month", p.percent || p.fixed ? `${[p.percent && share(p.percent), p.fixed && minor(p.fixed, p.currency)].filter(Boolean).join(" and ")} of each sale` : "nothing of each sale"].join(", and ")
@@ -30,6 +30,29 @@ export async function OpenPage(props: AdminViewServerProps) {
       : !plans.length ? <p>{owner ? "There is no plan to choose yet. The platform’s owner writes the plans and their prices first." : "Shops can’t be opened yet, because there is no plan to choose. The platform owner knows."}</p>
         : <Card title="A new shop" icon="shops"><p>You get a shop with an address of its own. Nobody sees it until you publish it.</p><NewShop brands={brands.map((b) => ({ id: b.id, name: b.name }))} plans={plans.map(shown)} domain={platformDomain()!} /></Card>}
     {owner && brands.length > 0 && <Card title="Who may open shops" icon="brands"><p>These companies are approved. Invite the person who opens a company’s shops. They own every shop that they open.</p><InviteOpener brands={brands.map((b) => ({ id: b.id, name: b.name }))} /></Card>}
+  </>)
+}
+
+const typed = (amount: number, digits: number) => (amount ? (amount / 10 ** digits).toFixed(digits).replace(/\.0+$/, "") : "")
+const asTyped = (p: Plan): Written => { const t = p.terms, d = digitsOf(t.currency), n = (x: number | null) => (x === null ? "" : String(x)); return { id: p.id, name: p.name, words: p.words, currency: t.currency, price: typed(t.price, d), percent: typed(t.percent, 2), fixed: typed(t.fixed, d), trialDays: String(t.trialDays), marketplace: t.marketplace, products: n(t.limits.products), people: n(t.limits.people), domains: n(t.limits.domains) } }
+/** The platform owner's: what businesses choose from, and what stands still until somebody of the platform looks. */
+export async function PlansPage(props: AdminViewServerProps) {
+  const { user } = props.initPageResult.req, frame = (inside: React.ReactNode) => <Work props={props} title="Plans">{inside}</Work>
+  if (!isOwner(user)) return frame(<p>Only the platform owner writes the plans.</p>)
+  if (!openingOn()) return frame(<p>Not switched on. The back end, a VAULT_KEY and a PLATFORM_DOMAIN come first: docs/architecture/OPENING-A-STORE.md.</p>)
+  let plans: Plan[], waits: Waiting
+  try { [plans, waits] = await Promise.all([plansWritten(), whatWaits()]) } catch (error) { return frame(<Trouble error={error} />) }
+  const at = (key: string) => `/admin/money?shop=${encodeURIComponent(key)}`
+  return frame(<>
+    {(waits.stores.length > 0 || waits.accounts.length > 0) && <Card title="Waits for you" icon="setup"><ul>
+      {waits.accounts.map((a) => <li key={a.id}><b>{a.business}</b> added an account at {a.bank} that ends in {a.last}, in the name of <b>{a.nameThere}</b>. {a.stores[0] ? <a href={at(a.stores[0].key)}>Look at it</a> : "It has no shop yet."}</li>)}
+      {waits.stores.map((s) => <li key={s.key}><b>{s.key}</b> of {s.business} stands still: {s.why.join(" ")} <a href={at(s.key)}>Look at it</a></li>)}
+    </ul></Card>}
+    <Card title="What businesses choose from" icon="setup">{plans.length ? <Table columns={[{ name: "Plan" }, { name: "Costs", label: true }, { name: "State" }, { name: "Do" }]} rows={plans.map((p) => ({ key: p.id, cells: [p.name, `${costs(p.terms)}${p.terms.marketplace ? ". For marketplaces" : ""}`, <Badge key="s" tone={p.offered ? "on" : "part"}>{p.offered ? "Offered" : "Not offered"}</Badge>, <Button key="d" path="/opening/plans" body={{ do: "offer", plan: p.id, offered: !p.offered }} label={p.offered ? "Stop offering" : "Offer it"} />] }))} /> : <p>No plan yet. Nobody can open a shop before there is one.</p>}
+      <p className="soft">Shops keep the terms they agreed to. A change counts for whoever chooses the plan afterwards.</p>
+      {plans.map((p) => <details key={p.id}><summary>Change {p.name}</summary><PlanForm plan={asTyped(p)} /></details>)}
+    </Card>
+    <Card title="A new plan" icon="setup"><p>Nobody sees it until you offer it.</p><PlanForm /></Card>
   </>)
 }
 
@@ -60,7 +83,7 @@ export async function MoneyPage(props: AdminViewServerProps) {
     <Card title="Plan" icon="setup">
       {m.plan.now ? <Facts list={[["Now", m.plan.now.name], ["Costs", costs(m.plan.now)], ["First month to pay", first(m.plan.now)], ["At most", most(m.plan.now.limits).join(", ")], ["Next", m.plan.next && `${m.plan.next.name}, from ${dayOf(m.plan.next.countsFrom)}`]]} /> : <p>No plan yet.</p>}
       {may && m.plan.offered.some((p) => p.id !== m.plan.now?.plan || m.plan.next) && <details><summary>Change the plan</summary><PlanChoice path={path} plans={m.plan.offered.map((p) => { const x = shown(p); return { ...x, trial: m.plan.trialUsed ? 0 : x.trial } })} now={m.plan.now?.plan ?? null} /></details>}
-      {m.plan.charges.length > 0 && <Table columns={[{ name: "Month from" }, { name: "Amount", num: true }, { name: "State" }]} rows={m.plan.charges.map((c) => ({ key: c.id, cells: [dayOf(c.firstDay), minor(c.amount, c.currency), c.test ? "Only a trial, nothing to pay" : { open: "To pay", paid: "Paid", waived: "Let go" }[c.status]] }))} />}
+      {m.plan.charges.length > 0 && <Table columns={[{ name: "Month from" }, { name: "Amount", num: true }, { name: "State" }, ...(isOwner(user) ? [{ name: "Do" }] : [])]} rows={m.plan.charges.map((c) => ({ key: c.id, cells: [dayOf(c.firstDay), minor(c.amount, c.currency), c.test ? "Only a trial, nothing to pay" : { open: "To pay", paid: "Paid", waived: "Let go" }[c.status], ...(isOwner(user) ? [c.status === "open" && !c.test ? <Settle key="d" path={path} charge={c.id} /> : ""] : [])] }))} />}
     </Card>
   </>)
 }
