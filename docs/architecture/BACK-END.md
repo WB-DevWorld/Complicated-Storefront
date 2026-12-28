@@ -259,7 +259,9 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 20,000 orders at once with two workers: all done in 579 seconds, 34.6 a second, every count exact, and the other store's order after 2 seconds. With one database for both workers, Postgres did most of the work.
 
-**Seen there, repaired afterwards.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. Since then that round leaves orders of the last 10 minutes to a later one, longer than those 20,000 took. The load wasn't measured again.
+**Seen there, repaired afterwards.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. Since then that round leaves orders of the last 10 minutes to a later one, longer than those 20,000 took. Measured again the same evening with everything merged by then: each order was asked once, and the ledger never stood still.
+
+**It takes a little longer since.** The same 20,000 orders took 706 seconds, 28.3 a second, every count exact. **LIKELY** because an order now makes 7 jobs and not 5: emails to sellers and trips with the carrier listen to every part of an order too, also while they are switched off. Five times the speed that January 2028 needs is left, so nothing was changed for it.
 
 **One question for a new order.** `sales` reads an order that it doesn't know yet with its lines, when `parts` is on, and keeps that answer in `sales.copies` for a day at most, without anything about the customer. `parts` takes it for an order that it has never seen, if the order's facts haven't changed since. For everything that happens later it asks Medusa itself, so an older answer never undoes a newer one.
 
