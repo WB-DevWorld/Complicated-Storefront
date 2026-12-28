@@ -1,0 +1,81 @@
+import { Inject, Injectable } from "@nestjs/common"
+import { z } from "zod"
+import { Database, minorOf } from "../platform/index.js"
+import { Medusa } from "./medusa.js"
+
+/**
+ * One order with everything below it, as Medusa has it now: for `parts`, which says whose goods they are. Amounts of
+ * lines and deliveries are Medusa's own numbers with all their decimals, tax inside and discounts taken off, because
+ * only all of them together may be rounded. What was paid and paid back is in whole minor units.
+ */
+export type WholeOrder = {
+  id: string; number: number | null; channel: string; /** The shop's short name, as the shop's server or a browser wrote it: a question, not a proof. */ shop: string | null; basket: string | null; placedAt: string; currency: string; cancelled: boolean
+  lines: { id: string; product: string | null; variant: string | null; title: string; pieces: number; total: number; tax: number }[]
+  deliveries: { id: string; name: string; option: string | null; profile: string | null; total: number; tax: number }[]
+  payments: { id: string; session: string | null; paid: number; at: string | null; /** Paystack's name for it. */ reference: string | null; mode: "test" | "live" | null
+    refunds: { id: string; /** What we gave it. Empty for one that somebody made in Medusa. */ key: string | null; amount: number; at: string }[] }[]
+  parcels: { id: string; /** Our own number, when we asked for it. */ mark: string | null; lines: { line: string; pieces: number }[]; sentAt: string | null; deliveredAt: string | null; cancelled: boolean }[]
+}
+
+const num = z.union([z.number(), z.string()]).transform(Number).refine(Number.isFinite), text = z.string().nullish(), list = <T extends z.ZodType>(of: T) => z.array(of).nullish().transform((x) => x ?? [])
+const answer = z.object({
+  id: z.string(), display_id: z.union([z.number(), z.string()]).nullish(), sales_channel_id: text, created_at: z.string(), status: z.string(), currency_code: z.string().regex(/^[a-z]{3}$/i), cart: z.object({ id: z.string() }).nullish(), metadata: z.record(z.string(), z.unknown()).nullish(),
+  items: list(z.object({ id: z.string(), product_id: text, variant_id: text, product_title: text, variant_title: text, title: text, quantity: num, total: num, tax_total: num })),
+  shipping_methods: list(z.object({ id: z.string(), name: text, shipping_option_id: text, total: num, tax_total: num, shipping_option: z.object({ shipping_profile_id: text }).nullish() })),
+  payment_collections: list(z.object({ payments: list(z.object({ id: z.string(), payment_session_id: text, captured_at: text, data: z.record(z.string(), z.unknown()).nullish(), captures: list(z.object({ amount: num })),
+    refunds: list(z.object({ id: z.string(), amount: num, created_at: z.string(), idempotency_key: text, status: text })) })) })),
+  fulfillments: list(z.object({ id: z.string(), shipped_at: text, delivered_at: text, canceled_at: text, metadata: z.record(z.string(), z.unknown()).nullish(), items: list(z.object({ line_item_id: text, quantity: num })) })),
+})
+// `total` is asked for because Medusa works out the amounts of lines and deliveries only with it. Nothing about the customer. Of a payment's data only what is named below is kept: Medusa puts the email there too.
+const FIELDS = ["id,display_id,sales_channel_id,created_at,status,currency_code,total,cart.id,metadata", "items.id,items.product_id,items.variant_id,items.product_title,items.variant_title,items.title,items.quantity,items.total,items.tax_total",
+  "shipping_methods.id,shipping_methods.name,shipping_methods.shipping_option_id,shipping_methods.total,shipping_methods.tax_total,shipping_methods.shipping_option.shipping_profile_id",
+  "payment_collections.payments.id,payment_collections.payments.payment_session_id,payment_collections.payments.captured_at,payment_collections.payments.data,payment_collections.payments.captures.amount",
+  "payment_collections.payments.refunds.id,payment_collections.payments.refunds.amount,payment_collections.payments.refunds.created_at,payment_collections.payments.refunds.idempotency_key,payment_collections.payments.refunds.status",
+  "fulfillments.id,fulfillments.shipped_at,fulfillments.delivered_at,fulfillments.canceled_at,fulfillments.metadata,fulfillments.items.line_item_id,fulfillments.items.quantity"].join(",")
+const said = (x: unknown) => (typeof x === "string" && x ? x : null)
+
+export function wholeOf(sent: unknown): WholeOrder | null {
+  const o = answer.parse(sent), currency = o.currency_code.toUpperCase()
+  if (!o.sales_channel_id) return null
+  return {
+    id: o.id, number: Number(o.display_id) || null, channel: o.sales_channel_id, shop: said(o.metadata?.storefront), basket: o.cart?.id ?? null, placedAt: o.created_at, currency, cancelled: o.status === "canceled",
+    lines: o.items.map((i) => ({ id: i.id, product: i.product_id ?? null, variant: i.variant_id ?? null, title: [i.product_title || i.title, i.variant_title === "Default variant" ? null : i.variant_title].filter(Boolean).join(", ") || i.id, pieces: i.quantity, total: i.total, tax: i.tax_total })),
+    deliveries: o.shipping_methods.map((m) => ({ id: m.id, name: m.name ?? "", option: m.shipping_option_id ?? null, profile: m.shipping_option?.shipping_profile_id ?? null, total: m.total, tax: m.tax_total })),
+    payments: o.payment_collections.flatMap((c) => c.payments).map((p) => {
+      const tx = p.data?.paystackTxData as { domain?: unknown } | undefined, mode = tx?.domain ?? p.data?.matlaoMode
+      return { id: p.id, session: p.payment_session_id ?? null, paid: p.captures.reduce((all, c) => all + minorOf(c.amount, currency), 0), at: p.captured_at ?? null, reference: said(p.data?.paystackTxRef), mode: mode === "test" || mode === "live" ? mode : null,
+        // One that failed, or whose end isn't known yet, is no money.
+        refunds: p.refunds.filter((r) => !r.status || r.status === "succeeded").map((r) => ({ id: r.id, key: r.idempotency_key || null, amount: minorOf(r.amount, currency), at: r.created_at })) }
+    }),
+    parcels: o.fulfillments.map((f) => ({ id: f.id, mark: said(f.metadata?.core_parcel), lines: f.items.flatMap((i) => (i.line_item_id ? [{ line: i.line_item_id, pieces: i.quantity }] : [])), sentAt: f.shipped_at ?? null, deliveredAt: f.delivered_at ?? null, cancelled: Boolean(f.canceled_at) })),
+  }
+}
+
+/** Whom goods go to. Never kept: asked for each time somebody who may see it opens the order. */
+export type Receiver = { name: string; company: string | null; phone: string | null; address: string[]; town: string | null; region: string | null; country: string | null }
+const receiver = z.object({ shipping_address: z.object({ first_name: text, last_name: text, company: text, phone: text, address_1: text, address_2: text, city: text, province: text, postal_code: text, country_code: text }).nullish() })
+
+@Injectable()
+export class Whole {
+  constructor(@Inject(Medusa) private readonly medusa: Medusa, @Inject(Database) private readonly db: Database) {}
+
+  /** Null when Medusa has no such order, or it belongs to no sales channel. */
+  async order(id: string): Promise<WholeOrder | null> {
+    const sent = await this.medusa.ask(`orders/${encodeURIComponent(id)}`, { fields: FIELDS })
+    return sent && wholeOf(sent.order)
+  }
+
+  /** Whether this email is on the order. Asked for a yes or no, and never kept. */
+  async boughtBy(id: string, email: string) { return email.trim() !== "" && (await this.medusa.emails([id])).get(id) === email.trim().toLowerCase() }
+
+  async receiver(id: string): Promise<Receiver | null> {
+    const sent = await this.medusa.ask(`orders/${encodeURIComponent(id)}`, { fields: "id,shipping_address.*" }), a = sent && receiver.parse(sent.order).shipping_address
+    return a ? { name: [a.first_name, a.last_name].filter(Boolean).join(" "), company: a.company || null, phone: a.phone || null, address: [a.address_1, a.address_2, a.postal_code].filter((x): x is string => Boolean(x)), town: a.city || null, region: a.province || null, country: a.country_code?.toUpperCase() || null } : null
+  }
+
+  /** The numbers of the orders we know, in the order they were placed, after one of them. For an area that is switched on later than `sales`. */
+  after(last: { placedAt: string; id: string } | null, limit: number): Promise<{ id: string; placedAt: string }[]> {
+    return this.db.as("sales", async (tx) => (await tx.query<{ id: string; at: string }>(`select id, to_char(placed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') at from sales.orders
+      where (placed_at, id) > ($1::timestamptz, $2) order by placed_at, id limit $3`, [last?.placedAt ?? "-infinity", last?.id ?? "", limit])).map((r) => ({ id: r.id, placedAt: r.at })))
+  }
+}

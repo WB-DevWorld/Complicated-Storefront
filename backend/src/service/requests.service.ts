@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto"
 import { Inject, Injectable } from "@nestjs/common"
 import { mails, type MailState } from "../messages/index.js"
 import { Database, type Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import { keyOf, sentHere } from "./answers.js"
 import { type AskRequest, type Channel, MESSAGE, type NewRequest, type Stage, STAGES, type Talk, type Told, WAYS_BACK } from "./shapes.js"
 import { add, byRef, change, find, history, inLine, messagesOf, note, type Message, type Person, read, refuse, type Request, talking, wishes } from "./store.js"
@@ -98,13 +99,13 @@ const DO: Record<string, (x: Doing) => Promise<void>> = {
 /** Questions, returns and prices for many pieces: from the shop's server, and for staff. Nothing here changes an order, takes goods back or pays money. */
 @Injectable()
 export class Requests {
-  constructor(@Inject(Database) private readonly db: Database) {}
-  private as<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("service", work) }
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry) {}
+  private in<T>(shop: string, work: (tx: Tx) => Promise<T>) { return this.registry.inShop(shop, "service", work) }
 
   /** One thing the shop's server says about a request. A request of another shop is no request at all. */
   ask(ask: AskRequest): Promise<Told> {
     const { shop } = ask
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await this.mailed(tx, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed") }
       if (ask.do === "new") return begin(tx, shop, ask)
       if (ask.do === "back") { await tellBack(tx, shop, ask); return { talk: null, yes: true } }
@@ -133,7 +134,7 @@ export class Requests {
   }
   /** Answers that wait for the shop's server to email them, oldest first and only of shops whose answers aren't sent from here, and what customers wait for, of these shops. */
   mails(shops: string[]) {
-    return this.as(async (tx) => ({ mails: await tx.query(`select m.id as message, m.shop, r.ref, r.email as to, r.name, r.lang, r.country, m.words from service.request_messages m join service.requests r on r.id = m.request_id
+    return this.db.as("service", async (tx) => ({ mails: await tx.query(`select m.id as message, m.shop, r.ref, r.email as to, r.name, r.lang, r.country, m.words from service.request_messages m join service.requests r on r.id = m.request_id
       where m.mail = 'waiting' and m.shop = any($1) and r.email is not null order by m.id limit 50`, [shops.filter((s) => !sentHere().includes(s))]), awaited: await awaited(tx, shops) }))
   }
 
@@ -144,7 +145,7 @@ export class Requests {
       : view === "mine" ? ["assigned = $4 and state <> 'closed'", "updated_at desc", [person]] : view === "returns" ? [UNDER_WAY, `${BY_STAGE}, updated_at`, []]
         // Whoever only waits for something to come back asked nothing: they stand under "Asked for".
         : view === "answered" ? ["state = 'answered' and (kind <> 'wanted' or first_answer is not null)", "updated_at desc", []] : view === "closed" ? ["state = 'closed'", "updated_at desc", []] : ["state = 'waiting'", "urgent desc, waits", []]
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const rows = await find(tx, "requests", `shop = $1 and ${fits} order by ${sort}, id limit $2 offset $3`, [shop, PAGE + 1, (page - 1) * PAGE, ...more])
       return { list: rows.slice(0, PAGE).map((r) => ({ ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage, urgent: r.urgent, order: r.order, product: r.productTitle, waits: r.waits, at: r.createdAt, assigned: r.assigned })), more: rows.length > PAGE }
     })
@@ -154,16 +155,16 @@ export class Requests {
    * colleague has. In the list of returns it is one whose goods are here.
    */
   next(shop: string, person: number, after: string, view: View) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const look = async (fits: string, sort: string) => (await tx.query<{ ref: string }>(`select ref from service.requests where shop = $1 and (assigned is null or assigned = $2) and ${fits} order by ${sort}, id limit 500`, [shop, person])).map((r) => r.ref)
       const back = view === "returns" ? await look(`${UNDER_WAY} and (stage in ('arrived', 'refunded') or state = 'waiting')`, `${BY_STAGE}, updated_at`) : [], list = back.some((r) => r !== after) ? back : await look("state = 'waiting'", "urgent desc, waits"), at = list.indexOf(after)
       return { ref: [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((r) => r !== after) ?? null }
     })
   }
-  stands(shop: string, ref: string) { return this.as(async (tx) => { const r = await byRef(tx, shop, ref); return { now: r ? { ref: r.ref, state: r.state } : null } }) }
+  stands(shop: string, ref: string) { return this.in(shop, async (tx) => { const r = await byRef(tx, shop, ref); return { now: r ? { ref: r.ref, state: r.state } : null } }) }
   /** How the shop is doing: who waits now, and how the last 30 days went. `hours`: what the shop promises. */
   pulse(shop: string, hours: number | null) {
-    return this.as(async (tx) => (await tx.query(`select count(*) filter (where state = 'waiting')::int waiting, count(*) filter (where ${UNDER_WAY})::int returns,
+    return this.in(shop, async (tx) => (await tx.query(`select count(*) filter (where state = 'waiting')::int waiting, count(*) filter (where ${UNDER_WAY})::int returns,
       case when $2::float8 is null then null else count(*) filter (where waits < now() - make_interval(secs => $2 * 3600))::int end late,
       count(*) filter (where recent)::int answered, percentile_cont(0.5) within group (order by extract(epoch from first_answer - created_at)) filter (where recent)::float8 middle,
       count(*) filter (where recent and helped)::int yes, count(*) filter (where recent and helped is not null)::int rated
@@ -171,7 +172,7 @@ export class Requests {
   }
   /** Everything about one request. The dashboard writes down who looked. */
   one(shop: string, ref: string) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const r = await byRef(tx, shop, ref)
       if (!r) return { request: null }
       const mail = await mailsOf(tx, await messagesOf(tx, r.id)), [others] = await tx.query<{ n: number }>("select count(*)::int n from service.requests where shop = $1 and id <> $2 and (email = $3 or phone = $4)", [shop, r.id, r.email, r.phone]), [wish] = r.wantId === null ? [] : await find(tx, "wants", "id = $1", [r.wantId])
@@ -181,7 +182,7 @@ export class Requests {
   }
   act(shop: string, ref: string, person: Person, body: Record<string, unknown>) {
     const act = typeof body.do === "string" && Object.hasOwn(DO, body.do) ? DO[body.do]! : refuse("Nothing we can do came with this")
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       // One after the other for one request, so that two people can't both take the last word.
       await inLine(tx, talking(shop, ref))
       const r = await byRef(tx, shop, ref) ?? refuse("There is no such request in this shop.", 404)
@@ -191,12 +192,12 @@ export class Requests {
   }
   /** For the shop's own copy of its data: the whole conversations, oldest first. */
   conversations(shop: string) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const said = Map.groupBy(await find(tx, "request_messages", "shop = $1 order by id", [shop]), (m) => m.requestId)
       return (await find(tx, "requests", "shop = $1 order by id", [shop])).map((r) => ({ number: r.ref, kind: r.kind, about: r.topic, state: r.state, return: r.stage, agreed: r.agreedAt, goodsComeBack: r.wayBack, name: r.name, email: r.email, phone: r.phone, language: r.lang, country: r.country, product: r.productTitle, order: r.order,
         wanted: r.kind === "wanted" ? { missing: r.missing, pieces: r.quantity, for: r.buyer, place: r.place, neededBy: r.neededBy, asked: r.channel, told: r.told, noLongerNeeded: r.gone } : null, sent: r.createdAt, firstAnswer: r.firstAnswer, closed: r.closedAt, helped: r.helped, messages: (said.get(r.id) ?? []).map((m) => ({ from: m.from, who: m.who, at: m.createdAt, words: m.words })) }))
     })
   }
-  history() { return this.as(history.waiting) }
-  taken(ids: string[]) { return this.as((tx) => history.taken(tx, ids)) }
+  history() { return this.db.as("service", history.waiting) }
+  taken(ids: string[]) { return this.db.as("service", (tx) => history.taken(tx, ids)) }
 }

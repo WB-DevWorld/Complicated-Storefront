@@ -65,7 +65,7 @@ The full table of who owns which fact is in [areas and owners](../architecture/A
 ## What limits it
 
 - The shop shares a host name with another website ([why it matters](../../LESSONS_LEARNED.md#a-shop-that-shares-its-host-name-with-another-website)).
-- Selling abroad needs a dollar price, a delivery price and a yes that the product may travel. Today only Ghana is close to that.
+- Selling abroad needs a dollar price, a delivery price and a yes that the product may travel. Today only Ghana is close to that. [What is built and what is missing](../architecture/SELLING-ABROAD.md).
 - The French words were written by a machine. A French speaker must read them before a French-speaking country can pay.
 - One payment way, Paystack, which takes cedis only in Ghana.
 

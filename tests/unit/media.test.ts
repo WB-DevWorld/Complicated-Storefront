@@ -59,6 +59,13 @@ describe("a picture that is taken down", () => {
       await expect(resized(s.at, 40)).rejects.toBeInstanceOf(Gone)
     } finally { s.close(); vi.useRealTimers() }
   })
+  it("is fetched once however many ask at the same time, whatever tag they bring", async () => {
+    const s = await siteWith(true)
+    try {
+      const all = await Promise.all(Array.from({ length: 40 }, (_, i) => resized(s.at, 30, `"${String(i).padStart(22, "x")}"`)))
+      expect(all.every((x) => x.body)).toBe(true); expect(s.state.sent).toBe(1)
+    } finally { s.close() }
+  })
   it("stays while its site is only away, but not for ever", async () => {
     vi.useFakeTimers({ toFake: ["Date"] }); const s = await siteWith(true)
     try {

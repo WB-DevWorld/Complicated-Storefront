@@ -63,7 +63,7 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit). Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       OPENING_LIKE: ${OPENING_LIKE:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
@@ -141,6 +141,8 @@ services:
       PORT: "3300"
       WORKER: inside
       BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same person as the dashboard's first owner. They may do everything there. Not a secret.
+      OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
       # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
       MEDUSA_URL: ${MEDUSA_URL:-}
       MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}

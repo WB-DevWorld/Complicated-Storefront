@@ -43,6 +43,15 @@ it("knows a brand of the dashboard as one business, and follows its status", asy
   expect((await begin(business)).status).toBe(409); await ask("business", x); expect((await begin(business)).status).toBe(200)
 })
 
+it("stays the same store when the dashboard sends its whole list of brands and shops", async () => {
+  const id = Date.now() % 1e9, key = name(), { business } = (await ask("business", { brand: String(id), name: "Ama Clay", legalName: null, country: "GH", status: "active", by })).body, { store } = (await begin(business, { key })).body; await work()
+  const channel = (await ask("connection", { business, store })).body.connection.channel, status = async () => (await registry.store(store))!.status
+  const list = async (shop: object, brand: object = {}) => (await fetch(`${on.address}/registry/listed`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ brands: [{ id, name: "Ama Clay", legalName: null, country: "GH", status: "active", ...brand }], shops: [{ id, key, name: "Ama's Clay", brand: id, status: "preparing", found: false, channel, ...shop }] }) })).json()
+  expect(await list({})).toEqual({ left: [] }); expect((await ask("find", { business, key })).body).toMatchObject({ store: { id: store } })
+  expect(await registry.known({ system: "dashboard", kind: "shop", theirs: String(id) })).toMatchObject({ business, store }); expect(await registry.known({ system: "medusa", kind: "sales_channel", theirs: channel })).toMatchObject({ business, store })
+  expect(await list({ status: "open" })).toEqual({ left: [] }); expect(await status()).toBe("open"); expect(await list({ status: "paused" })).toEqual({ left: [] }); expect(await status()).toBe("paused")
+})
+
 it("takes a business from nothing to a store where customers can pay, and tells Medusa who is paid", async () => {
   const business = await trader(), key = name(), begun = await begin(business, { key, city: "Kumasi" }), of = { business, store: begun.body.store }
   expect(begun.status).toBe(200); expect((await ask("state", of)).body).toMatchObject({ status: "preparing", made: { channel: false, key: false, stockPlace: false }, missing: ["account"], ready: false, pays: false })

@@ -842,6 +842,9 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * A country that goods are sent to from another one also needs a decision about import duty, which the platform owner puts in the server's own file. Until then nobody can pay there.
+     */
     checkoutCountries?:
       | (
           | 'af'

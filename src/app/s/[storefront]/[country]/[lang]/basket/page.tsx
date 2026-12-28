@@ -4,10 +4,13 @@ import { Suspense } from "react"
 import { Icon, Notice } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { ShareBasket } from "@/components/basket/share"
+import { Heed } from "@/components/catalogue/heed"
 import { Products, type Selling } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, DeliveryLine, LinePicture, Off, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
+import { noticesOf } from "@/commerce/notices"
+import { toldAbroad } from "@/lib/abroad"
 import { listing, productsById } from "@/lib/catalogue"
 import { paymentsClosed } from "@/lib/config"
 import { riderPaid, shortFor } from "@/lib/delivery"
@@ -36,11 +39,11 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const notice = <Notice t={t} code={one((await searchParams).error)} />
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
-  const [sellers, sending] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c)])
+  const [sellers, sending, known] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c), productsIn(shop, country, c)])
   // Chosen in the checkout before, and still on offer. Without an answer about what is on offer, the basket's own word counts.
   const method = c.shipping_methods[0], way = sending.find((o) => o.id === method?.shipping_option_id), chosen = Boolean(method && (way || !sending.length))
   const m = (n: number) => money(n, c.currency_code, lang), s = sums(c, chosen), local = about(rates, s.total, c.currency_code, country, lang)
-  const quote = quoteLink(w, c.items)
+  const quote = quoteLink(w, c.items), told = toldAbroad(w, c.currency_code)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
     <Way w={w} at={0} />
@@ -51,7 +54,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         <ul>{c.items.map((i) => <li key={i.id}>
           <LineRemove {...line(i.id, i.product_title)} />
           <LinePicture w={w} line={i} sizes="6rem" />
-          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}</div>
+          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}<Heed small title={t.heed} notices={noticesOf(known.get(i.product_id) ?? { metadata: null }, t)} /></div>
           <p><span className="label">{t.price}</span>{m(i.unit_price)}</p>
           <div><span className="label" aria-hidden>{t.quantity}</span><LineQuantity {...line(i.id, i.product_title)} quantity={i.quantity} /></div>
           <p><span className="label">{t.subtotal}</span><span className="price">{m(i.original_total ?? i.total)}</span></p>
@@ -67,6 +70,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
+        {told.length > 0 && <p className="soft">{told.join(" ")}</p>}
         {paymentsClosed() ? <p className="notice" role="status">{t.paymentsClosed}</p> : <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p>}<p><Link href={path}>{t.keepShopping}</Link></p>
         <SendingBasket w={w} list={sending} currency={c.currency_code} goods={s.goods} sellers={sellers} />
         <PageLinks w={w} of={["delivery", "returns"]} />
@@ -88,4 +92,11 @@ async function AlsoLike({ w, c, rates }: { w: Awaited<ReturnType<typeof where>>;
     return { list: alike.length ? alike : await newest({}), currency: m.region.currency_code }
   })().catch(() => null)
   return found?.list.length ? <section className="section"><h2>{mine.size ? t.alsoLike : t.newest}</h2><Products list={found.list} rail w={w} currency={found.currency} rates={rates} /></section> : null
+}
+/** The products behind the lines, for what to know before buying. Never a reason to lose the basket. */
+async function productsIn(shop: Selling["w"]["shop"], country: string, c: Cart) {
+  try {
+    const m = await market(shop, country)
+    return new Map((m ? await productsById(shop, m.region, [...new Set(c.items.map((i) => i.product_id))]) : []).map((p) => [p.id, p]))
+  } catch { return new Map<string, never>() }
 }

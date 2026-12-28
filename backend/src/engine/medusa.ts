@@ -15,8 +15,9 @@ const PATIENCE = 8000
 export class MedusaAdmin {
   get(path: string, query: Query = {}) { return this.ask("GET", `${path}?${new URLSearchParams(query)}`) }
   post(path: string, body: object) { return this.ask("POST", path, body) }
+  delete(path: string) { return this.ask("DELETE", path) }
 
-  private async ask(method: "GET" | "POST", path: string, body?: object): Promise<Record<string, unknown>> {
+  private async ask(method: "GET" | "POST" | "DELETE", path: string, body?: object): Promise<Record<string, unknown>> {
     const { MEDUSA_URL: url, MEDUSA_ADMIN_KEY: key } = process.env
     if (!url || !key) throw new Error("MEDUSA_URL or MEDUSA_ADMIN_KEY is missing")
     const answer = await fetch(`${url.replace(/\/+$/, "")}/admin/${path}`, { method, redirect: "error", signal: AbortSignal.timeout(PATIENCE),

@@ -39,7 +39,7 @@ After payment is released, start the workflow **"Checks before opening"**, `read
 
 ## Another country
 
-It needs its own Medusa region, prices and a delivery choice. Goods leave from the country in `medusa.shipsFrom`. In any other country a customer can order only a product whose PIM answer to "Can it be sent abroad?" is yes. No answer counts as no. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
+It needs its own Medusa region, prices and a delivery choice. Goods leave from the country in `medusa.shipsFrom`. In any other country a customer can order only a product whose PIM answer to "Can it be sent abroad?" is yes. No answer counts as no. Then add it to `abroad` and `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay. All steps, and what the owner decides first: [selling in dollars outside Ghana](../architecture/SELLING-ABROAD.md#opening-one-country).
 
 ## Good to know
 

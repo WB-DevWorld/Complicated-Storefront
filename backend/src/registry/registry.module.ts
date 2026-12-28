@@ -1,5 +1,10 @@
-import { Module } from "@nestjs/common"
+import { Global, Module } from "@nestjs/common"
+import { Listed, RegistryController } from "./listed.js"
 import { Registry } from "./registry.service.js"
+import { RightsController } from "./rights.controller.js"
+import { Rights } from "./rights.js"
 
-@Module({ providers: [Registry], exports: [Registry] })
+/** Every area may use it. It uses only the platform. */
+@Global()
+@Module({ controllers: [RegistryController, RightsController], providers: [Registry, Listed, Rights], exports: [Registry, Rights] })
 export class RegistryModule {}

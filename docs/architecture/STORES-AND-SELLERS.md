@@ -2,7 +2,7 @@
 
 One core carries two kinds of store: a **single-brand store**, which sells its own goods, and a **marketplace**, where several businesses sell in one store. This page is the agreement between the people who build the parts side by side. It says which records exist, who owns them, how they refer to each other, and what happens to an order's money.
 
-**State, 28 December 2026: a design. Nothing on this page is built unless a line says so.** Each part's own pull request changes its line. It is the working direction since the owner ordered building to start on 28 December. Where this page and the code disagree, tell the thread that keeps it, and don't build around it.
+**State, 28 December 2026: a design. Nothing on this page is built unless a line says so.** Each part's own pull request changes its line. **Built on 28 December, in no server's use yet:** ids, `registry` with the terms and people's rights, and rules 1 to 7 of [keeping businesses apart](#keeping-businesses-apart). How: [the back end](BACK-END.md#businesses-stores-and-seller-places). It is the working direction since the owner ordered building to start on 28 December. Where this page and the code disagree, tell the thread that keeps it, and don't build around it.
 
 **Tried by hand** on 27 December on a throwaway copy of our Medusa (2.24.3): the lines marked *tried*.
 
@@ -71,7 +71,7 @@ Each pull request adds its own area to `AREAS` in `backend/src/platform/database
 6. **A wrong id is answered like a missing one:** 404, never 403.
 7. **Each new table and each new address gets a line in the attack test**, in the same pull request.
 
-Tables from before keep their column with the shop's short name or sales channel and get `business` and `store` beside it. They hold no data on any server, so this is a plain database step now and an expensive one later.
+Tables from before keep their column with the shop's short name or sales channel and get `business` and `store` beside it. That is done, and the database fills them in by itself. An order belongs to the business of its sales channel; the shop's name on it only chooses among that business's stores.
 
 **A person** is AccessLobby's number for them, as text. The dashboard's server says who is asking, and `registry` says what that person may do. A business or place in an address or a form is a question, never a proof.
 
@@ -101,6 +101,8 @@ The events are given out by `ledger` and said by `parts`:
 | `partDelivered`, `partClosed` | With the time |
 | `partHeld` | An open return or quarrel holds a part's money, or lets it go again. `sellers` tells `parts`, and only `parts` says it |
 
+Every other area hears `parts.changed`, which names the part, and asks what is there now. How a part goes from paid to closed: [each seller's part of an order](ORDER-PARTS.md).
+
 An event names the part and what can't change any more. The same event may come twice, and they may come in any order.
 
 **The ledger** has entries whose lines add up to nothing in each currency: what one account gains, another gives. Nothing is changed or deleted, and a mistake is answered by a second entry. Each entry carries what caused it as a unique key, so a repeated event books nothing.
@@ -112,7 +114,8 @@ An event names the part and what can't change any more. The same event may come 
 **When a payment needs the core.** The division is worked out in one place only, `ledger`, because a sum worked out twice will differ once.
 
 - **A store with one place never needs the core to sell.** `engine` puts its receiving account and the platform's fee into Medusa beforehand. The ledger books what the payment service really divided, and says so when that isn't what it would have worked out.
-- **A basket in a marketplace gets a quote before the customer pays.** Medusa's payment module asks `parts` once, when the payment begins, with the basket, the payment session and the amount. The answer is kept by payment session and never changes. When the parts don't add up to the amount, or the core doesn't answer within about two seconds, the payment doesn't begin. The customer keeps the basket and can try again. Money is never divided by a guess, and nothing asks the core after the quote.
+- **A basket in a marketplace gets a quote before the customer pays.** Medusa's payment module asks `parts` once, when the payment begins, with the basket, the payment session and the amount. The answer is kept under a reference of its own, which is also the payment's name at the payment service, and never changes. When the parts don't add up to the amount, or the core doesn't answer within about two seconds, the payment doesn't begin. The customer keeps the basket and can try again. Money is never divided by a guess, and nothing asks the core after the quote.
+- **Tried on 28 December** on a real Medusa 2.24.3 with a pretend payment service, for both kinds of store, also with the core away, too slow and answering nonsense ([what was seen](ORDER-PARTS.md#what-was-tried-on-a-real-medusa)).
 - **What Medusa keeps about accounts and fees must not be readable with a store key.** That is tried on a real Medusa for products, baskets, orders and channels, with every field asked for by name.
 
 ## Who sees what

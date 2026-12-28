@@ -5,12 +5,12 @@ import { parseStorefronts, type Storefront } from "@/lib/config"
 import { countryName, countryOpen, languagesFor } from "@/lib/countries"
 import { previewCookie, previewId, previewPass } from "@/lib/preview"
 import { MOST_ARTICLES } from "@/settings/content"
-import { idOf, isOwner, may, refuse } from "./access"
+import { idOf, isOwner, may, refuse, sees } from "./access"
 import { platformDomain, serverHosts, typedHosts, under } from "./hosts"
 import { shutShops } from "./brands"
 import { placeOf, plainWords } from "./names"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
-import { type Area, AREAS } from "./permissions"
+import { type Area, AREAS, READS } from "./permissions"
 import { accessRecord, areasOf, butAddress, complete, draftMenus, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
 import { opensWith } from "./opening"
 import { ownKeys } from "./sealed"
@@ -38,7 +38,13 @@ async function records({ payload, req, draft, shop }: Ask) {
     await payload.find({ collection: "shop-access", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
   ]
   // The pages, articles, topics, menus and pictures of a shop are found by its number, so one shop's can't end up in another's record.
-  return shops.docs.map((s) => {
+  return shops.docs.flatMap((s) => { try { return [one(s)] } catch (error) {
+    // A draft that can't be read is its own shop's trouble. What is public, or asked for by itself, still says so.
+    if (!draft || shop) throw error
+    console.error(JSON.stringify({ event: "draft_not_understood", storefront: s.key, reason: (error as Error).name }))
+    return []
+  } })
+  function one(s: (typeof shops.docs)[number]) {
     const book = pictureBook(pictures.docs.filter((p) => idOf(p.shop) === s.id))
     const mine = <T extends { shop: unknown }>(docs: T[]) => docs.filter((d) => idOf(d.shop) === s.id)
     // Drafts may be more than a shop can show. The newest are enough to look at; publishing says when there are too many.
@@ -49,7 +55,7 @@ async function records({ payload, req, draft, shop }: Ask) {
     // Without a line the record says nothing about it, and the shop's own file decides.
     const [rules] = mine(access.docs); if (rules) (typed as Record<string, unknown>).access = accessRecord(rules)
     return { shop: s.id, typed, address: s.address, record: withDomains(typed, mine(domains.docs)), book }
-  })
+  }
 }
 /** What is public now, exactly as the shop's servers are told it. */
 async function told(payload: Payload) {
@@ -233,12 +239,24 @@ export function draftLink(shop: Where, locale: string | undefined, tail = "") {
   const spoken = languagesFor(as, country)
   return previewLink(shop.key, `/${country}/${spoken.find((l) => l === locale) ?? spoken[0]}${tail}`)
 }
+/**
+ * The links below are keys to a shop's draft. Payload makes them from whatever form the browser sends, and asks
+ * nobody whether this person may read that shop. So the shop is looked up by its number, and the person's right with it.
+ */
+async function theirShop(req: PayloadRequest, shop: unknown) {
+  if ((typeof shop !== "number" && typeof shop !== "string") || !sees(req.user, shop, READS)) return null
+  return await req.payload.findByID({ collection: "shops", id: shop, depth: 0, draft: true, overrideAccess: true, disableErrors: true, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) }) as Where | null
+}
+/** `doc`: the form as it stands. Its countries and languages count, its short name doesn't. */
+export async function shopLink(req: PayloadRequest, doc: { id?: unknown } & Where, locale: string | undefined) {
+  const found = await theirShop(req, doc.id)
+  return found ? draftLink({ ...doc, key: found.key }, locale) : null
+}
 export async function textLink(req: PayloadRequest, kind: "pages" | "articles", doc: { id?: unknown; shop?: unknown; name?: unknown }, locale: string | undefined) {
   const shop = idOf(doc.shop)
   if (!doc.id || !shop || typeof doc.name !== "string" || !doc.name) return null
-  // The person may see this text, so they may see its shop.
-  const found = await req.payload.findByID({ collection: "shops", id: shop, depth: 0, draft: true, overrideAccess: true, disableErrors: true, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) })
-  return found ? draftLink(found as Where, locale, `/${kind}/${doc.name}`) : null
+  const found = await theirShop(req, shop)
+  return found ? draftLink(found, locale, `/${kind}/${encodeURIComponent(doc.name)}`) : null
 }
 
 /** A menu where it stands: on the home page, or for one beside pages, on the shop's first page or article. */
@@ -246,11 +264,11 @@ export async function menuLink(req: PayloadRequest, doc: { id?: unknown; shop?: 
   const shop = idOf(doc.shop)
   if (!doc.id || !shop) return null
   const common = { depth: 0, draft: true, overrideAccess: true, limit: 1, req: isolateObjectProperty(req, ["locale", "fallbackLocale", "context"]) } as const, mine: PayloadWhere = { and: [{ shop: { equals: shop } }, { name: { exists: true } }] }
-  const [found] = (await req.payload.find({ ...common, collection: "shops", where: { id: { equals: shop } } })).docs
+  const found = await theirShop(req, shop)
   if (!found) return null
-  if (doc.place !== "beside") return draftLink(found as Where, locale)
+  if (doc.place !== "beside") return draftLink(found, locale)
   const [page] = (await req.payload.find({ ...common, collection: "pages", where: mine, sort: "name" })).docs, [article] = page ? [] : (await req.payload.find({ ...common, collection: "articles", where: mine, sort: "-date" })).docs
-  return draftLink(found as Where, locale, page ? `/pages/${page.name}` : article ? `/articles/${article.name}` : "")
+  return draftLink(found, locale, page ? `/pages/${page.name}` : article ? `/articles/${article.name}` : "")
 }
 
 /** The names of the shop's categories, collections and brands. They are Medusa's, so the shop's server knows them, not this one. */

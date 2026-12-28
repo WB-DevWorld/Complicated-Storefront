@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { Database, type Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import type { Batch, Carried, Kind } from "./shapes.js"
 
 /** Words of searches are deleted after these days: the shop can't always tell a name from a product. */
@@ -16,7 +17,7 @@ type Asked = { shop: string; days: number; country?: string | undefined }
 @Injectable()
 export class Totals {
   private cleaned = ""
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry) {}
 
   /** Adds a batch, all of it or nothing, and once however often it comes. Two servers may send at the same time. */
   async add({ batch, totals }: Batch) {
@@ -70,7 +71,7 @@ export class Totals {
   /** The numbers of one shop for the last `days` days, today included. */
   async report({ shop, days, country }: Asked) {
     const from = today(days - 1), values = [shop, from, country ?? null]
-    return this.db.as("measuring", async (tx) => {
+    return this.registry.inShop(shop, "measuring", async (tx) => {
       const sums = await tx.query<Sum>("select kind, name, sum(count)::float8 n from measuring.totals where shop = $1 and day >= $2 and ($3::text is null or country = $3) and kind in ('step', 'source', 'words') group by kind, name order by n desc, name", values)
       const daily = await tx.query<{ day: string; name: "visit" | "basket" | "order"; n: number }>("select day::text, name, sum(count)::float8 n from measuring.totals where shop = $1 and day >= $2 and ($3::text is null or country = $3) and kind = 'step' and name in ('visit', 'basket', 'order') group by day, name", values)
       const places = await tx.query<{ country: string }>("select distinct country from measuring.totals where shop = $1 and day >= $2 and country <> '' order by country", [shop, from])
@@ -83,7 +84,7 @@ export class Totals {
 
   /** The shop's own texts that were opened, the most read one first. `landed`: the visits that began there, by what brought them. */
   async reads({ shop, days, country }: Asked) {
-    const rows = await this.db.as("measuring", (tx) => tx.query<Sum>("select kind, name, sum(count)::float8 n from measuring.totals where shop = $1 and day >= $2 and ($3::text is null or country = $3) and kind in ('reads', 'landed', 'led') group by kind, name order by n desc, name", [shop, today(days - 1), country ?? null]))
+    const rows = await this.registry.inShop(shop, "measuring", (tx) => tx.query<Sum>("select kind, name, sum(count)::float8 n from measuring.totals where shop = $1 and day >= $2 and ($3::text is null or country = $3) and kind in ('reads', 'landed', 'led') group by kind, name order by n desc, name", [shop, today(days - 1), country ?? null]))
     const all = new Map<string, { name: string; reads: number; led: number; landed: [string, number][] }>()
     for (const r of rows) {
       const [source, text] = r.kind === "landed" ? r.name.split(" ") : [undefined, r.name], one = all.get(text!) ?? { name: text!, reads: 0, led: 0, landed: [] }
@@ -104,7 +105,7 @@ export class Totals {
 
   /** Everything of one shop, for its own copy. Searches that few people made stay out: one could be a person's name. */
   all(shop: string) {
-    return this.db.as("measuring", (tx) => tx.query<Row>(`select day::text, country, kind, name, sum(count)::float8 count from measuring.totals t where shop = $1
+    return this.registry.inShop(shop, "measuring", (tx) => tx.query<Row>(`select day::text, country, kind, name, sum(count)::float8 count from measuring.totals t where shop = $1
       and (kind <> 'words' or (select sum(count) from measuring.totals w where w.shop = t.shop and w.kind = 'words' and w.name = t.name) >= $2) group by day, country, kind, name order by day, country, kind, name`, [shop, SEEN]))
   }
 }

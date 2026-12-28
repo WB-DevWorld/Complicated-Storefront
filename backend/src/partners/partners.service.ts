@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto"
 import { Inject, Injectable } from "@nestjs/common"
 import { z } from "zod"
 import { Database, decimalsOf, historyOf, type Person, refuse, type Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import { type OrderFacts, Sales } from "../sales/index.js"
 
 type Row = { code: string; name: string; email: string | null; until: string | null; note: string | null; createdAt: Date }
@@ -32,15 +33,15 @@ export function fateOf(o: Pick<OrderFacts, "cancelled" | "status" | "payment" | 
 /** Each shop's partners and their codes, and the orders that each code brought. */
 @Injectable()
 export class Partners {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Sales) private readonly sales: Sales) {}
-  private readonly as = <T>(work: (tx: Tx) => Promise<T>) => this.db.as("partners", work)
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Sales) private readonly sales: Sales) {}
+  private readonly in = <T>(shop: string, work: (tx: Tx) => Promise<T>) => this.registry.inShop(shop, "partners", work)
 
-  async list(shop: string) { return { partners: await this.as((tx) => tx.query<Row>(`select ${COLUMNS} from partners.partners where shop = $1 order by name, id`, [shop])) } }
+  async list(shop: string) { return { partners: await this.in(shop, (tx) => tx.query<Row>(`select ${COLUMNS} from partners.partners where shop = $1 order by name, id`, [shop])) } }
 
   make(shop: string, person: Person, { code: typed, ...given }: Boxes & { code?: string | null | undefined }) {
     const code = typed?.trim().toUpperCase() || newCode(), x = read({ name: null, ...given })
     if (!CODE.test(code)) refuse("4 to 8 letters and digits, without spaces")
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const [made] = await tx.query("insert into partners.partners (shop, code, name, email, until, note) values ($1, $2, $3, $4, $5, $6) on conflict (shop, code) do nothing returning id", [shop, code, x.name, x.email, x.until, x.note])
       if (!made) refuse("Another partner of this shop has this code. Choose another, or leave it empty.", 409)
       await note(tx, shop, person, `Made the referral code ${code}`)
@@ -50,7 +51,7 @@ export class Partners {
 
   change(shop: string, person: Person, code: string, given: Boxes) {
     const x = read(given)
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const [was] = await tx.query<Row>(`select ${COLUMNS} from partners.partners where shop = $1 and code = $2 for update`, [shop, code])
       if (!was) return refuse(NONE, 404)
       const now = { ...was, ...Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)) }
@@ -61,7 +62,7 @@ export class Partners {
   }
 
   remove(shop: string, person: Person, code: string) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       if (!(await tx.query("delete from partners.partners where shop = $1 and code = $2 returning id", [shop, code])).length) refuse(NONE, 404)
       await note(tx, shop, person, `Deleted the referral code ${code}`)
       return { done: true }
@@ -75,6 +76,7 @@ export class Partners {
    * `known`: how many orders of this time we have heard of at all. `ordersUntil`: all orders placed before then are surely here, null when nobody can tell.
    */
   async report({ shop, channel, unmarked, from }: { shop: string; channel: string; unmarked: boolean; from: string }) {
+    await this.registry.sameBusiness(shop, channel)
     // Asked first: an order that comes in between is then in the report and not promised.
     const until = await this.sales.completeUntil(), { partners } = await this.list(shop), byCode = new Map(partners.map((p) => [p.code, p]))
     const all = (await this.sales.ordersIn(channel, new Date(from), new Date(Date.now() + DAY))).filter((o) => (o.shop === null ? unmarked : o.shop === shop))
@@ -86,6 +88,7 @@ export class Partners {
     return { ordersUntil: until?.toISOString() ?? null, known: all.length, unknown: coded.length - found.length, orders: found.map(({ o, p }) => ({ id: o.id, number: o.number, at: o.placedAt, code: p.code, status: o.status ?? "", payment: o.payment ?? "", fate: fateOf(o, own.has(o.id)), currency: o.currency.toLowerCase(), goods: Number(`${o.goods}e-${decimalsOf(o.currency)}`) })) }
   }
 
-  history() { return this.as(history.waiting) }
-  taken(ids: string[]) { return this.as((tx) => history.taken(tx, ids)) }
+  // The dashboard takes the lines of every shop at once.
+  history() { return this.db.as("partners", history.waiting) }
+  taken(ids: string[]) { return this.db.as("partners", (tx) => history.taken(tx, ids)) }
 }
