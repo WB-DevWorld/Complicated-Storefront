@@ -209,7 +209,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 | Figure | How |
 |---|---|
-| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back |
+| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back. The total is what was ordered: Medusa takes refunds off its own, and `sales` puts them back |
 | Attributed | The generated amount of orders credited to a campaign's or partner's link opened in the 30 days before the order. The newer link counts, so an order is credited once |
 | Before marketing | Generated, less the cost of goods, payment fees, packing, delivery and commission |
 | Spent | What staff wrote down for a campaign. An entry for several days is spread evenly over them. Orders of a campaign without an entry have an unknown cost, not none: write 0 for a free one |
@@ -258,7 +258,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 20,000 orders at once with two workers: all done in 579 seconds, 34.6 a second, every count exact, and the other store's order after 2 seconds. With one database for both workers, Postgres did most of the work.
 
-**Seen there, not repaired.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. It costs time and changes nothing else.
+**Seen there, repaired afterwards.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. Since then that round leaves orders of the last 10 minutes to a later one, longer than those 20,000 took. The load wasn't measured again.
 
 **One question for a new order.** `sales` reads an order that it doesn't know yet with its lines, when `parts` is on, and keeps that answer in `sales.copies` for a day at most, without anything about the customer. `parts` takes it for an order that it has never seen, if the order's facts haven't changed since. For everything that happens later it asks Medusa itself, so an older answer never undoes a newer one.
 

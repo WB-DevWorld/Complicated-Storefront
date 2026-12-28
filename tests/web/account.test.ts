@@ -253,6 +253,10 @@ it("shows a person their own orders, and nobody else's", async () => {
     buyers.state.more = { ...buyers.state.more, fulfillments: [{ canceled_at: null, metadata: null }] }
     const packed = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
     expect(packed).toMatch(/aria-current="step"[^>]*>Order placed/); expect(packed).toContain("Packed")
+    buyers.state.more = { status: "pending", total: 1100, credit_line_total: 50, payment_status: "partially_refunded" }
+    const back = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body.replace(/<!-- -->/g, "")
+    for (const words of ["GH₵1,150.00", "Paid back to you", "−GH₵50.00", "Left after that", "GH₵1,100.00"]) expect(back).toContain(words)
+    expect((await ama.go("/shop/gh/en/account/orders")).body).toContain("GH₵1,150.00")
   } finally { buyers.state.more = {} }
   const front = (await ama.go("/shop/gh/en/account")).body
   expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toContain("9977")

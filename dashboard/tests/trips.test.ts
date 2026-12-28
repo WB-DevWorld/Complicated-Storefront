@@ -18,7 +18,8 @@ const sql = (line: string) => board.back!.sql(line)
 async function order(city = "Greater Accra") {
   const id = `order_${randomUUID().slice(0, 8)}`, made = orderWith(id, { channel: "sc_market", lines: [{ id: `a_${id}`, variant: "variant_pots", pieces: 2, total: 90 }, { id: `k_${id}`, variant: "variant_cloth", pieces: 1, total: 20 }], deliveries: [{ id: `da_${id}`, profile: "sp_pots", total: 10 }, { id: `dk_${id}`, profile: "sp_cloth", total: 5 }], payment: { data: { paystackTxRef: id, paystackTxData: { domain: "test" } } } })
   made.shipping_address.province = city; medusa.orders.set(id, made)
-  sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now(), 'GHS', 0, 0, 0, 0, 12500, 12500, 0, false, now())`)
+  // Nobody tells of it here, so the round finds it, and that leaves the last ten minutes alone.
+  sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now() - interval '11 minutes', 'GHS', 0, 0, 0, 0, 12500, 12500, 0, false, now())`)
   const part = (place: string) => vi.waitFor(() => { const [x] = sql(`select id from parts.parts where order_id = '${id}' and place = '${place}' and state = 'ready'`); expect(x).toMatch(/^prt_/); return x! }, { timeout: 15_000, interval: 200 })
   return { id, number: made.display_id as number, ama: await part(pots), kofi: await part(cloth) }
 }
