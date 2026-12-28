@@ -50,7 +50,7 @@ flowchart LR
 | `opening` | How far a store is that a business opens by itself, and what Medusa is told about who is paid there ([how](OPENING-A-STORE.md)) | `registry`, `engine`, `receiving`, `plans` | Built. The dashboard's pages for it are switched off |
 | `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `ledger`, `sales` | Built, switched off. No seller's account is known yet, so no payment can be divided |
 | `delivery` | The ways of delivery that sellers offer, and the trips that the Delivery Engine makes with a part's goods ([how](DELIVERIES.md)) | `registry`, `engine`, `parts`, `sales` | Built, switched off. Delivery HQ is on no server yet |
-| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
+| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry`, `plans` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |

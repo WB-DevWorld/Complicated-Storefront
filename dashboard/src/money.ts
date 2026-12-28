@@ -15,7 +15,7 @@ export const moneyOn = () => businessesOn() && (process.env.BACKEND_PARTS ?? "")
 
 /** Amounts are whole minor units. `free`: what a payout may take now. */
 export type Balance = { place: string; currency: string; balance: number; free: number; onItsWay: number }
-export type Balances = { test: boolean; name: string; /** Null for a seller, who isn't shown it. */ store: { currency: string; balance: number }[] | null; sellers: Balance[]; names: Record<string, string>; may: ("payouts.propose" | "payouts.approve" | "ledger.correct")[] }
+export type Balances = { test: boolean; name: string; /** Null for a seller, who isn't shown it. */ store: { currency: string; balance: number }[] | null; /** What it owes for its plan, below nothing. */ plan: { currency: string; balance: number }[] | null; sellers: Balance[]; names: Record<string, string>; may: ("payouts.propose" | "payouts.approve" | "ledger.correct")[] }
 /** Who proposed and decided is there only for the store's people, by AccessLobby's number. */
 export type Payout = { id: string; place: string; currency: string; amount: number; state: "proposed" | "approved" | "paid" | "refused" | "failed"; proposedAt: string; approvedAt: string | null; endedAt: string | null; reference: string | null; why: string | null; proposedBy?: string; approvedBy?: string | null }
 export type Correction = { id: string; place: string; currency: string; amount: number; why: string; state: "proposed" | "approved" | "refused"; proposedAt: string; decidedAt: string | null; proposedBy?: string }

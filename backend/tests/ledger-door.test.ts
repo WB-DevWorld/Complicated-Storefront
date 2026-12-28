@@ -22,7 +22,7 @@ async function as(person: string, what: string, body: object) {
 
 it("shows a seller their own money, and lets them decide nothing", async () => {
   const { seller: place, payout } = two.made.north, store = two.whom.north.store, id = payout
-  expect((await as(seller, "balances", { at: { place } })).body).toEqual({ test: true, store: null, sellers: [expect.objectContaining({ place, balance: 0, onItsWay: 900 })], name: "north", names: { [place]: "Hello" }, may: [] })
+  expect((await as(seller, "balances", { at: { place } })).body).toEqual({ test: true, store: null, plan: null, sellers: [expect.objectContaining({ place, balance: 0, onItsWay: 900 })], name: "north", names: { [place]: "Hello" }, may: [] })
   expect((await as(seller, "statement", { at: { place } })).body.lines.map((l: { what: string; amount: number }) => [l.what, l.amount])).toEqual([["set_aside", -900], ["sale", 900]])
   const [mine] = (await as(seller, "payouts", { at: { place } })).body.payouts; expect(mine).toMatchObject({ id, state: "proposed" }); expect(mine).not.toHaveProperty("proposedBy")
   for (const [what, body] of Object.entries({ balances: { at: { store } }, "payouts/approve": { store, id }, "payouts/propose": { store, id: randomUUID(), place, currency: "GHS" }, corrections: { store }, rules: { store }, compared: {} })) expect((await as(seller, what, body)).status, what).toBe(404)

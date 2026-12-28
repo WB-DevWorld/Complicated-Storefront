@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import type { z } from "zod"
-import { Database, Events, refuse, type StoreId, type Tx } from "../platform/index.js"
+import { Database, type Event, Events, refuse, type StoreId, type Tx } from "../platform/index.js"
+import { chargeMade, chargeSettled } from "../plans/index.js"
 import { Registry } from "../registry/index.js"
 import { orderPaid, partClosed, partDelivered, partHeld, partRefunded, said } from "./events.js"
 import { type Ask, askShape, divide, type Division, divisionShape, type Rules, rulesShape, type Sold, spread, takenOf, takeOf } from "./shares.js"
@@ -8,6 +9,7 @@ import { balancesOf, book, decides, type For, forOf, forReal, type Line, rulesNo
 
 type Payment = { order_id: string; reference: string | null; business: string; store: string; currency: string; amount: string; test: boolean; paid_at: Date; said: { division: Division }; fee: string | null }
 type Known = Omit<z.output<typeof said.partRefunded>, "at">
+type Heard<E> = E extends Event<infer T> ? T : never
 const DAY = 86_400_000
 
 /** Who earned and owes what. Everything here is worked out from the entries, which are only ever added. */
@@ -24,6 +26,8 @@ export class Ledger implements OnModuleInit {
     on("part-delivered", partDelivered, "partDelivered", (tx, x) => this.freed(tx, x, "delivered"))
     on("part-closed", partClosed, "partClosed", (tx, x) => this.freed(tx, x, "closed"))
     on("part-held", partHeld, "partHeld", (tx, x) => this.held(tx, x))
+    this.events.on(chargeMade, "ledger", "plan-charge", (tx, x) => this.charged(tx, x))
+    this.events.on(chargeSettled, "ledger", "plan-settled", (tx, x) => this.settled(tx, x))
   }
 
   /**
@@ -132,6 +136,17 @@ export class Ledger implements OnModuleInit {
     await tx.query("update ledger.parts set held = $2, held_why = $3, held_at = $4 where part = $1 and (held_at is null or held_at <= $4)", [x.part, x.held, x.held ? x.why : null, x.at])
   }
 
+  /** A store owes for a month of its plan. Only `plans` ends that: nothing is kept back from sales for it, or it could be asked for twice. */
+  private async charged(tx: Tx, x: Heard<typeof chargeMade>) {
+    await book(tx, { business: x.business, host: x.business, store: x.store, currency: x.currency, test: x.test, cause: `plan ${x.id}`, kind: "plan_charge", note: `${x.firstDay} ${x.until}` }, [{ account: "platform", amount: x.amount }, { account: "plan", amount: -x.amount }])
+  }
+  private async settled(tx: Tx, x: Heard<typeof chargeSettled>) {
+    // The two are separate jobs, so this one can come first. It is then tried again.
+    if (!(await tx.query("select 1 from ledger.entries where cause = $1", [`plan ${x.id}`])).length) throw new Error("This charge isn't booked yet")
+    await book(tx, { business: x.business, host: x.business, store: x.store, currency: x.currency, test: x.test, cause: `plan settled ${x.id}`, kind: x.how === "paid" ? "plan_paid" : "plan_waived" },
+      [x.how === "paid" ? { account: "cash", amount: x.amount } : { account: "platform", amount: -x.amount }, { account: "plan", amount: x.amount }])
+  }
+
   /** What Paystack kept of a payment for itself. Known only afterwards, from Paystack. Booked once. */
   async fee(tx: Tx, order: string, fee: number) {
     const [pay] = await tx.query<Payment>("select * from ledger.payments where order_id = $1 for update", [order])
@@ -165,7 +180,8 @@ export class Ledger implements OnModuleInit {
   async balances(whom: For, store: string, test = !forReal()) {
     const of = await this.registry.store(store as StoreId)
     if (!of) return refuse("There is no such store", 404)
-    return this.for(whom, async (tx) => ({ test, store: decides(whom, { host: of.business, store }) ? await storeBalances(tx, test, store) : null, sellers: await balancesOf(tx, test, { store }) }))
+    const theirs = decides(whom, { host: of.business, store })
+    return this.for(whom, async (tx) => ({ test, store: theirs ? await storeBalances(tx, test, store) : null, plan: theirs ? (await storeBalances(tx, test, store, "plan")).filter((b) => b.balance) : null, sellers: await balancesOf(tx, test, { store }) }))
   }
 
   /** A seller's statement, the newest first. `before`: the last id of the page before. */

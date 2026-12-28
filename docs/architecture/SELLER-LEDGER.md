@@ -11,6 +11,7 @@ When several businesses sell in one store, one payment belongs to several people
 | Which order parts there are, what was delivered, returned or disputed | [`parts`](ORDER-PARTS.md). It tells the ledger by five events and is never asked back |
 | Commission, and after how many days a seller is paid | `registry`: the terms of the seller place. `parts` hands them over with the payment |
 | Whether a seller is suspended | `registry`, asked at every payout |
+| What a store owes for each month of its plan, and whether it is settled | [`plans`](PLANS.md). It tells the ledger by two events |
 | What belongs to whom, payouts, corrections, differences from Paystack | `ledger` |
 | The books of a company | ERPNext. The ledger isn't bookkeeping and writes no invoice |
 
@@ -26,6 +27,8 @@ An example: goods 100.00, delivery 20.00, tax 5.00, commission 10%, the platform
 **Commission** counts on goods, on delivery only when the terms say so, and never on tax. It is worked out once for each part and rounded once, half up. After a refund it is worked out again for what remains, and the difference goes back. A store's own goods have no commission.
 
 **The platform's fee**, by the store's plan, counts on the whole payment, with delivery and tax. For a store with one seller Medusa works it out by itself, and both have to come to the same number. No percentage is chosen yet.
+
+**A store's plan.** What a store owes for a month stands on an account of its own, `plan`. It is never kept back from sales: whether that may be done is a question for the owner and a lawyer, and it could be asked for twice. Only `plans` ends it, as paid (the money came in outside a sale) or let go. Its charges are switched off.
 
 ## Rules that can change without new code
 
@@ -110,4 +113,4 @@ Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`,
 - **UNKNOWN: does a payment with several receivers follow the same rule for a small share as one with a single receiver?** Only that one is documented. Try both with a test account.
 - **Not built: paying out what a store itself has left.** Payouts are for sellers. With `later`, or without a receiving account, the store's money waits in the main account and its balance says how much.
 - **UNKNOWN: tax on commission.** The ledger books none.
-- **Not built:** sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.
+- **Not built:** sending transfers, and comparing Paystack's settlements to the banks.
