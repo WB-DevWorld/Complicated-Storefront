@@ -2,6 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { type BusinessId, Database, Events, newId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
 import { Registry, type Store } from "../registry/index.js"
 import { chargeMade, chargeSettled, planChanged } from "./events.js"
+import { localOf, type Rate, wanted } from "./local.js"
 import { dayOf, monthAround, plusDays, plusMonths } from "./months.js"
 
 /** What a plan can limit. Null: no limit. Whoever adds one of these asks `limitOf` first. */
@@ -35,8 +36,22 @@ export class Plans implements OnModuleInit {
   /** How many of something the store may have. Null: no limit, which also holds for a store without a plan, such as ours. */
   async limitOf(store: StoreId, what: keyof Limits, tx?: Tx): Promise<number | null> { return (await this.everyone(tx, (t) => this.at(t, store)))?.limits[what] ?? null }
 
-  /** What a business may choose by itself. */
-  async offered(kind: Store["kind"]) { return (await this.all()).filter((p) => p.offered && fits(p.terms, kind)) }
+  /** What a business in this country may choose by itself, with what it costs there. One that can't be said in the country's money isn't offered. */
+  async offered(kind: Store["kind"], country: string): Promise<Plan[]> {
+    const rates = await this.rates()
+    return (await this.all()).flatMap((p) => { const here = p.offered && fits(p.terms, kind) ? localOf(p.terms, country, rates) : null; return here ? [{ ...p, terms: here.terms }] : [] })
+  }
+  /** The newest rate for each pair of currencies. */
+  rates(tx?: Tx): Promise<Rate[]> { return this.everyone(tx, (t) => t.query<Rate>(`select distinct on (base, currency) base, currency, rate::float8 as rate, said_by as by, said_at as at from plans.rates order by base, currency, id desc`)) }
+  /** The platform only: the rates there are, and those that a plan still needs. */
+  async ratesWanted() {
+    const rates = await this.rates(), needed = wanted((await this.all()).filter((p) => p.terms.price).map((p) => p.terms.currency))
+    return { rates, missing: needed.filter((w) => !rates.some((r) => r.base === w.base && r.currency === w.currency)) }
+  }
+  /** The platform only. It counts for every month that is charged from now on, and for what businesses see at once. */
+  setRate(x: { base: string; currency: string; rate: number; by: string }): Promise<Rate[]> {
+    return this.db.as("plans", async (tx) => { await tx.query("insert into plans.rates (base, currency, rate, said_by) values ($1, $2, $3, $4)", [x.base, x.currency, x.rate, x.by]); return this.rates(tx) })
+  }
   /** The platform only: every plan with its newest terms. */
   all(): Promise<Plan[]> { return this.db.as("plans", async (tx) => (await tx.query<Plan & { termsId?: string }>(`${PLANS} order by p.sort, p.made_at, p.id`)).map(({ termsId: _, ...p }) => p)) }
 
@@ -60,9 +75,11 @@ export class Plans implements OnModuleInit {
 
   /** For the business's own page and the platform's. */
   async of(business: BusinessId, store: StoreId) {
-    const { kind } = await this.storeOf(business, store), offered = await this.offered(kind)
+    const { kind } = await this.storeOf(business, store), { country } = (await this.registry.business(business))!, offered = await this.offered(kind, country), rates = await this.rates()
+    // Once somebody holds a plan, its price in their money can always be said: rates are never taken away.
+    const here = (h?: Held) => h && { ...h, ...localOf(h, country, rates)?.terms }
     return this.db.within({ business }, "plans", async (tx) => ({
-      now: withIntro(await this.at(tx, store)), next: withIntro(await this.waiting(tx, store)), offered, trialUsed: await this.trialUsed(tx, business),
+      now: withIntro(here(await this.at(tx, store))), next: withIntro(here(await this.waiting(tx, store))), offered, trialUsed: await this.trialUsed(tx, business),
       charges: await tx.query<Charge>(`select ${CHARGE} from plans.charges where store = $1 order by first_day desc, made_at desc limit 60`, [store]),
     }))
   }
@@ -72,12 +89,13 @@ export class Plans implements OnModuleInit {
    * A business has the free days and the lower first price once. `given`: the platform gives one that isn't offered. `tx`: an area's open transaction.
    */
   async choose(business: BusinessId, store: StoreId, x: { plan: string; given?: boolean; by: string }, tx?: Tx): Promise<{ countsFrom: Date; paysFrom: string }> {
-    const { kind } = await this.storeOf(business, store, tx)
+    const { kind } = await this.storeOf(business, store, tx), { country } = (await this.registry.business(business, tx))!
     const work = async (t: Tx) => {
       await this.turn(t, store)
       const [plan] = await t.query<Plan & { termsId: string }>(`${PLANS} where p.id = $1`, [x.plan])
       if (!plan || !(plan.offered || x.given)) return refuse("This plan isn't offered.", 409)
       if (!fits(plan.terms, kind)) refuse("This plan isn't for a marketplace.", 409)
+      if (!localOf(plan.terms, country, await this.rates(t))) refuse("This plan has no price in your country's money yet. Choose another, or ask the platform.", 409)
       const now = await this.at(t, store), today = dayOf(new Date())
       await t.query("update plans.held set taken_back_at = now() where store = $1 and taken_back_at is null and counts_from > now()", [store])
       if (now?.terms === plan.termsId) return { countsFrom: now.countsFrom, paysFrom: now.paysFrom }
@@ -124,10 +142,13 @@ export class Plans implements OnModuleInit {
         await this.turn(tx, store)
         const held = await this.at(tx, store), month = held && monthAround(held.paysFrom, today)
         if (!held || !month) return
-        const { nth, ...days } = month, amount = nth < held.intro ? held.introPrice : held.price
+        const here = localOf(held, whose.country, await this.rates(tx))
+        // Nobody is charged in money that may not be asked for there.
+        if (!here) return void console.error(JSON.stringify({ event: "plan_without_price", store, currency: held.currency, country: whose.country }))
+        const { nth, ...days } = month, amount = nth < held.intro ? here.terms.introPrice : here.terms.price, currency = here.terms.currency
         if (!amount) return
-        const id = newId("chg"), [made] = await tx.query(`insert into plans.charges (id, business, store, terms, first_day, until, amount, currency, test) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (store, first_day, test) do nothing returning id`, [id, business, store, held.terms, days.firstDay, days.until, amount, held.currency, mode === "test"])
-        if (made) await this.events.say(tx, chargeMade, { id, store, business, amount, currency: held.currency, ...days, test: mode === "test" })
+        const id = newId("chg"), [made] = await tx.query(`insert into plans.charges (id, business, store, terms, first_day, until, amount, currency, test, rate) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (store, first_day, test) do nothing returning id`, [id, business, store, held.terms, days.firstDay, days.until, amount, currency, mode === "test", here.rate])
+        if (made) await this.events.say(tx, chargeMade, { id, store, business, amount, currency, ...days, test: mode === "test" })
       })
     }
   }

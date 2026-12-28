@@ -28,7 +28,7 @@ const round = async () => { await db.pool.query("delete from platform.rounds"); 
 /** As if the store had chosen so many days earlier. */
 const earlier = async (store: StoreId, days: number) => { await db.pool.query("update plans.held set counts_from = counts_from - make_interval(days => $2), pays_from = pays_from - $2::int where store = $1", [store, days]); await db.pool.query("update plans.charges set first_day = first_day - $2::int, until = until - $2::int where store = $1", [store, days]) }
 
-it("answers only the dashboard", async () => { for (const what of ["offered", "of", "choose", "all", "make", "change", "give", "settle"]) expect((await post(what, {}, "wrong")).status, what).toBe(401) })
+it("answers only the dashboard", async () => { for (const what of ["offered", "of", "choose", "all", "make", "change", "give", "settle", "rates", "rate"]) expect((await post(what, {}, "wrong")).status, what).toBe(401) })
 
 it("counts months from the first paying day, also at the end of a month", () => {
   expect([1, 2, 13].map((k) => plusMonths("2028-01-31", k))).toEqual(["2028-02-29", "2028-03-31", "2029-02-28"])
@@ -40,7 +40,7 @@ it("counts months from the first paying day, also at the end of a month", () => 
 it("has no plan and no figure until the platform makes one, and offers only what fits", async () => {
   expect(await plans.all()).toEqual([])
   const hidden = await plan({}, false), single = await plan(), market = await plan({ marketplace: true })
-  const names = async (kind: string) => (await ask("offered", { kind })).body.plans.map((p: { id: string }) => p.id)
+  const names = async (kind: string) => (await ask("offered", { kind, country: "GH" })).body.plans.map((p: { id: string }) => p.id)
   expect(await names("single")).toEqual([single, market]); expect(await names("marketplace")).toEqual([market])
   const a = await shop("marketplace"); expect(await plans.feeFor(a.store)).toBeNull(); expect(await plans.limitOf(a.store, "products")).toBeNull()
   for (const id of [hidden, single]) expect((await ask("choose", { ...a, by, plan: id })).status).toBe(409)
@@ -111,4 +111,22 @@ it("takes a lower price for the first months after the free days, once for each 
   const b = await shop("single", a.business); expect((await ask("choose", { ...b, by, plan: id })).body.paysFrom).toBe(today); await round(); expect(await sums(b)).toEqual([1000])
   // A plan without cheap months ends them.
   const c = await shop(); await ask("choose", { ...c, by, plan: id }); await earlier(c.store, 3); await round(); await ask("choose", { ...c, by, plan: plain }); await next(c); await ask("choose", { ...c, by, plan: id }); await next(c); expect(await sums(c)).toEqual([12, 700, 1000])
+})
+
+it("says and charges a dollar price in cedis in Ghana, by the newest rate, and in dollars elsewhere", async () => {
+  const dollars = await plan({ currency: "USD", price: 3900, percent: 200, fixed: 0, trialDays: 0, introMonths: 1, introPrice: 100 }), share = await plan({ currency: "USD", price: 0, percent: 500, fixed: 0, trialDays: 0 }), fixed = await plan({ currency: "USD", price: 3900, trialDays: 0 })
+  const seen = async (country: string, id: string) => (await ask("offered", { kind: "single", country })).body.plans.find((p: { id: string }) => p.id === id)?.terms
+  // Nobody has said the rate yet, so this plan can't be shown or chosen in Ghana. A share needs none.
+  expect(await seen("GH", dollars)).toBeUndefined(); expect(await seen("GH", share)).toMatchObject({ currency: "GHS", price: 0, percent: 500 }); expect((await ask("rates", {})).body.missing).toEqual([{ base: "USD", currency: "GHS" }])
+  const a = await shop(); expect((await ask("choose", { ...a, by, plan: dollars })).body.error).toContain("no price in your country's money")
+  expect((await ask("rate", { by, base: "USD", currency: "USD", rate: 1 })).status).toBe(400); expect((await ask("rate", { by, base: "USD", currency: "GHS", rate: 0 })).status).toBe(400)
+  await ask("rate", { by, base: "USD", currency: "GHS", rate: 12 }); expect((await ask("rates", {})).body).toMatchObject({ rates: [{ base: "USD", currency: "GHS", rate: 12, by }], missing: [] })
+  expect(await seen("GH", dollars)).toMatchObject({ currency: "GHS", price: 46_800, introPrice: 1200, percent: 200 }); expect(await seen("KE", dollars)).toMatchObject({ currency: "USD", price: 3900, introPrice: 100 }); expect(await seen("GH", fixed)).toBeUndefined()
+
+  const kenya = (await registry.makeBusiness({ name: "Nairobi Pots", country: "KE", by })).id, b = await shop("single", kenya); process.env.PLANS_CHARGING = "yes"
+  for (const x of [a, b]) expect((await ask("choose", { ...x, by, plan: dollars })).status).toBe(200)
+  const charges = async (x: object) => (await ask("of", x)).body.charges.map((c: { amount: number; currency: string }) => `${c.amount} ${c.currency}`); await round(); expect(await charges(a)).toEqual(["1200 GHS"]); expect(await charges(b)).toEqual(["100 USD"])
+  // The next month goes by the rate of then, in whole cedis. The month before stays.
+  await earlier(a.store, 40); await ask("rate", { by, base: "USD", currency: "GHS", rate: 12.345 }); await round(); expect((await charges(a))[0]).toBe("48100 GHS"); expect(await charges(a)).toHaveLength(2)
+  expect((await ask("of", a)).body.now).toMatchObject({ currency: "GHS", price: 48_100 }); expect((await db.pool.query("select rate::float8 from plans.charges where store = $1 order by first_day", [a.store])).rows).toEqual([{ rate: 12 }, { rate: 12.345 }])
 })
