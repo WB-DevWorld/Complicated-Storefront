@@ -1,5 +1,8 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
+// "connection_sign_in_door" in "shops" and "version_connection_sign_in_door" in "_shops_v" are read by nobody any more. They stay for one
+// release, so that the dashboard before this one still runs on this database. A later step drops them by hand: the list beside this file
+// doesn't hold them, so `migrate:create` won't write it.
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_shop_accounts_status" AS ENUM('prepared', 'address_proof_needed', 'in_review', 'activating', 'active', 'not_approved', 'suspended', 'cancelled');
@@ -28,9 +31,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "shop_accounts_updated_at_idx" ON "shop_accounts" USING btree ("updated_at");
   CREATE INDEX "shop_accounts_created_at_idx" ON "shop_accounts" USING btree ("created_at");
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_shop_accounts_fk" FOREIGN KEY ("shop_accounts_id") REFERENCES "public"."shop_accounts"("id") ON DELETE cascade ON UPDATE no action;
-  CREATE INDEX "payload_locked_documents_rels_shop_accounts_id_idx" ON "payload_locked_documents_rels" USING btree ("shop_accounts_id");
-  ALTER TABLE "shops" DROP COLUMN "connection_sign_in_door";
-  ALTER TABLE "_shops_v" DROP COLUMN "version_connection_sign_in_door";`)
+  CREATE INDEX "payload_locked_documents_rels_shop_accounts_id_idx" ON "payload_locked_documents_rels" USING btree ("shop_accounts_id");`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
@@ -40,8 +41,6 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_shop_accounts_fk";
   
   DROP INDEX "payload_locked_documents_rels_shop_accounts_id_idx";
-  ALTER TABLE "shops" ADD COLUMN "connection_sign_in_door" boolean DEFAULT false;
-  ALTER TABLE "_shops_v" ADD COLUMN "version_connection_sign_in_door" boolean DEFAULT false;
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "shop_accounts_id";
   DROP TYPE "public"."enum_shop_accounts_status";`)
 }

@@ -60,6 +60,37 @@ x-shop: &shop
 
 services:
 @COPIES@
+#many-brands: only for the environments that deploy/render.mjs names
+
+  # Locked copies of the settings above, and of the notes about order emails, at another provider
+  # (docs/operations/RECOVERY.md). Not there unless COMPOSE_PROFILES has "elsewhere". Nothing waits for it, it opens no
+  # port, and it can't change the shops' files. On the shops' network, because a new one needs a range of its own.
+  elsewhere:
+    restart: always
+    profiles: [elsewhere]
+    image: @ELSEWHERE@
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    networks: [dokploy-network]@FOLDERS@
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    environment:
+      COPIES_NAME: @ENVIRONMENT@/shop
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # Every setting that this file asks for. deploy/render.mjs writes the list.
+@KEPT@
+#end of many-brands
 
 networks:
   dokploy-network:

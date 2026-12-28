@@ -48,6 +48,18 @@ it("lets a seller say how the goods arrive and what that costs", async () => {
   expect(board.sql("select who || ': ' || words from history where what = 'delivery' order by id limit 1")[0]).toBe("Ama Pots: Added the way of delivery \"Next-day delivery\" of Ama Pots")
 })
 
+it("keeps what was typed before the page was awake", async () => {
+  // A slow phone shows the form long before its scripts are there.
+  let letGo = () => {}; const typed = new Promise<void>((done) => { letGo = done }); await p.route(/\.js(\?|$)/, async (r) => { await typed; await r.continue() })
+  await p.goto(`${ORIGIN}${at}`, { waitUntil: "commit" }); const form = p.locator("form").last(), add = form.getByRole("button", { name: "Add it" }); await add.waitFor(); expect(await add.isDisabled()).toBe(true)
+  await form.getByRole("radio", { name: /picks it up/ }).check(); await form.getByLabel("What customers read").fill("Pick up in Osu"); await form.getByRole("radio", { name: "Only some regions" }).check(); await form.getByLabel("Price in GHS").fill("5")
+  letGo(); await expect.poll(() => add.isEnabled()).toBe(true); await p.unroute(/\.js(\?|$)/)
+  expect(await form.getByLabel("What customers read").inputValue()).toBe("Pick up in Osu"); await form.getByText("It begins with “Pick up”.").waitFor(); await form.getByRole("checkbox", { name: "Volta" }).check(); await add.click(); await p.getByText("Pick up in Osu", { exact: true }).waitFor()
+  expect(kept()).toContain(`plc_${uuid(2)}|Pick up in Osu|pickup|GH|Volta|500|GHS|true|`)
+  // The name follows the kind until somebody writes another one.
+  const name = p.locator("form").last().getByLabel("What customers read"), kind = (k: RegExp) => p.locator("form").last().getByRole("radio", { name: k }).check(); expect(await name.inputValue()).toBe("Delivery"); await kind(/bus station/); expect(await name.inputValue()).toBe("By bus, to your station"); await name.fill("By bus to Tamale"); await kind(/in some days/); expect(await name.inputValue()).toBe("By bus to Tamale"); expect(errors).toEqual([])
+})
+
 it("asks for the country where the store sells in several, each with its own money", async () => {
   await countries(["gh", "us"]); await p.reload(); const form = p.locator("form").last(); await form.getByLabel("Country").selectOption("US"); await form.getByLabel("Price in USD").fill("12"); await form.getByRole("button", { name: "Add it" }).click(); await p.getByText("All of United States: ").waitFor(); await shot("ways-two")
   expect(kept()).toContain(`plc_${uuid(2)}|Delivery|standard|US||1200|USD|true|`); const no = await ama.call("POST", path, { ...way, country: "FR" }); expect(no.status).toBe(400)

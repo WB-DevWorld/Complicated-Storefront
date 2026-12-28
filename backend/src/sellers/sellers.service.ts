@@ -1,10 +1,12 @@
-import { createHash, randomBytes } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
 import { type BusinessId, Database, historyOf, newId, type PlaceId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
+import { Ledger } from "../ledger/index.js"
 import { type Fact, Parts } from "../parts/index.js"
 import { ALL_RIGHTS, type PlaceStatus, Registry, type Right, Rights, RIGHTS, type Store as Known } from "../registry/index.js"
-import { canTell } from "./letters.js"
+import { canTell, type Lang } from "./letters.js"
+import { alarm } from "./notices.js"
 import { type Detail, DETAILS, type Seller, type Staff } from "./shapes.js"
 import { type Where, Whose } from "./whose.js"
 
@@ -71,7 +73,7 @@ const FOR: Act[] = ["approve", "return", "resume"]
 /** How a business comes to sell in a store: invitation, application, terms, the check. And afterwards why it may or may not. */
 @Injectable()
 export class Sellers implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whose) private readonly whose: Whose, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Parts) private readonly parts: Parts) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whose) private readonly whose: Whose, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Parts) private readonly parts: Parts, @Inject(Ledger) private readonly ledger: Ledger) {}
   private readonly in = <T>({ business, store }: Where, work: (tx: Tx) => Promise<T>) => this.db.within({ business, store }, "sellers", work)
   /** For the staff of one store. */
   async at<T>(shop: string, work: (tx: Tx, store: Known) => Promise<T>) {
@@ -305,8 +307,10 @@ export class Sellers implements OnModuleInit {
     return { sellers: await Promise.all((await this.whose.of(person.id, places, whole)).map((m) => this.in(m, async (tx) => { const a = (await one(tx, m.id))!, store = (await this.registry.store(m.store, tx))!; return { id: a.id, store: store.key, storeName: store.name, name: a.name, state: stateOf(a), place: a.place } }))) }
   }
 
-  forSeller(person: Seller, id: string) {
-    return this.own(person, id, undefined, async (tx, a, has) => {
+  async forSeller(person: Seller, id: string) {
+    let at: StoreId | undefined
+    const x = await this.own(person, id, undefined, async (tx, a, has) => {
+      at = a.store as StoreId
       const store = (await this.registry.store(a.store, tx))!, { steps, settings: { commission, payout_days, new_payout_days, new_days }, ...rest } = await whole(tx, a), { limits: _, person: __, person_name: ___, ...seller } = a, sees = has.may.includes("seller.see")
       // Somebody who only sees to the offers comes here too, and reads no more than whose place it is.
       if (!sees) for (const d of [...DETAILS.filter((d) => d !== "name"), ...OFFER, "reason"] as const) seller[d] = null
@@ -314,6 +318,8 @@ export class Sellers implements OnModuleInit {
         // Which person of the staff it was stays with the store.
         steps: sees ? steps.map((s) => (s.side === "seller" ? s : { ...s, who: null })) : [] }
     })
+    // What a seller reads about being paid follows the store's rule. Asked when the other work is done, as it takes a connection of its own.
+    return { ...x, later: (await this.ledger.rules("platform", at!)).way === "later" }
   }
 
   save(person: Seller, id: string, given: { [K in Detail]?: string | null | undefined }) {
@@ -330,6 +336,8 @@ export class Sellers implements OnModuleInit {
       if (!changed.length) return { done: true }
       await tx.query(`update sellers.applications set ${changed.map((d, i) => `${d} = $${i + 2}`).join(", ")}, updated_at = now() where id = $1`, [id, ...changed.map((d) => x[d])])
       if (approved) await step(tx, id, "seller", person.name, "details", null)
+      // Whoever changes this may want that nobody hears of a changed account. So the old address hears of it.
+      if (approved && a.place && a.email && changed.includes("email")) await alarm(tx, "address", { id: randomUUID(), place: a.place, store: (await this.registry.store(a.store, tx))!, to: { ...a, lang: a.lang as Lang | null }, page: "" })
       return { done: true }
     })
   }

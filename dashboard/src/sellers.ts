@@ -35,7 +35,7 @@ export type Invited = { id: number; note: string | null; by_name?: string; expir
 type Listed = { settings: Settings; terms: Terms | null; invitations: Invited[]; sellers: { id: string; number: number; name: string | null; state: State; lapsed: boolean; goods: string | null; sentAt: string | null; approvedAt: string | null; createdAt: string }[] }
 export type ForStore = Known & { people: Person[]; settings: Settings; seller: Seller & { limits: "lifted" | "kept" | null } }
 /** `may`: what the person has here, by the names of backend/src/registry/rights.ts. An owner has all of them. */
-export type ForSeller = Known & { owner: boolean; may: string[]; seller: Seller; store: { key: string; name: string }; offer: Offer }
+export type ForSeller = Known & { /** The store pays its sellers out after the agreed days. Otherwise Paystack gives them their share with each payment. */ later: boolean; owner: boolean; may: string[]; seller: Seller; store: { key: string; name: string }; offer: Offer }
 
 // ---- What customers and sellers don't agree about, and what buyers say. Amounts in whole minor units.
 export type Side = "customer" | "seller" | "store" | "platform" | "system"

@@ -29,7 +29,7 @@ const MAY_USE: Record<string, string[]> = {
   insight: ["registry", "engine", "sales", "marketing", "measuring", "parts", "stock"],
   catalogue: ["registry", "engine", "stock"],
   search: ["registry"],
-  sellers: ["registry", "parts", "ledger", "messages"],
+  sellers: ["registry", "parts", "ledger", "messages", "receiving"],
   joining: ["registry"],
   privacy: ["registry", "opening", "joining", "service", "messages", "partners", "sales", "parts", "sellers"],
 }
