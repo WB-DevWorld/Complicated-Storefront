@@ -91,10 +91,12 @@ Some lessons stand in the file under another subject than here.
 - [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
+- [A removed field that would have closed the way back](#a-removed-field-that-would-have-closed-the-way-back)
 - [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
 - [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
 - [The newest commit is not always the last to finish](#the-newest-commit-is-not-always-the-last-to-finish)
+- [A lock that would have waited for ever](#a-lock-that-would-have-waited-for-ever)
 - [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
 - [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
 - [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
@@ -694,6 +696,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** Another team's lesson, tried here, found in minutes what our own passing rehearsal had not.
 7. **Do.** After a restore, rehearse the next release too. Ask of each restore which later decisions it undoes.
 
+### A removed field that would have closed the way back
+
+1. **Context.** On 28 December 2026 we took a setting out of the dashboard. The tool that writes our database steps also wrote the lines that drop its two columns.
+2. **Challenge.** All checks were green and the change was merged. Only while writing the note for whoever makes the release did we see that the dashboard then on staging still read those columns.
+3. **Root cause.** Our tests start the newest dashboard on the newest database. Nobody asked whether the release before still runs on it. Going back by the image alone would have failed, and putting a database copy back needs a person on the server and loses what staff wrote in between.
+4. **Action.** Before any server ran the step, we took the two lines out. The columns stay for one release and go in a later step.
+5. **Outcome.** Tried with both built dashboards on one database: new, then the older one, then new again. Each read and saved shops. With the columns dropped, the older one answered 500 for shops, their settings and its front page.
+6. **What we learned.** A step that removes something is part of going back, not only of going forward.
+7. **Do.** Add in one release, remove in a later one. Read each written step for `DROP` before you commit it. ([Running the dashboard](dashboard/README.md#running-it))
+
 ### A tool for removing that forgot the way back
 
 1. **Context.** Staging's disk was filling. Several teams each built a clean-up tool on the same day, 24 December 2026, and so did we.
@@ -733,6 +745,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `deploy-staging` follows the newest green commit, and the staging shop runs what it holds.
 6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
 7. **Do.** Have a release compare ages before it moves anything.
+
+### A lock that would have waited for ever
+
+1. **Context.** On 28 December 2026 we prepared a rule for `main`: only pull requests with five green checks.
+2. **Challenge.** Of the last 60 merged pull requests, 5 changed only documents. The long checks stay out there on purpose, so the five names would never have appeared, and nobody could have merged such a change.
+3. **Root cause.** GitHub counts a job that was skipped as passed. A whole workflow that a filter on paths keeps out it counts as still waiting.
+4. **Action.** `documents.yml` gives the five names a green mark when a pull request changes documents only. A test keeps the names the same in the rule and in both workflows (`tests/test_main_lock.py`).
+5. **Outcome.** The rule is a file in `.github/rulesets/`. The pull request with this lesson was the first to need the marks.
+6. **What we learned.** A check that must be green has to say something for every change, also for one it has nothing to do with.
+7. **Do.** Before you require a check, run the last merged changes through the rule and see which would have been stuck.
 
 ### Many merges in a row kept a finished change off staging
 
