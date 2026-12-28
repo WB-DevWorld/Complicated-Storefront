@@ -121,6 +121,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md) | The jobs that need a person before a shop opens, who is woken for what, a week on duty, and what the owner decides |
 | [When there is trouble](docs/runbooks/TROUBLE.md) | Steps for each kind: the shop is away, payment, wrong prices, leaked data, a customer's or a bank's complaint, sellers; and words to send |
 | [The practice day](docs/runbooks/PRACTICE-DAY.md) | One day on staging that tries people and steps before a shop opens, and when each part has passed |
+| [Copies elsewhere, and a lost server](docs/operations/RECOVERY.md) | Locked copies with a second provider, how long they are kept, bringing one back. Built, not switched on |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
@@ -195,7 +196,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 ## What we don't keep, and why
 
 - **A changelog and release notes.** Every pull request says what changed and how it was tested, and [the history](docs/overview/HISTORY.md) sums it up. One shared list would collide with about ten people writing at once. When there are versions that customers or other teams depend on, start release notes on GitHub.
-- **A disaster plan of its own.** It is a section of [operations](docs/operations/OPERATIONS.md), because the shop itself stores almost nothing.
+- **A disaster plan for the shop.** It is a section of [operations](docs/operations/OPERATIONS.md), because the shop itself stores almost nothing. For the databases there is [a page](docs/operations/RECOVERY.md).
 - **Anything private.** This repository is public. Keys, server addresses, customer data and business figures are kept elsewhere by the owner.
 
 ## Last full review

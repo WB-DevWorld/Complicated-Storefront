@@ -31,6 +31,7 @@ Some lessons stand in the file under another subject than here.
 - [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
 - [The same tests for the old way and the new one](#the-same-tests-for-the-old-way-and-the-new-one)
 - [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
+- [A change that Medusa took and didn't make](#a-change-that-medusa-took-and-didnt-make)
 - [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
 - [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
 - [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
@@ -938,3 +939,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The same test passes against both.
 6. **What we learned.** An answer without an error isn't proof that something changed.
 7. **Do.** After a change through somebody else's interface, read the thing back in the test, and run that test once against the real program.
+
+### Good copies that a new server could not have used
+
+1. **Context.** On 28 December 2026 we built copies that go to a second provider, and tried them the hard way: remove the database, start an empty one, and use nothing but the copy.
+2. **Challenge.** The back end's dump stopped at its first line of rights: `role "…" does not exist`. The same dump had been restored in every rehearsal.
+3. **Root cause.** Roles belong to the whole Postgres, and a dump of one database only names them. Every rehearsal restored beside the old database, where the roles still were.
+4. **Action.** Each copy now holds the list of roles as well, and the daily proof restores into an empty Postgres of its own.
+5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
+6. **What we learned.** A restore on the same server proves the file, not the recovery.
+7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
