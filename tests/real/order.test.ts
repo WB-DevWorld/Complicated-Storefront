@@ -1,7 +1,7 @@
 // Whole orders through CETECH Medusa's real code. Only Paystack is pretend. Start Medusa with tests/real/medusa.sh first.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest"
 import { judge } from "@/auth/bought"
 import type { Bought } from "@/lib/medusa"
 import { mailbox } from "../web/mail.mjs"
@@ -422,6 +422,8 @@ it("leads the customer to the step that helps when a price or the delivery is go
     const handle = `${title.toLowerCase()}-${Date.now()}`
     const { product } = await call("/admin/products", "POST", { title, handle, status: "published", options: [{ title: "Size", values: ["One"] }], shipping_profile_id: old.shipping_profile.id, sales_channels: [{ id: channelId }], metadata: { company: "cb" },
       variants: [{ title: "One", sku: handle, options: { Size: "One" }, manage_inventory: true, prices: [{ currency_code: "ghs", amount: 40 }] }] })
+    // Nothing without a price stays behind: the check of the whole shop comes after these tests.
+    onTestFinished(async () => { await call(`/admin/products/${product.id}`, "DELETE") })
     const { variants: [v] } = await call(`/admin/products/${product.id}/variants?fields=id,inventory_items.inventory_item_id`)
     await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 100 })
     return { handle, title, cost: (amount?: number) => call(`/admin/products/${product.id}/variants/${v.id}`, "POST", { prices: amount ? [{ currency_code: "ghs", amount }] : [] }) }
