@@ -131,7 +131,7 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 2 | A fact with several values was printed several times, and a comparison showed only the last | "Works on: Wood" and "Works on: Metal" on two lines | Repaired with this document | Shop | Done |
 | 3 | Facts belong to the whole product, never to one version | Weight, power or load of the chosen size is missing or wrong | Read specifications of the version first. Needs R2 | Shop, after R2 | Small |
 | 4 | Nothing says new, used or refurbished | A used phone can't be sold honestly | State beside the price, a filter, and `itemCondition`. Needs R1 | Shop, after R1 | Small |
-| 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | One table of codes and values that count as notices, for the page and the basket. A safety detail that the table does not know counts as one | Shop | Small |
+| 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | One table of codes and values that count as notices, for the page and the basket. A safety detail that the table does not know counts as one. **Built on 28 December 2026** ([how](#what-to-know-before-buying)) | Shop | Done |
 | 6 | No price of one kilo, litre or metre | Sizes can't be compared | Work it out from the amount in the pack (`netcontent`), show it under the price and give it to search engines | Shop, once the fact comes with a number and a unit | Small |
 | 7 | Filters know only exact words | "1.5 kW" and "1500 W" are two boxes, and nobody can ask for 1 to 2 kW | From-to filters for numbers, one unit for each fact. Needs R4 | Shop, after R4 | Medium |
 | 8 | The six filters are chosen by how many products carry a fact | Useless filters can push out useful ones | Follow the PIM's own marks for filters and comparison. Needs R4 | Shop, after R4 | Small |
@@ -140,7 +140,7 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 11 | No answer to "does it fit my car, phone or machine?" | The wrong part is bought | Text and part numbers first. A search by car later. Needs R6 | Shop, after R6 | Large |
 | 12 | Many versions: 180 of them drew 63 buttons above the basket button | The page fails though every fact is there | The way of buying "pick many": a table of sizes, and shades with a search field | Shop | Medium |
 | 13 | Filters know the product, not the version, and not the choices | A shirt whose size M is sold out is found under "size M, in stock". Nobody can filter by a colour that is a choice | An index by version, with its facts, price and stock | Shop | Medium |
-| 14 | Filters use a fact's name, not its code | A renamed fact breaks every shared address | Change to codes before the Bridge's switch for specifications is ticked | Shop | Small |
+| 14 | Filters use a fact's name, not its code | A renamed fact breaks every shared address | Addresses now use the PIM's code (`s.voltage=`), and the shopper reads the name. A fact without a code keeps its name. **Built on 28 December 2026**, before the Bridge's switch for specifications was ticked | Shop | Done |
 | 15 | Colours are dots for plain names only | Paint, make-up and hair have dozens of shades | A small picture for each shade, and a search field when there are many. The variant's picture is there already | Shop | Medium |
 | 16 | No smallest amount or step on the page | Cloth and cable by the metre, goods by the dozen | The amount box follows `cetech_order_rule`, once Medusa enforces it (row 53). Prices, sorting and quick order need R10 | Shop, after Medusa | Small |
 | 17 | No age check, and no switch for goods that need a licence | These goods can't be sold lawfully | Such kinds stay out of every shop until this is built and a lawyer has answered. Needs R7 | Owner first, then shop | Medium |
@@ -153,9 +153,21 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 24 | A picture that was taken down leaves the browser's broken-picture sign in the basket, at checkout and on orders | Baskets and orders keep the old address. Tried on staging on 25 December with pictures that fail: the basket still works | Our empty picture box when an address fails, decided once in `src/media/picture.tsx`. **Built on 27 December**, with a test in a real browser for lists, product pages, the basket and checkout | Shop | Small |
 | 25 | Our own copies of a picture that was taken down stay | `/media/...` answers could be kept for a year by browsers and by the network in front of the shop, so a picture taken down for a legal reason could still be seen | Empty those copies when a picture is taken down, and say in the runbook who does it. Needs a word from the PIM about what was taken down. **The shop's own part was built on 27 December:** once the original answers 404 or 410, our copies are gone [within two days](PHONES-SPEED-PICTURES.md#when-a-picture-is-taken-down), and [the runbook](../runbooks/HOSTING.md#when-a-picture-must-go) says how to do it at once. **Still open:** an original that stays online after it was unpublished. Agreed on [DonLoft issue 122](https://github.com/WB-DevWorld/DonLoft/issues/122): by hand at first, later a signed message from the Bridge and a list the shop reads once a day. The list decides | Shop, PIM | Medium |
 
+## What to know before buying
+
+A shopper reads "battery not supplied" or "flammable" before the button for the basket, never only in the table further down.
+
+- **One table decides:** `src/commerce/notices.ts` names the PIM's codes that count, and the values that need no notice, such as "battery supplied: yes". It works in every language because it goes by code.
+- **Unknown means shown.** A detail in the PIM's safety group that the table doesn't name becomes a notice. Ordinary ones, such as a certificate, are listed there as ordinary.
+- **Every design shows all of them,** right before its button, whole and in the same order: dangers first. A test fails for a theme that leaves them out.
+- **The basket shows them again** under the product's name, because a card or quick order puts goods there without the page. A text over 160 characters is folded there under its name.
+- If the products can't be read while the basket is drawn, the basket stands without notices. It is never lost for them.
+
+**VERIFIED** on 28 December 2026 with a pretend product, at 390 and 1280 pixels, in all seven designs. **Not tested:** with a real product from the PIM, because the Bridge's switch for specifications is still off, and with shoppers.
+
 ## What we ask the other teams for
 
-For after the opening. Nothing here changes a row of issue 121.
+Nothing here changes a row of issue 121.
 
 | # | What | Suggested form | Today | Who |
 |---|---|---|---|---|
@@ -172,6 +184,7 @@ For after the opening. Nothing here changes a row of issue 121.
 | R11 | Names and values of facts in each language | As agreed in row 72 of issue 121 | After the opening | Bridge |
 | R12 | How the family travels: motorbike, car or truck | For Delivery HQ, which decides the delivery | The PIM has it. The Bridge doesn't send it | Bridge, Delivery Engine |
 | R13 | The specifications in the family's order | For the few facts beside the button, in place of a second list of highlights | Asked | PIM, Bridge |
+| R14 | The code of each group, beside its name | `group_code` in each line of `cetech_specifications` | Not asked yet. The shop reads it when it comes. Until then it knows the safety group only by its English name, so under a translated name an unknown safety detail would not become a notice | Bridge |
 
 ## Rules of law we met
 

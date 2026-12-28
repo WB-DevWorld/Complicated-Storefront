@@ -270,3 +270,20 @@ it("tells about the maker on a product's page in the studio design, by something
     expect(maker).toContain("tin-27.webp")
   } finally { Object.assign(other, before) }
 })
+it("says what to know before buying, before the button and again in the basket, and filters by the PIM's code", async () => {
+  const tin = shop.back.state.more.find((p) => p.id === "prod_t24")!, before = tin.metadata, bare = (body: string) => body.replaceAll("<!-- -->", ""), long = "Keep away from fire. ".repeat(12).trim()
+  tin.metadata = { ...before, cetech_specifications: [{ code: "not_in_the_box", name: "What to buy with it", value: "A brush" }, { code: "hazards", name: "Dangers", value: "Flammable", group: "Safety and rules" }, { code: "safety_words", name: "Warnings", value: long }, { code: "battery_included", name: "Battery supplied", value: "Needs none" }, { code: "finish", name: "Look of the surface", value: "Satin" }] }
+  try {
+    const page = bare((await get("/products/tin-24")).body), heed = page.match(/<section class="heed".*?<\/section>/)![0]
+    expect(heed.replace(/<[^>]+>/g, "|").split(/\|+/).filter(Boolean)).toEqual(["Know before you buy", "Dangers:", " Flammable", "Warnings:", ` ${long}`, "What to buy with it:", " A brush"])
+    expect(page.indexOf('class="heed"')).toBeLessThan(page.indexOf('/basket/add"'))
+    expect((await get("/products/tin-22")).body).not.toContain("heed")
+    // The pretend basket always holds the paint, so the paint says the same.
+    shop.back.state.facts = { cetech_specifications: tin.metadata.cetech_specifications }
+    const go = visitor(); await go("/shop/gh/en/basket/add", { variant: "v_24", handle: "tin-24", quantity: "1" })
+    const basket = bare((await go("/shop/gh/en/basket")).body)
+    expect(basket).toMatch(/<div class="heed small"[^>]*><p><b>Dangers:<\/b> Flammable<\/p><details><summary>Warnings<\/summary>Keep away/); expect(basket).toContain("<b>What to buy with it:</b> A brush")
+    const list = bare((await get("/categories/paint?s.finish=Satin")).body)
+    expect(titles(list)).toEqual(["Tin 24"]); expect(list).toContain("Look of the surface: Satin")
+  } finally { tin.metadata = before; shop.back.state.facts = {} }
+})

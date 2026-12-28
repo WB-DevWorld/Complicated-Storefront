@@ -38,7 +38,7 @@ describe("lists", () => {
       const left = (group: string) => all.filter((e) => matches(e, f, group)), got = facetsOf(all, f), prices = left("price").flatMap((e) => e.price ?? [])
       const tally = (values: string[]) => Object.fromEntries([...new Set(values)].map((v) => [v, values.filter((x) => x === v).length])), told = (list: { value: string; count: number }[]) => Object.fromEntries(list.map((x) => [x.value, x.count]))
       expect(told(got.brands)).toEqual(tally(left("brand").flatMap((e) => e.brand ?? [])))
-      expect(got.specifications.map((s) => s.name)).toEqual([...new Set(all.flatMap((e) => e.specifications.map((s) => s.name)))])
+      expect(got.specifications.map((s) => s.key)).toEqual([...new Set(all.flatMap((e) => e.specifications.map((s) => s.name)))])
       for (const s of got.specifications) expect(told(s.values)).toEqual(tally(left(`s:${s.name}`).flatMap((e) => [...new Set(e.specifications.filter((x) => x.name === s.name).map(specificationValue))])))
       expect(got.price).toEqual(prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null); expect(got.inStock).toBe(all.filter((e) => matches(e, { ...f, inStock: true })).length)
       expect(got.sale).toBe(all.filter((e) => matches(e, { ...f, sale: true })).length)

@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import type { z } from "zod"
@@ -98,6 +99,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
           </li>)}</ul>
         </div>)}
         <div className="order">
+          <Heed notices={x.notices} title={t.heed} />
           <Buy key={x.variant} steps={x.steps} form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
             bar={price && { title: x.title, price: price.now, picture: shown[0] }} keep={keep} under={<div className="hold">{keep}</div>}
             words={{ bulk: t.bulk, ...x.stepWords, saving: x.steps.some((s) => s.less) ? designText(lang).saving : undefined }} />

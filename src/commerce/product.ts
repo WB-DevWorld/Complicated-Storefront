@@ -14,6 +14,7 @@ import { mayWrite, ratingOf } from "@/lib/reviews"
 import { collected, sellerFor, sendTo } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
+import { noticesOf } from "./notices"
 import { wholesaleFrom, wholesaleLink, withWholesale } from "./wholesale"
 
 type Params = Promise<{ storefront: string; country: string; lang: string; handle: string }>
@@ -123,6 +124,8 @@ export async function productFacts(params: Params, search: Search) {
     /** Why it can't be ordered to this country, in the shop's words. */
     refused: goes === "yes" ? undefined : `${goes === "ask" ? t.askFirst : t.notSent} ${countryName(country, lang)}.`,
     ask: shop.brand.whatsapp ? `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v && shownCode(v) ? ` (${shownCode(v)})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}` : undefined,
+    /** What to know before buying. Every design shows all of them, before its button for the basket (components/catalogue/heed.tsx). */
+    notices: noticesOf(p, t),
     specs: specifications(p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
     rating: ratingOf(shop, p.id), review: mayWrite(shop) ? `${here}/review` : undefined,
     /** Others of its kind, asked for only when a page wants them. Never a reason to lose the page. */

@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { type CSSProperties, type ReactNode, Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -74,6 +75,7 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
             <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
           </li>)}</ul>
         </div>)}
+        <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
           bar={price && { title, price: price.now, picture: shown[0] }} keep={<Keep small shop={shop.id} path={path} id={x.id} name={title} words={kept} />}
           under={<Keep shop={shop.id} path={path} id={x.id} name={title} words={kept} />} words={{ bulk: t.bulk, ...x.stepWords }} />

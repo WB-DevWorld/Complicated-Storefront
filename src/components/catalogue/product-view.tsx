@@ -19,6 +19,7 @@ import { Buy } from "./buy"
 import { Description } from "./description"
 import { Fold } from "./fold"
 import { Gallery } from "./gallery"
+import { Heed } from "./heed"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
 import { NewRow } from "./new-row"
@@ -90,6 +91,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           </li>)}</ul>
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
+        <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title: x.title, price: price.now, picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={x.title} words={keepWords(t)} />}
