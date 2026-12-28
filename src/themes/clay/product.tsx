@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
 import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
@@ -64,7 +65,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
   const lines = specs.reduce((n, g) => n + g.specs.length, 0) + extra.questions.length + x.files.length + x.videos.length, few = lines < FEW
   const about = lines > 0 && <>
     {specs.length > 0 && <Part id="specs" title={t.specs}>{specs.map((g, n) => <table key={n}>{g.group && <caption>{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</Part>}
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>)}</Part>}
     {extra.questions.length > 0 && <Part id="questions" title={words.questions}>{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</Part>}
     {x.files.length > 0 && <Part id="files" title={t.files}>{links(x.files)}</Part>}
     {x.videos.length > 0 && <Part id="videos" title={t.videos}>{links(x.videos)}</Part>}

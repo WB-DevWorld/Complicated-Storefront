@@ -436,6 +436,10 @@ details.facts[open] > summary .icon { rotate: 90deg; }
 details.facts[open] { padding-bottom: 1rem; }
 .facts th { font-weight: 600; width: 45%; }
 .facts td:last-child { text-align: left; overflow-wrap: anywhere; }
+.long > td:nth-child(n):nth-child(n):nth-child(n):nth-child(n) { grid-column: 1 / -1; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.long b { display: block; }
+.long :is(div, details) { white-space: pre-line; }
+.long summary { cursor: pointer; min-height: 1.75rem; }
 .facts caption { text-align: left; font-weight: 700; padding: 0.75rem 0.5rem 0.25rem; }
 .files { list-style: none; padding: 0; margin: 0; }
 .files a { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }

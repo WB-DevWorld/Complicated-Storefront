@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
 import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { Fragment, Suspense } from "react"
@@ -45,7 +46,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const parts = [
     x.description && { id: "description", title: t.description, inside: <Description source={x.description} /> },
     facts.length > 0 && { id: "specs", title: words.more, inside: facts.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>) },
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>) },
     x.files.length > 0 && { id: "files", title: t.files, inside: links(x.files) },
     x.videos.length > 0 && { id: "videos", title: t.videos, inside: links(x.videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <dl className="asked">{extra.questions.map((q) => <div key={q.question}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl> },

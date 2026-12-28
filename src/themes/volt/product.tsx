@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
 import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -60,7 +61,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
     (read || (uses && !panel)) && { id: "description", title: read ? t.description : words.uses, inside: <div className={second ? "read pictured" : "read"}>
       <div className={form}>{read && <Description source={text} more={t.readAll} />}{!panel && uses}</div>{second && <Picture picture={second} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}</div> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: <div className="groups">{specs.map((g) => <table key={g.group}>{g.group && <caption><Mark name={markOf(g.group)} />{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>)}</div> },
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>)}</div> },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <div className="asked">{extra.questions.map((q) => <details key={q.question}><summary>{q.question}<Icon name="next" /></summary><p>{q.answer}</p></details>)}</div> },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },

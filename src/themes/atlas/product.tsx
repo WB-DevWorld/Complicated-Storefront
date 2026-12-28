@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
 import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -55,7 +56,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const asked = extra.questions.length + general.length > 0
   const spots = [over && { id: "overview", name: words.overview }, facts.length > 0 && { id: "specs", name: t.specs }, (x.rating || x.review) && { id: "reviews", name: x.rating ? `${words.reviews} (${x.rating.count})` : words.reviews }, files.length + videos.length > 0 && { id: "files", name: files.length ? t.files : t.videos }, policies.length > 0 && { id: "policies", name: words.delivery }, asked && { id: "faq", name: words.faq }].filter((s) => !!s)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
-  const table = (list: typeof facts) => <table><tbody>{list.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>
+  const table = (list: typeof facts) => <table><tbody>{list.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>
 
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title.split(" – ")[0]!, tail: `/products/${encodeURIComponent(x.handle)}` }]} />

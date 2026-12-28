@@ -71,7 +71,8 @@ Tests check the first two in every pull request. The third is a goal that most t
 4. Price, stock, delivery cost, seller and total stand on every page that owes them to the customer.
 5. Each theme and each starting look passes the shopping test, also without scripts, and [the pass marks](../plan/PASS-MARKS.md).
 6. A product page puts `<Heed notices={x.notices} title={t.heed} />` before its button for the basket, and never cuts the list ([why](PRODUCT-KINDS.md#what-to-know-before-buying)). `tests/unit/themes.test.ts` checks it.
-7. A theme's letters hold the cedi sign (₵), or it names a font that does. Of 16 open fonts we checked, 9 had it.
+7. A table of specifications draws each line with `<Fact>` (`src/components/catalogue/fact.tsx`), which gives long texts the whole width.
+8. A theme's letters hold the cedi sign (₵), or it names a font that does. Of 16 open fonts we checked, 9 had it.
 
 ## What we tested
 
