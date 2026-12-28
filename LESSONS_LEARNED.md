@@ -22,6 +22,7 @@ Some lessons stand in the file under another subject than here.
 
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
+- [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
 - [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
@@ -1015,3 +1016,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** All tests pass on an empty Postgres server of its own.
 6. **What we learned.** An empty database on a used server is not a new server. A first installation would have failed.
 7. **Do.** After joining work with database steps, run the back end's tests once on a fresh server (`initdb` in an empty folder, another port, `TEST_DATABASE_URL`).
+
+### Due now, and yet half a millisecond away
+
+1. **Context.** On 28 December 2026 a test of the trade requests failed on GitHub, and in about one of fifty runs on a busy computer.
+2. **Challenge.** A request was set to be tried "now", and the sender that looked right afterwards found nothing to send.
+3. **Root cause.** The column is a `timestamptz(3)`. Postgres rounds to whole milliseconds, also upwards, so the time that was written lay up to half a millisecond after the `now()` it came from.
+4. **Action.** The sender in `backend/src/service/trade.ts` looks one millisecond ahead.
+5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
+6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
+7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.

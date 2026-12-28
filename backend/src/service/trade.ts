@@ -74,11 +74,11 @@ export class TradeRequests implements OnModuleInit {
     })
   }
 
-  /** Sends what is due, the oldest first. A shop whose ERPNext doesn't answer is left for the next round. */
+  /** Sends what is due, the oldest first. A shop whose ERPNext doesn't answer is left for the next round. One millisecond more: the column rounds to whole ones, so "now" can lie a little ahead there. */
   async sendDue() {
     const away: string[] = []
     for (let i = 0; i < AT_ONCE; i++) {
-      const [row] = await this.as((tx) => tx.query("select * from service.trade_requests where state = 'waiting' and try_after <= now() and shop <> all($1) order by try_after, id limit 1", [away]))
+      const [row] = await this.as((tx) => tx.query("select * from service.trade_requests where state = 'waiting' and try_after <= now() + interval '1 millisecond' and shop <> all($1) order by try_after, id limit 1", [away]))
       if (!row) return
       const r = read<Row>(row)
       if (!(await this.send(r))) away.push(r.shop)
