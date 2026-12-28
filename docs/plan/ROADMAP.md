@@ -33,7 +33,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 
 | What | Needs |
 |---|---|
-| Sales outside Ghana | Dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
+| Sales outside Ghana | The shop's part is built and switched off ([how](../architecture/SELLING-ABROAD.md)). The owner's answers to five questions there, the company that sells in dollars, dollar prices, delivery prices, weights, and a yes that goods may travel (B items in [the requests](REQUESTS-TO-TEAMS.md)) |
 | Trade prices, and the form to ask for them | Built and switched off. Prices for each group from ERPNext, and the Bridge's side of the form (T items) |
 | Asking for a price for a large quantity | Built and switched off ([how](../architecture/BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Order emails, somebody who answers, and the privacy page |
 | Customer reviews | Built and switched off. The dashboard online, then the owner's yes ([how](../architecture/PUBLISHED-SETTINGS.md#reviews-by-customers)) |
