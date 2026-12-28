@@ -3,7 +3,7 @@ import { notSent, post } from "@/order-email/post"
 import { type AskRequest, type Sought, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { backIn } from "./back"
-import { live, publicBase, storefronts, type Storefront } from "./config"
+import { anyStorefront, live, publicBase, storefronts, type Storefront } from "./config"
 import { text } from "./text"
 import { lock, unlock } from "./typed"
 
@@ -72,7 +72,7 @@ async function tellBack(awaited: Sought[]) {
   if (!awaited.length || Date.now() - looked < LOOK) return
   looked = Date.now()
   for (const list of Map.groupBy(awaited, (a) => `${a.shop}|${a.country}`).values()) {
-    const shop = storefronts().find((s) => s.id === list[0]!.shop)
+    const shop = await anyStorefront(list[0]!.shop).catch(() => undefined)
     if (!shop || !keepsList(shop) || shop.closed) continue
     try { for (const { shop: _, ...back } of await backIn(shop, list[0]!.country, list)) await say({ do: "back", shop: shop.id, ...back }) } catch (error) {
       console.error(JSON.stringify({ event: "back_not_known", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
@@ -83,7 +83,7 @@ async function round() {
   try {
     const { mails, awaited } = mailsSchema.parse(await call())
     for (const m of mails) {
-      const shop = storefronts().find((s) => s.id === m.shop)
+      const shop = await anyStorefront(m.shop).catch(() => undefined)
       if (!shop || !keepsList(shop)) continue
       // Only one of the shop's servers hears yes. One that stops after this leaves "nobody knows", never two emails.
       if (!(await say({ do: "take", shop: m.shop, message: m.message })).yes) continue
@@ -104,6 +104,7 @@ async function round() {
 /** Looks for answers that wait to go out, as long as a shop here keeps its requests in the dashboard. */
 export function followAnswers() {
   if (!settings().url || !settings().key) return
-  const next = () => void setTimeout(() => void (storefronts().some(keepsList) ? round() : Promise.resolve()).finally(next), EVERY).unref()
+  // While shops are loaded one at a time nobody here knows of all, so the dashboard is always asked.
+  const next = () => void setTimeout(() => void (live.each || storefronts().some(keepsList) ? round() : Promise.resolve()).finally(next), EVERY).unref()
   next()
 }

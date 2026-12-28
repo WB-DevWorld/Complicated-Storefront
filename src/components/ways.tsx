@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { leads, today } from "@/lib/leads"
-import { neighbours } from "@/lib/neighbours"
+import { hasNeighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
 import { flat, type MenuItem, type MenuPlace, type ShopMenu } from "@/settings/menus"
 import { contentText } from "@/text/content"
@@ -88,7 +88,7 @@ export function navOf(w: Where, categories: Branch[]) {
     /** Whether there is anything to open. */
     opens: side.some((s) => s.ways.length > 0),
     /** The columns at the bottom. Null: the design's own. */
-    foot: !foot.length ? null : neighbours(w).length ? withOthers(foot, { id: "others", name: w.t.otherShops, href: `${w.path}/shops`, children: [] }) : foot,
+    foot: !foot.length ? null : hasNeighbours(w) ? withOthers(foot, { id: "others", name: w.t.otherShops, href: `${w.path}/shops`, children: [] }) : foot,
   }
 }
 
