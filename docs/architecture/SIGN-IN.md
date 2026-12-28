@@ -75,7 +75,7 @@ sequenceDiagram
 1. Register the door as one app at AccessLobby: `<address>/callback` as the return address, `<address>/signed-out` for signing out.
 2. Point its host name at the shop's server. The address may have a path, on a host name that a shop uses too; the door then answers for its three addresses only.
 3. Type `SIGN_IN_DOOR` in the shop's Environment tab, on one line: `{"address":"https://…","issuer":"…","api":"…","website":"…","clientId":"…"}`. If a key was registered, its private half goes in `SIGN_IN_DOOR_KEY`.
-4. Put `"signIn": { "door": true }` in a shop's record. The dashboard has no field for it yet.
+4. Tick "Customers sign in at the platform's own door" in the dashboard, under Connections of the shop, or put `"signIn": { "door": true }` in the server's file.
 
 Only for shops that run on our server. The code is `src/auth/door.ts` and `src/lib/door.ts`.
 

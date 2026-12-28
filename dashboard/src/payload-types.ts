@@ -2507,9 +2507,13 @@ export interface Shop {
       offline?: boolean | null;
     };
     /**
-     * Leave the client number empty and customers order as guests.
+     * Without the door and without a client number, customers order as guests.
      */
     signIn?: {
+      /**
+       * For a shop on any web address. Nothing else has to be filled in here, and what stands below then doesn't count. It works once the shop's server has the door's settings; until then the server refuses the shop and says so.
+       */
+      door?: boolean | null;
       clientId?: string | null;
       issuer?: string | null;
       api?: string | null;
@@ -3911,6 +3915,7 @@ export interface ShopsSelect<T extends boolean = true> {
         signIn?:
           | T
           | {
+              door?: T;
               clientId?: T;
               issuer?: T;
               api?: T;
