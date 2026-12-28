@@ -6,6 +6,7 @@ import { Button } from "../../../components/request-actions"
 import { wordOf } from "../../../components/right-words"
 import { dayOf } from "../../../components/when"
 import { Badge } from "../../../components/work"
+import { goodsOn } from "../../../goods"
 import { moneyOn } from "../../../money"
 import { Box, reached, SignIn } from "./parts"
 
@@ -22,6 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <p><b>{decides(x) ? <a href={`/business/${idIn(x)}`}>{calledOf(x.names)}</a> : calledOf(x.names)}</b> <span className="soft">{kindOf(x.names)}</span></p>
         {x.owner ? <p>You are an owner and may do everything there.</p> : <><p>You may:</p><ul>{x.rights.map((r) => <li key={r}>{wordOf(r)}</li>)}</ul></>}{x.lastDay && <p>Until {dayOf(x.lastDay)}.</p>}
         {moneyOn() && (x.store || x.place) && (x.owner || x.rights.includes("money.see")) && <p><a href={`/business/${idIn(x)}/money`}>Money</a></p>}
+        {goodsOn() && (x.store || x.place) && (x.owner || x.rights.includes("reports.see")) && <p><a href={`/business/${idIn(x)}/sells`}>What sells</a></p>}
         <Button path="/business/take" body={{ id: idIn(x), person: "me" }} label="Stop working here" ask={`Give up what you may do for ${calledOf(x.names)}? Only a new invitation brings you back.`} /></div></li>)}</ul></Box>
         : !platform && <section className="box"><p>You don’t work for any business here yet. Whoever runs one can send you a link. Open it, and sign in with this account.</p></section>}
       {platform && <Every person={now.person!} find={typeof find === "string" ? find.trim().slice(0, 100) : ""} page={Math.min(10_000, Math.max(1, Math.trunc(Number(page)) || 1))} />}</>

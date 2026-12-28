@@ -9,6 +9,7 @@ import { Button } from "../../../../components/request-actions"
 import { wordOf } from "../../../../components/right-words"
 import { dayOf } from "../../../../components/when"
 import { Badge } from "../../../../components/work"
+import { goodsOn } from "../../../../goods"
 import { moneyOn } from "../../../../money"
 import { Box, reached, SignIn } from "../parts"
 
@@ -31,6 +32,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     return <>
       <div className="head"><h1>{to}</h1></div><p className="soft">{kindOf(names)}</p>
       {moneyOn() && !("business" in at) && (give.owner || give.rights.includes("money.see")) && <p><a href={`/business/${id}/money`}>Money</a></p>}
+      {goodsOn() && !("business" in at) && (give.owner || give.rights.includes("reports.see")) && <p><a href={`/business/${id}/sells`}>What sells</a></p>}
       {stopped && <Box title="This business is suspended or closed" tone="bad"><p>You can look at everything here and change nothing.</p></Box>}
       <Box title="Who works here">{people.length ? <ul className="plain people">{people.map((p) => <li key={p.person}><div className="person">
         <p><b>{said(p)}</b> {p.owner && <Badge tone="on">Owner</Badge>} {over(p) && <Badge tone="off">Ended</Badge>}</p><What x={p} />
